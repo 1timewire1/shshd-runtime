@@ -527,7 +527,8 @@ Its backdrops stay at full brightness, as the rounds need them. The player darke
 Classic did (its backdrop node's colour; the cod profile's `TRANSLATED_BACKDROP_DIM`), while the shared **Dim Backdrops** switch is
 on (CH tag, on by default, offered once the library has a case).
 
-**Claire Hart 4:3** (Per-Game Settings, CH tag, on by default; owner, 2026-11-22): where the window is at least 4:3 (a phone or
+**4:3 Scenes** (Per-Game Settings, on by default; owner, 2026-11-22 as Claire Hart 4:3, renamed 2026-11-26 when an add-on's
+sliced scenes, User Test's, could have it too; no tag, as it concerns several games): where the window is at least 4:3 (a phone or
 iPad in landscape, a maximized or full-screen window), a case shows in a 4:3 frame: each scene whole, as Classic framed it,
 rather than its 3:4 slice (the spec's `scenes`, which keep both), the dialogue 1.35x larger, and the round at Classic's own
 800 x 600 layout. Narrower windows show it as before, and it switches as the window turns or resizes
@@ -535,7 +536,7 @@ rather than its 3:4 slice (the spec's `scenes`, which keep both), the dialogue 1
 
 **In the Creator** (Claire Hart plan Stage 6, owner 2026-11-24), a Cause of Death episode can take `chc` as its **primary
 add-on** (Add-ons and settings…): it then has pack 31500's settings (the CoD profile's `ADDON_FEATURE_PACKS`: the skin with
-Auto, the narrator's portrait, Dim Backdrops, the green backdrop, its scenes' slices and Claire Hart 4:3, its title
+Auto, the narrator's portrait, Dim Backdrops, the green backdrop, its scenes' slices and 4:3 Scenes, its title
 look and tune on Auto), and draws chc's scenes and portraits by reference. Its Claire Hart round node plays from `chcrounds`.
 See [CREATOR.md](CREATOR.md#the-primary-add-on-and-extras).
 
@@ -669,7 +670,7 @@ tag is New Rules', since it changes New Rules' episodes, and its label names X36
 | Use Word Grid Skin | SHS11 | SHS '11 episodes, with HD's word game art |
 | HD Portraits in CoD, Backdrop | CH | CoD with `chslim` imported |
 | Dim Backdrops | CH | Claire Hart's translated cases (pack 31500); on by default |
-| Claire Hart 4:3 | CH | Claire Hart's translated cases; on by default |
+| 4:3 Scenes | | Claire Hart's translated cases and any add-on's sliced scenes (`backdrop_slices`); on by default |
 | Use SHW Art in Preview | '07 | The Surviving Hollywood Preview, with `shshw` imported |
 | Use X360 Arena Skin | NR | New Rules episodes with `shsx360` imported; in play, also Use Translated Mini-Games on |
 

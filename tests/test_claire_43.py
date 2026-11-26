@@ -1,5 +1,5 @@
 """Claire Hart's cases in their own 4:3 (owner, 2026-11-22; reference/Other Games/docs/CLAIRE_HART_43_PLAN.md): the
-"Claire Hart 4:3" switch, the 4:3 frame only in a Claire Hart case and only where the window has room, its scenes whole,
+"4:3 Scenes" switch, the 4:3 frame only in a Claire Hart case and only where the window has room, its scenes whole,
 its dialogue 1.35x, and the round's HUD text at Classic's sizes."""
 import os
 from types import SimpleNamespace
@@ -118,8 +118,8 @@ class OptionTests(unittest.TestCase):
         from exp_runtime.desktop_pause_hd import ADDON_KEYS, SWITCH_BADGES, SWITCH_LABELS
         from exp_runtime.menu import SHARED_PREFERENCES, preference_defaults
         self.assertIn('ch_43', ADDON_KEYS)                         # (Per-Game Settings from the main menu, Add-Ons in a story)
-        self.assertEqual(SWITCH_LABELS['ch_43'], 'Claire Hart 4:3')
-        self.assertEqual(SWITCH_BADGES['ch_43'], 'CHC')
+        self.assertEqual(SWITCH_LABELS['ch_43'], '4:3 Scenes')                    # (renamed 2026-11-26: User Test's too)
+        self.assertNotIn('ch_43', SWITCH_BADGES)                                  # (several games': no one tag)
         self.assertIs(SHARED_PREFERENCES['ch_43'], bool)
         self.assertIs(preference_defaults()['ch_43'], True)
 

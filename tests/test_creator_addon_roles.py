@@ -72,7 +72,7 @@ class RoleTests(unittest.TestCase):
         episode = SimpleNamespace(library=cod, presentation=dict(addons=('chc', '')), record=dict(pack_id=32000))
         self.assertEqual(feature_pack(episode), 31500)
         self.assertEqual(pack_setting(episode, 'TRANSLATED_BACKDROP_DIM'), 110)
-        self.assertEqual(pack_setting(episode, 'BACKDROP_SLICES'), ('chc', 26998))     # (so Claire Hart 4:3 shows it whole)
+        self.assertEqual(pack_setting(episode, 'BACKDROP_SLICES'), ('chc', 26998))     # (so 4:3 Scenes shows it whole)
         plain = SimpleNamespace(library=cod, presentation={}, record=dict(pack_id=32000))
         self.assertEqual(feature_pack(plain), 32000)
         self.assertIsNone(pack_setting(plain, 'TRANSLATED_BACKDROP_DIM'))

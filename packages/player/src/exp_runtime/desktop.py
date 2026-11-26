@@ -411,7 +411,7 @@ class Desktop:
     ch_portraits = True             # CoD with its portrait addon: the CH "HD Portraits in CoD" switch (set_ch_portraits)
     ch_backdrop = 'classic'         # ...and the Backdrop choice (menu.CH_BACKDROPS), in place of SHS HD's collage
     dim_backdrops = True            # Claire Hart's translations: the "Dim Backdrops" switch (backdrop_dim)
-    ch_43 = True                    # ...and "Claire Hart 4:3": their cases in their own 4:3 where there's room (wide_frame)
+    ch_43 = True                    # ...and "4:3 Scenes": their cases in their own 4:3 where there's room (wide_frame)
     _ch_dialogue = 'auto'           # Story UI: Auto, Off, Claire Hart Classic or Secret in the Shadows (content.skin_entry)
     _claire_powerups = 'once'       # Claire Hart's rounds' Power-Ups: Once Each Round, Unlimited or Off
     _claire_round_style = 'own'     # ...and their Round Style: each game's own, Classic's or the sequel's
@@ -2917,7 +2917,7 @@ class Desktop:
 
     def ch_43_switch(self):
         """Whether this episode's scenes are 4:3 ones cut to a 3:4 slice (the profile's BACKDROP_SLICES: Claire Hart's
-        cases), which "Claire Hart 4:3" shows whole in a 4:3 frame."""
+        cases), which "4:3 Scenes" shows whole in a 4:3 frame."""
         session = self.__dict__.get('_session')
         resources = getattr(session, 'resources', None)      # (none before a story opens)
         return resources is not None and pack_setting(resources, 'BACKDROP_SLICES') is not None

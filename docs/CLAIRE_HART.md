@@ -36,7 +36,7 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
 - **Scenes** are cut to a 3:4 slice that fills CoD's frame, panning with the speaker as CoD's scenes do. The slice of each scene
   is set in `chc`'s spec, and an episode may move it in its own resource 7 (`backdrop_slices.py`). Beside the frame on wide
   screens: Claire Hart's green.
-- **Claire Hart 4:3:** where the window is at least 4:3 (a phone or iPad in landscape, a maximized or full-screen window), a
+- **4:3 Scenes** (Claire Hart 4:3 until 2026-11-26): where the window is at least 4:3 (a phone or iPad in landscape, a maximized or full-screen window), a
   case shows in a 4:3 frame instead. Each scene is whole, as Classic framed it, the dialogue is drawn 1.35x larger, and a round
   is Classic's own 800 × 600 layout. It switches as the window turns or resizes; a save's picture is still 3:4
   (`Desktop.wide_frame`, `frame_shape.has_wide_room`).
@@ -61,7 +61,7 @@ All carry the CH tag; on the main menu they're on Add-Ons › Per-Game Settings,
 | Power-Ups | Once Each Round, Unlimited, Off | Once Each Round |
 | Round Style | Each Game's Own, Claire Hart Classic, Secret in the Shadows: which game's rules and round screen both games' rounds play under (shown with both rounds add-ons) | Each Game's Own |
 | Dim Backdrops | The scenes darkened to 110/255, as Classic drew them | On |
-| Claire Hart 4:3 | A 4:3 frame where the window has room (above) | On |
+| 4:3 Scenes | A 4:3 frame where the window has room (above) | On |
 | HD Portraits in CoD | Claire Hart's sharper originals of CoD's own portraits | On |
 | Backdrop | Beside CoD's frame: Off (SHS HD's collage or the dark fill), Claire Hart Classic's green, or Secret in the Shadows' violet (its episode select's, `ch2` 26999); each offered with its add-on. A saved On is Classic's (owner, 2026-11-25) | Claire Hart Classic |
 | Use Translated Mini-Games | The real rounds (with `chcrounds`), else the narrated line | On |
@@ -75,7 +75,7 @@ logo. Auto takes the game of the case last played.
 
 A Cause of Death project can take `chc` as its **primary add-on** (**Add-ons and settings…**). It then looks as a case does:
 Story UI on Auto, the narrator's portrait, dimmed scenes, the green backdrop, the scenes' slices and
-Claire Hart 4:3, and the title look and tune on Auto. **Browse library images** names `chc`'s pictures: each portrait by its
+4:3 Scenes, and the title look and tune on Auto. **Browse library images** names `chc`'s pictures: each portrait by its
 character and face, each scene, track and story object by name, and lists its 185 looks ("look Claire"), which a character
 takes as its portrait by reference: the player reads its five faces from `chc` as a case's are. The **Hidden-object round (Claire Hart)** node plays one of
 Classic's rounds from `chcrounds`, behind **Real minigames?**. See
@@ -167,7 +167,7 @@ The plans and the engine study (`CLAIRE_HART_SHADOWS_ENGINE.md`, `CLAIRE_HART_SH
 
 ## Not verified yet
 
-- **The iPad:** cases, rounds, the skin and Claire Hart 4:3 are checked on the PC and the g54, not yet on iOS (ROADMAP 5.13).
+- **The iPad:** cases, rounds, the skin and 4:3 Scenes are checked on the PC and the g54, not yet on iOS (ROADMAP 5.13).
   The same goes for the sequel's cases and rounds.
 - **The sequel's rounds by hand:** its phone touch rule (while the sensor or a spotlight is on, a tap counts only near the
   ring or the light: `shadows_rounds.touch_counts`) and its sounds are checked in tests and headless runs, not yet by a

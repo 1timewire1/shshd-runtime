@@ -4,6 +4,9 @@
 
 ### Changed
 
+- **Claire Hart 4:3 is now 4:3 Scenes** (owner, 2026-11-26), without the CH tag: an add-on's sliced scenes
+  (its manifest's `backdrop_slices`) get the same 4:3 frame. Saved choices carry over.
+
 - **Claire Hart's Backdrop: Off / Claire Hart Classic / Secret in the Shadows** (owner, 2026-11-25), each offered with its
   add-on; a saved On is Classic's. In a round zoomed in, the scene can now be dragged out from under the HUD's bars, and
   whatever lies past the scene's edge shows the chosen backdrop (black when it's Off). Long names on Classic's round

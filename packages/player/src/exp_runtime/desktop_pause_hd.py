@@ -97,7 +97,9 @@ CH_PORTRAITS_LABEL = 'HD Portraits in CoD'      # CoD with its portrait addon: C
 CH_BACKDROP_LABEL = 'Backdrop'
 CH_BACKDROP_NAMES = {'off': 'Off', 'classic': 'Claire Hart Classic', 'shadows': 'Secret in the Shadows'}
 DIM_BACKDROPS_LABEL = 'Dim Backdrops'           # Claire Hart's translations: backdrops darkened as the game drew them
-CH_43_LABEL = 'Claire Hart 4:3'                # ...their cases in Claire Hart's own 4:3 where the window has room (owner, 2026-11-22)
+# ...their scenes whole in a 4:3 frame where the window has room (owner, 2026-11-22, as Claire Hart 4:3; renamed 4:3 Scenes
+# 2026-11-26 when any add-on's sliced scenes could have it: User Test's)
+CH_43_LABEL = '4:3 Scenes'
 # Story UI (owner, 2026-11-19 as Claire Hart Dialogue; Claire Hart UI 2026-11-22 when it took CoD's other screens; four
 # choices 2026-11-24; Story UI 2026-11-25, any add-on's skin: CUSTOM_ADDONS_PLAN.md decision 2): CoD's dialogue, choices,
 # windows and pause menu in a translated game's dress. Auto gives each game's cases its own (Classic's, the sequel's, an
@@ -120,10 +122,11 @@ ARENA_MINIGAMES_LABEL = 'Use Translated Mini-Games'      # translated episodes' 
 ARENA_SKIN_LABEL = 'Use X360 Arena Skin'        # ...New Rules' arena in the X360 prototype's look (its addon imported)
 # A switch that only concerns one legacy game's translated episodes shows that game's tag before its label (owner,
 # 2026-10-26): key -> the tag in a game profile's LEGACY_GAMES. The switch itself is offered only when such episodes
-# are there (application.hires_portraits_offered, Desktop.hires_switch). Use Translated Mini-Games concerns several.
+# are there (application.hires_portraits_offered, Desktop.hires_switch). Use Translated Mini-Games and 4:3 Scenes concern
+# several.
 SWITCH_BADGES = {'hires_portraits': 'SHSNR', 'ms3_characters': 'SHSX360', 'java_look': 'SHS08', 'brew_08_backgrounds': 'SHS07', 'hollywood_art': 'SHS07', 'dsi_backgrounds': 'SHSDSI', 'smartphone_music': 'SHS11', 'word_grid_skin': 'SHS11', 'arena_skin': 'SHSNR',
                  'ch_portraits': 'CHC',
-                 'ch_backdrop': 'CHC', 'dim_backdrops': 'CHC', 'ch_43': 'CHC', 'claire_powerups': 'CHC',
+                 'ch_backdrop': 'CHC', 'dim_backdrops': 'CHC', 'claire_powerups': 'CHC',
                  'claire_round_style': 'CHC'}
 # The skin concerns New Rules' episodes, so it wears their tag; the other game it comes from is named in that game's
 # colour (owner, 2026-11-02). key -> the tag whose name in the label is coloured.

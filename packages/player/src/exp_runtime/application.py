@@ -1293,7 +1293,7 @@ class Application:
 
     @library_answer
     def ch_43_offered(self):
-        """Whether the library has an episode whose 4:3 scenes the "Claire Hart 4:3" switch shows whole (the game profile's
+        """Whether the library has an episode whose 4:3 scenes the "4:3 Scenes" switch shows whole (the game profile's
         BACKDROP_SLICES: Claire Hart's translations; CLAIRE_HART_43_PLAN.md)."""
         packs = game_table(self.library.game_id, 'BACKDROP_SLICES', {}) if self.library else {}
         return bool(packs) and bool(set(packs) & self.library.feature_packs())

@@ -61,7 +61,7 @@ PRESENTATION_RECORD = ('narration_portrait', 'addons', 'aliases', 'minigames', '
 # shshd-runtime: the primary add-on an episode made in the Creator may name, and the translated pack whose settings it then
 # takes (content.feature_pack; shs/profile.py's, CREATOR_ADDONS_PLAN.md): Claire Hart Classic's `chc` brings pack 31500's,
 # its dialogue skin with Claire Hart Cases, narrator portraits, Dim Backdrops, the green beside the scene, its looks, its
-# scenes' slices (whole with Claire Hart 4:3) and its title look and tune on Auto.
+# scenes' slices (whole with 4:3 Scenes) and its title look and tune on Auto.
 ADDON_FEATURE_PACKS = {('chc', ''): 31500, ('ch2', ''): 31900}     # (ch2: Secret in the Shadows' pack 31900)
 # shshd-runtime: translated packs whose backdrops the player darkens as it draws them, to n/255, while the shared Dim
 # Backdrops switch is on: Claire Hart Classic's 110 (its backdrop node's colour; the sequel's 102 comes with pack 31900).

@@ -19,7 +19,7 @@ TALLEST = 9 / 21                        # Fit Screen's narrowest: past it there 
 
 
 # Claire Hart's cases in their own 4:3 (owner, 2026-11-22; reference/Other Games/docs/CLAIRE_HART_43_PLAN.md): with the
-# "Claire Hart 4:3" switch on, a window at least 4:3 (a phone or iPad in landscape, a maximized window) shows the case in a
+# "4:3 Scenes" switch on, a window at least 4:3 (a phone or iPad in landscape, a maximized window) shows the case in a
 # 4:3 frame as tall as HD's, its scene whole; narrower windows keep the chosen shape. Never widened to make room.
 WIDE = 4 / 3
 WIDE_UNITS = (FRAME_WIDTH * 4 / 3 * 4 / 3, FRAME_WIDTH * 4 / 3)      # 682.7 x 512: HD's frame height, 4:3

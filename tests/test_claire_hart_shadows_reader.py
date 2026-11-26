@@ -301,7 +301,7 @@ class Pack31900Tests(unittest.TestCase):
         from exp_runtime.cod import profile
         self.assertEqual(profile.ADDON_FEATURE_PACKS[('ch2', '')], 31900)
         self.assertEqual(profile.LOOK_BANKS[31900], ('ch2', 26998, 30000))
-        self.assertEqual(profile.BACKDROP_SLICES[31900], ('ch2', 26998))       # (and so Claire Hart 4:3)
+        self.assertEqual(profile.BACKDROP_SLICES[31900], ('ch2', 26998))       # (and so 4:3 Scenes)
         self.assertEqual(profile.TRANSLATED_FRAME_BACKDROP[31900], 26999)
         from exp_runtime.creator.addons import ADDON_FEATURES
         self.assertIn('ch2', ADDON_FEATURES)
