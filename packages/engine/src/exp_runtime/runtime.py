@@ -189,9 +189,12 @@ def claire_round_source(resources):
             objects = entry['objects']
             options = {}
             if declared is not None:            # (an add-on's generic options: its spec's rules, the scene's counted)
-                generic = spec.get('rules') or {}
+                # (a scene may set its own list_size and to_find: User Test's silhouette rounds list 6 of their pictures)
+                generic = dict(spec.get('rules') or {}, **{k: entry[k] for k in ('list_size', 'to_find') if k in entry})
                 options = dict(list_size=int(generic.get('list_size', 6)), scoring=generic.get('scoring', True) is not False,
                                counted=[int(w) for w in entry.get('counted', ())])
+                if generic.get('to_find'):
+                    options['to_find'] = int(generic['to_find'])
             return RoundData(addon, scene, [o[0] for o in objects], list(story), location or scene,
                              [o[1] for o in objects], {int(w): list(p) for w, p in entry.get('parts', {}).items()},
                              bool(spotlight), rules, options)

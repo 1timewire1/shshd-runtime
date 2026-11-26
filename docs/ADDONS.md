@@ -815,7 +815,8 @@ The spec may also set, under the sequel's rules ([ENGINE_ABI.md](ENGINE_ABI.md) 
 
 | Option | Where | What |
 | --- | --- | --- |
-| `list_size` | `rules` | names listed at once, 1 to 9 (seven or more: three rows) |
+| `list_size` | `rules` or a scene | names listed at once, 1 to 9 (seven or more: three rows); a scene's own wins over `rules` |
+| `to_find` | `rules` or a scene | finds a round asks for, 1 to 18 (default: the sequel's 12 and Clairvoyance's 6 more); User Test's 9 with `list_size` 9: the whole list at once, the round over when it's found |
 | `scoring` | `rules` | `false`: no score, combo, Time Warp or stars; the summary shows objects found and time |
 | `counted` | a scene | multi-part objects found piece by piece in any order: "Bird ×3" counting down |
 | `list_pictures` | a scene | `{"object": resource}`: a picture (a silhouette) in the list instead of the name |

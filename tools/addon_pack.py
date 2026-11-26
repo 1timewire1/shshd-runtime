@@ -128,9 +128,12 @@ def _check_rounds(manifest, resources):
                 raise PackError(f'scene {name}: list picture for object {obj}, which it lacks')
             if isinstance(picture, int) and picture not in resources:
                 raise PackError(f'scene {name}: list picture {picture} is not in the folder')
+    for where, generic in [('rules', spec.get('rules') or {})] + [(f'scene {n}', s) for n, s in scenes.items()]:
+        if 'list_size' in generic and (type(generic['list_size']) is not int or not 1 <= generic['list_size'] <= 9):
+            raise PackError(f'{where}: list_size must be 1 to 9')
+        if 'to_find' in generic and (type(generic['to_find']) is not int or not 1 <= generic['to_find'] <= 18):
+            raise PackError(f'{where}: to_find must be 1 to 18')
     generic = spec.get('rules') or {}
-    if 'list_size' in generic and (type(generic['list_size']) is not int or not 1 <= generic['list_size'] <= 9):
-        raise PackError('rules.list_size must be 1 to 9')
     if 'scoring' in generic and type(generic['scoring']) is not bool:
         raise PackError('rules.scoring must be true or false')
 

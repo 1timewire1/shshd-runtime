@@ -285,6 +285,13 @@ class RoundOptionsTests(unittest.TestCase):
         self.assertEqual((s['total'], s['half_stars'], s['scoring']), (0, 0, False))
         self.assertEqual(self.opened().summary()['scoring'], True)               # (the sequel's own: as before)
 
+    def test_a_round_may_ask_for_just_its_list(self):
+        """User Test's (rules.to_find 9): nine finds, all listed at once, rather than the sequel's twelve and their extras."""
+        game = self.opened(list_size=9, to_find=9)
+        self.assertEqual((len(game.picked), game.sol_size, len(game.slots)), (9, 9, 9))
+        game.validate()
+        self.assertEqual(len(self.opened(list_size=9).picked), 12)               # (the sequel's own: as before)
+
     def test_a_counted_objects_parts_are_found_in_any_order_and_stay_found(self):
         from exp_runtime import shadows_rounds as sr
         game = self.opened(counted=[15])
@@ -321,6 +328,12 @@ class RoundOptionsTests(unittest.TestCase):
         self.addCleanup(features._merged.clear)
         data = claire_round_source(SimpleNamespace(library=lib))(31005)
         self.assertEqual(data.options, dict(list_size=9, scoring=False, counted=[3]))
+        # (a scene's own list_size and to_find win: User Test's silhouette rounds list 6 at a time)
+        features.activate(lib := Library({'ust': {features.FEATURES: manifest_bytes(), 26000: json.dumps(dict(
+            AddonRoundTests.SPEC, rules=dict(list_size=9, to_find=9, scoring=False),
+            scenes={'den': dict(AddonRoundTests.SPEC['scenes']['den'], list_size=6, to_find=2)})).encode()}, 'ch2rounds': {}}))
+        data = claire_round_source(SimpleNamespace(library=lib))(31005)
+        self.assertEqual(data.options, dict(list_size=6, scoring=False, counted=[], to_find=2))
 
     def test_the_screen_draws_them(self):
         import pygame

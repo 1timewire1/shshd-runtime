@@ -121,14 +121,15 @@ class ShadowsRound:
     # --- opening ----------------------------------------------------------------------------------------------------------
     @classmethod
     def opened(cls, scene, names, kinds, parts, story, random, powerups=ONCE_EACH, title='', spotlight=False,
-               source='ch2rounds', list_size=AOL_SIZE, scoring=True, counted=()):
+               source='ch2rounds', list_size=AOL_SIZE, scoring=True, counted=(), to_find=None):
         """A round of the scene whose objects are `names` of `kinds`, its multi-part objects' `parts` ({whole: [parts]}), the
         story objects `story` (their places; a multi-part object listed first) forced in: hogscene.selectObjectList, its
-        shuffle drawn from the session's `random` so a reload picks the same."""
+        shuffle drawn from the session's `random` so a reload picks the same. `to_find` (an add-on's rules.to_find:
+        User Test's 9): the round asks for that many finds and no more, rather than SOL_SIZE and its extras."""
         counted = [w for w in counted if 0 <= w < len(kinds) and kinds[w] == WHOLE and parts.get(w)]
         ordinary = [i for i, k in enumerate(kinds) if k == ORDINARY or i in counted]     # (counted ones are picked as any)
         close_ups = [i for i, k in enumerate(kinds) if k == CLOSE_UP]
-        total = min(SOL_SIZE + ADD_OBJECTS, len(ordinary) + len(close_ups))
+        total = min(SOL_SIZE + ADD_OBJECTS if not to_find else to_find, len(ordinary) + len(close_ups))
         pool = list(ordinary)
         for i in range(total):
             if i == ORDINARY_FIRST:
@@ -147,7 +148,7 @@ class ShadowsRound:
         for index in reversed(wholes):                  # (a multi-part object takes the first slot)
             picked.insert(0, index)
         picked = picked[:max(total, len(wholes))]
-        sol = min(SOL_SIZE, len(picked))
+        sol = min(SOL_SIZE if not to_find else len(picked), len(picked))
         size = max(1, min(MAX_LIST, list_size))
         game = cls(scene, list(names), list(kinds), picked, {int(w): list(p) for w, p in parts.items()},
                    [i for i in wholes + rest if i in picked], powerups if powerups in POWERUP_MODES else ONCE_EACH,
