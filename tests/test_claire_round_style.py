@@ -1,7 +1,7 @@
 """Round Style and Secret in the Shadows' rounds in a story (Claire Hart plan S3 step 5; claire_round_style.py): service 226
 opens a sequel round (keys from 20000) under the sequel's rules, either game's round plays under the other's rules by the
 setting, a style whose screen's add-on is gone falls back to each game's own, the session takes the sequel's moves (the
-sensor, the close-up, its backing), a save mid-round comes back exactly (version 48), an older save's Classic round gains
+sensor, the close-up, its backing), a save mid-round comes back exactly (version 48, 49 since), an older save's Classic round gains
 its source, and the Creator puts a sequel round behind its own question (208)."""
 import json
 import unittest
@@ -96,9 +96,14 @@ class RoundStyleTests(unittest.TestCase):
             session.claire_use('focus')                     # (Classic's, not the sequel's)
         session.tick(500)
         state = json.loads(json.dumps(session.snapshot()))
-        self.assertEqual(state['version'], 48)
+        self.assertEqual(state['version'], 49)
         restored = Session.from_snapshot(story(KEY), state)
         self.assertEqual(restored.engine.claire_round, game)        # exactly where it was (R3)
+        older = json.loads(json.dumps(state))                      # (version 48: before an add-on's options, A2)
+        older['version'] = 48
+        for key in ('list_size', 'scoring', 'counted', 'gathered'):
+            del older['engine']['claire_round'][key]
+        self.assertEqual(Session.from_snapshot(story(KEY), older).engine.claire_round, game)
         game = restored.engine.claire_round
         game.open_pip()
         while not game.over:

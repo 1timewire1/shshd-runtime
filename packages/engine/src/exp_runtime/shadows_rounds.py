@@ -20,6 +20,9 @@ KINDS = (ORDINARY, CLOSE_UP, PART, WHOLE, GOLD_KEY)
 
 # gamebalance.json: hogBalance, powerups, gameover, spamClickData, starlimits
 SOL_SIZE, AOL_SIZE, ADD_OBJECTS = 12, 6, 6
+# An add-on's rounds may set the list's size (its spec's rules.list_size: User Test's 9), up to three rows of three
+# (CUSTOM_ADDONS_PLAN.md A2, generic options)
+MAX_LIST = 9
 ORDINARY_FIRST = 6                      # the pick reaches its seventh place before close-up objects join its pool
 SPAM_LOCK_MS = 5000
 SPAM_SHORT = (6, 1000)                  # the 6th misclick within 1 s
@@ -108,15 +111,22 @@ class ShadowsRound:
     title: str = ''
     started: bool = False
     source: str = 'ch2rounds'           # the add-on whose scene this is (Round Style: a Classic scene comes from chcrounds)
+    # An add-on's generic options (its spec's rules; CUSTOM_ADDONS_PLAN.md A2): names shown at once; no score, combo or
+    # stars; counted objects ("Bird x3": a multi-part object whose parts are found in any order and stay found)
+    list_size: int = AOL_SIZE
+    scoring: bool = True
+    counted: list[int] = field(default_factory=list)
+    gathered: dict = field(default_factory=dict)            # a counted object's parts found so far ({whole: [part]})
 
     # --- opening ----------------------------------------------------------------------------------------------------------
     @classmethod
     def opened(cls, scene, names, kinds, parts, story, random, powerups=ONCE_EACH, title='', spotlight=False,
-               source='ch2rounds'):
+               source='ch2rounds', list_size=AOL_SIZE, scoring=True, counted=()):
         """A round of the scene whose objects are `names` of `kinds`, its multi-part objects' `parts` ({whole: [parts]}), the
         story objects `story` (their places; a multi-part object listed first) forced in: hogscene.selectObjectList, its
         shuffle drawn from the session's `random` so a reload picks the same."""
-        ordinary = [i for i, k in enumerate(kinds) if k == ORDINARY]
+        counted = [w for w in counted if 0 <= w < len(kinds) and kinds[w] == WHOLE and parts.get(w)]
+        ordinary = [i for i, k in enumerate(kinds) if k == ORDINARY or i in counted]     # (counted ones are picked as any)
         close_ups = [i for i, k in enumerate(kinds) if k == CLOSE_UP]
         total = min(SOL_SIZE + ADD_OBJECTS, len(ordinary) + len(close_ups))
         pool = list(ordinary)
@@ -127,8 +137,8 @@ class ShadowsRound:
             pool[i], pool[j] = pool[j], pool[i]
         picked = pool[:total]
         forced = [i for i in story if 0 <= i < len(kinds) and kinds[i] in (ORDINARY, CLOSE_UP, WHOLE)]
-        wholes = [i for i in forced if kinds[i] == WHOLE and parts.get(i)]
-        rest = [i for i in forced if kinds[i] != WHOLE]
+        wholes = [i for i in forced if kinds[i] == WHOLE and parts.get(i) and i not in counted]
+        rest = [i for i in forced if kinds[i] != WHOLE or i in counted]
         for index in reversed(rest):                    # (each moved to the front, in the list's order)
             if index in picked:
                 picked.remove(index)
@@ -138,10 +148,12 @@ class ShadowsRound:
             picked.insert(0, index)
         picked = picked[:max(total, len(wholes))]
         sol = min(SOL_SIZE, len(picked))
+        size = max(1, min(MAX_LIST, list_size))
         game = cls(scene, list(names), list(kinds), picked, {int(w): list(p) for w, p in parts.items()},
                    [i for i in wholes + rest if i in picked], powerups if powerups in POWERUP_MODES else ONCE_EACH,
-                   sol, sol, slots=[NO_OBJECT] * min(AOL_SIZE, len(picked)), extra=[False] * min(AOL_SIZE, len(picked)),
-                   title=title or scene, spotlight=bool(spotlight), source=source)
+                   sol, sol, slots=[NO_OBJECT] * min(size, len(picked)), extra=[False] * min(size, len(picked)),
+                   title=title or scene, spotlight=bool(spotlight), source=source, list_size=size, scoring=bool(scoring),
+                   counted=counted)
         for _ in range(len(game.slots)):
             game._list_next()
         return game
@@ -165,6 +177,12 @@ class ShadowsRound:
     @property
     def listed(self):
         return [o for o in self.slots if o != NO_OBJECT]
+
+    def left_of(self, obj):
+        """How many of a counted object's parts are still to find (its name's "x3"), else None."""
+        if obj not in self.counted:
+            return None
+        return len(self.parts.get(obj, ())) - len(self.gathered.get(obj, ()))
 
     @property
     def found_count(self):
@@ -264,6 +282,8 @@ class ShadowsRound:
             return self.key_found_ms < 0
         if kind == PART:
             whole = next((w for w, ps in self.parts.items() if obj in ps), None)
+            if whole is not None and whole in self.counted:
+                return whole in self.slots and whole not in self.found and obj not in self.gathered.get(whole, ())
             return whole is not None and whole in self.slots and whole not in self.found and obj not in self.collecting
         if kind in (ORDINARY, CLOSE_UP):
             return obj in self.slots and obj not in self.found and (kind != CLOSE_UP or self.pip_open)
@@ -283,6 +303,18 @@ class ShadowsRound:
             whole = next((w for w, ps in self.parts.items() if obj in ps), None)
             if whole is None or whole not in self.slots or whole in self.found:
                 return None                     # (a loose part, its object not listed: a misclick)
+            if whole in self.counted:           # (any order, kept through other finds: counted objects)
+                got = self.gathered.setdefault(whole, [])
+                if obj in got:
+                    return None
+                got.append(obj)
+                self._break_collecting()
+                if set(got) >= set(self.parts[whole]):
+                    self._find(whole)
+                    return whole
+                self._score()
+                self._end_sensor()
+                return PART
             if obj in self.collecting:
                 return None
             self.collecting.append(obj)
@@ -302,7 +334,9 @@ class ShadowsRound:
         return None
 
     def _score(self):
-        """combometer.increment: 100 x the multiplier, which then rises to x6; the tier's time restarts."""
+        """combometer.increment: 100 x the multiplier, which then rises to x6; the tier's time restarts (no score: nothing)."""
+        if not self.scoring:
+            return
         self.find_points += FIND_POINTS * self.multiplier
         if self.multiplier == MAX_MULTIPLIER:
             self.x6_finds += 1
@@ -380,7 +414,8 @@ class ShadowsRound:
 
     def _part_target(self, obj):
         if self.kinds[obj] == WHOLE:
-            return next((p for p in self.parts.get(obj, ()) if p not in self.collecting), obj)
+            done = set(self.collecting) | set(self.gathered.get(obj, ()))
+            return next((p for p in self.parts.get(obj, ()) if p not in done), obj)
         return obj
 
     def _suit_pip(self, target):
@@ -410,7 +445,7 @@ class ShadowsRound:
             return bool(self._targets(self.markers))
         if powerup == CLAIRVOYANCE:
             return len(self.picked) > self.sol_size
-        return not self.time_warp
+        return not self.time_warp and self.scoring            # (Time Warp slows the combo: none without a score)
 
     def _use(self, powerup):
         self.used[powerup] = self.used.get(powerup, 0) + 1
@@ -463,9 +498,12 @@ class ShadowsRound:
                   keyless or key_s is not None and key_s <= KEY_TIMES_S[0],
                   keyless or key_s is not None and key_s <= KEY_TIMES_S[1],
                   self.seconds < TIME_LIMITS_S[0], self.seconds < TIME_LIMITS_S[1]]
+        if not self.scoring:                    # (an add-on's rounds without a score: nothing to add up or star)
+            rows = {key: 0 for key in rows}
+            checks = [False] * len(checks)
         return dict(rows, total=sum(rows.values()), half_stars=sum(checks), checks=checks, seconds=self.seconds,
                     found_count=self.found_count, misclicks=self.misclicks, sensor_uses=self.sensor_uses, key_s=key_s,
-                    x6_finds=self.x6_finds)
+                    x6_finds=self.x6_finds, scoring=self.scoring)
 
     def finish(self):
         if self.over:
@@ -484,7 +522,11 @@ class ShadowsRound:
                 or not set(self.picked) <= objects or not set(self.story) <= set(self.picked)
                 or any(self.kinds[o] not in (ORDINARY, CLOSE_UP, WHOLE) for o in self.picked)
                 or any(w not in objects or not set(p) <= objects for w, p in parts.items())
-                or self.powerups not in POWERUP_MODES or len(self.slots) != len(self.extra) or len(self.slots) > AOL_SIZE
+                or self.powerups not in POWERUP_MODES or len(self.slots) != len(self.extra) or len(self.slots) > self.list_size
+                or not 1 <= self.list_size <= MAX_LIST or type(self.scoring) is not bool
+                or any(w not in parts or self.kinds[w] != WHOLE for w in self.counted)
+                or any(int(w) not in self.counted or not set(got) <= set(parts[int(w)]) or len(set(got)) != len(got)
+                       for w, got in self.gathered.items())
                 or any(o != NO_OBJECT and o not in self.picked for o in self.slots)
                 or not set(self.found) <= objects or len(set(self.found)) != len(self.found)
                 or not 0 <= self.next_index <= len(self.picked) or not 0 < self.sol_size <= len(self.picked)
@@ -496,6 +538,7 @@ class ShadowsRound:
                 or not set(self.markers) <= set(self.picked) or not set(self.collecting) <= objects):
             raise ValueError('Invalid Secret in the Shadows round state')
         self.parts = parts
+        self.gathered = {int(w): list(got) for w, got in self.gathered.items()}      # (str keys when saved)
 
 
 # --- the Psychic Sensor's ring (the player draws it; its feel is the game's, worked out here) -----------------------------

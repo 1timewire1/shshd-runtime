@@ -232,6 +232,106 @@ class AddonRoundTests(unittest.TestCase):
         self.assertEqual(QUERY_NAMES['addon_round'], "an add-on's rounds")
 
 
+class RoundOptionsTests(unittest.TestCase):
+    """An add-on's generic options under the sequel's rules (A2: list_size, scoring false, counted objects, list pictures),
+    on test_shadows_round_renderer's made-up scene: 10 ordinary objects, the Gold Key, 2 close-up ones, parts 13 and 14 of 15."""
+
+    def opened(self, **options):
+        from exp_runtime import shadows_rounds as sr
+        from exp_runtime.randomness import Random48
+        from test_shadows_round_renderer import KINDS
+        return sr.ShadowsRound.opened('Bedroom', [f'Thing {i}' for i in range(len(KINDS))], KINDS, {15: [13, 14]}, [15],
+                                      Random48(1), source='ust', **options)
+
+    def test_a_longer_list_and_no_score(self):
+        from exp_runtime import shadows_rounds as sr
+        game = self.opened(list_size=9, scoring=False)
+        self.assertEqual(len(game.slots), 9)
+        game.validate()
+        listed = next(o for o in game.slots if game.kinds[o] == sr.ORDINARY)
+        self.assertEqual(game.tap([listed]), listed)
+        self.assertEqual((game.find_points, game.multiplier, game.combo_running), (0, 1, False))
+        self.assertFalse(game.can_use(sr.TIME_WARP))
+        s = game.summary()
+        self.assertEqual((s['total'], s['half_stars'], s['scoring']), (0, 0, False))
+        self.assertEqual(self.opened().summary()['scoring'], True)               # (the sequel's own: as before)
+
+    def test_a_counted_objects_parts_are_found_in_any_order_and_stay_found(self):
+        from exp_runtime import shadows_rounds as sr
+        game = self.opened(counted=[15])
+        self.assertIn(15, game.slots)                                            # (a story object: listed first)
+        self.assertEqual(game.left_of(15), 2)
+        self.assertEqual(game.tap([14]), sr.PART)
+        self.assertEqual((game.left_of(15), game.collecting), (1, []))            # (no back-to-back collecting)
+        listed = next(o for o in game.slots if game.kinds[o] == sr.ORDINARY)
+        self.assertEqual(game.tap([listed]), listed)                             # another find between...
+        self.assertIsNone(game.tap([14]))                                        # ...keeps it found
+        self.assertEqual(game.tap([13]), 15)
+        self.assertIn(15, game.found)
+        self.assertIsNone(self.opened().left_of(15))                             # (a sequel multi-part object: no count)
+
+    def test_its_options_survive_a_save(self):
+        from dataclasses import asdict
+        from exp_runtime import shadows_rounds as sr
+        game = self.opened(list_size=8, scoring=False, counted=[15])
+        game.tap([13])
+        saved = json.loads(json.dumps(asdict(game)))
+        again = sr.ShadowsRound(**saved)
+        again.validate()
+        self.assertEqual((again.list_size, again.scoring, again.gathered), (8, False, {15: [13]}))
+        saved['gathered'] = {'15': [99]}
+        with self.assertRaises(ValueError):
+            sr.ShadowsRound(**saved).validate()
+
+    def test_the_spec_gives_them_to_its_rounds(self):
+        from exp_runtime.runtime import claire_round_source
+        features.activate(lib := Library({'ust': {features.FEATURES: manifest_bytes(), 26000: json.dumps(dict(
+            AddonRoundTests.SPEC, rules=dict(list_size=9, scoring=False),
+            scenes={'den': dict(AddonRoundTests.SPEC['scenes']['den'], counted=[3])})).encode()}, 'ch2rounds': {}}))
+        self.addCleanup(features._active.clear)
+        self.addCleanup(features._merged.clear)
+        data = claire_round_source(SimpleNamespace(library=lib))(31005)
+        self.assertEqual(data.options, dict(list_size=9, scoring=False, counted=[3]))
+
+    def test_the_screen_draws_them(self):
+        import pygame
+        from exp_runtime import shadows_rounds as sr
+        from exp_runtime.desktop_shadows_round import ShadowsRoundRenderer
+        from test_shadows_round_renderer import an_addon, png
+        pygame.init()
+        pygame.display.set_mode((1, 1))
+        resources, spec, _ = an_addon()
+        resources[28990] = png((30, 60), (0, 0, 0, 255))                          # a silhouette
+        own = json.loads(json.dumps(spec, default=dict))
+        own['scenes']['Bedroom']['list_pictures'] = {'0': 28990}
+        own.pop('hud')                                                           # (its HUD: ch2rounds')
+        library = SimpleNamespace(addon_resource=lambda addon, resource: resources.get(resource))
+        r = ShadowsRoundRenderer(SimpleNamespace(library=library))
+        r._specs['ch2rounds'], r._specs['ust'] = spec, own
+        game = self.opened(list_size=9, scoring=False, counted=[15])
+        r.draw_game(game, 16)
+        self.assertEqual(len({r.label_point(slot)[1] for slot in range(9)}), 3)  # three rows
+        self.assertEqual(r.hud_entry('cmp_backing_Top')[0], 'ch2rounds')
+        if 0 in game.slots:
+            self.assertIsNotNone(r.list_picture(game, 0))
+        game.tap([13])
+        r.draw_game(game, 16)
+        self.assertTrue(r._part_flights)                                          # the part flies to "Thing 15"
+        while not game.over:
+            open_ = [o for o in game.slots if o != sr.NO_OBJECT and o not in game.found]
+            if not open_:
+                game.tick(5000)
+                continue
+            target = open_[0]
+            game.pip_open = game.kinds[target] == sr.CLOSE_UP
+            game.tap(list(game.parts.get(target, [target])[:1]) if target in game.counted else [target])
+            if target in game.counted and target not in game.found:
+                game.tap([p for p in game.parts[target] if p not in game.gathered.get(target, ())][:1])
+            game.tick(5000)
+        r.draw_game(game, 5000)
+        r.draw_game(game, 5000)                                                   # (the plain summary: no stars or total)
+
+
 class ManifestImportTests(unittest.TestCase):
     """A made add-on in a real library: its tag files its episodes however they come in."""
 

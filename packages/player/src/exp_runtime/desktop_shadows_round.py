@@ -60,6 +60,9 @@ COUNT_PX = 24
 KEY_SLOT, KEY_SLOT_SIZE = (-226, 27), (110, 44)
 KEY_BACKING, KEY_TEXT_AT = (-32, 0.5), (18, 0)
 NAME_COLUMNS, NAME_ROWS = (-85, 44, 174), (60, 28)          # (measured on chs_06: the list's layout)
+# An add-on's longer list (its spec's rules.list_size, CUSTOM_ADDONS_PLAN.md A2): a third row, its names one line each
+NAME_ROWS_3, NAME_HALF_HEIGHT = (69, 44, 19), {2: 16, 3: 12}
+COUNTED_MARK = '×'                    # "Bird x3": a counted object's parts still to find
 NAME_PX, NAME_LINE, NAME_WIDTH = 15, 15.5, 87.5             # RobotoCondensed-Bold 30 at 0.5, wrapped at 175 x 0.5
 FOUND_NAME_ALPHA = 90
 SENSOR_AT, SENSOR_SIZE = (325, 87), 87
@@ -140,6 +143,8 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         self._summary_at = None
         self._random = _random.Random(1)
         self._marks = (NO_OBJECT, (), False)
+        self._rows = 2                      # the list's rows this round (an add-on's list_size of 7-9: three)
+        self._part_flights = []             # [part, its whole, clock]: a counted object's part flying to its name
 
     # -- the add-on -----------------------------------------------------------------------------------------------------------
     def font(self, name, size):
@@ -284,11 +289,11 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         return self.button_rect(self.bottom(*GEAR_AT), (GEAR_SIZE[0] * self.kb, GEAR_SIZE[1] * self.kb))
 
     def label_point(self, slot):
-        return self.bottom(NAME_COLUMNS[slot % 3], NAME_ROWS[slot // 3])
+        return self.bottom(NAME_COLUMNS[slot % 3], (NAME_ROWS_3 if self._rows == 3 else NAME_ROWS)[slot // 3])
 
     def label_rect(self, slot):
         x, y = self.label_point(slot)
-        half_w, half_h = 64 * self.k, 16 * self.kb
+        half_w, half_h = 64 * self.k, NAME_HALF_HEIGHT[self._rows] * self.kb
         return pygame.Rect(round(x - half_w), round(y - half_h), round(2 * half_w), round(2 * half_h))
 
     def key_slot_point(self):
@@ -299,7 +304,8 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         return game.kinds
 
     def scene_state(self, game):
-        return (len(game.found), tuple(game.collecting), game.key_found_ms >= 0)
+        return (len(game.found), tuple(game.collecting), game.key_found_ms >= 0,
+                sum(len(got) for got in game.gathered.values()))
 
     def in_scene(self, game, index):
         """Drawn (and tappable) in the scene: not found, not a multi-part object's whole (it has no sprite there), not a part
@@ -311,7 +317,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             return False
         if kind == sr.PART:
             whole = next((w for w, ps in game.parts.items() if index in ps), None)
-            return whole is None or whole not in game.found
+            return whole is None or (whole not in game.found and index not in game.gathered.get(whole, ()))
         return index not in game.found
 
     def close_up(self, game):
@@ -380,6 +386,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
     # -- a frame -----------------------------------------------------------------------------------------------------------
     def draw_game(self, game, elapsed_ms=0):
         self._hud_source = getattr(game, 'source', None)
+        self._rows = 3 if len(game.slots) > 6 else 2
         self.clock += elapsed_ms
         size = self.canvas_size()
         if self.canvas is None or self.canvas.get_size() != size:
@@ -429,10 +436,16 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         now = dict(found=len(game.found), multiplier=game.multiplier, names=tuple(game.slots), markers=len(game.markers),
                    warp=game.time_warp, lock=bool(game.lock_ms), over=game.over, sensor=game.sensor_on,
                    ready=game.sensor_ready, collecting=len(game.collecting), key=game.key_found_ms >= 0,
-                   to_find=game.to_find, pip=game.pip_open)
+                   to_find=game.to_find, pip=game.pip_open,
+                   gathered={w: tuple(got) for w, got in game.gathered.items()})
         was, self._was = self._was, now
         if was is None:
             return
+        for whole, got in now['gathered'].items():      # a counted object's part: found, it flies to its name
+            for part in got[len(was['gathered'].get(whole, ())):]:
+                self.sounds.append(SOUND_FIND)
+                if whole not in game.found:
+                    self._part_flights.append([part, whole, self.clock])
         if now['found'] > was['found'] or (now['key'] and not was['key']):
             self.sounds.append(SOUND_FIND_X6 if now['multiplier'] == sr.MAX_MULTIPLIER else SOUND_FIND)
         if now['collecting'] > was['collecting']:
@@ -599,14 +612,16 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
     def draw_found(self, game):
         """A find: its found sprite pops where it was, then flies to its name along a Catmull-Rom curve, sparkling."""
         objects = self.objects(game)
-        for obj, left in game.leaving:
-            age = sr.FOUND_MS + sr.NAME_GAP_MS - left
-            if age >= FOUND_MS or obj not in game.slots:
+        flights = [(obj, obj, sr.FOUND_MS + sr.NAME_GAP_MS - left) for obj, left in game.leaving]
+        self._part_flights = [f for f in self._part_flights if self.clock - f[2] < FOUND_MS and f[1] in game.slots]
+        flights += [(part, whole, self.clock - at) for part, whole, at in self._part_flights]
+        for obj, listed, age in flights:
+            if age >= FOUND_MS or listed not in game.slots:
                 continue
             _, found, _ = objects[obj]
             number, w, h, x, y = found
             start = self.view.to_canvas(x + w / 2, y + h / 2)
-            end = self.label_point(game.slots.index(obj))
+            end = self.label_point(game.slots.index(listed))
             side = TRAIL_SIDE if end[0] > start[0] else -TRAIL_SIDE
             middle = (start[0] + side * self.k, start[1] - TRAIL_RISE * self.k)
             t = age / FOUND_MS
@@ -770,14 +785,15 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         bar.set_alpha(BACKING_ALPHA)
         self.canvas.blit(bar, (0, pad))
         self.say('TIME', 'RobotoSlab-Bold', LABEL_PX, TEAL, self.top(*TIME_LABEL), kt)
-        self.say('SCORE', 'RobotoSlab-Bold', LABEL_PX, TEAL, self.top(*SCORE_LABEL), kt)
         seconds = game.seconds
         self.say(f'{seconds // 60:02d}:{seconds % 60:02d}', 'Roboto-Black', DIGITS_PX, CREAM, self.top(*TIME_DIGITS), kt,
                  anchor='midleft')
-        self.say(str(game.find_points), 'Roboto-Black', DIGITS_PX, CREAM, self.top(*SCORE_DIGITS), kt, anchor='midleft')
-        self.draw_powerup(sr.TIME_WARP, self.stopwatch_rect(), 'icn_timer', (12.4, 2.3), (44, 39), 2.2, kt,
-                          glow=game.time_warp, game=game)
-        self.draw_combo(game)
+        if game.scoring:                    # (an add-on's rounds without a score: no score, Time Warp or combo meter)
+            self.say('SCORE', 'RobotoSlab-Bold', LABEL_PX, TEAL, self.top(*SCORE_LABEL), kt)
+            self.say(str(game.find_points), 'Roboto-Black', DIGITS_PX, CREAM, self.top(*SCORE_DIGITS), kt, anchor='midleft')
+            self.draw_powerup(sr.TIME_WARP, self.stopwatch_rect(), 'icn_timer', (12.4, 2.3), (44, 39), 2.2, kt,
+                              glow=game.time_warp, game=game)
+            self.draw_combo(game)
         rect = self.help_rect()
         self.piece('btn_secondary_round', rect.center, rect.size, tint=BUTTON_TINT)
         self.piece('icn_HowToPlay', rect.center, (16 * kt, 23 * kt), tint=BUTTON_TINT)
@@ -881,19 +897,20 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         """(font, lines) for a listed name: at most two lines; one that would take three (a tall frame's grown text in the
         slot's fixed width: "Static electricity generator" at 9:20) is set smaller until it takes two (owner's audit,
         2026-11-25)."""
-        key = ('name lines', name, round(self.kb * 1000), self.canvas.get_width())
+        most = 1 if self._rows == 3 else 2      # (three rows: one line each, an add-on's longer list)
+        key = ('name lines', name, round(self.kb * 1000), self.canvas.get_width(), most)
         found = self._images.get(key)
         if found is None:
             width = NAME_WIDTH * self.k * 1.45
-            size = round(NAME_PX * self.kb)
+            size = round(NAME_PX * self.kb * (0.87 if most == 1 else 1))
             while True:
                 font = self.font('RobotoCondensed-Bold', size)
                 lines = self.wrapped(name, font, NAME_PX, width)
-                if len(lines) <= 2 or size <= round(NAME_PX * self.k * 0.7):
+                if len(lines) <= most or size <= round(NAME_PX * self.k * 0.7):
                     break
                 size -= 1
-            if len(lines) > 2:
-                lines = [lines[0], ' '.join(lines[1:])]
+            if len(lines) > most:
+                lines = [' '.join(lines)] if most == 1 else [lines[0], ' '.join(lines[1:])]
             found = self._images[key] = (font, lines)
         return found
 
@@ -906,7 +923,15 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             alpha = 255 if leaving is None else FOUND_NAME_ALPHA if leaving >= sr.NAME_GAP_MS else round(
                 FOUND_NAME_ALPHA * leaving / sr.NAME_GAP_MS)
             colour = TEAL if game.extra[slot] else CREAM
-            font, lines = self.name_lines(game.names[obj])
+            picture = self.list_picture(game, obj)
+            if picture is not None:             # (an add-on's silhouette in place of the name)
+                self.draw_list_picture(picture, self.label_rect(slot), alpha)
+                continue
+            name = game.names[obj]
+            left = game.left_of(obj)
+            if left is not None and left > 1:
+                name = f'{name} {COUNTED_MARK}{left}'
+            font, lines = self.name_lines(name)
             x, y = self.label_point(slot)
             line = NAME_LINE * kb
             top = y - line * len(lines) / 2
@@ -919,6 +944,29 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
                 if alpha != 255:
                     surface.set_alpha(alpha)
                 self.canvas.blit(surface, surface.get_rect(center=(round(x), round(top + line * (n + 0.5)))))
+
+    def list_picture(self, game, obj):
+        """An object's picture for the list in place of its name (its scene's `list_pictures`, an add-on's silhouettes:
+        CUSTOM_ADDONS_PLAN.md A2), or None."""
+        addon = self.scene_addon(game)
+        resource = (self.scene_entry(game).get('list_pictures') or {}).get(str(obj))
+        if resource is None:
+            return None
+        return self.image(('list picture', addon, resource), lambda: self.addon(addon, resource))
+
+    def draw_list_picture(self, picture, rect, alpha=255):
+        """A list picture fitted in its slot, its shape kept."""
+        w, h = picture.get_size()
+        scale = min(rect.width / w, rect.height / h)
+        size = (max(1, round(w * scale)), max(1, round(h * scale)))
+        key = ('list picture scaled', id(picture), size)
+        scaled = self._images.get(key)
+        if scaled is None:
+            scaled = self._images[key] = pygame.transform.smoothscale(picture, size)
+        if alpha != 255:
+            scaled = scaled.copy()
+            scaled.set_alpha(alpha)
+        self.canvas.blit(scaled, scaled.get_rect(center=rect.center))
 
     def draw_sensor(self, game):
         """The crystal ball: its glow when ready, its green backing refilling while it cools down, the ball full or empty."""
@@ -1002,6 +1050,9 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         box = pygame.Rect(round(box_left), round(box_top), round(BOX_SIZE[0] * u), round(BOX_SIZE[1] * u))
         self.sliced('cmp_chapterresult_backing_club', box, u)
         s = game.summary()
+        if not s.get('scoring', True):
+            self.draw_plain_summary(s, age, u)
+            return
         for i, x in enumerate(STARS_X):
             centre = self.summary_point(x, STARS_Y)
             star = self.hud_scaled('icn_chapterresult_Star', (31 * u, 30 * u))
@@ -1027,6 +1078,26 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             label, x, y, px = TOTAL
             self.say(label, 'RobotoSlab-Bold', px, TEAL_BRIGHT, self.summary_point(x, y), u, anchor='midleft')
             self.say(s['total'], 'Roboto-Bold', px, CREAM, self.summary_point(VALUE_X, y), u)
+        button = self.continue_rect()
+        self.canvas.blit(self.hud_scaled('btn_primary_press' if self.pressed == 'continue' else 'btn_primary_idle',
+                                         button.size), button)
+        self.say('CONTINUE', 'Roboto-Black', 22, CREAM, button.center, u)
+
+    def draw_plain_summary(self, s, age, u):
+        """The box without a score (an add-on's rounds with rules.scoring false): the objects found and the time, then
+        CONTINUE; no stars, bonuses or total."""
+        seconds = s['seconds']
+        rows = (('Objects Found', str(s['found_count']), ROWS[0][2]),
+                ('Time', f'{seconds // 60:02d}:{seconds % 60:02d}', ROWS[1][2]))
+        shown = int(age // ROW_GAP_MS)
+        if shown > getattr(self, '_rows_sounded', -1) and shown <= len(rows):
+            self._rows_sounded = shown
+            self.sounds.append(SOUND_ROW)
+        for n, (label, value, y) in enumerate(rows):
+            if n >= shown:
+                break
+            self.say(label, 'RobotoSlab-Bold', ROW_PX, TEAL_BRIGHT, self.summary_point(ROW_LABEL_X, y), u, anchor='midleft')
+            self.say(value, 'Roboto-Bold', ROW_PX, CREAM, self.summary_point(VALUE_X, y), u)
         button = self.continue_rect()
         self.canvas.blit(self.hud_scaled('btn_primary_press' if self.pressed == 'continue' else 'btn_primary_idle',
                                          button.size), button)

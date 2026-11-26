@@ -738,6 +738,13 @@ An add-on's rounds (its manifest's `rounds`: `addon_features`; owner, 2026-11-25
 Use Translated Mini-Games is on and a held add-on declaring rounds has its screen: its own HUD frames (its spec's `hud`), or
 the rule set's add-on (`ch2rounds`, `chcrounds`), whose frames stand in for any it lacks.
 
+Under the sequel's rules an add-on's spec may set generic options (save version 49; an older save's round has the sequel's):
+`rules.list_size` (names listed at once, 1-9; seven or more take three rows of one-line names), `rules.scoring: false` (no
+score, combo meter, Time Warp, bonuses or stars: the summary shows the objects found and the time, and the round gives the
+story 0), a scene's `counted` (multi-part objects whose parts are found in any order and stay found, listed as "Bird ×3"
+counting down; picked like ordinary objects), and a scene's `list_pictures` ({object: resource}: a picture in the list in
+place of the name, for silhouette rounds; any of a scene's objects may have one).
+
 ## 5.7 The BREW packs' text and menus
 
 In the BREW translations (profile `TRANSLATED_ARTICLE_PACKS`, `TRANSLATED_BREW_MENU_PACKS`, `TRANSLATED_THREE_WORD_PACKS`), and

@@ -187,9 +187,14 @@ def claire_round_source(resources):
                 return None
             scene, story, location, spotlight = found
             objects = entry['objects']
+            options = {}
+            if declared is not None:            # (an add-on's generic options: its spec's rules, the scene's counted)
+                generic = spec.get('rules') or {}
+                options = dict(list_size=int(generic.get('list_size', 6)), scoring=generic.get('scoring', True) is not False,
+                               counted=[int(w) for w in entry.get('counted', ())])
             return RoundData(addon, scene, [o[0] for o in objects], list(story), location or scene,
                              [o[1] for o in objects], {int(w): list(p) for w, p in entry.get('parts', {}).items()},
-                             bool(spotlight), rules)
+                             bool(spotlight), rules, options)
         if is_addon_key(key):
             return None                                             # (no add-on held declares it)
         spec = spec_of('chcrounds')
@@ -1625,7 +1630,7 @@ class Session:
         return state
 
     def snapshot(self) -> dict:
-        return dict(format='shs-runtime-save', version=48,
+        return dict(format='shs-runtime-save', version=49,
                     content=self.resources.identity, scene=self.scene,
                     script_sha256=digest(self.vm.program.to_bytes()),
                     vm=self.vm.snapshot(), engine=self._engine_state(),
@@ -1682,11 +1687,18 @@ class Session:
             # Version 46 joins the two lines that branched from 42: the Claire Hart branch's 43 (story-object pictures)
             # and 44 (hidden-object rounds), and v1.1.1's 45 (Text Animation). Each step below fills in what its own
             # line left out, so a 43 / 44 save gains the Text Animation and a 45 save the Claire Hart parts.
-            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 48):
+            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 49):
                 raise NewerSaveError('This save was made by a newer version of SHSHD Runtime')
-            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 49):
+            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 50):
                 raise SaveError('Unsupported save format or version')
             version = state['version']
+            # Version 49 gives a Secret in the Shadows round an add-on's generic options (CUSTOM_ADDONS_PLAN.md A2): the
+            # list's size, scoring, counted objects; an older save's round has the sequel's.
+            if version < 49 and isinstance((state.get('engine') or {}).get('claire_round'), dict)                     and 'kinds' in state['engine']['claire_round']:
+                state = deepcopy(state)
+                state['engine']['claire_round'].update(
+                    {key: value for key, value in dict(list_size=6, scoring=True, counted=[], gathered={}).items()
+                     if key not in state['engine']['claire_round']})
             # Version 48 lets the round be Secret in the Shadows' (shadows_rounds.py) and gives a round the add-on its scene
             # is from (Round Style); an older save's round is Classic's, from chcrounds.
             if version < 48 and isinstance((state.get('engine') or {}).get('claire_round'), dict):

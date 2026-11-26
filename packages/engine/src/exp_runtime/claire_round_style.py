@@ -29,6 +29,8 @@ class RoundData:
     parts: dict = field(default_factory=dict)
     spotlight: bool = False
     rules: str = ''                     # an add-on's declared rule set (A2): Classic's or the sequel's; '' the add-on's own
+    options: dict = field(default_factory=dict)     # its spec's generic options under the sequel's rules: list_size,
+                                                    # scoring, and the scene's counted objects (shadows_rounds.ShadowsRound)
 
     def __post_init__(self):
         if self.kinds is None:
@@ -57,7 +59,7 @@ def open_round(found, random, powerups, style=OWN):
     data = round_data(found)
     if sequel_rules(data, style):
         return ShadowsRound.opened(data.scene, data.names, data.kinds, data.parts, data.story, random, powerups,
-                                   data.title, data.spotlight, source=data.addon)
+                                   data.title, data.spotlight, source=data.addon, **data.options)
     pool = None if all(k == ORDINARY for k in data.kinds) else [i for i, k in enumerate(data.kinds) if k == ORDINARY]
     game = ClaireRound.opened(data.scene, data.names, data.story, random, powerups, data.title, pool=pool)
     game.source = data.addon
