@@ -11,7 +11,7 @@ import tempfile
 from types import UnionType
 from typing import get_args, get_origin, get_type_hints
 
-from .content import EpisodeResources, digest, presentation_feature
+from .content import ContentError, EpisodeResources, digest, presentation_feature
 from .games import GAMES, game_id
 from .engine import POLL_WAIT_MS, EngineAction, EngineState
 from .dialogue_animation import (DialogueAnimation, DialoguePortrait, DialogueHistory,
@@ -161,31 +161,37 @@ def claire_round_source(resources):
         return None
     cache = {}
 
-    def spec_of(addon):
+    def spec_of(addon, resource=26000):
         if addon not in cache:
             shared = getattr(library, 'addon_json', None)          # (parsed once for the library: the renderer's too)
             if shared is not None:
-                cache[addon] = shared(addon, 26000)
+                cache[addon] = shared(addon, resource)
             else:
                 import json
-                data = read(addon, 26000)
+                data = read(addon, resource)
                 cache[addon] = json.loads(data) if data else None
         return cache[addon]
 
     def source(key):
-        from .claire_round_services import is_shadows_key, round_of
+        from .addon_features import round_source
+        from .claire_round_services import is_addon_key, is_shadows_key, round_of
         from .claire_round_style import RoundData
-        if is_shadows_key(key):
-            spec = spec_of('ch2rounds')
+        declared = round_source(getattr(library, 'game_id', None), key) if is_addon_key(key) else None
+        if is_shadows_key(key) or declared is not None:
+            # (an add-on's rounds are in the sequel's format: CUSTOM_ADDONS_PLAN.md A2)
+            addon, resource, rules = declared or ('ch2rounds', 26000, '')
+            spec = spec_of(addon, resource)
             found = (spec or {}).get('rounds', {}).get(str(key))
             entry = spec['scenes'].get(found[0]) if found else None
             if entry is None:
                 return None
             scene, story, location, spotlight = found
             objects = entry['objects']
-            return RoundData('ch2rounds', scene, [o[0] for o in objects], list(story), location or scene,
+            return RoundData(addon, scene, [o[0] for o in objects], list(story), location or scene,
                              [o[1] for o in objects], {int(w): list(p) for w, p in entry.get('parts', {}).items()},
-                             bool(spotlight))
+                             bool(spotlight), rules)
+        if is_addon_key(key):
+            return None                                             # (no add-on held declares it)
         spec = spec_of('chcrounds')
         if spec is None:
             return None
@@ -199,6 +205,25 @@ def claire_round_source(resources):
             return None
         return RoundData('chcrounds', scene, [o[0] for o in entry['objects']], list(story), title[0] if title else scene)
     return source
+
+
+def addon_rounds_ready(library):
+    """shshd-runtime (CUSTOM_ADDONS_PLAN.md A2): whether an add-on's declared rounds can be played here: one is held, and its
+    rule set's screen has its HUD, the add-on's own (its spec's `hud`) or the rule set's add-on's (ch2rounds, chcrounds)."""
+    from .addon_features import game_table
+    held = {a.get('addon') for a in getattr(library, 'addons', None) or ()}
+    for addon, (_, _, resource, rules) in game_table(getattr(library, 'game_id', None), 'ROUND_SOURCES', {}).items():
+        if addon not in held:
+            continue
+        if ('ch2rounds' if rules == 'shadows' else 'chcrounds') in held:
+            return True
+        shared = getattr(library, 'addon_json', None)
+        try:
+            if shared is not None and (shared(addon, resource) or {}).get('hud'):
+                return True
+        except (ContentError, ValueError):
+            pass
+    return False
 
 
 class Session:
@@ -313,6 +338,7 @@ class Session:
         self.engine.claire_round_source = claire_round_source(self.resources)
         self.engine.claire_rounds_ready = any(a.get('addon') == 'chcrounds' for a in getattr(library, 'addons', None) or ())
         self.engine.claire2_rounds_ready = any(a.get('addon') == 'ch2rounds' for a in getattr(library, 'addons', None) or ())
+        self.engine.addon_rounds_ready = addon_rounds_ready(library)
         self.engine.claire_powerups = getattr(getattr(self.resources, 'library', None), 'claire_powerups', 'once')
         self.engine.claire_round_style = getattr(getattr(self.resources, 'library', None), 'claire_round_style', 'own')
         from .content import pack_setting

@@ -28,6 +28,7 @@ class RoundData:
     kinds: list = None
     parts: dict = field(default_factory=dict)
     spotlight: bool = False
+    rules: str = ''                     # an add-on's declared rule set (A2): Classic's or the sequel's; '' the add-on's own
 
     def __post_init__(self):
         if self.kinds is None:
@@ -42,8 +43,13 @@ def round_data(found):
     return RoundData('chcrounds', scene, list(names), list(story), title)
 
 
+def own_rules(data):
+    """The rules a round's own game plays it under: an add-on's declared set, else its add-on's (ch2rounds the sequel's)."""
+    return data.rules or (SHADOWS if data.addon == 'ch2rounds' else CLASSIC)
+
+
 def sequel_rules(data, style):
-    return style == SHADOWS or (style != CLASSIC and data.addon == 'ch2rounds')
+    return style == SHADOWS or (style != CLASSIC and own_rules(data) == SHADOWS)
 
 
 def open_round(found, random, powerups, style=OWN):

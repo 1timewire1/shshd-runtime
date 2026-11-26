@@ -24,7 +24,7 @@ MANIFEST = {
     'title_look': {'key': 'usertest', 'name': 'User Test', 'spec': 26960},
     'title_music': {'key': 'usertest', 'name': 'User Test', 'resource': 26990},
     'skin': {'key': 'usertest', 'name': 'User Test', 'spec': 29100, 'font_prefix': 'USERTEST'},
-    'rounds': {'spec': 26000, 'key_base': 40000, 'key_count': 1000, 'rules': 'shadows'},
+    'rounds': {'spec': 26000, 'key_base': 31000, 'key_count': 100, 'rules': 'shadows'},
 }
 
 
@@ -59,7 +59,8 @@ class ManifestTests(unittest.TestCase):
         for bad in (dict(version=2), dict(game='shs'), dict(pack=0),
                     dict(tag=dict(MANIFEST['tag'], code='usertest')), dict(backdrop_dim=300),
                     dict(skin=dict(MANIFEST['skin'], key='User Test!')),
-                    dict(rounds=dict(MANIFEST['rounds'], key_base=20000)),         # (the built-in games' keys)
+                    dict(rounds=dict(MANIFEST['rounds'], key_base=30000)),         # (the sequel's keys)
+                    dict(rounds=dict(MANIFEST['rounds'], key_base=32700)),         # (past the word's end)
                     dict(rounds=dict(MANIFEST['rounds'], rules='own'))):
             with self.subTest(bad=bad), self.assertRaises(features.ManifestError):
                 features.parse(manifest_bytes(**bad), 'cod')
@@ -74,7 +75,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(out['STORY_OBJECT_PHOTO'], (31950,))
         self.assertEqual(out['ADDON_FEATURE_PACKS'], {('ust', ''): 31950})
         self.assertEqual(out['LEGACY_GAMES']['UST'], dict(badge='UST', color=(40, 90, 160), category='User Test'))
-        self.assertEqual(out['ROUND_SOURCES'], {'ust': (40000, 1000, 26000, 'shadows')})
+        self.assertEqual(out['ROUND_SOURCES'], {'ust': (31000, 100, 26000, 'shadows')})
 
     def test_without_manifests_the_profile_table_is_returned_itself(self):
         self.library(chc={})                                                     # an add-on without one
@@ -163,6 +164,72 @@ class ManifestChoiceTests(unittest.TestCase):
         self.assertEqual(skin_entry('cod', 'auto', 31500)[0], 'chc')              # Claire Hart's own as before
         features.deactivate(self.library)
         self.assertIsNone(skin_entry('cod', 'usertest', 1))                           # its add-on gone: Auto, none here
+
+
+class AddonRoundTests(unittest.TestCase):
+    """An add-on's rounds (A2): keys in its declared range, in the sequel's format, under the rule set it declares."""
+    SPEC = {'rounds': {'31005': ['den', [1], 'The Den', 0]},
+            'scenes': {'den': {'objects': [[f'Thing {i}', 'o', 1, 2, [0, 0]] for i in range(14)]}}}
+
+    def setUp(self):
+        self.addCleanup(features._active.clear)
+        self.addCleanup(features._merged.clear)
+
+    def library(self, rules='shadows', held=('ch2rounds',), spec=None):
+        self.held = Library({'ust': {features.FEATURES: manifest_bytes(rounds=dict(MANIFEST['rounds'], rules=rules)),
+                                     26000: json.dumps(spec or self.SPEC).encode()},
+                             **{addon: {} for addon in held}})
+        self.held.addon_json = lambda addon, resource: json.loads(self.held.addon_resource(addon, resource) or 'null')
+        features.activate(self.held)
+        return self.held
+
+    def test_a_key_in_its_range_is_its_scene(self):
+        from exp_runtime.claire_round_services import is_addon_key, is_shadows_key
+        from exp_runtime.runtime import claire_round_source
+        source = claire_round_source(SimpleNamespace(library=self.library()))
+        data = source(31005)
+        self.assertEqual((data.addon, data.scene, data.title, data.rules, data.story), ('ust', 'den', 'The Den', 'shadows', [1]))
+        self.assertEqual(len(data.names), 14)
+        self.assertIsNone(source(31006))                        # in its range, but no such round
+        self.assertIsNone(source(31200))                        # nobody's range
+        self.assertEqual((is_shadows_key(23145), is_shadows_key(31005), is_addon_key(31005)), (True, False, True))
+        self.assertEqual(features.round_source('cod', 31099), ('ust', 26000, 'shadows'))
+        self.assertIsNone(features.round_source('cod', 31100))
+
+    def test_it_plays_under_its_rules_and_its_state_checks(self):
+        from exp_runtime.claire_round_style import open_round
+        from exp_runtime.randomness import Random48
+        from exp_runtime.claire_rounds import ClaireRound
+        from exp_runtime.runtime import claire_round_source
+        from exp_runtime.shadows_rounds import ShadowsRound
+        data = claire_round_source(SimpleNamespace(library=self.library()))(31005)
+        game = open_round(data, Random48(1), 'once')
+        self.assertIsInstance(game, ShadowsRound)
+        self.assertEqual(game.source, 'ust')
+        game.validate()                                         # (a saved round of an add-on's loads again)
+        classic = open_round(data, Random48(1), 'once', 'classic')     # Round Style still chooses
+        self.assertIsInstance(classic, ClaireRound)
+        self.assertEqual(classic.source, 'ust')
+        classic.validate()
+        features._merged.clear()
+        own = claire_round_source(SimpleNamespace(library=self.library('classic', ('chcrounds',))))(31005)
+        self.assertIsInstance(open_round(own, Random48(1), 'once'), ClaireRound)
+
+    def test_it_is_ready_with_its_screen_or_its_own_hud(self):
+        from exp_runtime.runtime import addon_rounds_ready
+        self.assertTrue(addon_rounds_ready(self.library()))
+        features._merged.clear()
+        self.assertFalse(addon_rounds_ready(self.library(held=())))                     # no ch2rounds, no HUD of its own
+        features._merged.clear()
+        self.assertTrue(addon_rounds_ready(self.library(held=(), spec=dict(self.SPEC, hud={'frame': 1}))))
+        features._merged.clear()
+        self.assertFalse(addon_rounds_ready(self.library('classic')))                  # Classic's screen: chcrounds
+
+    def test_the_creator_asks_for_an_add_ons_rounds(self):
+        from exp_runtime.claire_round_services import ADDON_ROUNDS_QUERY
+        from exp_runtime.creator.compiler import MINIGAME_QUERIES, QUERY_NAMES
+        self.assertEqual(MINIGAME_QUERIES['addon_round'], ADDON_ROUNDS_QUERY)
+        self.assertEqual(QUERY_NAMES['addon_round'], "an add-on's rounds")
 
 
 class ManifestImportTests(unittest.TestCase):

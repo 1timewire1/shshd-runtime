@@ -6,7 +6,7 @@ into its `.exp`, and one using this runtime's own mechanics can't go at all.
 """
 from copy import deepcopy
 
-from exp_runtime.claire_round_services import SHADOWS_KEY_BASE
+from exp_runtime.claire_round_services import ADDON_KEY_BASE, SHADOWS_KEY_BASE
 
 from .model import Asset, ProjectError, is_audio, is_image
 
@@ -155,6 +155,17 @@ def require_addon(project, addon_id, revision):
     project.addons.append(dict(id=addon_id, revision=revision))
 
 
+def _round_addon(game, key):
+    """The add-on whose declared rounds hold `key` in the open library (addon_features; CUSTOM_ADDONS_PLAN.md A2), or None.
+    The Creator's core needs only the formats package: without the engine no manifest is active."""
+    try:
+        from exp_runtime.addon_features import round_source
+    except ImportError:
+        return None
+    found = round_source(game, key)
+    return found[0] if found else None
+
+
 def drop_unused_addons(project):
     """No asset takes from it any more, it isn't the primary and no node plays its mini-game: the project doesn't need it. An
     imported episode's list stays as its scripts need it."""
@@ -163,7 +174,9 @@ def drop_unused_addons(project):
                 | {node_addon(project, node.kind) for node in project.nodes if node.kind in NODE_ADDONS}
                 | {OPTIONAL_NODE_ADDONS[node.kind] for node in project.nodes if node.kind in OPTIONAL_NODE_ADDONS}
                 | {'ch2rounds' for node in project.nodes if node.kind == 'claire_round'
-                   and node.params.get('round', 0) >= SHADOWS_KEY_BASE})
+                   and SHADOWS_KEY_BASE <= node.params.get('round', 0) < ADDON_KEY_BASE}
+                | {_round_addon(project.game, node.params['round']) for node in project.nodes
+                   if node.kind == 'claire_round' and node.params.get('round', 0) >= ADDON_KEY_BASE} - {None})
         project.addons = [entry for entry in project.addons if entry['id'] in used or entry.get('primary')]
 
 

@@ -124,8 +124,10 @@ def parse(data, game=None):
         if not isinstance(rounds, dict) or rounds.get('rules') not in RULES:
             raise ManifestError(f"rounds.rules must be one of {', '.join(RULES)}")
         _int(rounds.get('spec'), 'rounds.spec')
-        base = _int(rounds.get('key_base'), 'rounds.key_base', 30000, 65535)    # (below 30000: the built-in games')
-        _int(rounds.get('key_count'), 'rounds.key_count', 1, 65536 - base)
+        from .claire_round_services import ADDON_KEY_BASE, KEY_END
+        # (a key is a signed word; below ADDON_KEY_BASE are Claire Hart's own: Classic's, then the sequel's to 30,799)
+        base = _int(rounds.get('key_base'), 'rounds.key_base', ADDON_KEY_BASE, KEY_END - 1)
+        _int(rounds.get('key_count'), 'rounds.key_count', 1, KEY_END - base)
     return manifest
 
 
@@ -257,6 +259,23 @@ def _merge(base, extra):
         merged.update(entries)
     merged.update(base or {})
     return merged
+
+
+ROUNDS_SPEC = 26000                  # the built-in rounds add-ons' spec (chcrounds, ch2rounds)
+
+
+def round_source(game, key):
+    """(add-on, spec resource, rules) of the active add-on whose declared range holds round `key`, or None (A2)."""
+    for addon, (base, count, spec, rules) in game_table(game, 'ROUND_SOURCES', {}).items():
+        if base <= key < base + count:
+            return addon, spec, rules
+    return None
+
+
+def rounds_spec(game, addon):
+    """The resource of `addon`'s rounds spec: its manifest's, else the built-in add-ons' ROUNDS_SPEC."""
+    entry = game_table(game, 'ROUND_SOURCES', {}).get(addon)
+    return entry[2] if entry is not None else ROUNDS_SPEC
 
 
 def choice_names(game, kind):

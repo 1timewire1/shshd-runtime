@@ -16,6 +16,7 @@ import math
 
 from . import graphics as pygame
 from . import claire_rounds as cr
+from .addon_features import rounds_spec
 
 ADDON, SPEC = 'chcrounds', 26000
 CHC, ROMIC, ROMIC_BOLD = 'chc', 28004, 28005
@@ -195,9 +196,10 @@ class ClaireRoundRenderer:
         found = self._specs.get(addon)
         if found is None:
             shared = getattr(self.resources.library, 'addon_json', None)     # (parsed once for the library, the engine's too)
-            found = shared(addon, SPEC) if shared is not None else None
+            resource = rounds_spec(getattr(self.resources.library, 'game_id', None), addon)     # (an add-on's: its own)
+            found = shared(addon, resource) if shared is not None else None
             if found is None:
-                found = json.loads(self.addon(addon, SPEC))
+                found = json.loads(self.addon(addon, resource))
             self._specs[addon] = found
         return found
 
@@ -253,8 +255,21 @@ class ClaireRoundRenderer:
             found = self._images[key] = pygame.image.load(io.BytesIO(data_source()), 'piece.png').convert_alpha()
         return found
 
+    _hud_source = None              # the round's add-on, whose own HUD frames its screen prefers (an add-on's rounds: A2)
+
+    def hud_entry(self, name):
+        """(add-on, spec entry) of HUD frame `name`: the round's add-on's own when its spec has one (CUSTOM_ADDONS_PLAN.md
+        A2), else this screen's add-on's, so a minimal add-on still plays."""
+        source = self._hud_source
+        if source is not None and source != self.ADDON:
+            own = (self.spec(source).get('hud') or {}).get(name)
+            if own is not None:
+                return source, own
+        return self.ADDON, self.spec()['hud'][name]
+
     def hud(self, name):
-        return self.image(('hud', name), lambda: self.addon(self.ADDON, self.spec()['hud'][name]))
+        addon, resource = self.hud_entry(name)
+        return self.image(('hud', addon, name), lambda: self.addon(addon, resource))
 
     def pack(self, resource, addon=None):
         addon = addon or self.ADDON
@@ -264,9 +279,9 @@ class ClaireRoundRenderer:
         return found
 
     def frame(self, animation, number):
-        resource, count = self.spec()['hud'][animation]
+        addon, (resource, count) = self.hud_entry(animation)
         number = max(0, min(count - 1, number))
-        return self.image((animation, number), lambda: cr.sprite_from_pack(self.pack(resource), number))
+        return self.image((animation, addon, number), lambda: cr.sprite_from_pack(self.pack(resource, addon), number))
 
     def sprite(self, game, number):
         """Sprite `number` of the round's scene, from the add-on the scene is in."""
@@ -540,6 +555,7 @@ class ClaireRoundRenderer:
         return self.ADDON
 
     def draw_game(self, game, elapsed_ms=0):
+        self._hud_source = getattr(game, 'source', None)
         self.clock += elapsed_ms
         size = self.canvas_size()
         if self.canvas is None or self.canvas.get_size() != size:
@@ -704,7 +720,7 @@ class ClaireRoundRenderer:
         orb = self.orb_rect()
         back = self.scaled(self.hud('hint_empty_back'), orb.width / 84)
         self.canvas.blit(back, back.get_rect(center=orb.center))
-        count = self.spec()['hud']['vfx_HintFill'][1]
+        count = self.hud_entry('vfx_HintFill')[1][1]
         if game.hint_refill_ms > cr.HINT_FILL_MS:          # (hint_empty: draining)
             fill_frame = round((game.hint_refill_ms - cr.HINT_FILL_MS) / cr.HINT_EMPTY_MS * (count - 1))
         elif game.hint_refill_ms:                          # (hint_full_fill: refilling)
@@ -816,7 +832,7 @@ class ClaireRoundRenderer:
             elif kind == 'hint':
                 self.draw_flight(age, data)
             elif kind in ('explosion', 'explosion_at'):
-                count = self.spec()['hud']['vfx_explosion'][1]
+                count = self.hud_entry('vfx_explosion')[1][1]
                 frame = self.frame('vfx_explosion', min(count - 1, age * count // EXPLOSION_MS))
                 frame = self.scaled(frame, self.orb_rect().width / 120)
                 self.canvas.blit(frame, frame.get_rect(center=self.orb_rect().center if kind == 'explosion' else data))
@@ -839,7 +855,7 @@ class ClaireRoundRenderer:
             self.canvas.blit(spark, (round(x) - radius * 2, round(y) - radius * 2))
         t = age / TRAIL_MS
         if 0 <= t <= 1:
-            count = self.spec()['hud']['vfx_sparkles'][1]
+            count = self.hud_entry('vfx_sparkles')[1][1]
             twinkle = self.scaled(self.frame('vfx_sparkles', (age // 40) % count), 0.5 * self.k)
             x, y = self.catmull_rom(points, t)
             self.canvas.blit(twinkle, twinkle.get_rect(center=(round(x), round(y))))
@@ -851,7 +867,7 @@ class ClaireRoundRenderer:
         t = min(1.0, age / length)
         eased = 1 - (1 - t) ** 2
         x, y = start[0] + (end[0] - start[0]) * eased, start[1] + (end[1] - start[1]) * eased
-        tails = self.spec()['hud']['vfx_hint_tail'][1]
+        tails = self.hud_entry('vfx_hint_tail')[1][1]
         tail = self.scaled(self.frame('vfx_hint_tail', min(tails - 1, round(t * (tails - 1)))), 0.6 * self.k)
         angle = math.degrees(math.atan2(-(end[1] - start[1]), end[0] - start[0])) - 90
         tail = pygame.transform.rotate(tail, angle)
@@ -859,7 +875,7 @@ class ClaireRoundRenderer:
         norm = math.hypot(dx, dy) or 1
         behind = (x - dx / norm * tail.get_height() * 0.25, y - dy / norm * tail.get_height() * 0.25)
         self.canvas.blit(tail, tail.get_rect(center=(round(behind[0]), round(behind[1]))))
-        count = self.spec()['hud']['vfx_hint_starburst'][1]
+        count = self.hud_entry('vfx_hint_starburst')[1][1]
         star = self.scaled(self.frame('vfx_hint_starburst', (age // 33) % count), (1.0 - 0.3 * eased) * 0.7 * self.k)
         self.canvas.blit(star, star.get_rect(center=(round(x), round(y))))
 
@@ -887,7 +903,7 @@ class ClaireRoundRenderer:
             if target == cr.NO_OBJECT or (target == game.hint_target and self.flying(target)):
                 continue
             centre = self.view.to_canvas(*self.mark_centre(game, target))
-            count = self.spec()['hud']['vfx_hint_starburst'][1]
+            count = self.hud_entry('vfx_hint_starburst')[1][1]
             star = self.frame('vfx_hint_starburst', (self.clock // 33) % count)
             star = self.scaled(star, 0.7 * self.k)
             self.canvas.blit(star, star.get_rect(center=(round(centre[0]), round(centre[1]))))

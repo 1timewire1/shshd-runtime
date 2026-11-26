@@ -12,6 +12,7 @@ occurring (Round Style). The owner's changes (2026-11-24, ENGINE section 10): th
 object needs its own parts (in 5 scenes the game took any two of three, its assembled sprite counting as a part).
 """
 from dataclasses import dataclass, field
+from .claire_rounds import known_source
 
 # Kinds of a scene's objects (the scene model: an add-on's spec gives each object's)
 ORDINARY, CLOSE_UP, PART, WHOLE, GOLD_KEY = 'o', 'p', 'c', 'w', 'k'
@@ -478,7 +479,7 @@ class ShadowsRound:
         count = len(self.names)
         objects = set(range(count))
         parts = {int(w): p for w, p in self.parts.items()}
-        if (not self.scene or self.source not in ('chcrounds', 'ch2rounds') or len(self.kinds) != count or any(k not in KINDS for k in self.kinds)
+        if (not self.scene or not known_source(self.source) or len(self.kinds) != count or any(k not in KINDS for k in self.kinds)
                 or not 0 < len(self.picked) <= count or len(set(self.picked)) != len(self.picked)
                 or not set(self.picked) <= objects or not set(self.story) <= set(self.picked)
                 or any(self.kinds[o] not in (ORDINARY, CLOSE_UP, WHOLE) for o in self.picked)

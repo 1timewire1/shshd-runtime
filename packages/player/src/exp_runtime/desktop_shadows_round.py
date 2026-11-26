@@ -151,7 +151,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
     def hud_scaled(self, name, size, flip=False):
         """A HUD frame at `size` canvas pixels (cached)."""
         size = (max(1, round(size[0])), max(1, round(size[1])))
-        key = ('hud scaled', name, size, flip)
+        key = ('hud scaled', self._hud_source, name, size, flip)
         found = self._images.get(key)
         if found is None:
             picture = pygame.transform.smoothscale(self.hud(name), size)
@@ -177,7 +177,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
     def sliced(self, name, rect, unit, alpha=255, cache=True):
         """A 9-patch frame (SLICES) stretched over `rect`, its corners at `unit` canvas pixels a design unit (not kept when
         `cache` is False: a size or opacity that changes every frame)."""
-        key = ('sliced', name, rect.size, round(unit * 100), alpha)
+        key = ('sliced', self._hud_source, name, rect.size, round(unit * 100), alpha)
         found = self._images.get(key) if cache else None
         if found is None:
             art = self.hud(name)
@@ -379,6 +379,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
 
     # -- a frame -----------------------------------------------------------------------------------------------------------
     def draw_game(self, game, elapsed_ms=0):
+        self._hud_source = getattr(game, 'source', None)
         self.clock += elapsed_ms
         size = self.canvas_size()
         if self.canvas is None or self.canvas.get_size() != size:

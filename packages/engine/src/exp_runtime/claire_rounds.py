@@ -44,6 +44,12 @@ POWERUPS = (FOCUS, LOCATOR, CLAIRVOYANCE, TIME_WARP)
 NO_OBJECT = -1
 ROUND_SOURCES = ('chcrounds', 'ch2rounds')     # the add-ons a round's scene can come from (Round Style)
 
+
+def known_source(source):
+    """Whether a saved round's `source` can be an add-on's: Claire Hart's two, or any add-on declaring rounds (A2)."""
+    from .addons import IDENTIFIER
+    return source in ROUND_SOURCES or (isinstance(source, str) and IDENTIFIER.fullmatch(source) is not None)
+
 # A scene's sprites in `chcrounds` (one resource a scene: the add-on's IDs are 16 bits, its sprites 78,577): their original
 # PNG files one after another, after an index. b'CHSP', a u32 count, then each sprite's u32 offset and length (big-endian).
 SPRITE_PACK_MAGIC = b'CHSP'
@@ -413,7 +419,7 @@ class ClaireRound:
     def validate(self):
         count = len(self.names)
         objects = set(range(count))
-        if (not self.scene or self.source not in ROUND_SOURCES or not 0 < len(self.picked) <= count
+        if (not self.scene or not known_source(self.source) or not 0 < len(self.picked) <= count
                 or len(set(self.picked)) != len(self.picked)
                 or not set(self.picked) <= objects or not set(self.story) <= set(self.picked)
                 or self.powerups not in POWERUP_MODES or len(self.slots) != len(self.extra) or len(self.slots) > AOL_SIZE

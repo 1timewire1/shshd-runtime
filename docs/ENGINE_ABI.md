@@ -732,6 +732,12 @@ takes its other path (the translated cases' stand-in line naming the place searc
 **70 selector 208** (`CLAIRE2_ROUNDS_QUERY`), answered 1 where `ch2rounds` is in the library and Use Translated Mini-Games is
 on.
 
+An add-on's rounds (its manifest's `rounds`: `addon_features`; owner, 2026-11-25) take service 226 keys from its declared range,
+30800 up to 32767 (after the sequel's, which end at 30799), in the sequel's spec format under the rule set it declares
+(`shadows` or `classic`; Round Style still chooses). A story asks **70 selector 209** (`ADDON_ROUNDS_QUERY`), answered 1 where
+Use Translated Mini-Games is on and a held add-on declaring rounds has its screen: its own HUD frames (its spec's `hud`), or
+the rule set's add-on (`ch2rounds`, `chcrounds`), whose frames stand in for any it lacks.
+
 ## 5.7 The BREW packs' text and menus
 
 In the BREW translations (profile `TRANSLATED_ARTICLE_PACKS`, `TRANSLATED_BREW_MENU_PACKS`, `TRANSLATED_THREE_WORD_PACKS`), and

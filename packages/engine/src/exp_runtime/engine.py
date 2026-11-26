@@ -164,6 +164,7 @@ class EngineState:
     claire_round_style = 'own'
     claire_rounds_ready = False             # (chcrounds is in the library)
     claire2_rounds_ready = False            # (ch2rounds is in the library)
+    addon_rounds_ready = False              # (an add-on declaring rounds, with its screen: runtime.addon_rounds_ready)
     story_photo_mode = False                # service 225 as Secret in the Shadows' one photo (the profile's STORY_OBJECT_PHOTO)
     badge_sounds = None            # Not saved: a translated pack's own (for, against) (TRANSLATED_BADGE_SOUNDS; Session sets it)
     # Not saved: whether service 22 makes "a(n) word" "a word" or "an word", and "1 Win(s)" "1 Win" (choose_plurals) (a pack in

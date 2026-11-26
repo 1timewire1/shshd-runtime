@@ -141,7 +141,9 @@ NOTES = {
                     "objects to find in its scene, the round's story objects among them, the hint and power-ups, then its Level "
                     "Summary. A Secret in the Shadows round (ch2rounds, behind minigames_available asking for \"claire2_round\") "
                     "is 20000 + case x 100 + part x 10 + round, played as the sequel plays it (close-ups, multi-part objects, "
-                    "the Gold Key, the Psychic Sensor); Round Style may play either under the other's rules. Result: the "
+                    "the Gold Key, the Psychic Sensor); Round Style may play either under the other's rules. An add-on that "
+                    "declares rounds (its manifest's rounds: key_base, key_count, from 30800) gives a round by a key in its "
+                    "range, behind minigames_available asking for \"addon_round\", under the rule set it declares. Result: the "
                     "round's total score (the story has one outcome).",
     'brew_catch': "shshd-runtime only, behind minigames_available; needs the shsbrew add-on. The BREW games' catch game: items fall "
                   '(kind angled: at `angle` degrees with `chance` percent of them; sideways: from the left with `chance` percent; '
