@@ -813,7 +813,9 @@ service 226 behind **Real minigames?** asking for `addon_round` (service 70 sele
 `fonts` it needs neither: the sequel's round screen then also takes the spec's `sounds`, `spotlight`, `tutorial` and
 `colours` (`label`, `text`, `title`, `count`) where it has them, and draws its own buttons where its `hud` has them
 (`btn_menu`, `btn_hint_full` / `btn_hint_empty`, `btn_arrow`, `btn_close`, `pip_frame`, with `slices` for a 9-patch
-frame's insets). User Test's add-on is the example ([ENGINE_ABI.md](ENGINE_ABI.md) 5.6c).
+frame's insets), placed by `buttons` (`menu`, `hint`: [x, y, height] in the bottom bar's units; the Hint level with the
+Menu by default), with `bottom_art` pictures behind the list. User Test's add-on is the example
+([ENGINE_ABI.md](ENGINE_ABI.md) 5.6c).
 
 The spec may also set, under the sequel's rules ([ENGINE_ABI.md](ENGINE_ABI.md) 5.6c):
 

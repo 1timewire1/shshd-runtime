@@ -753,7 +753,8 @@ Shadows plays the sequel's power-ups instead where `ch2rounds` is held (their ar
 "Not So Fast" lock on rapid taps. An add-on's own HUD may also name `btn_menu` (and `btn_menu_pressed`), `btn_hint_full` and
 `btn_hint_empty` (the hint-only Hint as a pill, filling from its foot as it refills), `btn_arrow` (the edge arrows, pointing
 left), `btn_close` (the close-up's close button) and `pip_frame` (a 9-patch frame round the open close-up, its insets
-outside it), drawn their own shape, and `slices` (a 9-patch frame's insets, left, top, right, bottom); a frame neither add-on has
+outside it), drawn their own shape (`buttons`: `menu` and `hint` as [x, y, height] in the bottom bar's units, the Hint
+level with the Menu by default; `bottom_art`: [{frame, x, width}] pictures behind the list, on the frame's foot), and `slices` (a 9-patch frame's insets, left, top, right, bottom); a frame neither add-on has
 is drawn as nothing.
 
 ## 5.7 The BREW packs' text and menus

@@ -146,15 +146,30 @@ class OwnArtTests(unittest.TestCase):
         self.assertEqual(r.sound_addon(), 'ust')
         self.assertEqual(r.font('RobotoSlab-Bold', 12), r.font('Bree', 12))     # (a face it lacks: its first)
         self.assertFalse(r.has_tutorial())
-        hint = r.hint_rect(game)
+        hint, menu = r.hint_rect(game), r.menu_rect()
         self.assertAlmostEqual(hint.width / hint.height, 120 / 52, delta=0.1)
-        self.assertEqual(hint.center, r.sensor_rect().center)
+        self.assertEqual((hint.centery, hint.height), (menu.centery, menu.height))     # (level with the Menu)
+        self.assertAlmostEqual((hint.centerx + menu.centerx) / 2, r.bottom(-21, 0)[0], delta=1)   # (mirrored)
         self.assertEqual(r.hit(game, *hint.center), ('powerup', sr.HINT))
         self.assertEqual(r.hit(game, *r.menu_rect().center), ('menu',))
         self.assertIsNone(r.hit(game, *r.small_rect((359.3, 28)).center))        # (no eye)
         game.hint()
         game.tick(10000)
         r.draw_game(game, 16)                                                     # (refilling: drawn part full)
+
+    def test_its_own_places_and_bottom_art(self):
+        r = self.renderer({'hud': {'cmp_backing_bottom': 28000, 'btn_hint_full': 29001, 'btn_menu': 29001,
+                                   'bar_back': 29002},
+                           'fonts': {'Bree': 28800}, 'tutorial': None,
+                           'buttons': {'menu': [-353, 22, 40], 'hint': [311, 22, 40]},
+                           'bottom_art': [{'frame': 'bar_back', 'x': -21, 'width': 783}]}, with_ch2=False)
+        game = opened(hint_refill_ms=45000)
+        r.draw_game(game, 16)
+        centre, wanted = r.hint_rect(game).center, r.bottom(311, 22)
+        self.assertTrue(all(abs(a - b) <= 1 for a, b in zip(centre, wanted)), (centre, wanted))
+        self.assertEqual(r.menu_rect().height, round(40 * r.kb))
+        self.assertIn(('hud scaled', 'ust', 'bar_back', (round(783 * r.kb), round(783 * r.kb * 52 / 120)), False),
+                      r._images)
 
     def test_hint_only_on_the_sequel_s_art(self):
         r = self.renderer({})

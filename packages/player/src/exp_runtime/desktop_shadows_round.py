@@ -304,17 +304,29 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         w, h = self.hud(name).get_size()
         return self.button_rect(centre, (height * w / h, height))
 
+    def own_button(self, name):
+        """An add-on's own button's place, [x, y, height] in the bottom bar's design units (its spec's `buttons`): the
+        Menu's where the gear was unless it says, the Hint's level with the Menu, mirrored across the list."""
+        entry = (self.own_part('buttons')[1] or {}).get(name)
+        if entry:
+            return list(entry)
+        menu = (self.own_part('buttons')[1] or {}).get('menu') or [GEAR_AT[0], GEAR_AT[1], GEAR_SIZE[1] * 0.8]
+        return [2 * BACKING_CENTRE - menu[0], menu[1], menu[2]] if name == 'hint' else list(menu)
+
     def menu_rect(self):
         if self.own_frame('btn_menu'):
-            return self.pill_rect('btn_menu', self.bottom(*GEAR_AT), GEAR_SIZE[1] * 0.8 * self.kb)
+            x, y, height = self.own_button('menu')
+            return self.pill_rect('btn_menu', self.bottom(x, y), height * self.kb)
         return self.gear_rect()
 
     def hint_rect(self, game):
-        """The Hint's button: hint-only power-ups put it at the sensor's place (an add-on's own pill there, if it has one)."""
+        """The Hint's button: hint-only power-ups put it at the sensor's place, or an add-on's own pill level with its
+        Menu."""
         if not game.hint_only:
             return self.small_rect(HINT_AT)
         if self.own_frame('btn_hint_full'):
-            return self.pill_rect('btn_hint_full', self.bottom(*SENSOR_AT), SENSOR_SIZE * 0.55 * self.kb)
+            x, y, height = self.own_button('hint')
+            return self.pill_rect('btn_hint_full', self.bottom(x, y), height * self.kb)
         return self.sensor_rect()
 
     def sensor_rect(self):
@@ -844,7 +856,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             colour = self.hud('cmp_backing_Top').get_at((self.hud('cmp_backing_Top').get_width() // 2, 20))
             self.canvas.fill(colour[:3], (0, 0, width, pad))
         bar = self.hud_scaled('cmp_backing_Top', (width, TOP_HEIGHT * kt)).copy()
-        bar.set_alpha(BACKING_ALPHA)
+        bar.set_alpha(255 if self.own_frame('cmp_backing_Top') else BACKING_ALPHA)    # (an add-on's own: solid)
         self.canvas.blit(bar, (0, pad))
         self.say('TIME', 'RobotoSlab-Bold', LABEL_PX, self.TEAL, self.top(*TIME_LABEL), kt)
         seconds = game.seconds
@@ -922,8 +934,15 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         scrim.set_alpha(SCRIM_ALPHA)
         self.canvas.blit(scrim, (0, round(height - 177 * kb)))
         left = width / 2 + (BACKING_CENTRE - BACKING_SIZE[0] / 2) * k
+        for layer in self.own_part('bottom_art')[1] or ():  # (an add-on's pictures behind the list: User Test's tapes, panes)
+            if not self.own_frame(layer.get('frame')):
+                continue
+            w, h = self.hud(layer['frame']).get_size()
+            size = (layer['width'] * kb, layer['width'] * kb * h / w)
+            art = self.hud_scaled(layer['frame'], size)
+            self.canvas.blit(art, (round(self.bottom(layer.get('x', 0), 0)[0] - size[0] / 2), round(height - size[1])))
         backing = self.hud_scaled('cmp_backing_bottom', (BACKING_SIZE[0] * k, BACKING_SIZE[1] * kb)).copy()
-        backing.set_alpha(BACKING_ALPHA)
+        backing.set_alpha(255 if self.own_frame('cmp_backing_bottom') else BACKING_ALPHA)  # (an add-on's own: solid)
         self.canvas.blit(backing, (round(left), round(height - BACKING_SIZE[1] * kb)))
         self.say('ITEMS FOUND', 'RobotoSlab-Bold', LABEL_PX, self.TEAL, self.bottom(*ITEMS_HEADER), kb)
         grow = 1.0
