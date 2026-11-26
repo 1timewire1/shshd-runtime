@@ -202,31 +202,36 @@ class AddonFolder:
         return found
 
     # -- files -----------------------------------------------------------------------------------------------------------
-    def next_number(self, kind):
+    def next_number(self, kind, avoid=(), block=1):
+        """The first free number of `kind`'s, not in `avoid` (an episode's own numbers, when moving its files in). `block`
+        5: one starting a free run of five (an episode's portrait, whose expressions the game looks for after it)."""
         if kind not in KINDS:
             raise AddonFolderError(f'a kind is one of {", ".join(KINDS)}')
-        taken = set(self.entries) | GENERATED
+        taken = set(self.entries) | GENERATED | set(avoid)
         for low, high in KINDS[kind][0]:
-            for number in range(low, high + 1):
-                if number not in taken:
+            for number in range(low, high + 1, block):
+                if not taken.intersection(range(number, number + block)) and number + block - 1 <= high:
                     return number
         raise AddonFolderError(f'the add-on has no room for more {KINDS[kind][2].lower()}')
 
     def add(self, kind, data, suffix, name, *, number=None):
         """Put a file of `kind` in: `data` its bytes, `suffix` its type ('.png'), `name` the maker's. Returns its number.
-        `number` (a file kept as it is: kind 'file') places it by hand."""
+        `number` places it by hand: a file kept as it is (kind 'file') needs one; any other may keep the number it had (an
+        episode's file moved in)."""
         suffix = suffix.lower() if suffix.startswith('.') else '.' + suffix.lower()
-        if kind == 'file':
-            if number is None or not 10 <= int(number) <= 65535 or int(number) in GENERATED:
-                raise AddonFolderError('a file kept as it is needs its own number (10-65535, not 26948, 26960 or 26998)')
-            number = int(number)
-            if number in self.entries:
-                raise AddonFolderError(f'resource {number} is taken by {self.entries[number].file}')
-        else:
+        if kind != 'file':
             if kind not in KINDS:
                 raise AddonFolderError(f'a kind is one of {", ".join(KINDS)}, or file')
             if suffix not in KINDS[kind][1]:
                 raise AddonFolderError(f'{KINDS[kind][2]} take {", ".join(KINDS[kind][1])}')
+        if number is not None or kind == 'file':
+            if number is None or not 10 <= int(number) <= 65535 or int(number) in GENERATED:
+                raise AddonFolderError('a file placed by hand needs its own number (10-65535, not 26948, 26950, 26960 or '
+                                       '26998)')
+            number = int(number)
+            if number in self.entries:
+                raise AddonFolderError(f'resource {number} is taken by {self.entries[number].file}')
+        else:
             number = self.next_number(kind)
         name = clean_name(name)
         file = f'{number} {name}{suffix}'

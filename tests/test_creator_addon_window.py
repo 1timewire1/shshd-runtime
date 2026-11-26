@@ -109,7 +109,7 @@ class AddonWindowTests(unittest.TestCase):
 
     def test_the_editor_opens_it(self):
         from exp_runtime.creator.ui import Editor
-        editor = Editor()
+        editor = Editor(discover_library=False)
         self.addCleanup(editor.close)
         from PySide6.QtGui import QAction
         texts = [action.text() for action in editor.findChildren(QAction)]
@@ -120,6 +120,21 @@ class AddonWindowTests(unittest.TestCase):
         self.assertEqual(len(editor.addon_windows), 1)
         self.assertEqual(editor.addon_windows[0].folder.addon_id, 'made')
         editor.addon_windows[0].close()
+
+    def test_the_editor_moves_an_episode_s_files(self):
+        from PySide6.QtWidgets import QMessageBox
+        from exp_runtime.creator.ui import Editor
+        from test_creator_move_to_addon import story
+        project, n = story()
+        editor = Editor(project, discover_library=False)
+        self.addCleanup(lambda: (setattr(editor, 'dirty', False), editor.close()))   # (no "save changes?" prompt)
+        with patch('exp_runtime.creator.ui.QMessageBox.question', return_value=QMessageBox.StandardButton.Yes),                 patch('exp_runtime.creator.ui.QMessageBox.information') as told:
+            report = editor.move_to_addon(str(self.root / 'made'))
+        self.assertEqual(len(report['moved']), 4)
+        self.assertIn('Moved 4 file(s)', told.call_args[0][2])
+        self.assertTrue(all(asset.addon == 'made' for asset in editor.project.assets))
+        editor.undo()                                                        # (the episode's files come back)
+        self.assertTrue(all(asset.data is not None for asset in editor.project.assets))
 
 
 if __name__ == '__main__':

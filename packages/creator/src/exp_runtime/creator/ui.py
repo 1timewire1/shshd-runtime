@@ -372,7 +372,8 @@ class Editor(QMainWindow):
         toolbox.addWidget(self.assets, 1)
         for label, callback in (('Add PNG / JPEG…', self.add_image), ('Add MP3 / WAV…', self.add_audio),
                                 ('Use imported library…', self.choose_library),
-                                ('Browse library images…', self.browse_library), ('Remove image', self.remove_image)):
+                                ('Browse library images…', self.browse_library), ('Remove image', self.remove_image),
+                                ('Move to add-on…', self.move_to_addon)):
             button = QPushButton(label)
             button.clicked.connect(callback)
             toolbox.addWidget(button)
@@ -959,6 +960,51 @@ class Editor(QMainWindow):
             window = open_addon_window(self, path, self.project.library)
             if window is not None:
                 self.addon_windows.append(window)
+
+    def move_to_addon(self, path=None):
+        """Move the episode's embedded pictures and sounds into an add-on folder of the maker's (move_to_addon.py): the
+        episode then takes them from the add-on by reference."""
+        from .addon_folder import AddonFolder, AddonFolderError
+        from .move_to_addon import expression_sets, move_to_addon, movable
+        if self.project.native:
+            self.error('An imported original episode keeps its own files.'); return
+        files = movable(self.project)
+        if not files:
+            self.error('The episode has no embedded pictures or sounds to move.'); return
+        path = path or QFileDialog.getExistingDirectory(self, 'The add-on folder to move them into (New add-on… makes one)')
+        if not path:
+            return
+        try:
+            folder = AddonFolder.open(path)
+        except AddonFolderError as error:
+            self.error(error); return
+        size = sum(len(asset.data) for asset, _ in files)
+        faces = len(expression_sets(self.project))
+        note = f'\n\n{faces} picture(s) in characters\' five-face sets stay (make them looks in the add-on).' if faces else ''
+        if QMessageBox.question(self, 'Move to add-on',
+                                f'Move {len(files)} picture(s) and sound(s), {size / 1048576:.1f} MB, into '
+                                f'"{folder.about.get("title")}"? The episode will then need that add-on.{note}') \
+                != QMessageBox.StandardButton.Yes:
+            return
+        self.remember()
+        try:
+            report = move_to_addon(self.project, folder)
+        except (ProjectError, AddonFolderError, OSError) as error:
+            self.error(error); return
+        self.changed()
+        self.refresh()
+        kept = ''.join(f'\n· {why}' for _, why in report['kept'][:8])
+        text = f'Moved {len(report["moved"])} file(s), {report["bytes"] / 1048576:.1f} MB.' + (f'\n\nKept:{kept}' if kept else '')
+        if self.project.library and report['moved']:
+            if QMessageBox.question(self, 'Move to add-on', text + '\n\nInstall the add-on in the episode\'s library now, so '
+                                    'the preview has it?') == QMessageBox.StandardButton.Yes:
+                try:
+                    folder.install(self.project.library)
+                except (ValueError, OSError) as error:
+                    self.error(error)
+        else:
+            QMessageBox.information(self, 'Move to add-on', text)
+        return report
 
     def open_library(self):
         """The project's library (a context manager), or a stand-in with no add-ons when none is chosen."""

@@ -588,9 +588,16 @@ class AddonWindow(QMainWindow):
         return widget
 
     # -- check, pack, install --------------------------------------------------------------------------------------------
+    def closeEvent(self, event):
+        self.check_timer.stop()
+        super().closeEvent(event)
+
     def check(self):
         self.problems.clear()
-        problems = self.folder.check()
+        try:
+            problems = self.folder.check()
+        except OSError as error:                # (a file taken out of the folder by hand)
+            problems = [f'{error.filename or error}: missing; Open folder, or remove it here']
         for problem in problems:
             self.problems.addItem('⚠ ' + problem)
         self.problems.setVisible(bool(problems))
