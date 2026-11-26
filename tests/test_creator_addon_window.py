@@ -110,6 +110,30 @@ class AddonWindowTests(unittest.TestCase):
         project = w.skin_test_episode.__func__                               # (needs a library: made in skin_e2e)
         self.assertTrue(callable(project))
 
+    def test_the_rounds_page(self):
+        from PySide6.QtWidgets import QPushButton
+        w = self.window
+        self.go('rounds')
+        next(b for b in w.detail_area.widget().findChildren(QPushButton) if b.text() == 'Start rounds').click()
+        page = w.rounds_page
+        page.new_scene(str(picture(self.root / 'Hall.png')), 'Hall')
+        Image.new('RGBA', (30, 20), (200, 0, 0, 255)).save(self.root / 'Cup.png')
+        Image.new('RGBA', (20, 30), (0, 200, 0, 255)).save(self.root / 'Pen.png')
+        page.add_objects([str(self.root / 'Cup.png'), str(self.root / 'Pen.png')])
+        self.assertEqual(page.objects.count(), 2)
+        self.assertEqual(len(page.items), 2)
+        page.items[0].setPos(100, 120)
+        page.moved(0, page.items[0].pos())
+        self.assertEqual(self.folder.rounds['scenes']['Hall']['objects'][0]['at'], [100, 120])
+        page.new_round('The Hall')
+        self.assertEqual(page.rounds.count(), 1)
+        from PySide6.QtCore import Qt
+        page.always.item(1).setCheckState(Qt.CheckState.Checked)
+        self.assertEqual(self.folder.rounds['rounds'][0]['always'], [1])
+        self.folder.set_rules(list_size=2, to_find=2)
+        self.assertEqual(w.check(), [])
+        self.assertIn('Hall\'s Cup', w.uses(self.folder.rounds['scenes']['Hall']['objects'][0]['picture']))
+
     def test_removing_asks_and_says_what_goes(self):
         w = self.window
         self.go('backdrop')

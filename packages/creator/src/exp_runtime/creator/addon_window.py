@@ -16,13 +16,13 @@ from .addon_folder import FACES, KINDS, LOOK_BASE, AddonFolder, AddonFolderError
 
 PAGES = (('backdrop', 'Backdrops'), ('portrait', 'Portraits'), ('looks', 'Looks'), ('music', 'Music'),
          ('sound', 'Sounds'), ('picture', 'Pictures'), ('font', 'Fonts'), ('file', 'Other files'),
-         ('skin', 'Skin'), ('settings', 'Settings'))
+         ('round', 'Round pictures'), ('rounds', 'Rounds'), ('skin', 'Skin'), ('settings', 'Settings'))
 SKIN_PIECES = (('speaker', 'Speaker box', ('speaker', 'picture')), ('narrator', 'Narrator box', ('narrator', 'picture')),
                ('tab', 'Name tab', ('tab', 'picture')), ('ring', 'Portrait ring', ('ring',)), ('disc', 'Ring disc', ('disc',)),
                ('slot', 'Story object slot', ('slot',)), ('pill', 'Continue pill', ('pill', 0)),
                ('pill_pressed', 'Pressed pill', ('pill', 1)))
 FILTERS = {'backdrop': 'Pictures (*.png *.jpg *.jpeg)', 'portrait': 'Pictures (*.png *.jpg *.jpeg)',
-           'picture': 'Pictures (*.png *.jpg *.jpeg)', 'music': 'Sound (*.mp3 *.wav *.ogg)',
+           'picture': 'Pictures (*.png *.jpg *.jpeg)', 'round': 'Pictures (*.png *.jpg *.jpeg)', 'music': 'Sound (*.mp3 *.wav *.ogg)',
            'sound': 'Sound (*.mp3 *.wav *.ogg)', 'font': 'Fonts and licences (*.ttf *.otf *.txt)', 'file': 'Any file (*)'}
 GAME_NAMES = {'cod': 'Cause of Death', 'shs': 'Surviving High School'}
 PREVIEW = (420, 360)
@@ -247,13 +247,13 @@ class AddonWindow(QMainWindow):
                 item = QListWidgetItem(f'{LOOK_BASE + 5 * n} · {look["name"]}')
                 item.setData(Qt.ItemDataRole.UserRole, n)
                 self.items.addItem(item)
-        elif page not in ('settings', 'skin'):
+        elif page not in ('settings', 'skin', 'rounds'):
             for entry in self.folder.of_kind(page):
                 item = QListWidgetItem(self.label(entry.number))
                 item.setData(Qt.ItemDataRole.UserRole, entry.number)
                 self.items.addItem(item)
         self.items.blockSignals(False)
-        whole = page in ('settings', 'skin')
+        whole = page in ('settings', 'skin', 'rounds')
         self.items.setEnabled(not whole)
         self.add_button.setEnabled(not whole)
         self.remove_button.setEnabled(not whole)
@@ -262,6 +262,10 @@ class AddonWindow(QMainWindow):
             self.set_detail(self.settings_page())
         elif page == 'skin':
             self.set_detail(self.skin_page())
+        elif page == 'rounds':
+            from .addon_rounds_page import RoundsPage
+            self.rounds_page = RoundsPage(self)
+            self.set_detail(self.rounds_page)
         elif self.items.count():
             self.items.setCurrentRow(0)
         else:
@@ -345,6 +349,11 @@ class AddonWindow(QMainWindow):
             out.append('an ambience loop')
         if any(number in look['faces'] for look in self.folder.looks):
             out.append('a look\'s face')
+        for name, scene in (self.folder.rounds.get('scenes') or {}).items() if self.folder.rounds else ():
+            if scene.get('base') == number:
+                out.append(f"scene {name}'s picture")
+            out.extend(f"{name}'s {obj['name']}" for obj in scene.get('objects', [])
+                       if number in (obj.get('picture'), obj.get('list_picture')))
         if self.folder.skin:
             from .addon_skin import pictures_of
             out.extend(f'the skin\'s {where}' for where, held in pictures_of(self.folder.skin) if held == number)

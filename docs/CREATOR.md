@@ -251,6 +251,15 @@ change to it as you go: there's no Save.
   **ambience loop**, one of the Sounds, played under the music at the volume set while it shows.
 - **Looks:** a character's five faces (Normal, Angry, Happy, Sad, Surprised) from the Portraits; faces may repeat. An
   episode sets a character's portrait to the look's number (30000, 30005...), taken from the add-on.
+- **Rounds:** hidden-object rounds from layered pictures. A **scene** is its picture without its objects (**New
+  scene…**); **Add objects…** puts its objects in as transparent pictures, dragged into place over it. Objects can be
+  renamed, **counted together** ("Bird ×3", found in any order) or given a **list picture** (a silhouette shown in place of
+  the name); a scene may list fewer at once or ask for fewer finds than the rules. A **round** plays a scene, its title on
+  the round's screen, with the objects ticked always listed and optionally in the spotlight; its **key** is what an
+  episode's Hidden-object round names, behind a Real minigames? node asking about an add-on's rounds. The rules: names
+  listed at once, finds, score, power-ups (Secret in the Shadows', or one Hint refilling), the "Not So Fast" lock, and
+  where the keys start (another add-on's rounds mustn't share them). The rounds play on Secret in the Shadows' round
+  screen, or the add-on's own HUD files (Other files; [ADDONS.md](ADDONS.md#rounds)). **Try in player…** plays one.
 - **Skin:** a Story UI skin for its lines (Auto wears it in its episodes). **Start a skin** draws plain pieces in your
   colours (boxes, name tab, portrait ring and disc, story object slot, Continue pill: pictures you can replace with your
   own art) on CoD's own faces; or use a skin spec made elsewhere. The page sketches a line, and sets the colours, which
@@ -275,7 +284,8 @@ report says what stayed and why. Undo puts the files back in the episode (they s
 
 In MCP: `addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file` (rename, replace, remove,
 mirror), `addon_set` (identity, tag, flag, frame and side backdrops, title music and look, ambience, slice, icon),
-`addon_look`, `addon_preview_file`, `addon_pack`, `addon_install` and `project_move_to_addon`. The packer itself is
+`addon_look`, `addon_round` (scenes, objects, groups, rounds, rules), `addon_preview_file`, `addon_pack`, `addon_install`
+and `project_move_to_addon`. The packer itself is
 `exp_runtime.addon_pack`.
 
 ## Episode version

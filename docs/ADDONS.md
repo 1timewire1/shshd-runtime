@@ -736,7 +736,7 @@ They travel in the offer step of [`lan_sync.py`](../packages/engine/src/exp_runt
 
 ## In the Creator
 
-See [CREATOR.md](CREATOR.md#add-ons). A project can take pictures, sounds and cutscenes from an addon by reference, or copy pictures and sounds in. One addon can be its **primary**: the episode then takes that addon's settings (frame, relationship icons, answer music, switches) as its translated stories have them. Others are extras, for their pictures, sounds and mini-games. It also makes addons: **New add-on…** opens an addon's own window over the folder described below, and **Move to add-on…** moves an episode's files into one ([CREATOR.md](CREATOR.md#making-an-add-on)). Skins and rounds go in as files made by the steps below.
+See [CREATOR.md](CREATOR.md#add-ons). A project can take pictures, sounds and cutscenes from an addon by reference, or copy pictures and sounds in. One addon can be its **primary**: the episode then takes that addon's settings (frame, relationship icons, answer music, switches) as its translated stories have them. Others are extras, for their pictures, sounds and mini-games. It also makes addons: **New add-on…** opens an addon's own window over the folder described below, and **Move to add-on…** moves an episode's files into one ([CREATOR.md](CREATOR.md#making-an-add-on)). It makes skins and hidden-object rounds too (rounds from layered pictures); a skin or a set of rounds made by the steps below goes in as files.
 
 ## Writing your own
 

@@ -75,6 +75,17 @@ class AddonMCPTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(moved['kept'], [])
                     renamed = await call('addon_change_file', addon='made', number=26000, action='rename', name='Shore')
                     self.assertEqual(renamed['files']['backdrop'][0]['name'], 'Shore')
+                    png(root / 'Hall.png', (1024, 768))
+                    Image.new('RGBA', (30, 20), (200, 0, 0, 255)).save(root / 'Cup.png')
+                    Image.new('RGBA', (20, 30), (0, 200, 0, 255)).save(root / 'Pen.png')
+                    await call('addon_round', addon='made', action='add_scene', name='Hall', source='Hall.png')
+                    await call('addon_round', addon='made', action='add_objects', scene='Hall', sources=['Cup.png', 'Pen.png'])
+                    await call('addon_round', addon='made', action='set_rules', rules={'list_size': 2, 'to_find': 2})
+                    made = await call('addon_round', addon='made', action='add_round', scene='Hall', title='The Hall',
+                                      always=[1])
+                    self.assertEqual(made['rounds']['rounds'][0]['key'], made['result'])
+                    self.assertEqual(made['manifest']['rounds']['spec'], 27000)
+                    self.assertEqual(made['problems'], [])
 
 
 if __name__ == '__main__':

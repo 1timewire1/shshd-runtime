@@ -39,7 +39,9 @@ KINDS = {
     'portrait': (((28000, 28999),), PICTURES, 'Portraits'),
     'picture': (((29200, 29899),), PICTURES, 'Pictures'),
     'font': (((29190, 29199),), FONTS, 'Fonts'),
+    'round': (((27100, 27999),), PICTURES, 'Round pictures'),        # (scenes and their objects: addon_rounds.py)
 }
+ROUND_NUMBERS = range(27000, 27100)  # the round spec and its scenes' sprite packs, written when packing (addon_rounds.py)
 GENERATED = {FEATURES, LOOKS_SPEC, TITLE_SPEC, ICON_SPEC, SKIN_SPEC}
 NUMBERED = re.compile(r'(\d+)(?:[ ._-](.*))?')
 ID = re.compile(r'[a-z][a-z0-9_]{1,23}')
@@ -91,6 +93,7 @@ class AddonFolder:
     title_look: dict = field(default_factory=dict)     # {background, logo, centre [x, y], scale}: the Title Screen Look
     icon: dict = field(default_factory=dict)           # {picture, smooth}: its picker icon (26950, addon_icons.py)
     skin: dict = field(default_factory=dict)           # its Story UI skin's spec (29100, addon_skin.py), {} for none
+    rounds: dict = field(default_factory=dict)         # its rounds as made here (_rounds.json, addon_rounds.py), {} for none
 
     # -- making and opening --------------------------------------------------------------------------------------------
     @classmethod
@@ -137,13 +140,19 @@ class AddonFolder:
                 made = {}
         named = {int(k): v for k, v in (made.get('entries') or {}).items() if str(k).isdigit() and isinstance(v, dict)}
         folder = cls(path, about, manifest)
+        from .addon_rounds import ROUNDS_JSON
+        if (path / ROUNDS_JSON).is_file():
+            try:
+                folder.rounds = json.loads((path / ROUNDS_JSON).read_text(encoding='utf-8'))
+            except ValueError as error:
+                raise AddonFolderError(f'{ROUNDS_JSON}: not JSON: {error}') from error
         for file in sorted(path.iterdir()):
             match = NUMBERED.fullmatch(file.name) if file.is_file() else None
             if match is None or file.name.startswith(('_', '.')):
                 continue
             number = int(match.group(1))
-            if number in GENERATED:
-                continue
+            if number in GENERATED or folder.rounds and number in ROUND_NUMBERS:
+                continue                                    # (written from the folder, not edited)
             mine = named.get(number, {})
             stem = Path(match.group(2) or '').stem or file.stem
             folder.entries[number] = Entry(number, mine.get('kind') or kind_of(number, file.suffix),
@@ -437,6 +446,174 @@ class AddonFolder:
         self.manifest['skin'] = skin
         self.save()
 
+    # -- rounds (addon_rounds.py) ---------------------------------------------------------------------------------------
+    def start_rounds(self):
+        """Rounds made here (their spec written when packing). Refused where the folder holds rounds made elsewhere."""
+        from .addon_rounds import empty
+        if self.rounds:
+            return
+        if any(n in ROUND_NUMBERS for n in self.entries):
+            raise AddonFolderError('the add-on holds rounds made elsewhere (resources 27000-27099): keep them as files')
+        self.rounds = empty(self.addon_id)
+        self.save()
+
+    def _scene(self, name):
+        scene = self.rounds.get('scenes', {}).get(name)
+        if scene is None:
+            raise AddonFolderError(f'the add-on has no scene {name!r}')
+        return scene
+
+    def add_scene(self, name, data, suffix):
+        """A scene: its picture without its objects (a round picture)."""
+        self.start_rounds()
+        name = clean_name(name)
+        if name in self.rounds['scenes']:
+            raise AddonFolderError(f'the add-on has a scene {name!r}')
+        number = self.add('round', data, suffix, f'{name} scene')
+        self.rounds['scenes'][name] = {'base': number, 'objects': [], 'groups': []}
+        self.save()
+        return name
+
+    def add_object(self, scene, data, suffix, name, at=None):
+        """An object of `scene`: a transparent picture, placed at `at` (its top left, in the scene's pixels; by default in
+        the middle). Returns its place in the scene's objects."""
+        held = self._scene(scene)
+        number = self.add('round', data, suffix, f'{scene} {name}')
+        if at is None:
+            from .addon_rounds import _size
+            sw, sh = _size(self.read(held['base']))
+            w, h = _size(data)
+            at = [(sw - w) // 2, (sh - h) // 2]
+        held['objects'].append({'name': clean_name(name), 'picture': number, 'at': [int(at[0]), int(at[1])]})
+        self.save()
+        return len(held['objects']) - 1
+
+    def set_object(self, scene, index, *, name=None, at=None, list_picture=False):
+        """An object's name, place (top left) or list picture (a silhouette shown in the list; None: its name)."""
+        obj = self._scene(scene)['objects'][index]
+        if name is not None:
+            obj['name'] = clean_name(name)
+        if at is not None:
+            obj['at'] = [int(at[0]), int(at[1])]
+        if list_picture is not False:
+            if list_picture is None:
+                obj.pop('list_picture', None)
+            else:
+                obj['list_picture'] = self._of(list_picture, 'round', 'picture')
+        self.save()
+
+    def remove_object(self, scene, index):
+        """Take an object out (its picture stays a round picture; groups and rounds that named it follow)."""
+        held = self._scene(scene)
+        del held['objects'][index]
+        shift = lambda i: i - 1 if i > index else i
+        for group in held['groups']:
+            group['members'] = [shift(m) for m in group['members'] if m != index]
+        held['groups'] = [g for g in held['groups'] if len(g['members']) >= 2]
+        for entry in self.rounds['rounds']:
+            if entry['scene'] == scene:
+                entry['always'] = [shift(i) for i in entry.get('always', []) if i != index]
+        self.save()
+
+    def group_objects(self, scene, name, members):
+        """Count objects together ("Bird x3": found in any order); members leave any group they were in."""
+        held = self._scene(scene)
+        members = sorted(set(int(m) for m in members))
+        if len(members) < 2 or any(not 0 <= m < len(held['objects']) for m in members):
+            raise AddonFolderError('a group counts two or more of the scene\'s objects')
+        for group in held['groups']:
+            group['members'] = [m for m in group['members'] if m not in members]
+        held['groups'] = [g for g in held['groups'] if len(g['members']) >= 2]
+        held['groups'].append({'name': clean_name(name), 'members': members})
+        self.save()
+
+    def ungroup(self, scene, index):
+        del self._scene(scene)['groups'][index]
+        self.save()
+
+    def set_scene(self, scene, *, list_size=False, to_find=False, rename=None):
+        """A scene's own names-at-once and finds (None: the rules'), or its new name."""
+        held = self._scene(scene)
+        for key, value in (('list_size', list_size), ('to_find', to_find)):
+            if value is not False:
+                if value is None:
+                    held.pop(key, None)
+                elif type(value) is not int or not 1 <= value <= (9 if key == 'list_size' else 18):
+                    raise AddonFolderError(f'{key} is 1 to {9 if key == "list_size" else 18}')
+                else:
+                    held[key] = value
+        if rename and rename != scene:
+            rename = clean_name(rename)
+            if rename in self.rounds['scenes']:
+                raise AddonFolderError(f'the add-on has a scene {rename!r}')
+            self.rounds['scenes'] = {rename if k == scene else k: v for k, v in self.rounds['scenes'].items()}
+            for entry in self.rounds['rounds']:
+                if entry['scene'] == scene:
+                    entry['scene'] = rename
+        self.save()
+
+    def remove_scene(self, scene):
+        """Take a scene out, and its rounds (its pictures stay)."""
+        self._scene(scene)
+        del self.rounds['scenes'][scene]
+        self.rounds['rounds'] = [r for r in self.rounds['rounds'] if r['scene'] != scene]
+        self.save()
+
+    def add_round(self, scene, title='', always=(), spotlight=False):
+        """A round of `scene` (its title on the round's screen, its objects always listed). Returns its key, what an
+        episode's hidden-object round names."""
+        from .addon_rounds import round_key
+        held = self._scene(scene)
+        if any(not 0 <= i < len(held['objects']) for i in always):
+            raise AddonFolderError('an object always listed must be one of the scene\'s')
+        if len(self.rounds['rounds']) >= 99:
+            raise AddonFolderError('at most 99 rounds')
+        self.rounds['rounds'].append({'scene': scene, 'title': title or scene, 'always': sorted(set(always)),
+                                      'spotlight': bool(spotlight)})
+        self.save()
+        return round_key(self.rounds, len(self.rounds['rounds']) - 1)
+
+    def set_round(self, index, **changes):
+        entry = self.rounds['rounds'][index]
+        for key, value in changes.items():
+            if key not in ('title', 'always', 'spotlight', 'scene'):
+                raise AddonFolderError(f'a round has no {key}')
+            if key == 'scene':
+                self._scene(value)
+            entry[key] = sorted(set(value)) if key == 'always' else value
+        self.save()
+
+    def remove_round(self, index):
+        """Take a round out (later rounds' keys move down one)."""
+        del self.rounds['rounds'][index]
+        self.save()
+
+    def set_rules(self, **rules):
+        """The rounds' rules: list_size (1-9), to_find (1-18), scoring, powerups ('sequel' or 'hint'), hint_refill_s,
+        spam; key_base moves their keys."""
+        record = self.rounds
+        for key, value in rules.items():
+            if key == 'key_base':
+                record['key_base'] = int(value)
+            elif key in ('list_size', 'to_find', 'hint_refill_s'):
+                record['rules'][key] = int(value)
+            elif key in ('scoring', 'spam'):
+                record['rules'][key] = bool(value)
+            elif key == 'powerups':
+                if value not in ('sequel', 'hint'):
+                    raise AddonFolderError('power-ups are the sequel\'s, or hint (one refilling Hint)')
+                record['rules'][key] = value
+            else:
+                raise AddonFolderError(f'the rounds have no rule {key}')
+        self.save()
+
+    def round_resources(self):
+        """{resource: bytes}: the round spec and the scenes' sprite packs, built from the rounds made here."""
+        from .addon_rounds import build
+        if not self.rounds or not self.rounds.get('scenes'):
+            return {}
+        return build(self.rounds, self.read)
+
     def mirror(self, number):
         """Flip a picture left to right (a portrait facing the wrong way: CoD's face left, the player mirrors them for
         the right side)."""
@@ -513,6 +690,11 @@ class AddonFolder:
                 manifest.pop(part)
         if 'title_look' in manifest and TITLE_SPEC not in specs and manifest['title_look'].get('spec') == TITLE_SPEC:
             manifest.pop('title_look')
+        from .addon_rounds import ROUNDS_SPEC, manifest_part
+        if self.rounds and self.rounds.get('rounds'):
+            manifest['rounds'] = manifest_part(self.rounds)
+        elif self.rounds and (manifest.get('rounds') or {}).get('spec') == ROUNDS_SPEC:
+            manifest.pop('rounds')
         held = manifest.get('skin') or {}
         if self.skin:
             # (the manifest needs a font prefix: the add-on's id unless the maker names one for fonts of its own)
@@ -529,6 +711,10 @@ class AddonFolder:
         (self.path / ADDON_JSON).write_text(json.dumps(about, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
         (self.path / FEATURES_JSON).write_text(json.dumps(self.full_manifest(), ensure_ascii=False, indent=1) + '\n',
                                                encoding='utf-8')
+        if self.rounds:
+            from .addon_rounds import ROUNDS_JSON
+            (self.path / ROUNDS_JSON).write_text(json.dumps(self.rounds, ensure_ascii=False, indent=1) + '\n',
+                                                 encoding='utf-8')
         entries = {str(n): {'kind': e.kind, 'name': e.name} for n, e in sorted(self.entries.items())}
         (self.path / CREATOR_JSON).write_text(json.dumps({'version': 1, 'entries': entries}, ensure_ascii=False,
                                                          indent=1) + '\n', encoding='utf-8')
@@ -546,6 +732,8 @@ class AddonFolder:
         """{resource: (file name, bytes)} as the packer takes them: the files and the written specs."""
         out = {number: (entry.file, (self.path / entry.file).read_bytes()) for number, entry in self.entries.items()}
         out.update({number: (f'{number}.json', data) for number, data in self.specs().items()})
+        out.update({number: (f'{number}.json' if number == 27000 else f'{number}.pack', data)
+                    for number, data in self.round_resources().items()})
         return out
 
     def pack(self, write_to=None):
@@ -569,6 +757,11 @@ class AddonFolder:
             if not all(type(face) is int for face in look['faces']):
                 missing = [FACES[k] for k, face in enumerate(look['faces']) if type(face) is not int]
                 problems.append(f'look {look["name"]} has no {", ".join(missing)} face (it is left out until it has)')
+        if self.rounds:
+            from .addon_rounds import problems as round_problems
+            problems.extend(round_problems(self.rounds, set(self.entries)))
+            if self.rounds.get('scenes') and not self.rounds.get('rounds'):
+                problems.append('the scenes have no rounds yet: an episode plays a round')
         if self.skin:
             from .addon_skin import problems as skin_problems
             problems.extend(skin_problems(self.skin, set(self.entries), self.full_manifest()['skin'].get('font_prefix')))

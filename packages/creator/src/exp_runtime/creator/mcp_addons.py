@@ -7,7 +7,7 @@ from typing import Any, Literal
 from .addon_folder import FACES, KINDS, LOOK_BASE, AddonFolder, AddonFolderError
 from .model import ProjectError
 
-KIND = Literal['backdrop', 'music', 'sound', 'portrait', 'picture', 'font', 'file']
+KIND = Literal['backdrop', 'music', 'sound', 'portrait', 'picture', 'font', 'round', 'file']
 PART = Literal['identity', 'tag', 'flag', 'frame_backdrop', 'side_backdrop', 'title_music', 'title_look', 'ambience',
                'slice', 'icon']
 
@@ -21,10 +21,25 @@ def summary(folder, *, problems=True):
                game=folder.game, path=str(folder.path), manifest=folder.full_manifest(), files=files,
                looks=[dict(number=LOOK_BASE + 5 * n, name=look['name'], faces=dict(zip(FACES, look['faces'])))
                       for n, look in enumerate(folder.looks)],
-               slices={str(k): v for k, v in sorted(folder.slices.items())}, title_look=folder.title_look, icon=folder.icon)
+               slices={str(k): v for k, v in sorted(folder.slices.items())}, title_look=folder.title_look, icon=folder.icon,
+               skin=bool(folder.skin), rounds=round_summary(folder))
     if problems:
         out['problems'] = folder.check()
     return out
+
+
+def round_summary(folder):
+    """The rounds made in the folder: rules, scenes (their objects by place) and rounds with their keys."""
+    if not folder.rounds:
+        return None
+    from .addon_rounds import round_key
+    record = folder.rounds
+    return dict(rules=record['rules'], key_base=record['key_base'],
+                scenes={name: dict(base=scene['base'], objects=[dict(index=k, **obj) for k, obj in enumerate(scene['objects'])],
+                                   groups=scene.get('groups', []), list_size=scene.get('list_size'),
+                                   to_find=scene.get('to_find'))
+                        for name, scene in record['scenes'].items()},
+                rounds=[dict(index=k, key=round_key(record, k), **entry) for k, entry in enumerate(record['rounds'])])
 
 
 def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
@@ -162,6 +177,62 @@ def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
                 folder.set_look(index, name=name, faces=faces)
             else:
                 folder.remove_look(index)
+        return change(addon, apply)
+
+    @write_tool(name='addon_round')
+    def addon_round(addon: str, action: Literal['add_scene', 'add_objects', 'set_object', 'remove_object', 'group',
+                                                  'ungroup', 'set_scene', 'remove_scene', 'add_round', 'set_round',
+                                                  'remove_round', 'set_rules'],
+                    scene: str | None = None, name: str | None = None, source: str | None = None,
+                    sources: list[str] | None = None, index: int | None = None, at: list[int] | None = None,
+                    members: list[int] | None = None, list_picture: int | None = None, title: str | None = None,
+                    always: list[int] | None = None, spotlight: bool | None = None,
+                    rules: dict | None = None) -> dict:
+        """Hidden-object rounds from layered pictures (on Secret in the Shadows' round screen, or the add-on's own HUD
+        files). add_scene (name, source: the scene WITHOUT its objects); add_objects (scene, sources: transparent PNGs,
+        at? [x, y] for one); set_object (scene, index, name?, at?, list_picture: a picture listed instead of the name, -1
+        none); remove_object (scene, index); group (scene, name, members: indexes counted together); ungroup (scene,
+        index); set_scene (scene, rules {list_size?, to_find?, rename?}); remove_scene; add_round (scene, title, always:
+        indexes always listed, spotlight) returns its key, which an episode's Hidden-object round names behind a Real
+        minigames? node for an add-on's rounds; set_round (index, title?, always?, spotlight?); remove_round (index);
+        set_rules (rules {list_size, to_find, scoring, powerups: sequel|hint, hint_refill_s, spam, key_base})."""
+        def apply(folder):
+            if action == 'add_scene':
+                path = workspace.path(source or '')
+                return folder.add_scene(name or path.stem, path.read_bytes(), path.suffix)
+            if action == 'add_objects':
+                placed = []
+                for item in sources or []:
+                    path = workspace.path(item)
+                    placed.append(folder.add_object(scene, path.read_bytes(), path.suffix, path.stem,
+                                                    at=at if at and len(sources) == 1 else None))
+                return placed
+            if action == 'set_object':
+                folder.set_object(scene, index, name=name, at=at,
+                                  list_picture=False if list_picture is None else (None if list_picture < 0 else list_picture))
+            elif action == 'remove_object':
+                folder.remove_object(scene, index)
+            elif action == 'group':
+                folder.group_objects(scene, name or 'Group', members or [])
+            elif action == 'ungroup':
+                folder.ungroup(scene, index)
+            elif action == 'set_scene':
+                r = rules or {}
+                folder.set_scene(scene, list_size=r.get('list_size', False), to_find=r.get('to_find', False),
+                                 rename=r.get('rename'))
+            elif action == 'remove_scene':
+                folder.remove_scene(scene)
+            elif action == 'add_round':
+                return folder.add_round(scene, title or scene, always or [], bool(spotlight))
+            elif action == 'set_round':
+                changes = {k: v for k, v in (('title', title), ('always', always), ('spotlight', spotlight))
+                           if v is not None}
+                folder.set_round(index, **changes)
+            elif action == 'remove_round':
+                folder.remove_round(index)
+            else:
+                folder.start_rounds()
+                folder.set_rules(**(rules or {}))
         return change(addon, apply)
 
     @read_tool(name='addon_preview_file')
