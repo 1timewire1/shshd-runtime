@@ -19,6 +19,8 @@ class ChUi:
     def __init__(self, library, spec):
         self.library, self.spec, self.ui = library, spec, spec['ui']
         self.addon = spec.get('addon', ADDON)          # (the skin's own add-on: chc's, or the sequel's ch2)
+        # (a tab whose ends hold something a title mustn't cover, User Test's bolts: the art pixels from each end it keeps clear)
+        self.tab_clear = self.ui.get('panel', {}).get('tab_clear', self.TAB_CLEAR)
         self._pictures, self._made, self._fonts = {}, {}, {}
         colours = self.ui.get('colours', {})
         self.TITLE = tuple(colours.get('title', (125, 66, 14)))
@@ -135,7 +137,7 @@ class ChUi:
         left, right = p['caps']
         t0, t1, t2, t3 = p['tab']
         # The tab's ends are slanted: a title may run into each but for its outer TAB_CLEAR pixels.
-        middle = max((t2 - t1) * s, title_width - ((t1 - t0) + (t3 - t2) - 2 * self.TAB_CLEAR) * s)
+        middle = max((t2 - t1) * s, title_width - ((t1 - t0) + (t3 - t2) - 2 * self.tab_clear) * s)
         tab = (t1 - t0 + t3 - t2) * s + middle
         room = max(0., width - (left + right) * s - tab)
         if tab_centre is None:
@@ -151,7 +153,7 @@ class ChUi:
         left, right = p['caps']
         t0, t1, t2, t3 = p['tab']
         middle = width - (left + right + 2 * self.TAB_MARGIN) * s - (t1 - t0 + t3 - t2) * s
-        return max(0., middle + ((t1 - t0) + (t3 - t2) - 2 * self.TAB_CLEAR) * s)
+        return max(0., middle + max(0, (t1 - t0) + (t3 - t2) - 2 * self.tab_clear) * s)
 
     def panel(self, size, s, title_width=0, tab_centre=None):
         """Classic's panel at `size`: its header (with the cream tab) and footer kept at scale `s`, its teal middle
@@ -232,6 +234,30 @@ class ChUi:
             w, h = picture.get_size()
             found = self._made[key] = self._sliced(picture, size, [(0, 28, 'fix'), (28, w - 28, 'grow'), (w - 28, w, 'fix')],
                                                    [(0, h, 'grow')], s)
+        return found
+
+    def row_end(self):
+        """Art pixels at a row's right end that its controls keep clear of (the spec's row `end`: User Test's tags end in an
+        arrow), 0 for a plain band."""
+        return self.ui['row'].get('end', 0)
+
+    def switch(self, height, on):
+        """The skin's own on/off switch (the spec's `switch`: its two pictures, their art size, each state's label and where
+        it sits), `height` pixels high, or None for a skin without one (CoD's is drawn)."""
+        spec = self.ui.get('switch')
+        if not spec:
+            return None
+        key = ('switch', round(height), bool(on))
+        found = self._made.get(key)
+        if found is None:
+            w, h = spec['size']
+            scale = height / h
+            found = pygame.transform.smoothscale(self.picture(spec['on' if on else 'off']),
+                                                 (max(1, round(w * scale)), max(1, round(height)))).copy()
+            words, x, y = spec['on_label' if on else 'off_label']
+            colour = tuple(spec.get('label_colour', self.PILL_TEXT))
+            self.text(found, words, spec.get('label_px', 17) * scale, colour, (round(x * scale), round(y * scale)))
+            self._made[key] = found
         return found
 
     def timer(self, size, s, fraction):

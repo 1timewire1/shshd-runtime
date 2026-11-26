@@ -171,6 +171,25 @@ class CodPauseMenu(HdPauseMenu):
             ui.text(layer, value, small, color, topleft=(round(x * S), round(y + (below - ui.font(small).get_height()) / 2)),
                     alpha=VALUE_ALPHA)
 
+    def control_right(self):
+        """The skin's rows' end (an arrow tip, User Test's) kept clear too."""
+        from .desktop_pause_hd import CONTROL_RIGHT
+        return CONTROL_RIGHT + (self.ui.row_end() * self.SKIN_ART if self.ui is not None else 0)
+
+    def skin_switch(self):
+        return self.ui is not None and bool(self.ui.ui.get('switch'))
+
+    def switch(self, layer, right, middle, on):
+        """The skin's own switch where it has one (User Test's), its right end at `right`, centred on `middle`; it shows the
+        state the knob is nearer (its pictures have no knob between)."""
+        spec = self.ui.ui.get('switch') if self.skin_switch() else None
+        # (its height in points: the spec's `height`, else its art's)
+        piece = self.ui.switch(spec.get('height', spec['size'][1]) * self.scale, on >= .5) if spec else None
+        if piece is None:
+            return super().switch(layer, right, middle, on)
+        S = self.scale
+        layer.blit(piece, piece.get_rect(midright=(round(right * S), round(middle * S))))
+
     def back_button(self, layer, bottom, *, lit=False):
         if self.ui is None:
             return super().back_button(layer, bottom, lit=lit)

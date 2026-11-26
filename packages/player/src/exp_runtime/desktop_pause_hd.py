@@ -738,6 +738,14 @@ class HdPauseMenu:
         surface.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
         return surface
 
+    def control_right(self):
+        """Points from the card's right side to its rows' controls (CONTROL_RIGHT; a skin's rows may keep more clear)."""
+        return CONTROL_RIGHT
+
+    def skin_switch(self):
+        """Whether a skin draws its own switches (the host's native one is then not placed over them)."""
+        return False
+
     def switch(self, layer, right, middle, on):
         """A classic UISwitch (light mode, from the owner's photo): 79 x 27 points. ON is a blue
         glossy track with a white label and the knob on the right; OFF a white track with a gray
@@ -1022,7 +1030,7 @@ class HdPauseMenu:
                     option, _value = key
                     self.row(layer, y, label, background=self.row_color(index), lit=focus == command)
                     if label == settings.get(option):
-                        self.check(layer, PANEL_X + PANEL_W - CONTROL_RIGHT - 6, y + ROW / 2)
+                        self.check(layer, PANEL_X + PANEL_W - self.control_right() - 6, y + ROW / 2)
                     add((PANEL_X, y, PANEL_W, ROW), command)
                     y += ROW
                     continue
@@ -1030,33 +1038,34 @@ class HdPauseMenu:
                     # Data Management's Backups / Exports Folder: the folder in use under the label; the row opens the
                     # host's folder browser (the command its value button sent).
                     self.row(layer, y, label, background=self.row_color(index), lit=focus == command, value=settings[key])
-                    self.chevron(layer, PANEL_X + PANEL_W - CONTROL_RIGHT - 8, y + ROW / 2)
+                    self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + ROW / 2)
                     add((PANEL_X, y, PANEL_W, ROW), command)
                     y += ROW
                     continue
                 if kind == 'choice':
                     self.row(layer, y, label, background=self.row_color(index), lit=focus == command,
                              badge=switch_badge(key), tint=legacy_tag(LABEL_TINTS.get(key)), value=settings[key])
-                    self.chevron(layer, PANEL_X + PANEL_W - CONTROL_RIGHT - 8, y + ROW / 2)
+                    self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + ROW / 2)
                     add((PANEL_X, y, PANEL_W, ROW), command)
                     y += ROW
                     continue
                 self.row(layer, y, label, background=self.row_color(index), lit=focus == command,
                          badge=switch_badge(key), tint=legacy_tag(LABEL_TINTS.get(key)))
-                if kind == 'switch' and pygame.native_controls is not None:
+                if kind == 'switch' and pygame.native_controls is not None and not self.skin_switch():
                     # The host's own control (the iOS host's UISwitch), placed over the row (place_controls).
                     if not scrolling or whole(y, ROW):
-                        self.screen_controls.append(dict(kind='switch', key=key, right=PANEL_X + PANEL_W - CONTROL_RIGHT,
+                        self.screen_controls.append(dict(kind='switch', key=key,
+                                                         right=PANEL_X + PANEL_W - self.control_right(),
                                                          middle=y + ROW / 2, on=bool(settings.get(key, False))))
                     add((PANEL_X + PANEL_W - 250, y, 250, ROW), ('pause_toggle', key))
                 elif kind == 'switch':
-                    self.switch(layer, PANEL_X + PANEL_W - CONTROL_RIGHT, y + ROW / 2,
+                    self.switch(layer, PANEL_X + PANEL_W - self.control_right(), y + ROW / 2,
                                 self.switch_position(key, settings.get(key, False)))
                     add((PANEL_X + PANEL_W - 250, y, 250, ROW), ('pause_toggle', key))
                 elif kind == 'cycle':
                     # As wide as its value needs (Start In's "Surviving High School"), at least CYCLE_SIZE.
                     width = max(CYCLE_SIZE[0], self.font(CYCLE_POINTS).size(settings[key])[0] / self.scale + 28)
-                    box = pygame.Rect(PANEL_X + PANEL_W - CONTROL_RIGHT - width,
+                    box = pygame.Rect(PANEL_X + PANEL_W - self.control_right() - width,
                                       y + (ROW - CYCLE_SIZE[1]) / 2, width, CYCLE_SIZE[1])
                     self.cycle_button(layer, box, settings[key], pressed=self.pressed == ('pause_cycle', key))
                     add(box, ('pause_cycle', key))

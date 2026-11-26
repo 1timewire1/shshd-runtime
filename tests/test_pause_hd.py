@@ -633,7 +633,8 @@ class CodPauseTests(unittest.TestCase):
         self.assertEqual(self.menu.slider_value(603), 1)
         from exp_runtime.hd_scale import S
         self.assertEqual(self.menu.art(32, 13).get_size(), (4 * 2 * S, 4 * 2 * S))   # a 4-pixel 1x frame, 2 points a pixel, S layer pixels a point
-        self.assertIs(type(self.menu).switch, HdPauseMenu.switch)
+        self.assertFalse(self.menu.skin_switch())       # (no skin's own switch: HD's UISwitch, HdPauseMenu.switch)
+        self.assertIs(type(self.menu).switch_track, HdPauseMenu.switch_track)
 
     def test_help_lists_cods_pages_and_back_steps_out(self):
         self.menu.state.screen = 'help'

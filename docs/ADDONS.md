@@ -837,6 +837,13 @@ Two parts let a skin of your own differ further:
 - **Light pieces:** the `ui` pieces carry light text by default (`colours.text` on the panel, `lit` on a lit row, `gold`
   for a popup's title). Where your rows, pills or popup are light, give their text its own colour in `ui.colours`:
   `row_text`, `row_lit_text`, `pill_text`, `popup_title`, `popup_text`. Dark text is drawn without the drop shadow.
+- **Shapes:** `ui.panel.tab_clear`, the art pixels at each end of the title tab a title keeps off (default 40; User Test's
+  plate keeps its bolts clear, so its middle grows instead); `ui.row.end`, the art pixels at a row's right end the
+  menus' controls keep clear of (User Test's tags end in an arrow).
+- **A switch of your own:** `ui.switch`, `{"on": picture, "off": picture, "size": [w, h], "on_label": [text, x, y],
+  "off_label": [...], "label_px": 17, "label_colour": [r, g, b], "height": points}`: the menus' on/off switches are
+  drawn with it (labels at their art pixels, the whole `height` points high), and the iOS host's native switch is not
+  placed over them.
 
 ### Ambience
 

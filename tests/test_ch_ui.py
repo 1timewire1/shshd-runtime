@@ -91,6 +91,46 @@ class ChUiTests(unittest.TestCase):
             alone = sum(1 for x in range(bare.get_width()) for y in range(bare.get_height()) if bare.get_at((x, y))[3])
             self.assertEqual(inked > alone, shaded, colour)             # (a shadow inks more than the letter alone)
 
+    def test_a_skin_keeps_titles_off_its_tab_ends_and_controls_off_its_row_ends(self):
+        """User Test's (owner, 2026-11-26): its plate's bolts keep a title off the tab's ends (`tab_clear`, so the plate's
+        middle grows instead), and its rows' arrow tips keep the controls in (`end`). Classic's keep their own."""
+        from exp_runtime.desktop_ch_ui import ChUi
+        from exp_runtime.desktop_cod_pause import CodPauseMenu
+        from exp_runtime.desktop_pause_hd import CONTROL_RIGHT
+        classic = ChUi.of(a_chc()[0])
+        resources, spec = a_chc()
+        t0, t1, t2, t3 = spec['ui']['panel']['tab']
+        spec['ui'] = dict(spec['ui'], panel=dict(spec['ui']['panel'], tab_clear=t1 - t0),
+                          row=dict(spec['ui']['row'], end=40))
+        usertest = ChUi(resources.library, spec)
+        self.assertEqual((classic.tab_clear, classic.row_end()), (ChUi.TAB_CLEAR, 0))
+        self.assertLess(usertest.title_room(1000, 1.0), classic.title_room(1000, 1.0))
+        middle, _ = usertest.tab_bounds(1000, 1.0, title_width=(t2 - t1) + 10)
+        self.assertEqual(middle, (t2 - t1) + 10)                        # (the whole title in the middle)
+        menu = SimpleNamespace(ui=usertest, SKIN_ART=.9)
+        self.assertEqual(CodPauseMenu.control_right(menu), CONTROL_RIGHT + 36)
+        self.assertEqual(CodPauseMenu.control_right(SimpleNamespace(ui=None, SKIN_ART=.9)), CONTROL_RIGHT)
+
+    def test_a_skin_may_bring_its_own_switch(self):
+        """User Test's switch (owner, 2026-11-26): its two pictures, a label drawn on each; drawn by the skinned menu in place
+        of CoD's, and the host's native switch not placed over it. A skin without one keeps CoD's."""
+        from exp_runtime.desktop_ch_ui import ChUi
+        from exp_runtime.desktop_cod_pause import CodPauseMenu
+        resources, spec = a_chc()
+        self.assertIsNone(ChUi(resources.library, spec).switch(48, True))
+        held = {29119: png((79, 48), (60, 200, 30, 255)), 29120: png((79, 48), (30, 50, 30, 255))}
+        library = SimpleNamespace(addon_resource=lambda addon, resource: held.get(resource) or
+                                  resources.library.addon_resource(addon, resource))
+        spec['ui'] = dict(spec['ui'], switch={'on': 29119, 'off': 29120, 'size': [79, 48], 'on_label': ['On', 24, 23],
+                                              'off_label': ['Off', 53, 23], 'height': 66})
+        ui = ChUi(library, spec)
+        on, off = ui.switch(66, True), ui.switch(66, False)
+        self.assertEqual(on.get_height(), 66)
+        self.assertEqual(round(on.get_width()), round(79 * 66 / 48))
+        self.assertNotEqual(on.get_at((60, 10)), off.get_at((60, 10)))
+        self.assertTrue(CodPauseMenu.skin_switch(SimpleNamespace(ui=ui)))
+        self.assertFalse(CodPauseMenu.skin_switch(SimpleNamespace(ui=None)))
+
     def test_a_shrinking_timer_keeps_its_rounded_end(self):
         """Owner, 2026-11-24 (the sequel's skin): a timer cut square had a flat end; with `shrink` its fill is drawn as
         long as the time left, its own rounded end there. Classic's is cut, as before."""
