@@ -980,7 +980,7 @@ class Editor(QMainWindow):
             self.error(error); return
         size = sum(len(asset.data) for asset, _ in files)
         faces = len(expression_sets(self.project))
-        note = f'\n\n{faces} picture(s) in characters\' five-face sets stay (make them looks in the add-on).' if faces else ''
+        note = f'\n\n{faces} picture(s) in characters\' five-face sets become looks in the add-on.' if faces else ''
         if QMessageBox.question(self, 'Move to add-on',
                                 f'Move {len(files)} picture(s) and sound(s), {size / 1048576:.1f} MB, into '
                                 f'"{folder.about.get("title")}"? The episode will then need that add-on.{note}') \
@@ -994,8 +994,10 @@ class Editor(QMainWindow):
         self.changed()
         self.refresh()
         kept = ''.join(f'\n· {why}' for _, why in report['kept'][:8])
-        text = f'Moved {len(report["moved"])} file(s), {report["bytes"] / 1048576:.1f} MB.' + (f'\n\nKept:{kept}' if kept else '')
-        if self.project.library and report['moved']:
+        looks = ''.join(f'\n· {name}: look {number}' for name, number, _ in report['looks'])
+        text = (f'Moved {len(report["moved"])} file(s), {report["bytes"] / 1048576:.1f} MB.'
+                + (f'\n\nCharacters\' faces now looks:{looks}' if looks else '') + (f'\n\nKept:{kept}' if kept else ''))
+        if self.project.library and (report['moved'] or report['looks']):
             if QMessageBox.question(self, 'Move to add-on', text + '\n\nInstall the add-on in the episode\'s library now, so '
                                     'the preview has it?') == QMessageBox.StandardButton.Yes:
                 try:

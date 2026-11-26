@@ -88,15 +88,24 @@ class MoveTests(unittest.TestCase):
         self.assertIn(n['beach'], [number for number, _ in report['kept']])
         self.assertIsNotNone(next(a for a in second.assets if a.id == n['beach']).data)
 
-    def test_a_character_s_five_faces_stay(self):
+    def test_a_character_s_five_faces_become_a_look(self):
         project, n = story()
-        faces = [project.add_image(f'Ann {k}', png((k * 40, 0, 0))).id for k in range(5)]
-        project.characters[0].expressions = faces
+        faces = [project.add_image(f'Ann {k}', png((k * 40, 0, 0))).id for k in range(4)]
+        project.characters[0].expressions = faces + [faces[0]]              # (a face may repeat)
         report = move_to_addon(project, self.folder)
-        kept = dict(report['kept'])
-        self.assertEqual(sorted(kept), sorted(faces))
-        self.assertIn('make them a look', kept[faces[0]])
+        self.assertEqual(report['kept'], [])
+        (name, look, placed), = report['looks']
+        self.assertEqual((name, look), ('Ann', 30000))
+        self.assertEqual(len(set(placed)), 4)
+        self.assertEqual(self.folder.looks, [{'name': 'Ann', 'faces': placed}])
+        self.assertEqual(self.folder.read(placed[1]), png((40, 0, 0)))
+        ann = project.characters[0]
+        self.assertEqual((ann.portrait, ann.expressions), (30000, []))
+        held = {a.id: a for a in project.assets}
+        self.assertEqual((held[30000].data, held[30000].addon), (None, 'made'))
+        self.assertTrue(all(face not in held for face in faces))              # (nothing else used them)
         validate_structure(project)
+        self.assertEqual(self.folder.check(), [])
 
 
 if __name__ == '__main__':

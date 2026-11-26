@@ -263,8 +263,8 @@ replacing the one there, so an episode can use it and **Preview in player** has 
 **Move to add-on…** beside the asset buttons moves an episode's embedded pictures and sounds into an add-on, and the
 episode takes them from it by reference: it gets small, and other episodes can share the files. A file keeps its number
 when the add-on has it free (or the same file); otherwise it takes a free one and the episode's references follow it. A
-character's own five-face set stays (make it a look in the add-on), as do cutscenes, and the report says what stayed and
-why. Undo puts the files back in the episode (they stay in the add-on folder too).
+character's own five-face set becomes a look in the add-on, and the character takes the look. Cutscenes stay, and the
+report says what stayed and why. Undo puts the files back in the episode (they stay in the add-on folder too).
 
 In MCP: `addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file` (rename, replace, remove,
 mirror), `addon_set` (identity, tag, flag, frame and side backdrops, title music and look, ambience, slice, icon),

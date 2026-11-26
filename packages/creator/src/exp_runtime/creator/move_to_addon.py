@@ -9,6 +9,10 @@ the file takes a free number of its kind, and the project's references follow it
 parameters' pictures and sounds), characters, emoticons and optional art. A file whose number also turns up anywhere
 else in the project stays embedded, and the report says so, rather than risk a reference left behind. Cutscene specs stay
 embedded: they name other files by number.
+
+A character's own five-face set becomes a look in the add-on (its faces portraits there), and the character takes the
+look: an add-on's five faces are a look, which the player reads from any add-on the episode needs (content.py
+`_required_look`; 2026-11-26). Faces nothing else uses leave the project.
 """
 from dataclasses import asdict
 
@@ -117,11 +121,48 @@ def renumber(project, old, new, *, dry_run=False):
     return count
 
 
+def _faces_to_looks(project, folder, ids, report):
+    """Each character's own five-face set (all embedded, and in `ids` when given) as a look in the add-on: its faces go in
+    as portraits, the character's portrait becomes the look, and faces nothing else names leave the project."""
+    assets = {asset.id: asset for asset in project.assets}
+    for c in project.characters:
+        if not c.expressions or not any(value is not None for value in c.expressions):
+            continue
+        variants = [value if value is not None else c.portrait for value in c.expressions]
+        portrait = c.portrait if c.portrait is not None else -1
+        if all(value == portrait + i for i, value in enumerate(variants)):
+            continue                                       # (a native bank's five: nothing of the project's)
+        if ids is not None and not set(variants) <= set(ids):
+            continue
+        if any(value not in assets or assets[value].data is None or not is_image(assets[value].data) for value in variants):
+            report['kept'].append((portrait, f'{c.name}: a five-face set not all embedded pictures stays'))
+            continue
+        look_number = 30000 + 5 * len(folder.looks)
+        if any(n in assets for n in range(look_number, look_number + 5)):
+            report['kept'].append((portrait, f'{c.name}: the project holds a number the look would take, so the faces '
+                                             'stay'))
+            continue
+        placed = {}
+        for value in dict.fromkeys(variants):
+            data = assets[value].data
+            placed[value] = folder.add('portrait', data, _suffix(data), f'{c.name} {assets[value].name}')
+            report['bytes'] += len(data)
+        number = folder.add_look(c.name, [placed[value] for value in variants])
+        c.portrait, c.expressions = number, []
+        project.assets.append(Asset(number, f'{c.name} (look)', None, folder.addon_id))
+        report['looks'].append((c.name, number, [placed[value] for value in variants]))
+        record = asdict(project)
+        record.pop('assets')
+        for value in placed:
+            if _mentions(record, value) == 0:
+                project.assets.remove(assets[value])
+
+
 def movable(project):
     """The embedded assets Move to add-on can take: [(asset, kind)]."""
     if project.native:
         return []
-    faces = expression_sets(project)
+    faces = expression_sets(project)          # (they go as looks: _faces_to_looks)
     return [(asset, _kind(project, asset)) for asset in project.assets
             if asset.data is not None and asset.id not in faces and _kind(project, asset) is not None]
 
@@ -134,14 +175,11 @@ def move_to_addon(project, folder, ids=None):
         raise ProjectError('An imported original episode keeps its own files.')
     if folder.game != project.game:
         raise ProjectError(f'The add-on is for {folder.game}; the project is {project.game}.')
-    report = {'moved': [], 'kept': [], 'bytes': 0}
-    faces = expression_sets(project)
+    report = {'moved': [], 'kept': [], 'bytes': 0, 'looks': []}
     for asset in project.assets:
-        if asset.data is not None and asset.id in faces and (ids is None or asset.id in ids):
-            report['kept'].append((asset.id, f'{asset.name}: one of {faces[asset.id]}\'s five faces; make them a look in '
-                                             'the add-on (Looks) and give the character that look'))
-        elif asset.data is not None and _kind(project, asset) is None and (ids is None or asset.id in ids):
+        if asset.data is not None and _kind(project, asset) is None and (ids is None or asset.id in ids):
             report['kept'].append((asset.id, f'{asset.name}: a cutscene names its pictures by number, so it stays'))
+    _faces_to_looks(project, folder, ids, report)
     record = asdict(project)
     record.pop('assets')
     taken = {asset.id for asset in project.assets}
@@ -170,7 +208,7 @@ def move_to_addon(project, folder, ids=None):
         taken.add(new)
         report['moved'].append((number, new, kind))
         report['bytes'] += len(asset.data)
-    if report['moved']:
+    if report['moved'] or report['looks']:
         from .addons import require_addon
         require_addon(project, folder.addon_id, int(folder.about.get('revision', 1)))
     return report

@@ -210,9 +210,9 @@ def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
     def project_move_to_addon(path: str, revision: str, addon: str, ids: list[int] | None = None) -> dict:
         """Move the episode project's embedded pictures and sounds (all, or those numbered in `ids`) into an add-on folder of
         its game; the project then takes them from the add-on by reference and declares it. A file keeps its number
-        unless the add-on holds another there, when its references follow it to a free one. Characters' own five-face
-        sets and cutscene specs stay (the result's `kept` says why). Install the add-on in the project's library to
-        preview."""
+        unless the add-on holds another there, when its references follow it to a free one. A character's own five-face
+        set becomes a look in the add-on (`looks`), the character taking it; cutscene specs stay (`kept` says why).
+        Install the add-on in the project's library to preview."""
         from .move_to_addon import move_to_addon
         folder = folder_at(addon)
         report = {}
@@ -222,5 +222,6 @@ def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
         result = workspace.edit(path, revision, apply)
         result['moved'] = [dict(was=old, now=new, kind=kind) for old, new, kind in report['moved']]
         result['kept'] = [dict(number=number, why=why) for number, why in report['kept']]
+        result['looks'] = [dict(character=name, look=number, faces=faces) for name, number, faces in report['looks']]
         result['bytes_moved'] = report['bytes']
         return result
