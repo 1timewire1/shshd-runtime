@@ -1,6 +1,5 @@
 """shshd-runtime: an add-on's scene ambience (ambience.py; the manifest's `ambience`, addon_features)."""
 from io import BytesIO
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -64,10 +63,7 @@ class ManifestTests(unittest.TestCase):
             features.parse(json.dumps(dict(version=1, game='cod', ambience=dict(loops=LOOPS))).encode(), 'cod')
 
     def test_the_packer_wants_each_loop_in_the_add_on(self):
-        spec = importlib.util.spec_from_file_location(
-            'addon_pack', Path(__file__).resolve().parents[1] / 'tools' / 'addon_pack.py')
-        addon_pack = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(addon_pack)
+        from exp_runtime import addon_pack
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
             (folder / 'addon.json').write_text(json.dumps(dict(id='made', title='Made', revision=1)))

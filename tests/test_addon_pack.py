@@ -17,9 +17,11 @@ from exp_runtime.exp import ExpArchive
 from test_content import FAKE_NATIVE, archive, make_apk, metadata
 from test_vm import program
 
-_spec = importlib.util.spec_from_file_location('addon_pack', Path(__file__).resolve().parents[1] / 'tools' / 'addon_pack.py')
-addon_pack = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(addon_pack)
+from exp_runtime import addon_pack
+
+_spec = importlib.util.spec_from_file_location('addon_pack_tool', Path(__file__).resolve().parents[1] / 'tools' / 'addon_pack.py')
+addon_pack_tool = importlib.util.module_from_spec(_spec)                 # (its command line)
+_spec.loader.exec_module(addon_pack_tool)
 
 
 def png(colour=(10, 20, 30)):
@@ -61,14 +63,14 @@ class PackTests(unittest.TestCase):
 
     def test_a_folder_packs_and_reads_back_as_the_player_reads_it(self):
         out = self.root / 'made.exp'
-        self.assertEqual(addon_pack.main([str(self.folder), str(out)]), 0)
+        self.assertEqual(addon_pack_tool.main([str(self.folder), str(out)]), 0)
         packed = ExpArchive(out.read_bytes())
         self.assertEqual(addon_record(packed), ('provides', dict(id='made', title='A Made Game', revision=2)))
         self.assertEqual(sorted(packed.entries), [1, 4, 26000, 26100, 26948, 26999, 29100])
         manifest = features.parse(packed.read(features.FEATURES), 'shs')
         self.assertEqual((manifest['pack'], manifest['skin']['key']), (31950, 'made'))
         self.assertEqual(packed.metadata().pack_id, 31950)
-        self.assertEqual(addon_pack.main([str(self.folder), '--check']), 0)
+        self.assertEqual(addon_pack_tool.main([str(self.folder), '--check']), 0)
 
     def test_each_mistake_is_named_before_anything_is_written(self):
         out = self.root / 'never.exp'
