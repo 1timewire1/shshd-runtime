@@ -259,9 +259,10 @@ def section_place(record):
     (the BREW '07 group above '08's, owner, 2026-11-06), else its pack."""
     tag = record.get('legacy')
     if tag:
+        from .addon_features import game_table
         from .games import GAMES
-        for profile in list(GAMES.values()):
-            info = getattr(profile, 'LEGACY_GAMES', {}).get(tag)
+        for game in list(GAMES):
+            info = game_table(game, 'LEGACY_GAMES', {}).get(tag)
             if info is not None and 'section' in info:
                 return info['section']
     return record['pack_id']

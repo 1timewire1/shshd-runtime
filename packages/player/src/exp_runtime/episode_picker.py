@@ -16,6 +16,7 @@ from .episode_dates import RELEASE_DATES, REDUNDANT_BUNDLES, VOTE_PACKAGES
 from .games import GAMES, game_id
 from .episode_index import (HD, PickerRow, STANDARD, build_chronological_rows, build_rows, category_labels,
                             duplicates, episode_label, format_airdate, resolve_variants)
+from .addon_features import game_table
 
 DSI_TAG, DSI_MARK = 'SHSDSI', 'DSi'     # the list view's tag for episodes with the DSi's backgrounds (dsi_mark)
 TILE_PIXELS = (216 * S, 290 * S)  # the 216 x 290 point tile at the menus' scale (hd_scale)
@@ -84,7 +85,7 @@ class PickerModel:
     def mark(self, record):
         """The tile's or row's tag, or None: an episode translated from another SHS game's (the game profile's
         LEGACY_GAMES badge, "NR"), else the standard-edition "SD" (is_standard)."""
-        legacy = getattr(GAMES.get(game_id(self.library)), 'LEGACY_GAMES', {}).get(record.get('legacy'))
+        legacy = game_table(game_id(self.library), 'LEGACY_GAMES', {}).get(record.get('legacy'))
         if legacy is not None:
             return legacy['badge']
         return 'SD' if self.is_standard(record) else None
@@ -119,12 +120,12 @@ class PickerModel:
 
     def dsi_mark_color(self):
         """The DSi tag's colour (the profile's LEGACY_GAMES 'SHSDSI')."""
-        legacy = getattr(GAMES.get(game_id(self.library)), 'LEGACY_GAMES', {}).get(DSI_TAG)
+        legacy = game_table(game_id(self.library), 'LEGACY_GAMES', {}).get(DSI_TAG)
         return None if legacy is None else legacy['color']
 
     def mark_color(self, record):
         """A legacy game's own colour for its tag (LEGACY_GAMES), else None."""
-        legacy = getattr(GAMES.get(game_id(self.library)), 'LEGACY_GAMES', {}).get(record.get('legacy'))
+        legacy = game_table(game_id(self.library), 'LEGACY_GAMES', {}).get(record.get('legacy'))
         return None if legacy is None else legacy['color']
 
     def is_standard(self, record):

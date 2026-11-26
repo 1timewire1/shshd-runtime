@@ -19,6 +19,7 @@ from .content import ContentError
 from .episode_index import preview_names
 from .engine import POLL_WAIT_MS
 from .runtime import Session
+from .addon_features import game_table
 
 FRAME = (768, 1024)
 SIZE = (432, 580)                 # 2x the picker's 216 x 290 tile
@@ -134,7 +135,7 @@ def capture_title_card(library, record):
     if borrowed is not None:
         session.pending.details['subtitle'] = subtitle
     from .games import GAMES
-    if record.get('pack_id') in getattr(GAMES.get(getattr(library, 'game_id', None)), 'PREVIEW_CASE_TITLE', ()):
+    if record.get('pack_id') in game_table(getattr(library, 'game_id', None), 'PREVIEW_CASE_TITLE', ()):
         # shshd-runtime: a translated pack whose cards show the part's title over the case's (Claire Hart) has its preview
         # the other way up, the case's title over its first part's, as the picker lists cases (owner, 2026-11-20).
         details = session.pending.details

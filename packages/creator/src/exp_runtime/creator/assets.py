@@ -2,6 +2,7 @@
 from io import BytesIO
 
 from .model import Asset, ProjectError
+from ..addon_features import game_table
 
 
 def player_library(game):
@@ -51,7 +52,7 @@ def addon_looks(library, addon_id):
     five faces as CoD's expressions, Normal to Surprised, and nothing is copied. {} for an add-on with none."""
     import json
     from exp_runtime.games import GAMES
-    banks = [bank for bank in (getattr(GAMES.get(getattr(library, 'game_id', None)), 'LOOK_BANKS', None) or {}).values()
+    banks = [bank for bank in (game_table(getattr(library, 'game_id', None), 'LOOK_BANKS', None) or {}).values()
              if bank[0] == addon_id]
     found = library.addon(addon_id) if banks and hasattr(library, 'addon') else None
     if found is None or banks[0][1] not in found[1].entries:

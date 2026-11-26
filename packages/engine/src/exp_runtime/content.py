@@ -30,6 +30,7 @@ from .addons import IDENTIFIER as ADDON_IDENTIFIER, addon_record
 from .episode_languages import import_fields as language_fields
 from .episode_version import episode_revision
 from .presentation import EFFECTS, presentation_record
+from .addon_features import game_table
 
 
 PROFILE = SHS_ANDROID
@@ -135,14 +136,15 @@ def _with_episode_alias(record, name):
     return dict(record, aliases=[*record.get('aliases', []), name])
 
 
-def legacy_fields(titles, game, episode_id=None):
+def legacy_fields(titles, game, episode_id=None, tags=None):
     """shshd-runtime: an episode translated from another SHS game is recognised by its title's tag (the game profile's
     LEGACY_GAMES: " (SHSNR)" for New Rules). The tag is dropped from every title and recorded with the category the
     episode is filed under, so the picker can badge it and never takes it for its smartphone twin, and with its place
     in that category where the game gives one. Returns {titles, legacy, category[, order]}, or {} for any other
-    episode."""
-    profile = GAMES.get(game)
-    for tag, info in getattr(profile, 'LEGACY_GAMES', {}).items():
+    episode. `tags`: the tags to go by in place of the active ones (an import's, with the add-ons it brings)."""
+    if tags is None:
+        tags = game_table(game, 'LEGACY_GAMES', {})                         # (an add-on's manifest may add one)
+    for tag, info in tags.items():
         suffix = f' ({tag})'
         if titles and titles[0].endswith(suffix):
             fields = dict(titles=[t[:-len(suffix)] if t.endswith(suffix) else t for t in titles], legacy=tag,
@@ -184,7 +186,7 @@ def _with_authored(record, data):
 def _with_legacy_order(record, game):
     """An already imported translation with its place as the game now gives it (legacy_fields), so importing it again
     picks up a new order. Its title's tag is long gone, so this goes by the `legacy` it was recorded with."""
-    info = getattr(GAMES.get(game), 'LEGACY_GAMES', {}).get(record.get('legacy'), {})
+    info = game_table(game, 'LEGACY_GAMES', {}).get(record.get('legacy'), {})
     order = info.get('order', {}).get(record['episode_id'])
     return record if order is None or record.get('order') == order else dict(record, order=order)
 
@@ -844,6 +846,8 @@ class ContentLibrary:
                 raise ContentError('Invalid addon entry in content library manifest')
             seen.add(record['id'])
         self.addons = m.get('addons', [])
+        from .addon_features import activate
+        activate(self)                      # its add-ons' manifests take part in the game's tables (addon_features)
         self._addon_archives = {}
         self._episode_requires = {}     # an episode's sha -> the addons it declares (episode_requires)
         self._episode_presentation = {}     # an episode's sha -> its presentation record (episode_presentation)
@@ -1405,7 +1409,7 @@ class ContentLibrary:
         translation's own, and each episode made in the Creator its primary add-on's."""
         key = self.episodes_key()
         if self._feature_packs[0] != key:
-            mapping = getattr(GAMES.get(getattr(self, 'game_id', None)), 'ADDON_FEATURE_PACKS', {})
+            mapping = game_table(getattr(self, 'game_id', None), 'ADDON_FEATURE_PACKS', {})
             packs = set()
             for record in self.episodes:
                 primary = self.episode_presentation(record).get('addons')
@@ -1783,6 +1787,7 @@ class ContentLibrary:
         `last_replaced`, `last_kept` and `last_older` say what happened."""
         self.last_replaced, self.last_kept, self.last_older = [], [], []
         self.last_carried = []                  # (old copy, new) whose scripts are the same: its progress moves over
+        self._importing_manifests = {}          # add-on id -> the manifest of one this import brings (_addon_entry)
         records = {e['id']: e for e in self.episodes if e['id'] not in drop}
         addons = {a['addon']: a for a in self.addons}
         catalog = self.catalog.merge(catalog) if catalog is not None else self.catalog
@@ -1888,6 +1893,20 @@ class ContentLibrary:
                 (stage / (sha + '.exp')).write_bytes(data)
                 records[sha] = record
                 additions.append(record)
+            # shshd-runtime (CUSTOM_ADDONS_PLAN.md A1): an add-on's manifest may declare a tag. Its episodes are filed
+            # by the tags the library will know once this import is done, so they find their category whether the
+            # add-on comes in the same batch (in any order) or later; a held episode is filed by a copy of its record.
+            tags = self._import_tags(addons)
+            if tags.keys() - getattr(GAMES.get(self.game_id), 'LEGACY_GAMES', {}).keys():
+                held = {id(e) for e in self.episodes}
+                for sha, record in list(records.items()):
+                    if record.get('legacy') or not record.get('titles'):
+                        continue
+                    fields = legacy_fields(record['titles'], self.game_id, record.get('episode_id'), tags)
+                    if fields and id(record) in held:
+                        records[sha] = dict(record, **fields)
+                    elif fields:
+                        record.update(fields)
             if asking:
                 raise ReplaceSavedEpisodes(asking)
             store_sha = digest(store) if store is not None else None
@@ -1955,9 +1974,36 @@ class ContentLibrary:
                      revision=provides['revision'], file=f'content/{sha}.exp')
         if 'supersedes' in provides:
             entry['supersedes'] = dict(provides['supersedes'])
+        from .addon_features import FEATURES, ManifestError, parse
+        if FEATURES in archive.entries:
+            # shshd-runtime (CUSTOM_ADDONS_PLAN.md A1): its manifest is checked now, so a made add-on that would be
+            # ignored says why; kept for this import's tags (_import_tags), not in library.json.
+            try:
+                self._importing_manifests[entry['addon']] = parse(archive.read(FEATURES), self.game_id)
+            except ManifestError as error:
+                raise ContentError(f'{name}: its features (resource {FEATURES}) are not valid: {error}') from error
         return entry
 
+    def _import_tags(self, addons):
+        """The episode tags (LEGACY_GAMES) the library will know once `addons` ({id: record}, an import's result) are
+        its own: the profile's, and those of each add-on's manifest, just imported or held."""
+        from .addon_features import contributions, manifests
+        from .games import GAMES
+        held = dict(manifests(self))
+        tags = {}
+        for addon_id, record in addons.items():
+            if record in self.addons:
+                manifest = held.get(addon_id)
+            else:
+                manifest = self._importing_manifests.get(addon_id)
+            if manifest is not None:
+                tags.update(contributions(addon_id, manifest).get('LEGACY_GAMES', {}))
+        tags.update(getattr(GAMES.get(self.game_id), 'LEGACY_GAMES', {}))           # (the profile's win)
+        return tags
+
     def close(self):
+        from .addon_features import deactivate
+        deactivate(self)
         self.apk.close()
         if self.music_apk is not None:
             self.music_apk.close()
@@ -2045,7 +2091,7 @@ def skin_entry(game, choice, pack):
     """shshd-runtime: the dialogue skin (the game profile's DIALOGUE_SKINS entry: add-on, spec, packs, font prefix) Claire
     Hart UI's `choice` gives an episode of translated pack `pack` (None: a screen with no episode, the main menu's): Off none;
     Auto the skin whose game the pack is, none for any other pack or a menu; a skin by name always that one."""
-    skins = getattr(GAMES.get(game), 'DIALOGUE_SKINS', None) or {}
+    skins = game_table(game, 'DIALOGUE_SKINS', None) or {}
     choice = skin_choice(choice)
     if choice == 'off':
         return None
@@ -2061,7 +2107,7 @@ def feature_pack(resources):
     any other its own pack's."""
     primary = declared(resources, 'addons')
     if primary is not None:
-        pack = getattr(GAMES.get(game_id(resources)), 'ADDON_FEATURE_PACKS', {}).get(tuple(primary))
+        pack = game_table(game_id(resources), 'ADDON_FEATURE_PACKS', {}).get(tuple(primary))
         if pack is not None:
             return pack
     return (getattr(resources, 'record', None) or {}).get('pack_id')
@@ -2070,7 +2116,7 @@ def feature_pack(resources):
 def pack_setting(resources, table, default=None):
     """shshd-runtime: an episode's entry in one of the profile's per-pack tables of settings that need an add-on
     (feature_pack), or `default`."""
-    entries = getattr(GAMES.get(game_id(resources)), table, None) or {}
+    entries = game_table(game_id(resources), table, None) or {}       # (with the add-ons' manifests: addon_features)
     pack = feature_pack(resources)
     if isinstance(entries, dict):
         return entries.get(pack, default)
@@ -2081,7 +2127,7 @@ def free_setting(resources, table, member):
     """shshd-runtime: whether an episode has a setting that needs no add-on: its pack is in the profile's `table` (a
     translation), or it declares `member` (resource 3: an episode made in the Creator)."""
     record = getattr(resources, 'record', None) or {}
-    if record.get('pack_id') in getattr(GAMES.get(game_id(resources)), table, ()):
+    if record.get('pack_id') in game_table(game_id(resources), table, ()):
         return True
     return bool(declared(resources, member))
 

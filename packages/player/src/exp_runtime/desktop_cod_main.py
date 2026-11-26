@@ -26,6 +26,7 @@ from .hd_layout import BankLayouts
 from .hd_ui import DARK, FRAME, S, HdUi, window_backdrop
 from .menu import MenuFont, MenuStrings
 from .ui_assets import ImagePack, read_ui
+from .addon_features import game_table
 
 TITLE_ART = 6
 BUTTON_PACK, HD_BUTTON_PACK = 272, 315
@@ -156,7 +157,7 @@ def addon_backdrop(library, size, which='classic'):
                 return None
             image = _image(found[1].read(library.portrait_addon_map(addon)['backdrop']))
         else:
-            entry = getattr(profile, 'SIDE_BACKDROPS', {}).get(which)
+            entry = game_table(getattr(library, 'game_id', None), 'SIDE_BACKDROPS', {}).get(which)
             data = library.addon_resource(*entry) if entry is not None and hasattr(library, 'addon_resource') else None
             if data is None:
                 return None
@@ -179,7 +180,7 @@ def ch_backdrops_offered(library):
     addon = getattr(profile, 'PORTRAIT_ADDON', None)
     if addon is not None and hasattr(library, 'addon') and library.addon(addon[0]) is not None:
         offered.append('classic')
-    for which, entry in getattr(profile, 'SIDE_BACKDROPS', {}).items():
+    for which, entry in game_table(getattr(library, 'game_id', None), 'SIDE_BACKDROPS', {}).items():
         if hasattr(library, 'addon_has') and library.addon_has(*entry):
             offered.append(which)
     return offered if len(offered) > 1 else []

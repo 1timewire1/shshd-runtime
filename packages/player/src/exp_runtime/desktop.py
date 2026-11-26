@@ -94,6 +94,7 @@ from .music_stream import FADE_MS, MusicStream
 from .ui_assets import ImagePack, Rect
 from .vibration import buzz_wav
 from .vm import VMError
+from .addon_features import game_table
 
 
 def _decoded_size(data: bytes) -> tuple[int, int]:
@@ -2868,7 +2869,7 @@ class Desktop:
 
     def ch_dialogue_switch(self):
         """Whether a Claire Hart game's add-on carries its UI skin (the profile's DIALOGUE_SKINS) in this library."""
-        skins = getattr(GAMES.get(game_id(self.session.resources)), 'DIALOGUE_SKINS', None) or {}
+        skins = game_table(game_id(self.session.resources), 'DIALOGUE_SKINS', None) or {}
         library = getattr(self.session.resources, 'library', None)
         return hasattr(library, 'addon_has') and any(library.addon_has(entry[0], entry[1]) for entry in skins.values())
 

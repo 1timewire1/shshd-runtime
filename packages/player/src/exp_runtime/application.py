@@ -51,6 +51,7 @@ from .pointer import ButtonPress
 from .staged_import import (ARCHIVE_SUFFIXES, FONT_SUFFIXES, copy_fonts as copy_staged_fonts, discover as discover_staged_import,
                             import_bulk, import_staged, staged_archive, staged_import_directory)
 from .vm import VMError
+from .addon_features import game_table
 
 
 def copy_fonts(library, fonts):
@@ -1287,20 +1288,20 @@ class Application:
     def dim_backdrops_offered(self):
         """Whether the library has an episode whose backdrops the "Dim Backdrops" switch darkens (the game profile's
         TRANSLATED_BACKDROP_DIM: Claire Hart's translations)."""
-        packs = getattr(GAMES.get(self.library.game_id), 'TRANSLATED_BACKDROP_DIM', {}) if self.library else {}
+        packs = game_table(self.library.game_id, 'TRANSLATED_BACKDROP_DIM', {}) if self.library else {}
         return bool(packs) and bool(set(packs) & self.library.feature_packs())
 
     @library_answer
     def ch_43_offered(self):
         """Whether the library has an episode whose 4:3 scenes the "Claire Hart 4:3" switch shows whole (the game profile's
         BACKDROP_SLICES: Claire Hart's translations; CLAIRE_HART_43_PLAN.md)."""
-        packs = getattr(GAMES.get(self.library.game_id), 'BACKDROP_SLICES', {}) if self.library else {}
+        packs = game_table(self.library.game_id, 'BACKDROP_SLICES', {}) if self.library else {}
         return bool(packs) and bool(set(packs) & self.library.feature_packs())
 
     @library_answer
     def ch_dialogue_offered(self):
         """Whether a Claire Hart game's add-on in the library carries its UI skin (the game profile's DIALOGUE_SKINS)."""
-        skins = (getattr(GAMES.get(self.library.game_id), 'DIALOGUE_SKINS', None) or {}) if self.library else {}
+        skins = (game_table(self.library.game_id, 'DIALOGUE_SKINS', None) or {}) if self.library else {}
         return hasattr(self.library, 'addon_has') and any(self.library.addon_has(e[0], e[1]) for e in skins.values())
 
     @library_answer
@@ -2105,7 +2106,7 @@ class Application:
         """The bytes of the title tune Add-Ons' Title Screen Music chose (the profile's TITLE_MUSIC, from its addon; Auto, the game
         last played), or None for the game's own MENU_MUSIC: Default, or a game whose addon the library lacks. Played once, as
         the game's own is."""
-        table = getattr(GAMES.get(self.library.game_id), 'TITLE_MUSIC', {}) if self.library else {}
+        table = game_table(self.library.game_id, 'TITLE_MUSIC', {}) if self.library else {}
         choice = getattr(self.state, 'title_music', 'default')
         if choice == 'auto':
             choice = getattr(self.state, 'last_title_game', 'default')
@@ -2119,7 +2120,7 @@ class Application:
     @library_answer
     def title_music_offered(self):
         """Title Screen Music's choices here: Default, Auto, and each translated game whose addon the library holds."""
-        table = getattr(GAMES.get(self.library.game_id), 'TITLE_MUSIC', {}) if self.library else {}
+        table = game_table(self.library.game_id, 'TITLE_MUSIC', {}) if self.library else {}
         offered = ['default', 'auto']
         for game, (addon, resource, *_) in table.items():
             if hasattr(self.library, 'addon_has') and self.library.addon_has(addon, resource):
@@ -2131,10 +2132,9 @@ class Application:
         its primary add-on's for an episode made in the Creator); the smartphone's, 'default', for any other. Title Screen
         Look's Auto the same way (TITLE_LOOK_PACKS, which tells BREW's editions apart)."""
         from .content import feature_pack
-        profile = GAMES.get(getattr(self.library, 'game_id', None))
         changed = False
         for attribute, table in (('last_title_game', 'TITLE_MUSIC_PACKS'), ('last_title_look', 'TITLE_LOOK_PACKS')):
-            packs = getattr(profile, table, None)
+            packs = game_table(getattr(self.library, 'game_id', None), table, None)
             if packs is None or not hasattr(self.state, attribute):
                 continue
             game = packs.get(feature_pack(resources), 'default')
@@ -2151,7 +2151,7 @@ class Application:
         smartphone's own art: Default, a game whose addon the library lacks, or an addon too old to carry one. Read once
         for each choice and addon file."""
         library = self.library
-        table = getattr(GAMES.get(getattr(library, 'game_id', None)), 'TITLE_LOOKS', {}) if library else {}
+        table = game_table(getattr(library, 'game_id', None), 'TITLE_LOOKS', {}) if library else {}
         choice = getattr(self.state, 'title_look', 'default')
         if choice == 'auto':
             choice = getattr(self.state, 'last_title_look', 'default')
@@ -2170,7 +2170,7 @@ class Application:
     @library_answer
     def title_look_offered(self):
         """Title Screen Look's choices here: Default, Auto, and each game whose addon carries its look."""
-        table = getattr(GAMES.get(self.library.game_id), 'TITLE_LOOKS', {}) if self.library else {}
+        table = game_table(self.library.game_id, 'TITLE_LOOKS', {}) if self.library else {}
         offered = ['default', 'auto']
         for game, (addon, spec) in table.items():
             if hasattr(self.library, 'addon_has') and self.library.addon_has(addon, spec):

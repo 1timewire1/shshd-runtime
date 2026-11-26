@@ -1,0 +1,267 @@
+"""shshd-runtime: what an add-on declares about itself (owner, 2026-11-25; CUSTOM_ADDONS_PLAN.md, Part A1).
+
+A translated game's add-on is known to the runtime through its game profile's tables (Cause of Death's `LOOK_BANKS`,
+`DIALOGUE_SKINS`, `TITLE_LOOKS`... in cod/profile.py), so adding a game meant changing the project. An add-on may instead
+carry a **manifest**, a JSON resource (FEATURES), that declares the same things, and a user-made add-on needs no change in
+the project at all: its art, sounds and data are the whole of it.
+
+The manifest (version 1; every part but `version` and `game` optional):
+
+    {"version": 1, "game": "cod", "pack": 31950,
+     "tag": {"code": "UST", "badge": "UST", "colour": [r, g, b], "category": "User Test"},
+     "primary": true,                                   the Creator's primary add-on for a project (ADDON_FEATURE_PACKS)
+     "narration_portraits": true,                       TRANSLATED_NARRATION_PORTRAITS
+     "backdrop_dim": 102,                               TRANSLATED_BACKDROP_DIM (0-255)
+     "story_photo": true,                               STORY_OBJECT_PHOTO
+     "case_titles": true,                               PREVIEW_CASE_TITLE
+     "look_banks": {"spec": 26998, "base": 30000},      LOOK_BANKS
+     "backdrop_slices": {"spec": 26998},                BACKDROP_SLICES
+     "frame_backdrop": 26999,                           TRANSLATED_FRAME_BACKDROP
+     "side_backdrop": {"key": "usertest", "name": "User Test", "resource": 26999},         SIDE_BACKDROPS (the Backdrop setting)
+     "title_look": {"key": "usertest", "name": "User Test", "spec": 26960},               TITLE_LOOKS, TITLE_LOOK_PACKS
+     "title_music": {"key": "usertest", "name": "User Test", "resource": 26990},          TITLE_MUSIC, TITLE_MUSIC_PACKS
+     "skin": {"key": "usertest", "name": "User Test", "spec": 29100, "font_prefix": "USERTEST"},   DIALOGUE_SKINS (Story UI)
+     "rounds": {"spec": 26000, "key_base": 40000, "key_count": 10000, "rules": "shadows"}}   ROUND_SOURCES (A2)
+
+Resources named here are the add-on's own. The pack's episodes take these settings exactly as a built-in game's do: each
+declaration becomes an entry of the profile table named beside it, in that table's own shape (`contributions`), and
+`game_table` is the profile's table with every active manifest's entries merged in. The profile's own entries win, so a
+manifest can't change a built-in game.
+
+Which manifests are active: those of the add-ons in the library opened last for each game (`activate`; a library is one
+game's, and the app holds one per game at a time). They are read lazily and kept until the library's add-ons change, so
+importing or removing an add-on takes effect at once.
+"""
+import json
+import logging
+import re
+import weakref
+
+FEATURES = 26948                     # the manifest's resource in an add-on (free in every add-on, checked 2026-11-25)
+VERSION = 1
+KEY = re.compile(r'[a-z][a-z0-9_]{0,23}')         # a choice's key (setting values: Title Screen Look, Story UI...)
+TAG = re.compile(r'[A-Z][A-Z0-9]{1,7}')          # an episode title's tag, " (UST)"
+RULES = ('shadows', 'classic')
+_active = {}                         # game -> weakref to its library
+
+
+class ManifestError(ValueError):
+    pass
+
+
+def _int(value, name, low=0, high=65535):
+    if type(value) is not int or not low <= value <= high:
+        raise ManifestError(f'{name} must be a whole number from {low} to {high}')
+    return value
+
+
+def _choice(entry, name, *fields):
+    if not isinstance(entry, dict):
+        raise ManifestError(f'{name} must be an object')
+    if not isinstance(entry.get('key'), str) or not KEY.fullmatch(entry['key']):
+        raise ManifestError(f'{name}.key must be lower case letters, digits and _ (at most 24)')
+    if not isinstance(entry.get('name'), str) or not 0 < len(entry['name']) <= 40:
+        raise ManifestError(f'{name}.name must be a name of at most 40 characters')
+    for field in fields:
+        _int(entry.get(field), f'{name}.{field}')
+    return entry
+
+
+def parse(data, game=None):
+    """The manifest in `data` (JSON bytes), checked; raises ManifestError. With `game`, it must be that game's."""
+    try:
+        manifest = json.loads(data)
+    except (ValueError, UnicodeError) as error:
+        raise ManifestError(f'not JSON: {error}') from error
+    if not isinstance(manifest, dict) or manifest.get('version') != VERSION:
+        raise ManifestError(f'version must be {VERSION}')
+    if not isinstance(manifest.get('game'), str) or (game is not None and manifest['game'] != game):
+        raise ManifestError(f"game must be {game!r}" if game else 'game is missing')
+    per_pack = ('tag', 'primary', 'narration_portraits', 'backdrop_dim', 'story_photo', 'case_titles', 'look_banks',
+                'backdrop_slices', 'frame_backdrop', 'title_look', 'title_music', 'skin')
+    if any(key in manifest for key in per_pack) or 'pack' in manifest:
+        _int(manifest.get('pack'), 'pack', 1, 65535)
+    tag = manifest.get('tag')
+    if tag is not None:
+        if not isinstance(tag, dict) or not isinstance(tag.get('code'), str) or not TAG.fullmatch(tag['code']):
+            raise ManifestError('tag.code must be 2-8 capitals and digits')
+        if not isinstance(tag.get('badge'), str) or not 0 < len(tag['badge']) <= 4:
+            raise ManifestError('tag.badge must be 1-4 characters')
+        colour = tag.get('colour')
+        if not (isinstance(colour, list) and len(colour) == 3 and all(type(c) is int and 0 <= c <= 255 for c in colour)):
+            raise ManifestError('tag.colour must be [r, g, b]')
+        if not isinstance(tag.get('category'), str) or not 0 < len(tag['category']) <= 40:
+            raise ManifestError('tag.category must be a name of at most 40 characters')
+    for flag in ('primary', 'narration_portraits', 'story_photo', 'case_titles'):
+        if flag in manifest and type(manifest[flag]) is not bool:
+            raise ManifestError(f'{flag} must be true or false')
+    if 'backdrop_dim' in manifest:
+        _int(manifest['backdrop_dim'], 'backdrop_dim', 0, 255)
+    if 'frame_backdrop' in manifest:
+        _int(manifest['frame_backdrop'], 'frame_backdrop')
+    if 'look_banks' in manifest:
+        banks = manifest['look_banks']
+        if not isinstance(banks, dict):
+            raise ManifestError('look_banks must be an object')
+        _int(banks.get('spec'), 'look_banks.spec')
+        _int(banks.get('base'), 'look_banks.base')
+    if 'backdrop_slices' in manifest:
+        if not isinstance(manifest['backdrop_slices'], dict):
+            raise ManifestError('backdrop_slices must be an object')
+        _int(manifest['backdrop_slices'].get('spec'), 'backdrop_slices.spec')
+    if 'side_backdrop' in manifest:
+        _choice(manifest['side_backdrop'], 'side_backdrop', 'resource')
+    if 'title_look' in manifest:
+        _choice(manifest['title_look'], 'title_look', 'spec')
+    if 'title_music' in manifest:
+        _choice(manifest['title_music'], 'title_music', 'resource')
+    if 'skin' in manifest:
+        skin = _choice(manifest['skin'], 'skin', 'spec')
+        if not isinstance(skin.get('font_prefix'), str) or not re.fullmatch(r'[A-Za-z0-9]{1,16}', skin['font_prefix']):
+            raise ManifestError('skin.font_prefix must be 1-16 letters and digits')
+    if 'rounds' in manifest:
+        rounds = manifest['rounds']
+        if not isinstance(rounds, dict) or rounds.get('rules') not in RULES:
+            raise ManifestError(f"rounds.rules must be one of {', '.join(RULES)}")
+        _int(rounds.get('spec'), 'rounds.spec')
+        base = _int(rounds.get('key_base'), 'rounds.key_base', 30000, 65535)    # (below 30000: the built-in games')
+        _int(rounds.get('key_count'), 'rounds.key_count', 1, 65536 - base)
+    return manifest
+
+
+def contributions(addon_id, manifest):
+    """{profile table: entries} that `manifest` (parsed) adds, each in that table's own shape."""
+    pack = manifest.get('pack')
+    out = {}
+    if 'tag' in manifest:
+        tag = manifest['tag']
+        out['LEGACY_GAMES'] = {tag['code']: dict(badge=tag['badge'], color=tuple(tag['colour']), category=tag['category'])}
+    if manifest.get('primary'):
+        out['ADDON_FEATURE_PACKS'] = {(addon_id, ''): pack}
+    if manifest.get('narration_portraits'):
+        out['TRANSLATED_NARRATION_PORTRAITS'] = {pack: True}
+    if 'backdrop_dim' in manifest:
+        out['TRANSLATED_BACKDROP_DIM'] = {pack: manifest['backdrop_dim']}
+    if manifest.get('story_photo'):
+        out['STORY_OBJECT_PHOTO'] = (pack,)
+    if manifest.get('case_titles'):
+        out['PREVIEW_CASE_TITLE'] = (pack,)
+    if 'look_banks' in manifest:
+        out['LOOK_BANKS'] = {pack: (addon_id, manifest['look_banks']['spec'], manifest['look_banks']['base'])}
+    if 'backdrop_slices' in manifest:
+        out['BACKDROP_SLICES'] = {pack: (addon_id, manifest['backdrop_slices']['spec'])}
+    if 'frame_backdrop' in manifest:
+        out['TRANSLATED_FRAME_BACKDROP'] = {pack: manifest['frame_backdrop']}
+    if 'side_backdrop' in manifest:
+        entry = manifest['side_backdrop']
+        out['SIDE_BACKDROPS'] = {entry['key']: (addon_id, entry['resource'])}
+    if 'title_look' in manifest:
+        entry = manifest['title_look']
+        out['TITLE_LOOKS'] = {entry['key']: (addon_id, entry['spec'])}
+        out['TITLE_LOOK_PACKS'] = {pack: entry['key']}
+    if 'title_music' in manifest:
+        entry = manifest['title_music']
+        out['TITLE_MUSIC'] = {entry['key']: (addon_id, entry['resource'])}
+        out['TITLE_MUSIC_PACKS'] = {pack: entry['key']}
+    if 'skin' in manifest:
+        entry = manifest['skin']
+        out['DIALOGUE_SKINS'] = {entry['key']: (addon_id, entry['spec'], (pack,), entry['font_prefix'])}
+    if 'rounds' in manifest:
+        rounds = manifest['rounds']
+        out['ROUND_SOURCES'] = {addon_id: (rounds['key_base'], rounds['key_count'], rounds['spec'], rounds['rules'])}
+    return out
+
+
+def names(manifest):
+    """{kind: {key: name}} of the choices `manifest` offers ('side_backdrop', 'title_look', 'title_music', 'skin')."""
+    return {kind: {manifest[kind]['key']: manifest[kind]['name']}
+            for kind in ('side_backdrop', 'title_look', 'title_music', 'skin') if kind in manifest}
+
+
+# ------------------------------------------------------------------------------------------------- the active manifests
+
+def activate(library):
+    """`library` is now its game's: its add-ons' manifests take part in `game_table`."""
+    game = getattr(library, 'game_id', None)
+    if game is not None:
+        _active[game] = weakref.ref(library)
+
+
+def deactivate(library):
+    game = getattr(library, 'game_id', None)
+    current = _active.get(game)
+    if current is not None and current() is library:
+        del _active[game]
+
+
+def manifests(library):
+    """[(add-on id, manifest)] of `library`'s add-ons that carry a valid one for its game; a broken one is skipped with a
+    warning (it never stops the library). Kept until the library's add-on list changes."""
+    addons = getattr(library, 'addons', None) or []
+    kept = library.__dict__.get('_manifests')
+    if kept is not None and kept[0] is addons:
+        return kept[1]
+    found = []
+    for record in addons:
+        try:
+            data = library.addon_resource(record['addon'], FEATURES)
+        except Exception as error:                              # an unreadable add-on is the content checks' business
+            logging.warning('Add-on %s: its features could not be read: %s', record.get('addon'), error)
+            continue
+        if not data:
+            continue
+        try:
+            found.append((record['addon'], parse(data, library.game_id)))
+        except ManifestError as error:
+            logging.warning('Add-on %s: its features are not used: %s', record.get('addon'), error)
+    library.__dict__['_manifests'] = (addons, found)
+    return found
+
+
+def active_manifests(game):
+    ref = _active.get(game)
+    library = ref() if ref is not None else None
+    return manifests(library) if library is not None else []
+
+
+def game_table(game, table, default=None):
+    """The game profile's `table`, with the active manifests' entries for it merged in (the profile's own entries win);
+    `default` when neither has one."""
+    from .games import GAMES
+    base = getattr(GAMES.get(game), table, None)
+    found = active_manifests(game)
+    if not found:
+        return default if base is None else base               # (no manifests: the profile's table itself, every frame)
+    kept = _merged.get((game, table))
+    if kept is not None and kept[0] is found and kept[1] is base:
+        return default if kept[2] is None else kept[2]
+    merged = _merge(base, [contributions(addon, manifest).get(table) for addon, manifest in found])
+    _merged[(game, table)] = (found, base, merged)
+    return default if merged is None else merged
+
+
+_merged = {}                         # (game, table) -> (the manifests it came from, the profile's table, the merged table)
+
+
+def _merge(base, extra):
+    extra = [entries for entries in extra if entries]
+    if not extra:
+        return base
+    if isinstance(base, tuple) or (base is None and isinstance(extra[0], tuple)):
+        merged = tuple(base or ())
+        for entries in extra:
+            merged += tuple(e for e in entries if e not in merged)
+        return merged
+    merged = {}
+    for entries in extra:
+        merged.update(entries)
+    merged.update(base or {})
+    return merged
+
+
+def choice_names(game, kind):
+    """{key: name} of the active manifests' choices of `kind` ('skin', 'title_look', 'title_music', 'side_backdrop')."""
+    out = {}
+    for _, manifest in active_manifests(game):
+        out.update(names(manifest).get(kind, {}))
+    return out

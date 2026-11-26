@@ -26,6 +26,7 @@ from .ui_assets import ImagePack
 
 FRAME = (768, 1024)
 from .hd_scale import S
+from .addon_features import game_table
 BLUE = (41, 104, 221)
 HEADER_COLOR, FOOTER_COLOR = (248, 246, 245), (253, 251, 249)
 PANEL = FOOTER_COLOR
@@ -133,7 +134,7 @@ def legacy_tag(tag):
     """(text, colour) of a game's tag in a profile's LEGACY_GAMES, or None."""
     from .games import GAMES
     for game in ('shs', 'cod'):
-        legacy = getattr(GAMES.get(game), 'LEGACY_GAMES', {}).get(tag)
+        legacy = game_table(game, 'LEGACY_GAMES', {}).get(tag)
         if legacy is not None:
             return legacy['badge'], legacy['color']
     return None

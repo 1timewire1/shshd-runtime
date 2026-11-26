@@ -41,6 +41,7 @@ from . import graphics as pygame
 
 from .content import ContentError
 from .fonts import BitmapFont, FontError, Glyph
+from .addon_features import game_table
 
 # Advances and ink boxes are measured once at this pixel size and scaled;
 # integer rounding at 1024 px is far below anything visible.
@@ -563,7 +564,7 @@ def skin_font(library, name: str) -> BitmapFont:
         base = load_font(library, 'ArialRoundedMTBold16')
         data, slant = None, False
         from .games import GAMES
-        skins = getattr(GAMES.get(getattr(library, 'game_id', None)), 'DIALOGUE_SKINS', None) or {}
+        skins = game_table(getattr(library, 'game_id', None), 'DIALOGUE_SKINS', None) or {}
         entry = next((e for e in skins.values() if e[3] == prefix), None)
         if entry is not None and hasattr(library, 'addon_resource'):
             import json
