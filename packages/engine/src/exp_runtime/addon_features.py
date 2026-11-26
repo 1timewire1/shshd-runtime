@@ -21,7 +21,9 @@ The manifest (version 1; every part but `version` and `game` optional):
      "title_look": {"key": "usertest", "name": "User Test", "spec": 26960},               TITLE_LOOKS, TITLE_LOOK_PACKS
      "title_music": {"key": "usertest", "name": "User Test", "resource": 26990},          TITLE_MUSIC, TITLE_MUSIC_PACKS
      "skin": {"key": "usertest", "name": "User Test", "spec": 29100, "font_prefix": "USERTEST"},   DIALOGUE_SKINS (Story UI)
-     "rounds": {"spec": 26000, "key_base": 40000, "key_count": 10000, "rules": "shadows"}}   ROUND_SOURCES (A2)
+     "rounds": {"spec": 26000, "key_base": 40000, "key_count": 10000, "rules": "shadows"},  ROUND_SOURCES (A2)
+     "ambience": {"loops": {"26010": [26901, 0.5]}}}     AMBIENCE_LOOPS: while a backdrop shows, its loop (an add-on
+                                                        sound) plays under the music at that share of Sound's volume
 
 Resources named here are the add-on's own. The pack's episodes take these settings exactly as a built-in game's do: each
 declaration becomes an entry of the profile table named beside it, in that table's own shape (`contributions`), and
@@ -78,7 +80,7 @@ def parse(data, game=None):
     if not isinstance(manifest.get('game'), str) or (game is not None and manifest['game'] != game):
         raise ManifestError(f"game must be {game!r}" if game else 'game is missing')
     per_pack = ('tag', 'primary', 'narration_portraits', 'backdrop_dim', 'story_photo', 'case_titles', 'look_banks',
-                'backdrop_slices', 'frame_backdrop', 'title_look', 'title_music', 'skin')
+                'backdrop_slices', 'frame_backdrop', 'title_look', 'title_music', 'skin', 'ambience')
     if any(key in manifest for key in per_pack) or 'pack' in manifest:
         _int(manifest.get('pack'), 'pack', 1, 65535)
     tag = manifest.get('tag')
@@ -119,6 +121,8 @@ def parse(data, game=None):
         skin = _choice(manifest['skin'], 'skin', 'spec')
         if not isinstance(skin.get('font_prefix'), str) or not re.fullmatch(r'[A-Za-z0-9]{1,16}', skin['font_prefix']):
             raise ManifestError('skin.font_prefix must be 1-16 letters and digits')
+    if 'ambience' in manifest:
+        _ambience(manifest['ambience'])
     if 'rounds' in manifest:
         rounds = manifest['rounds']
         if not isinstance(rounds, dict) or rounds.get('rules') not in RULES:
@@ -129,6 +133,22 @@ def parse(data, game=None):
         base = _int(rounds.get('key_base'), 'rounds.key_base', ADDON_KEY_BASE, KEY_END - 1)
         _int(rounds.get('key_count'), 'rounds.key_count', 1, KEY_END - base)
     return manifest
+
+
+AMBIENCE_MAX = 4096                  # backdrops an add-on may give loops
+
+
+def _ambience(ambience):
+    loops = ambience.get('loops') if isinstance(ambience, dict) else None
+    if not isinstance(loops, dict) or not 0 < len(loops) <= AMBIENCE_MAX:
+        raise ManifestError(f'ambience.loops must map 1-{AMBIENCE_MAX} backdrops to their loops')
+    for backdrop, entry in loops.items():
+        if not backdrop.isdigit() or not 0 <= int(backdrop) <= 65535:
+            raise ManifestError(f'ambience.loops: {backdrop!r} is not a backdrop resource (0-65535)')
+        if not (isinstance(entry, list) and len(entry) == 2 and type(entry[1]) in (int, float)
+                and 0 <= entry[1] <= 1):
+            raise ManifestError(f'ambience.loops.{backdrop} must be [loop resource, volume from 0 to 1]')
+        _int(entry[0], f'ambience.loops.{backdrop}[0]')
 
 
 def contributions(addon_id, manifest):
@@ -168,6 +188,9 @@ def contributions(addon_id, manifest):
     if 'skin' in manifest:
         entry = manifest['skin']
         out['DIALOGUE_SKINS'] = {entry['key']: (addon_id, entry['spec'], (pack,), entry['font_prefix'])}
+    if 'ambience' in manifest:
+        out['AMBIENCE_LOOPS'] = {pack: (addon_id, {int(backdrop): (entry[0], float(entry[1]))
+                                                   for backdrop, entry in manifest['ambience']['loops'].items()})}
     if 'rounds' in manifest:
         rounds = manifest['rounds']
         out['ROUND_SOURCES'] = {addon_id: (rounds['key_base'], rounds['key_count'], rounds['spec'], rounds['rules'])}

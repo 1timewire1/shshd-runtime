@@ -90,6 +90,7 @@ from .scene_badge import outline_badge_text
 from .pointer import ButtonPress, step_focus
 from .text_input import accept_name_character, validate_name
 from .ui_sound import UiSounds
+from .ambience import Ambience
 from .music_stream import FADE_MS, MusicStream
 from .ui_assets import ImagePack, Rect
 from .vibration import buzz_wav
@@ -768,6 +769,7 @@ class Desktop:
         self.fade = None                     # the player's own fade from black (a warp; scene_fade.py)
         self.music_token = None
         self.music_stream = MusicStream()
+        self.ambience = Ambience()          # an add-on's loop under the music while its backdrop shows (ambience.py)
         self.music_stream.chain = self._music_loop
         self.music_was_enabled = True
         # The menu's song in the pause menu (see `_sync_pause_song`): its Sound, the ticks its fade-out began, and
@@ -1054,6 +1056,7 @@ class Desktop:
         if not self.audio:
             return
         self._sync_music()
+        self._sync_ambience()
         engine = self.session.engine
         if engine.sound_serial != self.sound_serial:
             self.sound_serial = engine.sound_serial
@@ -1068,6 +1071,25 @@ class Desktop:
         if toast is not None and toast is not self.alert_sounded and toast.enter_progress >= 1 and not self.panels_open:
             self.alert_sounded = toast
             self._play_sounds([FACEPLACE_ALERT_SOUND])
+
+    def _sync_ambience(self):
+        """An add-on's scene ambience (ambience.py; the manifest's AMBIENCE_LOOPS): the loop of the backdrop this frame
+        draws, at its share of Sound's volume, silent while Sound is off, the pause menu is open, the window is inactive
+        or the story's panels or a cutscene hold the music."""
+        resources = self.session.resources
+        loops = pack_setting(resources, 'AMBIENCE_LOOPS')
+        if loops is None and self.ambience.loop is None:
+            return
+        wanted = None
+        background = self.session.engine.panel.background_id
+        if (loops is not None and background >= 0 and self.pending_background is not None
+                and self.images.get(background) is self.pending_background):
+            wanted = loops[1].get(background)
+        held = not self.active or self.menu_open or self._panels_hold_music() or self._cutscene_waiting()
+        volume = self.sound_volume if self.sound_enabled and not held else 0.0
+        addon = loops[0] if loops is not None else None
+        self.ambience.update(pygame.time.get_ticks(), wanted, volume,
+                             lambda loop: resources.library.addon_resource(addon, loop))
 
     alert_sounded = None        # the alert whose sound has played
     buzz_sound = None           # service 82's stand-in for the vibrator (vibration.py), built on first use

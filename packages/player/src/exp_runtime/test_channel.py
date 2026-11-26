@@ -537,6 +537,9 @@ class Commands:
         chain = game._undo_for(session)
         out['undo_saves'] = chain.numbers() if chain is not None else None
         out['can_undo'] = game._undo_ready()
+        ambience = getattr(game, 'ambience', None)
+        if ambience is not None and ambience.playing is not None:
+            out['ambience'] = dict(loop=ambience.playing, level=round(ambience.level, 2))     # an add-on's scene loop
         badge = getattr(session.engine, 'scene_badge', None)
         if badge is not None:
             out['badge'] = dict(text=badge.text, asset=badge.asset_id)     # the scene's location/time badge (service 90)

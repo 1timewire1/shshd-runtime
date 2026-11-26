@@ -759,7 +759,7 @@ python tools/addon_pack.py my-addon --check          # check it, write nothing
 
 The packer refuses, before writing anything:
 - a number used twice or out of range;
-- a file the manifest names that the folder lacks;
+- a file the manifest names that the folder lacks (an ambience loop included);
 - a round key outside the declared range;
 - JSON that doesn't parse, or a picture that doesn't open.
 
@@ -782,7 +782,8 @@ so an addon can't change one.
  "title_look": {"key": "made", "name": "A Made Game", "spec": 26960},
  "title_music": {"key": "made", "name": "A Made Game", "resource": 26990},
  "skin": {"key": "made", "name": "A Made Game", "spec": 29100, "font_prefix": "MADE"},
- "rounds": {"spec": 26000, "key_base": 31000, "key_count": 100, "rules": "shadows"}}
+ "rounds": {"spec": 26000, "key_base": 31000, "key_count": 100, "rules": "shadows"},
+ "ambience": {"loops": {"26010": [26901, 0.5], "26011": [26902, 1]}}}
 ```
 
 | Part | What it does |
@@ -796,6 +797,7 @@ so an addon can't change one.
 | `title_look`, `title_music` | choices for Title Screen Look and Music (Auto picks them after your episodes) |
 | `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes |
 | `rounds` | hidden-object rounds (below) |
+| `ambience` | scene background sound (below) |
 
 Keys are lower case letters, digits and `_`. A choice's `name` is what the settings show. A broken manifest is refused at
 import, with the reason.
@@ -816,6 +818,25 @@ The spec may also set, under the sequel's rules ([ENGINE_ABI.md](ENGINE_ABI.md) 
 | `scoring` | `rules` | `false`: no score, combo, Time Warp or stars; the summary shows objects found and time |
 | `counted` | a scene | multi-part objects found piece by piece in any order: "Bird ×3" counting down |
 | `list_pictures` | a scene | `{"object": resource}`: a picture (a silhouette) in the list instead of the name |
+
+### Ambience
+
+`ambience.loops` gives backdrops (by resource number) a loop of the addon's own: `[loop, volume]`, the volume a share
+(0 to 1) of Sound's. While a story frame draws that backdrop, the loop plays under the music, which goes on as it was:
+a room's hum, a street (owner, 2026-11-26; `ambience.py`). Cause of Death's own engine has no such channel, since its
+sounds play once and only its music loops.
+
+- **Changes fade:** the old loop fades out over 0.8 s, then the next fades in. Backdrops that share a loop play it on.
+- **Silence:** a title card's picture, a mini-game or black has no loop. It also fades out with Sound off or at 0, in the
+  pause menu, while the window is inactive, and while the story's panels or a cutscene hold the music. It starts from
+  its beginning when it comes back.
+- **Hosts:** desktop and Android keep the mixer's channel 0 for it, so effects never take it. On iOS it is an effect
+  track told to repeat. A host that stopped it (leaving the episode, the app sent to the background) has it started
+  again, faded in.
+- **Saving:** nothing is saved. The backdrop is, and the loop follows it after a load, Undo or Skip Ahead.
+
+MP3 loops repeat without a gap on desktop (SDL_mixer 2.8 drops the encoder's padding). Make each one a seamless loop
+of its own, and set its level against your music's.
 
 ### By hand
 

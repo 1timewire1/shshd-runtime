@@ -93,6 +93,8 @@ def _named_resources(manifest):
             named.append((f'{part}.{field}', manifest[part][field]))
     if 'frame_backdrop' in manifest:
         named.append(('frame_backdrop', manifest['frame_backdrop']))
+    for backdrop, entry in manifest.get('ambience', {}).get('loops', {}).items():
+        named.append((f'ambience.loops.{backdrop}', entry[0]))
     return named
 
 
