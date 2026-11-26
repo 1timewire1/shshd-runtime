@@ -2203,16 +2203,64 @@ class EpisodeResources:
         add-on's resource; else the first required addon with it. (None, resource) when none has it."""
         if resource_id in self.archive.entries or not self.required_addons:
             return (self.archive if resource_id in self.archive.entries else None), resource_id
-        alias = (declared(self, 'aliases') or {}).get(resource_id)
+        aliases = declared(self, 'aliases') or {}
+        alias = aliases.get(resource_id)
         if alias is not None:
             found = self.library.addon(alias[0]) if hasattr(self.library, 'addon') else None
             if found is not None and alias[1] in found[1].entries:
                 return found[1], alias[1]
+        looked = self._alias_look(resource_id, aliases) if aliases else None
+        if looked is not None:
+            return looked
+        if alias is not None:
             return None, resource_id
         banked = self._look_bank(resource_id)
         if banked is not None:
             return banked
-        return next((archive for archive in self._addons() if resource_id in archive.entries), None), resource_id
+        archive = next((archive for archive in self._addons() if resource_id in archive.entries), None)
+        if archive is None:
+            looked = self._required_look(resource_id)       # (a look from the first add-on whose bank has it)
+            if looked is not None:
+                return looked
+        return archive, resource_id
+
+    def _alias_look(self, resource_id, aliases):
+        """shshd-runtime (CREATOR_ADDON_MAKER_PLAN.md, 2026-11-26): a look an episode made in the Creator takes from an extra
+        add-on (presentation `aliases`: its number to [add-on, look]), or one of its four expressions after it, resolved
+        through that add-on's own look bank (its manifest's or the profile's LOOK_BANKS) as the primary's look is in
+        `_look_bank`: (the add-on's archive, the picture), or None."""
+        for addon_id, spec, base in (game_table(game_id(self), 'LOOK_BANKS', None) or {}).values():
+            if resource_id < base:
+                continue
+            start = resource_id - (resource_id - base) % 5
+            alias = aliases.get(start)
+            if alias is None or alias[0] != addon_id:
+                continue
+            found = self.library.addon(addon_id) if hasattr(self.library, 'addon') else None
+            if found is None:
+                return None
+            looks = self._look_banks(found[1], spec)
+            look, expression = divmod(alias[1] + resource_id - start - base, 5)
+            picture = looks[look][expression] if 0 <= look < len(looks) and len(looks[look]) == 5 else None
+            if type(picture) is int and picture in found[1].entries:
+                return found[1], picture
+            return None
+        return None
+
+    def _required_look(self, resource_id):
+        """shshd-runtime: a look number (or its expression) an episode made in the Creator reads from the first of its
+        required add-ons with a look bank holding it, as an unaliased number is read from the first add-on that has it:
+        (the add-on's archive, the picture), or None."""
+        banks = game_table(game_id(self), 'LOOK_BANKS', None) or {}
+        for addon_id, _ in self.required_addons:
+            for bank_addon, spec, base in banks.values():
+                if bank_addon != addon_id or resource_id < base:
+                    continue
+                start = resource_id - (resource_id - base) % 5
+                looked = self._alias_look(resource_id, {start: [addon_id, start]})
+                if looked is not None:
+                    return looked
+        return None
 
     def _look_bank(self, resource_id):
         """shshd-runtime (Claire Hart plan, look banks): CoD draws a look as 5 consecutive IDs, one an expression, but Claire

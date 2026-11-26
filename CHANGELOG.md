@@ -12,6 +12,13 @@
   them by reference. New MCP tools do the same (`addon_*`, `project_move_to_addon`). The packer is now
   `exp_runtime.addon_pack` (its command line, `tools/addon_pack.py`, is unchanged).
 
+### Fixed
+
+- **A look from an add-on that isn't the episode's primary now shows** (found making an add-on in the Creator,
+  2026-11-26): a Creator episode taking a character's look (Claire Hart's, or an add-on's own) from an extra add-on, or
+  from its only add-on without making it the primary, showed "Image 30000 could not be displayed". The look and its
+  expressions are now read through that add-on's look bank.
+
 - **An add-on's rounds can bring their own round screen** (CUSTOM_ADDONS_PLAN.md B4, owner 2026-11-26): with its own HUD
   frames and fonts, an add-on's hidden-object rounds play without Secret in the Shadows' add-on, in its own fonts,
   sounds and colours, with its own Menu, Hint, arrows, close button and close-up frame. A new rule gives one Hint that
