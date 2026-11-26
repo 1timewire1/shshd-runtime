@@ -86,6 +86,13 @@ class AddonMCPTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(made['rounds']['rounds'][0]['key'], made['result'])
                     self.assertEqual(made['manifest']['rounds']['spec'], 27000)
                     self.assertEqual(made['problems'], [])
+                    skin = await call('addon_skin', addon='made', action='start', colours={'accent': [180, 60, 50]})
+                    self.assertEqual(skin['manifest']['skin']['spec'], 29100)
+                    spec = (await call('addon_skin', addon='made', action='get'))['result']
+                    spec['pill_label'] = 'Next'
+                    spec['font_names']['name'] = 'ArialRoundedMTBold18'
+                    checked = await call('addon_skin', addon='made', action='set', spec=spec)
+                    self.assertIn("name face 'ArialRoundedMTBold18'", ' '.join(checked['problems']))
 
 
 if __name__ == '__main__':

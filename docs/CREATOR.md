@@ -284,7 +284,8 @@ report says what stayed and why. Undo puts the files back in the episode (they s
 
 In MCP: `addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file` (rename, replace, remove,
 mirror), `addon_set` (identity, tag, flag, frame and side backdrops, title music and look, ambience, slice, icon),
-`addon_look`, `addon_round` (scenes, objects, groups, rounds, rules), `addon_preview_file`, `addon_pack`, `addon_install`
+`addon_look`, `addon_skin` (start, get, set, font prefix, remove), `addon_round` (scenes, objects, groups, rounds,
+rules), `addon_preview_file`, `addon_pack`, `addon_install`
 and `project_move_to_addon`. The packer itself is
 `exp_runtime.addon_pack`.
 

@@ -235,6 +235,30 @@ def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
                 folder.set_rules(**(rules or {}))
         return change(addon, apply)
 
+    @write_tool(name='addon_skin')
+    def addon_skin(addon: str, action: Literal['start', 'get', 'set', 'font_prefix', 'remove'],
+                   colours: dict | None = None, spec: dict | None = None, prefix: str | None = None) -> dict:
+        """The add-on's Story UI skin (docs/ADDONS.md "Skins"): start (colours? {box, border, accent, text: [r, g, b]})
+        draws plain pieces as pictures to replace and a spec over them on CoD's own faces; get returns the spec (`result`);
+        set (spec: the whole spec, as get gave it, edited: pieces are picture numbers; font_names are CoD's
+        ArialRoundedMTBold / ArialMT / TrebuchetMS_Bold / TrebuchetMS_Italic at 11, 14, 15, 16, 20, 22, 28 or 30, or the
+        font prefix and a size for the skin's own fonts); font_prefix (prefix, or null: the add-on's id); remove (its
+        pictures stay). The summary's problems say what the skin lacks."""
+        def apply(folder):
+            if action == 'start':
+                c = colours or {}
+                defaults = dict(box=(246, 240, 226), border=(70, 52, 36), accent=(94, 140, 60), text=(40, 32, 24))
+                return folder.new_skin(*(tuple(c.get(k, v)) for k, v in defaults.items()))
+            if action == 'get':
+                return folder.skin
+            if action == 'set':
+                folder.set_skin(spec)
+            elif action == 'font_prefix':
+                folder.set_font_prefix(prefix)
+            else:
+                folder.set_skin(None)
+        return change(addon, apply)
+
     @read_tool(name='addon_preview_file')
     def addon_preview_file(addon: str, number: int, size: int = 256) -> dict:
         """See an add-on picture (a thumbnail, 32-1024), with its 4:3 slice if it has one; a sound or other file is
