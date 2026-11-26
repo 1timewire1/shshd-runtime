@@ -1104,11 +1104,12 @@ class Commands:
         key, _, value = rest.partition(' ')
         wanted = value.strip() in ('on', 'true', '1')
         state = self.app.state
-        from .menu import SHARED_PREFERENCES
+        from .menu import SHARED_PREFERENCES, shared_preference
         choices = {k: v for k, v in SHARED_PREFERENCES.items() if isinstance(v, tuple)}
         if state is not None and key in choices:
             # An option that is one of a few values (DSi Pixels, DSi Language, Title Screen Look...): as its choice page sets it
-            if value.strip() not in choices[key]:
+            # (an add-on's choice too, by its manifest key: Story UI's `usertest`)
+            if not shared_preference(key, value.strip()):
                 return dict(ok=False, error=f'{key} is one of {", ".join(choices[key])}')
             setattr(state, key, value.strip())
             state.persist()

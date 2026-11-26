@@ -99,10 +99,12 @@ SKIN_NARRATION_RING = 0.8
 NAME_FIT = 0.55                     # (the smallest a skin's name is set to fit its tab beside the ring: skin_tab)
 
 
-def skin_ring_insets(portrait, mode, rect, style, cod, radius=SKIN_RING_RADIUS):
+def skin_ring_insets(portrait, mode, rect, style, cod, radius=SKIN_RING_RADIUS, square=False):
     """Line insets (fonts.TextStyle.indents: positive from the left for a portrait on the left, mode 1; negative from the
     right for one on the right) that keep each line of text laid at `rect` (layout 17's node 8, as CoD draws it: up and
-    left by COD_TYPING_PAD, down by COD_BASELINE_DROP) clear of a ring of SKIN_RING_RADIUS around the housing's centre."""
+    left by COD_TYPING_PAD, down by COD_BASELINE_DROP) clear of a ring of SKIN_RING_RADIUS around the housing's centre.
+    `square` (a skin whose frame is square: its spec's `portrait_window`): clear of the square that ring fits in, so a
+    line beside its lower corners keeps the whole width clear."""
     cx, cy = portrait.x + portrait.width / 2, portrait.y + portrait.height / 2
     x0 = rect.x - (COD_TYPING_PAD if cod else 0)
     y0 = rect.y - (COD_TYPING_PAD - COD_BASELINE_DROP if cod else 0)
@@ -114,7 +116,7 @@ def skin_ring_insets(portrait, mode, rect, style, cod, radius=SKIN_RING_RADIUS):
         if dy >= radius:
             insets.append(0)
             continue
-        reach = math.sqrt(radius ** 2 - dy ** 2) + SKIN_RING_CLEAR
+        reach = (radius if square else math.sqrt(radius ** 2 - dy ** 2)) + SKIN_RING_CLEAR
         inset = cx + reach - x0 if mode == 1 else x0 + rect.width - (cx - reach)
         insets.append(math.ceil(max(0, inset)) * (1 if mode == 1 else -1))
     return tuple(insets)
@@ -538,7 +540,7 @@ class DialogueLayout:
                 if skin:
                     radius = SKIN_RING_RADIUS * (SKIN_NARRATION_RING if narration else 1)
                     body_style = replace(body_style, indents=skin_ring_insets(portrait, mode, rect, body_style, cod,
-                                                                              radius))
+                                                                              radius, bool(skin.get('portrait_window'))))
             elif duet is not None:
                 # Both sides' insets: one indent narrows the line by both (fonts.layout_text takes one side), and the
                 # lines move back by the right one once laid out (_shift_lines).

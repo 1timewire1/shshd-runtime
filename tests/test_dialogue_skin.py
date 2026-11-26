@@ -130,6 +130,15 @@ class SkinTabTests(unittest.TestCase):
             self.assertEqual(insets[4], 0)                          # below it, full width
             narration = dialogue.skin_ring_insets(portrait, mode, rect, style, True, 64 * dialogue.SKIN_NARRATION_RING)
             self.assertLess(abs(narration[2]), abs(insets[2]))
+            # A square frame (`portrait_window`, User Test's): every line beside it clears the whole square, its lower corners
+            # included, where a circle lets the line in; below it, full width as before.
+            square = dialogue.skin_ring_insets(portrait, mode, rect, style, True, square=True)
+            for row, inset in enumerate(square[:4]):
+                edge = x0 + inset if mode == 1 else x0 + rect.width + inset
+                if inset:
+                    self.assertGreaterEqual(abs(edge - cx), 64, (mode, row))
+            self.assertGreater(abs(square[2]), abs(insets[2]))       # the row by its lower part: in further
+            self.assertEqual([bool(n) for n in square], [bool(n) for n in insets])
 
     def test_the_faces_are_romic_bold_and_narration_slanted(self):
         self.assertEqual((SKIN_BODY, SKIN_NAME, SKIN_NARRATION), ('CHRomicBold16', 'CHRomicBold18', 'CHRomicBoldItalic16'))
