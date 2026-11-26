@@ -223,8 +223,8 @@ class BackdropTests(unittest.TestCase):
         self.assertEqual(ch_backdrops_offered(sequel_alone), ['off', 'shadows'])
         self.assertEqual(ch_backdrops_offered(SimpleNamespace(game_id='cod', addon=lambda name: None,
                                                               addon_has=lambda *a: False)), [])
-        self.assertEqual([ch_backdrop_choice(v) for v in (True, False, 'shadows', 'nonsense')],
-                         ['classic', 'off', 'shadows', 'classic'])
+        self.assertEqual([ch_backdrop_choice(v) for v in (True, False, 'shadows', 'Not a key!', 'usertest')],
+                         ['classic', 'off', 'shadows', 'classic', 'usertest'])     # (an add-on's: CUSTOM_ADDONS_PLAN A1)
         self.assertEqual(accepted_preferences({'ch_backdrop': True}), {'ch_backdrop': 'classic'})     # (another device's)
 
 

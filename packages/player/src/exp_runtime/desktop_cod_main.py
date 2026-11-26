@@ -301,7 +301,7 @@ class CodMainMenu(HdMainMenu):
             return image
         return pygame.transform.smoothscale(image, (image.get_width() * factor, image.get_height() * factor))
 
-    # -- Claire Hart UI's Everywhere (desktop_ch_ui.ChUi.of(library); owner, 2026-11-22) -----------------------------------
+    # -- Story UI's Everywhere (desktop_ch_ui.ChUi.of(library); owner, 2026-11-22) -----------------------------------
     # The title screen's buttons as Classic's Play Now pill (the gear's too), their labels in Romic Bold, off-white;
     # the painting, the wedge, the info button, the buttons' places, motion and taps stay CoD's. A busy card (an import,
     # a Data Management job) is Classic's popup with the dots running.

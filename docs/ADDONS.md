@@ -459,7 +459,7 @@ The add-on of the translated Claire Hart Classic cases (Other Games/docs/CLAIRE_
 (2026-11-19) as chslim revision 1 exactly, under the same IDs and the same map at 28000, so CoD's portrait swap works the same
 from either. Since Stage 1 (2026-11-19) `tools/translate/claire_hart.py addon` writes it (454 MB): chslim revision 1's
 resources (`chslim.contents(chc=True)`) and everything else of Classic's, used by a case or not, under its own record (`chc`,
-superseding chslim at revision 2). **Revision 2** (2026-11-21) adds Claire Hart UI's pieces for CoD's other screens
+superseding chslim at revision 2). **Revision 2** (2026-11-21) adds the Claire Hart skin's pieces for CoD's other screens
 (29109–29118, below); the Classic tester zip carries it (2026-11-24). A library with revision 1 keeps CoD's look on those
 screens, its dialogue skinned as before. **Revision 3** (2026-11-25) adds only its [picker icon](#picker-icons).
 
@@ -482,7 +482,7 @@ python tools/translate/claire_hart.py places --mirror CLAIRE_HART_DIR --out clai
 | 27000–27644 | The 645 story-object pictures, Classic's own PNGs |
 | 28000–28005, 29000–29001 | chslim revision 1's, kept (the map, the backdrop, the speech bubbles, the Romic fonts, CoD's two edits) |
 | 28010–28844 | All 835 portraits, each at 28010 + its place in the sorted list (chslim's rule): CoD's matches framed as chslim's, the rest whole at the same scale |
-| 29100 | Claire Hart UI's spec, JSON (`tools/translate/ch_dialogue_skin.py`): its density, text and emphasis colours, fonts, and where each picture is cut |
+| 29100 | The Claire Hart skin's spec, JSON (`tools/translate/ch_dialogue_skin.py`): its density, text and emphasis colours, fonts, and where each picture is cut |
 | 29101–29108 | Its art: the speaker body (the tail side mirrored away), the name tab, the narrator box, the new portrait ring and disc, the Play Now button (Continue, at rest and pressed) and the story-object square |
 | 29109–29118 | Revision 2 (`ch_dialogue_skin.UI_SOURCES`): Classic's panel with its title tab, its Yes/No popup, the option row and its lit gold edge, the score capsule, the combo bar's backing and fill (stored at half size), the close button (at rest and pressed) and the Play Now button's hover look; the spec's `ui` places them |
 
@@ -494,12 +494,14 @@ under their scenes (the cod profile's `TRANSLATED_FRAME_BACKDROP`), and name the
 the picture its spec at 26998 (`looks`: 185 looks, a face a look lacks given as its Normal) names there
 (`EpisodeResources._look_bank`). An episode's own resource at such an ID wins.
 
-**Claire Hart UI** (Add-Ons, CH tag; owner, 2026-11-19 as Claire Hart Dialogue, renamed 2026-11-22; four choices
-2026-11-24): CoD's dialogue and screens in a Claire Hart game's dress. **Auto** (the default) gives each game's cases its own
-(Classic's pack 31500 Classic's, the sequel's 31900 the sequel's) and leaves CoD's episodes and menus CoD's; **Claire Hart
-Classic** or **Secret in the Shadows** puts that one on every episode and the main menu's screens; **Off** is CoD's look.
-Saved choices from before carry over: Off as Off, Claire Hart Cases as Auto, Everywhere as Claire Hart Classic. The CoD
-profile's `DIALOGUE_SKINS` (add-on, spec, packs, font prefix); `content.skin_entry` chooses.
+**Story UI** (Add-Ons; owner, 2026-11-19 as Claire Hart Dialogue, Claire Hart UI 2026-11-22, four choices 2026-11-24,
+Story UI 2026-11-25 when any add-on's manifest could bring a skin): CoD's dialogue and screens in a translated game's dress.
+**Auto** (the default) gives each game's cases its own (Classic's pack 31500 Classic's, the sequel's 31900 the sequel's, an
+add-on's pack its own) and leaves CoD's episodes and menus CoD's; a game by name (**Claire Hart Classic**, **Secret in the
+Shadows**, or an add-on's) puts that one on every episode and the main menu's screens; **Off** is CoD's look. Only the skins
+whose add-on is imported are offered; a saved one whose add-on is gone reads as Auto. Saved choices from before carry over:
+Off as Off, Claire Hart Cases as Auto, Everywhere as Claire Hart Classic. The CoD profile's `DIALOGUE_SKINS` (add-on, spec,
+packs, font prefix) with the manifests' skins; `content.skin_entry` chooses.
 
 Classic's (`chc`) has Claire Hart's speech bubbles with CoD's attached portrait ring. The text and names are
 Romic Bold (28005; Romic, 28004, lacks `/`, `&` and most accented letters) in Claire Hart's dark red, emphasis in its gold;

@@ -827,7 +827,7 @@ class ChooserList:
         from .menu import MenuState
         self.app, self.kind, self.game = app, kind, game
         self.library = ContentLibrary(app.library_path(game), remember_checks=True)
-        # (Claire Hart UI reaches this copy too: its list takes the skin with Everywhere, as the open library's menus do)
+        # (Story UI reaches this copy too: its list takes the skin with Everywhere, as the open library's menus do)
         self.library.ch_dialogue = getattr(getattr(app, 'state', None), 'ch_dialogue', 'auto')
         try:
             state = MenuState(self.library, shared=app.settings)
@@ -1339,7 +1339,7 @@ class AppScreens:
 
     def window(self, layer, title, text, labels, commands, *, note=None, spinner=False):
         """A centred window: `title`, `text` (and a gray `note`), then orange buttons in a row; dims what is under. Over a
-        game whose card wears Claire Hart UI (Everywhere), Classic's popup instead."""
+        game whose card wears Story UI (Everywhere), Classic's popup instead."""
         dim = pygame.Surface(layer.get_size(), pygame.SRCALPHA)
         dim.fill((0, 0, 0, 120))
         layer.blit(dim, (0, 0))

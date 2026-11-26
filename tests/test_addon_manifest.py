@@ -129,6 +129,42 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual((fields['titles'][0], fields['legacy'], fields['category']), ('The Wedding', 'UST', 'User Test'))
 
 
+class ManifestChoiceTests(unittest.TestCase):
+    """The settings that name a game offer the add-ons' games too (A1's settings; Story UI, decision 2)."""
+
+    def setUp(self):
+        self.addCleanup(features._active.clear)
+        self.addCleanup(features._merged.clear)
+        self.library = Library({'ust': {features.FEATURES: manifest_bytes()}})
+        features.activate(self.library)
+
+    def test_its_choices_are_kept_and_named_after_the_built_in_ones(self):
+        from exp_runtime.desktop_pause_hd import CH_DIALOGUE_LABEL, current_name, offered_names
+        from exp_runtime.menu import accepted_preferences, shared_preference
+        self.assertEqual(CH_DIALOGUE_LABEL, 'Story UI')
+        names = offered_names('ch_dialogue', 'cod')
+        self.assertEqual(list(names)[-1:], ['usertest'])
+        self.assertEqual(names['usertest'], 'User Test')
+        self.assertEqual(offered_names('ch_dialogue', 'cod', ['auto', 'off', 'usertest']),
+                         {'auto': 'Auto', 'off': 'Off', 'usertest': 'User Test'})
+        self.assertEqual(offered_names('title_look', 'cod')['usertest'], 'User Test')
+        self.assertEqual(offered_names('ch_backdrop', 'cod')['usertest'], 'User Test')
+        self.assertEqual(current_name(offered_names('title_music', 'cod', ['default', 'auto']), 'usertest'), 'Default')
+        for key in ('title_music', 'last_title_game', 'title_look', 'last_title_look', 'ch_dialogue', 'ch_backdrop'):
+            self.assertTrue(shared_preference(key, 'usertest'), key)
+            self.assertFalse(shared_preference(key, 'User Test!'), key)
+        self.assertFalse(shared_preference('claire_round_style', 'usertest'))        # (rules, not games)
+        self.assertEqual(accepted_preferences({'ch_dialogue': 'usertest', 'title_look': 7}), {'ch_dialogue': 'usertest'})
+
+    def test_story_ui_dresses_its_episodes_on_auto_and_everything_by_name(self):
+        from exp_runtime.content import skin_entry
+        self.assertEqual(skin_entry('cod', 'auto', 31950)[0], 'ust')
+        self.assertEqual(skin_entry('cod', 'usertest', None)[0], 'ust')               # (the menus too)
+        self.assertEqual(skin_entry('cod', 'auto', 31500)[0], 'chc')              # Claire Hart's own as before
+        features.deactivate(self.library)
+        self.assertIsNone(skin_entry('cod', 'usertest', 1))                           # its add-on gone: Auto, none here
+
+
 class ManifestImportTests(unittest.TestCase):
     """A made add-on in a real library: its tag files its episodes however they come in."""
 

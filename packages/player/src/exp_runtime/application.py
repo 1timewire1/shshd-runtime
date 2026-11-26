@@ -1300,9 +1300,17 @@ class Application:
 
     @library_answer
     def ch_dialogue_offered(self):
-        """Whether a Claire Hart game's add-on in the library carries its UI skin (the game profile's DIALOGUE_SKINS)."""
+        """Whether a translated game's add-on in the library carries its UI skin (the game profile's DIALOGUE_SKINS, with the
+        add-ons' manifests)."""
+        return len(self.ch_dialogue_choices()) > 2
+
+    @library_answer
+    def ch_dialogue_choices(self):
+        """Story UI's choices here: Auto, Off, and each skin whose add-on the library holds with its art."""
         skins = (game_table(self.library.game_id, 'DIALOGUE_SKINS', None) or {}) if self.library else {}
-        return hasattr(self.library, 'addon_has') and any(self.library.addon_has(e[0], e[1]) for e in skins.values())
+        held = [key for key, entry in skins.items()
+                if hasattr(self.library, 'addon_has') and self.library.addon_has(entry[0], entry[1])]
+        return ['auto', 'off'] + held
 
     @library_answer
     def claire_powerups_offered(self):

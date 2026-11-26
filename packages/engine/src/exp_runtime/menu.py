@@ -72,10 +72,22 @@ CH_BACKDROPS = ('off', 'classic', 'shadows')
 
 
 def ch_backdrop_choice(value):
-    """A saved Backdrop as a choice of CH_BACKDROPS: the old switch's True / False are Classic's and Off."""
+    """A saved Backdrop as a choice of CH_BACKDROPS (or an add-on's: MANIFEST_CHOICES): the old switch's True / False are
+    Classic's and Off."""
     if value is True or value is False:
         return 'classic' if value else 'off'
-    return value if value in CH_BACKDROPS else 'classic'
+    return value if value in CH_BACKDROPS or manifest_key(value) else 'classic'
+
+
+# shshd-runtime (CUSTOM_ADDONS_PLAN.md A1, owner 2026-11-25): the settings that name a game take the games add-ons'
+# manifests declare too (addon_features). They're app-wide and read before any library opens, so any key of a manifest's
+# shape is kept; one whose add-on this library lacks isn't offered and reads as Default / Off / Auto where it's used.
+MANIFEST_CHOICES = ('title_music', 'last_title_game', 'title_look', 'last_title_look', 'ch_dialogue', 'ch_backdrop')
+
+
+def manifest_key(value):
+    from .addon_features import KEY
+    return isinstance(value, str) and KEY.fullmatch(value) is not None
 
 
 MAX_NAMES = 4096               # player.json `names`: far more keys than the whole library writes
@@ -103,12 +115,14 @@ def shared_preference(key, value):
         return type(value) is bool
     if isinstance(check, range):
         return type(value) is int and value in check
+    if key in MANIFEST_CHOICES and manifest_key(value):
+        return True
     return check is not None and value in check
 
 
 def accepted_preferences(values):
     """The shared preferences among `values` (another device's, a backup's, an older player.json's) as this app keeps
-    them: an older form carried over (Claire Hart UI's Off / Cases / Everywhere: content.skin_choice), then each key this
+    them: an older form carried over (Story UI's Off / Cases / Everywhere: content.skin_choice), then each key this
     app knows with a value it accepts (shared_preference)."""
     out = {}
     for key, value in values.items():
@@ -343,7 +357,7 @@ class MenuState:
         self.ch_backdrop = 'classic'
         self.dim_backdrops = True      # Claire Hart's translations: their backdrops darkened as the game drew them
         self.ch_43 = True              # Claire Hart's cases in their own 4:3 where the window has room (CLAIRE_HART_43_PLAN.md)
-        # Claire Hart UI: each game's own skin ('auto'), none ('off'), or one by name everywhere ('classic', 'shadows')
+        # Story UI: each game's own skin ('auto'), none ('off'), or one by name everywhere ('classic', 'shadows')
         self.ch_dialogue = 'auto'
         # SD Portraits (Extras; owner, 2026-11-25): SHS's portraits in their standard originals: 'off', 'all' or only the
         # pairs the HD release redesigned ('redesigns') (content.EpisodeResources._sd_original)

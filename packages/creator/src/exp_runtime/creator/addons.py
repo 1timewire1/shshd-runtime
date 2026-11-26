@@ -35,14 +35,14 @@ ADDON_FEATURES = {
     'shshw': (("Surviving Hollywood's panel behind the scene", "The catch game in Hollywood's own look (nothing from BREW's)",
                "Its title tune and title screen, where Title Screen Music and Look are on Auto"), ()),
     # Cause of Death's (Claire Hart plan Stage 6, owner 2026-11-24): Claire Hart Classic's pack 31500 settings (cod/profile.py).
-    'chc': (("Claire Hart UI's speech bubbles and screens with Claire Hart Cases", "Narration with the narrator's portrait",
+    'chc': (("Claire Hart's speech bubbles and screens with Story UI on Auto", "Narration with the narrator's portrait",
              'Backdrops darkened as Claire Hart drew them (Dim Backdrops)', "Claire Hart's green beside the scene",
              "Its scenes as a 3:4 slice that fills the frame, whole with Claire Hart 4:3",
              "Its title tune and title screen, where Title Screen Music and Look are on Auto"), ()),
     'chcrounds': ((), ("Claire Hart's hidden-object rounds",)),
     'ch2rounds': ((), ("Secret in the Shadows' hidden-object rounds",)),
     # ...and Secret in the Shadows' pack 31900 (sequel Stages S1-S3: its skin in revision 2, its title in revision 3).
-    'ch2': (("Secret in the Shadows UI's dialogue box and screens with Claire Hart UI on Auto",
+    'ch2': (("Secret in the Shadows UI's dialogue box and screens with Story UI on Auto",
              "Narration with the narrator's portrait", 'Backdrops darkened as the sequel drew them (Dim Backdrops)',
              "The sequel's violet beside the scene", "Its scenes as a 3:4 slice that fills the frame, whole with Claire Hart 4:3",
              "Its story objects as one photo above the dialogue box",

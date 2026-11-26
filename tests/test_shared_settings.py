@@ -95,7 +95,7 @@ class SharedSettingsTests(unittest.TestCase):
         cod.ch_dialogue = 'shadows'
         cod.persist()
         self.assertEqual(MenuState(library(self.root / 'again', 'cod'), shared=settings).ch_dialogue, 'shadows')   # (shared)
-        settings.preferences['ch_dialogue'] = 'sometimes'                   # not one of its values: the default
+        settings.preferences['ch_dialogue'] = 'Some times!'                 # not one of its values: the default
         self.assertEqual(MenuState(library(self.root / 'other', 'cod'), shared=settings).ch_dialogue, 'auto')
         # (the first three choices, saved before 2026-11-24: Off, Claire Hart Cases, Everywhere)
         for old, now in (('off', 'off'), ('cases', 'auto'), ('all', 'classic')):

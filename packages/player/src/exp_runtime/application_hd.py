@@ -24,7 +24,7 @@ from .desktop_hd_menu import HdMenuWindows
 from .desktop_main_hd import HdMainMenu
 from .animation_curves import ease_in_out
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
-from .desktop_pause_hd import (ASPECT_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, MAIN_HELP_ORDER, PAGES, START_IN_NAMES,
+from .desktop_pause_hd import (ASPECT_NAMES, current_name, offered_names, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, MAIN_HELP_ORDER, PAGES, START_IN_NAMES,
                                drag_scroll, focus_step, place_controls)
 from .menu_engine import BACK, CUSTOM_MENUS, ENGINE
 from .settings import START_IN
@@ -357,18 +357,18 @@ class HdShell:
             settings['smartphone_music'] = state.smartphone_music
         if self.app.portrait_addon_offered():
             settings['ch_portraits'] = state.ch_portraits
+        game = getattr(self.app.library, 'game_id', None)
         offered = self.app.ch_backdrops_offered()
         if offered:
-            from .desktop_pause_hd import CH_BACKDROP_NAMES
-            settings['ch_backdrop'] = CH_BACKDROP_NAMES[state.ch_backdrop if state.ch_backdrop in offered else 'off']
-            settings['ch_backdrop_names'] = {key: CH_BACKDROP_NAMES[key] for key in offered}
+            names = offered_names('ch_backdrop', game, offered)
+            settings['ch_backdrop'], settings['ch_backdrop_names'] = current_name(names, state.ch_backdrop), names
         if self.app.dim_backdrops_offered():
             settings['dim_backdrops'] = state.dim_backdrops
         if self.app.ch_43_offered():
             settings['ch_43'] = state.ch_43
         if self.app.ch_dialogue_offered():
-            from .desktop_pause_hd import CH_DIALOGUE_NAMES
-            settings['ch_dialogue'] = CH_DIALOGUE_NAMES[state.ch_dialogue]
+            names = offered_names('ch_dialogue', game, self.app.ch_dialogue_choices())
+            settings['ch_dialogue'], settings['ch_dialogue_names'] = current_name(names, state.ch_dialogue), names
         if self.app.claire_powerups_offered():
             from .desktop_pause_hd import CLAIRE_POWERUPS_NAMES
             settings['claire_powerups'] = CLAIRE_POWERUPS_NAMES[state.claire_powerups]
@@ -395,14 +395,13 @@ class HdShell:
             settings['preferred_language_names'] = {language: self.language_name(language) for language in TITLE_LANGUAGES}
         offered = self.app.title_music_offered()
         if len(offered) > 2:                            # (Default and Auto alone choose nothing)
-            from .desktop_pause_hd import TITLE_MUSIC_NAMES
-            settings['title_music'] = TITLE_MUSIC_NAMES[state.title_music]
-            settings['title_music_names'] = {key: name for key, name in TITLE_MUSIC_NAMES.items() if key in offered}
+            # (the built-in games in their names' order, the episode lists'; then the add-ons' as offered)
+            names = {key: name for key, name in offered_names('title_music', game).items() if key in offered}
+            settings['title_music'], settings['title_music_names'] = current_name(names, state.title_music), names
         offered = self.app.title_look_offered()
         if len(offered) > 2:
-            from .desktop_pause_hd import TITLE_LOOK_NAMES
-            settings['title_look'] = TITLE_LOOK_NAMES[state.title_look]
-            settings['title_look_names'] = {key: name for key, name in TITLE_LOOK_NAMES.items() if key in offered}
+            names = {key: name for key, name in offered_names('title_look', game).items() if key in offered}
+            settings['title_look'], settings['title_look_names'] = current_name(names, state.title_look), names
         # Data Management's rows (main menu only).
         if self.app.library.addons:
             settings['manage_addons'] = True

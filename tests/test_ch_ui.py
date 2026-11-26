@@ -396,7 +396,7 @@ class ChMenuTests(unittest.TestCase):
         Everywhere is Claire Hart Classic, Cases Auto."""
         from exp_runtime.desktop_ch_ui import ChUi
         from exp_runtime.desktop_pause_hd import CH_DIALOGUE_LABEL, CH_DIALOGUE_NAMES
-        self.assertEqual((CH_DIALOGUE_LABEL, CH_DIALOGUE_NAMES['classic']), ('Claire Hart UI', 'Claire Hart Classic'))
+        self.assertEqual((CH_DIALOGUE_LABEL, CH_DIALOGUE_NAMES['classic']), ('Story UI', 'Claire Hart Classic'))
         library = self.library()
         self.assertIs(library.menu_skin(), library.menu_skin())         # (the same dict: what is kept for it stays)
         self.assertEqual(library.menu_skin()['addon'], 'chc')

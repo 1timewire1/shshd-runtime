@@ -1,5 +1,5 @@
 """Secret in the Shadows UI: the art of the sequel's dialogue skin for Cause of Death (CLAIRE_HART_PLAN.md S2b; owner,
-2026-11-24: a skin of its own beside Claire Hart Classic's, chosen by Claire Hart UI's Auto or by name).
+2026-11-24: a skin of its own beside Claire Hart Classic's, chosen by Story UI's Auto or by name).
 
 The sequel's dialogue box (its dialogboxprefab, ENGINE 4.4): a dark teal frame (`cmp_scriptBacking_dialog`, 534 x 113, a
 one-pixel mint rim, the speaker's name tab rising from its top left with a slanted right end; the narrator's

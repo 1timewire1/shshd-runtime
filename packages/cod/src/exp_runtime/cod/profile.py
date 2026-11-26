@@ -102,7 +102,7 @@ TITLE_LOOK_PACKS = {31500: 'chc', 31900: 'ch2'}
 # ships the same file byte for byte; ch2 carries its own copy at 26990, for a library with the sequel alone.
 TITLE_MUSIC = {'chc': ('chc', 26990), 'ch2': ('ch2', 26990)}
 TITLE_MUSIC_PACKS = {31500: 'chc', 31900: 'ch2'}
-# shshd-runtime: Add-Ons' Claire Hart UI (owner, 2026-11-19 as Claire Hart Dialogue; CLAIRE_HART_PLAN.md Stage 0 and S2b): CoD's
+# shshd-runtime: Add-Ons' Story UI (owner, 2026-11-19 as Claire Hart Dialogue; CLAIRE_HART_PLAN.md Stage 0 and S2b): CoD's
 # dialogue, choices, windows and pause menu in a Claire Hart game's dress, each game's own (owner, 2026-11-24): the choice ->
 # (the add-on, its skin spec, the packs it is that game's for, its fonts' name prefix: vector_text.skin_font). Auto gives each
 # pack its own game's skin, CoD's own episodes and menus CoD's look; a skin chosen by name is every episode's and the menus'

@@ -141,7 +141,7 @@ class CodMenuWindows(CodButtons, HdMenuWindows):
     def fallback_piece(self, frame):
         return self.art.frame_scaled(16, frame, 2 * S)
 
-    # -- Claire Hart UI (CLAIRE_HART_SKIN_PLAN.md; owner, 2026-11-21): an alert or a notice ("Exit Game?", Connection
+    # -- Story UI (CLAIRE_HART_SKIN_PLAN.md; owner, 2026-11-21): an alert or a notice ("Exit Game?", Connection
     # Error) as Classic's own Yes/No popup (desktop_ch_ui.ChUi.window): its curved backing scaled whole, the title in its
     # gold, the message in off-white, its Play Now pills for the buttons. Lists and info pages keep CoD's card. With
     # Everywhere the main menu's prompts (a message, Update Available) take it too (draw_prompt).

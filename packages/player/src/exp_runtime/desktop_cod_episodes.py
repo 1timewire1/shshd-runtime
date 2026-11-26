@@ -112,7 +112,7 @@ class CodPickerStyle(CodButtons):
 
 
 class CodSkinnedCards:
-    """The Claire Hart skin's popup card and buttons (Claire Hart UI's Everywhere), shared by the list and the grid: CoD's
+    """The Claire Hart skin's popup card and buttons (Story UI's Everywhere), shared by the list and the grid: CoD's
     card Classic's popup, its buttons the Play Now pill. `ui` is the skin's pieces for this frame, or None."""
     ui = None
     SKIN_TEXT = .9                                       # Romic Bold against Arial Rounded's points (it runs wider)
@@ -187,7 +187,7 @@ class CodEpisodeList(CodSkinnedCards, CodPickerStyle, HdEpisodeList):
     ROW_COLORS, SELECTED_COLOR, SEPARATOR_COLOR = ((239, 243, 247), (255, 255, 255)), (181, 195, 236), (222, 222, 222)
     TEXT_ROW_COLOR, LIST_FILL = (0, 0, 0), (255, 255, 255)
 
-    # -- the Claire Hart skin (Claire Hart UI's Everywhere: desktop_ch_ui.ChUi.of(library); owner, 2026-11-22) --------------
+    # -- the Claire Hart skin (Story UI's Everywhere: desktop_ch_ui.ChUi.of(library); owner, 2026-11-22) --------------
     # The list (Now Airing, Episodes On Demand, Data Management's tick lists; not the grid) in Classic's dress: its card is
     # the skinned CodPauseMenu's, the rows dark teal with Romic Bold in off-white, the category bands darker, the play /
     # pause icons and tick boxes gold, the buttons the Play Now pill, and the New Game / Continue and info cards

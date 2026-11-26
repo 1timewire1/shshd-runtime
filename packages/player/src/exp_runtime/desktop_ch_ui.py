@@ -31,7 +31,7 @@ class ChUi:
     @classmethod
     def of(cls, resources):
         """The skin's pieces for this episode's screens, or None: the switch off for it, or chc without them (revision 1).
-        Resources with no episode (the main menu's: a bare `library`) take the menus' skin (Claire Hart UI's Everywhere:
+        Resources with no episode (the main menu's: a bare `library`) take the menus' skin (Story UI's Everywhere:
         ContentLibrary.menu_skin)."""
         episode = getattr(resources, 'dialogue_skin', None)
         # (the main menu's art holds the library itself as its resources)

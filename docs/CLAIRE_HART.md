@@ -27,7 +27,7 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
 
 ## How a case plays
 
-- **CoD's dialogue, in Claire Hart's dress** with **Claire Hart UI** on Auto (the default): Claire Hart's speech
+- **CoD's dialogue, in Claire Hart's dress** with **Story UI** on Auto (the default): Claire Hart's speech
   bubbles, Romic Bold in its dark red, the name on the bubble's tab, CoD's portrait ring, Continue as Classic's Play Now
   button. Its choices, prompts, windows, pause menu, text entry and portrait picker take Classic's panel and rows. The
   sequel's cases take Secret in the Shadows' own look on Auto. Choosing **Claire Hart Classic** or **Secret in the
@@ -57,7 +57,7 @@ All carry the CH tag; on the main menu they're on Add-Ons › Per-Game Settings,
 
 | Setting | Does | Default |
 | --- | --- | --- |
-| Claire Hart UI | Auto, Off, Claire Hart Classic, Secret in the Shadows (above) | Auto |
+| Story UI | Auto, Off, Claire Hart Classic, Secret in the Shadows (above) | Auto |
 | Power-Ups | Once Each Round, Unlimited, Off | Once Each Round |
 | Round Style | Each Game's Own, Claire Hart Classic, Secret in the Shadows: which game's rules and round screen both games' rounds play under (shown with both rounds add-ons) | Each Game's Own |
 | Dim Backdrops | The scenes darkened to 110/255, as Classic drew them | On |
@@ -74,7 +74,7 @@ logo. Auto takes the game of the case last played.
 ## In the Creator
 
 A Cause of Death project can take `chc` as its **primary add-on** (**Add-ons and settings…**). It then looks as a case does:
-Claire Hart UI on Auto, the narrator's portrait, dimmed scenes, the green backdrop, the scenes' slices and
+Story UI on Auto, the narrator's portrait, dimmed scenes, the green backdrop, the scenes' slices and
 Claire Hart 4:3, and the title look and tune on Auto. **Browse library images** names `chc`'s pictures: each portrait by its
 character and face, each scene, track and story object by name, and lists its 185 looks ("look Claire"), which a character
 takes as its portrait by reference: the player reads its five faces from `chc` as a case's are. The **Hidden-object round (Claire Hart)** node plays one of
@@ -85,7 +85,7 @@ Classic's rounds from `chcrounds`, behind **Real minigames?**. See
 
 `tools/translate/claire_hart.py` writes the cases (`build`) and `chc` (`addon`) from the game's files, and `rounds` writes
 `chcrounds` (`claire_rounds_addon.py`); `claire_rounds_check.py` redraws every scene from the rounds add-on against Classic's
-own. `ch_dialogue_skin.py` cuts Claire Hart UI's pieces into `chc`, and `title_looks.py` its title look. The commands and each
+own. `ch_dialogue_skin.py` cuts the Claire Hart skin's pieces into `chc`, and `title_looks.py` its title look. The commands and each
 add-on's resources are in [ADDONS.md](ADDONS.md#chc-claire-hart-classic-claire-hart-branch).
 
 The plans and the engine study (`CLAIRE_HART_PLAN.md`, `CLAIRE_HART_ENGINE.md`, `CLAIRE_HART_ROUNDS_PLAN.md`,

@@ -57,7 +57,7 @@ from .x360_diss import (ROUND_BACKGROUNDS as X360_ROUND_BACKGROUNDS, ROUND_EPISO
                         SOUND_GOOD as X360_SOUND_GOOD, SOUND_REMIX as X360_SOUND_REMIX)
 from .shs11_games import GAME_SOUNDS as SHS11_GAME_SOUNDS, GRID_SOUNDS, PLAY
 from . import desktop_tree_zoom, frame_log, momentum, scene_fade
-from .desktop_pause_hd import (ASPECT_NAMES, CH_BACKDROP_NAMES, CH_DIALOGUE_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
+from .desktop_pause_hd import (ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
                                drag_scroll, focus_step, place_controls)
 from . import backdrop_fit, frame_shape
 from .desktop_hd_menu import HdMenuWindows
@@ -411,7 +411,7 @@ class Desktop:
     ch_backdrop = 'classic'         # ...and the Backdrop choice (menu.CH_BACKDROPS), in place of SHS HD's collage
     dim_backdrops = True            # Claire Hart's translations: the "Dim Backdrops" switch (backdrop_dim)
     ch_43 = True                    # ...and "Claire Hart 4:3": their cases in their own 4:3 where there's room (wide_frame)
-    _ch_dialogue = 'auto'           # Claire Hart UI: Auto, Off, Claire Hart Classic or Secret in the Shadows (content.skin_entry)
+    _ch_dialogue = 'auto'           # Story UI: Auto, Off, Claire Hart Classic or Secret in the Shadows (content.skin_entry)
     _claire_powerups = 'once'       # Claire Hart's rounds' Power-Ups: Once Each Round, Unlimited or Off
     _claire_round_style = 'own'     # ...and their Round Style: each game's own, Classic's or the sequel's
     _arena_minigames = True         # translated episodes: the "Use Translated Mini-Games" switch (arena_minigames)
@@ -2849,8 +2849,23 @@ class Desktop:
         offered = self.ch_backdrops_offered()
         if not offered:
             return {}
-        return {'ch_backdrop': CH_BACKDROP_NAMES[self.ch_backdrop if self.ch_backdrop in offered else 'off'],
-                'ch_backdrop_names': {key: CH_BACKDROP_NAMES[key] for key in offered}}
+        names = offered_names('ch_backdrop', game_id(self.session.resources), offered)
+        return {'ch_backdrop': current_name(names, self.ch_backdrop), 'ch_backdrop_names': names}
+
+    def ch_dialogue_choices(self):
+        """Story UI's choices here: Auto, Off, and each skin whose add-on the library holds with its art."""
+        skins = game_table(game_id(self.session.resources), 'DIALOGUE_SKINS', None) or {}
+        library = getattr(self.session.resources, 'library', None)
+        return ['auto', 'off'] + [key for key, entry in skins.items()
+                                  if hasattr(library, 'addon_has') and library.addon_has(entry[0], entry[1])]
+
+    def ch_dialogue_settings(self):
+        """The pause menu's Story UI choice (its current name, and the names it offers), or {} with no skin to choose."""
+        choices = self.ch_dialogue_choices()
+        if len(choices) <= 2:
+            return {}
+        names = offered_names('ch_dialogue', game_id(self.session.resources), choices)
+        return {'ch_dialogue': current_name(names, self.ch_dialogue), 'ch_dialogue_names': names}
 
     def claire_round_style_switch(self):
         """Whether this is a Claire Hart case and the library holds both games' rounds (plan S2)."""
@@ -4381,7 +4396,7 @@ class Desktop:
                     **(self.ch_backdrop_settings() if getattr(self, 'ch_backdrop_settings', None) else {}),
                     **({'dim_backdrops': self.dim_backdrops} if self.dim_switch() else {}),
                     **({'ch_43': self.ch_43} if getattr(self, 'ch_43_switch', None) and self.ch_43_switch() else {}),
-                    **({'ch_dialogue': CH_DIALOGUE_NAMES[self.ch_dialogue]} if self.ch_dialogue_switch() else {}),
+                    **(self.ch_dialogue_settings() if self.ch_dialogue_switch() else {}),
                     **({'claire_powerups': CLAIRE_POWERUPS_NAMES[self.claire_powerups]}
                        if getattr(self, 'claire_powerups_switch', None) and self.claire_powerups_switch() else {}),
                     **({'claire_round_style': ROUND_STYLE_NAMES[self.claire_round_style]}
@@ -4629,9 +4644,10 @@ class Desktop:
             self._menu_sound()
             return
         if kind == 'pause_cycle' and command[1] == 'ch_dialogue':
-            # Add-Ons' Claire Hart Dialogue, picked on its choice page (or stepped to the next); the app keeps it.
-            choices = list(CH_DIALOGUE_NAMES)
-            self.ch_dialogue = command[2] if len(command) > 2 else choices[(choices.index(self.ch_dialogue) + 1) % len(choices)]
+            # Add-Ons' Story UI, picked on its choice page (or stepped to the next installed one); the app keeps it.
+            choices = self.ch_dialogue_choices()
+            current = self.ch_dialogue if self.ch_dialogue in choices else 'auto'
+            self.ch_dialogue = command[2] if len(command) > 2 else choices[(choices.index(current) + 1) % len(choices)]
             if self.on_settings:
                 self.on_settings()
             if len(command) > 2:

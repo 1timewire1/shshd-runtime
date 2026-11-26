@@ -1268,7 +1268,7 @@ class ContentLibrary:
         return cache[key]
 
     def menu_skin(self):
-        """shshd-runtime (Add-Ons' Claire Hart UI set to a skin by name, Claire Hart Classic or Secret in the Shadows; owner,
+        """shshd-runtime (Add-Ons' Story UI set to a skin by name, Claire Hart Classic or Secret in the Shadows; owner,
         2026-11-22 and 2026-11-24): the skin's spec (EpisodeResources.dialogue_skin's) for the screens with no episode, the
         main menu's; else None (Auto and Off leave them CoD's). The same dict while the add-on stays, so what is kept for it
         (desktop_ch_ui.ChUi.of) is kept."""
@@ -2076,15 +2076,16 @@ def library_has_optional_art(library, switch):
     return addon is not None and hasattr(library, 'addon') and library.addon(addon) is not None
 
 
-SKIN_CHOICES = ('auto', 'off', 'classic', 'shadows')       # Claire Hart UI (owner, 2026-11-24)
+SKIN_CHOICES = ('auto', 'off', 'classic', 'shadows')       # Story UI (owner, 2026-11-24; Claire Hart UI until 2026-11-25)
 OLD_SKIN_CHOICES = {'cases': 'auto', 'all': 'classic'}      # (its first three choices: Off, Claire Hart Cases, Everywhere)
 
 
 def skin_choice(value):
-    """A saved Claire Hart UI choice as it is now: Off, Cases and Everywhere carry over as Off, Auto and Claire Hart
-    Classic; anything else is Auto."""
+    """A saved Story UI choice as it is now: Off, Cases and Everywhere carry over as Off, Auto and Claire Hart Classic; an
+    add-on's skin by its key (addon_features) is kept; anything else is Auto."""
+    from .addon_features import KEY
     value = OLD_SKIN_CHOICES.get(value, value)
-    return value if value in SKIN_CHOICES else 'auto'
+    return value if value in SKIN_CHOICES or (isinstance(value, str) and KEY.fullmatch(value)) else 'auto'
 
 
 def skin_entry(game, choice, pack):
@@ -2093,6 +2094,8 @@ def skin_entry(game, choice, pack):
     Auto the skin whose game the pack is, none for any other pack or a menu; a skin by name always that one."""
     skins = game_table(game, 'DIALOGUE_SKINS', None) or {}
     choice = skin_choice(choice)
+    if choice not in ('auto', 'off') and choice not in skins:
+        choice = 'auto'                     # (an add-on's skin whose add-on this library lacks)
     if choice == 'off':
         return None
     if choice == 'auto':
@@ -2231,7 +2234,7 @@ class EpisodeResources:
         return found[1], picture
 
     def dialogue_skin(self):
-        """shshd-runtime (Add-Ons' Claire Hart UI, the game profile's DIALOGUE_SKINS): the skin's spec (its art's numbers in its
+        """shshd-runtime (Add-Ons' Story UI, the game profile's DIALOGUE_SKINS): the skin's spec (its art's numbers in its
         add-on, `addon`, its text colour and fonts) when the player's choice (`library.ch_dialogue`: skin_entry) gives this
         episode one and the library has the add-on with its spec; else None."""
         entry = skin_entry(game_id(self), getattr(self.library, 'ch_dialogue', 'auto'), feature_pack(self))

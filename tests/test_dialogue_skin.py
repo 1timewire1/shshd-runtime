@@ -44,8 +44,9 @@ class SkinChoiceTests(unittest.TestCase):
         self.assertEqual([addon('classic', pack) for pack in (31500, 31900, 1, None)], ['chc'] * 4)
         self.assertEqual([addon('shadows', pack) for pack in (31500, 31900, 1, None)], ['ch2'] * 4)
         self.assertEqual([addon('off', pack) for pack in (31500, 31900)], [None, None])
-        self.assertEqual([skin_choice(v) for v in ('off', 'cases', 'all', 'shadows', 'nonsense')],
-                         ['off', 'auto', 'classic', 'shadows', 'auto'])
+        self.assertEqual([skin_choice(v) for v in ('off', 'cases', 'all', 'shadows', 'Not a key!', 'usertest')],
+                         ['off', 'auto', 'classic', 'shadows', 'auto', 'usertest'])     # (an add-on's: CUSTOM_ADDONS_PLAN A1)
+        self.assertEqual(skin_entry('cod', 'usertest', 31900), skin_entry('cod', 'auto', 31900))   # ...read as Auto without it
         self.assertIsNone(skin_entry('shs', 'classic', 31500))          # (SHS has no Claire Hart skin)
 
     def test_the_setting_is_kept_and_named(self):
