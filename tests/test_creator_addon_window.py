@@ -1,0 +1,126 @@
+"""shshd-runtime: the Creator's add-on window (creator/addon_window.py; CREATOR_ADDON_MAKER_PLAN.md stage 2)."""
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+
+HAS_QT = importlib.util.find_spec('PySide6') is not None
+
+
+def picture(path, size=(1024, 768), colour=(30, 90, 140)):
+    Image.new('RGB', size, colour).save(path)
+    return path
+
+
+@unittest.skipUnless(HAS_QT, 'the creator extra (PySide6) is required')
+class AddonWindowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        from exp_runtime.creator.addon_folder import AddonFolder
+        from exp_runtime.creator.addon_window import AddonWindow
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.folder = AddonFolder.create(self.root / 'made', 'made', 'A Made Game', 'cod')
+        self.window = AddonWindow(self.folder)
+        self.addCleanup(self.window.close)
+
+    def go(self, page):
+        from exp_runtime.creator.addon_window import PAGES
+        self.window.pages.setCurrentRow([key for key, _ in PAGES].index(page))
+
+    def test_files_go_in_by_page(self):
+        w = self.window
+        self.go('backdrop')
+        w.add_paths('backdrop', [picture(self.root / 'Beach.png'), picture(self.root / 'Hall.jpg')])
+        self.assertEqual(w.items.count(), 2)
+        self.assertEqual(w.items.currentItem().text(), '26001 · Hall')       # (the last one added is shown)
+        (self.root / 'Theme.mp3').write_bytes(b'ID3 theme')
+        self.go('music')
+        w.add_paths('music', [self.root / 'Theme.mp3'])
+        self.assertEqual([e.name for e in self.folder.of_kind('music')], ['Theme'])
+        with patch('exp_runtime.creator.addon_window.QMessageBox.warning') as warned:
+            w.add_paths('music', [self.root / 'Beach.png'])                   # (a picture isn't music)
+        warned.assert_called_once()
+        self.assertEqual(w.check(), [])
+        self.assertIn('ready to pack', w.status.text())
+
+    def test_a_backdrop_s_slice_and_loop(self):
+        w = self.window
+        (self.root / 'Waves.mp3').write_bytes(b'ID3 waves')
+        w.add_paths('sound', [self.root / 'Waves.mp3'])
+        self.go('backdrop')
+        w.add_paths('backdrop', [picture(self.root / 'Beach.png')])
+        from PySide6.QtWidgets import QCheckBox, QComboBox, QSlider
+        detail = w.detail_area.widget()
+        detail.findChild(QCheckBox).setChecked(True)                         # (centred: 512)
+        slider = detail.findChild(QSlider)
+        slider.setValue(400)
+        slider.sliderReleased.emit()
+        self.assertEqual(self.folder.slices, {26000: 400})
+        loop = [box for box in detail.findChildren(QComboBox)][0]
+        loop.setCurrentIndex(loop.findData(26900))
+        self.assertEqual(self.folder.manifest['ambience'], {'loops': {'26000': [26900, 0.5]}})
+
+    def test_looks_and_settings(self):
+        w = self.window
+        w.add_paths('portrait', [picture(self.root / f'Ann {n}.png', (256, 256), (n * 50, 0, 0)) for n in range(2)])
+        self.go('looks')
+        with patch('exp_runtime.creator.addon_window.QInputDialog.getText', return_value=('Ann', True)):
+            w.add_files()
+        self.assertEqual(self.folder.looks, [{'name': 'Ann', 'faces': [28000] * 5}])
+        from PySide6.QtWidgets import QComboBox
+        faces = w.detail_area.widget().findChildren(QComboBox)
+        faces[1].setCurrentIndex(faces[1].findData(28001))                    # Angry
+        self.assertEqual(self.folder.looks[0]['faces'], [28000, 28001, 28000, 28000, 28000])
+        self.go('backdrop')
+        w.add_paths('backdrop', [picture(self.root / 'Felt.png', (768, 1024))])
+        self.go('settings')
+        frame = w.detail_area.widget().findChildren(QComboBox)[0]           # (the frame backdrop's)
+        frame.setCurrentIndex(frame.findData(26000))
+        self.assertEqual(self.folder.manifest['frame_backdrop'], 26000)
+        data, manifest, _ = self.folder.pack()
+        self.assertEqual(manifest['look_banks'], {'spec': 26998, 'base': 30000})
+        self.assertEqual(w.check(), [])
+
+    def test_removing_asks_and_says_what_goes(self):
+        w = self.window
+        self.go('backdrop')
+        w.add_paths('backdrop', [picture(self.root / 'Felt.png', (768, 1024))])
+        self.folder.set_frame_backdrop(26000)
+        from PySide6.QtWidgets import QMessageBox
+        with patch('exp_runtime.creator.addon_window.QMessageBox.question',
+                   return_value=QMessageBox.StandardButton.Yes) as asked:
+            w.remove_item()
+        self.assertIn('the frame backdrop', asked.call_args[0][2])
+        self.assertEqual(self.folder.entries, {})
+        self.assertNotIn('frame_backdrop', self.folder.manifest)
+
+    def test_the_editor_opens_it(self):
+        from exp_runtime.creator.ui import Editor
+        editor = Editor()
+        self.addCleanup(editor.close)
+        from PySide6.QtGui import QAction
+        texts = [action.text() for action in editor.findChildren(QAction)]
+        self.assertIn('New add-on…', texts)
+        self.assertIn('Open add-on…', texts)
+        with patch('exp_runtime.creator.ui.QFileDialog.getExistingDirectory', return_value=str(self.root / 'made')):
+            editor.open_addon()
+        self.assertEqual(len(editor.addon_windows), 1)
+        self.assertEqual(editor.addon_windows[0].folder.addon_id, 'made')
+        editor.addon_windows[0].close()
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -39,7 +39,7 @@ KINDS = {
     'picture': (((29200, 29899),), PICTURES, 'Pictures'),
     'font': (((29190, 29199),), FONTS, 'Fonts'),
 }
-GENERATED = {FEATURES, LOOKS_SPEC, TITLE_SPEC}
+GENERATED = {FEATURES, LOOKS_SPEC, TITLE_SPEC, ICON_SPEC}
 NUMBERED = re.compile(r'(\d+)(?:[ ._-](.*))?')
 ID = re.compile(r'[a-z][a-z0-9_]{1,23}')
 FACES = ('Normal', 'Angry', 'Happy', 'Sad', 'Surprised')   # a look's five faces, CoD's expressions in order
@@ -88,6 +88,7 @@ class AddonFolder:
     looks: list = field(default_factory=list)          # [{name, faces: [5 portrait numbers]}]
     slices: dict = field(default_factory=dict)         # backdrop number -> its 4:3 slice's centre x (its pixels)
     title_look: dict = field(default_factory=dict)     # {background, logo, centre [x, y], scale}: the Title Screen Look
+    icon: dict = field(default_factory=dict)           # {picture, smooth}: its picker icon (26950, addon_icons.py)
 
     # -- making and opening --------------------------------------------------------------------------------------------
     @classmethod
@@ -160,6 +161,11 @@ class AddonFolder:
                     self.slices[entry[0]] = entry[1]
                     if entry[0] in self.entries and self.entries[entry[0]].name in ('', str(entry[0])):
                         self.entries[entry[0]].name = name
+        spec = self._read_json(ICON_SPEC)
+        if isinstance(spec, dict) and isinstance(spec.get('games'), list) and spec['games']:
+            game = spec['games'][0]
+            if isinstance(game, dict) and type(game.get('icon')) is int:
+                self.icon = {'picture': game['icon'], 'smooth': game.get('smooth', True) is not False}
         spec = self._read_json(TITLE_SPEC)
         if isinstance(spec, dict):
             try:
@@ -199,7 +205,7 @@ class AddonFolder:
     def next_number(self, kind):
         if kind not in KINDS:
             raise AddonFolderError(f'a kind is one of {", ".join(KINDS)}')
-        taken = set(self.entries) | GENERATED | {ICON_SPEC}
+        taken = set(self.entries) | GENERATED
         for low, high in KINDS[kind][0]:
             for number in range(low, high + 1):
                 if number not in taken:
@@ -271,6 +277,8 @@ class AddonFolder:
             del self.manifest['frame_backdrop']
         if entry.number in (self.title_look.get('background'), self.title_look.get('logo')):
             self.title_look = {}
+        if self.icon.get('picture') == entry.number:
+            self.icon = {}
         self.save()
 
     def read(self, number):
@@ -381,6 +389,23 @@ class AddonFolder:
             self.slices[backdrop] = int(centre_x)
         self.save()
 
+    def set_icon(self, number, smooth=True):
+        """Its picker icon: a square picture (`smooth` False for pixel art, scaled nearest). None: none."""
+        self.icon = {} if number is None else {'picture': self._of(number, 'picture', 'portrait'), 'smooth': bool(smooth)}
+        self.save()
+
+    def mirror(self, number):
+        """Flip a picture left to right (a portrait facing the wrong way: CoD's face left, the player mirrors them for
+        the right side)."""
+        import io
+        from PIL import Image
+        entry = self.entry(number)
+        with Image.open(io.BytesIO(self.read(number))) as picture:
+            flipped = picture.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            out = io.BytesIO()
+            flipped.save(out, 'JPEG' if Path(entry.file).suffix.lower() in ('.jpg', '.jpeg') else 'PNG', quality=92)
+        self.replace(number, out.getvalue())
+
     def add_look(self, name, faces):
         """A portrait look: its name and five portrait numbers, Normal to Surprised (a face may repeat). Returns its look
         number (what a character's portrait is set to)."""
@@ -419,6 +444,10 @@ class AddonFolder:
             if scenes:
                 spec['scenes'] = scenes
             out[LOOKS_SPEC] = json.dumps(spec, ensure_ascii=False, indent=1).encode('utf-8')
+        if self.icon:
+            out[ICON_SPEC] = json.dumps({'version': 1, 'games': [{'key': self.addon_id, 'title': self.about.get('title', ''),
+                                                                   'icon': self.icon['picture'],
+                                                                   'smooth': self.icon['smooth']}]}).encode('utf-8')
         if self.title_look:
             spec = {'version': 1, 'background': {'cover': {'id': self.title_look['background'], 'scale': 1}}}
             if self.title_look.get('logo') is not None:
@@ -451,7 +480,7 @@ class AddonFolder:
         (self.path / CREATOR_JSON).write_text(json.dumps({'version': 1, 'entries': entries}, ensure_ascii=False,
                                                          indent=1) + '\n', encoding='utf-8')
         specs = self.specs()
-        for number, name in ((LOOKS_SPEC, 'looks.json'), (TITLE_SPEC, 'title.json')):
+        for number, name in ((LOOKS_SPEC, 'looks.json'), (TITLE_SPEC, 'title.json'), (ICON_SPEC, 'icons.json')):
             for old in self.path.glob(f'{number}*'):
                 if NUMBERED.fullmatch(old.name) and int(NUMBERED.fullmatch(old.name).group(1)) == number:
                     old.unlink()

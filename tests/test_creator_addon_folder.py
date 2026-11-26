@@ -100,6 +100,24 @@ class AddonFolderTests(unittest.TestCase):
         self.assertEqual({k: (e.kind, e.name) for k, e in again.entries.items()},
                          {k: (e.kind, e.name) for k, e in f.entries.items()})
 
+    def test_the_icon_and_mirroring(self):
+        f, n = self.folder, self.filled()
+        f.set_icon(n['logo'], smooth=False)
+        data, _, _ = f.pack()
+        spec = json.loads(ExpArchive(data).read(26950))
+        self.assertEqual(spec['games'], [{'key': 'made', 'title': 'A Made Game', 'icon': n['logo'], 'smooth': False}])
+        self.assertEqual(AddonFolder.open(self.root / 'made').icon, {'picture': n['logo'], 'smooth': False})
+        half = Image.new('RGB', (4, 2), (0, 0, 0))
+        half.paste((255, 255, 255), (0, 0, 2, 2))                       # (white on the left)
+        out = io.BytesIO()
+        half.save(out, 'PNG')
+        face = f.add('portrait', out.getvalue(), '.png', 'Half')
+        f.mirror(face)
+        with Image.open(io.BytesIO(f.read(face))) as flipped:
+            self.assertEqual(flipped.getpixel((3, 0))[:3], (255, 255, 255))
+        f.remove(n['logo'])
+        self.assertEqual(f.icon, {})
+
     def test_removing_a_file_takes_what_named_it(self):
         f, n = self.folder, self.filled()
         f.set_frame_backdrop(n['beach'])

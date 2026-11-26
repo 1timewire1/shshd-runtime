@@ -286,6 +286,7 @@ class Editor(QMainWindow):
         self.selected = self.project.start
         self.preview_process = None
         self.preview_directory = None
+        self.addon_windows = []                 # (add-on folders open beside the episode: addon_window.py)
         self.recovery = Recovery(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)) / 'recovery')
         self.autosave_timer = QTimer(self)
         self.autosave_timer.timeout.connect(self.autosave)
@@ -308,6 +309,7 @@ class Editor(QMainWindow):
             ('Original app export…', self.export_original, None),
             ('Preview in player', self.preview, None),
             ('Import EXP…', self.import_exp, None), ('Debug…', self.debug, None),
+            ('New add-on…', self.new_addon, None), ('Open add-on…', self.open_addon, None),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
@@ -942,6 +944,21 @@ class Editor(QMainWindow):
         node.text = text
         self.changed()
         self.show_properties()
+
+    def new_addon(self):
+        """An add-on of the maker's own (CREATOR_ADDON_MAKER_PLAN.md): a new folder, in its own window."""
+        from .addon_window import new_addon_window
+        window = new_addon_window(self, self.project.game, self.project.library)
+        if window is not None:
+            self.addon_windows.append(window)
+
+    def open_addon(self):
+        from .addon_window import open_addon_window
+        path = QFileDialog.getExistingDirectory(self, 'Open an add-on folder (its addon.json)')
+        if path:
+            window = open_addon_window(self, path, self.project.library)
+            if window is not None:
+                self.addon_windows.append(window)
 
     def open_library(self):
         """The project's library (a context manager), or a stand-in with no add-ons when none is chosen."""
