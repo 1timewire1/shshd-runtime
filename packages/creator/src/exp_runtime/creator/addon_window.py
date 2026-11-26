@@ -16,7 +16,11 @@ from .addon_folder import FACES, KINDS, LOOK_BASE, AddonFolder, AddonFolderError
 
 PAGES = (('backdrop', 'Backdrops'), ('portrait', 'Portraits'), ('looks', 'Looks'), ('music', 'Music'),
          ('sound', 'Sounds'), ('picture', 'Pictures'), ('font', 'Fonts'), ('file', 'Other files'),
-         ('settings', 'Settings'))
+         ('skin', 'Skin'), ('settings', 'Settings'))
+SKIN_PIECES = (('speaker', 'Speaker box', ('speaker', 'picture')), ('narrator', 'Narrator box', ('narrator', 'picture')),
+               ('tab', 'Name tab', ('tab', 'picture')), ('ring', 'Portrait ring', ('ring',)), ('disc', 'Ring disc', ('disc',)),
+               ('slot', 'Story object slot', ('slot',)), ('pill', 'Continue pill', ('pill', 0)),
+               ('pill_pressed', 'Pressed pill', ('pill', 1)))
 FILTERS = {'backdrop': 'Pictures (*.png *.jpg *.jpeg)', 'portrait': 'Pictures (*.png *.jpg *.jpeg)',
            'picture': 'Pictures (*.png *.jpg *.jpeg)', 'music': 'Sound (*.mp3 *.wav *.ogg)',
            'sound': 'Sound (*.mp3 *.wav *.ogg)', 'font': 'Fonts and licences (*.ttf *.otf *.txt)', 'file': 'Any file (*)'}
@@ -243,18 +247,21 @@ class AddonWindow(QMainWindow):
                 item = QListWidgetItem(f'{LOOK_BASE + 5 * n} · {look["name"]}')
                 item.setData(Qt.ItemDataRole.UserRole, n)
                 self.items.addItem(item)
-        elif page != 'settings':
+        elif page not in ('settings', 'skin'):
             for entry in self.folder.of_kind(page):
                 item = QListWidgetItem(self.label(entry.number))
                 item.setData(Qt.ItemDataRole.UserRole, entry.number)
                 self.items.addItem(item)
         self.items.blockSignals(False)
-        self.items.setEnabled(page != 'settings')
-        self.add_button.setEnabled(page != 'settings')
-        self.remove_button.setEnabled(page != 'settings')
+        whole = page in ('settings', 'skin')
+        self.items.setEnabled(not whole)
+        self.add_button.setEnabled(not whole)
+        self.remove_button.setEnabled(not whole)
         self.add_button.setText('New look…' if page == 'looks' else 'Add…')
         if page == 'settings':
             self.set_detail(self.settings_page())
+        elif page == 'skin':
+            self.set_detail(self.skin_page())
         elif self.items.count():
             self.items.setCurrentRow(0)
         else:
@@ -338,6 +345,9 @@ class AddonWindow(QMainWindow):
             out.append('an ambience loop')
         if any(number in look['faces'] for look in self.folder.looks):
             out.append('a look\'s face')
+        if self.folder.skin:
+            from .addon_skin import pictures_of
+            out.extend(f'the skin\'s {where}' for where, held in pictures_of(self.folder.skin) if held == number)
         return out
 
     def backdrop_controls(self, number, preview):
@@ -481,6 +491,239 @@ class AddonWindow(QMainWindow):
         column.addWidget(QLabel('Faces may repeat: a character with one picture uses it five times.'))
         column.addStretch(1)
         return widget
+
+    # -- the skin (stage 6) ----------------------------------------------------------------------------------------------
+    def colour_button(self, colour, on_change):
+        button = QPushButton()
+        current = list(colour)
+        button.setStyleSheet(f'background: rgb({current[0]}, {current[1]}, {current[2]})')
+
+        def pick():
+            chosen = QColorDialog.getColor(QColor(*current), self, 'Colour')
+            if chosen.isValid():
+                current[:] = [chosen.red(), chosen.green(), chosen.blue()]
+                button.setStyleSheet(f'background: rgb({current[0]}, {current[1]}, {current[2]})')
+                on_change(list(current))
+        button.clicked.connect(pick)
+        button.colour = current
+        return button
+
+    def skin_set(self, path, value):
+        """One value of the skin's spec (path: its keys and indexes), written at once."""
+        import copy
+        spec = copy.deepcopy(self.folder.skin)
+        where = spec
+        for key in path[:-1]:
+            where = where[key]
+        where[path[-1]] = value
+        if self.guard(self.folder.set_skin, spec) is None and hasattr(self, 'skin_preview'):
+            self.redraw_skin()
+
+    def redraw_skin(self):
+        from .addon_skin import mock
+        try:
+            data = mock(self.folder.skin, self.folder.read)
+        except Exception as error:              # (a half-made spec: say so, keep the page)
+            self.skin_preview.setText(f'No preview: {error}')
+            return
+        pixmap = QPixmap()
+        pixmap.loadFromData(data)
+        self.skin_preview.setPixmap(pixmap)
+
+    def skin_page(self):
+        f = self.folder
+        widget = QWidget()
+        form = QFormLayout(widget)
+        if not f.skin:
+            form.addRow(QLabel('<b>A Story UI skin</b>: how the add-on\'s lines look (Story UI: Auto wears it in its episodes).'
+                               ' Start from plain pieces in your colours and replace them with your own art, or use a '
+                               'skin spec made elsewhere (docs/ADDONS.md "Skins").'))
+            colours = {name: self.colour_button(value, lambda _: None) for name, value in
+                       (('box', (246, 240, 226)), ('border', (70, 52, 36)), ('accent', (94, 140, 60)), ('text', (40, 32, 24)))}
+            for name, label in (('box', 'Box'), ('border', 'Edges and ring'), ('accent', 'Name tab and pill'),
+                                ('text', 'Text')):
+                form.addRow(label, colours[name])
+            start = QPushButton('Start a skin')
+            start.clicked.connect(lambda: self.guard(f.new_skin, *(tuple(colours[n].colour) for n in
+                                                                    ('box', 'border', 'accent', 'text')))
+                                  is not None and self.show_page())
+            use = QPushButton('Use a skin spec file…')
+            use.clicked.connect(self.use_skin_file)
+            form.addRow(start)
+            form.addRow(use)
+            return widget
+        skin = f.skin
+        self.skin_preview = QLabel()
+        self.skin_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        form.addRow(self.skin_preview)
+        self.redraw_skin()
+        form.addRow(QLabel('A sketch of a line; Try in player shows it as the player draws it.'))
+        form.addRow(QLabel('<b>Colours</b>'))
+        for key, label, default in (('text', 'Text', (0, 0, 0)), ('emphasis', 'Emphasised words', (8, 48, 184)),
+                                    ('name_colour', 'Names', (0, 0, 0)), ('pill_text', 'Continue\'s label', (255, 255, 255))):
+            form.addRow(label, self.colour_button(skin.get(key, default), lambda value, key=key: self.skin_set((key,), value)))
+        form.addRow(QLabel('<b>Pieces</b> (pictures of the add-on: replace one on the Pictures page to change it)'))
+        pictures = self.numbers('picture', 'file', 'backdrop', 'portrait')
+        for _, label, path in SKIN_PIECES:
+            where = skin
+            try:
+                for key in path:
+                    where = where[key]
+            except (KeyError, IndexError, TypeError):
+                where = None
+            form.addRow(label, self.combo(pictures, where, lambda value, path=path: value is not None
+                                          and self.skin_set(path, value), none='(none)'))
+        for which in ('speaker', 'narrator'):
+            part = skin.get(which) or {}
+            for field, label in (('slice', 'corners kept (px: left, top, right, bottom)'),
+                                 ('outset', 'reaches past the text (units)')):
+                values = list(part.get(field, [0, 0, 0, 0]))
+                row = QHBoxLayout()
+                for n in range(4):
+                    spin = QSpinBox()
+                    spin.setRange(0, 512)
+                    spin.setValue(int(values[n]))
+                    spin.editingFinished.connect(lambda which=which, field=field, n=n, spin=spin:
+                                                 self.skin_set((which, field, n), spin.value()))
+                    row.addWidget(spin)
+                form.addRow(f'{which.title()} box, {label}', row)
+        tab = skin.get('tab') or {}
+        for field, label, count in (('size', 'Tab picture size', 2), ('caps', 'Tab ends kept (px)', 2),
+                                    ('base', 'Tab row on the box\'s top edge', 1), ('name', 'Tab rows the name sits in', 2),
+                                    ('inset', 'Tab ends before the name', 1)):
+            values = tab.get(field, [0] * count)
+            values = list(values) if isinstance(values, list) else [values]
+            row = QHBoxLayout()
+            for n in range(count):
+                spin = QSpinBox()
+                spin.setRange(0, 2048)
+                spin.setValue(int(values[n]) if n < len(values) else 0)
+                spin.editingFinished.connect(lambda field=field, n=n, spin=spin, count=count:
+                                             self.skin_set(('tab', field, n) if count > 1 else ('tab', field), spin.value()))
+                row.addWidget(spin)
+            form.addRow(label, row)
+        form.addRow(QLabel('<b>Text</b>'))
+        label = QLineEdit(skin.get('pill_label', 'Continue'))
+        label.editingFinished.connect(lambda: self.skin_set(('pill_label',), label.text() or 'Continue'))
+        form.addRow('Continue\'s label', label)
+        prefix = QLineEdit((f.manifest.get('skin') or {}).get('font_prefix', ''))
+        prefix.setPlaceholderText(f'{f.addon_id.upper()} (only matters with fonts of its own)')
+        prefix.setToolTip('With fonts of its own: a prefix, the font names below then PREFIX15, PREFIXItalic15...')
+        prefix.editingFinished.connect(lambda: self.guard(f.set_font_prefix, prefix.text().strip() or None))
+        form.addRow('Font prefix', prefix)
+        fonts = self.numbers('font')
+        for key, text in (('body', 'Font file: body'), ('bold', 'bold'), ('italic', 'italic'), ('ui', 'menus')):
+            form.addRow(text, self.combo(fonts, (skin.get('fonts') or {}).get(key),
+                                         lambda value, key=key: self.skin_set(('fonts', key), value)
+                                         if 'fonts' in self.folder.skin else self.skin_set(('fonts',), {key: value})))
+        names = skin.get('font_names') or {}
+        for key, text in (('body', 'Face: lines'), ('narration', 'narration'), ('name', 'names'), ('pill', 'Continue')):
+            edit = QLineEdit(names.get(key, ''))
+            edit.setPlaceholderText('ArialRoundedMTBold15, TrebuchetMS_Italic16 (11-30), or PREFIX15')
+            edit.editingFinished.connect(lambda key=key, edit=edit: self.skin_set(('font_names', key), edit.text().strip())
+                                         if 'font_names' in self.folder.skin
+                                         else self.skin_set(('font_names',), {key: edit.text().strip()}))
+            form.addRow(text, edit)
+        buttons = QHBoxLayout()
+        for text, callback in (('Edit as JSON…', self.edit_skin_json), ('Try in player…', self.try_skin),
+                               ('Remove skin', self.remove_skin)):
+            button = QPushButton(text)
+            button.clicked.connect(callback)
+            buttons.addWidget(button)
+        form.addRow(buttons)
+        return widget
+
+    def use_skin_file(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'A skin spec', '', 'Skin spec (*.json)')
+        if path:
+            from .addon_skin import read
+            try:
+                spec = read(Path(path).read_bytes())
+            except ValueError as error:
+                QMessageBox.warning(self, 'Skin', str(error))
+                return
+            if self.guard(self.folder.set_skin, spec) is not None or self.folder.skin:
+                self.show_page()
+
+    def edit_skin_json(self):
+        import json
+        from PySide6.QtWidgets import QPlainTextEdit
+        dialog = QDialog(self)
+        dialog.setWindowTitle('The skin spec')
+        dialog.resize(640, 640)
+        column = QVBoxLayout(dialog)
+        text = QPlainTextEdit(json.dumps(self.folder.skin, indent=1, ensure_ascii=False))
+        column.addWidget(QLabel('The whole spec, for what the page doesn\'t show (ui: CoD\'s other screens; docs/ADDONS.md '
+                                '"Skins").'))
+        column.addWidget(text, 1)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        column.addWidget(buttons)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            from .addon_skin import read
+            try:
+                spec = read(text.toPlainText().encode('utf-8'))
+            except ValueError as error:
+                QMessageBox.warning(self, 'Skin', str(error))
+                return
+            self.guard(self.folder.set_skin, spec)
+            self.show_page()
+
+    def remove_skin(self):
+        if QMessageBox.question(self, 'Remove skin', 'Remove the skin? Its pictures stay on the Pictures page.') \
+                == QMessageBox.StandardButton.Yes:
+            self.guard(self.folder.set_skin, None)
+            self.show_page()
+
+    def skin_test_episode(self, library):
+        """A short episode in the add-on's skin (its primary), for Try in player: a narrated line, a character's (its first
+        look, if it has one), a long one and a choice."""
+        from exp_runtime.content import ContentLibrary
+        from .addons import set_primary_addon, use_addon_asset
+        from .model import Character, Choice, Node, Project
+        f = self.folder
+        project = Project(title=f'{f.about.get("title")}: skin test', game=f.game, pack_id=30999, library=str(library))
+        character = ''
+        with ContentLibrary(Path(library)) as content:
+            set_primary_addon(project, content, f.addon_id)
+            if f.looks:
+                look = use_addon_asset(project, content, f.addon_id, LOOK_BASE)
+                project.characters.append(Character('who', f.looks[0]['name'], look.id))
+                character = 'who'
+        project.nodes = [
+            Node('start', speaker='', text='A narrated line in the skin.', next='line'),
+            Node('line', character=character, speaker='' if character else 'Someone',
+                 text='A line spoken in the skin, long enough to wrap onto a second line and show how the box grows.',
+                 next='ask'),
+            Node('ask', 'choice', text='And a choice?', options=[Choice('Yes', 'end'), Choice('No', 'end')]),
+            Node('end', 'end')]
+        return project
+
+    def try_skin(self):
+        """Install the add-on in the library and play a short episode in its skin in the player."""
+        import sys
+        import tempfile
+        from PySide6.QtCore import QProcess
+        from .compiler import export_project
+        library = self.library or QFileDialog.getExistingDirectory(self, 'The player library to try it in')
+        if not library or self.guard(self.folder.install, library) is None:
+            return
+        try:
+            project = self.skin_test_episode(library)
+            self._skin_try = tempfile.TemporaryDirectory(prefix='exp-skin-')
+            path = Path(self._skin_try.name) / 'skin-test.exp'
+            export_project(project, path)
+        except (ValueError, OSError) as error:
+            QMessageBox.warning(self, 'Try in player', str(error))
+            return
+        process = QProcess(self)
+        process.setProgram(sys.executable)
+        process.setArguments(([] if getattr(sys, 'frozen', False) else ['-m', 'exp_runtime.creator'])
+                             + ['--preview', str(path), '--library', str(library), '--game', self.folder.game])
+        process.start()
+        self._skin_process = process
+        self.status.setText('Trying the skin in the player…')
 
     # -- settings ------------------------------------------------------------------------------------------------------
     def settings_page(self):

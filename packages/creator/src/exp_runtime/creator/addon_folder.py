@@ -25,7 +25,8 @@ ADDON_JSON, FEATURES_JSON, CREATOR_JSON = 'addon.json', 'features.json', '_creat
 FEATURES = 26948                     # the manifest's own resource (addon_features.FEATURES): never a file's
 LOOKS_SPEC = 26998                   # looks and 4:3 slices (look_banks / backdrop_slices), written from the folder
 TITLE_SPEC = 26960                   # the Title Screen Look's spec, written from the folder
-ICON_SPEC = 26950                    # a picker icon spec (tools/translate/addon_icons.py), kept as a file
+ICON_SPEC = 26950                    # the picker icon spec (tools/translate/addon_icons.py), written from the folder
+SKIN_SPEC = 29100                    # the Story UI skin's spec (addon_skin.py), written from the folder
 LOOK_BASE = 30000                    # a look's number: LOOK_BASE + 5 n (assets.addon_looks)
 PICTURES = ('.png', '.jpg', '.jpeg')
 AUDIO = ('.mp3', '.wav', '.ogg')
@@ -39,7 +40,7 @@ KINDS = {
     'picture': (((29200, 29899),), PICTURES, 'Pictures'),
     'font': (((29190, 29199),), FONTS, 'Fonts'),
 }
-GENERATED = {FEATURES, LOOKS_SPEC, TITLE_SPEC, ICON_SPEC}
+GENERATED = {FEATURES, LOOKS_SPEC, TITLE_SPEC, ICON_SPEC, SKIN_SPEC}
 NUMBERED = re.compile(r'(\d+)(?:[ ._-](.*))?')
 ID = re.compile(r'[a-z][a-z0-9_]{1,23}')
 FACES = ('Normal', 'Angry', 'Happy', 'Sad', 'Surprised')   # a look's five faces, CoD's expressions in order
@@ -89,6 +90,7 @@ class AddonFolder:
     slices: dict = field(default_factory=dict)         # backdrop number -> its 4:3 slice's centre x (its pixels)
     title_look: dict = field(default_factory=dict)     # {background, logo, centre [x, y], scale}: the Title Screen Look
     icon: dict = field(default_factory=dict)           # {picture, smooth}: its picker icon (26950, addon_icons.py)
+    skin: dict = field(default_factory=dict)           # its Story UI skin's spec (29100, addon_skin.py), {} for none
 
     # -- making and opening --------------------------------------------------------------------------------------------
     @classmethod
@@ -161,6 +163,9 @@ class AddonFolder:
                     self.slices[entry[0]] = entry[1]
                     if entry[0] in self.entries and self.entries[entry[0]].name in ('', str(entry[0])):
                         self.entries[entry[0]].name = name
+        spec = self._read_json(SKIN_SPEC)
+        if isinstance(spec, dict):
+            self.skin = spec
         spec = self._read_json(ICON_SPEC)
         if isinstance(spec, dict) and isinstance(spec.get('games'), list) and spec['games']:
             game = spec['games'][0]
@@ -226,8 +231,8 @@ class AddonFolder:
                 raise AddonFolderError(f'{KINDS[kind][2]} take {", ".join(KINDS[kind][1])}')
         if number is not None or kind == 'file':
             if number is None or not 10 <= int(number) <= 65535 or int(number) in GENERATED:
-                raise AddonFolderError('a file placed by hand needs its own number (10-65535, not 26948, 26950, 26960 or '
-                                       '26998)')
+                raise AddonFolderError('a file placed by hand needs its own number (10-65535, not 26948, 26950, 26960, 26998 '
+                                       'or 29100)')
             number = int(number)
             if number in self.entries:
                 raise AddonFolderError(f'resource {number} is taken by {self.entries[number].file}')
@@ -399,6 +404,39 @@ class AddonFolder:
         self.icon = {} if number is None else {'picture': self._of(number, 'picture', 'portrait'), 'smooth': bool(smooth)}
         self.save()
 
+    def new_skin(self, box=(246, 240, 226), border=(70, 52, 36), accent=(94, 140, 60), text=(40, 32, 24)):
+        """A Story UI skin to start from: plain pieces drawn in these colours (pictures of the add-on, to replace with the
+        maker's own art) and a spec over them on CoD's own fonts."""
+        from .addon_skin import starter_pieces, starter_spec
+        if self.skin:
+            raise AddonFolderError('the add-on has a skin; edit it, or remove it first')
+        numbers = {}
+        for piece, data in starter_pieces(box, border, accent).items():
+            numbers[piece] = self.add('picture', data, '.png', f'skin {piece.replace("_", " ")}')
+        self.skin = starter_spec(numbers, text=text)
+        self.save()
+        return numbers
+
+    def set_skin(self, spec):
+        """The skin's spec, whole (an edited copy of `skin`, or one made elsewhere); {} or None: no skin (its pictures
+        stay)."""
+        if spec and (not isinstance(spec, dict) or spec.get('version') != 1):
+            raise AddonFolderError('a skin spec is a JSON object with "version": 1')
+        self.skin = dict(spec or {})
+        self.save()
+
+    def set_font_prefix(self, prefix):
+        """The skin's font prefix (its own fonts: font_names like PREFIX15, PREFIXItalic15), None for none."""
+        if prefix is not None and not re.fullmatch(r'[A-Za-z][A-Za-z0-9]{1,15}', prefix):
+            raise AddonFolderError('a font prefix is 2-16 letters and digits, starting with a letter')
+        skin = dict(self.manifest.get('skin') or {})
+        if prefix:
+            skin['font_prefix'] = prefix
+        else:
+            skin.pop('font_prefix', None)
+        self.manifest['skin'] = skin
+        self.save()
+
     def mirror(self, number):
         """Flip a picture left to right (a portrait facing the wrong way: CoD's face left, the player mirrors them for
         the right side)."""
@@ -449,6 +487,8 @@ class AddonFolder:
             if scenes:
                 spec['scenes'] = scenes
             out[LOOKS_SPEC] = json.dumps(spec, ensure_ascii=False, indent=1).encode('utf-8')
+        if self.skin:
+            out[SKIN_SPEC] = json.dumps(self.skin, ensure_ascii=False, indent=1).encode('utf-8')
         if self.icon:
             out[ICON_SPEC] = json.dumps({'version': 1, 'games': [{'key': self.addon_id, 'title': self.about.get('title', ''),
                                                                    'icon': self.icon['picture'],
@@ -473,6 +513,14 @@ class AddonFolder:
                 manifest.pop(part)
         if 'title_look' in manifest and TITLE_SPEC not in specs and manifest['title_look'].get('spec') == TITLE_SPEC:
             manifest.pop('title_look')
+        held = manifest.get('skin') or {}
+        if self.skin:
+            # (the manifest needs a font prefix: the add-on's id unless the maker names one for fonts of its own)
+            skin = dict(self.choice(), font_prefix=re.sub(r'[^A-Za-z0-9]', '', self.addon_id.upper())[:16])
+            skin.update({k: v for k, v in held.items() if k in ('key', 'name', 'font_prefix')}, spec=SKIN_SPEC)
+            manifest['skin'] = skin
+        elif held.get('spec', SKIN_SPEC) == SKIN_SPEC:
+            manifest.pop('skin', None)
         return manifest
 
     def save(self):
@@ -485,7 +533,8 @@ class AddonFolder:
         (self.path / CREATOR_JSON).write_text(json.dumps({'version': 1, 'entries': entries}, ensure_ascii=False,
                                                          indent=1) + '\n', encoding='utf-8')
         specs = self.specs()
-        for number, name in ((LOOKS_SPEC, 'looks.json'), (TITLE_SPEC, 'title.json'), (ICON_SPEC, 'icons.json')):
+        for number, name in ((LOOKS_SPEC, 'looks.json'), (TITLE_SPEC, 'title.json'), (ICON_SPEC, 'icons.json'),
+                             (SKIN_SPEC, 'skin.json')):
             for old in self.path.glob(f'{number}*'):
                 if NUMBERED.fullmatch(old.name) and int(NUMBERED.fullmatch(old.name).group(1)) == number:
                     old.unlink()
@@ -520,6 +569,9 @@ class AddonFolder:
             if not all(type(face) is int for face in look['faces']):
                 missing = [FACES[k] for k, face in enumerate(look['faces']) if type(face) is not int]
                 problems.append(f'look {look["name"]} has no {", ".join(missing)} face (it is left out until it has)')
+        if self.skin:
+            from .addon_skin import problems as skin_problems
+            problems.extend(skin_problems(self.skin, set(self.entries), self.full_manifest()['skin'].get('font_prefix')))
         for backdrop, centre in sorted(self.slices.items()):
             size = self.picture_size(backdrop)
             if size and not 0 <= centre <= size[0]:

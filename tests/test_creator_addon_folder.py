@@ -63,7 +63,7 @@ class AddonFolderTests(unittest.TestCase):
             self.folder.add('music', b'x', '.png', 'Not music')
         self.folder.rename(n['beach'], 'Sunny: beach')
         self.assertEqual(self.folder.entry(n['beach']).file, f'{n["beach"]} Sunny  beach.jpg')
-        kept = self.folder.add('file', b'{"version": 1}', '.json', 'skin', number=29100)
+        kept = self.folder.add('file', b'{"version": 1}', '.json', 'skin', number=29150)
         self.assertEqual(self.folder.entry(kept).kind, 'file')
         with self.assertRaises(AddonFolderError):
             self.folder.add('file', b'{}', '.json', 'clash', number=LOOKS_SPEC)
@@ -118,6 +118,33 @@ class AddonFolderTests(unittest.TestCase):
         f.remove(n['logo'])
         self.assertEqual(f.icon, {})
 
+    def test_a_skin_starts_checks_and_packs(self):
+        f = self.folder
+        numbers = f.new_skin()
+        self.assertEqual(set(numbers), {'speaker', 'narrator', 'tab', 'ring', 'disc', 'slot', 'pill', 'pill_pressed'})
+        self.assertTrue(all(f.entry(n).kind == 'picture' for n in numbers.values()))
+        self.assertEqual(f.check(), [])
+        data, manifest, _ = f.pack()
+        self.assertEqual(manifest['skin'], {'key': 'made', 'name': 'A Made Game', 'font_prefix': 'MADE', 'spec': 29100})
+        spec = json.loads(ExpArchive(data).read(29100))
+        self.assertEqual(spec['speaker']['picture'], numbers['speaker'])
+        self.assertEqual(spec['font_names']['name'], 'ArialRoundedMTBold16')
+        with self.assertRaises(AddonFolderError):
+            f.new_skin()                                                    # (one skin an add-on)
+        again = AddonFolder.open(self.root / 'made')
+        self.assertEqual(again.skin, f.skin)
+        f.set_font_prefix('MADEFONT')
+        self.assertEqual(f.full_manifest()['skin']['font_prefix'], 'MADEFONT')
+        spec = dict(f.skin, font_names=dict(f.skin['font_names'], body='MADEFONT15', name='ArialRoundedMTBold18'))
+        f.set_skin(spec)
+        problems = f.check()
+        self.assertEqual(len(problems), 1)                                   # (MADEFONT15 is the skin's own; 18 no size)
+        self.assertIn("name face 'ArialRoundedMTBold18'", problems[0])
+        f.remove(numbers['ring'])
+        self.assertTrue(any('ring names resource' in p for p in f.check()))
+        f.set_skin(None)
+        self.assertNotIn('skin', f.full_manifest())
+
     def test_removing_a_file_takes_what_named_it(self):
         f, n = self.folder, self.filled()
         f.set_frame_backdrop(n['beach'])
@@ -137,11 +164,11 @@ class AddonFolderTests(unittest.TestCase):
 
     def test_a_problem_the_packer_finds(self):
         n = self.filled()
-        self.folder.add('file', b'not json', '.json', 'broken', number=29100)
+        self.folder.add('file', b'not json', '.json', 'broken', number=29150)
         self.assertIn('not JSON', self.folder.check()[0])
         with self.assertRaises(PackError):
             self.folder.pack()
-        self.folder.remove(29100)
+        self.folder.remove(29150)
         self.folder.set_slice(n['beach'], 5000)
         self.assertEqual(self.folder.check(), ['Beach: its 4:3 slice is centred outside the picture'])
 
@@ -153,10 +180,10 @@ class AddonFolderTests(unittest.TestCase):
                                                          'frame_backdrop': 26999}))
         (other / '26000 hall.jpg').write_bytes(picture((1024, 768), kind='JPEG'))
         (other / '26999 felt.jpg').write_bytes(picture(kind='JPEG'))
-        (other / '29100 skin.json').write_text('{}')
+        (other / '29150 skin.json').write_text('{}')
         (other / f'{LOOKS_SPEC} looks.json').write_text(json.dumps({'version': 1, 'scenes': {'hall': [26000, 300]}}))
         opened = AddonFolder.open(other)
-        self.assertEqual({k: e.kind for k, e in opened.entries.items()}, {26000: 'backdrop', 26999: 'file', 29100: 'file'})
+        self.assertEqual({k: e.kind for k, e in opened.entries.items()}, {26000: 'backdrop', 26999: 'file', 29150: 'file'})
         self.assertEqual(opened.slices, {26000: 300})
         self.assertEqual(opened.check(), [])
         self.assertEqual(opened.full_manifest()['backdrop_slices'], {'spec': LOOKS_SPEC})

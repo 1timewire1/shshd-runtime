@@ -94,6 +94,22 @@ class AddonWindowTests(unittest.TestCase):
         self.assertEqual(manifest['look_banks'], {'spec': 26998, 'base': 30000})
         self.assertEqual(w.check(), [])
 
+    def test_the_skin_page_starts_a_skin(self):
+        from PySide6.QtWidgets import QLabel, QPushButton
+        w = self.window
+        self.go('skin')
+        start = next(b for b in w.detail_area.widget().findChildren(QPushButton) if b.text() == 'Start a skin')
+        start.click()
+        self.assertTrue(self.folder.skin)
+        self.assertIsNotNone(w.skin_preview.pixmap())                       # (the sketch of a line)
+        self.assertFalse(w.skin_preview.pixmap().isNull())
+        w.skin_set(('pill_label',), 'Next')
+        self.assertEqual(self.folder.skin['pill_label'], 'Next')
+        self.assertIn('the skin\'s ring', w.uses(self.folder.skin['ring']))
+        self.assertEqual(w.check(), [])
+        project = w.skin_test_episode.__func__                               # (needs a library: made in skin_e2e)
+        self.assertTrue(callable(project))
+
     def test_removing_asks_and_says_what_goes(self):
         w = self.window
         self.go('backdrop')

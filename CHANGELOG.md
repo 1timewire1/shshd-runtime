@@ -6,7 +6,8 @@
 
 - **The Creator makes add-ons** (CREATOR_ADDON_MAKER_PLAN.md; owner, 2026-11-26). **New add-on…** and **Open add-on…**
   open an add-on folder in its own window: backdrops (with their 4:3 part and ambience loop), portraits and their looks,
-  music, sounds, pictures, fonts and files kept as they are, each kind at its own numbers; its tag, primary, frame and
+  music, sounds, pictures, fonts and files kept as they are, each kind at its own numbers; a Story UI skin (started from
+  plain pieces in the maker's colours, then edited, sketched, and tried in the player); its tag, primary, frame and
   Backdrop choice, Title Screen Music and Look and picker icon. It checks as it changes, packs, and installs into a
   library. **Move to add-on…** moves an episode's embedded pictures and sounds into an add-on, the episode then taking
   them by reference. New MCP tools do the same (`addon_*`, `project_move_to_addon`). The packer is now

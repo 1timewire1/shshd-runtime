@@ -251,6 +251,13 @@ change to it as you go: there's no Save.
   **ambience loop**, one of the Sounds, played under the music at the volume set while it shows.
 - **Looks:** a character's five faces (Normal, Angry, Happy, Sad, Surprised) from the Portraits; faces may repeat. An
   episode sets a character's portrait to the look's number (30000, 30005...), taken from the add-on.
+- **Skin:** a Story UI skin for its lines (Auto wears it in its episodes). **Start a skin** draws plain pieces in your
+  colours (boxes, name tab, portrait ring and disc, story object slot, Continue pill: pictures you can replace with your
+  own art) on CoD's own faces; or use a skin spec made elsewhere. The page sketches a line, and sets the colours, which
+  picture each piece is, the boxes' corners and reach, the tab's geometry, the fonts (CoD's ArialRoundedMTBold, ArialMT
+  and Trebuchet faces at 11, 14, 15, 16, 20, 22, 28 or 30, or the skin's own after its font prefix) and Continue's label;
+  **Edit as JSON…** reaches the rest (`ui`: CoD's other screens). **Try in player…** installs the add-on and plays a short
+  episode in the skin.
 - **Settings:** its pack (the number its settings are kept under), whether Creator episodes can take it as their
   **primary**, the **tag** on its episodes' titles (with the list badge, colour and category), the **frame backdrop** and
   a **Backdrop** choice, **Title Screen Music** and **Look** (a background, a logo and where it sits), the **picker icon**,
