@@ -31,6 +31,8 @@ def create_server(root):
     from .schema import node_schema, branching_example
     from . import graph
     read_tool, write_tool, edit_tool = (register(server, workspace, a) for a in (read, write, edit))
+    from .mcp_addons import register_addon_tools          # (making add-ons: CREATOR_ADDON_MAKER_PLAN.md stage 5)
+    register_addon_tools(workspace, read_tool, write_tool, edit_tool)
 
     @server.resource('creator://schema')
     def schema() -> str:

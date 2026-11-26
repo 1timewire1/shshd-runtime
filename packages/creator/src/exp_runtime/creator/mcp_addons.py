@@ -1,0 +1,226 @@
+"""shshd-runtime: the Creator's MCP tools for making add-ons (CREATOR_ADDON_MAKER_PLAN.md stage 5; owner, 2026-11-26: the
+deferred check and pack tools, and more that help add-on makers). They work on an add-on folder (addon_folder.py) inside
+the workspace, as the add-on window does; `project_move_to_addon` moves an episode project's files into one.
+"""
+from typing import Any, Literal
+
+from .addon_folder import FACES, KINDS, LOOK_BASE, AddonFolder, AddonFolderError
+from .model import ProjectError
+
+KIND = Literal['backdrop', 'music', 'sound', 'portrait', 'picture', 'font', 'file']
+PART = Literal['identity', 'tag', 'flag', 'frame_backdrop', 'side_backdrop', 'title_music', 'title_look', 'ambience',
+               'slice', 'icon']
+
+
+def summary(folder, *, problems=True):
+    """What an add-on folder holds and declares (and what's wrong with it)."""
+    files = {}
+    for number, entry in sorted(folder.entries.items()):
+        files.setdefault(entry.kind, []).append(dict(number=number, name=entry.name, file=entry.file))
+    out = dict(id=folder.addon_id, title=folder.about.get('title'), revision=folder.about.get('revision'),
+               game=folder.game, path=str(folder.path), manifest=folder.full_manifest(), files=files,
+               looks=[dict(number=LOOK_BASE + 5 * n, name=look['name'], faces=dict(zip(FACES, look['faces'])))
+                      for n, look in enumerate(folder.looks)],
+               slices={str(k): v for k, v in sorted(folder.slices.items())}, title_look=folder.title_look, icon=folder.icon)
+    if problems:
+        out['problems'] = folder.check()
+    return out
+
+
+def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
+    def folder_at(addon):
+        try:
+            return AddonFolder.open(workspace.path(addon))
+        except AddonFolderError as error:
+            raise ProjectError(str(error)) from error
+
+    def change(addon, action):
+        """Run a change on the folder under the workspace's lock; its summary after."""
+        with workspace.lock:
+            folder = folder_at(addon)
+            try:
+                result = action(folder)
+            except AddonFolderError as error:
+                raise ProjectError(str(error)) from error
+            out = summary(folder)
+            if result is not None:
+                out['result'] = result
+            return out
+
+    @write_tool(name='addon_create')
+    def addon_create(addon: str, id: str, title: str, game: Literal['cod', 'shs']) -> dict:
+        """Make a new add-on folder at `addon` (workspace-relative, new or empty): its id (2-24 lower case letters, digits,
+        _), title and game. An add-on is a folder of numbered files, addon.json and features.json (docs/ADDONS.md
+        "Writing your own"); the addon_* tools fill it, check it and pack it."""
+        with workspace.lock:
+            try:
+                folder = AddonFolder.create(workspace.path(addon), id, title, game)
+            except AddonFolderError as error:
+                raise ProjectError(str(error)) from error
+            return summary(folder)
+
+    @read_tool(name='addon_get')
+    def addon_get(addon: str) -> dict:
+        """An add-on folder's files by kind (numbers, names), looks, 4:3 slices, title look, icon, its manifest as it will
+        be packed, and its problems ([] when it packs). Works on any folder tools/addon_pack.py takes."""
+        return summary(folder_at(addon))
+
+    @read_tool(name='addon_check')
+    def addon_check(addon: str) -> dict:
+        """Check an add-on folder as the packer and the player will: [] when it packs, else what's wrong."""
+        return dict(problems=folder_at(addon).check())
+
+    @write_tool(name='addon_add_files')
+    def addon_add_files(addon: str, kind: KIND, sources: list[str], names: list[str] | None = None,
+                        number: int | None = None) -> dict:
+        """Put workspace files into the add-on as `kind`: backdrop (scenes, PNG/JPEG), portrait (faces for looks), picture
+        (anything else drawn: a logo, an icon, UI), music, sound (effects and ambience loops; MP3/WAV/OGG), font (TTF/OTF
+        and its licence .txt), or file (kept as it is with its own `number`: a skin, a set of rounds, a spec). Each kind
+        takes its own numbers; names default to the file names. Returns the numbers in `result`."""
+        if names is not None and len(names) != len(sources):
+            raise ProjectError('Give a name for each source, or none')
+        if number is not None and len(sources) != 1:
+            raise ProjectError('A number places one file')
+
+        def add(folder):
+            numbers = []
+            for k, source in enumerate(sources):
+                path = workspace.path(source)
+                numbers.append(folder.add(kind, path.read_bytes(), path.suffix, names[k] if names else path.stem,
+                                          number=number))
+            return numbers
+        return change(addon, add)
+
+    @write_tool(name='addon_change_file')
+    def addon_change_file(addon: str, number: int, action: Literal['rename', 'replace', 'remove', 'mirror'],
+                          name: str | None = None, source: str | None = None) -> dict:
+        """Change one of the add-on's files: rename (name), replace (source: a workspace file of its kind), remove (and
+        whatever the add-on said about it: a slice, a loop, a look's face, a setting), or mirror (flip a picture left to
+        right: CoD's portraits face left, the player mirrors them on the right)."""
+        def apply(folder):
+            if action == 'rename':
+                if not name:
+                    raise ProjectError('rename needs a name')
+                folder.rename(number, name)
+            elif action == 'replace':
+                if not source:
+                    raise ProjectError('replace needs a source')
+                path = workspace.path(source)
+                folder.replace(number, path.read_bytes(), path.suffix)
+            elif action == 'remove':
+                folder.remove(number)
+            else:
+                folder.mirror(number)
+        return change(addon, apply)
+
+    @write_tool(name='addon_set')
+    def addon_set(addon: str, part: PART, value: Any = None) -> dict:
+        """Set what the add-on declares (null `value` takes it away):
+        identity {title?, revision?, pack?}; tag {code (2-8 capitals/digits), badge?, colour? [r,g,b], category?};
+        flag {name: primary|narration_portraits|story_photo|case_titles, on}; frame_backdrop, side_backdrop (a backdrop or
+        picture number: behind the frame, a Backdrop setting choice); title_music (a music number); title_look
+        {background, logo?, centre? [x,y] in 768x1024, scale?}; ambience {backdrop, sound (null: none), share 0-1 of the
+        Sound volume}; slice {backdrop, centre (x in its pixels; null: none)}: its 4:3 part for 4:3 Scenes; icon {picture,
+        smooth?}: the picker icon."""
+        def apply(folder):
+            v = value if isinstance(value, dict) else {}
+            if part == 'identity':
+                folder.set_identity(title=v.get('title'), revision=v.get('revision'), pack=v.get('pack'))
+            elif part == 'tag':
+                folder.set_tag(v.get('code') if value else None, badge=v.get('badge'), colour=v.get('colour'),
+                               category=v.get('category'))
+            elif part == 'flag':
+                folder.set_flag(v.get('name'), bool(v.get('on')))
+            elif part in ('frame_backdrop', 'side_backdrop', 'title_music'):
+                {'frame_backdrop': folder.set_frame_backdrop, 'side_backdrop': folder.set_side_backdrop,
+                 'title_music': folder.set_title_music}[part](value)
+            elif part == 'title_look':
+                folder.set_title_look(v.get('background') if value else None, v.get('logo'),
+                                      centre=v.get('centre', (384, 300)), scale=v.get('scale', 1.0))
+            elif part == 'ambience':
+                folder.set_ambience(v.get('backdrop'), v.get('sound'), v.get('share', 0.5))
+            elif part == 'slice':
+                folder.set_slice(v.get('backdrop'), v.get('centre'))
+            elif part == 'icon':
+                folder.set_icon(v.get('picture') if value else None, v.get('smooth', True))
+        return change(addon, apply)
+
+    @write_tool(name='addon_look')
+    def addon_look(addon: str, action: Literal['add', 'set', 'remove'], name: str | None = None,
+                   faces: list[int] | None = None, index: int | None = None) -> dict:
+        """A character's look: five portrait numbers, Normal, Angry, Happy, Sad, Surprised (faces may repeat). add (name,
+        faces) returns its look number (30000 + 5 n), which an episode sets as a character's portrait; set (index, name?,
+        faces?); remove (index: later looks' numbers move down one)."""
+        def apply(folder):
+            if action == 'add':
+                if not name or not faces:
+                    raise ProjectError('add needs a name and five faces')
+                return folder.add_look(name, faces)
+            if index is None or not 0 <= index < len(folder.looks):
+                raise ProjectError(f'index is 0 to {len(folder.looks) - 1}')
+            if action == 'set':
+                folder.set_look(index, name=name, faces=faces)
+            else:
+                folder.remove_look(index)
+        return change(addon, apply)
+
+    @read_tool(name='addon_preview_file')
+    def addon_preview_file(addon: str, number: int, size: int = 256) -> dict:
+        """See an add-on picture (a thumbnail, 32-1024), with its 4:3 slice if it has one; a sound or other file is
+        described."""
+        from .media import inspect_asset, thumbnail
+        from .mcp_results import media_result
+        folder = folder_at(addon)
+        try:
+            data = folder.read(number)
+        except AddonFolderError as error:
+            raise ProjectError(str(error)) from error
+        info = inspect_asset(data)
+        if info.get('type') != 'image':
+            return dict(number=number, name=folder.entries[number].name, **info)
+        png, metadata = thumbnail(data, size=size)
+        if number in folder.slices:
+            metadata['slice_centre'] = folder.slices[number]
+        return media_result(png, 'image/png', dict(number=number, name=folder.entries[number].name, **metadata))
+
+    @write_tool(name='addon_pack')
+    def addon_pack(addon: str, out: str) -> dict:
+        """Pack the add-on into `out` (a workspace .exp), checked as the player will check it."""
+        folder = folder_at(addon)
+        destination = workspace.path(out, '.exp')
+        try:
+            data, manifest, numbers = folder.pack(write_to=destination)
+        except ValueError as error:
+            raise ProjectError(str(error)) from error
+        return dict(out=str(destination), bytes=len(data), resources=len(numbers),
+                    declares=[key for key in (manifest or {}) if key not in ('version', 'game', 'pack')])
+
+    @write_tool(name='addon_install')
+    def addon_install(addon: str, library: str) -> dict:
+        """Pack the add-on and import it into a workspace player library (as the player imports one: a rebuild at the same
+        revision replaces it), so episodes there can use it and a preview has it."""
+        folder = folder_at(addon)
+        try:
+            out = folder.install(workspace.path(library))
+        except ValueError as error:
+            raise ProjectError(str(error)) from error
+        return dict(installed=str(out), library=library, revision=folder.about.get('revision'))
+
+    @edit_tool(name='project_move_to_addon')
+    def project_move_to_addon(path: str, revision: str, addon: str, ids: list[int] | None = None) -> dict:
+        """Move the episode project's embedded pictures and sounds (all, or those numbered in `ids`) into an add-on folder of
+        its game; the project then takes them from the add-on by reference and declares it. A file keeps its number
+        unless the add-on holds another there, when its references follow it to a free one. Characters' own five-face
+        sets and cutscene specs stay (the result's `kept` says why). Install the add-on in the project's library to
+        preview."""
+        from .move_to_addon import move_to_addon
+        folder = folder_at(addon)
+        report = {}
+
+        def apply(project):
+            report.update(move_to_addon(project, folder, set(ids) if ids else None))
+        result = workspace.edit(path, revision, apply)
+        result['moved'] = [dict(was=old, now=new, kind=kind) for old, new, kind in report['moved']]
+        result['kept'] = [dict(number=number, why=why) for number, why in report['kept']]
+        result['bytes_moved'] = report['bytes']
+        return result

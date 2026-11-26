@@ -235,6 +235,42 @@ The `.expproj` keeps the primary as `primary` and `edition` on its `addons` entr
 before them have neither. In MCP: `project_set_primary_addon` (library, addon or null, edition), and `project_update` takes
 `options`.
 
+### Making an add-on
+
+**New add-on…** on the toolbar makes one: its title, id (lower case letters, digits and `_`), game and a new folder.
+**Open add-on…** opens one again, or any folder `tools/addon_pack.py` takes. An add-on is that folder (`addon.json`,
+`features.json` and numbered files, as [ADDONS.md](ADDONS.md#writing-your-own) describes), and its window writes every
+change to it as you go: there's no Save.
+
+- **Its files, by kind:** Backdrops, Portraits, Music, Sounds, Pictures (logos, icons, anything else drawn), Fonts (with a
+  licence file beside them) and Other files (kept as they are with a number of your choosing: a skin, a set of rounds, a
+  spec made elsewhere). **Add…** puts files in at the kind's own numbers; select one to see it, rename, **Replace…** or
+  **Remove** it (the window says what it was used as, and that goes too). A portrait facing the wrong way has **Mirror**:
+  Cause of Death's portraits face left, and the player mirrors them on the right.
+- **A backdrop** can have a **4:3 part** for 4:3 Scenes (drag its centre; the window draws it over the picture) and an
+  **ambience loop**, one of the Sounds, played under the music at the volume set while it shows.
+- **Looks:** a character's five faces (Normal, Angry, Happy, Sad, Surprised) from the Portraits; faces may repeat. An
+  episode sets a character's portrait to the look's number (30000, 30005...), taken from the add-on.
+- **Settings:** its pack (the number its settings are kept under), whether Creator episodes can take it as their
+  **primary**, the **tag** on its episodes' titles (with the list badge, colour and category), the **frame backdrop** and
+  a **Backdrop** choice, **Title Screen Music** and **Look** (a background, a logo and where it sits), the **picker icon**,
+  and Cause of Death's presentation switches.
+
+The bar at the foot checks as you go (the problems list shows what to fix). **Pack add-on…** writes the `.exp`; **Install
+in library…** packs it and imports it into the episode's library (or one you choose), a rebuild at the same revision
+replacing the one there, so an episode can use it and **Preview in player** has it. Raise **Revision** for each release.
+
+**Move to add-on…** beside the asset buttons moves an episode's embedded pictures and sounds into an add-on, and the
+episode takes them from it by reference: it gets small, and other episodes can share the files. A file keeps its number
+when the add-on has it free (or the same file); otherwise it takes a free one and the episode's references follow it. A
+character's own five-face set stays (make it a look in the add-on), as do cutscenes, and the report says what stayed and
+why. Undo puts the files back in the episode (they stay in the add-on folder too).
+
+In MCP: `addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file` (rename, replace, remove,
+mirror), `addon_set` (identity, tag, flag, frame and side backdrops, title music and look, ambience, slice, icon),
+`addon_look`, `addon_preview_file`, `addon_pack`, `addon_install` and `project_move_to_addon`. The packer itself is
+`exp_runtime.addon_pack`.
+
 ## Episode version
 
 **Version**, beside Pack and Episode, is the episode's version (None, or 1–65535; [SCHEMA.md](SCHEMA.md#episode-version-extension-shshd-runtime)). With one, importing a newer export replaces an older copy of the episode in a player's library instead of sitting beside it; an episode with a game in progress is asked about first. The `.expproj` keeps it as `episode_version` (projects saved before it have none), importing an export brings it back, and MCP's `project` edit takes it.
