@@ -232,6 +232,10 @@ class CodCharacterPickerRenderer(CharacterPickerRenderer):
             ring = ui.sized(ui.spec['ring'], size).copy()
             ring.blit(disc, disc.get_rect(center=ring.get_rect().center))
         pieces = [(ring, ring.get_rect(center=(0, 0)).topleft)]
+        window = (self.art.window_portrait(asset, False, ring.get_width(), ui.spec)
+                  if ui is not None and ui.spec.get('portrait_window') else None)
+        if window is not None:                  # (a skin's square frame: dialogue's window_portrait)
+            return pieces + [(window, window.get_rect(center=(0, 0)).topleft)]
         composed = self.art.hd_portrait(asset, False, U)
         if composed is not None:
             art, lift = composed

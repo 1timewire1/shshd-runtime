@@ -292,6 +292,30 @@ class DialogueRenderer:
         except (ContentError, pygame.error, OSError, AttributeError):
             return image, self._episode_portrait_size(Raster(width, height, b''))
 
+    def window_portrait(self, asset_id, flipped, ring_px, skin):
+        """shshd-runtime: under a skin whose frame is square (its spec's `portrait_window`: the side, in the ring's 128
+        units, of the window the frame leaves open; User Test's photo frame), the portrait drawn in that window rather than
+        on CoD's disc: the art scaled to the window's width, its top kept, cut to the window's square, centred on the
+        ring (`ring_px` across). None without such a skin or the art. The dialogue, choices and the character picker
+        all draw it so."""
+        side = (skin or {}).get('portrait_window')
+        if not isinstance(side, (int, float)) or not 0 < side <= 128:
+            return None
+        return self._window_portrait(asset_id, flipped, max(1, round(ring_px * side / 128)))
+
+    @lru_cache(maxsize=32)
+    def _window_portrait(self, asset_id, flipped, size):
+        source = self.portrait_source(asset_id)
+        if source is None:
+            return None
+        image = source[0]
+        width, height = image.get_size()
+        scaled = pygame.transform.smoothscale(image, (size, max(1, round(height * size / width))))
+        window = pygame.Surface((size, size), pygame.SRCALPHA)
+        window.fill((0, 0, 0, 0))
+        window.blit(scaled, (0, 0))
+        return pygame.transform.flip(window, True, False) if flipped else window
+
     @lru_cache(maxsize=32)
     def portrait(self, asset_id, flipped, density=1, *, crop=False):
         source = self.portrait_source(asset_id)
@@ -597,7 +621,11 @@ class DialogueRenderer:
         flipped = portrait.mode == 2 and portrait.theme != 3
         pieces = [(ring, ring.get_rect(center=(0, 0))) for ring in rings]
         image = None
-        if self.ios_housing():
+        window = self.window_portrait(portrait.asset_id, flipped, rings[0].get_width(), self.skin)
+        if window is not None:
+            # (a skin's square frame: the art fills its window, in it, as the skin's own game shows it)
+            pieces.append((window, window.get_rect(center=(0, 0))))
+        elif self.ios_housing():
             # SHSPortraitLayer's own composition (hd_portrait); the housing is the ring frame's square.
             composed = self.hd_portrait(portrait.asset_id, flipped, k)
             if composed is not None:

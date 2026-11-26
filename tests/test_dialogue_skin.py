@@ -189,5 +189,36 @@ class SequelSkinTests(unittest.TestCase):
         self.assertGreater(box.getpixel((box.width // 2, box.height // 2))[0], 200)     # (the cream paper in the middle)
 
 
+
+class PortraitWindowTests(unittest.TestCase):
+    """A skin whose frame is square (`portrait_window`, User Test's photo frame): the portrait fills that window, in it."""
+
+    def setUp(self):
+        import os
+        os.environ['SDL_VIDEODRIVER'] = 'dummy'
+        import pygame
+        from exp_runtime.desktop_dialogue import DialogueRenderer
+        pygame.init()
+        self.addCleanup(pygame.quit)
+        self.pygame = pygame
+        art = pygame.Surface((110, 240), pygame.SRCALPHA)
+        art.fill((200, 0, 0, 255), (0, 0, 55, 240))              # left half red, right half clear: its facing shows
+        renderer = object.__new__(DialogueRenderer)
+        renderer.portrait_source = lambda asset: (art, (55, 120)) if asset == 30000 else None
+        self.renderer = renderer
+
+    def test_the_art_fills_the_windows_width_from_its_top_cut_to_a_square(self):
+        window = self.renderer.window_portrait(30000, False, 256, {'portrait_window': 96})
+        self.assertEqual(window.get_size(), (192, 192))           # 96 of the ring's 128 units, 256 pixels across
+        self.assertEqual(tuple(window.get_at((10, 5)))[:3], (200, 0, 0))
+        self.assertEqual(window.get_at((180, 5))[3], 0)
+        flipped = self.renderer.window_portrait(30000, True, 256, {'portrait_window': 96})
+        self.assertEqual(tuple(flipped.get_at((180, 5)))[:3], (200, 0, 0))
+
+    def test_other_skins_and_missing_art_keep_cods_ring(self):
+        for skin in (None, {}, {'portrait_window': 0}, {'portrait_window': 200}, {'portrait_window': 'big'}):
+            self.assertIsNone(self.renderer.window_portrait(30000, False, 256, skin), skin)
+        self.assertIsNone(self.renderer.window_portrait(30001, False, 256, {'portrait_window': 96}))
+
 if __name__ == '__main__':
     unittest.main()

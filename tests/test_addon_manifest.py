@@ -165,6 +165,23 @@ class ManifestChoiceTests(unittest.TestCase):
         features.deactivate(self.library)
         self.assertIsNone(skin_entry('cod', 'usertest', 1))                           # its add-on gone: Auto, none here
 
+    def test_its_skins_fonts_are_its_own_faces(self):
+        """A manifest skin's `font_prefix` names its faces as Classic's CHRomic does (`font_names`: USERTEST16...), and
+        they come from its spec's `fonts`."""
+        from unittest.mock import patch as patched
+        from exp_runtime import vector_text
+        self.library.kind = 'apk'
+        self.assertEqual(vector_text.skin_prefix(self.library, 'USERTESTBold18'), 'USERTEST')
+        self.assertEqual(vector_text.skin_prefix(self.library, 'USERTESTItalic15.5'), 'USERTEST')
+        self.assertEqual(vector_text.skin_prefix(self.library, 'CHRomicBold16'), 'CHRomic')
+        for other in ('USERTEST', 'USERTESTIC16', 'PajamaHip26', 'ArialRoundedMTBold16'):
+            self.assertIsNone(vector_text.skin_prefix(self.library, other), other)
+        with patched.object(vector_text, 'skin_font', return_value='face') as face:
+            self.assertEqual(vector_text.load_font(self.library, 'USERTEST16'), 'face')
+            face.assert_called_once_with(self.library, 'USERTEST16')
+        features.deactivate(self.library)
+        self.assertIsNone(vector_text.skin_prefix(self.library, 'USERTEST16'))         # (its add-on gone)
+
 
 class AddonRoundTests(unittest.TestCase):
     """An add-on's rounds (A2): keys in its declared range, in the sequel's format, under the rule set it declares."""

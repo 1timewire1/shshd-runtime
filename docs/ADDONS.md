@@ -795,7 +795,7 @@ so an addon can't change one.
 | `look_banks`, `backdrop_slices` | portrait looks and 4:3 scene slices, in the specs' formats `tools/translate` writes |
 | `frame_backdrop`, `side_backdrop` | the picture behind the frame; a choice for the Backdrop setting |
 | `title_look`, `title_music` | choices for Title Screen Look and Music (Auto picks them after your episodes) |
-| `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes |
+| `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes ([below](#skins)) |
 | `rounds` | hidden-object rounds (below) |
 | `ambience` | scene background sound (below) |
 
@@ -818,6 +818,21 @@ The spec may also set, under the sequel's rules ([ENGINE_ABI.md](ENGINE_ABI.md) 
 | `scoring` | `rules` | `false`: no score, combo, Time Warp or stars; the summary shows objects found and time |
 | `counted` | a scene | multi-part objects found piece by piece in any order: "Bird ×3" counting down |
 | `list_pictures` | a scene | `{"object": resource}`: a picture (a silhouette) in the list instead of the name |
+
+### Skins
+
+A skin's spec is the Claire Hart skins' (`ch_dialogue_skin.py`, `ch2_dialogue_skin.py`): its boxes, name tab, ring and
+disc, the Continue pill, colours and fonts, and optionally `ui` for CoD's other screens (without it they keep CoD's art).
+Two parts let a skin of your own differ further:
+
+- **Fonts:** name your faces with the manifest's `font_prefix`, as Classic's are CHRomic: `font_names` like
+  `{"body": "MADE15", "narration": "MADEItalic15", "name": "MADE17", "pill": "MADE12"}`, a size after the prefix and an
+  optional `Bold` and `Italic`. The faces are TrueType files of the addon, named in the spec's `fonts` (`body`, `bold`,
+  `italic`, `ui`); a skin without an italic has its narration slanted. Include a font's licence with it where it asks.
+- **A square frame:** `portrait_window`, the side (in the ring's 128 units) of the square the ring leaves open. The
+  portrait then fills that window: scaled to its width, its top kept, cut to the square. Without it, the portrait
+  stands on the disc and rises out of the ring, as CoD's do. The dialogue, choices and the character picker all draw
+  it so.
 
 ### Ambience
 

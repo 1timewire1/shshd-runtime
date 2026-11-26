@@ -498,6 +498,7 @@ SKIN_FONT = 'CHRomic'           # Claire Hart Dialogue's faces: CHRomic16, CHRom
 # ...and each Claire Hart skin's by its prefix (the profile's DIALOGUE_SKINS: CHRomic for Classic's, CH2Roboto for the
 # sequel's Roboto Condensed and Roboto Slab Bold)
 SKIN_FONTS = ('CH2Roboto', 'CHRomic')
+SKIN_SIZE = re.compile(r'(Bold)?(Italic)?[0-9]+(\.[0-9]+)?')     # what follows a prefix: CHRomicBoldItalic16
 SKIN_SLANT = 0.2                # ...CHRomicBoldItalic16, Romic Bold slanted for narration (Romic has no italic)
 
 
@@ -550,13 +551,31 @@ def ttf_covered(data: bytes):
         return None
 
 
+_skin_prefixes = (None, ())
+_NO_SKINS = {}
+
+
+def skin_prefix(library, name: str):
+    """The skin prefix `name` is a size of (Classic's, the sequel's, or an add-on manifest's skin's `font_prefix`: the
+    game's DIALOGUE_SKINS), or None for any other font."""
+    global _skin_prefixes
+    skins = game_table(getattr(library, 'game_id', None), 'DIALOGUE_SKINS', None) or _NO_SKINS
+    if _skin_prefixes[0] is not skins:              # (the table is the same object until the add-ons change)
+        prefixes = set(SKIN_FONTS) | {entry[3] for entry in skins.values() if len(entry) > 3 and entry[3]}
+        _skin_prefixes = (skins, sorted(prefixes, key=len, reverse=True))
+    for prefix in _skin_prefixes[1]:
+        if name.startswith(prefix) and SKIN_SIZE.fullmatch(name[len(prefix):]):
+            return prefix
+    return None
+
+
 def skin_font(library, name: str) -> BitmapFont:
     """Claire Hart Dialogue's Romic (owner, 2026-11-19): 'CHRomic<size>' or 'CHRomicBold<size>' as vector text from the skin's
     add-on (its spec's `fonts`: Claire Hart's own Romic.ttf and Romic-Bold.ttf), on the metrics of CoD's body font. Without the
     add-on's face, that body font as it is."""
     cache = library.__dict__.setdefault('_text_fonts', {}) if hasattr(library, '__dict__') else {}
     if name not in cache:
-        prefix = next(p for p in SKIN_FONTS if name.startswith(p))
+        prefix = skin_prefix(library, name)
         bold = name.startswith(prefix + 'Bold')
         style = prefix + ('Bold' if bold else '')
         italic = name[len(style):].startswith('Italic')
@@ -594,7 +613,7 @@ def load_font(library, name: str) -> BitmapFont:
     IPA library has no Android .fnt sets (and can't carry the HD iPad bundle,
     which only supplements an APK), so it keeps the shared font loader's own
     installed-face rendering (fonts.load_font / ios_fonts.py)."""
-    if name.startswith(SKIN_FONTS):
+    if skin_prefix(library, name) is not None:
         return skin_font(library, name)
     if getattr(library, 'kind', 'apk') == 'ipa':
         from .fonts import load_font as base_load_font

@@ -909,7 +909,13 @@ class ChoiceRenderer:
         details = session.pending.details
         asset = session.engine.character_art_variants[details['character_id']][0]
         # FUN_000ae5d4 requests expression zero, independently of dialogue.
-        composed = self.art.hd_portrait(asset, details['portrait_mode'] == 2 and page.theme != 3, k)
+        flipped = details['portrait_mode'] == 2 and page.theme != 3
+        window = (self.art.window_portrait(asset, flipped, ring.get_width(), ui.spec)
+                  if skin and ui.spec.get('portrait_window') else None)
+        if window is not None:                  # (a skin's square frame: dialogue's window_portrait)
+            self.wide.blit(window, window.get_rect(center=center))
+            return
+        composed = self.art.hd_portrait(asset, flipped, k)
         if composed is not None:
             art, lift = composed
             housing = ring.get_rect(center=center)
