@@ -267,9 +267,40 @@ class ClaireRoundRenderer:
                 return source, own
         return self.ADDON, self.spec()['hud'][name]
 
+    def own_part(self, field):
+        """(add-on, value) of a rounds spec's `field` (fonts, sounds, spotlight, tutorial, colours): the round's add-on's own
+        when its spec has it (an add-on's rounds: they then need no ch2rounds), else this screen's add-on's ({} without)."""
+        source = self._hud_source
+        if source is not None and source != self.ADDON:
+            own = self.spec(source).get(field)
+            if own:
+                return source, own
+        try:
+            found = self.spec().get(field)
+            return self.ADDON, found if found is not None else {}
+        except (ValueError, KeyError, TypeError):    # (a ContentError: this screen's add-on isn't held)
+            return self.ADDON, {}
+
     def hud(self, name):
-        addon, resource = self.hud_entry(name)
+        try:
+            addon, resource = self.hud_entry(name)
+        except (KeyError, ValueError, TypeError):       # (neither the round's add-on nor this screen's has it: nothing)
+            blank = self._images.get(('hud', None, 'blank'))
+            if blank is None:
+                blank = self._images[('hud', None, 'blank')] = pygame.Surface((1, 1), pygame.SRCALPHA)
+                blank.fill((0, 0, 0, 0))
+            return blank
         return self.image(('hud', addon, name), lambda: self.addon(addon, resource))
+
+    def own_frame(self, name):
+        """Whether the round's add-on's own spec has HUD frame `name` (an add-on's own buttons: drawn its way)."""
+        source = self._hud_source
+        if source is None or source == self.ADDON:
+            return False
+        try:
+            return name in (self.spec(source).get('hud') or {})
+        except (KeyError, ValueError, TypeError):
+            return False
 
     def pack(self, resource, addon=None):
         addon = addon or self.ADDON
@@ -746,8 +777,20 @@ class ClaireRoundRenderer:
         return found
 
     def draw_arrows(self):
+        own = self.own_frame('btn_arrow')       # (an add-on's own arrow, pointing left: the right one mirrored)
         for side, rect in enumerate(self.arrows()):
             if not self.arrow_shown(1 if side else -1):
+                continue
+            if own:
+                art = self.hud('btn_arrow')
+                w, h = art.get_size()
+                scale = min(rect.width / w, rect.height / h) * (1.1 if self.held == (1 if side else -1) else 1)
+                key = ('own arrow', self._hud_source, side, round(scale * 1000))
+                picture = self._images.get(key)
+                if picture is None:
+                    picture = pygame.transform.smoothscale(art, (max(1, round(w * scale)), max(1, round(h * scale))))
+                    picture = self._images[key] = pygame.transform.flip(picture, True, False) if side else picture
+                self.canvas.blit(picture, picture.get_rect(center=rect.center))
                 continue
             key = ('arrow', side, rect.size, self.held == (1 if side else -1))
             tab = self._images.get(key)

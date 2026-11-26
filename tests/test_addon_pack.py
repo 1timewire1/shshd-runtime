@@ -92,6 +92,18 @@ class PackTests(unittest.TestCase):
         self.write('26000-rounds.json', json.dumps(dict(ROUNDS, rounds={'32005': ['den', [], '', 0]})))
         with self.assertRaisesRegex(addon_pack.PackError, 'outside the declared range 31000-31099'):
             addon_pack.pack(self.folder)
+        for rules, message in (({'powerups': 'eye'}, 'rules.powerups'), ({'powerups': 'hint', 'hint_refill_s': 0},
+                                                                          'hint_refill_s'), ({'spam': 'no'}, 'rules.spam')):
+            self.write('26000-rounds.json', json.dumps(dict(ROUNDS, rules=rules)))
+            with self.assertRaisesRegex(addon_pack.PackError, message):
+                addon_pack.pack(self.folder)
+        from exp_runtime.claire_rounds import encode_sprite_pack
+        (self.folder / '26101-den.pack').write_bytes(encode_sprite_pack([b'one']))
+        den = dict(ROUNDS['scenes']['den'], sprites=26101, close_up={'backing': [3, 10, 10, 0, 0]})
+        self.write('26000-rounds.json', json.dumps(dict(ROUNDS, scenes={'den': den})))
+        with self.assertRaisesRegex(addon_pack.PackError, 'sprite 3 is not in its pack 26101'):
+            addon_pack.pack(self.folder)
+        (self.folder / '26101-den.pack').unlink()
         self.write('26000-rounds.json', json.dumps(dict(ROUNDS, rules={'list_size': 12})))
         with self.assertRaisesRegex(addon_pack.PackError, 'list_size'):
             addon_pack.pack(self.folder)

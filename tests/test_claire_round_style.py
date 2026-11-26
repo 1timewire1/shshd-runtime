@@ -96,12 +96,17 @@ class RoundStyleTests(unittest.TestCase):
             session.claire_use('focus')                     # (Classic's, not the sequel's)
         session.tick(500)
         state = json.loads(json.dumps(session.snapshot()))
-        self.assertEqual(state['version'], 49)
+        self.assertEqual(state['version'], 50)
         restored = Session.from_snapshot(story(KEY), state)
         self.assertEqual(restored.engine.claire_round, game)        # exactly where it was (R3)
         older = json.loads(json.dumps(state))                      # (version 48: before an add-on's options, A2)
         older['version'] = 48
         for key in ('list_size', 'scoring', 'counted', 'gathered'):
+            del older['engine']['claire_round'][key]
+        self.assertEqual(Session.from_snapshot(story(KEY), older).engine.claire_round, game)
+        older = json.loads(json.dumps(state))                      # (version 49: before hint-only power-ups)
+        older['version'] = 49
+        for key in ('hint_refill_ms', 'hint_wait_ms'):
             del older['engine']['claire_round'][key]
         self.assertEqual(Session.from_snapshot(story(KEY), older).engine.claire_round, game)
         game = restored.engine.claire_round

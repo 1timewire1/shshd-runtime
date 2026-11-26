@@ -148,10 +148,28 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
 
     # -- the add-on -----------------------------------------------------------------------------------------------------------
     def font(self, name, size):
-        key = (name, size)
+        """Face `name` (the sequel's: Roboto Slab Bold, Roboto Black...) from the round's add-on's own `fonts` when it has
+        them (a face it lacks: its first), else ch2rounds'."""
+        addon, fonts = self.own_part('fonts')
+        try:
+            resource = fonts[name]
+        except KeyError:
+            resource = next(iter(fonts.values()), None)
+        key = (addon, resource, size)
         if key not in self._fonts:
-            self._fonts[key] = pygame.font.Font(io.BytesIO(self.addon(ADDON, self.spec()['fonts'][name])), max(6, size))
+            self._fonts[key] = pygame.font.Font(io.BytesIO(self.addon(addon, resource)), max(6, size))
         return self._fonts[key]
+
+    _coloured = None
+    # The labels', the text's, the titles' and the found count's colours: an add-on's spec `colours` label, text, title, count
+    TEAL, CREAM, TEAL_BRIGHT, COUNT = TEAL, CREAM, TEAL_BRIGHT, WHITE
+
+    def set_colours(self):
+        colours = self.own_part('colours')[1]
+        self.TEAL = tuple(colours.get('label', TEAL))
+        self.CREAM = tuple(colours.get('text', CREAM))
+        self.TEAL_BRIGHT = tuple(colours.get('title', TEAL_BRIGHT))
+        self.COUNT = tuple(colours.get('count', WHITE))
 
     def hud_scaled(self, name, size, flip=False):
         """A HUD frame at `size` canvas pixels (cached)."""
@@ -186,7 +204,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         found = self._images.get(key) if cache else None
         if found is None:
             art = self.hud(name)
-            left, top, right, bottom = SLICES.get(name, (0, 0, 0, 0))
+            left, top, right, bottom = self.slices(name)
             w, h = art.get_size()
             found = pygame.Surface(rect.size, pygame.SRCALPHA)
             found.fill((0, 0, 0, 0))
@@ -238,7 +256,10 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         return lines
 
     def sound_resource(self, name):
-        return self.spec()['sounds'].get(name)
+        return self.own_part('sounds')[1].get(name)
+
+    def sound_addon(self):
+        return self.own_part('sounds')[0]
 
     # -- geometry -------------------------------------------------------------------------------------------------------------
     @property
@@ -269,6 +290,32 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
 
     def button_rect(self, centre, size):
         return pygame.Rect(round(centre[0] - size[0] / 2), round(centre[1] - size[1] / 2), round(size[0]), round(size[1]))
+
+    def slices(self, name):
+        """A 9-patch frame's insets: an add-on's own frame's from its spec's `slices`, else the sequel's (SLICES)."""
+        if self.own_frame(name):
+            own = (self.spec(self._hud_source).get('slices') or {}).get(name)
+            if own:
+                return tuple(own)
+        return SLICES.get(name, (0, 0, 0, 0))
+
+    def pill_rect(self, name, centre, height):
+        """An add-on's own button frame `name` at `height` canvas pixels, its shape kept, centred on `centre`."""
+        w, h = self.hud(name).get_size()
+        return self.button_rect(centre, (height * w / h, height))
+
+    def menu_rect(self):
+        if self.own_frame('btn_menu'):
+            return self.pill_rect('btn_menu', self.bottom(*GEAR_AT), GEAR_SIZE[1] * 0.8 * self.kb)
+        return self.gear_rect()
+
+    def hint_rect(self, game):
+        """The Hint's button: hint-only power-ups put it at the sensor's place (an add-on's own pill there, if it has one)."""
+        if not game.hint_only:
+            return self.small_rect(HINT_AT)
+        if self.own_frame('btn_hint_full'):
+            return self.pill_rect('btn_hint_full', self.bottom(*SENSOR_AT), SENSOR_SIZE * 0.55 * self.kb)
+        return self.sensor_rect()
 
     def sensor_rect(self):
         size = SENSOR_SIZE * self.kb
@@ -386,6 +433,9 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
     # -- a frame -----------------------------------------------------------------------------------------------------------
     def draw_game(self, game, elapsed_ms=0):
         self._hud_source = getattr(game, 'source', None)
+        if self._coloured != (self._hud_source,):     # (the round's add-on's text colours, once per add-on)
+            self.set_colours()
+            self._coloured = (self._hud_source,)
         self._rows = 3 if len(game.slots) > 6 else 2
         self.clock += elapsed_ms
         size = self.canvas_size()
@@ -428,7 +478,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
 
     def preload_steps(self, game):
         yield from super().preload_steps(game)
-        self.spec()['fonts']
+        self.own_part('fonts')
         yield
 
     # -- sounds and effects -----------------------------------------------------------------------------------------------
@@ -436,7 +486,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         now = dict(found=len(game.found), multiplier=game.multiplier, names=tuple(game.slots), markers=len(game.markers),
                    warp=game.time_warp, lock=bool(game.lock_ms), over=game.over, sensor=game.sensor_on,
                    ready=game.sensor_ready, collecting=len(game.collecting), key=game.key_found_ms >= 0,
-                   to_find=game.to_find, pip=game.pip_open,
+                   to_find=game.to_find, pip=game.pip_open, hint_full=game.hint_only and game.hint_charge >= 1,
                    gathered={w: tuple(got) for w, got in game.gathered.items()})
         was, self._was = self._was, now
         if was is None:
@@ -469,6 +519,8 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             if self.ring_at is None:
                 self.ring_at = self.pointer or (self.canvas.get_width() / 2, self.canvas.get_height() / 2)
         if now['ready'] and not was['ready'] and not now['sensor'] and game.sensor_uses:
+            self.sounds.append(SOUND_REFILL)
+        if now['hint_full'] and not was['hint_full'] and game.used.get(sr.HINT):     # (hint-only: the Hint refilled)
             self.sounds.append(SOUND_REFILL)
         if now['lock'] and not was['lock']:
             self.sounds.append(SOUND_POPUP)
@@ -565,7 +617,16 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
                 continue
             spot = self.pip_spot(game, objects[index][0])
             self.canvas.blit(self.pip_scaled(game, objects[index][0][0], spot.size), spot)
+        if self.own_frame('pip_frame'):         # (an add-on's own frame round the close-up: its insets outside it)
+            left, top, right, bottom = self.slices('pip_frame')
+            k = self.k
+            frame = pygame.Rect(round(rect.x - left * k), round(rect.y - top * k), round(rect.width + (left + right) * k),
+                                round(rect.height + (top + bottom) * k))
+            self.sliced('pip_frame', frame, k, cache=False)
         button = self.close_rect(game)
+        if self.own_frame('btn_close'):         # (an add-on's own close button)
+            self.canvas.blit(self.hud_scaled('btn_close', button.size), button)
+            return
         self.piece('btn_secondary_round', button.center, button.size, tint=(172, 172, 172))
         self.piece('icn_close', button.center, (button.width * 15 / 28, button.height * 15 / 28), tint=BUTTON_TINT)
 
@@ -658,7 +719,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
                 age = self.clock - since
                 if age < MARKER_FLIGHT_MS:
                     t = 1 - (1 - age / MARKER_FLIGHT_MS) ** 3
-                    start = self.small_rect(HINT_AT).center
+                    start = self.hint_rect(game).center
                     centre = (start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t)
                 else:
                     centre = end
@@ -740,7 +801,8 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         key = ('spotlight', round(size[0]), round(size[1]))
         overlay = self._images.get(key)
         if overlay is None:
-            picture = self.image(('spotlight',), lambda: self.addon(ADDON, self.spec()['spotlight']))
+            addon, resource = self.own_part('spotlight')
+            picture = self.image(('spotlight', addon), lambda: self.addon(addon, resource))
             overlay = self._images[key] = pygame.transform.smoothscale(picture, (round(size[0]), round(size[1])))
         centre = (middle[0] + self.light.x * u, middle[1] + self.light.y * u)
         rect = overlay.get_rect(center=(round(centre[0]), round(centre[1])))
@@ -784,19 +846,20 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         bar = self.hud_scaled('cmp_backing_Top', (width, TOP_HEIGHT * kt)).copy()
         bar.set_alpha(BACKING_ALPHA)
         self.canvas.blit(bar, (0, pad))
-        self.say('TIME', 'RobotoSlab-Bold', LABEL_PX, TEAL, self.top(*TIME_LABEL), kt)
+        self.say('TIME', 'RobotoSlab-Bold', LABEL_PX, self.TEAL, self.top(*TIME_LABEL), kt)
         seconds = game.seconds
-        self.say(f'{seconds // 60:02d}:{seconds % 60:02d}', 'Roboto-Black', DIGITS_PX, CREAM, self.top(*TIME_DIGITS), kt,
+        self.say(f'{seconds // 60:02d}:{seconds % 60:02d}', 'Roboto-Black', DIGITS_PX, self.CREAM, self.top(*TIME_DIGITS), kt,
                  anchor='midleft')
         if game.scoring:                    # (an add-on's rounds without a score: no score, Time Warp or combo meter)
-            self.say('SCORE', 'RobotoSlab-Bold', LABEL_PX, TEAL, self.top(*SCORE_LABEL), kt)
-            self.say(str(game.find_points), 'Roboto-Black', DIGITS_PX, CREAM, self.top(*SCORE_DIGITS), kt, anchor='midleft')
+            self.say('SCORE', 'RobotoSlab-Bold', LABEL_PX, self.TEAL, self.top(*SCORE_LABEL), kt)
+            self.say(str(game.find_points), 'Roboto-Black', DIGITS_PX, self.CREAM, self.top(*SCORE_DIGITS), kt, anchor='midleft')
             self.draw_powerup(sr.TIME_WARP, self.stopwatch_rect(), 'icn_timer', (12.4, 2.3), (44, 39), 2.2, kt,
                               glow=game.time_warp, game=game)
             self.draw_combo(game)
-        rect = self.help_rect()
-        self.piece('btn_secondary_round', rect.center, rect.size, tint=BUTTON_TINT)
-        self.piece('icn_HowToPlay', rect.center, (16 * kt, 23 * kt), tint=BUTTON_TINT)
+        if self.has_tutorial():             # (How To Play: a rounds add-on without one has no button)
+            rect = self.help_rect()
+            self.piece('btn_secondary_round', rect.center, rect.size, tint=BUTTON_TINT)
+            self.piece('icn_HowToPlay', rect.center, (16 * kt, 23 * kt), tint=BUTTON_TINT)
 
     def draw_combo(self, game):
         kt = self.kt
@@ -862,21 +925,65 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         backing = self.hud_scaled('cmp_backing_bottom', (BACKING_SIZE[0] * k, BACKING_SIZE[1] * kb)).copy()
         backing.set_alpha(BACKING_ALPHA)
         self.canvas.blit(backing, (round(left), round(height - BACKING_SIZE[1] * kb)))
-        self.say('ITEMS FOUND', 'RobotoSlab-Bold', LABEL_PX, TEAL, self.bottom(*ITEMS_HEADER), kb)
+        self.say('ITEMS FOUND', 'RobotoSlab-Bold', LABEL_PX, self.TEAL, self.bottom(*ITEMS_HEADER), kb)
         grow = 1.0
         if self._expanded_at is not None and self.clock - self._expanded_at < 850:
             grow = round(1 + 0.35 * math.sin(math.pi * (self.clock - self._expanded_at) / 850), 1)
-        self.say(f'{game.found_count}/{game.to_find}', 'Roboto-Black', round(COUNT_PX * grow), WHITE,
+        self.say(f'{game.found_count}/{game.to_find}', 'Roboto-Black', round(COUNT_PX * grow), self.COUNT,
                  self.bottom(*ITEMS_COUNT), kb)
         self.draw_key_slot(game)
         self.draw_names(game)
-        gear = self.gear_rect()
-        self.piece('btn_secondary_round', gear.center, gear.size, tint=BUTTON_TINT)
-        self.piece('icn_Options', gear.center, (gear.width * 20 / 35 * 1.15, gear.height * 22 / 34 * 1.15), tint=BUTTON_TINT)
+        if self.own_frame('btn_menu'):          # (an add-on's own Menu button)
+            rect = self.menu_rect()
+            self.canvas.blit(self.hud_scaled('btn_menu_pressed' if self.pressed == 'menu' and self.own_frame(
+                'btn_menu_pressed') else 'btn_menu', rect.size), rect)
+        else:
+            gear = self.gear_rect()
+            self.piece('btn_secondary_round', gear.center, gear.size, tint=BUTTON_TINT)
+            self.piece('icn_Options', gear.center, (gear.width * 20 / 35 * 1.15, gear.height * 22 / 34 * 1.15),
+                       tint=BUTTON_TINT)
+        if game.hint_only:                      # (one Hint, refilling, at the sensor's place: no sensor or eye)
+            self.draw_hint_only(game)
+            return
         self.draw_sensor(game)
         self.draw_powerup(sr.HINT, self.small_rect(HINT_AT), 'icn_hint', (3, 3), (39, 39), 2.12, kb, game=game)
         self.draw_powerup(sr.CLAIRVOYANCE, self.small_rect(EYE_AT), 'icn_clairvoyance', (-1, -6), (22, 34), 2.1, kb,
                           game=game)
+
+    def draw_hint_only(self, game):
+        """Hint-only power-ups' Hint: an add-on's own pill (empty, the full one rising from its foot as it refills), else the
+        sequel's round button with the magnifier, its green backing refilling as the sensor's does."""
+        rect = self.hint_rect(game)
+        charge = game.hint_charge
+        usable = game.can_use(sr.HINT)
+        if self.own_frame('btn_hint_full'):
+            empty = self.hud_scaled('btn_hint_empty' if self.own_frame('btn_hint_empty') else 'btn_hint_full', rect.size)
+            self.canvas.blit(empty, rect)
+            if charge > 0:
+                full = self.hud_scaled('btn_hint_full', rect.size)
+                if usable:
+                    pulse = 0.85 + 0.15 * math.sin(self.clock / 400)
+                    full = full.copy()
+                    full.set_alpha(round(255 * pulse))
+                shown = max(1, round(rect.height * charge))
+                self.canvas.blit(full, (rect.x, rect.bottom - shown), pygame.Rect(0, rect.height - shown, rect.width,
+                                                                                  shown))
+            return
+        scale = rect.width / SENSOR_SIZE
+        if usable:
+            pulse = 0.85 + 0.15 * math.sin(self.clock / 400)
+            self.piece('btn_powerUp_HotCold_hover', rect.center, (109 * scale, 109 * scale), alpha=round(255 * pulse))
+        self.piece('btn_powerUp_HotCold_disable', rect.center, rect.size)
+        if charge < 1:
+            backing = self.hud_scaled('btn_powerUp_HotCold_greenbacking', (87 * 0.9 * scale, 87 * 0.9 * scale))
+            shown = max(1, round(backing.get_height() * charge))
+            box = backing.get_rect(center=rect.center)
+            part = backing.subsurface(pygame.Rect(0, backing.get_height() - shown, backing.get_width(), shown)).copy()
+            part.set_alpha(200)
+            self.canvas.blit(part, (box.x, box.bottom - shown))
+        self.piece('icn_hint_idle' if usable else 'icn_hint_disabled', rect.center, (39 * 2.12 * scale * 0.75,
+                                                                                    39 * 2.12 * scale * 0.75),
+                   alpha=255 if usable else 150)
 
     def draw_key_slot(self, game):
         if game.key == NO_OBJECT:
@@ -890,7 +997,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         slot = self.key_slot_point()
         self.piece('cmp_backing_premiumobject', slot, (36 * kb, 36 * kb))
         self.piece('icn_premiumObject_found', slot, (33 * kb, 33 * kb), tint=None if found else (0, 0, 0))
-        self.say(' Gold Key ', 'RobotoCondensed-Bold', 15, CREAM if found else KEY_TEXT,
+        self.say(' Gold Key ', 'RobotoCondensed-Bold', 15, self.CREAM if found else KEY_TEXT,
                  self.bottom(KEY_SLOT[0] + KEY_TEXT_AT[0], KEY_SLOT[1] + KEY_TEXT_AT[1]), kb)
 
     def name_lines(self, name):
@@ -922,7 +1029,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             leaving = next((left for o, left in game.leaving if o == obj), None)
             alpha = 255 if leaving is None else FOUND_NAME_ALPHA if leaving >= sr.NAME_GAP_MS else round(
                 FOUND_NAME_ALPHA * leaving / sr.NAME_GAP_MS)
-            colour = TEAL if game.extra[slot] else CREAM
+            colour = self.TEAL if game.extra[slot] else self.CREAM
             picture = self.list_picture(game, obj)
             if picture is not None:             # (an add-on's silhouette in place of the name)
                 self.draw_list_picture(picture, self.label_rect(slot), alpha)
@@ -1003,13 +1110,13 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         centre = (width / 2, height / 2)
         rect = self.button_rect((centre[0], centre[1] + 4 * u), (422 * u, 209 * u))
         self.sliced('modal_bg', rect, u)
-        self.say(SPAM_TITLE, 'RobotoSlab-Bold', 28, TEAL_BRIGHT, (centre[0], centre[1] - 76.45 * u), u)
+        self.say(SPAM_TITLE, 'RobotoSlab-Bold', 28, self.TEAL_BRIGHT, (centre[0], centre[1] - 76.45 * u), u)
         body = self.button_rect(centre, (400 * u, 100 * u))
         self.sliced('modal_backing_bodycopy', body, u, alpha=115)
         font = self.font('RobotoCondensed-Regular', round(18 * u))
         lines = self.wrapped(SPAM_BODY, font, 18, 380 * u)
         for n, text in enumerate(lines):
-            self.say(text, 'RobotoCondensed-Regular', 18, CREAM,
+            self.say(text, 'RobotoCondensed-Regular', 18, self.CREAM,
                      (centre[0], centre[1] + (n - (len(lines) - 1) / 2) * 21 * u), u)
 
     def summary_unit(self):
@@ -1072,16 +1179,16 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         for n, (label, key, y) in enumerate(ROWS):
             if n >= shown:
                 break
-            self.say(label, 'RobotoSlab-Bold', ROW_PX, TEAL_BRIGHT, self.summary_point(ROW_LABEL_X, y), u, anchor='midleft')
-            self.say(s[key], 'Roboto-Bold', ROW_PX, CREAM, self.summary_point(VALUE_X, y), u)
+            self.say(label, 'RobotoSlab-Bold', ROW_PX, self.TEAL_BRIGHT, self.summary_point(ROW_LABEL_X, y), u, anchor='midleft')
+            self.say(s[key], 'Roboto-Bold', ROW_PX, self.CREAM, self.summary_point(VALUE_X, y), u)
         if shown > len(ROWS):
             label, x, y, px = TOTAL
-            self.say(label, 'RobotoSlab-Bold', px, TEAL_BRIGHT, self.summary_point(x, y), u, anchor='midleft')
-            self.say(s['total'], 'Roboto-Bold', px, CREAM, self.summary_point(VALUE_X, y), u)
+            self.say(label, 'RobotoSlab-Bold', px, self.TEAL_BRIGHT, self.summary_point(x, y), u, anchor='midleft')
+            self.say(s['total'], 'Roboto-Bold', px, self.CREAM, self.summary_point(VALUE_X, y), u)
         button = self.continue_rect()
         self.canvas.blit(self.hud_scaled('btn_primary_press' if self.pressed == 'continue' else 'btn_primary_idle',
                                          button.size), button)
-        self.say('CONTINUE', 'Roboto-Black', 22, CREAM, button.center, u)
+        self.say('CONTINUE', 'Roboto-Black', 22, self.CREAM, button.center, u)
 
     def draw_plain_summary(self, s, age, u):
         """The box without a score (an add-on's rounds with rules.scoring false): the objects found and the time, then
@@ -1096,12 +1203,12 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         for n, (label, value, y) in enumerate(rows):
             if n >= shown:
                 break
-            self.say(label, 'RobotoSlab-Bold', ROW_PX, TEAL_BRIGHT, self.summary_point(ROW_LABEL_X, y), u, anchor='midleft')
-            self.say(value, 'Roboto-Bold', ROW_PX, CREAM, self.summary_point(VALUE_X, y), u)
+            self.say(label, 'RobotoSlab-Bold', ROW_PX, self.TEAL_BRIGHT, self.summary_point(ROW_LABEL_X, y), u, anchor='midleft')
+            self.say(value, 'Roboto-Bold', ROW_PX, self.CREAM, self.summary_point(VALUE_X, y), u)
         button = self.continue_rect()
         self.canvas.blit(self.hud_scaled('btn_primary_press' if self.pressed == 'continue' else 'btn_primary_idle',
                                          button.size), button)
-        self.say('CONTINUE', 'Roboto-Black', 22, CREAM, button.center, u)
+        self.say('CONTINUE', 'Roboto-Black', 22, self.CREAM, button.center, u)
 
     def draw_cleared(self, age, u):
         """"Scene Cleared!" at `age` ms (CLEARED_* above; the clips' curves are linear)."""
@@ -1136,7 +1243,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
     # -- How To Play --------------------------------------------------------------------------------------------------------
     def has_tutorial(self):
         try:
-            return bool(self.spec().get('tutorial'))
+            return bool(self.own_part('tutorial')[1])
         except (ValueError, KeyError):
             return False
 
@@ -1149,7 +1256,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         """A tap on How To Play: it finishes the line, else turns the page; after the last, it closes."""
         if self.tutorial is None:
             return
-        pages = self.spec()['tutorial']['pages']
+        pages = self.own_part('tutorial')[1]['pages']
         page = pages[self.tutorial['page']]
         typed = (self.clock - self.tutorial['start']) * TYPE_RATE / 1000
         if typed < len(page['text']):
@@ -1169,15 +1276,15 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         return width / 2 + x * self.stage_unit(), height / 2 - y * self.stage_unit()
 
     def draw_tutorial(self, elapsed_ms):
-        spec = self.spec()['tutorial']
+        addon, spec = self.own_part('tutorial')
         page = spec['pages'][self.tutorial['page']]
         u = self.stage_unit()
         self.canvas.fill((0, 0, 0))
         for name, x, y in page['sprites']:
             resource, w, h = spec['pictures'][name]
-            picture = self.image(('tutorial', name), lambda r=resource: self.addon(ADDON, r))
+            picture = self.image(('tutorial', addon, name), lambda r=resource: self.addon(addon, r))
             size = (round(w * u), round(h * u))
-            key = ('tutorial scaled', name, size)
+            key = ('tutorial scaled', addon, name, size)
             scaled = self._images.get(key) or self._images.setdefault(key, pygame.transform.smoothscale(picture, size))
             self.canvas.blit(scaled, scaled.get_rect(center=tuple(round(v) for v in self.stage_point(x, y))))
         side = page['claire']
@@ -1185,11 +1292,11 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             self.tutorial['side'], self.tutorial['entered'] = side, self.clock
         if side:
             resource, w, h = spec['claire']
-            picture = self.image(('tutorial', 'claire'), lambda: self.addon(ADDON, resource))
+            picture = self.image(('tutorial', addon, 'claire'), lambda: self.addon(addon, resource))
             scale = TUTORIAL_CLAIRE_SCALE * u
             size = (round(w * scale), round(h * scale))
             flip = side == 'right'
-            key = ('tutorial claire', size, flip)
+            key = ('tutorial claire', addon, size, flip)
             standing = self._images.get(key)
             if standing is None:
                 standing = pygame.transform.smoothscale(picture, size)
@@ -1209,7 +1316,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         paper.midbottom = box.midbottom
         self.canvas.blit(self.hud_scaled('cmp_scriptBacking_paper', paper.size), paper)
         name_at = (box.centerx + BOX_NAME_AT[0] * u, box.bottom - BOX_NAME_AT[1] * u)
-        self.say(page['name'].upper(), 'RobotoSlab-Bold', BOX_NAME_PX, TEAL_BRIGHT, name_at, u, anchor='midtop')
+        self.say(page['name'].upper(), 'RobotoSlab-Bold', BOX_NAME_PX, self.TEAL_BRIGHT, name_at, u, anchor='midtop')
         typed = int((self.clock - self.tutorial['start']) * TYPE_RATE / 1000)
         font = self.font('RobotoCondensed-Regular', round(BOX_BODY_PX * u))
         lines = self.wrapped(page['text'], font, BOX_BODY_PX, BOX_BODY_WIDTH * u)
@@ -1268,18 +1375,22 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         if game.over:
             return ('continue',) if self.continue_rect().collidepoint(x, y) and self.summary_ready() else None
         if y < self.top_bar_bottom():
-            if self.help_rect().collidepoint(x, y):
+            if self.help_rect().collidepoint(x, y) and self.has_tutorial():
                 return ('help',)
             if self.stopwatch_rect().collidepoint(x, y):
                 return ('powerup', sr.TIME_WARP)
             return None
-        if self.sensor_rect().collidepoint(x, y):
-            return ('sensor',)
-        if self.small_rect(HINT_AT).collidepoint(x, y):
-            return ('powerup', sr.HINT)
-        if self.small_rect(EYE_AT).collidepoint(x, y):
-            return ('powerup', sr.CLAIRVOYANCE)
-        if self.gear_rect().collidepoint(x, y):
+        if game.hint_only:
+            if self.hint_rect(game).collidepoint(x, y):
+                return ('powerup', sr.HINT)
+        else:
+            if self.sensor_rect().collidepoint(x, y):
+                return ('sensor',)
+            if self.small_rect(HINT_AT).collidepoint(x, y):
+                return ('powerup', sr.HINT)
+            if self.small_rect(EYE_AT).collidepoint(x, y):
+                return ('powerup', sr.CLAIRVOYANCE)
+        if self.menu_rect().collidepoint(x, y):
             return ('menu',)
         if y >= self.bar_top():
             return None

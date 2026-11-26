@@ -238,7 +238,9 @@ class AddonRoundTests(unittest.TestCase):
         features._merged.clear()
         self.assertFalse(addon_rounds_ready(self.library(held=())))                     # no ch2rounds, no HUD of its own
         features._merged.clear()
-        self.assertTrue(addon_rounds_ready(self.library(held=(), spec=dict(self.SPEC, hud={'frame': 1}))))
+        self.assertFalse(addon_rounds_ready(self.library(held=(), spec=dict(self.SPEC, hud={'frame': 1}))))  # (no fonts)
+        features._merged.clear()
+        self.assertTrue(addon_rounds_ready(self.library(held=(), spec=dict(self.SPEC, hud={'frame': 1}, fonts={'a': 2}))))
         features._merged.clear()
         self.assertFalse(addon_rounds_ready(self.library('classic')))                  # Classic's screen: chcrounds
 

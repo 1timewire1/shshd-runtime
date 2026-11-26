@@ -58,8 +58,14 @@ def open_round(found, random, powerups, style=OWN):
     """The round for service 226 under Round Style `style`."""
     data = round_data(found)
     if sequel_rules(data, style):
+        options = dict(data.options)
+        # (Round Style = Secret in the Shadows: the sequel's power-ups, not the add-on's hint-only ones, where ch2rounds is
+        # held for their art)
+        if style == SHADOWS and options.pop('sequel_powerups', True):
+            options.pop('hint_refill_ms', None)
+        options.pop('sequel_powerups', None)
         return ShadowsRound.opened(data.scene, data.names, data.kinds, data.parts, data.story, random, powerups,
-                                   data.title, data.spotlight, source=data.addon, **data.options)
+                                   data.title, data.spotlight, source=data.addon, **options)
     pool = None if all(k == ORDINARY for k in data.kinds) else [i for i, k in enumerate(data.kinds) if k == ORDINARY]
     game = ClaireRound.opened(data.scene, data.names, data.story, random, powerups, data.title, pool=pool)
     game.source = data.addon

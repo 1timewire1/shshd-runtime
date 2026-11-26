@@ -2023,8 +2023,9 @@ class Commands:
                 if not match:
                     return dict(ok=False, error=f'{arg!r} is not listed to find; listed: {[round_.names[o] for _, o in listed]}')
                 target = match[0]
-                if round_.kinds[target] == sr.WHOLE:
-                    target = next(p for p in round_.parts[target] if p not in round_.collecting)
+                if round_.kinds[target] == sr.WHOLE:        # (a counted object's: a part not yet gathered)
+                    got = set(round_.collecting) | set(round_.gathered.get(target, ()))
+                    target = next(p for p in round_.parts[target] if p not in got)
                 if round_.kinds[target] == sr.CLOSE_UP and not round_.pip_open:
                     return dict(ok=False, error=f'{round_.names[target]} is in the close-up: `play open` first')
             spot = self._claire_spot(renderer, round_, target)
@@ -2041,8 +2042,10 @@ class Commands:
         if verb == 'sensor':
             return self._claire_tap(*renderer.sensor_rect().center)
         if verb == 'powerup':
-            rects = {sr.HINT: renderer.small_rect((292.5, 28)), sr.CLAIRVOYANCE: renderer.small_rect((359.3, 28)),
+            rects = {sr.HINT: renderer.hint_rect(round_), sr.CLAIRVOYANCE: renderer.small_rect((359.3, 28)),
                      sr.TIME_WARP: renderer.stopwatch_rect()}
+            if round_.hint_only:                    # (an add-on's hint-only power-ups: the Hint alone)
+                rects = {sr.HINT: rects[sr.HINT]}
             if arg not in rects:
                 return dict(ok=False, error=f'a power-up is one of {sorted(rects)}')
             return self._claire_tap(*rects[arg].center)

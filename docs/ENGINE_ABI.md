@@ -735,15 +735,26 @@ on.
 An add-on's rounds (its manifest's `rounds`: `addon_features`; owner, 2026-11-25) take service 226 keys from its declared range,
 30800 up to 32767 (after the sequel's, which end at 30799), in the sequel's spec format under the rule set it declares
 (`shadows` or `classic`; Round Style still chooses). A story asks **70 selector 209** (`ADDON_ROUNDS_QUERY`), answered 1 where
-Use Translated Mini-Games is on and a held add-on declaring rounds has its screen: its own HUD frames (its spec's `hud`), or
-the rule set's add-on (`ch2rounds`, `chcrounds`), whose frames stand in for any it lacks.
+Use Translated Mini-Games is on and a held add-on declaring rounds has its screen: its own (its spec's `hud` frames and
+`fonts`), or the rule set's add-on (`ch2rounds`, `chcrounds`). The sequel's screen takes an add-on's own `fonts`, `sounds`,
+`spotlight`, `tutorial` (How To Play; without one there's no button) and `colours` (`label`, `text`) when its spec has them,
+and the rule set's add-on's frames stand in for any frame it lacks.
 
 Under the sequel's rules an add-on's spec may set generic options (save version 49; an older save's round has the sequel's):
 `rules.list_size` (names listed at once, 1-9; seven or more take three rows of one-line names), `rules.scoring: false` (no
 score, combo meter, Time Warp, bonuses or stars: the summary shows the objects found and the time, and the round gives the
 story 0), a scene's `counted` (multi-part objects whose parts are found in any order and stay found, listed as "Bird ×3"
 counting down; picked like ordinary objects), and a scene's `list_pictures` ({object: resource}: a picture in the list in
-place of the name, for silhouette rounds; any of a scene's objects may have one).
+place of the name, for silhouette rounds; any of a scene's objects may have one). A scene's own `list_size` and `to_find`
+override the rules' (`rules.to_find`: the finds a round asks for, no Clairvoyance extras). `rules.powerups: "hint"` (save
+version 50) gives one Hint that refills over `rules.hint_refill_s` seconds after each use (default 45) and no Psychic Sensor,
+Time Warp or Clairvoyance; the Power-Ups setting's Unlimited never waits and Off has no Hint, and Round Style = Secret in the
+Shadows plays the sequel's power-ups instead where `ch2rounds` is held (their art is its). `rules.spam: false` drops the
+"Not So Fast" lock on rapid taps. An add-on's own HUD may also name `btn_menu` (and `btn_menu_pressed`), `btn_hint_full` and
+`btn_hint_empty` (the hint-only Hint as a pill, filling from its foot as it refills), `btn_arrow` (the edge arrows, pointing
+left), `btn_close` (the close-up's close button) and `pip_frame` (a 9-patch frame round the open close-up, its insets
+outside it), drawn their own shape, and `slices` (a 9-patch frame's insets, left, top, right, bottom); a frame neither add-on has
+is drawn as nothing.
 
 ## 5.7 The BREW packs' text and menus
 

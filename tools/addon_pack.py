@@ -123,6 +123,15 @@ def _check_rounds(manifest, resources):
         for whole in scene.get('counted', ()):
             if str(whole) not in parts:
                 raise PackError(f'scene {name}: counted object {whole} has no parts')
+        pack = resources.get(scene.get('sprites')) if isinstance(scene.get('sprites'), int) else None
+        if pack is not None and pack[:4] == b'CHSP':     # (every sprite an object or the close-up names is in the pack)
+            count = int.from_bytes(pack[4:8], 'big')
+            entries = [e for o in objects if isinstance(o, list) for e in o[2:4] if isinstance(e, list)]
+            entries += [e for e in (scene.get('close_up') or {}).values() if isinstance(e, list)]
+            for entry in entries:
+                if not entry or type(entry[0]) is not int or not 0 <= entry[0] < count:
+                    raise PackError(f'scene {name}: sprite {entry[0] if entry else None} is not in its pack '
+                                    f'{scene["sprites"]} ({count} sprites)')
         for obj, picture in (scene.get('list_pictures') or {}).items():
             if not obj.isdigit() or int(obj) >= len(objects):
                 raise PackError(f'scene {name}: list picture for object {obj}, which it lacks')
@@ -136,6 +145,13 @@ def _check_rounds(manifest, resources):
     generic = spec.get('rules') or {}
     if 'scoring' in generic and type(generic['scoring']) is not bool:
         raise PackError('rules.scoring must be true or false')
+    if 'spam' in generic and type(generic['spam']) is not bool:
+        raise PackError('rules.spam must be true or false')
+    if generic.get('powerups', 'hint') != 'hint':
+        raise PackError('rules.powerups may only be "hint" (one refilling Hint; leave it out for the sequel\'s)')
+    refill = generic.get('hint_refill_s', 45)
+    if type(refill) not in (int, float) or not 1 <= refill <= 600:
+        raise PackError('rules.hint_refill_s must be 1 to 600 seconds')
 
 
 def pack(folder, *, write_to=None):

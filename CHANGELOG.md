@@ -2,6 +2,14 @@
 
 ## Unreleased (shshd-runtime)
 
+### Added
+
+- **An add-on's rounds can bring their own round screen** (CUSTOM_ADDONS_PLAN.md B4, owner 2026-11-26): with its own HUD
+  frames and fonts, an add-on's hidden-object rounds play without Secret in the Shadows' add-on, in its own fonts,
+  sounds and colours, with its own Menu, Hint, arrows, close button and close-up frame. A new rule gives one Hint that
+  refills over time and no other power-ups (Round Style = Secret in the Shadows brings the sequel's back where its add-on
+  is held), and another drops the "Not So Fast" lock. Saves are version 50.
+
 ### Changed
 
 - **Claire Hart 4:3 is now 4:3 Scenes** (owner, 2026-11-26), without the CH tag: an add-on's sliced scenes

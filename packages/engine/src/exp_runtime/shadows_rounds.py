@@ -117,11 +117,18 @@ class ShadowsRound:
     scoring: bool = True
     counted: list[int] = field(default_factory=list)
     gathered: dict = field(default_factory=dict)            # a counted object's parts found so far ({whole: [part]})
+    # An add-on's hint-only power-ups (rules.powerups 'hint': User Test's one recharging Hint, its own game's): no sensor, Time
+    # Warp or Clairvoyance; after a use the Hint refills over hint_refill_ms (the Power-Ups setting: Unlimited, no wait;
+    # Off, no Hint). 0: the sequel's power-ups.
+    hint_refill_ms: int = 0
+    hint_wait_ms: int = 0
+    spam_check: bool = True             # "Not So Fast" (rules.spam false: none, as User Test's own game has no such lock)
 
     # --- opening ----------------------------------------------------------------------------------------------------------
     @classmethod
     def opened(cls, scene, names, kinds, parts, story, random, powerups=ONCE_EACH, title='', spotlight=False,
-               source='ch2rounds', list_size=AOL_SIZE, scoring=True, counted=(), to_find=None):
+               source='ch2rounds', list_size=AOL_SIZE, scoring=True, counted=(), to_find=None, hint_refill_ms=0,
+               spam=True):
         """A round of the scene whose objects are `names` of `kinds`, its multi-part objects' `parts` ({whole: [parts]}), the
         story objects `story` (their places; a multi-part object listed first) forced in: hogscene.selectObjectList, its
         shuffle drawn from the session's `random` so a reload picks the same. `to_find` (an add-on's rules.to_find:
@@ -154,7 +161,7 @@ class ShadowsRound:
                    [i for i in wholes + rest if i in picked], powerups if powerups in POWERUP_MODES else ONCE_EACH,
                    sol, sol, slots=[NO_OBJECT] * min(size, len(picked)), extra=[False] * min(size, len(picked)),
                    title=title or scene, spotlight=bool(spotlight), source=source, list_size=size, scoring=bool(scoring),
-                   counted=counted)
+                   counted=counted, hint_refill_ms=max(0, int(hint_refill_ms or 0)), spam_check=bool(spam))
         for _ in range(len(game.slots)):
             game._list_next()
         return game
@@ -214,6 +221,8 @@ class ShadowsRound:
         self.lock_ms = max(0, self.lock_ms - elapsed_ms)
         if not self.sensor_on:
             self.sensor_cooldown_ms = max(0, self.sensor_cooldown_ms - elapsed_ms)
+        if not self.over:
+            self.hint_wait_ms = max(0, self.hint_wait_ms - elapsed_ms)
         self._drain(elapsed_ms / 1000)
         for item in self.leaving:
             item[1] -= elapsed_ms
@@ -365,6 +374,8 @@ class ShadowsRound:
 
     def _spam(self, count):
         """touchdetector.detectSpamClick: the 6th click within 1 s or the 9th within 6 s locks taps for 5 s."""
+        if not self.spam_check:
+            return
         now = self.elapsed_ms
         self.clicks.append(now)
         for many, span in (SPAM_SHORT, SPAM_LONG):
@@ -399,8 +410,13 @@ class ShadowsRound:
         return sorted(open_, key=lambda o: (rank(o), self.listed.index(o)))
 
     @property
+    def hint_only(self):
+        return self.hint_refill_ms > 0
+
+    @property
     def sensor_ready(self):
-        return not self.over and not self.sensor_on and not self.sensor_cooldown_ms and bool(self._targets())
+        return (not self.over and not self.hint_only and not self.sensor_on and not self.sensor_cooldown_ms
+                and bool(self._targets()))
 
     def use_sensor(self):
         """The crystal ball: its target the first by the list's priority; the close-up opened or closed to suit. Returns the
@@ -433,8 +449,10 @@ class ShadowsRound:
 
     # --- the Hint, Time Warp, Clairvoyance (the Power-Ups setting) --------------------------------------------------------
     def uses_left(self, powerup):
-        if self.powerups == OFF:
+        if self.powerups == OFF or self.hint_only and powerup != HINT:
             return 0
+        if self.hint_only:                      # (one Hint, refilling: Unlimited's never waits)
+            return None if self.powerups == UNLIMITED else int(not self.hint_wait_ms)
         if powerup == CLAIRVOYANCE or self.powerups == ONCE_EACH:
             return max(0, 1 - self.used.get(powerup, 0))
         return None
@@ -450,6 +468,13 @@ class ShadowsRound:
 
     def _use(self, powerup):
         self.used[powerup] = self.used.get(powerup, 0) + 1
+        if self.hint_only and self.powerups != UNLIMITED:
+            self.hint_wait_ms = self.hint_refill_ms
+
+    @property
+    def hint_charge(self):
+        """How full the hint-only Hint is, 0-1 (1: ready)."""
+        return 1.0 if not self.hint_refill_ms else 1 - self.hint_wait_ms / self.hint_refill_ms
 
     def hint(self):
         """The magnifier: a marker on the first unmarked listed object by the list's priority (every part of a multi-part
@@ -534,6 +559,8 @@ class ShadowsRound:
                 or not 1 <= self.multiplier <= MAX_MULTIPLIER or self.tier_left_s < 0
                 or self.elapsed_ms < 0 or self.find_points < 0 or self.misclicks < 0 or self.lock_ms < 0
                 or self.sensor_uses < 0 or self.sensor_cooldown_ms < 0
+                or type(self.hint_refill_ms) is not int or type(self.hint_wait_ms) is not int
+                or not 0 <= self.hint_wait_ms <= self.hint_refill_ms or type(self.spam_check) is not bool
                 or any(len(item) != 2 or item[0] not in self.found for item in self.leaving)
                 or any(n < 0 or p not in POWERUPS for p, n in self.used.items())
                 or not set(self.markers) <= set(self.picked) or not set(self.collecting) <= objects):

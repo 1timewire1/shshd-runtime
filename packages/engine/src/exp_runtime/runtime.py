@@ -195,6 +195,12 @@ def claire_round_source(resources):
                                counted=[int(w) for w in entry.get('counted', ())])
                 if generic.get('to_find'):
                     options['to_find'] = int(generic['to_find'])
+                if generic.get('spam') is False:            # (no "Not So Fast" lock)
+                    options['spam'] = False
+                if generic.get('powerups') == 'hint':       # (one Hint refilling over hint_refill_s: User Test's own game's)
+                    options['hint_refill_ms'] = max(1, round(float(generic.get('hint_refill_s', 45)) * 1000))
+                    held = {a.get('addon') for a in getattr(library, 'addons', None) or ()}
+                    options['sequel_powerups'] = 'ch2rounds' in held      # (Round Style's sequel power-ups need its art)
             return RoundData(addon, scene, [o[0] for o in objects], list(story), location or scene,
                              [o[1] for o in objects], {int(w): list(p) for w, p in entry.get('parts', {}).items()},
                              bool(spotlight), rules, options)
@@ -217,7 +223,8 @@ def claire_round_source(resources):
 
 def addon_rounds_ready(library):
     """shshd-runtime (CUSTOM_ADDONS_PLAN.md A2): whether an add-on's declared rounds can be played here: one is held, and its
-    rule set's screen has its HUD, the add-on's own (its spec's `hud`) or the rule set's add-on's (ch2rounds, chcrounds)."""
+    rule set's screen has its HUD, the rule set's add-on's (ch2rounds, chcrounds) or the add-on's own: its spec's `hud` and
+    `fonts` (the sequel's screen then reads its fonts, sounds and colours from it too)."""
     from .addon_features import game_table
     held = {a.get('addon') for a in getattr(library, 'addons', None) or ()}
     for addon, (_, _, resource, rules) in game_table(getattr(library, 'game_id', None), 'ROUND_SOURCES', {}).items():
@@ -227,7 +234,8 @@ def addon_rounds_ready(library):
             return True
         shared = getattr(library, 'addon_json', None)
         try:
-            if shared is not None and (shared(addon, resource) or {}).get('hud'):
+            own = (shared(addon, resource) or {}) if shared is not None else {}
+            if own.get('hud') and own.get('fonts'):
                 return True
         except (ContentError, ValueError):
             pass
@@ -1633,7 +1641,7 @@ class Session:
         return state
 
     def snapshot(self) -> dict:
-        return dict(format='shs-runtime-save', version=49,
+        return dict(format='shs-runtime-save', version=50,
                     content=self.resources.identity, scene=self.scene,
                     script_sha256=digest(self.vm.program.to_bytes()),
                     vm=self.vm.snapshot(), engine=self._engine_state(),
@@ -1690,11 +1698,18 @@ class Session:
             # Version 46 joins the two lines that branched from 42: the Claire Hart branch's 43 (story-object pictures)
             # and 44 (hidden-object rounds), and v1.1.1's 45 (Text Animation). Each step below fills in what its own
             # line left out, so a 43 / 44 save gains the Text Animation and a 45 save the Claire Hart parts.
-            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 49):
+            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 50):
                 raise NewerSaveError('This save was made by a newer version of SHSHD Runtime')
-            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 50):
+            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 51):
                 raise SaveError('Unsupported save format or version')
             version = state['version']
+            # Version 50 gives a Secret in the Shadows round an add-on's hint-only power-ups (a refilling Hint) and its
+            # spam check switch; an older save's round has the sequel's.
+            if version < 50 and isinstance((state.get('engine') or {}).get('claire_round'), dict) \
+                    and 'kinds' in state['engine']['claire_round']:
+                state = deepcopy(state)
+                for key, value in (('hint_refill_ms', 0), ('hint_wait_ms', 0), ('spam_check', True)):
+                    state['engine']['claire_round'].setdefault(key, value)
             # Version 49 gives a Secret in the Shadows round an add-on's generic options (CUSTOM_ADDONS_PLAN.md A2): the
             # list's size, scoring, counted objects; an older save's round has the sequel's.
             if version < 49 and isinstance((state.get('engine') or {}).get('claire_round'), dict)                     and 'kinds' in state['engine']['claire_round']:

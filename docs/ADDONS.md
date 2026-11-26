@@ -809,7 +809,11 @@ An addon's rounds are in Secret in the Shadows' spec format (`ch2rounds`: scenes
 normal, found, hint]`), and play under the rule set `rules` names, `shadows` or `classic` (Round Style still chooses). Their
 keys are `key_base` up to `key_base + key_count - 1`, within 30800 to 32767, one range an addon. A story plays one with
 service 226 behind **Real minigames?** asking for `addon_round` (service 70 selector 209). Without HUD frames of its own
-(the spec's `hud`), the rule set's addon's (`ch2rounds`, `chcrounds`) are used, frame by frame.
+(the spec's `hud`), the rule set's addon's (`ch2rounds`, `chcrounds`) are used, frame by frame. With its own `hud` and
+`fonts` it needs neither: the sequel's round screen then also takes the spec's `sounds`, `spotlight`, `tutorial` and
+`colours` (`label`, `text`, `title`, `count`) where it has them, and draws its own buttons where its `hud` has them
+(`btn_menu`, `btn_hint_full` / `btn_hint_empty`, `btn_arrow`, `btn_close`, `pip_frame`, with `slices` for a 9-patch
+frame's insets). User Test's add-on is the example ([ENGINE_ABI.md](ENGINE_ABI.md) 5.6c).
 
 The spec may also set, under the sequel's rules ([ENGINE_ABI.md](ENGINE_ABI.md) 5.6c):
 
@@ -820,6 +824,8 @@ The spec may also set, under the sequel's rules ([ENGINE_ABI.md](ENGINE_ABI.md) 
 | `scoring` | `rules` | `false`: no score, combo, Time Warp or stars; the summary shows objects found and time |
 | `counted` | a scene | multi-part objects found piece by piece in any order: "Bird ×3" counting down |
 | `list_pictures` | a scene | `{"object": resource}`: a picture (a silhouette) in the list instead of the name |
+| `powerups` | `rules` | `"hint"`: one Hint, refilling over `hint_refill_s` seconds (default 45) after each use, and no Psychic Sensor, Time Warp or Clairvoyance; Round Style = Secret in the Shadows gives the sequel's back where `ch2rounds` is held |
+| `spam` | `rules` | `false`: no "Not So Fast" lock on rapid taps |
 
 ### Skins
 

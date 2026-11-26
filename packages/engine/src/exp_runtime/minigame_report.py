@@ -118,4 +118,4 @@ def shadows_round(game, *, skippable=False):
                             cooldown_ms=game.sensor_cooldown_ms),
                 powerups={p: dict(left=game.uses_left(p), usable=game.can_use(p)) for p in POWERUPS},
                 markers=list(game.markers), time_warp=game.time_warp, spotlight=game.spotlight, over=game.over,
-                waits_for=waits)
+                hint_only=game.hint_only, hint_charge=round(game.hint_charge, 3), waits_for=waits)
