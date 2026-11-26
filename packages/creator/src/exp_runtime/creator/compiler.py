@@ -385,7 +385,7 @@ def validate_node(project, node, nodes, assets, characters):
             raise ProjectError(f'{label}: enter a result variable')
     if node.kind in HD_KINDS:
         validate_hd_node(project, node, p, label, assets)
-    claire_query = node.kind == 'minigames_available' and p.get('for') in ('claire_round', 'claire2_round')
+    claire_query = node.kind == 'minigames_available' and p.get('for') in ('claire_round', 'claire2_round', 'addon_round')
     if node.kind in SHS_ONLY_KINDS and project.game != 'shs' and not claire_query:
         raise ProjectError(f'{label}: the CoD game has no {node.kind.replace("_", " ")} service')
     if (node.kind in COD_ONLY_KINDS or claire_query) and project.game != 'cod':

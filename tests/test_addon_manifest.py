@@ -231,6 +231,18 @@ class AddonRoundTests(unittest.TestCase):
         self.assertEqual(MINIGAME_QUERIES['addon_round'], ADDON_ROUNDS_QUERY)
         self.assertEqual(QUERY_NAMES['addon_round'], "an add-on's rounds")
 
+    def test_a_cod_story_plays_an_add_ons_round_behind_its_query(self):
+        """(B1's converter, 2026-11-26: the CoD check knew only Claire Hart's two queries)"""
+        from exp_runtime.creator import Node, Project, compile_project
+        nodes = [Node('a', 'minigames_available', next='b', params={'result': 'real', 'for': 'addon_round'}),
+                 Node('b', 'branch', next='c', otherwise='d', params={'expression': '(real == 1)'}),
+                 Node('c', 'claire_round', next='d', params={'round': 31005, 'result': 'score'}),
+                 Node('d', 'end')]
+        self.assertTrue(compile_project(Project(title='Made', game='cod', nodes=nodes, start='a')))
+        nodes[0].params['for'] = 'claire_round'                   # (a round asks its own range's question)
+        with self.assertRaisesRegex(Exception, "an add-on's rounds"):
+            compile_project(Project(title='Made', game='cod', nodes=nodes, start='a'))
+
 
 class RoundOptionsTests(unittest.TestCase):
     """An add-on's generic options under the sequel's rules (A2: list_size, scoring false, counted objects, list pictures),
