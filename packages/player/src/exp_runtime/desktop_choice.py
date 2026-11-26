@@ -784,7 +784,7 @@ class ChoiceRenderer:
             pitch = ui.pitch(px)
             block = pitch * len(lines) + (ui.pitch(small) if detail else 0)
             y = band.height / 2 - block / 2 + pitch / 2
-            colour = ui.LIT if lit else ui.TEXT
+            colour = ui.ROW_LIT_TEXT if lit else ui.ROW_TEXT
             for line in lines:
                 if line:
                     ui.text(label, line, px, colour, (band.width // 2, round(y)))

@@ -376,7 +376,7 @@ class CodMessageRenderer(HdMessageRenderer):
         if grow > 0:
             w, h = self.SKIN_PILL[0] * unit, self.SKIN_PILL[1] * unit
             piece = ui.pill((w, h), h / 57).copy()
-            ui.text(piece, label, self.SKIN_LABEL * unit, ui.TEXT, (piece.get_width() // 2, piece.get_height() // 2 + 1))
+            ui.text(piece, label, self.SKIN_LABEL * unit, ui.PILL_TEXT, (piece.get_width() // 2, piece.get_height() // 2 + 1))
             if grow < 1:
                 piece = pygame.transform.smoothscale(piece, (piece.get_width(), max(1, round(piece.get_height() * grow))))
             layer.blit(piece, piece.get_rect(center=(rect.centerx, round(rect.bottom - footer / 2))))

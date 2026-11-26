@@ -150,7 +150,7 @@ class CodPauseMenu(HdPauseMenu):
                                badge=badge, tint=tint, value=value)
         from .desktop_pause_hd import BADGE_GAP, ROW_PX, VALUE_ALPHA, VALUE_PX
         ui, S = self.ui, self.scale
-        color = color or (ui.LIT if lit else ui.TEXT)
+        color = color or (ui.ROW_LIT_TEXT if lit else ui.ROW_TEXT)
         self.rows_body(layer, top, height, background, lit=lit)
         x = PANEL_X + 31
         if badge is not None:
@@ -191,7 +191,7 @@ class CodPauseMenu(HdPauseMenu):
         x, y, width, height = box
         pill = self.ui.pill((width * S, height * S), height * S / 57, 'pressed' if pressed else 'idle')
         layer.blit(pill, (round(x * S), round(y * S)))
-        self.ui.text(layer, label, CYCLE_POINTS * S * self.SKIN_TEXT, self.ui.TEXT,
+        self.ui.text(layer, label, CYCLE_POINTS * S * self.SKIN_TEXT, self.ui.PILL_TEXT,
                      (round((x + width / 2) * S), round((y + height / 2) * S)))
 
     def check(self, layer, right, middle):

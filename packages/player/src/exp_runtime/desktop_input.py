@@ -465,19 +465,19 @@ class InputRenderer:
         rect = pygame.Rect(0, 0, round(w * scale), round(h * scale))
         rect.center = (round((ALERT_RECT[0] + ALERT_RECT[2] / 2) * k), round((ALERT_RECT[1] + ALERT_RECT[3] / 2) * k))
         self.canvas.blit(ui.popup(rect.size), rect.topleft)
-        ui.text(self.canvas, strings[258], 17 * k, ui.GOLD, (rect.centerx, round(rect.y + spec['title'] * scale)))
+        ui.text(self.canvas, strings[258], 17 * k, ui.POPUP_TITLE_COLOUR, (rect.centerx, round(rect.y + spec['title'] * scale)))
         top, bottom = (v * scale for v in spec['text'])
         body = 12 * k
         lines = ui.wrap(strings[260], body, rect.width - 50 * k)
         pitch = ui.pitch(body)
         y = rect.y + (top + bottom) / 2 - pitch * (len(lines) - 1) / 2
         for line in lines:
-            ui.text(self.canvas, line, body, ui.TEXT, (rect.centerx, round(y)))
+            ui.text(self.canvas, line, body, ui.POPUP_TEXT_COLOUR, (rect.centerx, round(y)))
             y += pitch
         pill = ui.pill((95 * k, 26 * k), 26 * k / 57)
         at = pill.get_rect(center=(rect.centerx, round(rect.y + spec['buttons'] * scale)))
         self.canvas.blit(pill, at)
-        ui.text(self.canvas, strings[164], 13 * k, ui.TEXT, (at.centerx, at.centery + 1))
+        ui.text(self.canvas, strings[164], 13 * k, ui.PILL_TEXT, (at.centerx, at.centery + 1))
         return [(pygame.Rect(ALERT_RECT), ('input_dismiss',))]
 
     def _tile(self, image, rect):

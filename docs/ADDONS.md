@@ -834,6 +834,9 @@ Two parts let a skin of your own differ further:
   portrait then fills that window: scaled to its width, its top kept, cut to the square. Without it, the portrait
   stands on the disc and rises out of the ring, as CoD's do. The dialogue, choices and the character picker all draw
   it so.
+- **Light pieces:** the `ui` pieces carry light text by default (`colours.text` on the panel, `lit` on a lit row, `gold`
+  for a popup's title). Where your rows, pills or popup are light, give their text its own colour in `ui.colours`:
+  `row_text`, `row_lit_text`, `pill_text`, `popup_title`, `popup_text`. Dark text is drawn without the drop shadow.
 
 ### Ambience
 

@@ -314,11 +314,12 @@ class CodMainMenu(HdMainMenu):
     @lru_cache(maxsize=16)
     def skin_label(self, ui, text, variant):
         font = ui.font(self.SKIN_LABEL[1 if variant else 0] * S)
-        surface = font.render(text, True, ui.TEXT)
+        surface = font.render(text, True, ui.PILL_TEXT)
         plate = pygame.Surface((surface.get_width() + 3 * S, surface.get_height() + 3 * S), pygame.SRCALPHA)
-        shade = font.render(text, True, (0, 0, 0))
-        shade.set_alpha(150)
-        plate.blit(shade, (S, 2 * S))
+        if sum(ui.PILL_TEXT) >= 300:                    # (no shadow under dark text: a light pill's)
+            shade = font.render(text, True, (0, 0, 0))
+            shade.set_alpha(150)
+            plate.blit(shade, (S, 2 * S))
         plate.blit(surface, (0, 0))
         return plate
 

@@ -68,6 +68,29 @@ class ChUiTests(unittest.TestCase):
         self.assertNotEqual(full.get_at((500, 20)), half.get_at((500, 20)))   # (the fill cut at its fraction)
         self.assertGreater(ui.pitch(40), ui.font(40).get_linesize() - 1)
 
+    def test_a_light_skin_gives_its_rows_pills_and_popup_dark_text(self):
+        """User Test's skin (owner, 2026-11-26): pale tags as rows, green pills and a paper popup take dark text, by the spec's
+        `colours` (row_text, row_lit_text, pill_text, popup_title, popup_text), and dark text has no drop shadow. A skin
+        without them keeps its text, lit and gold colours there, as Classic's."""
+        from exp_runtime.desktop_ch_ui import ChUi
+        classic = ChUi.of(a_chc()[0])
+        self.assertEqual((classic.ROW_TEXT, classic.ROW_LIT_TEXT, classic.PILL_TEXT, classic.POPUP_TITLE_COLOUR,
+                          classic.POPUP_TEXT_COLOUR), (classic.TEXT, classic.LIT, classic.TEXT, classic.GOLD, classic.TEXT))
+        resources, spec = a_chc()
+        spec['ui'] = dict(spec['ui'], colours=dict(spec['ui']['colours'], row_text=[40, 48, 30], row_lit_text=[22, 44, 8],
+                                                   pill_text=[48, 56, 40], popup_title=[56, 26, 2],
+                                                   popup_text=[56, 26, 2]))
+        light = ChUi(resources.library, spec)
+        self.assertEqual((light.ROW_TEXT, light.PILL_TEXT, light.POPUP_TEXT_COLOUR), ((40, 48, 30), (48, 56, 40), (56, 26, 2)))
+        for colour, shaded in (((56, 26, 2), False), ((239, 235, 226), True)):
+            target = pygame.Surface((200, 80), pygame.SRCALPHA)
+            target.fill((0, 0, 0, 0))
+            light.text(target, 'W', 60, colour, (100, 40))
+            bare = light.font(60).render('W', True, colour)
+            inked = sum(1 for x in range(200) for y in range(80) if target.get_at((x, y))[3])
+            alone = sum(1 for x in range(bare.get_width()) for y in range(bare.get_height()) if bare.get_at((x, y))[3])
+            self.assertEqual(inked > alone, shaded, colour)             # (a shadow inks more than the letter alone)
+
     def test_a_shrinking_timer_keeps_its_rounded_end(self):
         """Owner, 2026-11-24 (the sequel's skin): a timer cut square had a flat end; with `shrink` its fill is drawn as
         long as the time left, its own rounded end there. Classic's is cut, as before."""

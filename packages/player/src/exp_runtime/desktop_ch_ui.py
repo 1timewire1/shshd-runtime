@@ -27,6 +27,13 @@ class ChUi:
         self.LIT = tuple(colours.get('lit', (238, 226, 90)))
         self.TEAL = tuple(colours.get('teal', (18, 224, 188)))
         self.WRONG = tuple(colours.get('wrong', (240, 80, 70)))
+        # (a skin whose rows, pills or popup are light, User Test's paper and green pills: dark text there; each as above
+        # unless the spec's `colours` says)
+        self.ROW_TEXT = tuple(colours.get('row_text', self.TEXT))
+        self.ROW_LIT_TEXT = tuple(colours.get('row_lit_text', self.LIT))
+        self.PILL_TEXT = tuple(colours.get('pill_text', self.TEXT))
+        self.POPUP_TITLE_COLOUR = tuple(colours.get('popup_title', self.GOLD))
+        self.POPUP_TEXT_COLOUR = tuple(colours.get('popup_text', self.TEXT))
 
     @classmethod
     def of(cls, resources):
@@ -273,11 +280,12 @@ class ChUi:
         for _ in range(2 if dense else 1):
             layer.blit(backing, (round(left * unit), round(top * unit)))
         middle_x = round(frame_width / 2 * unit)
-        self.text(layer, title, self.POPUP_TITLE * unit, self.GOLD, (middle_x, round((top + spec['title'] * k * stretch) * unit)))
+        self.text(layer, title, self.POPUP_TITLE * unit, self.POPUP_TITLE_COLOUR,
+                  (middle_x, round((top + spec['title'] * k * stretch) * unit)))
         y = top + spec['text'][0] * k * stretch + (room * stretch - pitch * len(lines)) / 2 + pitch / 2
         for line in lines:
             if line:
-                self.text(layer, line, body_px, self.TEXT, (middle_x, round(y * unit)))
+                self.text(layer, line, body_px, self.POPUP_TEXT_COLOUR, (middle_x, round(y * unit)))
             y += pitch
         middle = top + spec['buttons'] * k * stretch
         if spinner is not None:
@@ -294,7 +302,7 @@ class ChUi:
             rect = pygame.Rect(round(centre - w / 2), round(middle - h / 2), w, h)
             piece = self.pill((w * unit, h * unit), h * unit / 57, 'pressed' if pressed == index else 'idle')
             layer.blit(piece, (rect.x * unit, rect.y * unit))
-            self.text(layer, label, self.POPUP_LABEL * unit, self.TEXT, (rect.centerx * unit, rect.centery * unit + unit))
+            self.text(layer, label, self.POPUP_LABEL * unit, self.PILL_TEXT, (rect.centerx * unit, rect.centery * unit + unit))
             rects.append(rect)
         return rects, top, height, lines
 
@@ -327,11 +335,12 @@ class ChUi:
         return found
 
     def text(self, target, words, px, colour, centre=None, *, topleft=None, alpha=255, shadow=True):
-        """Romic Bold `words`, centred on `centre` (or from `topleft`), with Classic's soft drop shadow."""
+        """Romic Bold `words`, centred on `centre` (or from `topleft`), with Classic's soft drop shadow (none under dark
+        text: a light piece's)."""
         font = self.font(px)
         surface = font.render(words, True, colour)
         rect = surface.get_rect(center=centre) if centre is not None else surface.get_rect(topleft=topleft)
-        if shadow:
+        if shadow and sum(colour[:3]) >= 300:
             shade = font.render(words, True, (0, 0, 0))
             shade.set_alpha(round(150 * alpha / 255))
             target.blit(shade, rect.move(max(1, px // 22), max(1, px // 14)))
