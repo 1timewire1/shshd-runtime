@@ -739,9 +739,85 @@ See [CREATOR.md](CREATOR.md#add-ons). A project can take pictures, sounds and cu
 
 ## Writing your own
 
-1. Pick an id and put your resources at 26000 or above; for an optional addon, pick IDs episodes won't use.
-2. Write resource 4 with `addons.provides_bytes(id, title, revision)`, and resource 1 with a `Metadata` of your pack and episode 0.
-3. Save it with `exp.encode_exp`.
-4. For a required addon, write `addons.requires_bytes([(id, revision)])` into each episode's resource 4.
+An addon is a folder of your own art, sounds and data, packed by `tools/addon_pack.py` (owner, 2026-11-25;
+CUSTOM_ADDONS_PLAN.md). It needs no change to the player: what a built-in game lists in its profile's tables, an addon
+declares in its **manifest**.
 
-`x360.build_addon` and `chslim.build` are short worked examples.
+```
+python tools/addon_pack.py my-addon my-addon.exp     # build it
+python tools/addon_pack.py my-addon --check          # check it, write nothing
+```
+
+### The folder
+
+| File | What it is |
+| --- | --- |
+| `addon.json` | `{"id": "made", "title": "A Made Game", "revision": 1}`; optionally `"pack"` (its metadata's pack, by default the manifest's) and `"supersedes"` (`{"old-id": revision}`) |
+| `features.json` | the manifest (below); optional |
+| `26999 frame.png`, `26000-rounds.json`, ... | each resource, named by its number (10 to 65535); subfolders are fine |
+| `_notes.txt`, `README.md` | left out |
+
+The packer refuses, before writing anything:
+- a number used twice or out of range;
+- a file the manifest names that the folder lacks;
+- a round key outside the declared range;
+- JSON that doesn't parse, or a picture that doesn't open.
+
+It then reads the result back as the player will. Raise `revision` with every rebuild you hand out, so an import replaces
+the older copy ([Revisions and rebuilding](#revisions-and-rebuilding)). Your episodes name the addon in their resource 4
+(`addons.requires_bytes([(id, revision)])`); the Creator does that for a project that uses it.
+
+### The manifest
+
+`features.json` (resource 26948), version 1. Every part but `version` and `game` is optional, and each becomes the entry a
+built-in game has in its profile's table of the same meaning (`addon_features.py`). A built-in game's own entries always win,
+so an addon can't change one.
+
+```json
+{"version": 1, "game": "cod", "pack": 31950,
+ "tag": {"code": "MADE", "badge": "MG", "colour": [40, 90, 160], "category": "A Made Game"},
+ "primary": true, "narration_portraits": true, "backdrop_dim": 96, "story_photo": true, "case_titles": true,
+ "look_banks": {"spec": 26998, "base": 30000}, "backdrop_slices": {"spec": 26998}, "frame_backdrop": 26999,
+ "side_backdrop": {"key": "made", "name": "A Made Game", "resource": 26997},
+ "title_look": {"key": "made", "name": "A Made Game", "spec": 26960},
+ "title_music": {"key": "made", "name": "A Made Game", "resource": 26990},
+ "skin": {"key": "made", "name": "A Made Game", "spec": 29100, "font_prefix": "MADE"},
+ "rounds": {"spec": 26000, "key_base": 31000, "key_count": 100, "rules": "shadows"}}
+```
+
+| Part | What it does |
+| --- | --- |
+| `pack` | the pack number your episodes carry; the per-pack parts below apply to them |
+| `tag` | episodes titled "Name (MADE)" are filed under `category` with the badge; they find it whether imported before, with or after the addon |
+| `primary` | the Creator can make it a project's primary addon, so a project's episodes take these settings |
+| `narration_portraits`, `backdrop_dim`, `story_photo`, `case_titles` | as Claire Hart's cases have them (Cause of Death) |
+| `look_banks`, `backdrop_slices` | portrait looks and 4:3 scene slices, in the specs' formats `tools/translate` writes |
+| `frame_backdrop`, `side_backdrop` | the picture behind the frame; a choice for the Backdrop setting |
+| `title_look`, `title_music` | choices for Title Screen Look and Music (Auto picks them after your episodes) |
+| `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes |
+| `rounds` | hidden-object rounds (below) |
+
+Keys are lower case letters, digits and `_`. A choice's `name` is what the settings show. A broken manifest is refused at
+import, with the reason.
+
+### Rounds
+
+An addon's rounds are in Secret in the Shadows' spec format (`ch2rounds`: scenes, sprite packs, objects as `[name, kind,
+normal, found, hint]`), and play under the rule set `rules` names, `shadows` or `classic` (Round Style still chooses). Their
+keys are `key_base` up to `key_base + key_count - 1`, within 30800 to 32767, one range an addon. A story plays one with
+service 226 behind **Real minigames?** asking for `addon_round` (service 70 selector 209). Without HUD frames of its own
+(the spec's `hud`), the rule set's addon's (`ch2rounds`, `chcrounds`) are used, frame by frame.
+
+The spec may also set, under the sequel's rules ([ENGINE_ABI.md](ENGINE_ABI.md) 5.6c):
+
+| Option | Where | What |
+| --- | --- | --- |
+| `list_size` | `rules` | names listed at once, 1 to 9 (seven or more: three rows) |
+| `scoring` | `rules` | `false`: no score, combo, Time Warp or stars; the summary shows objects found and time |
+| `counted` | a scene | multi-part objects found piece by piece in any order: "Bird ×3" counting down |
+| `list_pictures` | a scene | `{"object": resource}`: a picture (a silhouette) in the list instead of the name |
+
+### By hand
+
+The packer writes resource 4 with `addons.provides_bytes(id, title, revision)`, resource 1 with a `Metadata` of your pack
+and episode 0, and saves with `exp.encode_exp`. `x360.build_addon` and `chslim.build` are short worked examples of the same.
