@@ -229,5 +229,23 @@ class PortraitWindowTests(unittest.TestCase):
             self.assertIsNone(self.renderer.window_portrait(30000, False, 256, skin), skin)
         self.assertIsNone(self.renderer.window_portrait(30001, False, 256, {'portrait_window': 96}))
 
+
+class SkinSwitchTests(unittest.TestCase):
+    """Story UI switched while a line is up (owner, 2026-11-27, Shadows -> Classic: "Parameter 'height' is invalid"): the
+    skins' pictures share numbers, so the renderer's kept art is the skin's it was cut for."""
+
+    def test_a_switched_skin_drops_the_others_kept_art(self):
+        from exp_runtime.desktop_dialogue import DialogueRenderer
+        renderer = object.__new__(DialogueRenderer)
+        renderer._skin_art = {}
+        renderer.take_skin(dict(SPEC, addon='ch2'))
+        renderer._skin_art[29101, None] = 'the sequel\'s box'
+        renderer.take_skin(None)                                  # (a page with no skin keeps it)
+        renderer.take_skin(dict(SPEC, addon='ch2'))
+        self.assertIn((29101, None), renderer._skin_art)
+        renderer.take_skin(dict(SPEC, addon='chc'))
+        self.assertEqual(renderer._skin_art, {})
+        self.assertEqual(renderer.skin['addon'], 'chc')
+
 if __name__ == '__main__':
     unittest.main()

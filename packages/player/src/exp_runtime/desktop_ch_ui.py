@@ -51,12 +51,14 @@ class ChUi:
             return None
         if not spec or 'ui' not in spec:
             return None
-        key = id(spec)
+        # (kept with its spec: a skin switched in Story UI frees the other's spec, and a new dict may take its id; owner,
+        # 2026-11-27, Shadows -> Classic)
+        key = (spec.get('addon'), id(spec))
         cache = library.__dict__.setdefault('_ch_ui', {}) if library is not None and hasattr(library, '__dict__') else {}
         found = cache.get(key)
-        if found is None:
-            found = cache[key] = cls(library, spec)
-        return found
+        if found is None or found[0] is not spec:
+            found = cache[key] = spec, cls(library, spec)
+        return found[1]
 
     # -- art -------------------------------------------------------------------------------------------------------------
     def picture(self, resource):

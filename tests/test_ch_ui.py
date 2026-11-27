@@ -54,6 +54,16 @@ class ChUiTests(unittest.TestCase):
         resources, _ = a_chc()
         self.assertIs(ChUi.of(resources), ChUi.of(resources))            # (kept for the spec)
 
+    def test_a_freed_specs_pieces_are_not_another_skins(self):
+        # (owner, 2026-11-27: a skin switched in Story UI frees the other's spec; a new one may take its id)
+        from exp_runtime.desktop_ch_ui import ChUi
+        resources, spec = a_chc()
+        stale = object()
+        resources.library._ch_ui = {(spec.get('addon'), id(spec)): ({'addon': 'ch2'}, stale)}
+        found = ChUi.of(resources)
+        self.assertIsNot(found, stale)
+        self.assertIs(ChUi.of(resources), found)
+
     def test_the_panel_keeps_its_header_and_its_tab_grows_with_a_long_title(self):
         from exp_runtime.desktop_ch_ui import ChUi
         ui = ChUi.of(a_chc()[0])

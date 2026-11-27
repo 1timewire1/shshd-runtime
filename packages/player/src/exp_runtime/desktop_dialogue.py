@@ -1448,6 +1448,16 @@ class DialogueRenderer:
 
     # -- Claire Hart Dialogue's art (owner, 2026-11-19; content.EpisodeResources.dialogue_skin, ch_dialogue_skin.py)
 
+    def take_skin(self, skin):
+        """The page's skin (DialoguePage.skin) for this draw. The skins' pictures share numbers, chc's and ch2's 29101 on,
+        so a cached piece is one skin's: a skin switched in the Story UI setting starts its own (owner, 2026-11-27:
+        Shadows -> Classic cut Classic's slices from the sequel's cached box, "Parameter 'height' is invalid")."""
+        self.skin = skin
+        owner = None if skin is None else skin.get('addon')
+        if owner is not None and owner != self.__dict__.get('_skin_owner'):
+            self._skin_art.clear()
+            self._skin_owner = owner
+
     def skin_art(self, picture, size=None):
         """A picture of the skin's add-on, at `size` pixels if given (kept)."""
         key = picture, None if size is None else tuple(size)
@@ -1663,7 +1673,7 @@ class DialogueRenderer:
             self.lift = page.lift
         if page is None:
             raise ContentError('Dialogue requires the imported APK layout and fonts')
-        self.skin = getattr(page, 'skin', None)
+        self.take_skin(getattr(page, 'skin', None))
         # shshd-runtime: a translated pack's two-speaker line (Session.dialogue_duet): the box the page chose (gray, or
         # the speakers' shared colour), the partner's portrait on the other side.
         duet = session.dialogue_duet() if hasattr(session, 'dialogue_duet') else None

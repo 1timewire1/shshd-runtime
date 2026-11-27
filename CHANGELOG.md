@@ -16,6 +16,11 @@
 
 ### Fixed
 
+- **Switching Story UI from Secret in the Shadows to Claire Hart Classic mid-line no longer stops playback** (owner,
+  2026-11-27): "Playback paused, Parameter 'height' is invalid". The two skins' pictures share numbers, and Classic's box
+  was cut from the sequel's kept art; the art kept for one skin (the dialogue's, and the other screens' pieces) is now
+  dropped when the skin changes.
+
 - **A look from an add-on that isn't the episode's primary now shows** (found making an add-on in the Creator,
   2026-11-26): a Creator episode taking a character's look (Claire Hart's, or an add-on's own) from an extra add-on, or
   from its only add-on without making it the primary, showed "Image 30000 could not be displayed". The look and its
