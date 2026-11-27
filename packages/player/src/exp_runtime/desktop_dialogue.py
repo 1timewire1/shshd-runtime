@@ -1437,7 +1437,7 @@ class DialogueRenderer:
             left, top, right, bottom = label.ink_bounds
             self.text.draw_layout(piece, font, label, ((width - (right - left)) / 2 - left) * k,
                                   ((height - (bottom - top)) / 2 - top) * k, scale=k)
-            self._skin_art[key] = piece
+            self.keep_skin_art(key, piece)
         if progress < 1:
             piece = pygame.transform.smoothscale(piece, (piece.get_width(), max(1, round(piece.get_height() * progress))))
         box = page.box
@@ -1468,10 +1468,25 @@ class DialogueRenderer:
                 found = pygame.image.load(BytesIO(data)).convert_alpha()
             else:
                 found = pygame.transform.smoothscale(self.skin_art(picture), tuple(max(1, n) for n in size))
-            if len(self._skin_art) > 48:
-                self._skin_art.clear()
-            self._skin_art[key] = found
+            self.keep_skin_art(key, found)
         return found
+
+    SKIN_ART_BUDGET = 24 * 2 ** 20      # bytes of skin art kept (its pictures, boxes, tabs and pills at their sizes)
+
+    def keep_skin_art(self, key, surface):
+        """Keep a piece of skin art, the oldest dropped past SKIN_ART_BUDGET. A box is kept at each size and fade it is
+        drawn at, and a box grows and fades in over a dozen frames: nothing dropped them, so an episode's boxes piled up
+        (g54, 2026-11-27: 88 MB by User Test's tenth round, and growing)."""
+        art = self._skin_art
+        art.pop(key, None)
+        art[key] = surface
+        total = sum(piece.get_pitch() * piece.get_height() for piece in art.values())
+        # (the add-on's pictures themselves stay: each box drawn is cut from one, and reading it again is a PNG's decode)
+        for old in [k for k in art if not (len(k) == 2 and k[1] is None)]:
+            if total <= self.SKIN_ART_BUDGET or old == key:
+                break
+            piece = art.pop(old)
+            total -= piece.get_pitch() * piece.get_height()
 
     def skin_box(self, target, rect, *, alpha=255, scale=1):
         """The skin's speaker or narrator box (DialoguePage.skin['box']) around `rect`, reaching its `outset` units past
@@ -1504,7 +1519,7 @@ class DialogueRenderer:
                         found.blit(pygame.transform.smoothscale(piece, (max(1, dx1 - dx0), max(1, dy1 - dy0))), (dx0, dy0))
             if alpha < 255:
                 found = faded(found, alpha)
-            self._skin_art[key] = found
+            self.keep_skin_art(key, found)
         target.blit(found, (x, y))
 
     SKIN_TAB_FADE_MS = 120
@@ -1541,7 +1556,7 @@ class DialogueRenderer:
                 if dx1 > dx0:
                     piece = source.subsurface((sx0, 0, sx1 - sx0, source.get_height()))
                     found.blit(pygame.transform.smoothscale(piece, (dx1 - dx0, height)), (dx0, 0))
-            self._skin_art[key] = found
+            self.keep_skin_art(key, found)
         self.canvas.blit(faded(found, alpha), (round(tab.x * k), round(tab.y * k)))
 
     def previous_box(self, motion, page):

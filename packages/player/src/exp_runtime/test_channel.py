@@ -398,6 +398,79 @@ def _group_frames(tags):
     return out
 
 
+def _held_bytes(value, depth, seen):
+    """Bytes of the pygame surfaces (their own pixels, not a subsurface's) and byte strings in `value`, `depth` levels into
+    its dicts, lists, tuples and sets; each object once (`seen`)."""
+    import pygame
+    if id(value) in seen:
+        return 0
+    seen.add(id(value))
+    if isinstance(value, pygame.Surface):
+        return 0 if value.get_parent() is not None else value.get_pitch() * value.get_height()
+    if isinstance(value, (bytes, bytearray)):
+        return len(value)
+    if depth <= 0:
+        return 0
+    if isinstance(value, dict):
+        items = value.values()
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        items = value
+    else:
+        return 0
+    return sum(_held_bytes(item, depth - 1, seen) for item in list(items))
+
+
+def _maps():
+    """Linux and Android: resident memory by kind (/proc/self/status: anonymous, files, shared) and the mappings holding
+    the most (/proc/self/smaps, by name: [anon:scudo:...] is the heap, a path a mapped file such as an add-on), MB; else {}."""
+    status, smaps = Path('/proc/self/status'), Path('/proc/self/smaps')
+    if not status.exists():
+        return {}
+    out = {}
+    for line in status.read_text().splitlines():
+        key, _, value = line.partition(':')
+        if key in ('RssAnon', 'RssFile', 'RssShmem'):
+            out[key] = round(int(value.split()[0]) / 1024, 1)
+    named, name = {}, None
+    try:
+        for line in smaps.read_text().splitlines():
+            first = line.split(None, 1)[0]
+            if '-' in first and not first.endswith(':'):
+                parts = line.split(None, 5)
+                name = parts[5].strip() if len(parts) > 5 else '[anon]'
+            elif first == 'Rss:':
+                named[name] = named.get(name, 0) + int(line.split()[1])
+    except OSError:
+        pass
+    out['largest'] = [(n, round(kb / 1024, 1)) for n, kb in sorted(named.items(), key=lambda item: -item[1])[:10]]
+    return out
+
+
+def _holders(app):
+    """memory holders: [(path, MB)] of the attributes holding the most, the app's, its story's, their renderers' (an
+    attribute that is itself an object with attributes, one level down), the library's and the story's resources'."""
+    seen, rows = set(), []
+    game = getattr(app, 'game', None)
+    session = getattr(game, 'session', None)
+    roots = [('app', app), ('game', game), ('library', getattr(app, 'library', None)),
+             ('resources', getattr(session, 'resources', None)), ('session', session)]
+    seen.update(id(obj) for _, obj in roots if obj is not None)
+
+    def visit(path, obj, down):
+        for name, value in list(getattr(obj, '__dict__', {}).items()):
+            if down and hasattr(value, '__dict__') and not isinstance(value, type) and id(value) not in seen:
+                seen.add(id(value))
+                visit(f'{path}.{name}', value, False)
+                continue
+            size = _held_bytes(value, 4, seen)
+            if size >= 2 ** 20:
+                rows.append((f'{path}.{name}', round(size / 2 ** 20, 1)))
+    for path, obj in roots:
+        if obj is not None:
+            visit(path, obj, True)
+    return sorted(rows, key=lambda row: -row[1])[:20]
+
+
 def _memory():
     """The process's memory in MB: resident now and its peak, by the platform's own count."""
     import sys
@@ -1644,8 +1717,15 @@ class Commands:
             out['groups'] = _group_frames(tags)
         return out
 
-    def do_memory(self, _):
-        return dict(ok=True, **_memory())
+    def do_memory(self, rest):
+        """The process's memory; `memory holders`: which of the app's objects hold the most pictures and bytes (each
+        attribute of the app, its story, their renderers, the library and the story's resources: pygame surfaces and
+        byte strings a few levels into its dicts and lists, each counted once), MB, the 20 largest."""
+        out = dict(ok=True, **_memory())
+        if rest.strip() == 'holders':
+            out['holders'] = _holders(self.app)
+            out['maps'] = _maps()
+        return out
 
     # -- the library --------------------------------------------------------------------------------------------------
 

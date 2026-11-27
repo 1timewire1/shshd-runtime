@@ -16,6 +16,14 @@
 
 ### Fixed
 
+- **A long episode no longer piles up memory** (g54, 2026-11-27, User Test's 21 rounds): the round screen kept every
+  scene's art it had shown, and a Story UI skin kept its speech box at every size and fade it grew through. The round
+  screen now keeps only its round's scene, and the skin's art is kept within a budget. On the g54, swap stayed at
+  20 MB through the episode (it reached 420 MB), and the episode ended at 784 MB in all, from 1,141 MB.
+
+- **Android: a module copied into the test channel's dev-modules now loads**: the folder was looked for before the
+  app had named its data folder.
+
 - **Switching Story UI from Secret in the Shadows to Claire Hart Classic mid-line no longer stops playback** (owner,
   2026-11-27): "Playback paused, Parameter 'height' is invalid". The two skins' pictures share numbers, and Classic's box
   was cut from the sequel's kept art; the art kept for one skin (the dialogue's, and the other screens' pieces) is now

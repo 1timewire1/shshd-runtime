@@ -230,6 +230,7 @@ class ClaireRoundRenderer:
         g54, 1.8 s the first time). The scene's base, each sprite still to find, the composed and scaled scene, then both
         bars once into the canvas (their pieces and text sizes cached). Nothing here changes the round."""
         self.scene_entry(game)
+        self.keep_scene(game)
         yield
         self.base_image(game)
         yield
@@ -317,8 +318,33 @@ class ClaireRoundRenderer:
     def sprite(self, game, number):
         """Sprite `number` of the round's scene, from the add-on the scene is in."""
         addon = self.scene_addon(game)
-        return self.image(('sprite', addon, game.scene, number),
-                          lambda: cr.sprite_from_pack(self.pack(self.scene_entry(game)['sprites'], addon), number))
+
+        def read():
+            resource = self.scene_entry(game)['sprites']
+            self.__dict__.setdefault('_scene_packs', set()).add((addon, resource))
+            return cr.sprite_from_pack(self.pack(resource, addon), number)
+        return self.image(('sprite', addon, game.scene, number), read)
+
+    # (what one scene alone uses: its base, sprites and objects, the pictures scaled from them, list pictures)
+    SCENE_KEYS = ('base', 'sprite', 'objects')
+    ROUND_KEYS = ('scaled', 'list picture', 'list picture scaled')
+
+    def keep_scene(self, game):
+        """Only this round's scene's art kept: a scene's base, sprites and sprite pack are tens of MB, and an episode of many
+        rounds (User Test's 21) kept every one it had shown (g54, 2026-11-27: resident 510 -> 955 MB over the episode, 420 MB
+        swapped). The HUD's pieces stay."""
+        current = (self.scene_addon(game), game.scene)
+        if self.__dict__.get('_kept_scene') == current:
+            return
+        self._kept_scene = current
+        for key in [k for k in self._images if type(k) is tuple and k and (
+                k[0] in self.ROUND_KEYS or (k[0] in self.SCENE_KEYS and tuple(k[1:3]) != current))]:
+            del self._images[key]
+        packs = self.__dict__.setdefault('_scene_packs', set())
+        for key in list(packs):
+            self._packs.pop(key, None)
+        packs.clear()
+        self._scene = self._composed = self._scaled = None
 
     def font(self, bold, size):
         key = (bold, size)
@@ -329,6 +355,8 @@ class ClaireRoundRenderer:
     def drop_images(self):
         self._images.clear()
         self._packs.clear()
+        self.__dict__.pop('_kept_scene', None)
+        self.__dict__.pop('_scene_packs', None)
         self._scene = self._composed = self._scaled = None
 
     def alpha(self, game):
@@ -473,6 +501,7 @@ class ClaireRoundRenderer:
     # -- the scene --------------------------------------------------------------------------------------------------------------
     def scene_picture(self, game):
         """The scene's base with every unfound object's normal sprite on it, in the layout's order (remade on a find)."""
+        self.keep_scene(game)
         key = (self.scene_addon(game), game.scene, self.scene_state(game))
         if self._scene != key:
             base = self.base_image(game).copy()

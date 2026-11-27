@@ -247,5 +247,20 @@ class SkinSwitchTests(unittest.TestCase):
         self.assertEqual(renderer._skin_art, {})
         self.assertEqual(renderer.skin['addon'], 'chc')
 
+    def test_kept_boxes_stay_within_the_budget_and_the_pictures_stay(self):
+        # (g54, 2026-11-27: a box kept at every size and fade it grew through, 88 MB by User Test's tenth round)
+        import pygame
+        from exp_runtime.desktop_dialogue import DialogueRenderer
+        renderer = object.__new__(DialogueRenderer)
+        renderer._skin_art = {}
+        renderer.keep_skin_art((29101, None), pygame.Surface((400, 300), pygame.SRCALPHA))
+        for height in range(100, 400):
+            renderer.keep_skin_art(('box', 29101, 1000, height, 255, 1), pygame.Surface((1000, height), pygame.SRCALPHA))
+        held = sum(s.get_pitch() * s.get_height() for s in renderer._skin_art.values())
+        self.assertLessEqual(held, DialogueRenderer.SKIN_ART_BUDGET)
+        self.assertIn((29101, None), renderer._skin_art)                    # (the picture boxes are cut from)
+        self.assertIn(('box', 29101, 1000, 399, 255, 1), renderer._skin_art)   # (the newest)
+        self.assertNotIn(('box', 29101, 1000, 100, 255, 1), renderer._skin_art)
+
 if __name__ == '__main__':
     unittest.main()

@@ -389,5 +389,21 @@ class TestChannelTests(unittest.TestCase):
         self.assertEqual(channel.server.getsockname()[0], '127.0.0.1')
 
 
+class MemoryHoldersTests(unittest.TestCase):
+    def test_the_largest_holders_each_counted_once(self):
+        os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
+        import pygame
+        from exp_runtime.test_channel import _holders
+        big = pygame.Surface((1024, 1024), pygame.SRCALPHA)                  # 4 MB
+        renderer = SimpleNamespace(_images={('base', 'Office'): big, ('part',): big.subsurface((0, 0, 10, 10))})
+        game = SimpleNamespace(round_renderer=renderer, also=[big], session=None)
+        app = SimpleNamespace(game=game, library=SimpleNamespace(_packs={1: b'x' * 3 * 2 ** 20}), small=b'x')
+        rows = dict(_holders(app))
+        self.assertEqual(rows['game.round_renderer._images'], 4.0)
+        self.assertNotIn('game.also', rows)                                 # (the same surface, counted once)
+        self.assertEqual(rows['library._packs'], 3.0)
+        self.assertNotIn('app.small', rows)
+
+
 if __name__ == '__main__':
     unittest.main()

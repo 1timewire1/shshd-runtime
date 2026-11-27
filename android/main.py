@@ -18,6 +18,11 @@ os.environ.setdefault('SDL_HINT_RENDER_SCALE_QUALITY', '1')
 os.environ.setdefault('SHSHD_HD_SCALE', '1')
 
 # With the test channel's hidden key set, modules copied to the data folder's dev-modules load first (test_channel.py).
+# The data folder is the app's files folder's (platforms/android.py sets XDG_DATA_HOME to it later, when the activity
+# starts); this file is files/app/main.py, so it is found here already, else dev-modules was looked for in
+# ~/.local/share and never loaded (g54, 2026-11-27).
+from pathlib import Path
+os.environ.setdefault('XDG_DATA_HOME', str(Path(__file__).resolve().parent.parent))
 from exp_runtime.launcher import install_dev_modules
 install_dev_modules()
 

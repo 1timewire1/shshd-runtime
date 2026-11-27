@@ -267,6 +267,27 @@ class RendererTests(unittest.TestCase):
             fresh.draw_game(game, 16)
         self.assertGreater(len(loads), len(self.names))
 
+    def test_only_the_rounds_scene_keeps_its_art(self):
+        """g54, 2026-11-27: User Test's 21 rounds in one episode kept every scene's art (resident 510 -> 955 MB)."""
+        from exp_runtime.desktop_claire_round import ClaireRoundRenderer
+        archives, names = an_addon()
+        spec = json.loads(archives['chcrounds'][26000])
+        spec['scenes']['Hall'] = dict(spec['scenes']['Office'], sprites=27002)
+        archives['chcrounds'][26000] = json.dumps(spec).encode()
+        archives['chcrounds'][27002] = archives['chcrounds'][27001]
+        library = SimpleNamespace(addon_resource=lambda addon, resource: archives[addon].get(resource))
+        r = ClaireRoundRenderer(SimpleNamespace(library=library))
+        r.draw_game(cr.ClaireRound.opened('Office', names, [], Random48(1)), 16)
+        self.assertIn(('base', 'chcrounds', 'Office'), r._images)
+        self.assertIn(('chcrounds', 27001), r._packs)
+        huds = {k for k in r._images if k[0] == 'hud'}
+        self.assertTrue(huds)
+        r.draw_game(cr.ClaireRound.opened('Hall', names, [], Random48(1)), 16)
+        self.assertFalse([k for k in r._images if k[0] in ('base', 'sprite', 'objects') and k[2] == 'Office'])
+        self.assertNotIn(('chcrounds', 27001), r._packs)
+        self.assertIn(('chcrounds', 27002), r._packs)
+        self.assertLessEqual(huds, set(r._images))                          # (the HUD's pieces stay)
+
 
 if __name__ == '__main__':
     unittest.main()
