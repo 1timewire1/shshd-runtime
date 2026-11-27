@@ -784,7 +784,8 @@ so an addon can't change one.
  "title_music": {"key": "made", "name": "A Made Game", "resource": 26990},
  "skin": {"key": "made", "name": "A Made Game", "spec": 29100, "font_prefix": "MADE"},
  "rounds": {"spec": 26000, "key_base": 31000, "key_count": 100, "rules": "shadows"},
- "ambience": {"loops": {"26010": [26901, 0.5], "26011": [26902, 1]}}}
+ "ambience": {"loops": {"26010": [26901, 0.5], "26011": [26902, 1]}},
+ "feedback_cues": {"26903": 1, "26904": -1}, "stat_hints": {"32000": 1, "32003": -1}, "choice_loops": true}
 ```
 
 | Part | What it does |
@@ -799,6 +800,7 @@ so an addon can't change one.
 | `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes ([below](#skins)) |
 | `rounds` | hidden-object rounds (below) |
 | `ambience` | scene background sound (below) |
+| `feedback_cues`, `stat_hints`, `choice_loops` | Choice Hints in your episodes: sounds (service 79) or music (80) that mean a right (+1) or wrong (-1) answer; owner-0 stats whose change, times its weight (-100 to 100, not 0), is better or worse, weighed against each other; and `true` to read an answer that only loops back to its question as wrong (as Creator stories do). Built-in packs keep theirs in `shs/profile.py` (`TRANSLATED_FEEDBACK_MUSIC`, `TRANSLATED_STAT_HINTS`, `CHOICE_LOOP_PACKS`) |
 
 Keys are lower case letters, digits and `_`. A choice's `name` is what the settings show. A broken manifest is refused at
 import, with the reason.

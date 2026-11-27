@@ -38,7 +38,7 @@ from .x360_games import SLOTS
 from .shadows_rounds import ShadowsRound
 from .text_input import input_fonts, validate_name
 from .randomness import NativeRandom, RAND48_INITIAL, RAND48_MASK
-from .vm import KiwiVM, StopKind, VMError, VMStop, linked_layout, signed16
+from .vm import BudgetExceeded, KiwiVM, StopKind, VMError, VMStop, linked_layout, signed16
 
 ARENA_FRAME_CAP_MS = 250                # New Rules' arena: the longest a single frame counts (as the minigames cap theirs)
 
@@ -264,6 +264,14 @@ class Session:
     # shshd-runtime: Ask to Skip Mini-Games for New Rules' arena: service 213 waits (an 'arena_skip' screen) for the
     # result to give the story instead, or -1 to play. Off, it plays at once. Not saved: read at each call.
     skip_arena = False
+    # shshd-runtime (Choice Hints' retry loops, CHOICE_HINTS_PLAN.md W4): in an episode that reads a loop back to a question
+    # as a wrong answer, the last choices of one chain of picks (choice_hints.chain_mark: each as it was asked), and the
+    # panels answered since the last of them; a chain ends where more than choice_hints.CHAIN_PANELS pass. Not saved: a
+    # restored game starts a new chain.
+    hint_chain = ()
+    _hint_panels = 0
+    _hint_counted = None
+    _loops_wanted = None
     # shshd-runtime: (the dialogue motion, its two-speaker line's partner ID or -1), so the next line knows whether its
     # partner is new. Not saved: a restore takes it from the restored line.
     _duet_line = None
@@ -934,7 +942,7 @@ class Session:
         for _ in range(max_events):
             remaining = deadline - self.vm.steps_executed
             if remaining <= 0:
-                raise VMError('Session instruction budget exceeded before the next input')
+                raise BudgetExceeded('Session instruction budget exceeded before the next input')
             request = self.vm.run(remaining)
             if request.kind == StopKind.YIELD and request.yield_id == NESTED_SCRIPT_SERVICE:
                 # shshd-runtime: (script) run it now and come back here when it ends, as BREW runs an event inside another
@@ -1057,14 +1065,14 @@ class Session:
                 self.engine.panel.location_follow = True   # GameModel::loadScript09NoGUI
                 continue
             if request.kind == StopKind.BUDGET:
-                raise VMError('Session instruction budget exceeded before the next input')
+                raise BudgetExceeded('Session instruction budget exceeded before the next input')
             self.pending = EngineAction('finished' if request.kind == StopKind.HALT else 'vm_pause',
                                         request, False)
             if self.pending.name == 'finished':
                 self.engine.clear_dialogue()
             self._reveal_transition()
             return self.pending
-        raise VMError('Session service budget exceeded before the next input')
+        raise BudgetExceeded('Session service budget exceeded before the next input')
 
     def _complete_choice(self, result: int):
         if self._queue_transition(result):
@@ -1082,6 +1090,21 @@ class Session:
         self.pending = None
         return True
 
+    def _remember_chain(self):
+        """shshd-runtime: the pending choice joins Choice Hints' chain of picks (hint_chain), where the episode wants it."""
+        from .choice_hints import CHAIN_LENGTH, chain_mark, retry_loops_wanted
+        if self._loops_wanted is None:
+            self._loops_wanted = retry_loops_wanted(self)
+        if not self._loops_wanted:
+            return
+        self.hint_chain = (*self.recent_chain(), chain_mark(self))[-CHAIN_LENGTH:]
+        self._hint_panels = 0
+
+    def recent_chain(self):
+        """shshd-runtime: hint_chain while the pending choice still belongs to it (at most CHAIN_PANELS panels since)."""
+        from .choice_hints import CHAIN_PANELS
+        return tuple(self.hint_chain) if self._hint_panels <= CHAIN_PANELS else ()
+
     @_sound_batch
     def answer(self, value=None) -> EngineAction:
         action = self.pending
@@ -1092,6 +1115,9 @@ class Session:
         self.answered += 1
         if self.transitioning:
             return action
+        if action.name in ('dialogue', 'message_panel', 'presentation', 'cutscene', 'survey_confirmation') \
+                and action is not self._hint_counted:
+            self._hint_counted, self._hint_panels = action, self._hint_panels + 1    # (one a line, however many taps)
         if action.name == 'choice':
             options = action.details
             if (type(value) is not int or not 0 <= value < len(options['values'])
@@ -1101,6 +1127,7 @@ class Session:
                 return action
             if self.choice_click:
                 self.engine.request_sound(GAMES[self.engine.game_key].CLICK_SOUND)
+            self._remember_chain()
             self._complete_choice(options['values'][value])
         elif action.name == 'character_picker':
             picker = self.engine.character_picker

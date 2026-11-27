@@ -43,11 +43,13 @@ from .ui_assets import Rect
 
 
 # Choice hints' row tints (choice_hints.preview_choices), shared with exp-runtime's minigame prompt colours.
+# shshd-runtime: `track` (a notice that only says something changed, CHOICE_HINTS_PLAN.md W8) is drawn as mixed: amber.
 HINT_COLORS = {'gain': (189, 237, 199), 'loss': (251, 201, 199),
-               'no_gain': (251, 201, 199), 'mixed': (251, 228, 175)}
+               'no_gain': (251, 201, 199), 'mixed': (251, 228, 175), 'track': (251, 228, 175)}
 # shshd-runtime: the same hints on the Claire Hart skin's dark rows (owner, 2026-11-22: they have to read there too),
 # saturated enough to tell apart over its teal (ChoiceRenderer.draw_skinned).
-SKIN_HINT_COLORS = {'gain': (62, 190, 104), 'loss': (214, 74, 70), 'no_gain': (214, 74, 70), 'mixed': (226, 168, 52)}
+SKIN_HINT_COLORS = {'gain': (62, 190, 104), 'loss': (214, 74, 70), 'no_gain': (214, 74, 70), 'mixed': (226, 168, 52),
+                    'track': (226, 168, 52)}
 # `SHSWidgetMenu::setPortrait` keeps three ARGB colors per theme: (even row, odd row, pressed row). Blue, pink
 # and gold are (white, near-white tint, saturated tint); theme 3 (gray) holds opaque green / red / blue, which
 # reads as an unfinished placeholder (no gray character ever has a choice). The odd-row values below are the

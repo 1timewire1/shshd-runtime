@@ -4,6 +4,15 @@
 
 ### Added
 
+- **Choice Hints on many more choices** (`reference/CHOICE_HINTS_PLAN.md`; owner's decisions, 2026-11-27). A preview now
+  ends at every stop (Claire Hart rounds, New Rules' arena) and keeps what a branch showed before its budget ran out;
+  other notices mark an answer amber ("changes something"); the X360 prototype's reactions and Surviving Hollywood's tones
+  and stats count; and in Creator stories an answer that only asks the question again is wrong, chains of quick picks
+  included (a pick after a wrong one all red). Typed answers are hinted in every game, worked out beside the frames.
+- **Creator: an answer's Hint** (Right, Wrong, Better, Worse): what Choice Hints show for it, compiled to a silent mark
+  (service 79, 7990–7993). In the editor, the schema (`hint`) and MCP.
+- **Add-on manifests declare Choice Hints:** `feedback_cues`, `stat_hints` and `choice_loops`.
+
 - **The Creator makes add-ons** (CREATOR_ADDON_MAKER_PLAN.md; owner, 2026-11-26). **New add-on…** and **Open add-on…**
   open an add-on folder in its own window: backdrops (with their 4:3 part and ambience loop), portraits and their looks,
   music, sounds, pictures, fonts and files kept as they are, each kind at its own numbers; a Story UI skin (started from

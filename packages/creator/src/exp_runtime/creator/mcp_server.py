@@ -84,7 +84,8 @@ def create_server(root):
 
     @edit_tool(name='graph_edit_node')
     def edit_node(path: str, revision: str, node_id: str, changes: dict | None = None, remove: bool = False) -> dict:
-        """Add/update/remove a node. Options are text/target/condition objects. See creator://schema."""
+        """Add/update/remove a node. Options are text/target/condition objects, with optional detail and hint (right, wrong,
+        better or worse: what Choice Hints show for that answer, a silent mark). See creator://schema."""
         return workspace.node(path, revision, node_id, changes, remove)
 
     @edit_tool(name='character_edit')

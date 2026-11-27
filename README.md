@@ -161,8 +161,10 @@ Answer hints, Skip mini-games, Skip ad intros and Skip upsell intros only.
 
 - **Choice hints** optionally marks recognized near-term score/relationship
   gains or correct quiz answers green, losses/wrong answers or no-gain
-  alternatives red, and mixed effects amber. Unknown or later consequences stay
-  unmarked. It is off by default.
+  alternatives red, and mixed effects amber (also any other notice, which says
+  only that something changed). Creator stories' authored Right/Wrong answers
+  and puzzles that ask again on a wrong answer are marked too. Unknown or later
+  consequences stay unmarked. It is off by default.
 - **Ask to skip mini-games** shows a choice before each football game, word
   grid and word quiz: Win, Lose or Play. Win and Lose finish the game at once
   with that result: football ends at least a touchdown up or down, a quiz with

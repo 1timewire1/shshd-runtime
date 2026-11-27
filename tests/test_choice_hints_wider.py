@@ -1,0 +1,222 @@
+"""Choice Hints beyond scores and cues (reference/CHOICE_HINTS_PLAN.md, owner's decisions 2026-11-27): kept evidence (W2),
+track notices (W8), translated packs' cues and stats (W6), authored marks (W9), retry loops and chains of picks (W4), and
+add-on manifests that declare them (W10). Authored projects only; no original content."""
+import json
+from pathlib import Path
+from types import SimpleNamespace
+import unittest
+
+from exp_runtime.choice_hints import HINT_MARKS, preview_choices
+from exp_runtime.content import digest
+from exp_runtime.creator import Choice, Node, Project, compile_project
+from exp_runtime.engine import HINT_MARK_SOUNDS
+from exp_runtime.exp import ExpArchive
+from exp_runtime.presentation import presentation_record
+from exp_runtime.runtime import Session
+
+
+def session_for(project, *, presentation=None):
+    """The project compiled and started, with the record and presentation the library would give it."""
+    data = compile_project(project)
+    archive = ExpArchive(data)
+    resources = SimpleNamespace(library=SimpleNamespace(game_id=project.game, directory=Path('.')),
+                                record={'pack_id': project.pack_id, 'titles': ['']},
+                                presentation=presentation_record(archive) if presentation is None else presentation,
+                                identity=dict(profile='authored', episode_sha256=digest(data)),
+                                program=archive.programs().__getitem__, exists=lambda key: key in archive.entries)
+    session = Session(resources, ephemeral=True)
+    session.advance()
+    return session
+
+
+def kinds(session, **kwargs):
+    return [hint.kind for hint in preview_choices(session, **kwargs)]
+
+
+def to_choice(session):
+    """Answer panels (as taps do) up to the next choice."""
+    for _ in range(50):
+        action = session.pending
+        if action is None or action.name == 'choice':
+            return action
+        if session.transitioning:
+            session.tick(session.engine.scene_transition.duration_ms)
+            continue
+        session.tick(4000)
+        if session.pending is action:
+            session.answer()
+    return session.pending
+
+
+def choose(session, index):
+    session.tick(300)                           # (a choice takes answers after its 250 ms)
+    session.answer(index)
+    return to_choice(session)
+
+
+def line(node_id, text, next_id):
+    return Node(node_id, text=text, next=next_id)
+
+
+class KeptEvidenceAndTrackTests(unittest.TestCase):
+    def project(self, first, second):
+        return Project(title='Hints', start='ask', nodes=[
+            Node('ask', 'choice', text='Which?', options=[Choice('First', first[0].id), Choice('Second', second[0].id)]),
+            *first, *second, Node('end', 'end')])
+
+    def test_a_score_seen_before_the_panel_budget_runs_out_still_counts(self):
+        project = self.project([Node('up', 'notice', text='Score Up!', next='a1'), line('a1', 'One.', 'a2'),
+                                line('a2', 'Two.', 'a3'), line('a3', 'Three.', 'end')],
+                               [line('b1', 'One.', 'b2'), line('b2', 'Two.', 'b3'), line('b3', 'Three.', 'end')])
+        session = session_for(project)
+        # Cut off after one panel: the first option's notice was seen; the second's silence proves nothing.
+        self.assertEqual(kinds(session, max_panels=1), ['gain', 'unknown'])
+        self.assertEqual(kinds(session), ['gain', 'no_gain'])
+
+    def test_a_track_notice_is_amber_unless_every_option_has_it(self):
+        session = session_for(self.project([Node('order', 'notice', text='Order Up!', next='end')], [line('b', 'Hm.', 'end')]))
+        self.assertEqual(kinds(session), ['track', 'unknown'])
+        same = session_for(self.project([Node('o1', 'notice', text='Order Up!', next='end')],
+                                        [Node('o2', 'notice', text='Order Up!', next='end')]))
+        self.assertEqual(kinds(same), ['unknown', 'unknown'])
+        beside = session_for(self.project([Node('s', 'notice', text='Score Up!', next='end')],
+                                          [Node('o3', 'notice', text='Chaos Up!', next='end')]))
+        self.assertEqual(kinds(beside), ['gain', 'track'])
+
+
+class AuthoredMarkTests(unittest.TestCase):
+    def test_right_wrong_better_worse_are_silent_marks_the_preview_reads(self):
+        from exp_runtime.choice_hints import HINT_MARK_NAMES
+        from exp_runtime.creator import compiler
+        self.assertEqual(set(HINT_MARKS), set(HINT_MARK_SOUNDS))
+        self.assertEqual(compiler.HINT_MARK_NAMES, HINT_MARK_NAMES)
+        project = Project(title='Quiz', start='ask', nodes=[
+            Node('ask', 'choice', text='Who?', options=[Choice('Ann', 'end', hint='right'), Choice('Bo', 'end', hint='wrong'),
+                                                        Choice('Cy', 'end', hint='better'), Choice('Di', 'end', hint='worse'),
+                                                        Choice('Ed', 'end')]),
+            Node('end', 'end')])
+        session = session_for(project)
+        self.assertEqual(kinds(session), ['gain', 'loss', 'gain', 'loss', 'no_gain'])
+        session.tick(300)
+        session.answer(0)
+        self.assertFalse(set(session.engine.sound_ids) & HINT_MARK_SOUNDS)   # the mark plays nothing
+        self.assertNotIn(session.engine.sound_id, HINT_MARK_SOUNDS)
+
+    def test_a_project_saved_before_hints_loads_with_none(self):
+        from exp_runtime.creator import load_project, save_project
+        import tempfile
+        project = Project(title='Old', start='ask', nodes=[
+            Node('ask', 'choice', text='?', options=[Choice('A', 'end'), Choice('B', 'end')]), Node('end', 'end')])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'old.expproj'
+            save_project(project, path)
+            data = json.loads(path.read_text(encoding='utf-8'))
+            for node in data['nodes']:
+                for option in node.get('options', ()):
+                    option.pop('hint', None)
+            path.write_text(json.dumps(data), encoding='utf-8')
+            self.assertEqual([o.hint for o in load_project(path).node('ask').options], ['', ''])
+
+
+class RetryLoopTests(unittest.TestCase):
+    def puzzle(self, game='shs'):
+        """A wrong answer says so and asks again; the right one goes on."""
+        return Project(title='Puzzle', game=game, start='ask', nodes=[
+            Node('ask', 'choice', text='Which flower?', options=[Choice('Rose', 'no'), Choice('Lily', 'yes'),
+                                                               Choice('Iris', 'no')]),
+            line('no', "That's not it.", 'ask'), line('yes', "That's it.", 'end'), Node('end', 'end')])
+
+    def test_a_wrong_answer_that_asks_again_is_red_in_a_creator_story(self):
+        for game in ('shs', 'cod'):
+            with self.subTest(game=game):
+                self.assertEqual(kinds(session_for(self.puzzle(game))), ['loss', 'gain', 'loss'])
+
+    def test_only_episodes_that_ask_for_it_read_loops(self):
+        self.assertEqual(kinds(session_for(self.puzzle(), presentation={})), ['unknown', 'unknown', 'unknown'])
+        self.assertEqual(kinds(session_for(self.puzzle()), loops=False), ['unknown', 'unknown', 'unknown'])
+
+    def test_a_menu_that_remembers_what_was_looked_at_is_not_a_puzzle(self):
+        project = Project(title='Hub', start='ask', nodes=[
+            Node('ask', 'choice', text='Look around?', options=[Choice('The desk', 'seen'), Choice('Leave', 'end')]),
+            Node('seen', 'set', variable='desk', value=1, next='desc'), line('desc', 'Papers.', 'ask'), Node('end', 'end')])
+        self.assertEqual(kinds(session_for(project)), ['unknown', 'unknown'])
+
+    def vision(self):
+        """Two picks of three, A and C right; a wrong pair starts over from the first pick (User Test's vision, made small)."""
+        def pick(node_id, a, c):
+            return Node(node_id, 'choice', text=f'Pick {node_id}', options=[Choice('A', a), Choice('B', node_id + 'b'),
+                                                                          Choice('C', c)])
+        plus = lambda node_id, next_id: Node(node_id, 'set', variable='right', params={'expression': '(right + 1)'},
+                                             next=next_id)
+        return Project(title='Vision', start='reset', nodes=[
+            Node('reset', 'set', variable='right', value=0, next='p1'),
+            pick('p1', 'p1a', 'p1c'), plus('p1a', 'p2'), plus('p1c', 'p2'), Node('p1b', 'set', variable='spare', value=0,
+                                                                                 next='p2'),
+            pick('p2', 'p2a', 'p2c'), plus('p2a', 'check'), plus('p2c', 'check'), Node('p2b', 'set', variable='spare',
+                                                                                       value=0, next='check'),
+            Node('check', 'branch', params={'expression': '(right == 2)'}, next='yes', otherwise='no'),
+            line('no', "That's not it.", 'reset'), line('yes', 'It comes into focus.', 'end'), Node('end', 'end')])
+
+    def test_a_chain_of_picks_marks_each_pick_and_a_lost_one_all_red(self):
+        session = session_for(self.vision())
+        self.assertEqual(kinds(session), ['gain', 'loss', 'gain'])
+        right = session_for(self.vision())
+        choose(right, 0)
+        self.assertEqual(right.pending.details['text'], 'Pick p2')
+        self.assertEqual(kinds(right), ['gain', 'loss', 'gain'])     # B sends the pair back to the first pick
+        wrong = session_for(self.vision())
+        choose(wrong, 1)
+        self.assertEqual(kinds(wrong), ['loss', 'loss', 'loss'])     # no right pair is left (decision 8)
+        # Starting over after "That's not it.", the first pick is marked again.
+        choose(wrong, 0)
+        self.assertEqual(wrong.pending.details['text'], 'Pick p1')
+        self.assertEqual(kinds(wrong), ['gain', 'loss', 'gain'])
+
+
+class TranslatedPackTests(unittest.TestCase):
+    def stats(self, first, second):
+        def score(node_id, key, value, next_id):
+            return Node(node_id, 'score', params=dict(owner=0, key=key, operation='add', value=value, notification='',
+                                                      result='r'), next=next_id)
+        nodes = [Node('ask', 'choice', text='?', options=[Choice('One', 'a0'), Choice('Two', 'b0')])]
+        for prefix, changes in (('a', first), ('b', second)):
+            for k, (key, value) in enumerate(changes):
+                nodes.append(score(f'{prefix}{k}', key, value, f'{prefix}{k + 1}' if k + 1 < len(changes) else 'end'))
+        return Project(title='Stats', start='ask', pack_id=31700, nodes=[*nodes, Node('end', 'end')])
+
+    def test_surviving_hollywoods_stats_weighed_against_each_other(self):
+        money, looks, body, stress = 32000, 32001, 32002, 32003
+        cases = ((((looks, 2),), ((stress, 2),), ['gain', 'loss']),
+                 (((body, 1), (stress, -2)), ((money, -10),), ['gain', 'loss']),
+                 (((money, -10), (body, 1), (stress, -2)), ((money, 5), (stress, 1)), ['gain', 'mixed']))
+        for first, second, expected in cases:
+            with self.subTest(first=first, second=second):
+                self.assertEqual(kinds(session_for(self.stats(first, second))), expected)
+
+    def test_x360_reactions_and_hollywoods_tones_are_cues(self):
+        from test_choice_hints import choice_session
+        from test_runtime import host_call
+        for pack, right, wrong in ((31400, 26985, 26986), (31400, 26985, 26987), (31700, 26910, 26906)):
+            with self.subTest(pack=pack, wrong=wrong):
+                session = choice_session(lambda _: host_call(79, right), lambda _: host_call(79, wrong))
+                self.assertEqual(kinds(session), ['unknown', 'unknown'])        # another pack's sounds say nothing
+                session.resources.record['pack_id'] = pack
+                self.assertEqual(kinds(session), ['gain', 'loss'])
+
+
+class ManifestTests(unittest.TestCase):
+    def test_a_manifest_declares_cues_stats_and_retry_loops(self):
+        from exp_runtime.addon_features import ManifestError, contributions, parse
+        manifest = parse(json.dumps({'version': 1, 'game': 'cod', 'pack': 31950, 'feedback_cues': {'26901': 1, '26902': -1},
+                                     'stat_hints': {'40000': 1, '40001': -0.5}, 'choice_loops': True}).encode())
+        out = contributions('ust', manifest)
+        self.assertEqual(out['TRANSLATED_FEEDBACK_MUSIC'], {31950: {26901: 1, 26902: -1}})
+        self.assertEqual(out['TRANSLATED_STAT_HINTS'], {31950: {40000: 1, 40001: -0.5}})
+        self.assertEqual(out['CHOICE_LOOP_PACKS'], (31950,))
+        for bad in ({'feedback_cues': {'x': 1}}, {'feedback_cues': {'1': 0}}, {'stat_hints': {}}, {'choice_loops': 1}):
+            with self.subTest(bad=bad), self.assertRaises(ManifestError):
+                parse(json.dumps({'version': 1, 'game': 'cod', 'pack': 31950, **bad}).encode())
+
+
+if __name__ == '__main__':
+    unittest.main()

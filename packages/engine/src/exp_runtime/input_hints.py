@@ -1,4 +1,5 @@
-"""Optional CoD answer hints from bounded, isolated script continuations.
+"""Optional answer hints from bounded, isolated script continuations (CoD's typed puzzles; every game's since 2026-11-27,
+reference/CHOICE_HINTS_PLAN.md W5).
 
 Comparison operands propose answers; explicit feedback or an unambiguous retry
 loop establishes acceptance. A compared string alone can be a wrong guess or
@@ -7,7 +8,7 @@ an Easter egg in a freely chosen name. Never use it alone as an answer key.
 from copy import deepcopy
 from dataclasses import dataclass
 
-from .choice_hints import DECISIONS, PANELS, observe_effects
+from .choice_hints import PANELS, PREVIEW_STOPS, observe_effects, scored
 from .content import ContentError
 from .text_input import accept_name_character, validate_name
 from .vm import VMError
@@ -24,9 +25,13 @@ def _location(session, action):
     return session.scene, action.request.pc, action.name
 
 
-def _trace(session, text, max_steps, max_panels, max_candidates):
+def _trace(session, text, max_steps, max_panels, max_candidates, pause=None):
+    if pause is not None:
+        pause()
     preview = deepcopy(session, {id(session.resources): session.resources,
                                  id(session.vm.program): session.vm.program})
+    preview.vm.step_hook = pause         # (a worker's: it steps aside for the frames, as choice_hints' previews do)
+    preview.ephemeral = True
     outcome = _Outcome([], {}, [])
     deadline = preview.vm.steps_executed + max_steps
 
@@ -52,7 +57,7 @@ def _trace(session, text, max_steps, max_panels, max_candidates):
             if preview.transitioning and preview.engine.scene_transition.phase == 3:
                 preview.engine.scene_transition.clear()
             outcome.route.append(_location(preview, action))
-            if action.name in DECISIONS:
+            if action.name in PREVIEW_STOPS:
                 return outcome
             if action.name not in PANELS or len(outcome.route) > max_panels:
                 break
@@ -74,21 +79,22 @@ def _trace(session, text, max_steps, max_panels, max_candidates):
 
 
 def _improves(effects, baseline):
+    effects, baseline = scored(effects), scored(baseline)
     deltas = [effects.get(key, 0) - baseline.get(key, 0) for key in effects.keys() | baseline.keys()]
     return bool(deltas) and min(deltas) >= 0 and max(deltas) > 0
 
 
-def preview_answer(session, *, max_steps=12000, max_panels=96, max_candidates=32):
+def preview_answer(session, *, max_steps=12000, max_panels=96, max_candidates=32, pause=None):
     """Return one script-accepted spelling, or None when evidence is uncertain.
 
     No mutations, input drafts, sound/vibration requests or random draws escape
     these copies. Stop at the next decision; never guess an unknown host result.
     """
-    if session.engine.game_key != 'cod' or not session.pending or session.pending.name != 'text_input':
+    if not session.pending or session.pending.name != 'text_input':
         return None
     if min(max_steps, max_panels, max_candidates) < 1:
         raise ValueError('Preview budgets must be positive')
-    budgets = max_steps, max_panels, max_candidates
+    budgets = max_steps, max_panels, max_candidates, pause
     baselines = [_trace(session, value, *budgets) for value in ('ExpHintA', 'ExpHintB')]
     if any(result is None for result in baselines):
         return None
@@ -114,7 +120,7 @@ def preview_answer(session, *, max_steps=12000, max_panels=96, max_candidates=32
             continue
         if all(_improves(result.effects, base.effects) for base in baselines):
             return text
-        if not any(value < 0 for value in result.effects.values()):
+        if not any(value < 0 for value in scored(result.effects).values()):
             accepted.append((text, result))
     # Some puzzles have no feedback cue and simply repeat until accepted. Only
     # use that evidence when every accepted spelling takes the same continuation;

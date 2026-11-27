@@ -3,6 +3,11 @@
 These are near-term outcome hints, not a solver for an episode's best ending.
 Recognized relationship changes, score notices and per-game answer-feedback
 sounds establish outcomes. Arbitrary counters and dialogue words do not.
+
+shshd-runtime (reference/CHOICE_HINTS_PLAN.md, owner's decisions 2026-11-27): every stop ends a branch (W1), a branch cut
+off by its budget keeps what it saw (W2), other notices mark "changes something" (W8), translated packs' stats and an
+author's silent answer marks count (W6, W9), and an episode made in the Creator (or a pack that asks) reads a loop back to
+the question as a wrong answer (W4).
 """
 from copy import deepcopy
 from dataclasses import dataclass
@@ -10,44 +15,65 @@ import re
 
 from .content import ContentError
 from .games import GAMES
-from .vm import VMError
+from .vm import BudgetExceeded, VMError
 
 
 # Observed in the supplied SHS and CoD scripts. Unrecognized/localized notices
 # stay unknown; ordinary dialogue containing these words is not evidence.
 SCORE_NOTICES = frozenset(('Score Up!', 'Detective Score Up!'))
 # shshd-runtime: further score notices in the supplied SD-only episodes (legacy/findings.md, "Choice hints in the HD
-# player"). Track notices (Approval/Athleticism/Order/Chaos...) still say nothing about better or worse.
+# player"). Every other notice (a track's "Order Up!", "Nerd Approval Up!", "Object Acquired!"...) says something changed,
+# not that it was better: since 2026-11-27 (CHOICE_HINTS_PLAN.md W8, owner) it marks its option `track`, drawn amber.
 SCORE_NOTICE_VALUES = {**{text: 1 for text in SCORE_NOTICES}, 'Score Way Up!': 1, 'Detective Score Down!': -1}
 DECISIONS = frozenset(('choice', 'character_picker', 'text_input', 'word_game',
                        'word_grid', 'football', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'finished',
                        'episode_exit'))
 PANELS = frozenset(('dialogue', 'presentation', 'message_panel', 'survey_confirmation', 'cutscene',
                     'loading', 'vm_pause'))
+# shshd-runtime (CHOICE_HINTS_PLAN.md W1): the other stops a preview's branch may end at, as at a decision: Claire Hart's
+# rounds (and an add-on's), New Rules' arena, a download poll. A branch that ran into one used to be thrown away, with
+# whatever it had shown on the way (and User Test's typed answers with it).
+PREVIEW_STOPS = DECISIONS | frozenset(('claire_round', 'arena_skip', 'arena_entrance', 'arena_frame', 'arena_menu',
+                                       'arena_info', 'arena_exit', 'download_poll'))
+# shshd-runtime (W9): answer marks an author or a translator puts after an option, through service 79: silent (the engine
+# plays no sound for them, engine.HINT_MARK_SOUNDS), read here as right / wrong / better / worse. Free in both games' banks.
+HINT_MARKS = {7990: 1, 7991: -1, 7992: 1, 7993: -1}
+HINT_MARK_NAMES = {'right': 7990, 'wrong': 7991, 'better': 7992, 'worse': 7993}
+TRACK = 'track'                         # an effects key's first part: a notice that only says something changed
 
 
 @dataclass(frozen=True)
 class ChoiceHint:
-    kind: str  # gain, loss, no_gain, mixed, unknown
+    kind: str  # gain, loss, no_gain, mixed, track, unknown
+
+
+def scored(effects):
+    """The effects that say better or worse: without the track notices."""
+    return {key: value for key, value in effects.items() if not (isinstance(key, tuple) and key[0] == TRACK)}
 
 
 def observe_effects(session, preview, action, effects):
     """Record explicit feedback on a preview without interpreting dialogue."""
-    if action.name == 'set_next_dialogue_notice' and action.details['text'] in SCORE_NOTICE_VALUES:
-        # This fork also counts "Score Way Up!" and CoD's "Detective Score Down!" (-1).
-        effects['score_notice'] = effects.get('score_notice', 0) + SCORE_NOTICE_VALUES[action.details['text']]
+    if action.name == 'set_next_dialogue_notice':
+        text = action.details['text']
+        if text in SCORE_NOTICE_VALUES:
+            # This fork also counts "Score Way Up!" and CoD's "Detective Score Down!" (-1).
+            effects['score_notice'] = effects.get('score_notice', 0) + SCORE_NOTICE_VALUES[text]
+        elif isinstance(text, str) and text.strip():
+            effects[(TRACK, text)] = effects.get((TRACK, text), 0) + 1
     elif action.name == 'request_audio' and action.request.yield_id in (79, 80):
         profile = GAMES[session.engine.game_key]
         feedback = 0
+        asset = action.details['asset_id']
         if action.request.yield_id == 79:
-            feedback = profile.CHOICE_FEEDBACK_SOUNDS.get(action.details['asset_id'], 0)
+            feedback = HINT_MARKS.get(asset, 0) or profile.CHOICE_FEEDBACK_SOUNDS.get(asset, 0)
         if not feedback:
-            # shshd-runtime: a translated New Rules episode's right/wrong jingles (shs/profile.py), sound effects
-            # (79) since 2026-10-25 and music (80) in earlier translations.
+            # shshd-runtime: a translated pack's own right/wrong cues (shs/profile.py TRANSLATED_FEEDBACK_MUSIC, or an add-on's
+            # manifest `feedback_cues`): sound effects (79), and music (80) in New Rules translations made before 2026-10-25.
             from .content import pack_setting
             resources = getattr(session, 'resources', None)
             cues = (pack_setting(resources, 'TRANSLATED_FEEDBACK_MUSIC', {}) if resources is not None else {}) or {}
-            feedback = cues.get(action.details['asset_id'], 0)
+            feedback = cues.get(asset, 0)
         if feedback:
             # Opposite cues must not cancel each other.
             key = 'correct_feedback' if feedback > 0 else 'incorrect_feedback'
@@ -57,10 +83,87 @@ def observe_effects(session, preview, action, effects):
         if owner > 0 and key == 407:
             address = preview.engine.number_key(owner, key)
             effects[address] = preview.engine.numbers[address] - session.engine.numbers.get(address, 0)
+        elif owner == 0:
+            stats = _stat_weights(session)
+            if key in stats:
+                # shshd-runtime (W6): a translated pack's stats (Surviving Hollywood's money, looks, body and stress), each
+                # change weighed by its table's weight, one up against another: the larger side wins, a tie is mixed.
+                up = down = 0
+                for stat, weight in stats.items():
+                    address = preview.engine.number_key(0, stat)
+                    change = weight * (preview.engine.numbers.get(address, 0) - session.engine.numbers.get(address, 0))
+                    up, down = (up + change, down) if change > 0 else (up, down + change)
+                net = round(up + down, 6)
+                effects.pop('stats', None), effects.pop('stats_up', None), effects.pop('stats_down', None)
+                if net:
+                    effects['stats'] = net
+                elif up:
+                    effects['stats_up'], effects['stats_down'] = up, down
+
+
+def _stat_weights(session):
+    from .content import pack_setting
+    resources = getattr(session, 'resources', None)
+    return (pack_setting(resources, 'TRANSLATED_STAT_HINTS', {}) if resources is not None else {}) or {}
+
+
+def _follow(source, value, effects, panels, deadline, max_panels, pause, observer):
+    """One option played on an isolated copy of `source` to its next decision or stop: (copy, effects, panels, finished).
+    A branch cut off by its budget of panels or instructions keeps what it saw (W2), `finished` False; one that meets an
+    unknown service or fails is None, as before: it says nothing."""
+    if pause is not None:
+        pause()
+    preview = deepcopy(source, {id(source.resources): source.resources, id(source.vm.program): source.vm.program})
+    preview.vm.step_hook = pause
+    # shshd-runtime: HD's Decision Tree saves tree_<serial> games as the script adds nodes; a preview must never
+    # write those (or the shared tree file) from a branch the player did not take.
+    preview.ephemeral = True
+    effects = dict(effects or {})
+
+    def observe(action):
+        observer(preview, action, effects)
+
+    try:
+        preview._complete_choice(value)
+        while preview.vm.steps_executed < deadline:
+            if preview.transitioning and preview.engine.scene_transition.phase == 4:
+                # Finish the queued native callback, retaining the bounded
+                # observer below. Preview has no presentation clock to wait for.
+                preview._finish_transition(advance=False)
+            action = preview.advance(max_steps=deadline - preview.vm.steps_executed,
+                                     max_events=2000, observe=observe)
+            if preview.transitioning and preview.engine.scene_transition.phase == 3:
+                preview.engine.scene_transition.clear()
+            if action.name in PREVIEW_STOPS:
+                return preview, effects, panels, True
+            if action.name not in PANELS:
+                return None
+            if panels == max_panels:
+                break
+            panels += 1
+            if action.name == 'vm_pause':
+                # Resume the real bytecode pause without running an
+                # unobserved advance through Session.answer/tick.
+                preview.vm.continue_after_pause()
+                preview.pending = None
+            elif action.name == 'loading':
+                if preview.engine.loading.blocking:
+                    preview.vm.resume(0)
+                preview.engine.loading = preview.pending = None
+            elif action.name == 'survey_confirmation':
+                preview._complete_survey(action)
+            else:
+                preview._complete_panel()
+                preview.engine.title_screen = preview.engine.message_panel = None
+    except BudgetExceeded:
+        pass
+    except (ContentError, VMError, OSError, ValueError):
+        return None
+    return preview, effects, panels, False
 
 
 def preview_choices(session, *, max_steps=6000, max_panels=48, max_options=16,
-                    max_decisions=4, max_branches=192, pause=None):
+                    max_decisions=4, max_branches=192, pause=None, loops=True):
     """Compare native outcomes on bounded, isolated runtime copies.
 
     shshd-runtime: `pause`, if given, is called before each copy and every KiwiVM.STEP_HOOK_EVERY instructions of the
@@ -70,6 +173,8 @@ def preview_choices(session, *, max_steps=6000, max_panels=48, max_options=16,
     same later answers across every initial option. An option dominates another
     only if it is never worse and is better for at least one continuation.
     Unmatched decisions, unknown services or exhausted budgets remain unknown.
+    In an episode that asks for it (retry_loops_wanted), an option whose every way on comes back to the question unchanged is
+    wrong (retry_loop_hints, W4).
     """
     if session.pending and session.pending.name == 'word_game':
         # Service 71 supplies explicit good/bad answers. Read the current deal's
@@ -90,64 +195,25 @@ def preview_choices(session, *, max_steps=6000, max_panels=48, max_options=16,
         branches += 1
         if branches > max_branches:
             return None
-        if pause is not None:
-            pause()
-        preview = deepcopy(source, {id(source.resources): source.resources,
-                                    id(source.vm.program): source.vm.program})
-        preview.vm.step_hook = pause
-        # shshd-runtime: HD's Decision Tree saves tree_<serial> games as the script adds nodes; a preview must never
-        # write those (or the shared tree file) from a branch the player did not take.
-        preview.ephemeral = True
-        effects = dict(effects or {})
-
-        def observe(action):
-            observe_effects(session, preview, action, effects)
-
-        try:
-            preview._complete_choice(value)
-            while preview.vm.steps_executed < deadline:
-                if preview.transitioning and preview.engine.scene_transition.phase == 4:
-                    # Finish the queued native callback, retaining the bounded
-                    # observer below. Preview has no presentation clock to wait for.
-                    preview._finish_transition(advance=False)
-                action = preview.advance(max_steps=deadline - preview.vm.steps_executed,
-                                         max_events=2000, observe=observe)
-                if preview.transitioning and preview.engine.scene_transition.phase == 3:
-                    preview.engine.scene_transition.clear()
-                if action.name in DECISIONS:
-                    return preview, effects, panels
-                if action.name not in PANELS or panels == max_panels:
-                    break
-                panels += 1
-                if action.name == 'vm_pause':
-                    # Resume the real bytecode pause without running an
-                    # unobserved advance through Session.answer/tick.
-                    preview.vm.continue_after_pause()
-                    preview.pending = None
-                elif action.name == 'loading':
-                    if preview.engine.loading.blocking:
-                        preview.vm.resume(0)
-                    preview.engine.loading = preview.pending = None
-                elif action.name == 'survey_confirmation':
-                    preview._complete_survey(action)
-                else:
-                    preview._complete_panel()
-                    preview.engine.title_screen = preview.engine.message_panel = None
-        except (ContentError, VMError, OSError, ValueError):
-            pass
-        return None
+        return _follow(source, value, effects, panels, deadline, max_panels, pause,
+                       lambda preview, action, seen: observe_effects(session, preview, action, seen))
 
     nodes = [follow(session, value) if enabled and index < max_options else None
              for index, (value, enabled) in enumerate(zip(details['values'], details['enabled']))]
-    hints = [ChoiceHint(_kind(node[1]) if node else 'unknown') for node in nodes]
-    if not any(node and any(node[1].values()) for node in nodes):
+    hints = [ChoiceHint(_node_kind(node)) for node in nodes]
+    if not any(node and any(scored(node[1]).values()) for node in nodes):
         enabled = [i for i, value in enumerate(details['enabled']) if value]
 
         def outcomes(group, depth):
             if not group or any(node is None for node in group):
                 return None
-            if any(any(node[1].values()) for node in group):
-                return [[node[1] for node in group]]
+            if any(any(scored(node[1]).values()) for node in group):
+                # A branch cut off with nothing seen can't be compared (W2: silence beyond the horizon proves nothing).
+                if any(not node[3] and not any(scored(node[1]).values()) for node in group):
+                    return None
+                return [[scored(node[1]) for node in group]]
+            if any(not node[3] for node in group):
+                return None
             actions = [node[0].pending for node in group]
             if all(a.name in ('finished', 'episode_exit') for a in actions):
                 return [[{} for _ in group]]
@@ -166,7 +232,7 @@ def preview_choices(session, *, max_steps=6000, max_panels=48, max_options=16,
                 return None
             result = []
             for value in values:
-                children = [follow(preview, value, effects, panels) for preview, effects, panels in group]
+                children = [follow(preview, value, effects, panels) for preview, effects, panels, _ in group]
                 leaves = outcomes(children, depth + 1)
                 if leaves is None:
                     return None
@@ -190,8 +256,141 @@ def preview_choices(session, *, max_steps=6000, max_panels=48, max_options=16,
     # Absence of recognized feedback alone is not proof of a wrong answer.
     # Mark non-scoring alternatives only when this decision has a known gain.
     has_gain = any(hint.kind == 'gain' for hint in hints)
-    return tuple(ChoiceHint('unknown') if hint.kind == 'no_gain' and not has_gain else hint
-                 for hint in hints)
+    hints = [ChoiceHint('unknown') if hint.kind == 'no_gain' and not has_gain else hint for hint in hints]
+    hints = _track_hints(nodes, hints, details)
+    if loops and not any(hint.kind in ('gain', 'loss', 'mixed') for hint in hints) and retry_loops_wanted(session):
+        found = retry_loop_hints(session, nodes, max_steps=max_steps, max_panels=max_panels, pause=pause)
+        if found is not None:
+            hints = [ChoiceHint(kind) for kind in found]
+    return tuple(hints)
+
+
+def _node_kind(node):
+    """An option's own hint from its branch: what it saw, else no_gain when it reached its next decision (W2)."""
+    if node is None:
+        return 'unknown'
+    effects = scored(node[1])
+    if any(effects.values()):
+        return _kind(effects)
+    return 'no_gain' if node[3] else 'unknown'
+
+
+def _track_hints(nodes, hints, details):
+    """W8: an option with no better/worse that raised a track ("Order Up!") is `track`, unless every option raised the same."""
+    tracks = [tuple(sorted(k[1] for k, v in node[1].items() if isinstance(k, tuple) and k[0] == TRACK and v))
+              if node is not None else None for node in nodes]
+    live = [t for t, on in zip(tracks, details['enabled']) if on]
+    if not any(live) or len(set(live)) == 1:
+        return hints
+    return [ChoiceHint(TRACK) if tracks[i] and hint.kind in ('unknown', 'no_gain') else hint for i, hint in enumerate(hints)]
+
+
+# -- retry loops (W4) ----------------------------------------------------------------------------------------------------
+
+CHAIN_PANELS = 2                # at most so many panels between two choices of one chain of picks
+CHAIN_LENGTH = 4                # the chain's choices a session remembers (Session.hint_chain)
+LOOP_DEPTH = 3                  # picks followed from a question, its own included
+LOOP_BRANCHES = 150             # branches one question's loop search may play
+# Numbered values a line's portrait rewrites as it shows (the relationship badge's caches) or a choice sets every time
+# (the box colour, the badge's hiding): not the game's state.
+_UI_KEYS = frozenset((3000, 3001, 629, 651))
+
+
+def retry_loops_wanted(session):
+    """Whether this episode reads a loop back to its question as a wrong answer (owner, 2026-11-27, decision 2): an episode
+    made in the Creator (presentation `creator`, or CoD's `choice_loops`), or a pack whose table or add-on manifest says so
+    (`CHOICE_LOOP_PACKS`, manifest `choice_loops`)."""
+    from .content import declared, pack_setting
+    resources = getattr(session, 'resources', None)
+    if resources is None:
+        return False
+    try:
+        return bool(declared(resources, 'creator') or declared(resources, 'choice_loops')
+                    or pack_setting(resources, 'CHOICE_LOOP_PACKS', False))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+
+
+def question_of(session):
+    """What makes a choice the same question again: where it is asked, its words, its answers and which are offered."""
+    action = session.pending
+    if action is None or action.name != 'choice':
+        return None
+    details = action.details
+    return (session.scene, action.request.pc, str(details.get('title')), str(details.get('text')),
+            tuple(map(str, details.get('options') or ())), tuple(details.get('enabled') or ()))
+
+
+def state_of(session):
+    """The game's state, for "came back unchanged": the script's data, the linked library's, and the numbered values."""
+    numbers = tuple(sorted((k, v) for k, v in session.engine.numbers.items() if v and (k & 0xFFFF) not in _UI_KEYS))
+    return hash((tuple(session.vm.data), tuple(getattr(session.vm, 'linked_data', None) or ()), numbers))
+
+
+def chain_mark(session):
+    """The pending choice as Session.hint_chain remembers it."""
+    return question_of(session), state_of(session)
+
+
+def retry_loop_hints(session, nodes, *, max_steps=6000, max_panels=48, pause=None, depth=LOOP_DEPTH,
+                     max_branches=LOOP_BRANCHES):
+    """W4: gain for the options with a way on, loss for those whose every way on comes back to this question, or to an
+    earlier pick of its chain (Session.hint_chain), with the game unchanged; None when that can't be told, or when nothing
+    comes back. Ways on are followed through the chain's next picks (choices at most CHAIN_PANELS panels on), `depth` picks
+    deep. In a chain whose every option comes back (a later pick after a wrong one), all are wrong (decision 8)."""
+    details = session.pending.details
+    recent = getattr(session, 'recent_chain', None)
+    chain = tuple(recent()) if recent is not None else ()
+    marks = {chain_mark(session), *chain}
+    budget = [max_branches]
+    deadline_steps = max_steps
+
+    def verdict(node, level):
+        """'back', 'on', or None (unsure)."""
+        if node is None or not node[3]:
+            return None
+        preview = node[0]
+        if preview.pending is None or preview.pending.name != 'choice':
+            return 'on'
+        if chain_mark(preview) in marks:
+            return 'back'
+        if node[2] > CHAIN_PANELS:
+            return 'on'                 # a question further on is a new one
+        if level >= depth:
+            return None
+        results = []
+        for value, on in zip(preview.pending.details['values'], preview.pending.details['enabled']):
+            if not on:
+                continue
+            budget[0] -= 1
+            if budget[0] < 0:
+                return None
+            child = _follow(preview, value, None, 0, preview.vm.steps_executed + deadline_steps, max_panels, pause,
+                            lambda _p, _a, _e: None)
+            result = verdict(child, level + 1)
+            if result is None:
+                return None
+            if result == 'on':
+                return 'on'
+            results.append(result)
+        return 'back' if results else None
+
+    if not any(node is not None and node[3] and node[0].pending is not None and node[0].pending.name == 'choice'
+               and (chain_mark(node[0]) in marks or node[2] <= CHAIN_PANELS) for node in nodes):
+        return None                     # (nothing comes back, nor is a chain's next pick: most choices stop here)
+    results = []
+    for node, on in zip(nodes, details['enabled']):
+        if not on:
+            results.append('off')
+            continue
+        # The first level's branches were played with today's budgets: their panels count from this question.
+        results.append(verdict(node, 1))
+    live = [r for r in results if r != 'off']
+    if not live or any(r is None for r in live) or 'back' not in live:
+        return None
+    if 'on' not in live:
+        return ['loss' if r == 'back' else 'unknown' for r in results] if chain else None
+    return ['gain' if r == 'on' else 'loss' if r == 'back' else 'unknown' for r in results]
 
 
 WORD_GAME_SCORES = 16           # word_game_outcomes tries scores 0..15: a 20 s quiz deals about seven words

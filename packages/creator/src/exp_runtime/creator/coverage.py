@@ -155,6 +155,8 @@ PRESENTATION_STATUS = {
     'name_keys': equivalent('a name under a key of its own (any $KEY in a name node)'),
     # Claire Hart Classic's narration (plan Stage 0, E): its translated pack sets it; a Creator story can't yet.
     'narration_portrait': equivalent('a free setting for Cause of Death (Add-Ons panel)'),
+    # Choice Hints' retry loops (CHOICE_HINTS_PLAN.md W4): every CoD story made in the Creator declares it.
+    'choice_loops': equivalent('every Cause of Death story (Choice Hints read its retry loops)'),
 }
 
 def calls(service):

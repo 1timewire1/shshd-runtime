@@ -238,6 +238,10 @@ Services 74 and 75 each accept one word and store separate numeric UI defaults. 
 
 Service 79 selects a music request for IDs 8201–8232 in SHS (8201–8209 in CoD)
 and otherwise a sound-effect request. It requests one music playthrough.
+shshd-runtime: IDs 7990–7993 are silent answer marks (right, wrong, better,
+worse; `engine.HINT_MARK_SOUNDS`), which a Creator answer's Hint compiles to and
+only Choice Hints' previews read; no sound is requested for them. Both base
+banks leave 7900–7999 free, so another player only fails to find a sound.
 Service 80 stores a music ID and `bool(a2)` repeat flag. Both native iOS games'
 `SHSSound::setLoop:` translate this flag to AVAudioPlayer loop counts -1 / 0
 (CoD `00041e88`, SHS `00073fa8`). Desktop and native iOS playback now use the

@@ -65,8 +65,11 @@ on confirmation.
 
 ### Optional answer hints
 
-**Options › Extras › Choice Hints** also covers CoD text puzzles on every
-platform. With the preference enabled, an empty entry field can show one
+**Options › Extras › Choice Hints** also covers typed puzzles on every
+platform: CoD's first, every game's since 2026-11-27 (a Creator story's, a
+translation's; an ordinary name entry has no answer, so it stays blank). The
+answer is worked out on Choice Hints' worker, so it appears a moment after the
+prompt. With the preference enabled, an empty entry field can show one
 accepted spelling at alpha 96/255 in its normal input font. The hint fits and
 clips to the entry region. Script defaults such as “Guess” remain visible;
 clear them to see the hint. Any typed character hides it. Empty Return still

@@ -21,6 +21,9 @@ from .x360_services import X360_BATTLE
 # shshd-runtime: the last word grid's part score, the most letters of its word traced in their places (word_grid.part_score),
 # read after service 96 as football's score is after 94 (95). Surviving Hollywood's rehearsals score a missed word by it.
 GRID_PART_SCORE = 224
+# shshd-runtime: service 79's silent answer marks (right, wrong, better, worse): a Creator option's Hint, or a translator's,
+# that only Choice Hints' previews read (choice_hints.HINT_MARKS). No sound plays; IDs free in both games' banks.
+HINT_MARK_SOUNDS = frozenset((7990, 7991, 7992, 7993))
 from .x360_puzzle import JewelPuzzle, X360_PUZZLE
 from .story_object_services import STORY_OBJECT, STORY_OBJECT_ROW
 from .brew_catch import BREW_CATCH, CatchGame, ITEM_WORDS, MAX_ITEMS
@@ -974,7 +977,7 @@ class EngineState:
                 self.music_serial += 1
                 self.music_playback = None
                 self.audio_stopped = False
-            else:
+            elif args[0] not in HINT_MARK_SOUNDS:
                 self.request_sound(args[0])
             return complete('request_audio', asset_id=args[0])
         if y == 18:  # Explicit default/no-op in this Android dispatcher.

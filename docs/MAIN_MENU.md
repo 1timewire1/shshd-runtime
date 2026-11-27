@@ -618,7 +618,18 @@ no-gain alternative when another option has a known gain, amber mixed effects.
 Episodes translated from SHS: New Rules (`tools/translate`, pack 31300) also count New Rules' own right/wrong answer
 jingles, which they play as episode music where the smartphone versions play SHS's correct/wrong sounds
 (`shs/profile.py` `TRANSLATED_FEEDBACK_MUSIC`). Those from SHS '11 and the BREW games do the same with their own chimes.
-Unresolved choices retain their original styling. It applies to ordinary
+Unresolved choices retain their original styling.
+
+Since 2026-11-27 (`reference/CHOICE_HINTS_PLAN.md`, the owner's decisions) the hints also: end a preview at every stop
+(Claire Hart rounds, New Rules' arena, a download poll), where before such a branch was thrown away; keep the feedback
+a branch showed before its budget of 48 panels or 6,000 instructions ran out (a branch that showed nothing stays
+unmarked, never red); mark an option amber for any other notice ("Order Up!", "Nerd Approval Up!", "Object Acquired!"),
+which says only that something changed, unless every option shows the same; read the X360 prototype's reactions (the
+heart's chimes right, the angry spark and the sweat wrong) and Surviving Hollywood's success and fail tones and its stats
+(Money, Looks and Body up better, Stress up worse, money weighing $5 to a stat point, the larger side winning, a tie
+amber); read a Creator story's own Right/Wrong/Better/Worse marks; and, in a story made in the Creator (or a pack or an
+add-on that asks for it), mark an answer wrong when it only brings the player back to the same question with nothing
+changed, and the others right, a quick run of picks counting as one puzzle. Typed answers (below) are hinted in every game. It applies to ordinary
 choices, including their actual randomized/custom return values. Service 71
 word quizzes use the current deal's explicit good/bad weights, including bad
 answers at score zero and duplicate words with different weights.

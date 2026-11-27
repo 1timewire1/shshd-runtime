@@ -59,7 +59,8 @@ def deferred_session(*, custom=False, threshold=2, reward=True, mixed=False):
 
 class ChoiceHintTests(unittest.TestCase):
     def test_further_sd_score_notices_count_as_gain_and_loss(self):
-        # shshd-runtime: "Score Way Up!" is a gain and "Detective Score Down!" a loss; track notices stay unknown.
+        # shshd-runtime: "Score Way Up!" is a gain and "Detective Score Down!" a loss; a track notice says only that
+        # something changed (CHOICE_HINTS_PLAN.md W8): amber, never better or worse.
         for left, right, expected in (('Score Way Up!', 'Nerd Approval Up!', ['gain', 'no_gain']),
                                       ('Detective Score Down!', 'Nerd Approval Up!', ['loss', 'no_gain'])):
             with self.subTest(left=left):
@@ -73,7 +74,7 @@ class ChoiceHintTests(unittest.TestCase):
                 s.advance()
                 hints = kinds(s)
                 self.assertEqual(hints[0], expected[0])
-                self.assertIn(hints[1], ('no_gain', 'unknown'))
+                self.assertEqual(hints[1], 'track')
 
     def test_cod_feedback_marks_survival_and_failure_branches_without_score_notices(self):
         for custom in (False, True):

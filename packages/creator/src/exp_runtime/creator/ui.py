@@ -631,6 +631,14 @@ class Editor(QMainWindow):
                                           'apps show it after the answer.')
                         detail.textEdited.connect(lambda value, i=i: self.set_option(i, 'detail', value))
                         form.addRow('Detail', detail)
+                    hint = self.combo([('Work it out', ''), ('Right', 'right'), ('Wrong', 'wrong'), ('Better', 'better'),
+                                       ('Worse', 'worse')], option.hint,
+                                      lambda value, i=i: self.set_option(i, 'hint', value))
+                    hint.setObjectName(f'hint_{i}')
+                    hint.setToolTip('What Choice Hints show for this answer: Right and Better green, Wrong and Worse red. '
+                                    'A silent mark, nothing a player hears or reads. "Work it out" reads the story as ever '
+                                    '(scores, relationships, an answer that loops back).')
+                    form.addRow('Hint', hint)
                     form.addRow('Go to', self.destination(option.target, lambda target, i=i: self.set_option(i, 'target', target)))
                 buttons = QHBoxLayout()
                 for label, delta in (('Add answer', 1), ('Remove last', -1)):

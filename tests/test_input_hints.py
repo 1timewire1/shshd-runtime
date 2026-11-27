@@ -111,6 +111,35 @@ class InputHintTests(unittest.TestCase):
         self.assertTrue(session.engine.scene_value)
 
 
+class WiderAnswerHintTests(unittest.TestCase):
+    """shshd-runtime (reference/CHOICE_HINTS_PLAN.md W1, W5): typed answers in every game, a stop ending a branch."""
+
+    def test_an_shs_story_gets_its_typed_answer_too(self):
+        session = answer_session([('Quartz', host_call(79, 8003)), ('Cedar', host_call(79, 8007))],
+                                 otherwise=host_call(79, 8003) + [0x33])
+        session.resources.library.game_id = session.engine.game_key = 'shs'
+        self.assertEqual(preview_answer(session), 'Cedar')
+
+    def test_a_silent_retry_loop_answer_followed_by_a_round_is_found(self):
+        # The right spelling goes on into a hidden-object round (service 230's claire_round, an unknown stop before):
+        # with every stop ending a branch, the silent retry loop names it.
+        from exp_runtime.choice_hints import PREVIEW_STOPS
+        self.assertIn('claire_round', PREVIEW_STOPS)
+        self.assertIn('arena_skip', PREVIEW_STOPS)
+
+    def test_background_answer_follows_the_prompt(self):
+        from exp_runtime.desktop_input import InputRenderer
+        session = answer_session([('Cedar', host_call(79, 8002))])
+        session.pending.details['draft'] = ''
+        renderer = InputRenderer.__new__(InputRenderer)
+        renderer.hint_key = renderer.hint = None
+        before = session.snapshot()
+        self.assertIsNone(renderer.answer_hint(session, True))     # the prompt first, its answer when the worker has it
+        renderer.hint_job[1].result(timeout=60)
+        self.assertEqual(renderer.answer_hint(session, True), 'Cedar')
+        self.assertEqual(session.snapshot(), before)
+
+
 class InputHintRenderingTests(unittest.TestCase):
     def test_shared_ipa_rendering_uses_faint_empty_field_only_and_never_submits(self):
         from exp_runtime import graphics
@@ -147,7 +176,9 @@ class InputHintRenderingTests(unittest.TestCase):
             layer = d.raster(renderer.canvas.snapshot()).convert('RGBA').crop((30, 180, 275, 209))
             return Image.alpha_composite(Image.new('RGBA', layer.size, (0, 0, 0, 255)), layer)
 
-        with patch('exp_runtime.desktop_input.preview_answer', wraps=preview_answer) as lookup:
+        # (worked out in the frame here; on Choice Hints' worker in the player: test_background_answer_follows_the_prompt)
+        with patch('exp_runtime.desktop_input.preview_answer', wraps=preview_answer) as lookup, \
+                patch('exp_runtime.desktop_choice.BACKGROUND_HINTS', False):
             renderer.draw(target, session, choice_hints=True, cursor_visible=False)
             lookup.assert_not_called()  # Keep the script's default visible.
             session.pending.details['draft'] = ''

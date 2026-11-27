@@ -87,15 +87,35 @@ class InputRenderer:
         self.answer = None              # this frame's faint answer (Choice hints), or None
 
     def answer_hint(self, session, enabled):
-        """exp-runtime v0.6.0's answer hint (input_hints.preview_answer: CoD's puzzle answers, from a bounded script
-        preview) while the field is empty and Choice hints is on."""
+        """exp-runtime v0.6.0's answer hint (input_hints.preview_answer: a typed puzzle's answer, from a bounded script
+        preview) while the field is empty and Choice hints is on: CoD's at first, every game's since 2026-11-27."""
         details = session.pending.details
         if not enabled or details.get('draft', details['default']):
             return None
         key = session, id(session.pending), session.vm.steps_executed
-        if key != self.hint_key:
-            self.hint = preview_answer(session)
-            self.hint_key = key
+        if key == self.hint_key:
+            return self.hint
+        from . import desktop_choice
+        if not desktop_choice.BACKGROUND_HINTS:
+            self.hint, self.hint_key = preview_answer(session), key
+            return self.hint
+        # shshd-runtime (CHOICE_HINTS_PLAN.md W5): worked out on Choice Hints' worker from a copy, as choices' hints are, so
+        # the prompt shows at once and its faint answer follows.
+        job = getattr(self, 'hint_job', None)
+        if job is None or job[0] != key:
+            from copy import deepcopy
+            copy = deepcopy(session, {id(session.resources): session.resources, id(session.vm.program): session.vm.program})
+            copy.ephemeral = True
+            self.hint_job = (key, desktop_choice._hint_worker().submit(preview_answer, copy,
+                                                                       pause=desktop_choice._stepping_aside()))
+            return None
+        if not job[1].done():
+            return None
+        try:
+            self.hint = job[1].result()
+        except Exception:               # noqa: BLE001 -- a preview that fails shows no answer
+            self.hint = None
+        self.hint_key, self.hint_job = key, None
         return self.hint
 
     def draw_hint(self, name, rect, style):

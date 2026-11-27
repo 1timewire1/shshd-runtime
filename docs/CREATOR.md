@@ -409,6 +409,15 @@ These came with the Surviving Hollywood translation and work on any SHS project 
   sound if you like, as Hollywood shows it.
 - A choice's answers take a **Detail**: a smaller line under the answer, as Where to?'s opening hours. Other apps show it after
   the answer.
+- A choice's answers take a **Hint** for **Choice Hints** (`hint` in the schema and MCP: `right`, `wrong`, `better`, `worse`, or
+  none): Right and Better show green, Wrong and Worse red. It compiles to a silent mark (service 79 with 7990–7993, which
+  plays nothing here; other apps may log a missing sound). With none, the hints work the answer out as they do for any
+  story: score notices ("Score Up!"), relationship changes, right/wrong sounds, other notices (amber: "changes something"),
+  and, since a story made in the Creator asks for it (`creator`, or CoD's `choice_loops` in its presentation record), an
+  answer that only brings the player back to the same question with nothing changed is wrong, the others right. A run of
+  quick picks (at most two lines between them) counts as one puzzle: a wrong set that starts over at the first pick marks
+  each pick, and a pick after a wrong one shows every answer red. A menu that remembers what was looked at (a variable set)
+  is not a puzzle and stays unmarked. See `reference/CHOICE_HINTS_PLAN.md`.
 - A word grid's **part_score** setting stores the most letters of one word the player traced in place (service 224), for a
   middle outcome after a missed word, as Glamlet's soliloquy has. Other apps stop at it, so it counts as this runtime's own.
 - **Fill with stat changes…** on a Message node writes a `Stat changes` page, a line per property you pick. A `{+expression}`

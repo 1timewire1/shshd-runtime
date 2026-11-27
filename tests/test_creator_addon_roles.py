@@ -68,7 +68,7 @@ class RoleTests(unittest.TestCase):
                         game='cod', assets=[Asset(26100, 'Claire Hart scene', None, 'chc')],
                         options={'narration_portrait': True})
         set_primary_addon(project, cod, 'chc')
-        self.assertEqual(record(project), dict(narration_portrait=True, minigames=True, addons=('chc', '')))
+        self.assertEqual(record(project), dict(narration_portrait=True, minigames=True, addons=('chc', ''), choice_loops=True))
         episode = SimpleNamespace(library=cod, presentation=dict(addons=('chc', '')), record=dict(pack_id=32000))
         self.assertEqual(feature_pack(episode), 31500)
         self.assertEqual(pack_setting(episode, 'TRANSLATED_BACKDROP_DIM'), 110)

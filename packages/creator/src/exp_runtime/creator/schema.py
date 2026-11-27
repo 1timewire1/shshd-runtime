@@ -44,7 +44,7 @@ NOTES = {
                 '2 pink, 3 gray; 0 the game\'s own); params.emoticon shows over the speaker\'s portrait (' +
                 ', '.join(f'{i} {name.lower()}' for i, name in enumerate(EMOTICONS, 1)) + '; 0 none) using the '
                 'image set in the project\'s emoticons (project_update changes.emoticons: six asset IDs or null).',
-    'choice': 'Provide 2–8 nonempty answers. Conditions enable answers; timeout_option is a zero-based visible row; native shuffling moves labels/return values, while enabled flags remain on rows. An answer\'s detail is a smaller line under it (SHS, SHSHD Runtime; other apps show it after the label).',
+    'choice': 'Provide 2–8 nonempty answers. Conditions enable answers; timeout_option is a zero-based visible row; native shuffling moves labels/return values, while enabled flags remain on rows. An answer\'s detail is a smaller line under it (SHS, SHSHD Runtime; other apps show it after the label). An answer\'s hint (right, wrong, better, worse) is what Choice Hints show for it, as a silent mark: no sound or text.',
     'quest': "SHS and CoD, SHSHD Runtime's quest journal (the pause menu's Quest Journal; CoD's Case Journal). Sets quest params.number (0-63): its "
              'params.title and its lines (text, one per line); an empty title takes it off. The journal lists quests by '
              'number. Its stats come from the project\'s journal (project_update changes.journal: [{label, key, prefix}], '
@@ -224,7 +224,10 @@ def node_schema(kind=None):
     if 'options' in properties:
         properties['options'].update(minItems=2, maxItems=8, items=dict(type='object', additionalProperties=False,
             properties=dict(text=dict(type='string', minLength=1), target=dict(type='string', minLength=1),
-                            condition=dict(type='string', default=''), detail=dict(type='string', default='', maxLength=200)),
+                            condition=dict(type='string', default=''), detail=dict(type='string', default='', maxLength=200),
+                            hint=dict(type='string', enum=['', 'right', 'wrong', 'better', 'worse'], default='',
+                                      description="What Choice Hints show for this answer: right or better green, wrong or "
+                                                  "worse red, as a silent mark; '' works it out from the story")),
             required=['text', 'target']))
         properties['timeout_ms'].update(minimum=0, description='0 disables the timer; otherwise milliseconds, maximum 32767.')
         properties['timeout_option'].update(minimum=0, maximum=7)

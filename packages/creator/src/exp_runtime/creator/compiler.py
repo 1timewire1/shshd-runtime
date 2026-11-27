@@ -21,6 +21,9 @@ from exp_runtime.addons import RESOURCE as ADDON_RESOURCE, requires_bytes
 from exp_runtime.episode_version import RESOURCE as VERSION_RESOURCE, version_bytes
 from exp_runtime.episode_languages import RESOURCE as LANGUAGES_RESOURCE, languages_bytes
 from exp_runtime.presentation import RESOURCE as PRESENTATION_RESOURCE, presentation_bytes
+# An answer's Hint as Choice Hints' silent mark, service 79's resource (the engine's choice_hints.HINT_MARK_NAMES; the core
+# compiler needs only the formats package, so the numbers are kept here too).
+HINT_MARK_NAMES = {'right': 7990, 'wrong': 7991, 'better': 7992, 'worse': 7993}
 from .model import (EMOTICONS, Project, ProjectError, atomic_write, is_audio, is_image, is_mp3, project_record,
                     validate_structure)
 from .features import DEFAULTS, INPUT_GATES, languages_record, parameters, translated
@@ -523,6 +526,7 @@ def presentation_record(project):
         # mini-games ask, the primary add-on and the extras' aliases (Claire Hart plan Stage 6, owner 2026-11-24).
         if project.options.get('narration_portrait'):
             record['narration_portrait'] = True
+        record['choice_loops'] = True   # Choice Hints read its retry loops (an SHS story's `creator` says the same)
         return _addon_members(project, record)
     if project.game != 'shs':
         return record
@@ -982,6 +986,8 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
                 asm.emit(0x33)  # Preserve unexpected native outcomes; no invented answer.
                 for i, option in enumerate(node.options):
                     asm.labels[('choice', node.id, i)] = len(asm.code)
+                    if option.hint:         # Choice Hints' silent mark (CHOICE_HINTS_PLAN.md W9): service 79, no sound plays
+                        asm.call(79, HINT_MARK_NAMES[option.hint])
                     if project.calendars: badge_off(asm)
                     route(asm, scene, option.target)
             elif kind == 'background':

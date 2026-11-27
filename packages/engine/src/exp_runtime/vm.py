@@ -20,6 +20,11 @@ class VMError(ValueError):
     pass
 
 
+class BudgetExceeded(VMError):
+    """shshd-runtime: a session ran its instruction or service budget out before the next input (Session.advance's
+    max_steps / max_events), as a bounded preview does; not a fault in the script."""
+
+
 class StopKind(str, Enum):
     YIELD = 'yield'
     PAUSE = 'pause'

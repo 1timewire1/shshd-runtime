@@ -77,8 +77,20 @@ CHOICE_FEEDBACK_SOUNDS = {8007: 1, 8003: -1}
 # before 2026-10-25) at the translator's MUSIC_BASE (26980) + track, so for that pack those requests are answer
 # feedback too. Pack -> {resource ID: feedback}. SHS '11's (31600, tools/translate shs11_story.CUE_TRACKS) are its tracks 0
 # and 2, at the beats of 8007 and 8003 too.
+# The X360 prototype's (31400, owner 2026-11-27, CHOICE_HINTS_PLAN.md W6) are its reaction sounds (tools/translate
+# x360.EFFECT_SOUNDS): the heart's chimes a gain, the angry spark's and the sweat's a loss. Surviving Hollywood's (31700) are
+# the demo's success and fail tones, cues 3010 and 3006 (shw_full.SOUND_CUES, played as sounds at shw.MUSIC_BASE + cue - 3000).
 TRANSLATED_FEEDBACK_MUSIC = {31300: {26980 + 13: 1, 26980 + 1: -1}, 31600: {26980: 1, 26980 + 2: -1},
-                             **{pack: {26900 + 11: 1, 26900 + 1: -1} for pack in (31000, 31100, 31200)}}
+                             **{pack: {26900 + 11: 1, 26900 + 1: -1} for pack in (31000, 31100, 31200)},
+                             31400: {26985: 1, 26986: -1, 26987: -1}, 31700: {26910: 1, 26906: -1}}
+# shshd-runtime (W6): a translated pack's stats for Choice Hints: owner-0 key -> weight, its change times the weight counting
+# as better (+) or worse (-), weighed against each other where a choice moves both (choice_hints.observe_effects). Surviving
+# Hollywood's money, looks, body and stress (tools/translate shw_full.GLOBAL_BASE + 0..3): stress going up is worse, and
+# money counts $5 as one stat point (its changes are $3-$50 where the stats' are 1-7).
+TRANSLATED_STAT_HINTS = {31700: {32000: 0.2, 32001: 1, 32002: 1, 32003: -1}}
+# shshd-runtime (W4): translated packs whose stories read a loop back to a question as a wrong answer (an add-on's manifest
+# can add its own, `choice_loops`). None yet: episodes made in the Creator do it by themselves.
+CHOICE_LOOP_PACKS = ()
 # shshd-runtime: a translated episode's own picture for the whole 384x512-unit frame, drawn under the location art
 # where SHS leaves black (desktop.py _draw_background_layer). New Rules' location strips are 3:1, so they leave bands
 # above and below; the translator stores New Rules' UI backdrop at its FRAME_BACKDROP (26999). Pack -> resource ID.

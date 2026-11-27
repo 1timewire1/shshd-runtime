@@ -22,8 +22,13 @@ The manifest (version 1; every part but `version` and `game` optional):
      "title_music": {"key": "usertest", "name": "User Test", "resource": 26990},          TITLE_MUSIC, TITLE_MUSIC_PACKS
      "skin": {"key": "usertest", "name": "User Test", "spec": 29100, "font_prefix": "USERTEST"},   DIALOGUE_SKINS (Story UI)
      "rounds": {"spec": 26000, "key_base": 40000, "key_count": 10000, "rules": "shadows"},  ROUND_SOURCES (A2)
-     "ambience": {"loops": {"26010": [26901, 0.5]}}}     AMBIENCE_LOOPS: while a backdrop shows, its loop (an add-on
+     "ambience": {"loops": {"26010": [26901, 0.5]}},    AMBIENCE_LOOPS: while a backdrop shows, its loop (an add-on
                                                         sound) plays under the music at that share of Sound's volume
+     "feedback_cues": {"26985": 1, "26986": -1},        TRANSLATED_FEEDBACK_MUSIC: Choice Hints read these sounds (79) or
+                                                        music (80) as right (+) or wrong (-) answers
+     "stat_hints": {"32000": 0.2, "32003": -1},         TRANSLATED_STAT_HINTS: owner-0 stats, a change times its weight
+                                                        better (+) or worse (-)
+     "choice_loops": true}                              CHOICE_LOOP_PACKS: a loop back to the question is a wrong answer
 
 Resources named here are the add-on's own. The pack's episodes take these settings exactly as a built-in game's do: each
 declaration becomes an entry of the profile table named beside it, in that table's own shape (`contributions`), and
@@ -80,7 +85,8 @@ def parse(data, game=None):
     if not isinstance(manifest.get('game'), str) or (game is not None and manifest['game'] != game):
         raise ManifestError(f"game must be {game!r}" if game else 'game is missing')
     per_pack = ('tag', 'primary', 'narration_portraits', 'backdrop_dim', 'story_photo', 'case_titles', 'look_banks',
-                'backdrop_slices', 'frame_backdrop', 'title_look', 'title_music', 'skin', 'ambience')
+                'backdrop_slices', 'frame_backdrop', 'title_look', 'title_music', 'skin', 'ambience', 'feedback_cues',
+                'stat_hints', 'choice_loops')
     if any(key in manifest for key in per_pack) or 'pack' in manifest:
         _int(manifest.get('pack'), 'pack', 1, 65535)
     tag = manifest.get('tag')
@@ -94,7 +100,7 @@ def parse(data, game=None):
             raise ManifestError('tag.colour must be [r, g, b]')
         if not isinstance(tag.get('category'), str) or not 0 < len(tag['category']) <= 40:
             raise ManifestError('tag.category must be a name of at most 40 characters')
-    for flag in ('primary', 'narration_portraits', 'story_photo', 'case_titles'):
+    for flag in ('primary', 'narration_portraits', 'story_photo', 'case_titles', 'choice_loops'):
         if flag in manifest and type(manifest[flag]) is not bool:
             raise ManifestError(f'{flag} must be true or false')
     if 'backdrop_dim' in manifest:
@@ -123,6 +129,9 @@ def parse(data, game=None):
             raise ManifestError('skin.font_prefix must be 1-16 letters and digits')
     if 'ambience' in manifest:
         _ambience(manifest['ambience'])
+    for name, low, high in (('feedback_cues', -1, 1), ('stat_hints', -100, 100)):
+        if name in manifest:
+            _weights(manifest[name], name, low, high)
     if 'rounds' in manifest:
         rounds = manifest['rounds']
         if not isinstance(rounds, dict) or rounds.get('rules') not in RULES:
@@ -133,6 +142,20 @@ def parse(data, game=None):
         base = _int(rounds.get('key_base'), 'rounds.key_base', ADDON_KEY_BASE, KEY_END - 1)
         _int(rounds.get('key_count'), 'rounds.key_count', 1, KEY_END - base)
     return manifest
+
+
+WEIGHTS_MAX = 256                    # sounds or stats one table may name
+
+
+def _weights(table, name, low, high):
+    """{"resource or key": a non-zero number from low to high}."""
+    if not isinstance(table, dict) or not 0 < len(table) <= WEIGHTS_MAX:
+        raise ManifestError(f'{name} must map 1-{WEIGHTS_MAX} numbers to their weights')
+    for key, weight in table.items():
+        if not key.isdigit() or not 0 <= int(key) <= 65535:
+            raise ManifestError(f'{name}: {key!r} is not a number from 0 to 65535')
+        if type(weight) not in (int, float) or not weight or not low <= weight <= high:
+            raise ManifestError(f'{name}.{key} must be a non-zero number from {low} to {high}')
 
 
 AMBIENCE_MAX = 4096                  # backdrops an add-on may give loops
@@ -192,6 +215,12 @@ def contributions(addon_id, manifest):
     if 'ambience' in manifest:
         out['AMBIENCE_LOOPS'] = {pack: (addon_id, {int(backdrop): (entry[0], float(entry[1]))
                                                    for backdrop, entry in manifest['ambience']['loops'].items()})}
+    if 'feedback_cues' in manifest:
+        out['TRANSLATED_FEEDBACK_MUSIC'] = {pack: {int(k): v for k, v in manifest['feedback_cues'].items()}}
+    if 'stat_hints' in manifest:
+        out['TRANSLATED_STAT_HINTS'] = {pack: {int(k): v for k, v in manifest['stat_hints'].items()}}
+    if manifest.get('choice_loops'):
+        out['CHOICE_LOOP_PACKS'] = (pack,)
     if 'rounds' in manifest:
         rounds = manifest['rounds']
         out['ROUND_SOURCES'] = {addon_id: (rounds['key_base'], rounds['key_count'], rounds['spec'], rounds['rules'])}

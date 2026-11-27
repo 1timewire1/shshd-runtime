@@ -50,6 +50,12 @@ class Choice:
     condition: str = ''
     # shshd-runtime: a line of detail under the answer's label (engine.OPTION_DETAIL; Where to?'s opening hours), '' for none.
     detail: str = ''
+    # shshd-runtime: what Choice Hints show for this answer (CHOICE_HINTS_PLAN.md W9): '' (worked out from the story, as
+    # ever), 'right', 'wrong', 'better' or 'worse'. Compiled to a silent mark the hints' previews read (compiler.HINT_MARKS).
+    hint: str = ''
+
+
+HINTS = ('', 'right', 'wrong', 'better', 'worse')
 
 
 @dataclass
@@ -323,6 +329,8 @@ def validate_structure(project: Project):
             _string(option.target, 'option target', 200)
             _string(option.condition, 'option condition', 2000)
             _string(option.detail, 'option detail', 200)
+            if option.hint not in HINTS:
+                raise ProjectError("An answer's hint is right, wrong, better, worse or none")
             if any(ord(c) < 32 for c in option.detail) or any(ord(c) < 32 and c != '\n' for c in option.text):
                 raise ProjectError('An answer and its detail are plain text')
     if not isinstance(project.characters, list) or len(project.characters) > 199:
@@ -505,6 +513,7 @@ def project_from_record(data):
             for option in node.get('options', ()):
                 if isinstance(option, dict):
                     option.setdefault('detail', '')
+                    option.setdefault('hint', '')
         for asset in data['assets']:
             asset.setdefault('addon', '')
         nodes = []

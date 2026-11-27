@@ -72,7 +72,7 @@ class CreatorNarrationPortraitTests(unittest.TestCase):
         self.assertNotIn('narration_portrait', presentation_record(project))
         project.options = {'narration_portrait': True}
         validate_structure(project)
-        self.assertEqual(presentation_record(project), {'narration_portrait': True})
+        self.assertEqual(presentation_record(project), {'narration_portrait': True, 'choice_loops': True})   # (Choice Hints)
         self.assertEqual(FREE_SETTING_GAMES['narration_portrait'], 'cod')
 
     def test_cod_reads_that_member_alone(self):
