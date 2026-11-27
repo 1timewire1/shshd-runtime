@@ -556,6 +556,49 @@ class ChMenuTests(unittest.TestCase):
         self.assertNotIn('TEXT_ROW_COLOR', listing.__dict__)
         self.assertEqual(listing.TEXT_ROW_COLOR, (0, 0, 0))             # (CoD's black again)
 
+    def test_the_list_keeps_light_text_when_the_skins_rows_are_pale(self):
+        """g54, 2026-11-27: User Test's `row_text` is dark, for its pale tags; the list's rows are dark whatever the skin, so
+        its text is the panel's `text` and `lit` (dark on dark, the titles were unreadable)."""
+        from exp_runtime.desktop_cod_episodes import CodEpisodeList
+        library = self.library()
+        spec = library.addon_json('chc', 29100)
+        spec['ui'] = dict(spec['ui'], colours=dict(spec['ui'].get('colours', {}), row_text=[40, 48, 30],
+                                                    row_lit_text=[22, 44, 8]))
+        listing = CodEpisodeList.__new__(CodEpisodeList)
+        listing.library, listing.card = library, None
+        ui = listing.skin()
+        self.assertEqual(ui.ROW_TEXT, (40, 48, 30))
+        self.assertEqual(listing.TEXT_ROW_COLOR, ui.TEXT)
+        self.assertEqual(listing.FOCUS_TEXT_COLOR, ui.LIT)
+
+    def test_an_untitled_panel_drops_its_tab_only_when_the_skin_says(self):
+        """g54, 2026-11-27: User Test's empty gold plate over a choice with no title. `untitled_tab: false` stretches the
+        header's plain run across instead; without it the empty tab shows, as Classic's."""
+        from exp_runtime.desktop_ch_ui import ChUi
+        resources, spec = a_chc()
+        ui = ChUi.of(resources)
+        p = spec['ui']['panel']
+        size, s = (600, 400), 1.0
+        t0, t1, t2, t3 = p['tab']
+        art = pygame.Surface(p['size'], pygame.SRCALPHA)
+        art.fill((20, 60, 120, 255))
+        art.fill((230, 40, 40, 255), (t0, 0, t3 - t0, p['rows'][0]))     # (the tab red, the header round it blue)
+        ui._pictures[p['picture']] = art
+        middle, before = ui.tab_bounds(size[0], s, 0)
+        tab_x = round(p['caps'][0] * s + before + (t1 - t0) * s + middle / 2)
+        y = round(self._header_row(p) * s)
+        with_tab = ui.panel(size, s, 0).get_at((tab_x, y))
+        p['untitled_tab'] = False
+        plain = ui.panel(size, s, 0)
+        self.assertNotEqual(plain.get_at((tab_x, y)), with_tab)
+        self.assertEqual(plain.get_at((tab_x, y)), plain.get_at((round(p['caps'][0] * s) + 2, y)))
+        titled = ui.panel(size, s, 80)
+        self.assertEqual(titled.get_at((tab_x, y)), with_tab)                # (a title keeps its tab)
+
+    @staticmethod
+    def _header_row(p):
+        return (p.get('title', (6, 74))[0] + p.get('title', (6, 74))[1]) / 2
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -168,10 +168,16 @@ class ChUi:
         t0, t1, t2, t3 = p['tab']
         middle, before = self.tab_bounds(size[0], s, title_width, tab_centre)
         after = max(0., size[0] - (left + right) * s - (t1 - t0 + t3 - t2) * s - middle - before)
-        key = ('panel', round(size[0]), round(size[1]), round(s, 3), round(middle), round(before))
+        # A skin whose spec says `untitled_tab: false` has no tab over a panel with no title (a choice that asks
+        # nothing): the header's plain run before the tab is stretched across instead (owner, g54 2026-11-27: User Test's
+        # empty gold plate). Without it the tab shows, empty, as Classic's does.
+        plain = not title_width and p.get('untitled_tab', True) is False
+        key = ('panel', round(size[0]), round(size[1]), round(s, 3), round(middle), round(before), plain)
         found = self._made.get(key)
         if found is None:
             def cols(row_top):
+                if row_top == 0 and plain:
+                    return [(0, left, 'fix'), (left, t0, 'grow'), (w - right, w, 'fix')]
                 if row_top == 0:
                     return [(0, left, 'fix'), (left, t0, before), (t0, t1, 'fix'), (t1, t2, middle), (t2, t3, 'fix'),
                             (t3, w - right, after), (w - right, w, 'fix')]

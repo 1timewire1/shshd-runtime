@@ -207,7 +207,10 @@ class CodEpisodeList(CodSkinnedCards, CodPickerStyle, HdEpisodeList):
             for name in self.SKIN_STYLE:
                 self.__dict__.pop(name, None)
             if ui is not None:
-                colours = dict(TEXT_COLOR=ui.TEXT, FOCUS_TEXT_COLOR=ui.ROW_LIT_TEXT, TEXT_ROW_COLOR=ui.ROW_TEXT,
+                # (the list's rows are these dark ones, not the skin's row pictures: its text is the panel's, `text` and
+                # `lit`; a skin's `row_text` is for its own rows, User Test's dark on its pale tags, unreadable here on the
+                # g54, 2026-11-27)
+                colours = dict(TEXT_COLOR=ui.TEXT, FOCUS_TEXT_COLOR=ui.LIT, TEXT_ROW_COLOR=ui.TEXT,
                                ICON_RING_COLOR=ui.GOLD)
                 for name, value in self.SKIN_STYLE.items():
                     setattr(self, name, colours.get(name, value))

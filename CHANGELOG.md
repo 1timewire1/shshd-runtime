@@ -16,6 +16,11 @@
 
 ### Fixed
 
+- **An add-on skin's episode lists are readable again** (g54, 2026-11-27): Episodes On Demand, Now Airing and Data
+  Management's lists drew a skin's row text, User Test's dark (for its pale tags), on their dark rows. They now take the
+  skin's panel text. A skin can also drop the empty tab over a choice with no title (`ui.panel.untitled_tab: false`,
+  ADDONS.md); User Test does from its revision 2.
+
 - **A long episode no longer piles up memory** (g54, 2026-11-27, User Test's 21 rounds): the round screen kept every
   scene's art it had shown, and a Story UI skin kept its speech box at every size and fade it grew through. The round
   screen now keeps only its round's scene, and the skin's art is kept within a budget. On the g54, swap stayed at
