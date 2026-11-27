@@ -794,7 +794,7 @@ so an addon can't change one.
 | `primary` | the Creator can make it a project's primary addon, so a project's episodes take these settings |
 | `narration_portraits`, `backdrop_dim`, `story_photo`, `case_titles` | as Claire Hart's cases have them (Cause of Death) |
 | `look_banks`, `backdrop_slices` | portrait looks and 4:3 scene slices, in the specs' formats `tools/translate` writes |
-| `frame_backdrop`, `side_backdrop` | the picture behind the frame; a choice for the Backdrop setting |
+| `frame_backdrop`, `side_backdrop` | the picture behind the frame (round a scene with no slice; in a taller frame a photo covers it, scaled and cut at the edges, and a repeating pattern grows by its repeat); a choice for the Backdrop setting |
 | `title_look`, `title_music` | choices for Title Screen Look and Music (Auto picks them after your episodes) |
 | `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes ([below](#skins)) |
 | `rounds` | hidden-object rounds (below) |

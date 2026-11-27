@@ -25,6 +25,9 @@ FILTERS = {'backdrop': 'Pictures (*.png *.jpg *.jpeg)', 'portrait': 'Pictures (*
            'picture': 'Pictures (*.png *.jpg *.jpeg)', 'round': 'Pictures (*.png *.jpg *.jpeg)', 'music': 'Sound (*.mp3 *.wav *.ogg)',
            'sound': 'Sound (*.mp3 *.wav *.ogg)', 'font': 'Fonts and licences (*.ttf *.otf *.txt)', 'file': 'Any file (*)'}
 GAME_NAMES = {'cod': 'Cause of Death', 'shs': 'Surviving High School'}
+FRAME_BACKDROP_NOTE = ('Shown round scenes that have no slice, above and below them on a tall phone. A photo is scaled to '
+                       'cover the screen and cut at its edges, so keep what matters in its middle; a repeating pattern '
+                       'grows by its repeat instead.')
 PREVIEW = (420, 360)
 
 
@@ -789,6 +792,11 @@ class AddonWindow(QMainWindow):
         form.addRow(QLabel('<b>Behind and beside the frame</b>'))
         form.addRow('Frame backdrop', self.combo(pictures, m.get('frame_backdrop'),
                                                  lambda value: self.guard(f.set_frame_backdrop, value)))
+        # (owner, 2026-11-27: a scene picked here streaked on a tall phone; the player now covers the screen with a photo)
+        note = QLabel(FRAME_BACKDROP_NOTE)
+        note.setWordWrap(True)
+        note.setStyleSheet('color: gray;')
+        form.addRow('', note)
         form.addRow('Backdrop choice', self.combo(pictures, (m.get('side_backdrop') or {}).get('resource'),
                                                   lambda value: self.guard(f.set_side_backdrop, value)))
         form.addRow(QLabel('<b>The title screen</b>'))

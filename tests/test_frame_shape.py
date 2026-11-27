@@ -362,6 +362,38 @@ class BackdropFitTests(unittest.TestCase):
         self.assertEqual(long.get_size(), (384, 683))
         self.assertEqual(long.get_at((5, 100))[:3], (200, 220, 120))
 
+    def photo(self, size=(1024, 768)):
+        import random
+        rng = random.Random(4)
+        image = self.pygame.Surface(size, self.pygame.SRCALPHA)
+        for y in range(0, size[1], 2):
+            image.fill((rng.randrange(256), rng.randrange(256), rng.randrange(256), 255), (0, y, size[0], 2))
+        image.fill((255, 0, 0, 255), (size[0] // 2 - 4, size[1] // 2 - 4, 8, 8))     # (its middle, to see where it lands)
+        return image
+
+    def test_a_photo_is_told_from_a_pattern(self):
+        """Owner, 2026-11-27: an add-on's scene as its frame backdrop streaked on a tall phone (a row repeated)."""
+        self.assertTrue(self.fit.is_photo(self.photo()))
+        self.assertFalse(self.fit.is_photo(self.checks()))
+        plain = self.pygame.Surface((384, 512))
+        plain.fill((10, 60, 20))
+        self.assertFalse(self.fit.is_photo(plain))
+
+    def test_a_photo_covers_the_frame_its_shape_kept(self):
+        covered = self.fit.cover(self.photo(), (384, 832))                 # (a 4:3 photo in a 9:19.5 frame)
+        self.assertEqual(covered.get_size(), (384, 832))
+        self.assertEqual(covered.get_at((192, 416))[:3], (255, 0, 0))        # (its middle in the frame's middle)
+        rows = self.fit._rows(covered)
+        self.assertLess(sum(a == b for a, b in zip(rows, rows[1:])), len(rows) * 0.6)   # (no run of one row repeated)
+
+    def test_only_an_add_ons_frame_backdrop_fills(self):
+        from exp_runtime.addon_features import contributions
+        found = contributions('demo', {'version': 1, 'game': 'cod', 'pack': 32348, 'frame_backdrop': 26001})
+        self.assertEqual(found['TRANSLATED_FRAME_BACKDROP'], {32348: 26001})
+        self.assertEqual(found['FRAME_BACKDROP_FILLS'], (32348,))
+        from exp_runtime.games import GAMES
+        self.assertIsNone(getattr(GAMES['cod'], 'FRAME_BACKDROP_FILLS', None))   # (Claire Hart's keep their ways)
+
 
 class WindowShapeTests(unittest.TestCase):
     """2f: a computer's window takes a picked shape at its own height; Fit Screen leaves it to the person."""

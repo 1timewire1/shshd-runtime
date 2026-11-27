@@ -3751,6 +3751,11 @@ class Desktop:
             image = self._image(asset_id)
             if image is None:
                 surfaces[asset_id] = None
+            elif pack_setting(resources, 'FRAME_BACKDROP_FILLS') and backdrop_fit.is_photo(image):
+                # An add-on's photo (its manifest's frame_backdrop, no pattern to repeat): it covers the frame, its shape
+                # kept, at 3:4 and taller alike (owner, 2026-11-27: repeated rows streaked round an unsliced scene, and
+                # 3:4 squashed it). Claire Hart's and the translators' panels keep the ways below.
+                surfaces[asset_id] = backdrop_fit.cover(image.convert_alpha(), size)
             elif strip is None:
                 surfaces[asset_id] = pygame.transform.smoothscale(image, size)      # the 3:4 frame, as always
             else:

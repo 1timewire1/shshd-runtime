@@ -16,6 +16,12 @@
 
 ### Fixed
 
+- **An add-on's photo as its frame backdrop no longer streaks** (g54, 2026-11-27): round a scene with no slice on a tall
+  phone, the frame backdrop was lengthened by repeating one of its rows (the way New Rules' and BREW's tiled panels
+  grow), and at 3:4 it was squashed. An add-on's backdrop with no repeating pattern now covers the frame, scaled and cut
+  at the edges; patterns and Claire Hart's backdrops keep their ways. The Creator's add-on window says so under Frame
+  backdrop.
+
 - **An add-on skin's episode lists are readable again** (g54, 2026-11-27): Episodes On Demand, Now Airing and Data
   Management's lists drew a skin's row text, User Test's dark (for its pale tags), on their dark rows. They now take the
   skin's panel text. A skin can also drop the empty tab over a choice with no title (`ui.panel.untitled_tab: false`,

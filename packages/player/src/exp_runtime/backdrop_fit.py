@@ -89,6 +89,28 @@ def lengthen(image, strip, wanted, height):
     return pygame.image.frombytes(b''.join(parts), (image.get_width(), height), 'RGBA')
 
 
+def is_photo(image):
+    """Whether a backdrop has no pattern to repeat (a photo or painting, not a tiled panel): no stretch of its rows, in
+    its upper, middle or lower part, repeats (owner, 2026-11-27: an add-on's scene as its frame backdrop streaked when
+    `lengthen` repeated one of its rows)."""
+    rows = _rows(image)
+    count = len(rows)
+    for lo, hi in ((count // 6, count // 3), (count * 5 // 12, count * 7 // 12), (count * 2 // 3, count * 5 // 6)):
+        if hi - lo >= 4 and repeat(rows, lo, hi) is not None:
+            return False
+    return True
+
+
+def cover(image, size):
+    """`image` scaled to cover `size` (its shape kept), cut evenly at the two ends that overrun."""
+    width, height = size
+    k = max(width / image.get_width(), height / image.get_height())
+    scaled = pygame.transform.smoothscale(image, (max(width, round(image.get_width() * k)),
+                                                  max(height, round(image.get_height() * k))))
+    x, y = (scaled.get_width() - width) // 2, (scaled.get_height() - height) // 2
+    return scaled.subsurface((x, y, width, height)).copy()
+
+
 _extended = {}
 
 

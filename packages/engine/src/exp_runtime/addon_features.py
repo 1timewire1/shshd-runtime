@@ -174,6 +174,7 @@ def contributions(addon_id, manifest):
         out['BACKDROP_SLICES'] = {pack: (addon_id, manifest['backdrop_slices']['spec'])}
     if 'frame_backdrop' in manifest:
         out['TRANSLATED_FRAME_BACKDROP'] = {pack: manifest['frame_backdrop']}
+        out['FRAME_BACKDROP_FILLS'] = (pack,)       # (a photo covers the frame: desktop._frame_backdrop, owner 2026-11-27)
     if 'side_backdrop' in manifest:
         entry = manifest['side_backdrop']
         out['SIDE_BACKDROPS'] = {entry['key']: (addon_id, entry['resource'])}
