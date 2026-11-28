@@ -343,6 +343,7 @@ class Application:
                 self.open_library(self.directory)
                 if boot_view is not None:
                     self.set_game_view(boot_view)
+                self.mark_played()
             except ERRORS as error:
                 self.message = str(error)
         elif self.screen != 'games':
@@ -686,7 +687,6 @@ class Application:
         title, verb = EPISODE_CHOICES[kind][:2]
         self.shell.pause_open = False
         self.picker = None
-        self.picker_whole = True
         self.open_picker(restore=False, style='list')
         if kind == 'mark_read':
             self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=self.finished_ids(), act_when_empty=True)
@@ -697,7 +697,6 @@ class Application:
     def leave_choice(self):
         """Back from an episode list: the list goes (the next one is built afresh) and the Episodes page comes back."""
         self.picker, self.choice_kind = None, None
-        self.picker_whole = False
         self.show('main', remember=False)
         self.shell.activate(('options',))
         self.shell.pause.open('data:episodes')
@@ -1658,9 +1657,17 @@ class Application:
                 self.open_library(self.directory)
                 if view is not None:
                     self.set_game_view(view)
+                self.mark_played()
         finally:
             if self.library is None:
                 set_window_icon()
+
+    def mark_played(self):
+        """Opening a game counts as playing it (owner, 2026-11-28): Start In's Last Played reopens it as it was opened,
+        and it comes first in the chooser's order (settings.AppSettings.played)."""
+        settings = getattr(self, 'settings', None)
+        if settings is not None and self.library is not None and self.selected_game in GAMES:
+            self._attempt(lambda: settings.set_last_game(self.chooser_key))
 
     # shshd-runtime (owner, 2026-11-28; reference/C2_DECISIONS.md P3): the add-on game the library is open as, from the
     # chooser or Start In (game_chooser.library_games' entry), or None for the whole library. Its main menu wears its
@@ -1675,6 +1682,8 @@ class Application:
                           if sub is not None and self.library is not None else None)
         self.picker = None                              # (the lists are built again, for the game)
         self._title_look = (None, None)                 # (and the main menu's look follows it)
+        if self.shell is not None and getattr(self.shell, 'main', None) is not None:
+            self.shell.main.show_airing = self.airing_shown()
 
     @property
     def chooser_key(self):
@@ -1750,7 +1759,7 @@ class Application:
         and their add-on games are; the HD menu fades to black first."""
         if self.shell is not None and self.screen == 'main':
             if not self.shell.fading:
-                self.shell.leave(self.show_game_chooser)
+                self.shell.leave(lambda: self.show_game_chooser(fade_in=True))   # (and the chooser fades in from black)
             return
         self.show_game_chooser()
 
@@ -1772,13 +1781,17 @@ class Application:
             self.shell.arrive()         # a switch is not a launch: no loading screen or sound question
 
     def other_game_title(self):
-        """The HD main menu's fourth button: Switch Game, which leads to the game chooser (owner, 2026-11-28)."""
-        return 'Switch Game'
+        """The HD main menu's fourth button: More Games, as the smartphone game's "More EA Games" button reads, which
+        leads to the game chooser (owner, 2026-11-28)."""
+        return 'More Games'
 
-    def show_game_chooser(self):
+    chooser_fade = None             # when the chooser's fade in from black began (time.monotonic), after More Games
+
+    def show_game_chooser(self, *, fade_in=False):
         self.release_library()
         self.selected_game = None
         self.game_view = None
+        self.chooser_fade = __import__('time').monotonic() if fade_in else None
         self.renderer = MenuRenderer()
         self.screen, self.history, self.message = 'games', [], ''
         self.focus = None
@@ -1798,7 +1811,6 @@ class Application:
     picker_zoom = PAUSE_OPEN_MS
     picker_under_window = False     # "Delete Saved Game?" is open over the picker (render_picker)
     choice_kind = None              # the picker is one of Data Management's episode lists (EPISODE_CHOICES' key)
-    picker_whole = False            # ...whose lists hold the whole library, whatever game it is open as (game_view)
     # Its "No": ms into the window sliding back out to the right while the picker slides in from the left, or done;
     # and the window's picture for that slide.
     picker_back_ms = PAUSE_OPEN_MS
@@ -1892,6 +1904,7 @@ class Application:
         if self.shell is not None:
             self.shell.set_switch_title(self.other_game_title())
             self.shell.begin()
+            self.shell.main.show_airing = True
         self.prepare_previews()
 
     def library_targets(self, start=None):
@@ -2024,28 +2037,59 @@ class Application:
     def picker_available(self):
         return bool(self.library) and self.picker_classes()[0].available(self.library)
 
+    def airing_shown(self):
+        """Whether Now Airing is offered (owner, 2026-11-28): always for SHS and CoD; for an add-on game only when its
+        episodes have air dates (game_chooser.air_dates), else the main menu hides it and the end menus' Now Airing
+        opens Episodes On Demand."""
+        if self.game_view is None or self.library is None:
+            return True
+        from .game_chooser import air_dates
+        return bool(air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes))
+
     def ensure_picker(self, style='tile'):
+        if style == 'airing' and not self.airing_shown():
+            style = 'list'
         """The HD picker, as a tile grid, a scrollable text list grouped by category (`style='list'`), or the
         same list grouped by release year instead (`style='airing'`) -- kept for whichever style was last
         opened, and rebuilt if another one is asked for."""
-        if (self.picker is None or self.picker_style != style
-                or getattr(self.picker, 'whole', False) != self.picker_whole):
-            # (opened as an add-on game: its episodes alone, but Data Management's lists hold the whole library)
-            packs = self.game_view['packs'] if self.game_view is not None and not self.picker_whole else None
+        if self.picker is None or self.picker_style != style:
+            keep = self.episode_filter()
+            grid = airdates = None
+            if self.game_view is not None:
+                from .game_chooser import air_dates, airing_rows
+                airdates = air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes)
+                if style == 'airing':
+                    grid = lambda rows: airing_rows(rows, airdates)     # noqa: E731
+            if style == 'tile' and self.game_view is not None:
+                # (an add-on game's grid wraps, three a row; SHS '08's keeps a row per chapter: game_chooser)
+                from .game_chooser import game_grid_rows
+                sub = self.game_view['sub']
+                grid = lambda rows: game_grid_rows(rows, sub)       # noqa: E731
             if getattr(self.library, 'game_id', None) == 'cod':
-                model = PickerModel(self.library, chronological=style == 'airing', packs=packs)
+                model = PickerModel(self.library, chronological=style == 'airing', keep=keep, grid=grid,
+                                    airdates=airdates)
             else:
                 strings = self.renderer.strings
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
                                     chronological=style == 'airing', title_language=self.state.title_language,
-                                    packs=packs)
+                                    keep=keep, grid=grid, airdates=airdates)
             cls = self.picker_classes()[0 if style == 'tile' else 1]
             self.picker = cls(self.library, model, self.saved_shot)
             if style != 'tile' and self.shell is not None:
                 self.picker.card = self.shell.pause       # the lists wear the game's menu card (HD / CoD)
             self.picker_style = style
-            self.picker.whole = self.picker_whole
         return self.picker
+
+    def episode_filter(self):
+        """Which of the library's episodes its lists hold, Data Management's too (owner, 2026-11-28; C2_DECISIONS.md,
+        second pass 2 and 2b): opened as an add-on game, its episodes alone; else SHS's or CoD's own, without the add-on
+        games' (game_chooser.is_addon_episode)."""
+        from .game_chooser import addon_packs, is_addon_episode
+        if self.game_view is not None:
+            packs = self.game_view['packs']
+            return lambda record: record.get('pack_id') in packs
+        packs = addon_packs(getattr(self.library, 'game_id', None))
+        return lambda record: not is_addon_episode(record, packs)
 
     def saved_shot(self, record):
         """A saved game's screenshot (432 x 580), or None."""
@@ -2681,11 +2725,7 @@ class Application:
                 gc.collect()
             settings = getattr(self, 'settings', None)
             if settings is not None and self.selected_game in GAMES:
-                # Start In's Last Played: the game as it was opened; and the chooser's order, for the add-on game this
-                # episode is one of, however it was opened (game_chooser.ordered).
-                episode_game = self.episode_game(session.resources.record)
-                also = (episode_game,) if episode_game not in (None, self.chooser_key) else ()
-                self._attempt(lambda: settings.set_last_game(self.chooser_key, also))
+                self._attempt(lambda: settings.set_last_game(self.chooser_key))       # Start In's Last Played
             self.remember_title_game(session.resources)                                # Title Screen Music's Auto
             self.game = Desktop(session, audio=self.audio, window=self.window, on_main_menu=self.return_to_menu,
                                 names=self.state.names_for(session.resources.record, session.resources),
@@ -3022,10 +3062,28 @@ class Application:
         self.focus = None
         pygame.key.stop_text_input()
 
+    import_target = None            # a game whose library Add Content imports into from the chooser (a missing game's list)
+
     def import_paths(self, paths):
         if self.busy:
             return
         paths = [Path(p).expanduser() for p in paths]
+        target, self.import_target = self.import_target, None
+        if self.library is None and target in GAMES:
+            # The chooser's Add Content, from a game whose add-on is missing (owner, 2026-11-28): into that game's
+            # library as a job, then back to the chooser, where the game now has its icon.
+            def job(_):
+                with self.opened_library(target) as (library, state):
+                    return library.add_episodes(paths)
+
+            def done(added):
+                if self.app_screens is not None and self.app_screens.choice is not None:
+                    self.app_screens.leave_choice()
+                self.message = f'Added {added} file{"s" if added != 1 else ""} to {GAMES[target].TITLE}.'
+            if self.screen == 'browser' and self.browser_return is not None:
+                self.leave_browser()
+            self.start_data_job('Adding Content', job, done)
+            return
         # One .zip/.rar while no library is open is a bulk import (both games); with a library open, archives are
         # that library's episodes as before.
         if self.library is None and len(paths) == 1 and paths[0].suffix.lower() in ARCHIVE_SUFFIXES:
@@ -3097,6 +3155,8 @@ class Application:
                 self.switch_games()
             elif kind == 'all_games':
                 self.show('allgames')                   # the chooser's All Games (owner, 2026-11-28)
+            elif kind == 'missing_game' and self.app_screens is not None:
+                self.app_screens.open_missing(command[1])
             elif kind == 'episodes':
                 self.scope, self.query = command[1], ''
                 self.episode_scroll = self.scroll = 0

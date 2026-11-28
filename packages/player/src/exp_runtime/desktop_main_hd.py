@@ -99,6 +99,9 @@ class HdMainMenu(HdUi):
         self.pressed = None
         self.fonts = None
         self.switch_title = None        # the other game's title; None keeps the native "More EA Games"
+        # Now Airing's button (owner, 2026-11-28): hidden in an add-on game with no air dates, the buttons after it moving
+        # up into its place (Application.airing_shown)
+        self.show_airing = True
 
     @staticmethod
     def available(library):
@@ -284,12 +287,13 @@ class HdMainMenu(HdUi):
         labels = tuple(strings[i] for i in self.LABELS)
         if self.switch_title:
             labels = labels[:3] + (self.switch_text(),)
-        for index, ((nx, ny, nw, nh), text) in enumerate(zip(BUTTON_NODES, labels)):
+        shown = [(text, command) for text, command in zip(labels, COMMANDS)
+                 if self.show_airing or command != ('airing',)]
+        for index, ((nx, ny, nw, nh), (text, command)) in enumerate(zip(BUTTON_NODES, shown)):
             x, y = ox + nx * 2 + self.slide(index + 1), oy + ny * 2
-            command = COMMANDS[index]
             pieces = self.piece((nw, nh), self.pressed == command)
             self.draw_piece(layer, pieces, x, y)
-            image = self.label(text, 1 if index == 3 else 0)
+            image = self.label(text, 1 if command == ('more',) else 0)
             layer.blit(image, image.get_rect(center=(round((x + nw) * S), round((y + nh) * S))))
             if self.ready:
                 self.hits.append((pygame.Rect(round(ox + nx * 2), round(y), nw * 2, nh * 2), command))

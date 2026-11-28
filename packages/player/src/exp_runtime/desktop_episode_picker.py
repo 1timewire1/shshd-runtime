@@ -510,6 +510,8 @@ class HdEpisodePicker(HdUi):
         own addition (see module docstring) -- fixed to the frame rather than the row's own horizontal scroll, and
         drawn last over the tiles on a small dark plate (like the SD mark), so a wide row's last tile can never
         bury it."""
+        if not row.title:
+            return                                      # (an add-on game's wrapped rows after its first: no caption)
         width = round(self.measure(row.title, ROW_LABEL_POINTS))
         x, y, pad = FRAME[0] - 16 - width, top + 1, 6
         plate = pygame.Surface(((width + 2 * pad) * S, (ROW_LABEL_POINTS + 4) * S), pygame.SRCALPHA)

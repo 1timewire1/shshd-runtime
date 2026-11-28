@@ -33,7 +33,7 @@ class EpisodeInfo:
 
 class PickerModel:
     def __init__(self, library, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
-                chronological=False, title_language='en', packs=None):
+                chronological=False, title_language='en', keep=None, grid=None, airdates=None):
         self.library = library
         self.title_language = title_language
         self.mega_label = mega_label
@@ -43,10 +43,10 @@ class PickerModel:
         self.variants = resolve_variants(records, library.catalog)
         hidden = duplicates(records, self.prefer, bundled=is_bundled)
         self.records = [r for r in records if r['id'] not in hidden]
-        if packs is not None:
-            # shshd-runtime: the library opened as one of its add-on games (Application.game_view; owner, 2026-11-28):
-            # its episodes alone, by their packs (game_chooser.library_games)
-            self.records = [r for r in self.records if r.get('pack_id') in packs]
+        if keep is not None:
+            # shshd-runtime: a game's episodes alone (owner, 2026-11-28): the add-on game the library is opened as, or
+            # SHS's / CoD's own without their add-on games' (Application.episode_filter, game_chooser.py)
+            self.records = [r for r in self.records if keep(r)]
         self.cod = self.store = None
         if getattr(library, 'game_id', None) == 'cod':
             # Cause of Death's own categories and dates in the same picker (cod/episodes.py).
@@ -72,6 +72,9 @@ class PickerModel:
         else:
             self.rows = build_rows(self.records, self.variants, library.catalog, mega_label=mega_label,
                                    novel_label=novel_label, bundled=is_bundled)
+        if grid is not None:
+            self.rows = grid(self.rows)                 # (an add-on game's tile grid: game_chooser.game_grid_rows)
+        self.airdates = airdates                        # (an add-on game's own: game_chooser.air_dates)
         self.by_id = {r['id']: r for r in self.records}
         self.position = {r['id']: (row, column) for row, entry in enumerate(self.rows)
                          for column, r in enumerate(entry.episodes)}
@@ -173,8 +176,11 @@ class PickerModel:
         header already names the category). The date itself is external research with no native source --
         see `episode_dates.py` -- and is left out for a title that research hasn't dated (none currently)."""
         # A translated episode shares its smartphone twin's title, not its airdate (shshd-runtime).
-        date = None if record.get('legacy') else (self.cod.RELEASE_DATES if self.cod else RELEASE_DATES).get(
-            record['titles'][0])
+        if self.airdates is not None:
+            date = self.airdates.get(record['id'])
+        else:
+            date = None if record.get('legacy') else (self.cod.RELEASE_DATES if self.cod else RELEASE_DATES).get(
+                record['titles'][0])
         airdate = f'Airdate: {format_airdate(date)}' if date else None
         if not self.chronological:
             return airdate

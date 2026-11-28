@@ -38,6 +38,7 @@ GAME_ROW, GAME_ICON = 132, 84
 # libraries hold (game_chooser.py), four a row; Choose a Game shows one row, All Games all of them.
 GRID_COLUMNS, TILE_H, TILE_ICON, TILE_POINTS, TILE_PITCH = 4, 172, 100, 18, 23
 TILE_PRESSED = (212, 226, 248)                  # a tile held down: a light blue behind it
+CHOOSER_FADE_MS = 400                           # the chooser's fade in from black after More Games
 SLIDE_MS = 400                                  # a page change slides, as the HD pause pages do
 FOCUS = (255, 214, 102)                          # the keyboard / controller highlight
 WINDOW_TOP = 260
@@ -832,35 +833,53 @@ class ChooserList:
     """An episode list of the chooser's Episodes page (owner, 2026-10-30): one game's own list (desktop_episode_list_hd,
     its rows and tick boxes) on the app's card over the kiwi, its library opened for it; no game menu opens."""
 
-    def __init__(self, app, kind, game, card):
+    def __init__(self, app, kind, game, card, *, missing=None):
+        """`missing`: instead of a Data Management list, the chooser's list of an add-on game whose add-on is missing
+        (game_chooser.missing_games' entry): its episodes, each locked (owner, 2026-11-28)."""
         from .application import EPISODE_CHOICES
         from .content import ContentLibrary
         from .desktop_episode_list_hd import EpisodeChoice
         from .episode_picker import PickerModel
         from .menu import MenuState
-        self.app, self.kind, self.game = app, kind, game
+        self.app, self.kind, self.game, self.missing = app, kind, game, missing
         self.library = ContentLibrary(app.library_path(game), remember_checks=True)
         # (Story UI reaches this copy too: its list takes the skin with Everywhere, as the open library's menus do)
         self.library.ch_dialogue = getattr(getattr(app, 'state', None), 'ch_dialogue', 'auto')
         try:
             state = MenuState(self.library, shared=app.settings)
-            self.allowed = app.choice_allowed(kind, self.library)
+            ids = set(missing['records']) if missing is not None else None
+            keep = (lambda record: record['id'] in ids) if ids is not None else None
+            self.allowed = ids if ids is not None else app.choice_allowed(kind, self.library)
             if game == 'cod':
-                model = PickerModel(self.library)
+                model = PickerModel(self.library, keep=keep)
             else:                                       # as Application.ensure_picker builds SHS's
                 from .desktop_menu import MenuRenderer
                 strings = MenuRenderer(self.library).strings
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
-                                    title_language=state.title_language)
+                                    title_language=state.title_language, keep=keep)
             self.picker = app.picker_classes(self.library)[1](self.library, model, lambda record: None)
             self.picker.card = card
             self.picker.show_restore = False
             self.picker.enter(None)
-            title, verb = EPISODE_CHOICES[kind][:2]
-            self.picker.choosing = EpisodeChoice(title, verb, self.allowed)
+            if missing is not None:
+                self.picker.locked = {record['id']: self.needs(record) for record in model.records}
+                self.picker.locked_title = missing['short']
+            else:
+                title, verb = EPISODE_CHOICES[kind][:2]
+                self.picker.choosing = EpisodeChoice(title, verb, self.allowed)
         except Exception:
             self.library.close()
             raise
+
+    def needs(self, record):
+        """What a locked episode says when tapped: the add-on it needs, by id and revision."""
+        try:
+            needed = ', '.join(f'"{addon}" (revision {revision})' for addon, revision in
+                               self.library.episode_requires(record)) or 'its add-on'
+        except Exception:
+            needed = 'its add-on'
+        return (f'{self.missing["title"]} needs {needed}, which isn\'t in this library. Add it with Add Content, '
+                'below, to play this game.')
 
     def close(self):
         from . import episode_thumbnails
@@ -889,11 +908,33 @@ class AppScreens:
         self.choice = choice
         self.app.show('choice')
 
+    def open_missing(self, key):
+        """The chooser's list of an add-on game whose add-on is missing (owner, 2026-11-28; C2_DECISIONS.md second pass
+        2a): its episodes, locked; Back returns to the chooser."""
+        from .content import ContentError
+        from .game_chooser import split
+        base = split(key)[0] if split(key) else None
+        game = next((g for g in self.app.chooser_games(base) if g['key'] == key and g.get('missing')), None) if base else None
+        if game is None:
+            return
+        try:
+            choice = ChooserList(self.app, None, base, self.card, missing=game)
+        except (ContentError, OSError) as error:
+            self.app.message = str(error)
+            return
+        self.choice = choice
+        self.app.show('choice')
+
     def leave_choice(self, ask=None):
-        """Back to the chooser's Episodes page (with `ask` there: the action's question, or its notice)."""
+        """Back to the chooser's Episodes page (with `ask` there: the action's question, or its notice); from a missing
+        game's list, back to the chooser itself."""
         choice, self.choice = self.choice, None
         if choice is not None:
             choice.close()
+        if choice is not None and choice.missing is not None:
+            self.app.history = []
+            self.app.show('games', remember=False)
+            return
         self.options.next_screen, self.options.next_ask = 'data:episodes', ask
         self.app.history = ['games']
         self.app.show('options', remember=False)
@@ -915,6 +956,13 @@ class AppScreens:
         if command == ('back',):
             app._click_sound()
             self.leave_choice()
+        elif command is not None and command[0] == 'locked':
+            app._click_sound()
+            app.message = picker.locked.get(command[1], '')
+        elif command == ('act',) and self.choice.missing is not None:
+            app._click_sound()
+            app.import_target = self.choice.game          # Add Content: into that game's library (Application.import_paths)
+            app.command(('browse', 'episodes'))
         elif command == ('act',) and picker.choosing.chosen:
             app._click_sound()
             self.choice_act()
@@ -1066,6 +1114,16 @@ class AppScreens:
         if app.busy or app.message or app.update_prompt is not None:
             self.buttons = []
             self.draw_card(app, canvas)
+        fade = getattr(app, 'chooser_fade', None)
+        if fade is not None and screen == 'games':
+            # After More Games (the game's menu faded to black): the chooser fades in from black (owner, 2026-11-28)
+            progress = (time.monotonic() - fade) * 1000 / CHOOSER_FADE_MS
+            if progress >= 1:
+                app.chooser_fade = None
+            else:
+                black = pygame.Surface(canvas.get_size())
+                black.set_alpha(round(255 * (1 - ease_in_out(max(0., progress)))))
+                canvas.blit(black, (0, 0))
         if getattr(app, 'focus', None) == 'buttons' and self.buttons:
             rect = self.buttons[app.focus_index % len(self.buttons)][0]
             self.card.rect(canvas, FOCUS, rect.inflate(8, 8), 12, 3)
@@ -1203,14 +1261,19 @@ class AppScreens:
         for index, (key, title, base) in enumerate(tiles):
             column, line = index % GRID_COLUMNS, index // GRID_COLUMNS
             x, y = PANEL_X + BORDER + 20 + column * width, top + line * TILE_H
-            command = ('choose_game', key)
+            game = None if key == base else next((g for g in app.chooser_games(base) if g['key'] == key), None)
+            missing = bool(game and game.get('missing'))
+            command = ('missing_game', key) if missing else ('choose_game', key)
             rect = pygame.Rect(round(x), round(y), round(width), TILE_H - 6)
             if card.pressed == command:
                 card.rect(layer, TILE_PRESSED, rect, 16)
-            icon = self.tile_icon(app, key, base, TILE_ICON)
+            icon = None if missing else self.tile_icon(app, key, base, TILE_ICON)
             left, icon_top = x + (width - TILE_ICON) / 2, y + 6
             if icon is not None:
                 layer.blit(icon, (round(left * S), round(icon_top * S)))
+            elif missing or key != base:
+                # (a game whose add-on is missing, or whose icon can't be read: a generic blank icon; owner, 2026-11-28)
+                card.rect(layer, (222, 226, 234), (left, icon_top, TILE_ICON, TILE_ICON), 22)
             else:
                 # (a game not imported yet: an empty icon with a plus, as before; its tap leads to its setup)
                 card.rect(layer, (222, 226, 234), (left, icon_top, TILE_ICON, TILE_ICON), 22)
@@ -1237,15 +1300,11 @@ class AppScreens:
         are more (owner, 2026-11-28; C2_DECISIONS.md P2), then Bulk Import and Options."""
         tiles = self.chooser_tiles(app)
         more = len(tiles) > GRID_COLUMNS
-        height = 70 + TILE_H + 8 + (ROW if more else 0) + 16 + 2 * ROW
+        height = 70 + TILE_H + 8 + (ROW if more else 0) + 2 * ROW
         body, _ = self.page(layer, 'SHSHD Runtime', height, back=False)
         self.card.text(layer, 'Choose a game', 384, body + 18, HEADING_PT, BLUE, center=True)
         y = self.draw_tiles(app, layer, tiles[:GRID_COLUMNS], body + 70) + 8
         actions = ([('All Games', ('all_games',))] if more else []) + [('Bulk Import', ('bulk',)), ('Options', ('options',))]
-        if more:
-            y = self.action(layer, y, *actions[0], 0)
-            actions = actions[1:]
-        y += 16
         for index, (label, command) in enumerate(actions):
             y = self.action(layer, y, label, command, index)
 

@@ -45,19 +45,32 @@ class KeyTests(unittest.TestCase):
 
 
 class LibraryGamesTests(unittest.TestCase):
-    def test_a_game_shows_with_its_add_on_and_at_least_one_episode(self):
+    def test_a_game_shows_with_its_add_on_with_or_without_episodes(self):
         held = library({'shsnr': icons(('nr', 'Surviving High School: New Rules')),
                         'shsbrew': icons(('brew07', "Surviving High School '07"), ('brew08', "Surviving High School '08")),
-                        'shsx360': icons(('x360', 'X360')),          # no X360 episode: not listed
+                        'shsx360': icons(('x360', 'X360')),          # no X360 episode: listed, to open empty
                         'shsdsi': None},                             # no icon spec: not a game
                        [31300, 31300, 31100, 31200, 31000, 101])
         games = {game['key']: game for game in library_games(held, pictures=True)}
-        self.assertEqual(sorted(games), ['shs/brew07', 'shs/brew08', 'shs/nr'])
+        self.assertEqual(sorted(games), ['shs/brew07', 'shs/brew08', 'shs/nr', 'shs/x360'])
+        self.assertEqual(games['shs/x360']['count'], 0)
         self.assertEqual((games['shs/nr']['count'], games['shs/nr']['short'], games['shs/nr']['packs']),
                          (2, 'New Rules', frozenset({31300})))
         self.assertEqual(games['shs/brew07']['packs'], frozenset({31100, 31200}))   # '07: Classic and Fall '06
         self.assertEqual(games['shs/brew07']['count'], 2)
         self.assertEqual(games['shs/nr']['picture'], b'PNG')
+
+    def test_a_game_whose_add_on_is_missing_is_known_by_its_episodes(self):
+        held = library({}, [31300, 31300, 101], directory=None)
+        held.episodes.append(dict(id='ust', pack_id=31950, legacy='UST', category='User Test'))     # a made add-on's
+        held.episodes[0]['category'] = 'New Rules'
+        from exp_runtime.game_chooser import addon_packs, is_addon_episode
+        games = {game['key']: game for game in library_games(held)}
+        self.assertTrue(all(game['missing'] for game in games.values()))
+        self.assertEqual((games['shs/nr']['count'], games['shs/nr']['title']), (2, 'New Rules'))
+        self.assertEqual((games['shs/ust']['count'], games['shs/ust']['records']), (1, ['ust']))
+        packs = addon_packs('shs')
+        self.assertEqual([is_addon_episode(r, packs) for r in held.episodes], [True, True, False, True])
 
     def test_claire_harts_games_come_from_the_built_in_manifests(self):
         held = library({'chc': icons(('chc', 'Claire Hart Classic')), 'ch2': icons(('ch2', 'Secret'))},
@@ -69,6 +82,36 @@ class LibraryGamesTests(unittest.TestCase):
                  dict(key='shs/d', imported=9.0)]
         order = [g['key'] for g in ordered(games, {'shs/c': 100.0, 'shs/a': 200.0})]
         self.assertEqual(order, ['shs/a', 'shs/c', 'shs/d', 'shs/b'])
+
+
+class RowsTests(unittest.TestCase):
+    """An add-on game's grid and Now Airing (owner, 2026-11-28; C2_DECISIONS.md second pass 3, 4)."""
+
+    def records(self, *episodes, pack=31000):
+        return [dict(id=f'{pack}-{e}', pack_id=pack, episode_id=e) for e in episodes]
+
+    def test_a_game_s_grid_wraps_three_a_row_and_08_keeps_a_row_per_chapter(self):
+        from exp_runtime.episode_index import PickerRow
+        from exp_runtime.game_chooser import game_grid_rows
+        records = self.records(101, 102, 201, 202, 203, 9001, 9101)
+        rows = [PickerRow('category:x', "SHS '08", tuple(records))]
+        wrapped = game_grid_rows(rows, 'nr')
+        self.assertEqual([len(r.episodes) for r in wrapped], [3, 3, 1])
+        self.assertEqual([r.title for r in wrapped], ["SHS '08", '', ''])
+        chapters = game_grid_rows(rows, 'brew08')
+        self.assertEqual([(r.title, len(r.episodes)) for r in chapters],
+                         [('Chapter 1', 2), ('Chapter 2', 3), ('Quizzes', 1), ('Specials', 1)])
+
+    def test_08_airs_by_its_dates_and_a_game_without_dates_has_none(self):
+        from exp_runtime.episode_index import PickerRow
+        from exp_runtime.game_chooser import air_dates, airing_rows
+        records = self.records(101, 209, 9001, 904)
+        dates = air_dates('shs', frozenset({31000}), records)
+        self.assertEqual(dates['31000-209'], '2008-01-04')
+        rows = airing_rows([PickerRow('k', 't', tuple(records))], dates)
+        self.assertEqual([(r.title, [x['episode_id'] for x in r.episodes]) for r in rows],
+                         [('2007', [101]), ('2008', [209, 9001, 904])])
+        self.assertEqual(air_dates('shs', frozenset({31300}), self.records(1, 2, pack=31300)), {})
 
 
 class SettingsTests(unittest.TestCase):
@@ -104,7 +147,7 @@ class PickerTests(unittest.TestCase):
         own, translated = record(1, 101, 1, 'Making Some Dough'), record(2, 31300, 1, 'Lovers Lane')
         held = library_with(folder.name, [own, translated])
         self.assertEqual(len(PickerModel(held).records), 2)
-        self.assertEqual([r['id'] for r in PickerModel(held, packs=frozenset({31300})).records], [translated['id']])
+        self.assertEqual([r['id'] for r in PickerModel(held, keep=lambda r: r.get('pack_id') == 31300).records], [translated['id']])
 
 
 if __name__ == '__main__':

@@ -237,7 +237,11 @@ class HdUi:
                            (round((x + nx * 2) * S), round((y + ny * 2) * S)))
         center = ((x + BUTTON_SIZE[0] / 2) * S, (y + BUTTON_SIZE[1] / 2) * S)
         if label:
-            text = self.font(28).render(label, True, (255, 255, 255))
+            size = 28
+            text = self.font(size).render(label, True, (255, 255, 255))
+            while text.get_width() > (BUTTON_SIZE[0] - 18) * S and size > 16:
+                size -= 2                               # (a longer label, "Add Content", made to fit)
+                text = self.font(size).render(label, True, (255, 255, 255))
             layer.blit(text, text.get_rect(center=(center[0], center[1] - 2 * S)))
         else:
             arrow = self.layouts.frame(32, 12)

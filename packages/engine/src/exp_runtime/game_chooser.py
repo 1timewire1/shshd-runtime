@@ -4,9 +4,15 @@ reference/C2_DECISIONS.md P1-P5).
 An add-on game is a game an add-on holds: its add-on carries the chooser's icon spec (ICONS: ``{"version": 1, "games":
 [{"key", "title", "icon", "smooth"[, "edition"]}]}``, docs/ADDONS.md "Picker icons"), and its episodes are the packs whose
 Title Screen Look is that key (the profile's TITLE_LOOK_PACKS, with the add-ons' manifests: BREW's '07 is 31100 and
-31200, Claire Hart Classic 31500, User Test 31950). One shows only while its add-on and at least one of its episodes are in its
-library. It is opened as its library, the main menu dressed in its look and tune and the episode lists holding its
-episodes alone (Application.game_view).
+31200, Claire Hart Classic 31500, User Test 31950). It shows while its add-on is in its library, with episodes or none (opened
+with none, its lists are empty: owner, 2026-11-28). It is opened as its library, the main menu dressed in its look and
+tune and the episode lists holding its episodes alone (Application.game_view). An add-on game's episodes are never listed
+in SHS's or CoD's own (is_addon_episode).
+
+A game whose episodes are there but whose add-on isn't is **missing** (`missing`: True): the chooser shows it with a blank
+icon and lists its episodes, locked, on the chooser itself (owner, 2026-11-28; C2_DECISIONS.md second pass 2a). It is
+known by its episodes' packs (a built-in game's, by TITLE_LOOK_PACKS) or else their title's tag (`legacy`: a made add-on's,
+whose manifest went with it), and named by their category.
 
 A chooser key is a base game's (``shs``, ``cod``) or an add-on game's, ``base/key`` (``shs/nr``, ``cod/chc``): what Start
 In, Last Played and the chooser's order (AppSettings.played) keep.
@@ -74,8 +80,6 @@ def library_games(library, *, pictures=False):
                 continue
             packs = frozenset(pack for pack, key in looks.items() if key == sub)
             count = sum(counts.get(pack, 0) for pack in packs)
-            if not count:
-                continue
             seen.add(sub)
             try:
                 imported = (library.directory / record['file']).stat().st_mtime
@@ -91,7 +95,105 @@ def library_games(library, *, pictures=False):
                 except Exception:                       # (the tile shows a blank icon)
                     game['picture'] = None
             games.append(game)
+    games.extend(missing_games(library, base, looks, games))
     return games
+
+
+def missing_games(library, base, looks, present):
+    """The add-on games of `library` whose episodes are there without their add-on (see the module's docstring)."""
+    covered = frozenset(pack for game in present for pack in game['packs'])
+    groups = {}
+    for record in library.episodes:
+        pack = record.get('pack_id')
+        if pack in covered or not (record.get('legacy') or pack in looks):
+            continue
+        key = looks.get(pack) or str(record.get('legacy') or pack).lower()
+        group = groups.setdefault(key, dict(packs=set(), records=[], title=record.get('category') or key))
+        group['packs'].add(pack)
+        group['records'].append(record)
+    out = []
+    for key, group in groups.items():
+        sub = re.sub(r'[^a-z0-9_]', '', key) or 'game'
+        if not sub[0].isalpha():
+            sub = 'g' + sub
+        out.append(dict(key=f'{base}/{sub[:24]}', base=base, sub=sub[:24], title=group['title'],
+                        short=short_title(group['title']), addon=None, icon=None, smooth=True,
+                        packs=frozenset(group['packs']), count=len(group['records']), imported=0.0, missing=True,
+                        records=[r['id'] for r in group['records']]))
+    return out
+
+
+GRID_WIDTH = 3                          # tiles a row in an add-on game's grid: as many as the frame shows whole
+
+
+def chapter_of_08(record):
+    """SHS '08's grid rows (owner, 2026-11-28): its Campaign by chapter (episode 302 is chapter 3), then its quizzes
+    (9001-9003) and its specials (9101)."""
+    episode = record.get('episode_id') or 0
+    if episode >= 9100:
+        return (100, 'Specials')
+    if episode >= 9000:
+        return (99, 'Quizzes')
+    return (episode // 100, f'Chapter {episode // 100}')
+
+
+# Add-on games whose grid keeps a sideways row per group instead of one wrapped grid: the key -> its grouping.
+GRID_GROUPS = {'brew08': chapter_of_08}
+
+
+def game_grid_rows(rows, sub, width=GRID_WIDTH):
+    """An add-on game's tile grid (owner, 2026-11-28; C2_DECISIONS.md second pass 3): its episodes in their rows' order,
+    `width` a row flowing down, the first row captioned with the game's first category; or, for a game in GRID_GROUPS,
+    a row per group (SHS '08's chapters), each scrolling sideways as SHS's own rows do."""
+    from .episode_index import PickerRow
+    episodes = [record for row in rows for record in row.episodes]
+    group_of = GRID_GROUPS.get(sub)
+    if group_of is not None:
+        groups = {}
+        for record in sorted(episodes, key=lambda r: r.get('episode_id') or 0):
+            groups.setdefault(group_of(record), []).append(record)
+        return [PickerRow(f'group:{order}', label, tuple(members)) for (order, label), members in sorted(groups.items())]
+    title = rows[0].title if rows else ''
+    return [PickerRow(f'grid:{start // width}', title if start == 0 else '', tuple(episodes[start:start + width]))
+            for start in range(0, len(episodes), width)]
+
+
+def air_dates(game, packs, records):
+    """{record id: ISO date} of an add-on game's episodes from the profile's TRANSLATED_AIR_DATES (by pack and episode);
+    {} for a game with none, whose Now Airing is hidden (owner, 2026-11-28)."""
+    table = game_table(game, 'TRANSLATED_AIR_DATES', {}) or {}
+    out = {}
+    for record in records:
+        date = (table.get(record.get('pack_id')) or {}).get(record.get('episode_id'))
+        if record.get('pack_id') in packs and date:
+            out[record['id']] = date
+    return out
+
+
+def airing_rows(rows, dates, unknown_label='Date Unknown'):
+    """Now Airing's rows for an add-on game: its episodes by release year, earliest first, each year in date order;
+    those without a date after them."""
+    from .episode_index import PickerRow
+    years, unknown = {}, []
+    for record in (r for row in rows for r in row.episodes):
+        date = dates.get(record['id'])
+        (years.setdefault(date[:4], []) if date else unknown).append(record)
+    out = [PickerRow(f'year:{year}', year, tuple(sorted(members, key=lambda r: (dates[r['id']], r.get('episode_id') or 0))))
+           for year, members in sorted(years.items())]
+    if unknown:
+        out.append(PickerRow('year:unknown', unknown_label, tuple(unknown)))
+    return out
+
+
+def addon_packs(game):
+    """The packs of `game`'s add-on games (TITLE_LOOK_PACKS, with the active and built-in manifests)."""
+    return frozenset(game_table(game, 'TITLE_LOOK_PACKS', {}) or {})
+
+
+def is_addon_episode(record, packs):
+    """Whether an episode is an add-on game's, so not listed in SHS's or CoD's own (owner, 2026-11-28): a translation
+    (its title's tag, `legacy`) or one of the add-on games' packs (`packs`: addon_packs)."""
+    return bool(record.get('legacy')) or record.get('pack_id') in packs
 
 
 def ordered(games, played):

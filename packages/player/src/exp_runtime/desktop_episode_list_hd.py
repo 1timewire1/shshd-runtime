@@ -120,15 +120,23 @@ class HdEpisodeList(HdEpisodePicker):
 
     card = None                     # the game's menu card renderer (HdPauseMenu / CodPauseMenu), set by the app
     choosing = None                 # an EpisodeChoice while the list is Data Management's multi-select
+    # The game chooser's list of a game whose add-on is missing (owner, 2026-11-28): each row a lock in place of the
+    # play icon, a tap says what it needs ({record id: the message}), and the footer's orange button is Add Content.
+    locked = None
+    LOCKED_VERB = 'Add Content'
     act_focus = False               # the keyboard is on the choice footer's verb button
 
     def __init__(self, library, model, shots):
         super().__init__(library, model, shots)
         self.expanded = {row.key for row in model.rows}
 
+    locked_title = None             # (the locked list's card title: its game's name)
+
     def title_text(self):
         if self.choosing is not None:
             return self.choosing.title
+        if self.locked is not None and self.locked_title:
+            return self.locked_title
         return self.strings()[self.TITLES[1 if self.model.chronological else 0]]
 
     def row_episodes(self, row):
@@ -285,6 +293,23 @@ class HdEpisodeList(HdEpisodePicker):
             pygame.draw.polygon(surface, (*play, self.PLAY_ALPHA), points)
         layer.blit(surface, (round(cx * S - size / 2), round(cy * S - size / 2)))
 
+    def draw_lock(self, layer, cx, cy):
+        """A locked row's icon, in the play icon's ring: a padlock, its shackle over a rounded body."""
+        size = ICON_SIZE * S
+        surface = pygame.Surface((size, size), pygame.SRCALPHA)
+        center = (size / 2, size / 2)
+        radius = ICON_SIZE / 2 * S
+        pygame.draw.circle(surface, (*self.ICON_RING_COLOR, self.RING_ALPHA), center, radius)
+        pygame.draw.circle(surface, (255, 255, 255, 235), center, radius - 4 * S)
+        colour = (*self.PLAY_COLOR, self.PLAY_ALPHA)
+        body = pygame.Rect(0, 0, 14 * S, 11 * S)
+        body.midtop = (center[0], center[1] - 1 * S)
+        shackle = pygame.Rect(0, 0, 10 * S, 12 * S)
+        shackle.midbottom = (center[0], center[1] + 3 * S)
+        pygame.draw.ellipse(surface, colour, shackle, 2 * S)
+        pygame.draw.rect(surface, colour, body, border_radius=2 * S)
+        layer.blit(surface, (round(cx * S - size / 2), round(cy * S - size / 2)))
+
     def draw_tick(self, layer, cx, cy, ticked):
         """A choice row's tick box: a rounded square in the icon ring's blue, filled with a white tick when ticked."""
         size = TICK_SIZE * S
@@ -369,6 +394,8 @@ class HdEpisodeList(HdEpisodePicker):
         icon_cx = right - ICON_SIZE / 2
         if self.choosing is not None:
             self.draw_tick(layer, icon_cx, rect.centery, record['id'] in self.choosing.chosen)
+        elif self.locked is not None:
+            self.draw_lock(layer, icon_cx, rect.centery)
         else:
             self.draw_icon(layer, icon_cx, rect.centery, record['id'] in self.saved, record['id'] in self.finished)
         right = icon_cx - ICON_SIZE / 2 - 10
@@ -405,7 +432,8 @@ class HdEpisodeList(HdEpisodePicker):
         else:
             self.text(layer, title, TITLE_SIZE, rect.x + 18, rect.y + (rect.height - title_height) / 2,
                      color=self.TEXT_ROW_COLOR, outline=False)
-        self.hits.append((rect, ('tile' if self.choosing is None else 'pick', record['id'])))
+        self.hits.append((rect, ('locked' if self.locked is not None else 'tile' if self.choosing is None else 'pick',
+                                 record['id'])))
         if info is not None:                  # after the row's own hit, so it wins
             self.hits.append((info.inflate(8, 8), ('info', record['id'])))
 
@@ -471,6 +499,11 @@ class HdEpisodeList(HdEpisodePicker):
             self.draw_button(layer, back.x, back.y, pressed=self.pressed == ('back',))
         if self.choosing is not None:
             self.draw_choice_footer(layer, back, restore)
+        elif self.locked is not None:
+            self.draw_button(layer, restore.x, restore.y, orange=True, label=self.LOCKED_VERB,
+                             pressed=self.pressed == CHOICE_ACT)
+            if not dim:
+                self.hits.append((restore, CHOICE_ACT))
         elif self.show_restore:
             self.draw_button(layer, restore.x, restore.y, orange=True, label=strings[self.RESTORE],
                              pressed=self.pressed == ('restore',))

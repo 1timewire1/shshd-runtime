@@ -219,6 +219,25 @@ TRANSLATED_ONE_SOUND_CHANNEL = {31600: range(26980, 26992)}
 SMARTPHONE_MUSIC_PACKS = (31600,)
 # shshd-runtime: where the "Use Translated Mini-Games" switch changes something: pack -> its episodes, or None for all of
 # them. Day of Diss (31400's episode 1) has no minigame.
+# shshd-runtime: a translated game's air dates (Now Airing, opened as its add-on game; owner, 2026-11-28): pack ->
+# {episode: ISO date}. SHS '08's Campaign came out a week at a time on the dates its stories are set on (Wayback: on
+# 2008-06-03 the server's newest was 5.7, set on Friday May 30, "next episode June 6", 5.8's date; SHS_BREW.md), the
+# year read from each date's weekday (6.3 says Monday July 25, a Friday in 2008: its week's Friday kept). Chapter 1's
+# stories (dated on no card) take the week before 2.1, an estimate for '08's own release.
+TRANSLATED_AIR_DATES = {
+    31000: {101: '2007-11-02', 102: '2007-11-02', 103: '2007-11-02', 201: '2007-11-09', 202: '2007-11-16',
+            203: '2007-11-23', 204: '2007-11-30', 205: '2007-12-07', 206: '2007-12-14', 207: '2007-12-21',
+            208: '2007-12-28', 209: '2008-01-04', 210: '2008-01-11', 301: '2008-01-18', 302: '2008-01-25',
+            303: '2008-02-01', 304: '2008-02-08', 305: '2008-02-15', 306: '2008-02-22', 307: '2008-02-22',
+            308: '2008-03-07', 309: '2008-03-14', 310: '2008-03-21', 401: '2008-03-28', 402: '2008-04-04',
+            500: '2008-04-11', 501: '2008-04-18', 502: '2008-04-25', 503: '2008-05-02', 504: '2008-05-09',
+            505: '2008-05-16', 506: '2008-05-23', 507: '2008-05-30', 508: '2008-06-06', 509: '2008-06-13',
+            510: '2008-06-13', 511: '2008-06-16', 512: '2008-07-04', 601: '2008-07-11', 602: '2008-07-18',
+            603: '2008-07-25', 604: '2008-08-08', 605: '2008-08-08', 606: '2008-08-15', 607: '2008-08-22',
+            608: '2008-08-29', 701: '2008-09-05', 702: '2008-09-12', 703: '2008-09-19', 704: '2008-09-26',
+            705: '2008-10-03', 706: '2008-10-10', 707: '2008-10-17', 801: '2008-10-31', 802: '2008-11-07',
+            901: '2008-11-14', 902: '2008-11-21', 903: '2008-11-28', 904: '2008-12-05', 9001: '2008-01-30',
+            9002: '2008-02-06', 9003: '2008-04-02', 9101: '2008-10-24'}}
 TRANSLATED_MINIGAMES = {31300: None, 31400: (2, 3, 4), 31600: None, 31000: None, 31100: None, 31200: None, 31700: None}
 # shshd-runtime: a translated game's own name-replacement table (MenuState.names_for): pack -> its set's key in
 # player.json `name_sets`. New Rules' stories share theirs, never the smartphone stories' (`$Emily`, `$Kenji` and
