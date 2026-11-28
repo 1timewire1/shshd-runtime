@@ -19,7 +19,8 @@ it's done, so real clocks (fades, timers) run as in play.
                                 a Claire Hart round's listed names, hint, power-ups and view); `window` for the window
                                 on top (its source: story, message, update, picker, options or menu); `panels` where
                                 an episode has a Decision Tree or Faceplace wall; `hints` at a choice (Choice hints:
-                                ready, working, each option's kind, the preview's ms); `picker` (the look picker's portraits),
+                                ready, working, each option's kind, the preview's ms) and `timer` at a timed one (its
+                                remaining_ms of of_ms, running); `picker` (the look picker's portraits),
                                 `input_error`, `page` (an Options page, in a story too), `games` (the chooser's), `job`
     continue                    a tap on a line or panel (Enter)
     answer N                    pick choice or prompt row N (0 first); on the look picker, bring portrait N to the front
@@ -611,6 +612,10 @@ class Commands:
         hints = self._hints_state(game)
         if hints is not None:
             out['hints'] = hints
+        if action is not None and action.name == 'choice' and session.remaining_ms is not None:
+            # A timed choice's clock: what's left, out of its whole time, and whether it runs (Disable Choice Timer).
+            out['timer'] = dict(remaining_ms=session.remaining_ms, of_ms=action.details.get('timeout_ms'),
+                                running=bool(session.choice_timer))
         chain = game._undo_for(session)
         out['undo_saves'] = chain.numbers() if chain is not None else None
         out['can_undo'] = game._undo_ready()
