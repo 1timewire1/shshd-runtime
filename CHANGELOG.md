@@ -15,6 +15,10 @@
   Claire Hart Classic, Secret in the Shadows, User Test), one row at first with **All Games** for the rest, the one played
   last first. Opening one opens its library as that game: its title look and tune on the main menu, its episodes alone
   in the episode lists. Start In and Last Played take them too, and the main menu's Switch Game now leads to the chooser.
+- **Now Airing in SHS '08 and both Claire Hart games** (owner, 2026-11-28): '08's episodes by the dates they're set on
+  (its weekly releases, November 2007 to December 2008), Claire Hart Classic's by Soul Searcher's original releases
+  (2011–2018) and Secret in the Shadows' by its own (2018–2024), researched on BadgeHungry's release posts. Two Classic
+  cases have no date yet and are listed last.
 - **Each game's own settings** (owner, 2026-11-28): an add-on game opened from the chooser has its own rows on its
   Add-Ons; SHS and CoD have no Add-Ons (CoD's Backdrop is on General, HD Portraits in CoD and its own Story UI on Extras).
   Per-Game Settings and Title Screen Look are retired, Story UI loses Auto, and Title Screen Music moves to Extras. Use

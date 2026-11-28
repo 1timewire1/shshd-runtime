@@ -112,6 +112,10 @@ class RowsTests(unittest.TestCase):
         self.assertEqual([(r.title, [x['episode_id'] for x in r.episodes]) for r in rows],
                          [('2007', [101]), ('2008', [209, 9001, 904])])
         self.assertEqual(air_dates('shs', frozenset({31300}), self.records(1, 2, pack=31300)), {})
+        # Claire Hart's, researched (CLAIRE_HART_DATES.md): Classic's first case on Soul Searcher's launch, the sequel's
+        # split cases' second halves on their own part's day
+        cases = air_dates('cod', frozenset({31500, 31900}), self.records(10, pack=31500) + self.records(70, 185, pack=31900))
+        self.assertEqual(cases, {'31500-10': '2011-10-27', '31900-70': '2018-08-22', '31900-185': '2019-09-11'})
 
 
 class SettingsTests(unittest.TestCase):
