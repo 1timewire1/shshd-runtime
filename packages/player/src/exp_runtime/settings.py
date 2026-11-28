@@ -66,8 +66,11 @@ class AppSettings:
             return
         # The rest is optional (older files have only the update check); a damaged value is left at its default.
         if isinstance(data.get('preferences'), dict):
+            # (Skip Promos' value is a list of its kinds' names: menu.shared_preference checks it as it is read)
             self.preferences = {key: value for key, value in data['preferences'].items()
-                                if isinstance(key, str) and isinstance(value, (bool, int, str))}
+                                if isinstance(key, str) and (isinstance(value, (bool, int, str))
+                                                             or isinstance(value, list)
+                                                             and all(isinstance(item, str) for item in value))}
         if isinstance(data.get('start_in'), str) and valid_start(data['start_in']):
             self.start_in = data['start_in']
         if isinstance(data.get('last_game'), str) and valid_start(data['last_game']) and data['last_game'] not in START_IN[:2]:

@@ -4,6 +4,15 @@
 
 ### Added
 
+- **Skip Promos** (V120_PLAN.md C3; owner, 2026-11-28): one General row whose page checks the kinds of promo to skip,
+  each on its own: Ad Intros (the High School Story ad episodes, as Skip Ad Intros did), Store Plugs, Social Media,
+  Other Games, Announcements, Next Time & Sneak Peeks and Sign-offs. Checked kinds' lines are passed unseen wherever
+  they come in an episode, in SHS, CoD and the translated games alike: 676 lines, each reviewed by the owner in its
+  script (`reference/C3_REVIEW_BATCHES.md`), kept as digests only (`promo_lines.py`, exported by
+  `tools/export_promo_lines.py`). A lead-in ("Before we tally your score, a few messages...") goes only with the plug
+  after it, a connector ("And now...") only after a skipped line; congratulations, bonus-scene markers, cliffhangers,
+  recaps and choices always stay. It replaces Skip Ad Intros and Skip Upsell Intros (their settings carry over:
+  Skip Upsell Intros as Store Plugs, Social Media and Other Games), and the story's pause menu lists it too.
 - **Choice Hints on many more choices** (`reference/CHOICE_HINTS_PLAN.md`; owner's decisions, 2026-11-27). A preview now
   ends at every stop (Claire Hart rounds, New Rules' arena) and keeps what a branch showed before its budget ran out;
   other notices mark an answer amber ("changes something"); the X360 prototype's reactions, Surviving Hollywood's tones

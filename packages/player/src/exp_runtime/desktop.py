@@ -57,7 +57,7 @@ from .x360_diss import (ROUND_BACKGROUNDS as X360_ROUND_BACKGROUNDS, ROUND_EPISO
                         SOUND_GOOD as X360_SOUND_GOOD, SOUND_REMIX as X360_SOUND_REMIX)
 from .shs11_games import GAME_SOUNDS as SHS11_GAME_SOUNDS, GRID_SOUNDS, PLAY
 from . import desktop_tree_zoom, frame_log, momentum, scene_fade
-from .desktop_pause_hd import (ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
+from .desktop_pause_hd import (promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
                                drag_scroll, focus_step, place_controls)
 from . import backdrop_fit, frame_shape
 from .desktop_hd_menu import HdMenuWindows
@@ -377,7 +377,7 @@ class Desktop:
     # {'action', 'session', 'options', 'resolve'} while it is up (`session` stands in for the real one when drawing it).
     # `minigame_played` is the game the player chose to play and `ad_asked` the ad choice already asked about.
     _skip_minigames = False
-    skip_ad_intros = False
+    _skip_promos = ()
     # Autoplay Dialogue (this player's option): dialogue, title cards and message panels take no taps; once their text
     # is out they wait AUTOPLAY_WAIT_MS (a title card AUTOPLAY_TITLE_WAIT_MS) and advance by themselves (owner's
     # choice, 2026-10-21: longer than the Continue pill's 250 ms expansion, to be safe).
@@ -495,8 +495,32 @@ class Desktop:
         session.shs11_hd_sounds = self._skin_has_its_sounds()
         session.shs11_seen_this_run = self._shs11_seen_this_run
         session.skip_arena = self._skip_minigames
+        session.skip_promos = self._skip_promos
         session.cutscenes = True            # (this player draws them: desktop_cutscene)
         self._session = session
+
+    @property
+    def skip_promos(self):
+        """Skip Promos (promo_lines.py, C3): the promo kinds skipped as the story plays (Session.skip_promos), and its Ad
+        Intros, the High School Story ad episodes started at their title card (ad_intro.py, as an episode opens)."""
+        return list(self._skip_promos)
+
+    @skip_promos.setter
+    def skip_promos(self, kinds):
+        from .promo_lines import chosen
+        self._skip_promos = chosen(kinds)
+        if getattr(self, '_session', None) is not None:
+            self._session.skip_promos = self._skip_promos
+
+    @property
+    def skip_ad_intros(self):
+        """Skip Promos' Ad Intros (the switch it replaced; the ad's own prompt turns it on)."""
+        return 'ad_intros' in self._skip_promos
+
+    @skip_ad_intros.setter
+    def skip_ad_intros(self, value):
+        kinds = set(self._skip_promos)
+        self.skip_promos = kinds | {'ad_intros'} if value else kinds - {'ad_intros'}
 
     @property
     def word_grid_skin(self):
@@ -4421,9 +4445,11 @@ class Desktop:
         return settings
 
     def _story_settings(self):
-        # No Skip Ad / Upsell Intros here: they only act as an episode starts, so the main menu's Options alone lists
-        # them (owner).
-        return dict(vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
+        # Skip Promos acts at every line, so the story's pause menu lists it too (its Ad Intros only as an episode starts;
+        # CoD has no ad episodes, so its page leaves that one out).
+        resources = getattr(getattr(self, 'session', None), 'resources', None)
+        promos = promo_settings(getattr(self, 'skip_promos', ()), ad_intros=resources is None or game_id(resources) != 'cod')
+        return dict(**promos, vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
                     aspect_ratio=ASPECT_NAMES[self.aspect_ratio],
                     text_animation=TEXT_ANIMATION_NAMES.get(getattr(self, 'text_animation', 'letters'), TEXT_ANIMATION_NAMES['letters']),
                     **({'device_vibration': self.device_vibration_enabled} if pygame.supports_vibration() else {}),
@@ -4730,6 +4756,14 @@ class Desktop:
                 self.on_settings()
             if len(command) > 2:
                 self.pause_hd.back()
+            self._menu_sound()
+            return
+        if kind == 'pause_cycle' and command[1] == 'skip_promos' and len(command) > 2:
+            # Skip Promos' page: a kind picked there switches, and the page stays (desktop_pause_hd.MULTI_CHOICES).
+            from .promo_lines import toggled
+            self.skip_promos = toggled(self.skip_promos, command[2])
+            if self.on_settings:
+                self.on_settings()
             self._menu_sound()
             return
         if kind == 'pause_cycle' and command[1] == 'text_animation':

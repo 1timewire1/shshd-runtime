@@ -332,9 +332,10 @@ class HdShell:
         state = self.app.state
         settings = dict(vibration=state.vibration, music=state.music, sound=state.sound, music_volume=state.music_volume / 100,
                         sound_volume=state.sound_volume / 100, choice_hints=state.choice_hints,
-                        skip_minigames=state.skip_minigames, skip_ad_intros=state.skip_ad_intros,
-                        skip_upsell_intros=state.skip_upsell_intros,
+                        skip_minigames=state.skip_minigames,
                         autoplay=state.autoplay, disable_choice_timer=state.disable_choice_timer)
+        from .desktop_pause_hd import promo_settings
+        settings.update(promo_settings(state.skip_promos, ad_intros=getattr(self.app.library, 'game_id', 'shs') != 'cod'))
         if graphics.supports_vibration():
             settings['device_vibration'] = state.device_vibration   # General's Vibration: a device that has one
         settings['side_panels'] = state.side_panels     # (saved since 2026-11-12: Desktop.panels_wanted)
@@ -885,6 +886,14 @@ class HdShell:
                 self.pause_open = False
         elif kind == 'pause_toggle':
             self.toggle(command[1])
+        elif kind == 'pause_cycle' and len(command) > 2 and command[1] == 'skip_promos':
+            # Skip Promos' page: the kind picked switches, and the page stays (desktop_pause_hd.MULTI_CHOICES).
+            from .promo_lines import toggled
+            state = self.app.state
+            state.skip_promos = toggled(state.skip_promos, command[2])
+            self.app._attempt(state.persist)
+            if self.app.game is not None:
+                self.app.game.skip_promos = state.skip_promos
         elif kind == 'pause_cycle' and len(command) > 2:
             self.choose(command[1], command[2])
             self.pause.back()                           # a choice page: back to its option's page

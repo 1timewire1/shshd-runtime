@@ -29,7 +29,10 @@ def digest(text):
 
 def chosen(value):
     """The kinds a saved `skip_promos` holds (unknown ones dropped), in KINDS order."""
-    wanted = set(value or ())
+    try:
+        wanted = set(value or ())
+    except TypeError:                       # (not a collection: none)
+        return ()
     return tuple(key for key in KIND_KEYS if key in wanted)
 
 
@@ -40,16 +43,22 @@ def migrated(data):
     return chosen(kind for key, kinds in LEGACY.items() if data.get(key) is True for kind in kinds)
 
 
-def summary(kinds):
-    """The row's value: Off, All, or one kind's name / how many are on."""
-    kinds = chosen(kinds)
+def summary(kinds, offered=KIND_KEYS):
+    """The row's value: Off, All, or one kind's name / how many are on, of the kinds `offered` (CoD has no ad intros)."""
+    kinds = [kind for kind in chosen(kinds) if kind in offered]
     if not kinds:
         return 'Off'
-    if len(kinds) == len(KINDS):
+    if len(kinds) == len(offered):
         return 'All'
     if len(kinds) == 1:
         return dict(KINDS)[kinds[0]]
-    return f'{len(kinds)} of {len(KINDS)}'
+    return f'{len(kinds)} of {len(offered)}'
+
+
+def toggled(kinds, kind):
+    """`kinds` with `kind` switched (on if it was off), as a list in KINDS order."""
+    kinds = set(chosen(kinds))
+    return list(chosen(kinds - {kind} if kind in kinds else kinds | {kind}))
 
 
 class PromoFilter:

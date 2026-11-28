@@ -33,7 +33,7 @@ class HdPauseTests(unittest.TestCase):
             item.start()
             self.addCleanup(item.stop)
         self.settings = dict(music=True, sound=False, music_volume=.5, sound_volume=.25, choice_hints=False,
-                             skip_minigames=False, skip_ad_intros=False)
+                             skip_minigames=False, **module.promo_settings(()))
 
     def commands(self, **kw):
         _, buttons = self.menu.layout(self.settings, **kw)
@@ -151,17 +151,13 @@ class HdPauseTests(unittest.TestCase):
         self.assertEqual((track.left + 10, track.width - 20), (143, 460))
         state.screen = 'options:general'
         rows = self.commands()
-        self.assertEqual([c[:2] for _, c in rows], [('pause_toggle', 'skip_ad_intros'), ('pause_back',)])
+        self.assertEqual([c[:2] for _, c in rows], [('pause_open', 'choice:skip_promos'), ('pause_back',)])
         # Offered settings add their rows: the side panels in a story, the Backdrop choice where there's one to make (in
         # SHS HD Backdrop's place: one choice each game keeps, third pass 3).
         self.settings.update(side_panels=False, backdrop='SHS HD')
         self.assertEqual([c[1] for _, c in self.commands() if c[0] in ('pause_toggle', 'pause_open')],
-                         ['side_panels', 'skip_ad_intros', 'choice:backdrop'])
-        # Skip Upsell Intros follows Skip Ad Intros where the main menu offers it.
-        self.settings.update(skip_upsell_intros=False)
-        self.assertEqual([c[1] for _, c in self.commands() if c[0] in ('pause_toggle', 'pause_open')],
-                         ['side_panels', 'skip_ad_intros', 'skip_upsell_intros', 'choice:backdrop'])
-        del self.settings['skip_upsell_intros'], self.settings['backdrop']
+                         ['side_panels', 'choice:skip_promos', 'choice:backdrop'])
+        del self.settings['backdrop']
         # Hi-Res Portraits, offered with New Rules translations (no game tag before it since the third pass, 2b).
         from unittest.mock import patch
         from exp_runtime import desktop_pause_hd
@@ -241,7 +237,8 @@ class HdPauseTests(unittest.TestCase):
         from exp_runtime.desktop_pause_hd import ASPECT_LABEL, ASPECT_NAMES
         self.settings.update(aspect_ratio=ASPECT_NAMES['fit'], preferred_language='English')
         rows = self.menu.option_rows('general', self.settings, self.menu.strings())
-        choices = [(label, key) for kind, label, key in rows if kind == 'choice']
+        # (Skip Promos sits where the two intro switches it replaced were, among the switches)
+        choices = [(label, key) for kind, label, key in rows if kind == 'choice' and key != 'skip_promos']
         self.assertEqual(choices[0], (ASPECT_LABEL, 'aspect_ratio'))
         picks = self.menu.option_rows('choice:aspect_ratio', self.settings, self.menu.strings())
         self.assertEqual([(label, key) for _, label, key in picks],
@@ -551,7 +548,7 @@ class CodPauseTests(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.settings = dict(music=True, sound=False, music_volume=.5, sound_volume=.25, side_panels=True,
-                             choice_hints=False, skip_minigames=True, skip_ad_intros=False)
+                             choice_hints=False, skip_minigames=True)
 
     def buttons(self):
         return self.menu.layout(self.settings)[1]
@@ -652,11 +649,15 @@ class CodPauseTests(unittest.TestCase):
         self.menu.state.screen = 'options:general'
         self.settings.update(backdrop='SHS HD', backdrop_names={'off': 'Off', 'hd': 'SHS HD'})
         self.assertIn(('pause_open', 'choice:backdrop'), [c[:2] for _, c in self.buttons()])
-        # CoD's opening store plugs take Skip Upsell Intros too (owner, 2026-11-17); its ad intros switch stays out.
-        self.settings.update(skip_upsell_intros=False, skip_ad_intros=False)
+        # CoD's promos take Skip Promos too; its page leaves Ad Intros out (CoD has no ad episodes).
+        from exp_runtime.desktop_pause_hd import promo_settings
+        self.settings.update(promo_settings(['ad_intros', 'store'], ad_intros=False))
         buttons = [c[:2] for _, c in self.buttons()]
-        self.assertIn(('pause_toggle', 'skip_upsell_intros'), buttons)
-        self.assertNotIn(('pause_toggle', 'skip_ad_intros'), buttons)
+        self.assertIn(('pause_open', 'choice:skip_promos'), buttons)
+        self.assertEqual(self.settings['skip_promos'], 'Store Plugs')
+        self.menu.state.screen = 'choice:skip_promos'
+        picks = [c for _, c in self.buttons() if c[0] == 'pause_cycle']
+        self.assertEqual([c[2] for c in picks], ['store', 'social', 'other', 'announcements', 'next', 'signoffs'])
 
     def test_cods_own_overrides_and_version_token(self):
         from exp_runtime import desktop_cod_pause, help_text_overrides

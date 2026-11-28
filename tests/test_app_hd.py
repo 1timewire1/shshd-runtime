@@ -113,7 +113,14 @@ class AppScreenTests(unittest.TestCase):
         self.assertEqual(AppSettings(Path(self.root) / 'settings.json').aspect_ratio, '9:16')
         for key in ('skip_ad_intros', 'hires_portraits'):                   # only SHS offers them
             self.assertNotIn(('pause_toggle', key), general)
-        self.assertIn(('pause_toggle', 'skip_upsell_intros'), general)        # both games' store plugs
+        self.assertIn(('pause_open', 'choice:skip_promos'), general)          # both games' promos
+        options.activate(('pause_open', 'choice:skip_promos'))
+        options.menu.slide = None
+        options.activate(('pause_cycle', 'skip_promos', 'store'))           # a kind switched: the page stays
+        self.assertEqual(AppSettings(Path(self.root) / 'settings.json').preferences['skip_promos'], ['store'])
+        self.assertEqual(options.menu.state.screen, 'choice:skip_promos')
+        options.menu.back()
+        options.menu.slide = None
         self.assertNotIn(('pause_open', 'choice:preferred_language'), general)
         self.assertTrue(options.step_back())                                # up a page...
         self.assertEqual(options.menu.state.screen, 'options')

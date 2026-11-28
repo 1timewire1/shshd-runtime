@@ -420,13 +420,25 @@ class MenuRenderer:
             # Four switches, each with a short note, inside the box (its bottom is y 412).
             rows = (('Answer hints', 'choice_hints', 'Green: gain or right. Red: loss or wrong. Amber: mixed effects.'),
                     ('Skip mini-games', 'skip_minigames', 'Football and word games first ask: Win, Lose or Play.'),
-                    ('Skip ad intros', 'skip_ad_intros', 'Starts High School Story ad episodes at the story.'),
-                    ('Skip upsell intros', 'skip_upsell_intros', 'Skips the store plugs some episodes open with.'))
+                    ('Skip promos', 'skip_promos', 'Store plugs, sign-offs, ad intros... Pick which ones.'))
             for index, (label, setting, note) in enumerate(rows):
                 y = 122 + index * 72
                 self.label(label, (31, y + 2, 178, 30), size=20)
-                self.button('On' if getattr(app.state, setting) else 'Off', (213, y, 78, 29), ('toggle', setting))
+                if setting == 'skip_promos':
+                    # One row for the seven kinds (promo_lines.KINDS): its button opens their page.
+                    from .promo_lines import summary
+                    self.button(summary(app.state.skip_promos), (213, y, 78, 29), ('skip_promos',))
+                else:
+                    self.button('On' if getattr(app.state, setting) else 'Off', (213, y, 78, 29), ('toggle', setting))
                 self.label(note, (30, y + 32, 260, 38), color=GRAY)
+        elif screen == 'skip_promos':
+            # Skip Promos' page (C3): each kind of promo on its own, skipped as the episodes play.
+            from .promo_lines import KINDS
+            self.panel('Skip Promos')
+            for index, (kind, label) in enumerate(KINDS):
+                y = 120 + index * 40
+                self.label(label, (31, y + 5, 178, 30), size=18)
+                self.button('On' if kind in app.state.skip_promos else 'Off', (213, y, 78, 29), ('promo', kind))
         elif screen == 'title_languages':
             self.panel('Preferred Language')
             self.label('Episode names in this language where translations are available. Story text stays in the language of each supplied episode.',

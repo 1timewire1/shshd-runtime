@@ -32,7 +32,8 @@ class IntroSkipAnswerTests(unittest.TestCase):
                                       open_episode=lambda record: resources)
             state = MenuState(library)
             state.cutscenes = cutscenes
-            state.skip_upsell_intros, state.skip_ad_intros = upsell, ad
+            state.skip_promos = ['store', 'social', 'other'] if upsell else []
+            state.skip_ad_intros = ad
             session = state.session(record, resume=False)
             session.advance() if session.pending is None else None
             return session.engine.numbers.get(session.engine.number_key(0, ANSWER))

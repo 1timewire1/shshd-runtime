@@ -65,7 +65,8 @@ class SyncFlowTests(unittest.TestCase):
         app = SimpleNamespace(state=None, settings=settings)
         SyncFlow(app).apply({'names': {'$USR': 'Sam'}}, {'music_volume': 20, 'skip_ad_intros': True}, state)
         again = AppSettings(self.root / 'settings.json')
-        self.assertEqual((again.preferences['music_volume'], again.preferences['skip_ad_intros']), (20, True))
+        # (an older device's Skip Ad Intros arrives as Skip Promos' Ad Intros)
+        self.assertEqual((again.preferences['music_volume'], again.preferences['skip_promos']), (20, ['ad_intros']))
         self.assertEqual(MenuState(library(self.root / 'next', 'cod'), shared=again).music_volume, 20)
         self.assertEqual(state.names['$USR'], 'Sam')
 

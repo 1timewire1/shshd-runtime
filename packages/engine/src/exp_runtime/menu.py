@@ -121,7 +121,7 @@ MAX_NAMES = 4096               # player.json `names`: far more keys than the who
 # (its twin store is the library's). Each value's check: a type, or the values it may take.
 SHARED_PREFERENCES = dict(
     music=bool, sound=bool, vibration=bool, device_vibration=bool, logging_disabled=bool, choice_hints=bool,
-    skip_minigames=bool, skip_ad_intros=bool, skip_upsell_intros=bool, autoplay=bool, disable_choice_timer=bool,
+    skip_minigames=bool, skip_promos=list, autoplay=bool, disable_choice_timer=bool,
     side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
     controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     text_animation=TEXT_ANIMATIONS,
@@ -147,6 +147,10 @@ def shared_preference(key, value):
     check = SHARED_PREFERENCES.get(key)
     if check is bool:
         return type(value) is bool
+    if check is list:                       # Skip Promos' kinds (promo_lines.KINDS), each once
+        from .promo_lines import KIND_KEYS
+        return (isinstance(value, list) and len(set(value)) == len(value)
+                and all(isinstance(kind, str) and kind in KIND_KEYS for kind in value))
     if isinstance(check, range):
         return type(value) is int and value in check
     if key in MANIFEST_CHOICES and manifest_key(value):
@@ -159,6 +163,9 @@ def accepted_preferences(values):
     them: an older form carried over (Story UI's Off / Cases / Everywhere: content.skin_choice), then each key this
     app knows with a value it accepts (shared_preference)."""
     out = {}
+    from .promo_lines import LEGACY, migrated
+    if 'skip_promos' not in values and any(type(values.get(key)) is bool for key in LEGACY):
+        out['skip_promos'] = list(migrated(values))         # (the two settings Skip Promos replaced)
     for key, value in values.items():
         if key == 'ch_dialogue' and isinstance(value, str):
             from .content import skin_choice
@@ -189,6 +196,17 @@ class MenuState:
     # shshd-runtime: whether the player using this state draws storyboard cutscenes (desktop_cutscene; Session.cutscenes). A
     # headless state doesn't, so a story asking takes its other way.
     cutscenes = False
+
+    @property
+    def skip_ad_intros(self):
+        """Skip Promos' Ad Intros (the switch it replaced, kept for its readers and the ad's own prompt)."""
+        return 'ad_intros' in self.skip_promos
+
+    @skip_ad_intros.setter
+    def skip_ad_intros(self, value):
+        from .promo_lines import chosen
+        kinds = set(self.skip_promos) | {'ad_intros'} if value else set(self.skip_promos) - {'ad_intros'}
+        self.skip_promos = list(chosen(kinds))
     def __init__(self, library, *, process=None, shared=None):
         self.library = library
         self.shared = shared
@@ -219,6 +237,7 @@ class MenuState:
                         or type(data.get('skip_minigames', False)) is not bool
                         or type(data.get('skip_ad_intros', False)) is not bool
                         or type(data.get('skip_upsell_intros', False)) is not bool
+                        or not isinstance(data.get('skip_promos', []), list)
                         or type(data.get('autoplay', False)) is not bool
                         or type(data.get('disable_choice_timer', False)) is not bool
                         or type(data.get('vibration', False)) is not bool
@@ -307,8 +326,8 @@ class MenuState:
                                            else preferred_from(data))
                 self.choice_hints = data.get('choice_hints', False)
                 self.skip_minigames = data.get('skip_minigames', False)
-                self.skip_ad_intros = data.get('skip_ad_intros', False)
-                self.skip_upsell_intros = data.get('skip_upsell_intros', False)
+                from .promo_lines import migrated
+                self.skip_promos = list(migrated(data))     # (a file from before Skip Promos: its two switches)
                 self.autoplay = data.get('autoplay', False)
                 self.disable_choice_timer = data.get('disable_choice_timer', False)
                 names = data.get('names', {})
@@ -364,8 +383,9 @@ class MenuState:
         # ask whether to play, win or lose each football game / word grid: this fork's counterpart of exp-runtime
         # v0.6.0's `minigame_skips` (minigame_skip.py), kept under its own key
         self.skip_minigames = False
-        self.skip_ad_intros = False    # start the High School Story ad episodes at their title card (ad_intro.py)
-        self.skip_upsell_intros = False     # pass the store plugs some SHS episodes open with (upsell_intro.py)
+        # Skip Promos (promo_lines.py, C3): the promo kinds skipped as episodes play; its Ad Intros starts the High School
+        # Story ad episodes at their title card (ad_intro.py)
+        self.skip_promos = []
         self.autoplay = False          # dialogue advances by itself, without taps (this player's; desktop.Desktop.autoplay)
         self.disable_choice_timer = False   # timed choices wait, with a row that lets the time run out (this player's)
         # shshd-runtime: the story tree and Faceplace wall in an episode that uses them (owner, 2026-11-12: on by default;
@@ -543,8 +563,7 @@ class MenuState:
                     music_volume=self.music_volume, sound_volume=self.sound_volume, logging_disabled=self.logging_disabled,
                     warp_unlocked=self.warp_unlocked, finished=sorted(self.finished), hd_art=self.hd_art,
                     preferred_language=self.preferred_language, choice_hints=self.choice_hints,
-                    skip_minigames=self.skip_minigames, skip_ad_intros=self.skip_ad_intros,
-                    skip_upsell_intros=self.skip_upsell_intros,
+                    skip_minigames=self.skip_minigames, skip_promos=list(self.skip_promos),
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
                     side_panels=self.side_panels, hd_backdrop=self.hd_backdrop, hires_portraits=self.hires_portraits,
                     ms3_characters=self.ms3_characters, java_look=self.java_look, brew_08_backgrounds=self.brew_08_backgrounds, hollywood_art=self.hollywood_art, dsi_backgrounds=self.dsi_backgrounds, dsi_pixels=self.dsi_pixels, smartphone_music=self.smartphone_music, word_grid_skin=self.word_grid_skin, grids_as_memory=self.grids_as_memory, skip_ahead=self.skip_ahead, undo=self.undo, ch_portraits=self.ch_portraits, ch_backdrop=self.ch_backdrop, dim_backdrops=self.dim_backdrops, ch_43=self.ch_43, ch_dialogue=self.ch_dialogue, sd_portraits=self.sd_portraits, sd_tints=self.sd_tints, claire_powerups=self.claire_powerups, claire_round_style=self.claire_round_style,
@@ -627,12 +646,10 @@ class MenuState:
         session.nr_arena = self.arena_minigames
         session.grids_as_memory = self.grids_as_memory
         session.skip_arena = self.skip_minigames
-        if path is None and self.skip_ad_intros:
+        session.skip_promos = tuple(self.skip_promos)        # (the line-level skip: Session.advance)
+        if path is None and 'ad_intros' in self.skip_promos:
             from .ad_intro import skip_ad_intro
             session = skip_ad_intro(session)
-        if path is None and self.skip_upsell_intros:
-            from .upsell_intro import skip_upsell_intro
-            session = skip_upsell_intro(session)
         self.process.attach(session, restored=path is not None)
         self.selected = resources.record['id']
         self.persist()

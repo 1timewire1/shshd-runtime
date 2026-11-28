@@ -22,6 +22,7 @@ from .desktop_pause import ease_in_out
 from .help_text_overrides import HELP_TEXT_OVERRIDES
 from .menu import MenuStrings
 from .pointer import step_focus
+from .promo_lines import KINDS as PROMO_KINDS, chosen as promo_chosen, summary as promo_summary
 from .ui_assets import ImagePack
 
 FRAME = (768, 1024)
@@ -60,7 +61,10 @@ ALLOW_SKIP_AHEAD_LABEL = 'Allow Skip Ahead'    # Extras: offers that row and key
 SD_TINTS_LABEL = 'SD Background Tints'
 GRIDS_AS_MEMORY_LABEL = "Use '11's Memory for Word Grid"     # SHS '11's game in place of letter grids (owner, 2026-11-04)
 SKIP_AD_INTROS_LABEL = 'Skip Ad Intros'
-SKIP_UPSELL_INTROS_LABEL = 'Skip Upsell Intros'    # the store plugs some SHS episodes open with (upsell_intro.py)
+# Skip Promos (C3, owner 2026-11-28): one row whose page checks the promo kinds to skip (promo_lines.KINDS), each on
+# its own: a multi-check page, the choice page's look with a tick on each kind that is on. It replaced Skip Ad Intros
+# (its Ad Intros) and Skip Upsell Intros.
+SKIP_PROMOS_LABEL = 'Skip Promos'
 VIBRATION_SOUND_LABEL = 'Simulated Vibration Sound'
 # General's switch for the device's own vibrator (owner, 2026-10-29), offered where the host has one
 # (graphics.supports_vibration: Android's, the iPhone's); the simulated sound stays in Sound.
@@ -150,7 +154,7 @@ CHECK_UPDATES_LABEL = 'Check for Updates'      # the release check at launch (up
 # games and addons (owner, 2026-11-02), so the others stay short; like any category, it's hidden when it has no rows.
 OPTION_CATEGORIES = (('general', 'General'), ('sound', 'Sound'), ('controller', 'Controller'), ('extras', 'Extras'),
                      ('addons', 'Add-Ons'), ('data', 'Data Management'))
-GENERAL_KEYS = ('side_panels', 'device_vibration', 'autoplay', 'skip_ad_intros', 'skip_upsell_intros', 'backdrop',
+GENERAL_KEYS = ('side_panels', 'device_vibration', 'autoplay', 'skip_promos', 'backdrop',
                 'check_updates')
 EXTRAS_KEYS = ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'skip_ahead', 'undo', 'grids_as_memory',
                'sd_tints')
@@ -222,19 +226,31 @@ CHOICE_NAMES = {'aspect_ratio': ASPECT_NAMES, 'preferred_language': LANGUAGE_NAM
                 'text_animation': TEXT_ANIMATION_NAMES, 'controller_confirm': CONFIRM_NAMES,
                 'grid_controls': GRID_CONTROLS_NAMES, 'title_music': TITLE_MUSIC_NAMES, 'title_look': TITLE_LOOK_NAMES,
                 'dsi_backgrounds': DSI_BACKGROUNDS_NAMES, 'backdrop': BACKDROP_NAMES, 'ch_dialogue': CH_DIALOGUE_NAMES,
-                'sd_portraits': SD_PORTRAITS_NAMES, 'claire_powerups': CLAIRE_POWERUPS_NAMES, 'claire_round_style': ROUND_STYLE_NAMES}
+                'sd_portraits': SD_PORTRAITS_NAMES, 'claire_powerups': CLAIRE_POWERUPS_NAMES, 'claire_round_style': ROUND_STYLE_NAMES,
+                'skip_promos': dict(PROMO_KINDS)}
 CHOICE_LABELS = {'aspect_ratio': ASPECT_LABEL, 'preferred_language': PREFERRED_LANGUAGE_LABEL, 'start_in': START_IN_LABEL,
                  'text_animation': TEXT_ANIMATION_LABEL,
                  'controller_confirm': CONFIRM_BUTTON_LABEL, 'grid_controls': GRID_CONTROLS_LABEL,
                  'title_music': TITLE_MUSIC_LABEL, 'title_look': TITLE_LOOK_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL,
                  'backdrop': BACKDROP_LABEL, 'ch_dialogue': CH_DIALOGUE_LABEL, 'claire_powerups': CLAIRE_POWERUPS_LABEL,
-                 'sd_portraits': SD_PORTRAITS_LABEL, 'claire_round_style': ROUND_STYLE_LABEL}
+                 'sd_portraits': SD_PORTRAITS_LABEL, 'claire_round_style': ROUND_STYLE_LABEL, 'skip_promos': SKIP_PROMOS_LABEL}
 CHOICE_PARENTS = {'aspect_ratio': 'options:general', 'preferred_language': 'options:general', 'start_in': 'options:general',
                   'text_animation': 'options:general',
                   'controller_confirm': 'options:controller', 'grid_controls': 'options:controller',
                   'title_music': 'options:extras', 'title_look': 'options:addons', 'dsi_backgrounds': 'options:extras',
                   'backdrop': 'options:general', 'ch_dialogue': 'options:addons', 'claire_powerups': 'options:addons',
-                  'sd_portraits': 'options:extras', 'claire_round_style': 'options:addons'}
+                  'sd_portraits': 'options:extras', 'claire_round_style': 'options:addons', 'skip_promos': 'options:general'}
+# The choices whose page checks several values (the row's value says how many: promo_lines.summary); a value picked there
+# switches, and the page stays.
+MULTI_CHOICES = ('skip_promos',)
+
+
+def promo_settings(kinds, *, ad_intros=True):
+    """Skip Promos' row and page for a host's settings: its value, the kinds offered (CoD's pause and main menu leave
+    Ad Intros out: it has no ad episodes) and the names of those on."""
+    names = {key: name for key, name in PROMO_KINDS if ad_intros or key != 'ad_intros'}
+    return dict(skip_promos=promo_summary(kinds, tuple(names)), skip_promos_names=names,
+                skip_promos_checked=[names[key] for key in promo_chosen(kinds) if key in names])
 
 # shshd-runtime (CUSTOM_ADDONS_PLAN.md A1): the choices an add-on's manifest declares (addon_features), by the names it gives
 MANIFEST_CHOICE_KINDS = {'ch_dialogue': 'skin', 'backdrop': 'side_backdrop', 'title_look': 'title_look',
@@ -293,7 +309,6 @@ SWITCH_LABELS = {'side_panels': SIDE_PANELS_LABEL, 'device_vibration': DEVICE_VI
                  'autoplay': AUTOPLAY_LABEL, 'disable_choice_timer': DISABLE_CHOICE_TIMER_LABEL, 'choice_hints': CHOICE_HINTS_LABEL,
                  'skip_minigames': SKIP_MINIGAMES_LABEL, 'skip_ad_intros': SKIP_AD_INTROS_LABEL,
                  'grids_as_memory': GRIDS_AS_MEMORY_LABEL, 'sd_tints': SD_TINTS_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL, 'undo': ALLOW_UNDO_LABEL,
-                 'skip_upsell_intros': SKIP_UPSELL_INTROS_LABEL,
                  'hd_backdrop': HD_BACKDROP_LABEL, 'hires_portraits': HIRES_PORTRAITS_LABEL,
                  'ms3_characters': MS3_CHARACTERS_LABEL, 'java_look': JAVA_LOOK_LABEL, 'brew_08_backgrounds': BREW_08_BACKGROUNDS_LABEL, 'hollywood_art': HOLLYWOOD_ART_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL, 'smartphone_music': SMARTPHONE_MUSIC_LABEL, 'word_grid_skin': WORD_GRID_SKIN_LABEL,
                  'ch_portraits': CH_PORTRAITS_LABEL,
@@ -884,7 +899,7 @@ class HdPauseMenu:
     def layout(self, settings, host_rows=(), *, message=''):
         """(layer, buttons): buttons are (Rect in points, command). Commands:
         ('pause_open', screen), ('pause_back',), ('resume',), ('main_menu',), ('save',), ('load',),
-        ('pause_toggle', 'vibration'|'device_vibration'|'music'|'sound'|'side_panels'|'choice_hints'|'skip_minigames'|'skip_ad_intros'|'skip_upsell_intros'|'hd_backdrop'|'hires_portraits'|'arena_minigames'|'arena_skin'),
+        ('pause_toggle', 'vibration'|'device_vibration'|'music'|'sound'|'side_panels'|'choice_hints'|'skip_minigames'|'hd_backdrop'|'hires_portraits'|'arena_minigames'|'arena_skin'),
         ('pause_slider', 'music'|'sound', Rect), ('pause_link', url). Options is a list of categories
         ('pause_open', 'options:<category>'), each a page of its switches and sliders. While a page slides in
         (`open` / `back`) the layer holds both cards and there are no buttons."""
@@ -1032,7 +1047,7 @@ class HdPauseMenu:
                     # A choice page's row: `key` is (option, value); the option's current value is ticked.
                     option, _value = key
                     self.row(layer, y, label, background=self.row_color(index), lit=focus == command)
-                    if label == settings.get(option):
+                    if label == settings.get(option) or label in settings.get(option + '_checked', ()):
                         self.check(layer, PANEL_X + PANEL_W - self.control_right() - 6, y + ROW / 2)
                     add((PANEL_X, y, PANEL_W, ROW), command)
                     y += ROW
@@ -1144,7 +1159,8 @@ class HdPauseMenu:
                     ('switch', strings[14], 'sound'), ('slider', strings[15], 'sound')] + vibration + prompt
         if category == 'general':
             # General's Vibration is the Controller page's when only a controller vibrates (settings['controller_vibration'])
-            rows = [(('choice', BACKDROP_LABEL, key) if key == 'backdrop' else ('switch', self.SWITCH_LABELS[key], key))
+            rows = [(('choice', BACKDROP_LABEL, key) if key == 'backdrop' else ('choice', SKIP_PROMOS_LABEL, key)
+                     if key == 'skip_promos' else ('switch', self.SWITCH_LABELS[key], key))
                     for key in GENERAL_KEYS if key in settings
                     and not (key == 'device_vibration' and settings.get('controller_vibration'))]
             if 'text_animation' in settings:

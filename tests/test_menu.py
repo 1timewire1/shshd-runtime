@@ -315,14 +315,20 @@ class LibraryMenuTests(unittest.TestCase):
         state.path.write_text(json.dumps(data))
         self.assertIn('Invalid player preferences', MenuState(self.library).warning)
 
-    def test_skip_upsell_intros_defaults_off_and_survives_reopen(self):
+    def test_skip_promos_defaults_off_survives_reopen_and_takes_the_two_switches_it_replaced(self):
         state = MenuState(self.library)
-        self.assertFalse(state.skip_upsell_intros)
-        state.skip_upsell_intros = True
+        self.assertEqual((state.skip_promos, state.skip_ad_intros), ([], False))
+        state.skip_promos = ['store', 'signoffs']
+        state.skip_ad_intros = True                              # (the ad's own prompt turns its kind on)
         state.persist()
-        self.assertTrue(MenuState(self.library).skip_upsell_intros)
+        self.assertEqual(MenuState(self.library).skip_promos, ['ad_intros', 'store', 'signoffs'])
         data = json.loads(state.path.read_text())
-        data['skip_upsell_intros'] = 'yes'                       # not a bool: the whole file is refused
+        self.assertNotIn('skip_upsell_intros', data)
+        del data['skip_promos']
+        data.update(skip_ad_intros=True, skip_upsell_intros=True)     # a file from before Skip Promos
+        state.path.write_text(json.dumps(data))
+        self.assertEqual(MenuState(self.library).skip_promos, ['ad_intros', 'store', 'social', 'other'])
+        data['skip_promos'] = 'store'                            # not a list: the whole file is refused
         state.path.write_text(json.dumps(data))
         self.assertIn('Invalid player preferences', MenuState(self.library).warning)
 

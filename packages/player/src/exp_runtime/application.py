@@ -2887,7 +2887,7 @@ class Application:
         self.game.music_volume, self.game.sound_volume = self.state.music_volume / 100, self.state.sound_volume / 100
         self.game.choice_hints = self.state.choice_hints
         self.game.skip_minigames = self.state.skip_minigames
-        self.game.skip_ad_intros = self.state.skip_ad_intros
+        self.game.skip_promos = self.state.skip_promos
         self.game.autoplay = self.state.autoplay
         self.game.disable_choice_timer = self.state.disable_choice_timer
         self.game.controller_confirm = self.state.controller_confirm
@@ -3021,7 +3021,7 @@ class Application:
         self.state.device_vibration = self.game.device_vibration_enabled
         self.state.choice_hints = self.game.choice_hints
         self.state.skip_minigames = self.game.skip_minigames
-        self.state.skip_ad_intros = self.game.skip_ad_intros
+        self.state.skip_promos = getattr(self.game, 'skip_promos', getattr(self.state, 'skip_promos', []))
         self.state.autoplay = self.game.autoplay
         self.state.disable_choice_timer = self.game.disable_choice_timer
         self.state.hd_backdrop = self.game.hd_backdrop
@@ -3401,8 +3401,22 @@ class Application:
             elif kind == 'episode':
                 self.selected = command[1]
                 self.show('episode')
-            elif kind in ('options', 'help', 'library', 'restart', 'title_languages', 'cheats'):
+            elif kind in ('options', 'help', 'library', 'restart', 'title_languages', 'cheats', 'skip_promos'):
                 self.show(kind)
+            elif kind == 'promo':
+                # SD's Skip Promos page: a kind switched (promo_lines.KINDS), kept as the other preferences are.
+                from .promo_lines import KIND_KEYS, toggled
+                if command[1] not in KIND_KEYS:
+                    raise ValueError('Unknown promo kind')
+                previous = self.state.skip_promos
+                self.state.skip_promos = toggled(previous, command[1])
+                try:
+                    self.state.persist()
+                except OSError:
+                    self.state.skip_promos = previous
+                    raise
+                if self.game:
+                    self.game.skip_promos = self.state.skip_promos
             elif kind == 'title_language':
                 language = command[1]
                 if language not in TITLE_LANGUAGES:
@@ -3424,7 +3438,7 @@ class Application:
             elif kind == 'toggle':
                 key = command[1]
                 if key not in ('music', 'sound', 'vibration', 'device_vibration', 'choice_hints', 'skip_minigames',
-                               'skip_ad_intros', 'skip_upsell_intros', 'autoplay', 'disable_choice_timer',
+                               'skip_ad_intros', 'autoplay', 'disable_choice_timer',
                                'hires_portraits', 'ms3_characters', 'java_look', 'smartphone_music', 'word_grid_skin', 'grids_as_memory', 'skip_ahead', 'undo', 'ch_portraits', 'sd_tints',
                                'dim_backdrops', 'ch_43', 'arena_minigames', 'brew_08_backgrounds', 'hollywood_art', 'dsi_backgrounds',
                                'arena_skin'):
@@ -3468,7 +3482,7 @@ class Application:
                     self.game.device_vibration_enabled = self.state.device_vibration
                     self.game.choice_hints = self.state.choice_hints
                     self.game.skip_minigames = self.state.skip_minigames
-                    self.game.skip_ad_intros = self.state.skip_ad_intros
+                    self.game.skip_promos = self.state.skip_promos
                     self.game.autoplay = self.state.autoplay
                     self.game.disable_choice_timer = self.state.disable_choice_timer
                     self.game.arena_minigames = self.state.arena_minigames

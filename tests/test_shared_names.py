@@ -170,10 +170,10 @@ class PlayerFileTests(unittest.TestCase):
                                       open_episode=lambda record: opening.resources)
             state = MenuState(library)
             state.names['$matt'] = 'StanTheDevil'
-            state.skip_upsell_intros = True
             session = state.session(record, resume=False)
-            self.assertEqual(state.names['$matt'], 'you')
             session.share_names(state.names)                        # what the window does next
+            session.advance()                                       # the opening (no skip runs it first since C3)
+            self.assertEqual(state.names['$matt'], 'you')
             self.assertEqual(session.engine.substitute('$matt'), 'you')
 
 

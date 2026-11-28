@@ -186,13 +186,13 @@ BOTH_GAMES_ACTIONS = ('library_info', 'storage', 'verify_library', 'rebuild_prev
 EPISODE_LISTS = ('delete_episodes', 'export_episodes', 'reset_trees')
 SHORT_TITLES = {'shs': 'SHS', 'cod': 'CoD'}     # a backup's row names its game short
 SLIDER = (143, 460)                     # a volume slider's track: its left and width in points (HdShell's)
-# Options only one game offers are not listed before a game is chosen (owner, 2026-10-30): SHS's High School Story ad
-# intros (CodPauseMenu leaves them out; both games' store plugs take Skip Upsell Intros since 2026-11-17), its New Rules Hi-Res Portraits (HIRES_SWITCH_PACKS), MS3
+# Options only one game offers are not listed before a game is chosen (owner, 2026-10-30; Skip Promos is both games', its
+# Ad Intros SHS's alone: CoD's own Options leave that one out), its New Rules Hi-Res Portraits (HIRES_SWITCH_PACKS), MS3
 # Characters (MS3_CHARACTER_ART), Use
 # Translated Minigames (TRANSLATED_MINIGAMES) and translated Episode Titles (no CoD episode has one). Each game's own Options still has
 # them.
 ONE_GAME_OPTIONS = ('choice_hints', 'skip_minigames',       # (each game's own since 2026-11-28: menu.PER_GAME_PREFERENCES)
-                    'skip_ad_intros', 'hires_portraits', 'ms3_characters', 'java_look', 'brew_08_backgrounds',
+                    'hires_portraits', 'ms3_characters', 'java_look', 'brew_08_backgrounds',
                     'hollywood_art', 'dsi_backgrounds', 'dsi_pixels', 'smartphone_music', 'word_grid_skin',
                     'grids_as_memory',
                     'ch_portraits',
@@ -246,7 +246,7 @@ class AppOptions:
         from .desktop_pause_hd import ASPECT_NAMES, CONFIRM_NAMES, GRID_CONTROLS_NAMES, TEXT_ANIMATION_NAMES
         v, app = self.values(), self.app
         settings = {key: v[key] for key in ('vibration', 'music', 'sound', 'side_panels', 'choice_hints', 'skip_minigames',
-                                            'skip_ad_intros', 'skip_upsell_intros', 'autoplay', 'disable_choice_timer',
+                                            'autoplay', 'disable_choice_timer',
                                             'hd_backdrop', 'hires_portraits', 'ms3_characters', 'java_look', 'brew_08_backgrounds',
                                             'hollywood_art', 'smartphone_music', 'word_grid_skin',
                                             'grids_as_memory', 'skip_ahead', 'undo',
@@ -260,6 +260,8 @@ class AppOptions:
                         reset_settings=True,
                         aspect_ratio=ASPECT_NAMES[app.settings.aspect(app.fixed_window)],
                         text_animation=TEXT_ANIMATION_NAMES.get(v.get('text_animation'), TEXT_ANIMATION_NAMES['letters']))
+        from .desktop_pause_hd import promo_settings
+        settings.update(promo_settings(v['skip_promos']))
         if graphics.supports_vibration():
             settings['device_vibration'] = v['device_vibration']
         if graphics.controller_connected():
@@ -336,6 +338,10 @@ class AppOptions:
                 if key == 'device_vibration' and not v[key]:
                     from . import graphics
                     graphics.vibrate()
+        elif kind == 'pause_cycle' and len(command) > 2 and command[1] == 'skip_promos':
+            # Skip Promos' page: the kind picked switches, and the page stays (desktop_pause_hd.MULTI_CHOICES).
+            from .promo_lines import toggled
+            self.set('skip_promos', toggled(v['skip_promos'], command[2]))
         elif kind == 'pause_cycle' and len(command) > 2:
             # A value picked on an option's choice page (desktop_pause_hd.CHOICE_NAMES), then back to the option's page.
             key, value = command[1], command[2]
