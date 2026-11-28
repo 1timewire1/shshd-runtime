@@ -18,7 +18,8 @@ it's done, so real clocks (fades, timers) run as in play.
                                 `minigame` for an open mini-game (minigame_report: its score, time, what it waits for;
                                 a Claire Hart round's listed names, hint, power-ups and view); `window` for the window
                                 on top (its source: story, message, update, picker, options or menu); `panels` where
-                                an episode has a Decision Tree or Faceplace wall; `picker` (the look picker's portraits),
+                                an episode has a Decision Tree or Faceplace wall; `hints` at a choice (Choice hints:
+                                ready, working, each option's kind, the preview's ms); `picker` (the look picker's portraits),
                                 `input_error`, `page` (an Options page, in a story too), `games` (the chooser's), `job`
     continue                    a tap on a line or panel (Enter)
     answer N                    pick choice or prompt row N (0 first); on the look picker, bring portrait N to the front
@@ -607,6 +608,9 @@ class Commands:
         panels = self._panels_state(game)
         if panels is not None:
             out['panels'] = panels
+        hints = self._hints_state(game)
+        if hints is not None:
+            out['hints'] = hints
         chain = game._undo_for(session)
         out['undo_saves'] = chain.numbers() if chain is not None else None
         out['can_undo'] = game._undo_ready()
@@ -627,6 +631,26 @@ class Commands:
             if minigame['kind'] == 'claire_round' and view is not None:
                 minigame['view'] = dict(zoom=round(view.zoom, 3), centre=[round(view.cx), round(view.cy)])
         return out
+
+    @staticmethod
+    def _hints_state(game):
+        """An open choice's Choice hints (desktop_choice's preview): the switch, whether the page on show has them
+        worked out, the preview still running (on the worker), each option's kind (choice_hints: gain, loss, no_gain,
+        mixed, track, unknown), and the preview's milliseconds from the choice's first frame (so far, while it runs).
+        None off a choice."""
+        renderer = getattr(game, 'choice_renderer', None)
+        action = game.session.pending
+        if renderer is None or action is None or action.name != 'choice':
+            return None
+        ready = renderer.hint_key is not None and renderer.hint_key == renderer.cached_key
+        job, since = renderer.hint_job, getattr(renderer, 'hint_since', None)
+        if ready:
+            ms = getattr(renderer, 'hint_took_ms', None)
+        else:
+            ms = pygame.time.get_ticks() - since if since is not None else None
+        return dict(on=bool(getattr(game, 'choice_hints', False)), ready=ready,
+                    working=job is not None and not job[1].done(),
+                    kinds=[hint.kind for hint in renderer.hints] if ready else [], ms=ms)
 
     @staticmethod
     def _panels_state(game):

@@ -87,6 +87,8 @@ class ChoiceRenderer:
         self.hints = ()
         self.hint_ms = 0            # preview time not yet handed to Desktop (take_hint_ms)
         self.hint_job = None        # (page key, future) of hints being worked out on the worker (BACKGROUND_HINTS)
+        self.hint_since = None      # ticks when the page on show first wanted its hints (the test channel's timing)
+        self.hint_took_ms = None    # from then until they were ready, for the last page worked out
         self.viewport = pygame.Rect(0, 0, 320, 421)
         self.pending_background = None
         self.pending_background_origin = (160, 180)
@@ -1050,6 +1052,7 @@ class ChoiceRenderer:
             if self.__dict__.get('hint_held') != self.cached_key:
                 # The choice's own first frame is its heaviest: the worker starts on the next one, not against it.
                 self.hint_held = self.cached_key
+                self.hint_since = pygame.time.get_ticks()
                 return
             if self.hint_job is None or self.hint_job[0] != self.cached_key:
                 from copy import deepcopy
@@ -1063,11 +1066,14 @@ class ChoiceRenderer:
                 except Exception:       # noqa: BLE001 -- a preview that fails leaves every hint unknown
                     self.hints = ()
                 self.hint_key, self.hint_job = self.cached_key, None
+                self.hint_took_ms = (pygame.time.get_ticks() - self.hint_since if self.hint_since is not None
+                                     else None)
         else:
-            started = pygame.time.get_ticks()
+            started = self.hint_since = pygame.time.get_ticks()
             self.hints = preview_choices(getattr(session, 'real_session', session))     # (Disable Choice Timer's stand-in)
             self.hint_key = self.cached_key
-            self.hint_ms += pygame.time.get_ticks() - started
+            self.hint_took_ms = pygame.time.get_ticks() - started
+            self.hint_ms += self.hint_took_ms
 
     def draw(self, target, session, *, scroll=0, pointer=None, pressed=None, focus=None, choice_hints=False):
         page = self.page(session)

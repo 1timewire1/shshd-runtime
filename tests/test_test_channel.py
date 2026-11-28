@@ -404,6 +404,24 @@ class MemoryHoldersTests(unittest.TestCase):
         self.assertEqual(rows['library._packs'], 3.0)
         self.assertNotIn('app.small', rows)
 
+    def test_a_choices_hints_read_as_their_kinds_and_preview_time(self):
+        from concurrent.futures import Future
+        from exp_runtime.choice_hints import ChoiceHint
+        from exp_runtime.test_channel import Commands
+        hints_state = Commands._hints_state
+        session = SimpleNamespace(pending=SimpleNamespace(name='choice'))
+        renderer = SimpleNamespace(hint_key='page', cached_key='page', hint_job=None, hint_since=100, hint_took_ms=850,
+                                   hints=(ChoiceHint('gain'), ChoiceHint('loss')))
+        game = SimpleNamespace(session=session, choice_renderer=renderer, choice_hints=True)
+        self.assertEqual(hints_state(game), dict(on=True, ready=True, working=False, kinds=['gain', 'loss'], ms=850))
+        running = Future()
+        renderer.hint_key, renderer.hint_job = None, ('page', running)      # (still on the worker: so far, none known)
+        state = hints_state(game)
+        self.assertEqual((state['ready'], state['working'], state['kinds']), (False, True, []))
+        self.assertIsInstance(state['ms'], int)
+        session.pending = SimpleNamespace(name='dialogue')
+        self.assertIsNone(hints_state(game))
+
 
 if __name__ == '__main__':
     unittest.main()
