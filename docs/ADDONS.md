@@ -538,11 +538,12 @@ resizes (`Desktop.wide_frame`, `frame_shape.has_wide_room`). A save's picture is
 (Claire Hart Classic, Secret in the Shadows, User Test), opened from the game chooser with 4:3 Layout on, turns its menus 4:3 on the
 same rule (`Application.menu_wide`), 1365 x 1024 points (`frame_shape.WIDE_MENU`). The main menu is Claire Hart's own
 composition: the Title Screen Look's title centred over its background, the buttons two a row below it, the gear beside the
-last, the info button in the corner (`HdMainMenu.draw_wide`; a look may lay itself out for it in its spec's `wide` part,
+last, the info button in the corner (`HdMainMenu.draw_wide`; the buttons slide in and out as the portrait menu's do, the
+left column through the left edge and the right column through the right, `wide_slide`; a look may lay itself out for it in its spec's `wide` part,
 `title_look.py`); every Story UI skin draws its own buttons there. The grid takes five tiles a row. The lists, Options and Help &
 About keep their 3:4 card at its size and place in the middle, over the 4:3 main menu (`HdShell.frame_area`; taps there go
-through `Application.input_dx`), as do the windows, notices and the New Game / Continue popup. Boot, the loading band and the
-end-of-episode menu stay 3:4 between the bands. Aspect Ratio stays one setting for every game.
+through `Application.input_dx`), as do the windows, notices and the New Game / Continue popup. The grey launch screen is as wide (only
+in these games), the logo centred; the loading band and the end-of-episode menu stay 3:4 between the bands. Aspect Ratio stays one setting for every game.
 
 **In the Creator** (Claire Hart plan Stage 6, owner 2026-11-24), a Cause of Death episode can take `chc` as its **primary
 add-on** (Add-ons and settings…): it then has pack 31500's settings (the CoD profile's `ADDON_FEATURE_PACKS`: the skin with

@@ -346,6 +346,7 @@ class CodBootScreen(HdUi):
     """The launch screen: CoD's EA logo (`Default@2x.png`) fitted to the frame on its grey. There is no EA flash."""
     grows = True
     height = FRAME[1]               # the menu frame's (the shell sets it): the grey fills it, the logo centred
+    width = FRAME[0]                # ...and its width: a 4:3 game's menus at 4:3 have the grey either side (owner, 2026-11-28)
 
     def __init__(self, library):
         super().__init__(library)
@@ -362,13 +363,13 @@ class CodBootScreen(HdUi):
         return None
 
     def draw_loading(self, phase):
-        size = (FRAME[0] * S, round(self.height * S))
+        size = (round(self.width * S), round(self.height * S))
         if self.canvas.get_size() != size:
             self.canvas = pygame.Surface(size).convert()
         self.canvas.fill((105, 105, 105))         # Default@2x.png's own grey
         image = self.launch_image()
         if image is not None:
-            self.canvas.blit(image, (0, round((self.height - FRAME[1]) / 2 * S)))
+            self.canvas.blit(image, (round((self.width - FRAME[0]) / 2 * S), round((self.height - FRAME[1]) / 2 * S)))
         return self.canvas
 
     def draw_flash(self, seconds):

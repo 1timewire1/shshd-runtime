@@ -343,6 +343,17 @@ class HdMainMenu(HdUi):
             places[right] = (middle + self.WIDE_COLUMN_GAP / 2, y, *sizes[right])
         return places
 
+    WIDE_SLIDE_MARGIN = 20          # points past the frame's edge a 4:3 button waits at and leaves to
+
+    def wide_slide(self, index, x, w):
+        '''A 4:3 button's slide (owner, 2026-11-28, from the 4:3 bursts): the portrait menu's own (slide: its timing,
+        stagger and overshoot) stretched so the button waits and leaves wholly outside the frame, the left column (and a
+        row's lone button) through the left edge, the right column mirrored through the right. 0 at rest.'''
+        share = self.slide(index) / SLIDE_FROM           # 1 parked or gone, 0 at rest; a little below 0 at the overshoot
+        if x + w / 2 <= self.width / 2:
+            return -share * (x + w + self.WIDE_SLIDE_MARGIN)
+        return share * (self.width - x + self.WIDE_SLIDE_MARGIN)
+
     def draw_wide(self, *, buttons=True):
         size = (round(self.width * S), round(self.height * S))
         if self.canvas.get_size() != size:
@@ -365,12 +376,12 @@ class HdMainMenu(HdUi):
                  and (self.show_lists or command not in (('airing',), ('demand',)))]
         places = self.wide_places(shown)
         for index, ((text, command), (x, y, w, h)) in enumerate(zip(shown, places)):
-            x += self.slide(index + 1)
+            if self.ready:
+                self.hits.append((pygame.Rect(round(x), round(y), round(w), round(h)), command))
+            x += self.wide_slide(index + 1, x, w)
             self.draw_piece(layer, self.piece((w / 2, h / 2), self.pressed == command), x, y)
             image = self.label(text, 1 if command == ('more',) else 0)
             layer.blit(image, image.get_rect(center=(round((x + w / 2) * S), round((y + h / 2) * S))))
-            if self.ready:
-                self.hits.append((pygame.Rect(round(x - self.slide(index + 1)), round(y), round(w), round(h)), command))
         if places:
             x, y, w, h = places[-1]
             nx, ny, nw, nh = GEAR_NODE

@@ -86,6 +86,29 @@ class ButtonBlockTests(unittest.TestCase):
         self.assertEqual(places[2][0] + places[2][2] / 2, 1365 / 2)
 
 
+class SlideTests(unittest.TestCase):
+    """The 4:3 buttons wait and leave wholly outside the frame, each column through its own side (owner, 2026-11-28)."""
+
+    def menu(self, slide):
+        from exp_runtime.desktop_main_hd import HdMainMenu
+        menu = HdMainMenu.__new__(HdMainMenu)
+        menu.width, menu.height = 1365, 1024
+        menu.slide = lambda index: slide
+        return menu
+
+    def test_each_column_waits_and_leaves_beyond_its_own_edge(self):
+        from exp_runtime.desktop_main_hd import SLIDE_FROM, SLIDE_OVERSHOOT
+        parked = self.menu(SLIDE_FROM)
+        left, right = (262.5, 410), (692.5, 410)
+        self.assertLessEqual(left[0] + parked.wide_slide(1, *left) + left[1], -parked.WIDE_SLIDE_MARGIN)
+        self.assertGreaterEqual(right[0] + parked.wide_slide(2, *right), 1365 + parked.WIDE_SLIDE_MARGIN)
+        rest = self.menu(0.0)
+        self.assertEqual((rest.wide_slide(1, *left), rest.wide_slide(2, *right)), (0, 0))
+        over = self.menu(SLIDE_OVERSHOOT)       # (the overshoot goes inward for both, as the portrait menu's does)
+        self.assertGreater(over.wide_slide(1, *left), 0)
+        self.assertLess(over.wide_slide(2, *right), 0)
+
+
 class FrameTests(unittest.TestCase):
     def setUp(self):
         pygame.init()

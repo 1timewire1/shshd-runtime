@@ -603,6 +603,9 @@ class HdShell:
         main = getattr(self, 'main', None)
         if main is not None:
             main.width = width
+        boot = getattr(self, 'boot', None)
+        if boot is not None and hasattr(boot, 'width'):
+            boot.width = width                          # (CoD's grey launch screen, as wide as the menus)
         if main is not None and hasattr(self.app, 'menu_top_pad'):
             main.top_pad = self.app.menu_top_pad(height)    # a Title Screen Look's logo keeps below a phone's status bar
         if hasattr(self, 'pause'):
