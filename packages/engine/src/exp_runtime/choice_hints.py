@@ -287,7 +287,12 @@ def preview_choices(session, *, max_steps=None, max_panels=48, max_options=16,
                 result.extend(leaves)
             return result
 
-        leaves = outcomes([nodes[i] for i in enabled], 1)
+        try:
+            leaves = outcomes([nodes[i] for i in enabled], 1)
+        finally:
+            # (outcomes calls itself through its own closure cell: a cycle that would keep `follow`, and through it the
+            # preview's session copy, until a full collection. Emptying the cell frees them at once.)
+            del outcomes
         if leaves is not None:
             dominates = set()
             for a in range(len(enabled)):
@@ -497,14 +502,18 @@ def retry_loop_hints(session, nodes, *, max_steps=6000, max_panels=48, pause=Non
 
     if not any(node is not None and node[3] and node[0].pending is not None and node[0].pending.name == 'choice'
                and (chain_mark(node[0]) in marks or node[2] <= CHAIN_PANELS) for node in nodes):
+        del verdict
         return None                     # (nothing comes back, nor is a chain's next pick: most choices stop here)
     results = []
-    for node, on in zip(nodes, details['enabled']):
-        if not on:
-            results.append('off')
-            continue
-        # The first level's branches were played with today's budgets: their panels count from this question.
-        results.append(verdict(node, 1))
+    try:
+        for node, on in zip(nodes, details['enabled']):
+            if not on:
+                results.append('off')
+                continue
+            # The first level's branches were played with today's budgets: their panels count from this question.
+            results.append(verdict(node, 1))
+    finally:
+        del verdict                     # (its own closure cell: a cycle, as preview_choices' outcomes)
     live = [r for r in results if r != 'off']
     if not live or any(r is None for r in live) or 'back' not in live:
         return None

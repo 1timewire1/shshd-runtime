@@ -12,6 +12,12 @@ class RuntimeProcess:
     def __init__(self):
         self.current = None
 
+    def __deepcopy__(self, memo):
+        # shshd-runtime: the process is the application's, never a copy's. A copied session (a Choice Hints branch, a Skip
+        # Ahead probe) shares it rather than getting its own process whose `current` is the copy: that pair was a
+        # reference cycle, so every finished copy stayed until a full collection (the g54's +26 MB a preview, 2026-11-28).
+        return self
+
     def attach(self, session, *, restored=False):
         previous = self.current.engine if self.current is not None else None
         engine = session.engine
