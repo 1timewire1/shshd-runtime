@@ -213,6 +213,22 @@ class TranslatedPackTests(unittest.TestCase):
                 self.assertEqual(kinds(session), ['gain', 'loss'])
 
 
+class PreviewBudgetTests(unittest.TestCase):
+    def test_brew_translations_get_a_larger_instruction_budget(self):
+        # The full BREW pass (2026-11-27): their cues come after 6,000 instructions; other packs gained nothing from more.
+        from exp_runtime.choice_hints import preview_steps
+        from test_choice_hints import choice_session
+        from test_runtime import host_call
+        session = choice_session(lambda _: host_call(79, 8007), lambda _: host_call(79, 8003))
+        self.assertEqual((preview_steps(session), preview_steps(session, 12000)), (6000, 12000))
+        for pack, steps in ((31000, 20000), (31100, 20000), (31200, 20000), (31300, 6000), (31700, 6000)):
+            with self.subTest(pack=pack):
+                session.resources.record['pack_id'] = pack
+                self.assertEqual(preview_steps(session), steps)
+        session.resources.record['pack_id'] = 31100
+        self.assertEqual(preview_steps(session, 12000), 40000)          # (a typed answer's)
+
+
 class ManifestTests(unittest.TestCase):
     def test_a_manifest_declares_cues_stats_and_retry_loops(self):
         from exp_runtime.addon_features import ManifestError, contributions, parse

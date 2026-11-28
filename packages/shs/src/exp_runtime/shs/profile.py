@@ -91,6 +91,8 @@ TRANSLATED_STAT_HINTS = {31700: {32000: 0.2, 32001: 1, 32002: 1, 32003: -1}}
 # shshd-runtime (W4): translated packs whose stories read a loop back to a question as a wrong answer (an add-on's manifest
 # can add its own, `choice_loops`). None yet: episodes made in the Creator do it by themselves.
 CHOICE_LOOP_PACKS = ()
+# shshd-runtime (R3): a translated pack's preview budget in place of 6,000 instructions (choice_hints.preview_steps): BREW's.
+TRANSLATED_PREVIEW_STEPS = {pack: 20000 for pack in (31000, 31100, 31200)}
 # shshd-runtime: a translated episode's own picture for the whole 384x512-unit frame, drawn under the location art
 # where SHS leaves black (desktop.py _draw_background_layer). New Rules' location strips are 3:1, so they leave bands
 # above and below; the translator stores New Rules' UI backdrop at its FRAME_BACKDROP (26999). Pack -> resource ID.

@@ -84,7 +84,7 @@ def _improves(effects, baseline):
     return bool(deltas) and min(deltas) >= 0 and max(deltas) > 0
 
 
-def preview_answer(session, *, max_steps=12000, max_panels=96, max_candidates=32, pause=None):
+def preview_answer(session, *, max_steps=None, max_panels=96, max_candidates=32, pause=None):
     """Return one script-accepted spelling, or None when evidence is uncertain.
 
     No mutations, input drafts, sound/vibration requests or random draws escape
@@ -92,6 +92,9 @@ def preview_answer(session, *, max_steps=12000, max_panels=96, max_candidates=32
     """
     if not session.pending or session.pending.name != 'text_input':
         return None
+    if max_steps is None:
+        from .choice_hints import preview_steps
+        max_steps = preview_steps(session, 12000)      # (a translated pack's: 40,000)
     if min(max_steps, max_panels, max_candidates) < 1:
         raise ValueError('Preview budgets must be positive')
     budgets = max_steps, max_panels, max_candidates, pause

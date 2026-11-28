@@ -162,7 +162,20 @@ def _follow(source, value, effects, panels, deadline, max_panels, pause, observe
     return preview, effects, panels, False
 
 
-def preview_choices(session, *, max_steps=6000, max_panels=48, max_options=16,
+def preview_steps(session, ordinary=6000):
+    """shshd-runtime (CHOICE_HINTS_PLAN.md R3): a preview's instruction budget, `ordinary` (choices' 6,000, typed answers'
+    12,000) times the pack's TRANSLATED_PREVIEW_STEPS / 6000 where it has one. A translated line costs a few hundred
+    instructions: the BREW stories' cues came after 6,000 (the full BREW pass, 2026-11-27); New Rules', '11's, X360's and
+    Surviving Hollywood's didn't, where a larger budget only made previews slower."""
+    from .content import pack_setting
+    try:
+        steps = pack_setting(session.resources, 'TRANSLATED_PREVIEW_STEPS', None)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        steps = None
+    return ordinary * steps // 6000 if steps else ordinary
+
+
+def preview_choices(session, *, max_steps=None, max_panels=48, max_options=16,
                     max_decisions=4, max_branches=192, pause=None, loops=True):
     """Compare native outcomes on bounded, isolated runtime copies.
 
@@ -184,6 +197,8 @@ def preview_choices(session, *, max_steps=6000, max_panels=48, max_options=16,
                      for weight in game.weights) if game else ()
     if not session.pending or session.pending.name != 'choice':
         return ()
+    if max_steps is None:
+        max_steps = preview_steps(session)
     if min(max_steps, max_panels, max_options, max_decisions, max_branches) < 1:
         raise ValueError('Preview budgets must be positive')
     details = session.pending.details
