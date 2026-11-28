@@ -47,9 +47,28 @@ class ChoiceHint:
     kind: str  # gain, loss, no_gain, mixed, track, unknown
 
 
-def scored(effects):
-    """The effects that say better or worse: without the track notices."""
-    return {key: value for key, value in effects.items() if not (isinstance(key, tuple) and key[0] == TRACK)}
+STAT = 'stat'                           # an effects key's first part: one stat's weighted change (combined by `scored`)
+
+
+def scored(effects, shared=None):
+    """The effects that say better or worse: without the track notices, and with a translated pack's stat changes (each
+    weighted, W6) less any change in `shared` ({stat: change} every option makes, decision (c) 2026-11-27) weighed up
+    against each other: the larger side wins (`stats`), a tie with both is mixed (`stats_up`, `stats_down`)."""
+    out, up, down = {}, 0, 0
+    for key, value in effects.items():
+        if isinstance(key, tuple) and key[0] == STAT:
+            change = value - (shared or {}).get(key[1], 0)
+            up, down = (up + change, down) if change > 0 else (up, down + change)
+        elif not (isinstance(key, tuple) and key[0] == TRACK):
+            value -= (shared or {}).get(key, 0)         # (a stat pack's tone every option plays alike, _shared_stats)
+            if value:
+                out[key] = value
+    net = round(up + down, 6)
+    if net:
+        out['stats'] = net
+    elif up:
+        out['stats_up'], out['stats_down'] = up, down
+    return out
 
 
 def observe_effects(session, preview, action, effects):
@@ -87,18 +106,13 @@ def observe_effects(session, preview, action, effects):
             stats = _stat_weights(session)
             if key in stats:
                 # shshd-runtime (W6): a translated pack's stats (Surviving Hollywood's money, looks, body and stress), each
-                # change weighed by its table's weight, one up against another: the larger side wins, a tie is mixed.
-                up = down = 0
-                for stat, weight in stats.items():
-                    address = preview.engine.number_key(0, stat)
-                    change = weight * (preview.engine.numbers.get(address, 0) - session.engine.numbers.get(address, 0))
-                    up, down = (up + change, down) if change > 0 else (up, down + change)
-                net = round(up + down, 6)
-                effects.pop('stats', None), effects.pop('stats_up', None), effects.pop('stats_down', None)
-                if net:
-                    effects['stats'] = net
-                elif up:
-                    effects['stats_up'], effects['stats_down'] = up, down
+                # change weighed by its table's weight; `scored` weighs them against each other.
+                address = preview.engine.number_key(0, key)
+                change = stats[key] * (preview.engine.numbers.get(address, 0) - session.engine.numbers.get(address, 0))
+                if change:
+                    effects[(STAT, key)] = change
+                else:
+                    effects.pop((STAT, key), None)
 
 
 def _stat_weights(session):
@@ -215,18 +229,20 @@ def preview_choices(session, *, max_steps=None, max_panels=48, max_options=16,
 
     nodes = [follow(session, value) if enabled and index < max_options else None
              for index, (value, enabled) in enumerate(zip(details['values'], details['enabled']))]
-    hints = [ChoiceHint(_node_kind(node)) for node in nodes]
-    if not any(node and any(scored(node[1]).values()) for node in nodes):
+    shared, views = _shared_stats(session, nodes, details, deadline, max_panels, pause)
+    stat_pack = bool(_stat_weights(session))
+    hints = [ChoiceHint(_node_kind(node, shared, index in views, stat_pack)) for index, node in enumerate(nodes)]
+    if not any(node and any(scored(node[1], shared).values()) for node in nodes):
         enabled = [i for i, value in enumerate(details['enabled']) if value]
 
         def outcomes(group, depth):
             if not group or any(node is None for node in group):
                 return None
-            if any(any(scored(node[1]).values()) for node in group):
+            if any(any(scored(node[1], shared).values()) for node in group):
                 # A branch cut off with nothing seen can't be compared (W2: silence beyond the horizon proves nothing).
-                if any(not node[3] and not any(scored(node[1]).values()) for node in group):
+                if any(not node[3] and not any(scored(node[1], shared).values()) for node in group):
                     return None
-                return [[scored(node[1]) for node in group]]
+                return [[scored(node[1], shared) for node in group]]
             if any(not node[3] for node in group):
                 return None
             actions = [node[0].pending for node in group]
@@ -280,14 +296,74 @@ def preview_choices(session, *, max_steps=None, max_panels=48, max_options=16,
     return tuple(hints)
 
 
-def _node_kind(node):
-    """An option's own hint from its branch: what it saw, else no_gain when it reached its next decision (W2)."""
+def _node_kind(node, shared=None, view=False, stat_pack=False):
+    """An option's own hint from its branch: what it saw, else no_gain when it reached its next decision (W2). Where a
+    change every option shares was set aside (the map's price of a turn), an option left with nothing, or one that only
+    shows a page and comes back (`view`), is no answer at all: unmarked, never red beside the one that gains (decision (c)).
+    In a pack with stats, an option that changes nothing is unmarked too: on Surviving Hollywood's map a destination that
+    costs nothing is no worse a place to go than the one that pays."""
     if node is None:
         return 'unknown'
-    effects = scored(node[1])
+    effects = scored(node[1], shared)
     if any(effects.values()):
         return _kind(effects)
+    if stat_pack or shared and (view or any(isinstance(k, tuple) and k[0] == STAT for k in node[1])):
+        return 'unknown'
     return 'no_gain' if node[3] else 'unknown'
+
+
+FEEDBACK_KEYS = ('correct_feedback', 'incorrect_feedback')
+
+
+def _shared_stats(session, nodes, details, deadline, max_panels, pause):
+    """({key: change} every option makes alike, {indices of the options that are only a page}) for a pack with stats
+    (decision (c), owner 2026-11-27: Surviving Hollywood's map, where every trip costs a point of stress and plays its
+    fail tone): the price of the turn, not of the answer, so it says nothing. A key is a stat, or in such a pack a
+    right/wrong tone. Where every option moves it the same way, only what one does beyond the least of them counts.
+    Options whose branch says nothing (None, or cut off with no stat seen) or that only show a page and come back (Stats
+    on the map; Quest Journal's menu, whose own answer leads back) take no part."""
+    if not _stat_weights(session):
+        return {}, set()
+    question = question_of(session)
+
+    def view(node):
+        preview = node[0]
+        if any(scored(node[1]).values()) or preview.pending is None or preview.pending.name != 'choice':
+            return False
+        if question_of(preview) == question:
+            return True
+        if node[2] > CHAIN_PANELS:
+            return False
+        for value, on in list(zip(preview.pending.details['values'], preview.pending.details['enabled']))[:8]:
+            back = _follow(preview, value, None, 0, preview.vm.steps_executed + (deadline - session.vm.steps_executed),
+                           max_panels, pause, lambda _p, _a, _e: None) if on else None
+            # Straight back, no line between (a page may count its views; a place on a map that leads back here doesn't)
+            if back is not None and back[3] and back[2] == 0 and question_of(back[0]) == question:
+                return True
+        return False
+
+    views, taking = set(), []
+    for index, (node, on) in enumerate(zip(nodes, details['enabled'])):
+        if not on or node is None:
+            continue
+        stats = any(isinstance(k, tuple) and k[0] == STAT for k in node[1])
+        if not node[3] and not stats:
+            continue
+        if node[3] and not stats and view(node):
+            views.add(index)
+            continue
+        taking.append(node)
+    if len(taking) < 2:
+        return {}, views
+    keys = {key for node in taking for key in node[1]
+            if (isinstance(key, tuple) and key[0] == STAT) or key in FEEDBACK_KEYS}
+    shared = {}
+    for key in keys:
+        values = {node[1].get(key, 0) for node in taking}
+        if len(values) == 1 or all(v > 0 for v in values) or all(v < 0 for v in values):
+            # Every option moves it the same way: only what one does beyond the least of them tells them apart.
+            shared[key[1] if isinstance(key, tuple) else key] = min(values, key=abs)
+    return {key: value for key, value in shared.items() if value}, views
 
 
 def _track_hints(nodes, hints, details):

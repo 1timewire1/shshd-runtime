@@ -202,6 +202,35 @@ class TranslatedPackTests(unittest.TestCase):
             with self.subTest(first=first, second=second):
                 self.assertEqual(kinds(session_for(self.stats(first, second))), expected)
 
+    def test_a_change_every_option_shares_says_nothing(self):
+        # Decision (c), 2026-11-27: Surviving Hollywood's map, where every trip costs a point of stress. The trips go
+        # unmarked, the job is judged by its own money and the stress beyond the trip's, and a page that only comes back to
+        # the question (Stats) takes no part.
+        money, stress = 32000, 32003
+
+        def score(node_id, key, value, next_id):
+            return Node(node_id, 'score', params=dict(owner=0, key=key, operation='add', value=value, notification='',
+                                                      result='r'), next=next_id)
+
+        def where(job_stress):
+            return Project(title='Map', start='ask', pack_id=31700, nodes=[
+                Node('ask', 'choice', text='Where to?', options=[Choice('Park', 'p'), Choice('Gym', 'g'), Choice('Job', 'j0'),
+                                                               Choice('Stats', 'stats')]),
+                score('p', stress, 1, 'end'), score('g', stress, 1, 'end'),
+                score('j0', money, 30, 'j1'), score('j1', stress, job_stress, 'end'),
+                line('stats', 'Money: $40.', 'ask'), Node('end', 'end')])
+        for job_stress, job in ((7, 'mixed'), (5, 'gain'), (9, 'loss')):     # $30 = 6 points against 6, 4 or 8 more stress
+            with self.subTest(job_stress=job_stress):
+                self.assertEqual(kinds(session_for(where(job_stress))), ['unknown', 'unknown', job, 'unknown'])
+        both = self.stats(((stress, 7),), ((stress, 7),))                   # "Left" / "Right", both stress +7
+        self.assertEqual(kinds(session_for(both)), ['unknown', 'unknown'])
+        more = self.stats(((stress, 1),), ((stress, 3),))                   # the same way, one further
+        self.assertEqual(kinds(session_for(more)), ['unknown', 'loss'])
+        free = Project(title='Free day', start='ask', pack_id=31700, nodes=[    # a day whose trips cost nothing
+            Node('ask', 'choice', text='Where to?', options=[Choice('Park', 'p'), Choice('Job', 'j')]),
+            line('p', 'The park.', 'end'), score('j', money, 30, 'end'), Node('end', 'end')])
+        self.assertEqual(kinds(session_for(free)), ['unknown', 'gain'])     # no red beside the job in a stat pack
+
     def test_x360_reactions_and_hollywoods_tones_are_cues(self):
         from test_choice_hints import choice_session
         from test_runtime import host_call
