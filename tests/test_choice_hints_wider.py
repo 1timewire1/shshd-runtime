@@ -243,6 +243,28 @@ class TranslatedPackTests(unittest.TestCase):
             line('p', 'The park.', 'end'), score('j', money, 30, 'end'), Node('end', 'end')])
         self.assertEqual(kinds(session_for(free)), ['unknown', 'gain'])     # no red beside the job in a stat pack
 
+    def test_turning_tony_down_or_ignoring_mike_counts_against_them(self):
+        # Owner, 2026-11-28: the epilogue's verdicts read the times you turned Tony down (84 + 86) and ignored Mike
+        # (83 + 85); bedtime moves this week's into the other pair, which is no change at all.
+        mike, tony, mike_before, tony_before, looks = 32083, 32084, 32085, 32086, 32001
+        self.assertEqual(kinds(session_for(self.stats(((tony, 1),), ((looks, 0),)))), ['loss', 'unknown'])
+        self.assertEqual(kinds(session_for(self.stats(((mike, 1),), ((looks, 1),)))), ['loss', 'gain'])
+        bedtime = ((mike, -2), (tony, -2), (mike_before, 2), (tony_before, 2))
+        self.assertEqual(kinds(session_for(self.stats(bedtime, ((looks, 1),)))), ['unknown', 'gain'])
+
+    def test_a_tone_alone_beside_a_stat_says_nothing(self):
+        # Owner, 2026-11-28 ("Tony"): "Yeah" costs a point of stress, "No, it's The Jeff" only plays the fail tone. Where
+        # an answer moves a stat, a tone alone isn't a verdict; with no stat in the question, the tone still is.
+        from test_choice_hints import choice_session
+        from test_runtime import host_call
+        fail = 26906
+        both = choice_session(lambda _: host_call(52, 0, 32003, 1), lambda _: host_call(79, fail))
+        both.resources.record['pack_id'] = 31700
+        self.assertEqual(kinds(both), ['loss', 'unknown'])
+        alone = choice_session(lambda _: [], lambda _: host_call(79, fail))
+        alone.resources.record['pack_id'] = 31700
+        self.assertEqual(kinds(alone), ['unknown', 'loss'])
+
     def test_x360_reactions_and_hollywoods_tones_are_cues(self):
         from test_choice_hints import choice_session
         from test_runtime import host_call

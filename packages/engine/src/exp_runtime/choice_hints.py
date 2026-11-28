@@ -109,12 +109,20 @@ def observe_effects(session, preview, action, effects):
             if key in stats:
                 # shshd-runtime (W6): a translated pack's stats (Surviving Hollywood's money, looks, body and stress), each
                 # change weighed by its table's weight; `scored` weighs them against each other.
-                address = preview.engine.number_key(0, key)
-                change = stats[key] * (preview.engine.numbers.get(address, 0) - session.engine.numbers.get(address, 0))
+                # Keys that count toward one stat (TRANSLATED_STAT_GROUPS: Surviving Hollywood's times you turned Tony down,
+                # kept in two numbers) are read together, so moving a count from one to the other is no change.
+                groups = _stat_groups(session)
+                group = groups.get(key, key)
+                change = 0
+                for member in stats:
+                    if groups.get(member, member) == group:
+                        address = preview.engine.number_key(0, member)
+                        change += stats[member] * (preview.engine.numbers.get(address, 0)
+                                                   - session.engine.numbers.get(address, 0))
                 if change:
-                    effects[(STAT, key)] = change
+                    effects[(STAT, group)] = change
                 else:
-                    effects.pop((STAT, key), None)
+                    effects.pop((STAT, group), None)
 
 
 def _relationship_key(session):
@@ -139,6 +147,13 @@ def _shared_tones(session):
     from .content import pack_setting
     resources = getattr(session, 'resources', None)
     return bool(pack_setting(resources, 'TRANSLATED_SHARED_TONES', False)) if resources is not None else False
+
+
+def _stat_groups(session):
+    """{key: the stat key it counts toward} for a pack whose stat is kept in more than one number (TRANSLATED_STAT_GROUPS)."""
+    from .content import pack_setting
+    resources = getattr(session, 'resources', None)
+    return (pack_setting(resources, 'TRANSLATED_STAT_GROUPS', {}) if resources is not None else {}) or {}
 
 
 def _stat_weights(session):
@@ -258,6 +273,8 @@ def preview_choices(session, *, max_steps=None, max_panels=48, max_options=16,
     shared, views = _shared_stats(session, nodes, details, deadline, max_panels, pause)
     stat_pack = _shared_costs(session)
     hints = [ChoiceHint(_node_kind(node, shared, index in views, stat_pack)) for index, node in enumerate(nodes)]
+    if stat_pack:
+        hints = _stats_over_tones(nodes, shared, hints)
     if not any(node and any(scored(node[1], shared).values()) for node in nodes):
         enabled = [i for i, value in enumerate(details['enabled']) if value]
 
@@ -344,6 +361,16 @@ def _node_kind(node, shared=None, view=False, stat_pack=False):
 
 
 FEEDBACK_KEYS = ('correct_feedback', 'incorrect_feedback')
+
+
+def _stats_over_tones(nodes, shared, hints):
+    """In a pack whose turns have a price (TRANSLATED_SHARED_COSTS), where an answer moves a stat, an answer whose only
+    sign is a right/wrong tone says nothing: the stats are the game's own measure (owner, 2026-11-28: Surviving
+    Hollywood's "Tony" question, where "No, it's The Jeff" only plays the fail tone beside a point of stress)."""
+    effects = [scored(node[1], shared) if node is not None else {} for node in nodes]
+    if not any(key in ('stats', 'stats_up') for row in effects for key in row):
+        return hints
+    return [ChoiceHint('unknown') if row and set(row) <= set(FEEDBACK_KEYS) else hint for row, hint in zip(effects, hints)]
 
 
 def _shared_stats(session, nodes, details, deadline, max_panels, pause):

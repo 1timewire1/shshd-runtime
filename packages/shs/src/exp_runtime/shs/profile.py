@@ -88,12 +88,17 @@ TRANSLATED_FEEDBACK_MUSIC = {31300: {26980 + 13: 1, 26980 + 1: -1}, 31600: {2698
 # shshd-runtime (W6): a translated pack's stats for Choice Hints: owner-0 key -> weight, its change times the weight counting
 # as better (+) or worse (-), weighed against each other where a choice moves both (choice_hints.observe_effects). Surviving
 # Hollywood's money, looks, body and stress (tools/translate shw_full.GLOBAL_BASE + 0..3): stress going up is worse, and
-# money counts $5 as one stat point (its changes are $3-$50 where the stats' are 1-7).
-TRANSLATED_STAT_HINTS = {31700: {32000: 0.2, 32001: 1, 32002: 1, 32003: -1},
+# money counts $5 as one stat point (its changes are $3-$50 where the stats' are 1-7). And (owner, 2026-11-28) the times
+# you turned Tony down (globals 84 + 86) and ignored Mike (83 + 85), each one point worse: the epilogue's verdicts on them
+# (script 11003: 0-2 great, 3-5 lukewarm, 6+ bad). Bedtime moves 83/84 into 85/86, which counts as no change.
+TRANSLATED_STAT_HINTS = {31700: {32000: 0.2, 32001: 1, 32002: 1, 32003: -1, 32083: -1, 32084: -1, 32085: -1, 32086: -1},
                          # BREW's player traits that its stories' outcomes follow (CHOICE_HINTS_PLAN.md, Fall '06 analysis;
                          # owner 2026-11-27, the narrow P2): 402 brains (the grades), 401 athletic (the football). The other
                          # four (403-406) have no better direction the game shows.
                          **{pack: {401: 1, 402: 1} for pack in (31000, 31100, 31200)}}
+# shshd-runtime: keys that count toward one stat for Choice Hints (choice_hints._stat_groups): Surviving Hollywood keeps the
+# times you ignored Mike in 83 and 85 (bedtime moves counts from the first to the second), Tony's in 84 and 86.
+TRANSLATED_STAT_GROUPS = {31700: {32085: 32083, 32086: 32084}}
 # shshd-runtime: packs whose turns have a price every option pays, tone and all (choice_hints._shared_costs): Surviving
 # Hollywood's map, where every trip costs a point of stress and plays the fail tone.
 TRANSLATED_SHARED_COSTS = (31700,)

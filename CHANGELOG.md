@@ -14,6 +14,10 @@
   played as an objective is checked off reads as right, the fail sting (Nicole's answers that go badly, a missed speed
   diss) as wrong. The sting is also a scene's record scratch, so one every answer plays alike says nothing (a Monday
   Planner question no longer shows all three answers red).
+- **Surviving Hollywood's Choice Hints count Tony and Mike** (owner, 2026-11-28): turning Tony down or ignoring Mike's
+  call counts against them, a point each beside the stats, as the epilogue's verdicts on them read those counts. Where
+  an answer moves a stat, one that only plays the fail tone is left unmarked ("No, it's The Jeff" beside the point of
+  stress "Yeah, it's Tony" costs).
 - **Creator: an answer's Hint** (Right, Wrong, Better, Worse): what Choice Hints show for it, compiled to a silent mark
   (service 79, 7990–7993). In the editor, the schema (`hint`) and MCP.
 - **Add-on manifests declare Choice Hints:** `feedback_cues`, `stat_hints` and `choice_loops`.
