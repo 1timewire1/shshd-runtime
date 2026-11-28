@@ -141,22 +141,13 @@ def chapter_of_08(record):
 GRID_GROUPS = {'brew08': chapter_of_08}
 
 
-def _grouped(episodes, group_of, dates=None):
-    """A row per group (GRID_GROUPS): in episode order, or with `dates` ({record id: ISO date}, Now Airing) each group
-    in date order and the groups by their first date, undated episodes after the dated in their group."""
+def _grouped(episodes, group_of):
+    """A row per group (GRID_GROUPS), in episode order."""
     from .episode_index import PickerRow
     groups = {}
     for record in sorted(episodes, key=lambda r: r.get('episode_id') or 0):
         groups.setdefault(group_of(record), []).append(record)
-    if dates is None:
-        return [PickerRow(f'group:{order}', label, tuple(members)) for (order, label), members in sorted(groups.items())]
-
-    def when(record):
-        date = dates.get(record['id'])
-        return (date is None, date or '', record.get('episode_id') or 0)
-    ordered = sorted(((sorted(members, key=when), order, label) for (order, label), members in groups.items()),
-                     key=lambda item: (when(item[0][0]), item[1]))
-    return [PickerRow(f'group:{order}', label, tuple(members)) for members, order, label in ordered]
+    return [PickerRow(f'group:{order}', label, tuple(members)) for (order, label), members in sorted(groups.items())]
 
 
 def game_grid_rows(rows, sub, width=GRID_WIDTH):
@@ -195,14 +186,11 @@ def air_dates(game, packs, records):
     return out
 
 
-def airing_rows(rows, dates, unknown_label='Date Unknown', sub=None):
+def airing_rows(rows, dates, unknown_label='Date Unknown'):
     """Now Airing's rows for an add-on game: its episodes by release year, earliest first, each year in date order;
-    those without a date after them. A game in GRID_GROUPS keeps its groups (SHS '08's chapters; owner, third pass 1),
-    in date order."""
+    those without a date after them. SHS '08's too: its chapters are On Demand's and the grid's, Now Airing is release
+    order (owner, 2026-11-28, after the third pass: its Quizzes fell out of order grouped by chapter)."""
     from .episode_index import PickerRow
-    group_of = GRID_GROUPS.get(sub)
-    if group_of is not None:
-        return _grouped([r for row in rows for r in row.episodes], group_of, dates)
     years, unknown = {}, []
     for record in (r for row in rows for r in row.episodes):
         date = dates.get(record['id'])

@@ -1714,6 +1714,7 @@ class Application:
         self._title_look = (None, None)                 # (and the main menu's look follows it)
         if self.shell is not None and getattr(self.shell, 'main', None) is not None:
             self.shell.main.show_airing = self.airing_shown()
+            self.shell.main.show_lists = self.single_episode() is None
 
     @property
     def chooser_key(self):
@@ -1935,6 +1936,7 @@ class Application:
             self.shell.set_switch_title(self.other_game_title())
             self.shell.begin()
             self.shell.main.show_airing = True
+            self.shell.main.show_lists = True
         self.prepare_previews()
 
     def library_targets(self, start=None):
@@ -2088,13 +2090,13 @@ class Application:
             grid = airdates = None
             if self.game_view is not None:
                 # An add-on game's own rows (game_chooser): its grid wraps, three a row; On Demand is one flat list and
-                # Now Airing its years, with no categories; SHS '08 keeps a row per chapter in all three.
+                # Now Airing its years, with no categories; SHS '08 keeps a row per chapter in the other two.
                 from .game_chooser import air_dates, airing_rows, game_grid_rows, game_list_rows
                 sub = self.game_view['sub']
                 airdates = air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes)
                 grid = {'tile': lambda rows: game_grid_rows(rows, sub),
                         'list': lambda rows: game_list_rows(rows, sub),
-                        'airing': lambda rows: airing_rows(rows, airdates, sub=sub)}[style]
+                        'airing': lambda rows: airing_rows(rows, airdates)}[style]
             if getattr(self.library, 'game_id', None) == 'cod':
                 model = PickerModel(self.library, chronological=style == 'airing', keep=keep, grid=grid,
                                     airdates=airdates)
@@ -2476,7 +2478,38 @@ class Application:
         except webbrowser.Error as error:
             logging.warning('Cannot open %s: %s', url, error)
 
+    def single_episode(self):
+        """The one episode of an add-on game that has only one (User Test; owner, 2026-11-28), else None: its main menu has
+        Play/Resume alone, which starts it, or with a save asks New Game or Continue (play_single)."""
+        if self.game_view is None or self.library is None:
+            return None
+        keep = self.episode_filter()
+        found = [record for record in self.library.episodes if keep(record)]
+        return found[0] if len(found) == 1 else None
+
+    def play_single(self, record):
+        """Play/Resume in a one-episode game: the episode at once, or with a save the New Game / Continue popup alone
+        (the picker drawn bare: no grid, no buttons); closing it goes back to the main menu."""
+        self.refresh_saves()
+        self.selected = self.state.selected = record['id']
+        if record['id'] not in self.saved:
+            self.enter_episode(resume=False)
+            return
+        picker = self.ensure_picker('tile')
+        picker.enter(record['id'])
+        picker.show_restore, picker.bare = False, True
+        picker.selected, picker.popup = record['id'], record
+        picker.popup_focus = ('continue', record['id']) if picker.keyboard else None
+        zoom = self.shell is not None and self.screen == 'main' and self.shell.stage == 'main'
+        self.show('picker')
+        self.picker_zoom = 0 if zoom else PAUSE_OPEN_MS
+        self.picker_back_ms, self.picker_back_layer, self.picker_under_window = PAUSE_OPEN_MS, None, False
+
     def open_picker(self, *, restore=True, style='tile'):
+        single = self.single_episode()
+        if single is not None:
+            self.play_single(single)                    # (a one-episode game has no lists)
+            return
         self.refresh_saves()
         self.ensure_picker(style).enter(self.state.selected)
         self.picker.show_restore = restore
@@ -2503,7 +2536,7 @@ class Application:
             self.game = None
             self.selected = self.end_record
             self.enter_episode(resume=False)
-        elif picker and self.picker_available():
+        elif picker and self.picker_available() and self.single_episode() is None:
             self.show('main', remember=False)
             self.open_picker(style=style)
         else:
@@ -3902,6 +3935,8 @@ class Application:
                 picker.alert = info
         elif kind == 'close':
             picker.popup = None
+            if picker.bare:
+                self.back()                             # (a one-episode game's popup alone: back to its main menu)
         elif kind == 'tile':
             picker.selected = command[1]
             record = picker.model.by_id[command[1]]

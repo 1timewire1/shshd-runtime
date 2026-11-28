@@ -200,3 +200,30 @@ class PickerTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SingleEpisodeTests(unittest.TestCase):
+    """An add-on game of one episode (User Test; owner, 2026-11-28): Play/Resume alone on its main menu."""
+
+    def app(self, packs, *episodes):
+        from exp_runtime.application import Application
+        library = SimpleNamespace(game_id='cod', episodes=[dict(id=f'e{n}', pack_id=pack) for n, pack in episodes])
+        app = SimpleNamespace(library=library, game_view=dict(sub='usertest', packs=frozenset(packs)))
+        for name in ('single_episode', 'episode_filter'):
+            setattr(app, name, getattr(Application, name).__get__(app))
+        return app
+
+    def test_only_a_game_of_one_episode_has_one(self):
+        self.assertEqual(self.app({31950}, (1, 31950), (2, 31500)).single_episode()['id'], 'e1')
+        self.assertIsNone(self.app({31500}, (1, 31500), (2, 31500)).single_episode())
+        app = self.app({31950}, (1, 31950))
+        app.game_view = None                                    # (CoD itself: never)
+        self.assertIsNone(app.single_episode())
+
+    def test_08_airs_by_year_not_by_chapter(self):
+        from exp_runtime.episode_index import PickerRow
+        from exp_runtime.game_chooser import air_dates, airing_rows
+        records = [dict(id=f'31000-{e}', pack_id=31000, episode_id=e) for e in (310, 9001, 401, 101)]
+        rows = airing_rows([PickerRow('k', 't', tuple(records))], air_dates('shs', frozenset({31000}), records))
+        self.assertEqual([(r.title, [x['episode_id'] for x in r.episodes]) for r in rows],
+                         [('2007', [101]), ('2008', [9001, 310, 401])])

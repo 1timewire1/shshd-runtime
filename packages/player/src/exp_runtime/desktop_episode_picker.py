@@ -539,6 +539,10 @@ class HdEpisodePicker(HdUi):
         self.see_through.fill((0, 0, 0, BACKDROP_DIM_ALPHA if dim else 0))
         return self.see_through
 
+    # Only the New Game / Continue popup, over the backdrop (owner, 2026-11-28): an add-on game of one episode has no grid,
+    # and its Play/Resume opens the popup alone when the episode has a save (Application.play_single).
+    bare = False
+
     def draw(self, *, backdrop=True):
         """Render into the 2x canvas; returns it. `self.hits` lists the clickable rectangles (points). With
         `backdrop` off it renders onto a transparent layer instead (`begin_layer`)."""
@@ -547,6 +551,9 @@ class HdEpisodePicker(HdUi):
         layer = self.begin_layer(backdrop)
         self.hits = []
         strings = self.strings()
+        if self.bare:
+            self.draw_overlay(layer, strings)
+            return layer
         if BACKGROUND_PREVIEWS:
             self.want_nearby()
         for index, row in enumerate(self.model.rows):

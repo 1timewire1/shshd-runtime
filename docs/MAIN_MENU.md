@@ -879,7 +879,10 @@ playing it. Each game's settings: [ADDONS.md](ADDONS.md#settings).
 The third pass (owner, 2026-11-28; C2_DECISIONS.md "Third pass"): an add-on game's lists show no categories and no game
 tags. Episodes On Demand is one flat list with no header (`game_chooser.game_list_rows`; an untitled group), Now Airing keeps
 its years, each row's second line is its airdate alone, and the grid's rows have no caption. SHS '08 keeps its Chapter /
-Quizzes / Specials groups in all three (Now Airing's in date order). SHS's own lists keep SD and DSi. The busy card notes that an import can take a
+Quizzes / Specials groups in On Demand and the grid; its Now Airing is by year, in release order, like the others.
+An add-on game of one episode (User Test) has **Play/Resume alone** on its main menu (`Application.single_episode`): it
+starts the episode, or with a save opens the New Game / Continue popup by itself (`play_single`; the picker drawn `bare`,
+no grid or buttons), whose back returns to the main menu; the end menus' list buttons go to the main menu too. SHS's own lists keep SD and DSi. The busy card notes that an import can take a
 while, and shows how far it has got (`Application.report_progress`, the import functions' `progress`). Commands are the SD screens' own; the buttons are listed in frame points (`Application.buttons_in_frame`).
 The chooser's Options is the HD main menu's Options (`AppOptions`): the pause menu's own pages, controls and
 input, on the same card. Its value buttons and the sliders' speakers are drawn as shapes too. It reads and writes the

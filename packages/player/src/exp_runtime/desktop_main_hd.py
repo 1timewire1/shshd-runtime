@@ -102,6 +102,9 @@ class HdMainMenu(HdUi):
         # Now Airing's button (owner, 2026-11-28): hidden in an add-on game with no air dates, the buttons after it moving
         # up into its place (Application.airing_shown)
         self.show_airing = True
+        # ...and both lists' (owner, 2026-11-28): an add-on game of one episode (User Test) has Play/Resume alone
+        # (Application.single_episode)
+        self.show_lists = True
 
     @staticmethod
     def available(library):
@@ -288,7 +291,8 @@ class HdMainMenu(HdUi):
         if self.switch_title:
             labels = labels[:3] + (self.switch_text(),)
         shown = [(text, command) for text, command in zip(labels, COMMANDS)
-                 if self.show_airing or command != ('airing',)]
+                 if (self.show_airing or command != ('airing',))
+                 and (self.show_lists or command not in (('airing',), ('demand',)))]
         for index, ((nx, ny, nw, nh), (text, command)) in enumerate(zip(BUTTON_NODES, shown)):
             x, y = ox + nx * 2 + self.slide(index + 1), oy + ny * 2
             pieces = self.piece((nw, nh), self.pressed == command)
