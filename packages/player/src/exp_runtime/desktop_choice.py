@@ -1,5 +1,9 @@
 """Original choice-panel artwork; selection values remain in the session."""
+import gc
 import math
+import sys
+import threading
+import time
 from functools import lru_cache
 
 from .graphics import faded
@@ -15,20 +19,79 @@ from .choice_hints import preview_choices
 # platform now). The worker steps aside for the frames (_stepping_aside): the interpreter lock it held otherwise kept
 # the frame thread waiting as long as the preview ran, a freeze all the same.
 BACKGROUND_HINTS = True
-HINT_SLICE_S, HINT_REST_S = .002, .002      # the worker's turns: so long at work, then so long asleep
+HINT_SLICE_S, HINT_REST_S = .002, .002      # the worker's turns: so long at work, then so long asleep (where frames go unmarked)
+# shshd-runtime (2026-11-27, the g54 round: choice screens at ~24 fps while a preview ran): the app marks each frame's work
+# (Application.render / tick: frame_begin, frame_end) and the worker waits while a frame is being made, running only in
+# the time a frame leaves (the loop's wait for its next frame). FRAME_MARKS_S: a host whose frames went unmarked this
+# long (a standalone Desktop, the Creator's preview) gets the slices above instead. FRAME_WAIT_S: the longest one wait.
+FRAME_MARKS_S, FRAME_WAIT_S = .5, .05
+_frame_idle = threading.Event()
+_frame_idle.set()
+_frame_state = {'depth': 0, 'seen': -1e9}
+
+
+def frame_begin():
+    """A frame's work starts (the frame thread): the hints' worker waits until frame_end. Nests."""
+    _frame_state['depth'] += 1
+    _frame_state['seen'] = time.perf_counter()
+    _frame_idle.clear()
+
+
+def frame_end():
+    _frame_state['depth'] = max(0, _frame_state['depth'] - 1)
+    if not _frame_state['depth']:
+        _frame_idle.set()
 
 
 def _stepping_aside():
-    """The preview's `pause` (choice_hints.preview_choices): after HINT_SLICE_S of work, sleep HINT_REST_S, which lets
-    the frame thread take the interpreter lock."""
-    import time
+    """The preview's `pause` (choice_hints.preview_choices, input_hints.preview_answer): while the app is making a frame,
+    wait for it to finish; where frames go unmarked, after HINT_SLICE_S of work sleep HINT_REST_S, which lets the frame
+    thread take the interpreter lock."""
     since = [time.perf_counter()]
 
     def pause():
-        if time.perf_counter() - since[0] >= HINT_SLICE_S:
+        now = time.perf_counter()
+        if now - _frame_state['seen'] < FRAME_MARKS_S:
+            if not _frame_idle.is_set():
+                _frame_idle.wait(FRAME_WAIT_S)
+            return
+        if now - since[0] >= HINT_SLICE_S:
             time.sleep(HINT_REST_S)
             since[0] = time.perf_counter()
     return pause
+
+
+_quiet_lock = threading.Lock()
+_quiet = {'depth': 0, 'was': False, 'switch': .005}
+SWITCH_S = .001
+
+
+def _quietly(work, *args, **kwargs):
+    """`work` with the cycle collector's automatic runs held off (the hints' worker). CPython 3.14's collector isn't
+    incremental: a full collection walks every tracked object in the app holding the interpreter lock, and a preview's
+    many short-lived copies set one off (on the g54 a 3.3 s frozen frame; 0.5 s on the PC with a heap of 2 million
+    objects). The copies hold no cycles, so they go as soon as they're dropped, and nothing waits for collecting. The
+    frame thread's own cycles wait for the end of the preview; collecting resumes then."""
+    with _quiet_lock:
+        if not _quiet['depth']:
+            _quiet['was'] = gc.isenabled()
+            gc.disable()
+            # The frame thread, waking for a frame, waits for the worker to let go of the interpreter lock: at most the
+            # switch interval (5 ms by default), which a 16.7 ms frame can't spare. 1 ms while a preview runs.
+            _quiet['switch'] = sys.getswitchinterval()
+            sys.setswitchinterval(min(_quiet['switch'], SWITCH_S))
+        _quiet['depth'] += 1
+    try:
+        return work(*args, **kwargs)
+    finally:
+        with _quiet_lock:
+            _quiet['depth'] -= 1
+            if not _quiet['depth']:
+                sys.setswitchinterval(_quiet['switch'])
+                if _quiet['was']:
+                    gc.enable()
+
+
 _HINT_WORKER = None
 
 
@@ -38,6 +101,11 @@ def _hint_worker():
         from concurrent.futures import ThreadPoolExecutor
         _HINT_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix='choice-hints')
     return _HINT_WORKER
+
+
+def submit_hint(work, *args, **kwargs):
+    """`work(*args, pause=..., **kwargs)` on the hints' worker, stepping aside for the frames, the collector held off."""
+    return _hint_worker().submit(_quietly, work, *args, pause=_stepping_aside(), **kwargs)
 from .fonts import TextStyle
 from .ui_assets import Rect
 
@@ -1059,7 +1127,7 @@ class ChoiceRenderer:
                 real = getattr(session, 'real_session', session)     # (Disable Choice Timer's stand-in)
                 copy = deepcopy(real, {id(real.resources): real.resources, id(real.vm.program): real.vm.program})
                 copy.ephemeral = True
-                self.hint_job = (self.cached_key, _hint_worker().submit(preview_choices, copy, pause=_stepping_aside()))
+                self.hint_job = (self.cached_key, submit_hint(preview_choices, copy))
             elif self.hint_job[1].done():
                 try:
                     self.hints = self.hint_job[1].result()

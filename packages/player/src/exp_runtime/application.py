@@ -194,6 +194,23 @@ def library_answer(method):
     return answer
 
 
+
+def frame_work(method):
+    """shshd-runtime: a part of a frame's work (Application.render, tick): Choice Hints' worker waits while it runs
+    (desktop_choice.frame_begin), so a preview only takes the time a frame leaves."""
+    from functools import wraps
+
+    @wraps(method)
+    def run(self, *args, **kwargs):
+        from .desktop_choice import frame_begin, frame_end
+        frame_begin()
+        try:
+            return method(self, *args, **kwargs)
+        finally:
+            frame_end()
+    return run
+
+
 class Application:
     shell = None            # the HD launch flow / main menu, when an HD bundle is imported
     menu_sound = None       # the main menu's music (a Sound, so a paused episode keeps its own stream)
@@ -3118,6 +3135,7 @@ class Application:
         self.focus, self.focus_index = None, 0
         self.buttons = []
 
+    @frame_work
     def tick(self, elapsed):
         if getattr(self, 'warp_notice_due', False):
             self.show_warp_notice()
@@ -3279,6 +3297,7 @@ class Application:
         with frame_log.section('flip'):
             pygame.display.flip()
 
+    @frame_work
     def render(self):
         self._sync_menu_music()
         self._fade_menu_music()

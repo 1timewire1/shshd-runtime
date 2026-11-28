@@ -106,8 +106,7 @@ class InputRenderer:
             from copy import deepcopy
             copy = deepcopy(session, {id(session.resources): session.resources, id(session.vm.program): session.vm.program})
             copy.ephemeral = True
-            self.hint_job = (key, desktop_choice._hint_worker().submit(preview_answer, copy,
-                                                                       pause=desktop_choice._stepping_aside()))
+            self.hint_job = (key, desktop_choice.submit_hint(preview_answer, copy))
             return None
         if not job[1].done():
             return None
