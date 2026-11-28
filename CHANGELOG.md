@@ -25,6 +25,9 @@
 
 ### Fixed
 
+- **A timed choice reached by Skip Ahead or Undo waits for the screen** (owner, 2026-11-27): its clock ran down while
+  the screen was still fading back in from black. It now starts once the screen is mostly shown.
+
 - **An add-on's photo as its frame backdrop no longer streaks** (g54, 2026-11-27): round a scene with no slice on a tall
   phone, the frame backdrop was lengthened by repeating one of its rows (the way New Rules' and BREW's tiled panels
   grow), and at 3:4 it was squashed. An add-on's backdrop with no repeating pattern now covers the frame, scaled and cut

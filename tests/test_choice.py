@@ -459,6 +459,31 @@ class ChoiceTests(unittest.TestCase):
         self.assertIsNone(ui.error)
 
     @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+    def test_a_timed_choice_waits_for_a_warps_fade_in(self):
+        """Owner, 2026-11-27: Skip Ahead / Undo landing on a timed choice ran its clock down behind the black."""
+        os.environ['SDL_VIDEODRIVER'] = 'dummy'
+        os.environ['SDL_AUDIODRIVER'] = 'dummy'
+        from exp_runtime.desktop import Desktop
+        import pygame
+
+        self.addCleanup(pygame.quit)
+        resources = self.resources()
+        words, (title, prompt, no, yes) = text_words('Make your choice!', 'A timed question.', 'No', 'Yes')
+        resources.programs[65000] = program(
+            *host_call(2, title, prompt, 1000, 1, -1, 0),
+            *host_call(3, no, 77, 0), *host_call(3, yes, 88, 1),
+            *host_call(4, 0), 0x21, (0x1f, 0xfe01), words=words)
+        ui = Desktop(Session(resources, start_script=65000), audio=False)
+        ui.render()
+        ui.fade = dict(kind=6, phase='in', since=pygame.time.get_ticks(), frozen=None)     # (a warp just landed)
+        ui.tick(250)
+        self.assertEqual(ui.session.remaining_ms, 1000)
+        ui.fade = dict(kind=6, phase='in', since=pygame.time.get_ticks() - 10_000, frozen=None)   # (faded in)
+        ui.tick(250)
+        self.assertEqual(ui.session.remaining_ms, 750)
+        self.assertIsNone(ui.error)
+
+    @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
     def test_arrow_keys_skip_disabled_options_and_draw_the_focused_row(self):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
         os.environ['SDL_AUDIODRIVER'] = 'dummy'

@@ -2023,6 +2023,17 @@ class Desktop:
         elif fade['phase'] == 'in' and ms >= scene_fade.in_ms(fade['kind']):
             self.fade = None
 
+    WARP_SHOWN = 0.8                    # how much of the frame a warp's fade-in shows before a timed choice's clock runs
+
+    def _warp_covering(self):
+        """Whether a warp's fade back in (Skip Ahead, Undo, a restart: kind 6) still hides more than 1 - WARP_SHOWN of the
+        frame."""
+        fade = self.fade
+        if not fade or fade.get('kind') != 6 or fade.get('phase') != 'in':
+            return False
+        ms = pygame.time.get_ticks() - fade['since']
+        return scene_fade.coverage(6, 'in', ms) > 1 - self.WARP_SHOWN
+
     def _draw_fade(self):
         fade = self.fade
         if fade['frozen'] is not None:
@@ -6286,6 +6297,11 @@ class Desktop:
                 else:
                     game.remaining_ms = 0
                 self.choice_closing = dict(action=pending, index=None, ms=SELECT_MS)
+            elif (pending is not None and pending.name == 'choice' and remaining is not None
+                  and self.session.choice_timer and self._warp_covering()):
+                # Skip Ahead / Undo landing on a timed choice: its clock waits until the screen has mostly faded back
+                # in (owner, 2026-11-27: it ran down behind the black); the rest of the frame runs on.
+                self._attempt(lambda: self.session.tick(0))
             elif (pending is not None and pending.name == 'claire_round'
                   and getattr(self.claire_round_renderer, 'tutorial', None) is not None):
                 pass                            # How To Play shows: the round's clock waits (the sequel's tutorial)
