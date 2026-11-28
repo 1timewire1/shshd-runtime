@@ -1171,7 +1171,7 @@ class AppScreens:
 
     def draw_bulk(self, app, layer):
         intro = ('Choose the one ZIP or RAR file that holds your game files: the SHS APK, the SHS HD and Cause of '
-                 'Death IPAs, the font, and the episode folders.')
+                 'Death IPAs, the fonts, and the episode folders.')
         how = ('Choose it below.' if app.file_picker else 'Drag it here, or choose it below.') + \
             ' Back leads to each game\'s own setup.'
         extra = '' if app.file_picker else 'Or put it in the import folder beside the app before starting it.'

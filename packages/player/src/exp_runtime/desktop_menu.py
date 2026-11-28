@@ -270,7 +270,7 @@ class MenuRenderer:
             self.canvas.blit(icon_surface(64), (128, 0))
             self.label('Bring your games', (25, 123, 270, 30), size=20)
             self.label('Choose the one ZIP or RAR file that holds your game files: the SHS APK, the SHS HD '
-                       'and Cause of Death IPAs, the font, and the episode folders.',
+                       'and Cause of Death IPAs, the fonts, and the episode folders.',
                        (25, 160, 268, 110), color=GRAY)
             self.label(('Choose it below.' if app.file_picker else 'Drag it here, or choose it below.')
                        + ' Back leads to each game\'s own setup.', (25, 268, 268, 55), color=GRAY)
