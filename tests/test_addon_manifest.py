@@ -166,11 +166,10 @@ class ManifestChoiceTests(unittest.TestCase):
         names = offered_names('ch_dialogue', 'cod')
         self.assertEqual(list(names)[-1:], ['usertest'])
         self.assertEqual(names['usertest'], 'User Test')
-        self.assertEqual(offered_names('ch_dialogue', 'cod', ['auto', 'off', 'usertest']),
-                         {'auto': 'Auto', 'off': 'Off', 'usertest': 'User Test'})
+        self.assertEqual(offered_names('ch_dialogue', 'cod', ['off', 'usertest']), {'off': 'Off', 'usertest': 'User Test'})
         self.assertEqual(offered_names('title_look', 'cod')['usertest'], 'User Test')
         self.assertEqual(offered_names('ch_backdrop', 'cod')['usertest'], 'User Test')
-        self.assertEqual(current_name(offered_names('title_music', 'cod', ['default', 'auto']), 'usertest'), 'Default')
+        self.assertEqual(current_name(offered_names('title_music', 'cod', ['default']), 'usertest'), 'Default')
         for key in ('title_music', 'last_title_game', 'title_look', 'last_title_look', 'ch_dialogue', 'ch_backdrop'):
             self.assertTrue(shared_preference(key, 'usertest'), key)
             self.assertFalse(shared_preference(key, 'User Test!'), key)

@@ -677,13 +677,18 @@ tag is New Rules', since it changes New Rules' episodes, and its label names X36
 They're listed in the episode list's order of their games ('07, '08, New Rules, X360, '11, then CoD's), and last the two that need
 two add-ons, Use SHW Art in Preview and the X360 Arena Skin (owner, 2026-11-19; `desktop_pause_hd.ADDON_KEYS`). DSi Backgrounds is an Extras option (above).
 
-On the main menus (owner, 2026-11-09), Add-Ons keeps only Use Translated Mini-Games, and the other switches are one page in,
-**Per-Game Settings**; the pause menu lists them all on Add-Ons. Episodes made in the Creator count for a switch through their
-primary add-on.
+**Each add-on game's own Add-Ons** (owner, 2026-11-28; it was one Per-Game Settings page for all of them): opened as its
+game from the game chooser, a translated game's Options show its own rows alone on Add-Ons (New Rules: Use Translated
+Mini-Games, Hi-Res Portraits and the X360 Arena Skin; Claire Hart's: Dim Backdrops, 4:3 Scenes, Story UI, Power-Ups and Round
+Style; `game_chooser.addon_rows`), as the pause menu shows a story's. SHS's and CoD's own Options have no Add-Ons: CoD's
+Backdrop is on its General, HD Portraits in CoD and its own Story UI on its Extras, and SHS's DSi Backgrounds, SD Portraits and
+'11's Memory for Word Grid stay on its Extras. Use Translated Mini-Games, Dim Backdrops, 4:3 Scenes, Power-Ups, Round Style,
+Story UI and Title Screen Music keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened
+the first time takes the earlier shared value. Episodes made in the Creator count for a switch through their primary add-on.
 
-**Title Screen Music** (the main menus, under Add-Ons) chooses the tune the main menu plays, once, as its own: Default (the
-game's own), Auto (that of the game last played, by its pack or a Creator episode's primary add-on), or a translated game's
-title tune from its addon, offered when the library holds that addon (`TITLE_MUSIC` in the game's profile):
+**Title Screen Music** (the main menus, on Extras, each game its own; owner, 2026-11-28) chooses the tune the main menu plays,
+once, as its own: Default (the game's own: an add-on game's is its add-on's tune), or another translated game's title tune from
+its addon, offered when the library holds that addon (`TITLE_MUSIC` in the game's profile). Auto is retired:
 
 | Choice | Addon | Resource | The game's |
 | --- | --- | --- | --- |
@@ -695,8 +700,8 @@ title tune from its addon, offered when the library holds that addon (`TITLE_MUS
 | Claire Hart Classic (CoD) | `chc` | 26990 | `Claire_Hart_Main_Jingle` (13 s), which Classic's episode select plays once after Play Now (`playsoundonload.js`), as an MP3 |
 | Secret in the Shadows (CoD) | `ch2` (revision 3) | 26990 | The same jingle: the sequel ships the file byte for byte, so `ch2` carries its own copy for a library without `chc` |
 
-**Title Screen Look** (the HD main menus, under Add-Ons; owner, 2026-11-16) chooses its art the same way: Default, Auto,
-or a translated game's own title art from its addon, offered when the addon carries it (`TITLE_LOOKS` in the SHS profile). The
+**Title Screen Look** (owner, 2026-11-16; the setting retired 2026-11-28): a translated game opened from the game chooser wears
+its own title art from its addon (`TITLE_LOOKS` in the SHS profile), SHS and CoD their own. The
 gold buttons, their backdrop, the gear and the info button stay; the wood, photo, ribbon and title give way to the game's
 (`title_look.py`), and the episode picker's backdrop follows. The first launch still drops the photo in and fades the title in
 where the look has them. BREW's editions are two looks: Auto takes '08's after a Campaign story (31000) and '07's after a

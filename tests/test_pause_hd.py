@@ -39,30 +39,27 @@ class HdPauseTests(unittest.TestCase):
         _, buttons = self.menu.layout(self.settings, **kw)
         return buttons
 
-    def test_the_main_menus_add_ons_hold_per_game_settings_and_title_screen_music(self):
-        # Owner, 2026-11-09: on the main menu, Add-Ons keeps Use Translated Mini-Games and Title Screen Music and puts the
-        # other add-on switches one page further in; the pause menu lists them all on Add-Ons, as before.
-        self.settings.update(arena_minigames=True, java_look=False, hires_portraits=True, title_music='Auto',
-                             title_music_names={'default': 'Default', 'auto': 'Auto', 'brew': "'07 / '08"})
+    def test_an_add_on_games_rows_are_on_its_add_ons_and_title_music_on_extras(self):
+        # Owner, 2026-11-28 (C2_DECISIONS.md second pass 5): Per-Game Settings is retired. SHS and CoD have no Add-Ons; an
+        # add-on game's Options hold its own rows there (`addon_game`), and Title Screen Music is on Extras. A choice page
+        # goes back to the page it was opened from.
+        self.settings.update(arena_minigames=True, java_look=False, hires_portraits=True, title_music='Default',
+                             title_music_names={'default': 'Default', 'brew': "'07 / '08"})
         state = self.menu.state
         state.screen = 'options:addons'
+        self.assertEqual([c for _, c in self.commands()], [('pause_back',)])
+        self.settings['addon_game'] = True
         self.assertEqual([c for _, c in self.commands()], [('pause_toggle', 'arena_minigames'), ('pause_toggle', 'java_look'),
                                                           ('pause_toggle', 'hires_portraits'), ('pause_back',)])
         self.menu.main_menu = True
-        self.assertEqual([c for _, c in self.commands()], [('pause_toggle', 'arena_minigames'), ('pause_open', 'options:per_game'),
-                                                          ('pause_open', 'choice:title_music'), ('pause_back',)])
-        self.menu.open('options:per_game')
+        state.screen = 'options:extras'
+        self.assertIn(('pause_open', 'choice:title_music'), [c for _, c in self.commands()])
+        self.menu.open('choice:title_music')
         self.menu.slide = None
-        self.assertEqual([c for _, c in self.commands()], [('pause_toggle', 'java_look'), ('pause_toggle', 'hires_portraits'),
-                                                          ('pause_back',)])
-        self.assertFalse(self.menu.back())
-        self.assertEqual(state.screen, 'options:addons')                     # back to Add-Ons, not Options
-        self.menu.slide = None
-        state.screen = 'choice:title_music'
-        self.assertEqual([c for _, c in self.commands()], [('pause_cycle', 'title_music', key) for key in ('default', 'auto', 'brew')]
+        self.assertEqual([c for _, c in self.commands()], [('pause_cycle', 'title_music', key) for key in ('default', 'brew')]
                          + [('pause_back',)])
         self.assertFalse(self.menu.back())
-        self.assertEqual(state.screen, 'options:addons')
+        self.assertEqual(state.screen, 'options:extras')
 
     def test_pause_rows_are_88_high_and_the_card_is_centered(self):
         buttons = self.commands()
@@ -170,7 +167,7 @@ class HdPauseTests(unittest.TestCase):
         from exp_runtime.shs.profile import LEGACY_GAMES
         self.assertEqual(switch_badge('hires_portraits'), ('NR', LEGACY_GAMES['SHSNR']['color']))
         self.assertIsNone(switch_badge('hd_backdrop'))
-        self.settings.update(hires_portraits=True)
+        self.settings.update(hires_portraits=True, addon_game=True)        # (a New Rules story: an add-on game's)
         self.assertNotIn('hires_portraits', [c[1] for _, c in self.commands() if c[0] == 'pause_toggle'])
         screen, state.screen = state.screen, 'options'
         self.assertIn(('pause_open', 'options:addons'), [c for _, c in self.commands()])    # now it has a row
@@ -179,7 +176,7 @@ class HdPauseTests(unittest.TestCase):
             self.assertIn('hires_portraits', [c[1] for _, c in self.commands() if c[0] == 'pause_toggle'])
         self.assertEqual([call.args[4:] for call in badge.call_args_list], [('NR', LEGACY_GAMES['SHSNR']['color'])])
         state.screen = screen
-        del self.settings['hires_portraits']
+        del self.settings['hires_portraits'], self.settings['addon_game']
         # This player's Autoplay Dialogue comes after the side panels (owner, 2026-10-21).
         self.settings.update(autoplay=False, disable_choice_timer=True)
         rows = self.menu.option_rows('general', self.settings, self.menu.strings())
@@ -595,11 +592,11 @@ class CodPauseTests(unittest.TestCase):
                                       'hollywood_art',
                                       'arena_skin'))
         self.assertEqual((SWITCH_LABELS['hollywood_art'], LABEL_TINTS['hollywood_art']), ('Use SHW Art in Preview', 'SHW'))
-        self.assertEqual(list(TITLE_MUSIC_NAMES)[2:], ['brew', 'shw', 'nr', 'x360', 'shs11', 'chc', 'ch2'])
+        self.assertEqual(list(TITLE_MUSIC_NAMES)[1:], ['brew', 'shw', 'nr', 'x360', 'shs11', 'chc', 'ch2'])
         self.assertEqual(list(TITLE_LOOK_NAMES)[2:], ['brew07', 'shw', 'brew08', 'nr', 'x360', 'shs11', 'chc', 'ch2'])
         self.assertFalse(set(ADDON_KEYS) & (set(GENERAL_KEYS) | set(EXTRAS_KEYS)))
         self.assertEqual(self.menu.option_rows('addons', self.settings, self.menu.strings()), [])   # CoD: no such rows
-        self.settings.update(ms3_characters=False, arena_minigames=True)
+        self.settings.update(ms3_characters=False, arena_minigames=True, addon_game=True)
         rows = self.menu.option_rows('addons', self.settings, self.menu.strings())
         self.assertEqual([(kind, label, key) for kind, label, key in rows],
                          [('switch', 'Use Translated Mini-Games', 'arena_minigames'), ('switch', 'MS3 Characters', 'ms3_characters')])

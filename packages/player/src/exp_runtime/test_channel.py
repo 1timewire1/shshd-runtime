@@ -974,8 +974,8 @@ class Commands:
 
     # -- the main menu's Options and Data Management, by name (owner, 2026-11-21: no screenshot-and-tap) -----------------
     PAGE_NAMES = {'general': 'options:general', 'sound': 'options:sound', 'extras': 'options:extras',
-                  'addons': 'options:addons', 'add-ons': 'options:addons', 'per_game': 'options:per_game',
-                  'per-game': 'options:per_game', 'controller': 'options:controller', 'data': 'options:data',
+                  'addons': 'options:addons', 'add-ons': 'options:addons', 'per_game': 'options:addons',
+                  'per-game': 'options:addons', 'controller': 'options:controller', 'data': 'options:data',
                   'library': 'data:library', 'episodes': 'data:episodes', 'progress': 'data:progress',
                   'sync': 'data:sync'}
 

@@ -241,9 +241,9 @@ class TitleMusicTests(unittest.TestCase):
         self.assertEqual(self.app('shs11').title_music(), b'eleven')
         self.assertIsNone(self.app('default').title_music())
         self.assertIsNone(self.app('x360').title_music())                   # its addon isn't here
-        self.assertEqual(self.app('auto', last='shs11').title_music(), b'eleven')
-        self.assertIsNone(self.app('auto', last='default').title_music())
-        self.assertEqual(self.app('default').title_music_offered(), ['default', 'auto', 'brew', 'shs11'])
+        # (Auto is retired, owner 2026-11-28: each game keeps its own choice, Default its own tune; an old Auto reads so)
+        self.assertIsNone(self.app('auto', last='shs11').title_music())
+        self.assertEqual(self.app('default').title_music_offered(), ['default', 'brew', 'shs11'])
 
     def test_surviving_hollywoods_tune_is_offered_with_its_add_on(self):
         # The demo's main-menu cue (3007), shshw's 26907 (owner, 2026-11-14).
@@ -255,7 +255,7 @@ class TitleMusicTests(unittest.TestCase):
                                   addon_resource=lambda name, resource: held.read(resource) if name == 'shshw' else None,
                                   addon=lambda name: (dict(revision=4), held) if name == 'shshw' else None)
         app.library = library
-        self.assertEqual(Application.title_music_offered(app), ['default', 'auto', 'shw'])
+        self.assertEqual(Application.title_music_offered(app), ['default', 'shw'])
         self.assertEqual(app.title_music(), b'hollywood')
 
     def test_auto_follows_the_game_last_played(self):

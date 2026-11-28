@@ -343,6 +343,7 @@ class Application:
                 self.open_library(self.directory)
                 if boot_view is not None:
                     self.set_game_view(boot_view)
+                self.use_game_preferences()
                 self.mark_played()
             except ERRORS as error:
                 self.message = str(error)
@@ -1337,15 +1338,16 @@ class Application:
     def ch_dialogue_offered(self):
         """Whether a translated game's add-on in the library carries its UI skin (the game profile's DIALOGUE_SKINS, with the
         add-ons' manifests)."""
-        return len(self.ch_dialogue_choices()) > 2
+        return len(self.ch_dialogue_choices()) > 1
 
     @library_answer
     def ch_dialogue_choices(self):
-        """Story UI's choices here: Auto, Off, and each skin whose add-on the library holds with its art."""
+        """Story UI's choices here: Off, and each skin whose add-on the library holds with its art (Auto retired, owner
+        2026-11-28: each game keeps its own value)."""
         skins = (game_table(self.library.game_id, 'DIALOGUE_SKINS', None) or {}) if self.library else {}
         held = [key for key, entry in skins.items()
                 if hasattr(self.library, 'addon_has') and self.library.addon_has(entry[0], entry[1])]
-        return ['auto', 'off'] + held
+        return ['off'] + held
 
     @library_answer
     def claire_powerups_offered(self):
@@ -1648,6 +1650,7 @@ class Application:
             raise ContentError(f'Unknown game: {key}')
         key, view = parts
         self.release_library()
+        self.game_view = None                           # (the last game's view goes with its library)
         self.selected_game, self.directory = key, self.library_path(key)
         self.renderer = MenuRenderer()
         self.screen, self.history, self.message = 'setup', [], ''
@@ -1657,10 +1660,34 @@ class Application:
                 self.open_library(self.directory)
                 if view is not None:
                     self.set_game_view(view)
+                self.use_game_preferences()
                 self.mark_played()
         finally:
             if self.library is None:
                 set_window_icon()
+
+    def use_game_preferences(self):
+        """The menu state takes the open game's own values of the per-game settings (menu.PER_GAME_PREFERENCES; owner,
+        2026-11-28), and the library its Story UI."""
+        from .game_chooser import own_skin
+        if self.state is None or not hasattr(self.state, 'use_game') or self.selected_game not in GAMES:
+            return
+        skin = own_skin(self.library.game_id, self.game_view['packs']) if self.game_view is not None else None
+        self.state.use_game(self.chooser_key, skin)
+        if self.library is not None:
+            self.library.ch_dialogue = self.state.ch_dialogue
+
+    def addon_rows(self):
+        """The add-on rows the main menu's Options may show for the game open (game_chooser.addon_rows)."""
+        from .game_chooser import addon_rows, is_addon_episode, addon_packs
+        from .games import has_translated_minigames
+        game = getattr(self.library, 'game_id', None)
+        creator = False
+        if self.game_view is None and self.library is not None:
+            packs = addon_packs(game)
+            creator = any(has_translated_minigames(GAMES[game], record, self.library.episode_presentation(record))
+                          for record in self.library.episodes if not is_addon_episode(record, packs))
+        return addon_rows(game, self.game_view['sub'] if self.game_view is not None else None, creator)
 
     def mark_played(self):
         """Opening a game counts as playing it (owner, 2026-11-28): Start In's Last Played reopens it as it was opened,
@@ -2281,10 +2308,8 @@ class Application:
         the game's own is."""
         table = game_table(self.library.game_id, 'TITLE_MUSIC', {}) if self.library else {}
         choice = getattr(self.state, 'title_music', 'default')
-        if choice == 'auto':
-            choice = getattr(self.state, 'last_title_game', 'default')
-        if getattr(self, 'game_view', None) is not None:
-            # (opened as an add-on game: its own tune, owner 2026-11-28; by its packs' TITLE_MUSIC_PACKS: BREW's one)
+        if choice in ('default', 'auto') and getattr(self, 'game_view', None) is not None:
+            # (Default is the game's own tune, owner 2026-11-28: an add-on game's by its packs' TITLE_MUSIC_PACKS)
             packs = game_table(self.library.game_id, 'TITLE_MUSIC_PACKS', {}) or {}
             choice = next((packs[pack] for pack in sorted(self.game_view['packs']) if pack in packs), choice)
         entry = table.get(choice)
@@ -2296,9 +2321,10 @@ class Application:
 
     @library_answer
     def title_music_offered(self):
-        """Title Screen Music's choices here: Default, Auto, and each translated game whose addon the library holds."""
+        """Title Screen Music's choices here: Default (the game's own tune), and each translated game whose addon the
+        library holds (Extras, each game its own; owner, 2026-11-28)."""
         table = game_table(self.library.game_id, 'TITLE_MUSIC', {}) if self.library else {}
-        offered = ['default', 'auto']
+        offered = ['default']
         for game, (addon, resource, *_) in table.items():
             if hasattr(self.library, 'addon_has') and self.library.addon_has(addon, resource):
                 offered.append(game)
@@ -2329,11 +2355,9 @@ class Application:
         for each choice and addon file."""
         library = self.library
         table = game_table(getattr(library, 'game_id', None), 'TITLE_LOOKS', {}) if library else {}
-        choice = getattr(self.state, 'title_look', 'default')
-        if choice == 'auto':
-            choice = getattr(self.state, 'last_title_look', 'default')
-        if getattr(self, 'game_view', None) is not None:
-            choice = self.game_view['sub']              # (opened as an add-on game: its own look, owner 2026-11-28)
+        # (Title Screen Look is retired, owner 2026-11-28: an add-on game wears its own look, SHS and CoD theirs)
+        view = getattr(self, 'game_view', None)
+        choice = view['sub'] if view is not None else 'default'
         entry = table.get(choice)
         if entry is None:
             return None

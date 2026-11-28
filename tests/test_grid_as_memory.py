@@ -337,7 +337,7 @@ class SwitchTests(unittest.TestCase):
     def test_the_skin_switch_stays_out_of_a_smartphone_episodes_add_ons(self):
         from exp_runtime.desktop import Desktop
         import inspect
-        source = inspect.getsource(Desktop._pause_settings)
+        source = inspect.getsource(Desktop._story_settings)
         self.assertIn("{'word_grid_skin': self.word_grid_skin} if self.smartphone_switch() and self.word_grid_switch()", source)
 
     def test_without_the_addon_memory_in_a_grids_place_still_has_the_skin(self):

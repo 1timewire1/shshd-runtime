@@ -393,14 +393,17 @@ class HdShell:
             settings['preferred_language'] = self.language_name(state.preferred_language)
             settings['preferred_language_names'] = {language: self.language_name(language) for language in TITLE_LANGUAGES}
         offered = self.app.title_music_offered()
-        if len(offered) > 2:                            # (Default and Auto alone choose nothing)
+        if len(offered) > 1:                            # (Default alone chooses nothing)
             # (the built-in games in their names' order, the episode lists'; then the add-ons' as offered)
             names = {key: name for key, name in offered_names('title_music', game).items() if key in offered}
             settings['title_music'], settings['title_music_names'] = current_name(names, state.title_music), names
-        offered = self.app.title_look_offered()
-        if len(offered) > 2:
-            names = {key: name for key, name in offered_names('title_look', game).items() if key in offered}
-            settings['title_look'], settings['title_look_names'] = current_name(names, state.title_look), names
+        # The add-on rows of the game open (owner, 2026-11-28): an add-on game's own on its Add-Ons, SHS's and CoD's own
+        # in their General and Extras (desktop_pause_hd.option_rows; game_chooser.addon_rows)
+        from .game_chooser import ADDON_ROWS
+        allowed = self.app.addon_rows()
+        for key in ADDON_ROWS - allowed:
+            settings.pop(key, None)
+        settings['addon_game'] = self.app.game_view is not None
         # Data Management's rows (main menu only).
         if self.app.library.addons:
             settings['manage_addons'] = True

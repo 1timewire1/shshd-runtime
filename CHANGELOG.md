@@ -15,6 +15,11 @@
   Claire Hart Classic, Secret in the Shadows, User Test), one row at first with **All Games** for the rest, the one played
   last first. Opening one opens its library as that game: its title look and tune on the main menu, its episodes alone
   in the episode lists. Start In and Last Played take them too, and the main menu's Switch Game now leads to the chooser.
+- **Each game's own settings** (owner, 2026-11-28): an add-on game opened from the chooser has its own rows on its
+  Add-Ons; SHS and CoD have no Add-Ons (CoD's Backdrop is on General, HD Portraits in CoD and its own Story UI on Extras).
+  Per-Game Settings and Title Screen Look are retired, Story UI loses Auto, and Title Screen Music moves to Extras. Use
+  Translated Mini-Games, Dim Backdrops, 4:3 Scenes, Power-Ups, Round Style, Story UI and Title Screen Music keep a value per
+  game. A choice page goes back to the page it was opened from (the pause menu's Back no longer lands on a hidden page).
 - **The X360 prototype's objective sound and fail sting are Choice Hints cues** (owner, 2026-11-28): the success sound
   played as an objective is checked off reads as right, the fail sting (Nicole's answers that go badly, a missed speed
   diss) as wrong. The sting is also a scene's record scratch, so one every answer plays alike says nothing (a Monday

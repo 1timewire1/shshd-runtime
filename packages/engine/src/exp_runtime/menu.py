@@ -108,6 +108,14 @@ SHARED_PREFERENCES = dict(
     title_look=('default', 'auto') + TITLE_LOOK_GAMES, last_title_look=('default',) + TITLE_LOOK_GAMES)
 
 
+# shshd-runtime (owner, 2026-11-28; reference/C2_DECISIONS.md second pass 5): the settings each game keeps its own value
+# of, SHS, CoD and each add-on game alike (AppSettings.per_game, by chooser key). A game opened for the first time takes
+# today's shared values; Story UI's Auto is retired (a game with a skin of its own starts on it, the others Off) and
+# Title Screen Music's Default is the game's own tune.
+PER_GAME_PREFERENCES = ('arena_minigames', 'dim_backdrops', 'ch_43', 'claire_powerups', 'claire_round_style', 'ch_dialogue',
+                        'title_music')
+
+
 def shared_preference(key, value):
     """Whether `value` is one a shared preference `key` may hold."""
     check = SHARED_PREFERENCES.get(key)
@@ -533,7 +541,32 @@ class MenuState:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
         if self.shared is not None:
-            self.shared.set_preferences({key: getattr(self, key) for key in SHARED_PREFERENCES})
+            # (a game's own values go to it, and the shared ones stay what a game opened for the first time takes)
+            per_game = self.game_key is not None and hasattr(self.shared, 'set_game_preferences')
+            self.shared.set_preferences({key: getattr(self, key) for key in SHARED_PREFERENCES
+                                         if not (per_game and key in PER_GAME_PREFERENCES)})
+            if per_game:
+                self.shared.set_game_preferences(self.game_key, {key: getattr(self, key) for key in PER_GAME_PREFERENCES})
+
+    game_key = None                 # the game the library is open as (a chooser key), whose own values these are
+
+    def use_game(self, key, own_skin=None):
+        """Open as game `key` (a chooser key): its own values of PER_GAME_PREFERENCES, or for a game opened the first
+        time today's shared ones, Story UI on the game's own skin (`own_skin`) or Off, Title Screen Music on Default for
+        an add-on game."""
+        self.game_key = key
+        stored = (getattr(self.shared, 'per_game', None) or {}).get(key) or {}
+        for name in PER_GAME_PREFERENCES:
+            value = stored.get(name)
+            if value is not None and shared_preference(name, value):
+                setattr(self, name, value)
+                continue
+            value = getattr(self, name)
+            if name == 'ch_dialogue' and value == 'auto':
+                value = own_skin or 'off'
+            elif name == 'title_music' and (value == 'auto' or '/' in key):
+                value = 'default'
+            setattr(self, name, value)
 
     def session(self, episode, *, resume=True):
         resources = self.library.open_episode(episode)

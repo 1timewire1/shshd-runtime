@@ -53,7 +53,7 @@ class SkinChoiceTests(unittest.TestCase):
         from exp_runtime.desktop_pause_hd import CH_DIALOGUE_NAMES, PER_GAME_CHOICES
         from exp_runtime.menu import SHARED_PREFERENCES
         self.assertEqual(SHARED_PREFERENCES['ch_dialogue'], ('auto', 'off', 'classic', 'shadows'))
-        self.assertEqual(list(CH_DIALOGUE_NAMES.values()), ['Auto', 'Off', 'Claire Hart Classic', 'Secret in the Shadows'])
+        self.assertEqual(list(CH_DIALOGUE_NAMES.values()), ['Off', 'Claire Hart Classic', 'Secret in the Shadows'])  # (no Auto)
         self.assertIn('ch_dialogue', PER_GAME_CHOICES)
 
 

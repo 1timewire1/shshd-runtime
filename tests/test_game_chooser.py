@@ -138,6 +138,46 @@ class SettingsTests(unittest.TestCase):
             settings.set_last_game('games')
 
 
+class PerGameTests(unittest.TestCase):
+    """Settings each game keeps its own value of, and the rows each game's Options show (owner, 2026-11-28;
+    C2_DECISIONS.md second pass 5)."""
+
+    def test_each_game_keeps_its_own_values_and_a_new_one_takes_todays(self):
+        from exp_runtime.menu import MenuState
+        from exp_runtime.settings import AppSettings
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        settings = AppSettings(Path(folder.name) / 'settings.json')
+        settings.set_update_check(True)
+        settings.set_preferences(dict(arena_minigames=True, ch_dialogue='auto', title_music='auto', dim_backdrops=True))
+        state = SimpleNamespace(shared=settings, arena_minigames=True, ch_dialogue='auto', title_music='auto',
+                                dim_backdrops=True, ch_43=True, claire_powerups='once', claire_round_style='own',
+                                game_key=None)
+        MenuState.use_game(state, 'cod/chc', 'classic')
+        self.assertEqual((state.ch_dialogue, state.title_music, state.arena_minigames), ('classic', 'default', True))
+        state.arena_minigames = False
+        settings.set_game_preferences('cod/chc', {'arena_minigames': False, 'ch_dialogue': 'classic'})
+        state.arena_minigames, state.ch_dialogue, state.title_music = True, 'auto', 'auto'   # (a library opened afresh)
+        MenuState.use_game(state, 'cod', None)                  # CoD itself: today's, Story UI Off (no skin of its own)
+        self.assertEqual((state.ch_dialogue, state.title_music), ('off', 'default'))
+        MenuState.use_game(state, 'cod/chc', 'classic')
+        self.assertFalse(state.arena_minigames)                 # its own, kept
+        again = AppSettings(Path(folder.name) / 'settings.json')
+        self.assertEqual(again.per_game['cod/chc']['arena_minigames'], False)
+
+    def test_each_games_options_offer_its_own_add_on_rows(self):
+        from exp_runtime.game_chooser import addon_rows
+        self.assertEqual(addon_rows('shs', 'nr') & {'hires_portraits', 'arena_skin', 'java_look', 'dsi_backgrounds'},
+                         {'hires_portraits', 'arena_skin'})
+        self.assertIn('arena_minigames', addon_rows('shs', 'nr'))
+        self.assertEqual(addon_rows('shs', None), {'dsi_backgrounds', 'sd_portraits', 'sd_tints', 'grids_as_memory'})
+        self.assertIn('arena_minigames', addon_rows('shs', None, creator_minigames=True))
+        cod = addon_rows('cod', None)
+        self.assertTrue({'ch_portraits', 'ch_backdrop', 'ch_dialogue'} <= cod and 'dim_backdrops' not in cod)
+        classic = addon_rows('cod', 'chc')
+        self.assertTrue({'dim_backdrops', 'ch_43', 'ch_dialogue', 'claire_powerups', 'arena_minigames'} <= classic)
+        self.assertNotIn('ch_portraits', classic)
+
+
 class PickerTests(unittest.TestCase):
     def test_a_library_opened_as_an_add_on_game_lists_its_episodes_alone(self):
         from exp_runtime.episode_picker import PickerModel

@@ -38,6 +38,9 @@ class AppSettings:
         self.start_in = 'auto'
         self.last_game = None
         self.played = {}                # chooser key -> when an episode of it was last started (the chooser's order)
+        # Each game's own values of the settings kept per game (owner, 2026-11-28; menu.PER_GAME_PREFERENCES): chooser
+        # key -> {setting: value}
+        self.per_game = {}
         self.aspect_ratio = None
         self.backup_folder = self.export_folder = None
         # Hidden (no menu row; owner, 2026-11-12): the test channel's port (test_channel.py). On iOS, where an app gets
@@ -69,6 +72,11 @@ class AppSettings:
             self.start_in = data['start_in']
         if isinstance(data.get('last_game'), str) and valid_start(data['last_game']) and data['last_game'] not in START_IN[:2]:
             self.last_game = data['last_game']
+        if isinstance(data.get('per_game'), dict):
+            self.per_game = {key: {name: value for name, value in values.items()
+                                   if isinstance(name, str) and isinstance(value, (bool, int, str))}
+                             for key, values in data['per_game'].items()
+                             if valid_start(key) and key not in START_IN[:2] and isinstance(values, dict)}
         if isinstance(data.get('played'), dict):
             self.played = {key: float(value) for key, value in data['played'].items()
                            if valid_start(key) and key not in START_IN[:2] and type(value) in (int, float)}
@@ -92,6 +100,14 @@ class AppSettings:
         values = dict(self.preferences, **values)
         if values != self.preferences:
             self._write(preferences=values)
+
+    def set_game_preferences(self, game, values):
+        """A game's own values of the per-game settings (`game`: a chooser key); written only when one changed."""
+        if not isinstance(game, str) or not valid_start(game) or game in START_IN[:2]:
+            raise ValueError('Unknown game')
+        merged = dict(self.per_game.get(game, {}), **values)
+        if merged != self.per_game.get(game):
+            self._write(per_game=dict(self.per_game, **{game: merged}))
 
     def set_start_in(self, choice):
         if not isinstance(choice, str) or not valid_start(choice):
@@ -139,7 +155,7 @@ class AppSettings:
 
     def _write(self, **changes):
         values = dict(check_for_updates=self.check_for_updates, preferences=self.preferences,
-                      start_in=self.start_in, last_game=self.last_game, played=self.played,
+                      start_in=self.start_in, last_game=self.last_game, played=self.played, per_game=self.per_game,
                       aspect_ratio=self.aspect_ratio,
                       **{key: getattr(self, key) for key in FOLDERS})
         if self.test_channel is not None:

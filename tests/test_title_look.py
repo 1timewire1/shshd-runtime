@@ -137,7 +137,10 @@ class TitleLookChoiceTests(unittest.TestCase):
         has = lambda name, resource: resource in held.get(name, {})           # noqa: E731
         library = SimpleNamespace(game_id='shs', addons=[{'addon': name, 'id': name + '-file'} for name in addons],
                                   addon_has=has, addon_resource=lambda name, resource: held.get(name, {}).get(resource))
-        app = SimpleNamespace(library=library, _title_look=(None, None),
+        # (Title Screen Look is retired, owner 2026-11-28: an add-on game wears its own look, opened as it: `choice` is
+        # the game the library is opened as, or default for SHS itself)
+        view = None if choice in ('default', 'auto') else {'sub': choice}
+        app = SimpleNamespace(library=library, _title_look=(None, None), game_view=view,
                               state=SimpleNamespace(title_look=choice, last_title_look=last, last_title_game='default',
                                                     persist=lambda: None),
                               _attempt=lambda action: action())
@@ -151,8 +154,7 @@ class TitleLookChoiceTests(unittest.TestCase):
         self.assertIsNone(self.app('brew08').title_look())                  # this addon carries '07's look only
         self.assertIsNone(self.app('x360').title_look())                    # no addon
         self.assertIsNone(self.app('default').title_look())
-        self.assertEqual(self.app('auto', last='nr').title_look().addon, 'shsnr')
-        self.assertEqual(self.app('default').title_look_offered(), ['default', 'auto', 'nr', 'brew07'])
+        self.assertIsNone(self.app('auto', last='nr').title_look())         # (an old Auto: SHS's own)
 
     def test_auto_tells_brews_editions_apart(self):
         from test_addon_features import episode
@@ -192,6 +194,7 @@ class CodTitleLookTests(unittest.TestCase):
             app.remember_title_game(SimpleNamespace(record=dict(pack_id=pack, episode_id=10), library=app.library,
                                                     presentation={}))
             self.assertEqual(app.state.last_title_look, game)
+            app.game_view = {'sub': game}                                  # (opened as that game: its own look)
             self.assertEqual(app.title_look().addon, game)
             self.assertEqual(app.state.last_title_game, game)                # Auto's tune follows the case too
             self.assertTrue(shared_preference('last_title_game', game))     # (and is kept app-wide)

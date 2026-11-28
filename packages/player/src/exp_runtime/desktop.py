@@ -2886,16 +2886,17 @@ class Desktop:
         return {'ch_backdrop': current_name(names, self.ch_backdrop), 'ch_backdrop_names': names}
 
     def ch_dialogue_choices(self):
-        """Story UI's choices here: Auto, Off, and each skin whose add-on the library holds with its art."""
+        """Story UI's choices here: Off, and each skin whose add-on the library holds with its art (no Auto: each game
+        keeps its own value, owner 2026-11-28)."""
         skins = game_table(game_id(self.session.resources), 'DIALOGUE_SKINS', None) or {}
         library = getattr(self.session.resources, 'library', None)
-        return ['auto', 'off'] + [key for key, entry in skins.items()
-                                  if hasattr(library, 'addon_has') and library.addon_has(entry[0], entry[1])]
+        return ['off'] + [key for key, entry in skins.items()
+                          if hasattr(library, 'addon_has') and library.addon_has(entry[0], entry[1])]
 
     def ch_dialogue_settings(self):
         """The pause menu's Story UI choice (its current name, and the names it offers), or {} with no skin to choose."""
         choices = self.ch_dialogue_choices()
-        if len(choices) <= 2:
+        if len(choices) <= 1:
             return {}
         names = offered_names('ch_dialogue', game_id(self.session.resources), choices)
         return {'ch_dialogue': current_name(names, self.ch_dialogue), 'ch_dialogue_names': names}
@@ -4397,6 +4398,21 @@ class Desktop:
             place_controls(self.pause_hd, frame.center, size[0] / HD_FRAME[0])
 
     def _pause_settings(self):
+        """The pause menu's rows: the story's own (each offered test), then only the add-on rows of the game the story is
+        one of (owner, 2026-11-28; game_chooser.addon_rows): an add-on game's under Add-Ons, SHS's and CoD's own in their
+        General and Extras (`addon_game`)."""
+        from .game_chooser import ADDON_ROWS, addon_rows, game_of
+        settings = Desktop._story_settings(self)
+        resources = getattr(getattr(self, 'session', None), 'resources', None)
+        game = game_id(resources) if resources is not None else None
+        sub = game_of(game, getattr(resources, 'record', None)) if game in ('shs', 'cod') else None
+        allowed = addon_rows(game, sub, creator_minigames=sub is None)
+        for key in ADDON_ROWS - allowed:
+            settings.pop(key, None)
+        settings['addon_game'] = sub is not None
+        return settings
+
+    def _story_settings(self):
         # No Skip Ad / Upsell Intros here: they only act as an episode starts, so the main menu's Options alone lists
         # them (owner).
         return dict(vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
@@ -4684,7 +4700,7 @@ class Desktop:
         if kind == 'pause_cycle' and command[1] == 'ch_dialogue':
             # Add-Ons' Story UI, picked on its choice page (or stepped to the next installed one); the app keeps it.
             choices = self.ch_dialogue_choices()
-            current = self.ch_dialogue if self.ch_dialogue in choices else 'auto'
+            current = self.ch_dialogue if self.ch_dialogue in choices else 'off'
             self.ch_dialogue = command[2] if len(command) > 2 else choices[(choices.index(current) + 1) % len(choices)]
             if self.on_settings:
                 self.on_settings()

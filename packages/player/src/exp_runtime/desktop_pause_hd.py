@@ -106,7 +106,7 @@ CH_43_LABEL = '4:3 Scenes'
 # add-on's) and leaves CoD's episodes and menus CoD's; a game by name is every episode's and the main menu's screens too
 # (but the episode grid). content.skin_entry chooses; the choices are those installed (`ch_dialogue_names`).
 CH_DIALOGUE_LABEL = 'Story UI'
-CH_DIALOGUE_NAMES = {'auto': 'Auto', 'off': 'Off', 'classic': 'Claire Hart Classic', 'shadows': 'Secret in the Shadows'}
+CH_DIALOGUE_NAMES = {'off': 'Off', 'classic': 'Claire Hart Classic', 'shadows': 'Secret in the Shadows'}   # (no Auto: per game)
 # Extras' SD Portraits (owner, 2026-11-25): SHS's portraits in their standard originals, everywhere or only the pairs the HD
 # release redesigned (content.EpisodeResources._sd_original; the originals HD episodes need come from the player's standard
 # episodes or the SD Portraits add-on, `shssd`).
@@ -204,7 +204,7 @@ LANGUAGE_NAMES = {'en': 'English', 'fr': 'Français', 'it': 'Italiano', 'de': 'D
 TITLE_MUSIC_LABEL = 'Title Screen Music'
 # The games are listed in the episode lists' order ('07, Surviving Hollywood, '08, New Rules, X360, '11; owner, 2026-11-19);
 # BREW's one tune stands for '07 and '08 together, before Surviving Hollywood.
-TITLE_MUSIC_NAMES = {'default': 'Default', 'auto': 'Auto', 'brew': "'07 / '08", 'shw': 'Surviving Hollywood', 'nr': 'New Rules',
+TITLE_MUSIC_NAMES = {'default': 'Default', 'brew': "'07 / '08", 'shw': 'Surviving Hollywood', 'nr': 'New Rules',
                      'x360': 'X360', 'shs11': "'11", 'chc': 'Claire Hart Classic', 'ch2': 'Secret in the Shadows'}
 # Add-Ons' Title Screen Look (main menu only; owner, 2026-11-16): the main menu's art, the same way; BREW's editions are two.
 TITLE_LOOK_LABEL = 'Title Screen Look'
@@ -214,8 +214,10 @@ TITLE_LOOK_NAMES = {'default': 'Default', 'auto': 'Auto', 'brew07': "'07", 'shw'
 # On the main menu, Add-Ons keeps Use Translated Mini-Games, Title Screen Music and Title Screen Look, and the other add-on switches go one page
 # further in, Per-Game Settings (owner, 2026-11-09); the pause menu lists them all on Add-Ons, as before.
 PER_GAME_LABEL = 'Per-Game Settings'
-PAGE_TITLES = {'per_game': PER_GAME_LABEL}
-PAGE_PARENTS = {'options:per_game': 'options:addons'}
+# (Per-Game Settings is retired, owner 2026-11-28: an add-on game's Options hold its own rows on Add-Ons; PER_GAME_LABEL
+# stays for the test channel's old page name)
+PAGE_TITLES = {}
+PAGE_PARENTS = {}
 # General's Text Animation (owner, 2026-11-22): a dialogue page's text letter by letter (Android's, the default), in the
 # iOS builds' line wipe, or at once (dialogue_animation.TEXT_ANIMATIONS)
 TEXT_ANIMATION_LABEL = 'Text Animation'
@@ -263,6 +265,7 @@ def current_name(names, value):
 
 # Add-on choices the main menu keeps on Per-Game Settings rather than Add-Ons: their page's way back goes there.
 PER_GAME_CHOICES = ('ch_backdrop', 'ch_dialogue', 'claire_powerups', 'claire_round_style')
+ADDON_CHOICES = ('ch_dialogue', 'claire_powerups', 'claire_round_style')     # an add-on game's Add-Ons choices
 VALUE_PX, VALUE_GAP, VALUE_ALPHA = 19, 3, 150
 # Data Management (owner, 2026-10-29) lists Add Content, its pages, then Add-Ons and Reset Settings; each page's rows are
 # the actions the main menu offers (`settings` has the key). A row is (key, label); a page is (screen, title, rows).
@@ -568,7 +571,12 @@ class HdPauseMenu:
         self.slide = self.shown = self.drawn = self.switches = None
 
     def open(self, screen):
-        """A row's page, pushed in from the right."""
+        """A row's page, pushed in from the right. A choice page goes back to the page it was opened from (owner,
+        2026-11-28: its row's page depends on the game; it was Per-Game Settings', hidden in the pause menu)."""
+        if screen.startswith('choice:') and not self.state.screen.startswith('choice:'):
+            if not isinstance(getattr(self, 'choice_from', None), dict):
+                self.choice_from = {}
+            self.choice_from[screen] = self.state.screen
         self.state.screen, self.state.scroll = screen, 0.
         self.start_slide(1)
 
@@ -579,8 +587,9 @@ class HdPauseMenu:
             return True
         leaving = state.screen
         host = self.text_pages.get(state.screen) or self.row_pages.get(state.screen)
-        state.screen = (('options:per_game' if self.main_menu and state.screen[7:] in PER_GAME_CHOICES
-                         else CHOICE_PARENTS[state.screen[7:]]) if state.screen.startswith('choice:')
+        state.screen = (((getattr(self, 'choice_from', None) or {}).get(state.screen)
+                         or CHOICE_PARENTS.get(state.screen[7:], 'options'))
+                        if state.screen.startswith('choice:')
                         else PAGE_PARENTS[state.screen] if state.screen in PAGE_PARENTS
                         else 'help' if state.screen in PAGES else host[2]
                         if host is not None else 'options:data' if state.screen in DATA_TITLES
@@ -1143,6 +1152,8 @@ class HdPauseMenu:
             # General's Vibration is the Controller page's when only a controller vibrates (settings['controller_vibration'])
             rows = [('switch', self.SWITCH_LABELS[key], key) for key in GENERAL_KEYS if key in settings
                     and not (key == 'device_vibration' and settings.get('controller_vibration'))]
+            if 'ch_backdrop' in settings:
+                rows.append(('choice', CHOICE_LABELS['ch_backdrop'], 'ch_backdrop'))   # (CoD's, beside every screen)
             if 'text_animation' in settings:
                 rows.append(('choice', TEXT_ANIMATION_LABEL, 'text_animation'))
             if 'aspect_ratio' in settings:
@@ -1167,23 +1178,25 @@ class HdPauseMenu:
                 rows.append(('choice', DSI_BACKGROUNDS_LABEL, 'dsi_backgrounds'))
             if 'sd_portraits' in settings:
                 rows.append(('choice', SD_PORTRAITS_LABEL, 'sd_portraits'))
+            if not settings.get('addon_game'):
+                # SHS's and CoD's own add-on rows (owner, 2026-11-28): Creator stories' mini-games, CoD's HD Portraits and
+                # its own Story UI
+                rows += [('switch', self.SWITCH_LABELS[key], key) for key in ('arena_minigames', 'ch_portraits')
+                         if key in settings]
+                if 'ch_dialogue' in settings:
+                    rows.append(('choice', CHOICE_LABELS['ch_dialogue'], 'ch_dialogue'))
+            if 'title_music' in settings:
+                rows.append(('choice', TITLE_MUSIC_LABEL, 'title_music'))      # (each game its own, main menu only)
             if 'unlock_warp' in settings:
                 rows.append(('action', UNLOCK_WARP_LABEL, 'unlock_warp'))
             return rows
-        if category == 'addons' and self.main_menu:
-            rows = [('switch', self.SWITCH_LABELS['arena_minigames'], 'arena_minigames')] if 'arena_minigames' in settings else []
-            if self.option_rows('per_game', settings, strings):
-                rows.append(('page', PER_GAME_LABEL, 'options:per_game'))
-            if 'title_music' in settings:
-                rows.append(('choice', TITLE_MUSIC_LABEL, 'title_music'))
-            if 'title_look' in settings:
-                rows.append(('choice', TITLE_LOOK_LABEL, 'title_look'))
-            return rows
         if category == 'addons':
-            return [('switch', self.SWITCH_LABELS[key], key) for key in ADDON_KEYS if key in settings] + self.addon_choices(settings)
-        if category == 'per_game':
+            # Only an add-on game's own rows (owner, 2026-11-28): SHS and CoD have no Add-Ons; the dependent skins
+            # follow their game's Use Translated Mini-Games
+            if not settings.get('addon_game'):
+                return []
             return [('switch', self.SWITCH_LABELS[key], key) for key in ADDON_KEYS
-                    if key in settings and key != 'arena_minigames'] + self.addon_choices(settings)
+                    if key in settings and key != 'ch_portraits'] + self.addon_choices(settings)
         if category == 'data':
             first = [('action', label, key) for key, label in DATA_FIRST if key in settings]
             pages = [('page', title, screen) for screen, title, rows in DATA_PAGES
@@ -1206,7 +1219,7 @@ class HdPauseMenu:
     @staticmethod
     def addon_choices(settings):
         """The add-on options that are one of a few values, after the switches (Claire Hart Dialogue)."""
-        return [('choice', CHOICE_LABELS[key], key) for key in PER_GAME_CHOICES if key in settings]
+        return [('choice', CHOICE_LABELS[key], key) for key in ADDON_CHOICES if key in settings]
 
     def check(self, layer, right, middle):
         """The tick on a choice page's current row, ending `right`, centred on `middle`."""

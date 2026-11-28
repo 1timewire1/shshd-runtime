@@ -185,6 +185,60 @@ def airing_rows(rows, dates, unknown_label='Date Unknown'):
     return out
 
 
+# Options' add-on rows by the game they concern (owner, 2026-11-28; C2_DECISIONS.md second pass 5): SHS's and CoD's own
+# (in their General and Extras), each built-in add-on game's own (in its Add-Ons), and those any add-on game has by what its
+# packs have (addon_rows). A row still shows only when it's offered (its add-on held, its episodes there).
+BASE_ROWS = {'shs': ('dsi_backgrounds', 'sd_portraits', 'sd_tints', 'grids_as_memory'), 'cod': ('ch_portraits', 'ch_backdrop')}
+GAME_ROWS = {'nr': ('hires_portraits', 'arena_skin'), 'x360': ('ms3_characters',),
+             'brew07': ('brew_08_backgrounds', 'hollywood_art'), 'brew08': ('java_look',),
+             'shs11': ('smartphone_music', 'word_grid_skin'), 'chc': ('claire_powerups', 'claire_round_style'),
+             'ch2': ('claire_powerups', 'claire_round_style')}
+ADDON_ROWS = frozenset({key for rows in (*BASE_ROWS.values(), *GAME_ROWS.values()) for key in rows}
+                       | {'arena_minigames', 'dim_backdrops', 'ch_43', 'ch_dialogue', 'title_look'})
+
+
+def game_packs(game, sub):
+    """An add-on game's packs, by its key (TITLE_LOOK_PACKS)."""
+    return frozenset(pack for pack, key in (game_table(game, 'TITLE_LOOK_PACKS', {}) or {}).items() if key == sub)
+
+
+def game_of(game, record):
+    """The add-on game key an episode is one of (by its pack), or None for SHS's or CoD's own."""
+    return (game_table(game, 'TITLE_LOOK_PACKS', {}) or {}).get((record or {}).get('pack_id'))
+
+
+def addon_rows(game, sub, creator_minigames=False):
+    """The add-on rows the Options of `game` (SHS or CoD) open as add-on game `sub` (None: itself) may show.
+    `creator_minigames`: SHS's or CoD's own episodes include Creator stories that ask for translated mini-games."""
+    skins = bool(game_table(game, 'DIALOGUE_SKINS', {}))
+    if sub is None:
+        rows = set(BASE_ROWS.get(game, ()))
+        if skins:
+            rows.add('ch_dialogue')                     # (CoD's own Story UI: its episodes and menus in a skin)
+        if creator_minigames:
+            rows.add('arena_minigames')
+        return rows
+    packs = game_packs(game, sub)
+    rows = set(GAME_ROWS.get(sub, ()))
+    if game == 'cod':
+        rows.add('ch_backdrop')                         # (CoD's, beside every screen: its General)
+    if skins:
+        rows.add('ch_dialogue')
+    for row, table in (('arena_minigames', 'TRANSLATED_MINIGAMES'), ('dim_backdrops', 'TRANSLATED_BACKDROP_DIM'),
+                       ('ch_43', 'BACKDROP_SLICES')):
+        if packs & frozenset(game_table(game, table, {}) or {}):
+            rows.add(row)
+    return rows
+
+
+def own_skin(game, packs):
+    """The Story UI skin an add-on game's own add-on declares for its packs, or None."""
+    for key, entry in (game_table(game, 'DIALOGUE_SKINS', {}) or {}).items():
+        if packs & frozenset(entry[2]):
+            return key
+    return None
+
+
 def addon_packs(game):
     """The packs of `game`'s add-on games (TITLE_LOOK_PACKS, with the active and built-in manifests)."""
     return frozenset(game_table(game, 'TITLE_LOOK_PACKS', {}) or {})

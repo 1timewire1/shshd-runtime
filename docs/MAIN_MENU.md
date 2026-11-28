@@ -866,7 +866,15 @@ add-ons such as User Test in CoD's. Its episodes are the packs whose Title Scree
 library as that game (`Application.game_view`): the main menu in its Title Screen Look and Music, and Now Airing and
 Episodes On Demand holding its episodes alone; Options and Data Management (its lists too) stay the whole library's.
 General's Start In lists the add-on games too (`shs/nr`), Last Played reopens one as it was opened, and the chooser's
-order is kept in settings.json's `played`. The busy card notes that an import can take a
+order is kept in settings.json's `played`.
+
+The second pass (owner, 2026-11-28; C2_DECISIONS.md "Second pass"): an add-on game's episodes are listed only in it, never
+in SHS's or CoD's own lists, and Data Management's lists follow the game open. One shows with its add-on alone (opened, its
+lists are empty); one whose add-on is missing shows with a blank icon, its tile listing its episodes on the chooser, locked,
+with Add Content. In an add-on game the grid wraps, three tiles a row (SHS '08: a row per chapter, then its quizzes and
+specials), and Now Airing shows only where its episodes have air dates (SHS '08's, `TRANSLATED_AIR_DATES`); without, the
+main menu hides it. The fourth button is **More Games** (the chooser, fading in from black), and opening a game counts as
+playing it. Each game's settings: [ADDONS.md](ADDONS.md#settings). The busy card notes that an import can take a
 while, and shows how far it has got (`Application.report_progress`, the import functions' `progress`). Commands are the SD screens' own; the buttons are listed in frame points (`Application.buttons_in_frame`).
 The chooser's Options is the HD main menu's Options (`AppOptions`): the pause menu's own pages, controls and
 input, on the same card. Its value buttons and the sliders' speakers are drawn as shapes too. It reads and writes the
