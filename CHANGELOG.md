@@ -26,6 +26,9 @@
 
 ### Fixed
 
+- **Every row of an HD choice menu keeps its divider on phones** (the g54, 2026-11-28): at a tall phone's 2.4 pixels a
+  unit, every other row's one-pixel rule sat under the next row's band (each row's top and height were rounded
+  apart), so two answers of the same Choice Hints colour ran together. Rows are now rounded by their edges.
 - **The 60-second autosave no longer stalls a frame** (the g54, 2026-11-28): after each save the app checked every
   episode's save files again, two file lookups each on the app's thread; while a Choice Hints preview ran, every lookup
   waited for the interpreter lock, and a library of hundreds of episodes froze the screen for 2.5–3 s. An autosave now

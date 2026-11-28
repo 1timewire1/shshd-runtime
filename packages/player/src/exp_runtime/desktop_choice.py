@@ -708,7 +708,11 @@ class ChoiceRenderer:
         game = session.engine.word_game if page.scored else None
         for row in page.rows:
             rect = Rect(row.rect.x, row.rect.y - scroll, row.rect.width, row.rect.height)
-            area = px(rect)
+            # Rounded by its edges, so each row starts where the one above it ends: rounding the top and the height
+            # apart left some rows a pixel over the next, whose band then hid that row's one-pixel rule (the g54, 2.4
+            # pixels a unit, 2026-11-28: every other rule gone).
+            top, left = round(rect.y * k), round(rect.x * k)
+            area = pygame.Rect(left, top, round((rect.x + rect.width) * k) - left, round((rect.y + rect.height) * k) - top)
             hit = pygame.Rect(rect.x, rect.y, rect.width, rect.height).clip(
                 pygame.Rect(page.table.x, page.table.y, page.table.width, page.table.height))
             hint = (self.hints[row.index].kind if choice_hints and self.hint_key == self.cached_key

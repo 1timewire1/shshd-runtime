@@ -484,6 +484,41 @@ class ChoiceTests(unittest.TestCase):
         self.assertIsNone(ui.error)
 
     @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+    def test_every_hd_row_keeps_its_rule_at_a_fractional_density(self):
+        """The g54 (2026-11-28): at 2.4 pixels a unit every other row's one-pixel rule was hidden under the next row."""
+        os.environ['SDL_VIDEODRIVER'] = 'dummy'
+        os.environ['SDL_AUDIODRIVER'] = 'dummy'
+        from exp_runtime.desktop import Desktop
+        import pygame
+
+        self.addCleanup(pygame.quit)
+        resources = self.resources()
+        words, (title, prompt, *labels) = text_words('Make your choice!', 'Plain rows.', 'One', 'Two', 'Three', 'Four')
+        resources.programs[65000] = program(
+            *host_call(2, title, prompt, 0, 1, -1, 0),
+            *(part for index, label in enumerate(labels) for part in host_call(3, label, 70 + index, index)),
+            *host_call(4, 0), 0x21, (0x1f, 0xfe01), words=words)
+        window = pygame.display.set_mode((768, 1707))       # (the g54's window: a tall phone, Aspect Ratio Fit)
+        ui = Desktop(Session(resources, start_script=65000), audio=False, window=window)
+        ui.aspect_ratio = 'fit'
+        for _ in range(40):
+            ui.tick(50)
+            ui.render()
+        renderer = ui.choice_renderer
+        page = renderer.cached_page
+        if not hasattr(page, 'rows_top'):
+            self.skipTest('this library draws no HD menu')
+        first = page.rows[0].rect
+        canvas, k = renderer.canvas, renderer.scale
+        self.assertAlmostEqual(k, 2.4)
+        x = round((first.x + first.width / 2) * k)
+        rule = canvas.get_at((x, round((page.rows[0].rect.y + page.rows[0].rect.height) * k) - 1))
+        for row in page.rows[:-1]:
+            bottom = round((row.rect.y + row.rect.height) * k) - 1
+            self.assertEqual(canvas.get_at((x, bottom)), rule, f'row {row.index} lost its rule')
+        self.assertIsNone(ui.error)
+
+    @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
     def test_arrow_keys_skip_disabled_options_and_draw_the_focused_row(self):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
         os.environ['SDL_AUDIODRIVER'] = 'dummy'
