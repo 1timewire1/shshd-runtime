@@ -30,7 +30,7 @@ yield IDs and must never be fed into the engine-service dispatcher.
 | 10002 | Play/Resume | 125; 126 if a save exists | All installed episodes, with saved-progress indicators |
 | 10004 | NowAiring | 127 | Locally imported episode list |
 | 10003 | OnDemand | 91 | All local episodes |
-| 10005 | MoreGames | 252 or 253, depending on ad state | Switch Game; checkpoint progress and open the other installed game, or the chooser if absent |
+| 10005 | MoreGames | 252 or 253, depending on ad state | Switch Game; checkpoint progress and open the game chooser (owner, 2026-11-28) |
 | 1006 | Options | Gear artwork | General, Sound, Controller, Extras, Add-Ons and Data Management (HD), or the Android menus' Music/Sound, update checks, episode title language and library controls |
 | 10007 | Help/About | Info artwork | Player controls, runtime version and GitHub project link |
 | 10008 | DisableAds | 300 | Omitted; no advertising or purchase system |
@@ -426,11 +426,10 @@ discover `.shs-library`. No original player files are moved or rewritten by disc
 An explicit `--library` is a launch override and does not change the remembered
 default. Imported episodes appear in Play/Resume even before they have saves.
 
-**Options → Switch Game** checkpoints a live session before closing its library,
+**Switch Game** checkpoints a live session before closing its library,
 stops audio and discards per-game rendering caches. If the checkpoint fails,
-the session stays open. The other game loads its own preferences and saves.
-When the other game has no imported library, switching opens the chooser.
-Setup's Back action always returns to the chooser.
+the session stays open. It then opens the game chooser (owner, 2026-11-28; before, it opened the other game), where
+each game loads its own preferences and saves. Setup's Back action always returns to the chooser.
 Setup rejects packages/libraries belonging to the other selected game.
 EXPs themselves have no reliable game marker and must be added to the correct
 selected library. SHS APK supplementation is unavailable for CoD libraries.
@@ -856,7 +855,18 @@ in the HD frame by `desktop_app_hd.py` (owner, 2026-10-30), no longer by the SD 
 library: it comes from the player's own SHS HD app, and none ships. So they use the HD pause menu's card (its
 measurements, colours, rows and Arial Bold), and `AppCard` draws the parts that card takes from the art (the blue
 back button and the orange buttons) as shapes. They are drawn in SHS HD's blue on a dark gradient, with the kiwi
-above the card. The chooser shows each imported game's own app icon. The busy card notes that an import can take a
+above the card. The chooser shows each imported game's own app icon.
+
+**Add-on games** (owner, 2026-11-28; `game_chooser.py`, reference/C2_DECISIONS.md): the chooser is a grid of games, four
+a row. Choose a Game shows one row: SHS and CoD, then the two add-on games played last (never played: their add-on's
+import, newest first); **All Games** shows them all. An add-on game is one an add-on carries a chooser icon for (spec
+26950, [ADDONS.md](ADDONS.md#picker-icons)) with at least one of its episodes in the library: SHS '07, '08, '11,
+Surviving Hollywood, New Rules and the X360 prototype in SHS's; Claire Hart Classic, Secret in the Shadows and made
+add-ons such as User Test in CoD's. Its episodes are the packs whose Title Screen Look is its key. Opening one opens its
+library as that game (`Application.game_view`): the main menu in its Title Screen Look and Music, and Now Airing and
+Episodes On Demand holding its episodes alone; Options and Data Management (its lists too) stay the whole library's.
+General's Start In lists the add-on games too (`shs/nr`), Last Played reopens one as it was opened, and the chooser's
+order is kept in settings.json's `played`. The busy card notes that an import can take a
 while, and shows how far it has got (`Application.report_progress`, the import functions' `progress`). Commands are the SD screens' own; the buttons are listed in frame points (`Application.buttons_in_frame`).
 The chooser's Options is the HD main menu's Options (`AppOptions`): the pause menu's own pages, controls and
 input, on the same card. Its value buttons and the sliders' speakers are drawn as shapes too. It reads and writes the

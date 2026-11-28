@@ -384,7 +384,9 @@ class GameChooserTests(unittest.TestCase):
         app.choose_game('shs'); app.start(resume=False)
         original = app.game
         original.session.engine.numbers[19] = 123
-        app.switch_games()
+        app.switch_games()                                  # Switch Game: the chooser (owner, 2026-11-28)
+        self.assertEqual((app.screen, app.library, app.game), ('games', None, None))
+        app.choose_game('cod')
         self.assertEqual((app.screen, app.library.game_id, app.game), ('main', 'cod', None))
         with self.assertRaisesRegex(ContentError, 'belongs to'):
             app.open_library(self.root / 'shs')
@@ -392,7 +394,7 @@ class GameChooserTests(unittest.TestCase):
         app.start(resume=False)
         self.assertIsNot(app.game, original)
         self.assertNotIn(19, app.game.session.engine.numbers)
-        app.switch_games(); app.start()
+        app.switch_games(); app.choose_game('shs'); app.start()
         self.assertEqual(app.game.session.engine.numbers[19], 123)
         with patch.object(app.state, 'checkpoint', side_effect=OSError('cannot save')):
             with self.assertRaisesRegex(OSError, 'cannot save'): app.switch_games()
@@ -407,7 +409,7 @@ class GameChooserTests(unittest.TestCase):
         app = Application(audio=False, check_updates=False); self.addCleanup(app.close)
         app.choose_game('shs')
         with patch('exp_runtime.application.set_window_icon') as set_icon:
-            app.switch_games()
+            app.choose_game('cod')
             self.assertEqual([c.args for c in set_icon.call_args_list], [(app.library,)])
             self.assertEqual(app.library.game_id, 'cod')
             set_icon.reset_mock()

@@ -33,7 +33,7 @@ class EpisodeInfo:
 
 class PickerModel:
     def __init__(self, library, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
-                chronological=False, title_language='en'):
+                chronological=False, title_language='en', packs=None):
         self.library = library
         self.title_language = title_language
         self.mega_label = mega_label
@@ -43,6 +43,10 @@ class PickerModel:
         self.variants = resolve_variants(records, library.catalog)
         hidden = duplicates(records, self.prefer, bundled=is_bundled)
         self.records = [r for r in records if r['id'] not in hidden]
+        if packs is not None:
+            # shshd-runtime: the library opened as one of its add-on games (Application.game_view; owner, 2026-11-28):
+            # its episodes alone, by their packs (game_chooser.library_games)
+            self.records = [r for r in self.records if r.get('pack_id') in packs]
         self.cod = self.store = None
         if getattr(library, 'game_id', None) == 'cod':
             # Cause of Death's own categories and dates in the same picker (cod/episodes.py).

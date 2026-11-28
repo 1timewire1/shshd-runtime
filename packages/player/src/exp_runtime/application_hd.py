@@ -24,10 +24,9 @@ from .desktop_hd_menu import HdMenuWindows
 from .desktop_main_hd import HdMainMenu
 from .animation_curves import ease_in_out
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
-from .desktop_pause_hd import (ASPECT_NAMES, current_name, offered_names, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, MAIN_HELP_ORDER, PAGES, START_IN_NAMES,
+from .desktop_pause_hd import (ASPECT_NAMES, current_name, offered_names, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, MAIN_HELP_ORDER, PAGES,
                                drag_scroll, focus_step, place_controls)
 from .menu_engine import BACK, CUSTOM_MENUS, ENGINE
-from .settings import START_IN
 from .hd_ui import S, FRAME
 from .languages import TITLE_LANGUAGES
 from .pointer import step_focus
@@ -421,7 +420,8 @@ class HdShell:
             for key in ('backup_folder', 'export_folder'):
                 settings[key] = self.app.folder_label(key)
         settings['check_updates'] = self.app.settings.check_for_updates
-        settings['start_in'] = START_IN_NAMES[self.app.settings.start_in]
+        names = self.app.start_in_names()
+        settings['start_in'], settings['start_in_names'] = names[self.app.settings.start_in], names
         settings['aspect_ratio'] = ASPECT_NAMES[self.app.settings.aspect(self.app.fixed_window)]
         settings['text_animation'] = TEXT_ANIMATION_NAMES.get(state.text_animation, TEXT_ANIMATION_NAMES['letters'])
         settings['skip_sound_prompt'] = state.skip_sound_prompt         # Sound's, on the main menu only
@@ -883,7 +883,7 @@ class HdShell:
         elif kind == 'pause_cycle' and command[1] == 'aspect_ratio':
             self.app._attempt(lambda: self.app.set_aspect_ratio(self.app.next_aspect_ratio()))
         elif kind == 'pause_cycle' and command[1] == 'start_in':
-            choices = START_IN
+            choices = list(self.app.start_in_names())
             self.app._attempt(lambda: self.app.settings.set_start_in(
                 choices[(choices.index(self.app.settings.start_in) + 1) % len(choices)]))
         elif kind == 'pause_action' and command[1] == 'unlock_warp':

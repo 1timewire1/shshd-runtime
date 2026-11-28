@@ -25,7 +25,7 @@ from .games import GAMES
 from .hd_scale import S
 
 FRAME = (768, 1024)
-APP_SCREENS = ('games', 'bulk', 'setup')        # drawn here (the rest of the SD screens follow: docs/MAIN_MENU.md)
+APP_SCREENS = ('games', 'allgames', 'bulk', 'setup')     # drawn here (the rest of the SD screens follow: docs/MAIN_MENU.md)
 BACKDROP = ((28, 42, 72), (8, 12, 20))          # the dark gradient behind the cards, top to bottom
 GRAY = (104, 112, 128)                          # body text and status lines
 ORANGE = ((246, 168, 76), (226, 128, 40), (200, 100, 24))    # HD's orange button, top / middle / bottom
@@ -34,6 +34,10 @@ BUTTON_SIZE = (156, 58)
 KIWI, KIWI_Y = 96, 28                           # the app's icon above the card
 TEXT_PT, TEXT_PITCH, HEADING_PT = 26, 33, 34
 GAME_ROW, GAME_ICON = 132, 84
+# The chooser's grid of games (owner, 2026-11-28; reference/C2_DECISIONS.md P2): SHS and CoD, then the add-on games their
+# libraries hold (game_chooser.py), four a row; Choose a Game shows one row, All Games all of them.
+GRID_COLUMNS, TILE_H, TILE_ICON, TILE_POINTS, TILE_PITCH = 4, 172, 100, 18, 23
+TILE_PRESSED = (212, 226, 248)                  # a tile held down: a light blue behind it
 SLIDE_MS = 400                                  # a page change slides, as the HD pause pages do
 FOCUS = (255, 214, 102)                          # the keyboard / controller highlight
 WINDOW_TOP = 260
@@ -42,6 +46,14 @@ BROWSER_ROW = 72                                # a file browser row
 # The busy card's note (owner, 2026-10-30): an import takes minutes, longer on a phone.
 IMPORT_NOTE = ('Importing can take a while: a few minutes on a computer, longer on a phone. Keep SHSHD Runtime open '
                'until it finishes.')
+
+
+def start_in_names(app):
+    """Start In's choices and their names (Application.start_in_names: with the add-on games), else the built-in ones."""
+    from .desktop_pause_hd import START_IN_NAMES
+    names = app.start_in_names() if hasattr(app, 'start_in_names') else dict(START_IN_NAMES)
+    names.setdefault(app.settings.start_in, app.settings.start_in)
+    return names
 
 
 class AppCard(HdPauseMenu):
@@ -229,7 +241,7 @@ class AppOptions:
     def settings(self):
         """What the pages offer, as HdShell.settings has it for the main menu (less a library's own rows)."""
         from . import graphics
-        from .desktop_pause_hd import ASPECT_NAMES, CONFIRM_NAMES, GRID_CONTROLS_NAMES, START_IN_NAMES, TEXT_ANIMATION_NAMES
+        from .desktop_pause_hd import ASPECT_NAMES, CONFIRM_NAMES, GRID_CONTROLS_NAMES, TEXT_ANIMATION_NAMES
         v, app = self.values(), self.app
         settings = {key: v[key] for key in ('vibration', 'music', 'sound', 'side_panels', 'choice_hints', 'skip_minigames',
                                             'skip_ad_intros', 'skip_upsell_intros', 'autoplay', 'disable_choice_timer',
@@ -242,7 +254,8 @@ class AppOptions:
         settings.update(music_volume=v['music_volume'] / 100, sound_volume=v['sound_volume'] / 100,
                         preferred_language=LANGUAGE_NAMES.get(v['preferred_language'], v['preferred_language']),
                         check_updates=app.settings.check_for_updates,
-                        start_in=START_IN_NAMES[app.settings.start_in], reset_settings=True,
+                        start_in=start_in_names(app)[app.settings.start_in], start_in_names=start_in_names(app),
+                        reset_settings=True,
                         aspect_ratio=ASPECT_NAMES[app.settings.aspect(app.fixed_window)],
                         text_animation=TEXT_ANIMATION_NAMES.get(v.get('text_animation'), TEXT_ANIMATION_NAMES['letters']))
         if graphics.supports_vibration():
@@ -302,7 +315,6 @@ class AppOptions:
         self.app.settings.set_preferences({key: value})
 
     def activate(self, command):
-        from .settings import START_IN
         from .languages import TITLE_LANGUAGES
         kind, app, v = command[0], self.app, self.values()
         if kind == 'pause_open':
@@ -337,7 +349,8 @@ class AppOptions:
         elif kind == 'pause_cycle':
             key = command[1]
             if key == 'start_in':
-                app.settings.set_start_in(START_IN[(START_IN.index(app.settings.start_in) + 1) % len(START_IN)])
+                choices = list(start_in_names(app))
+                app.settings.set_start_in(choices[(choices.index(app.settings.start_in) + 1) % len(choices)])
             elif key == 'aspect_ratio':
                 from .frame_shape import CHOICES
                 current = app.settings.aspect(app.fixed_window)
@@ -962,6 +975,7 @@ class AppScreens:
         self.card = AppCard()
         self.buttons = []
         self.icons = {}                 # game -> (library.json's stamp, its app icon at GAME_ICON, or None)
+        self.tile_icons = {}            # (chooser key, size) -> (its picture's bytes, the rounded icon, or None)
         self.last = None                # (screen, its last canvas without cards)
         self.slide = None               # (direction, previous canvas, start ms)
         self.options = AppOptions(app) if app is not None else None
@@ -1137,36 +1151,102 @@ class AppScreens:
 
     # -- screens ----------------------------------------------------------------------------------------------
 
-    def draw_games(self, app, layer):
+    # -- the game chooser's grid ------------------------------------------------------------------------------------
+
+    def chooser_tiles(self, app):
+        """[(chooser key, title, base game)] in the grid's order: SHS and CoD, then the add-on games their libraries hold,
+        the one played last first (game_chooser.ordered; never played: by their add-on's import, newest first)."""
+        from .game_chooser import ordered
+        tiles = [(key, game.TITLE, key) for key, game in GAMES.items()]
+        chooser_games = getattr(app, 'chooser_games', None)
+        if chooser_games is None:
+            return tiles
+        extra = [game for key in GAMES for game in chooser_games(key)]
+        played = getattr(getattr(app, 'settings', None), 'played', None) or {}
+        return tiles + [(game['key'], game['short'], game['base']) for game in ordered(extra, played)]
+
+    def tile_icon(self, app, key, base, size):
+        """A tile's icon at `size` points, rounded as the chooser's icons are: a base game's own app icon (from its
+        library), an add-on game's from its add-on (spec 26950); None before its library is imported."""
+        if key == base:
+            image = self.icon(app, key)
+            if image is None:
+                return None
+            if image.get_width() != round(size * S):
+                image = pygame.transform.smoothscale(image, (round(size * S), round(size * S)))
+            return image
+        game = next((g for g in app.chooser_games(base) if g['key'] == key), None)
+        picture = game and game.get('picture')
+        cached = self.tile_icons.get((key, size))
+        if cached is not None and cached[0] is picture:
+            return cached[1]
+        image = None
+        if picture:
+            try:
+                import io
+                image = pygame.image.load(io.BytesIO(picture)).convert_alpha()
+                pixels = round(size * S)
+                image = (pygame.transform.smoothscale(image, (pixels, pixels)) if game['smooth']
+                         else pygame.transform.scale(image, (pixels, pixels)))
+                mask = pygame.Surface((pixels, pixels), pygame.SRCALPHA)
+                pygame.draw.rect(mask, (255, 255, 255, 255), (0, 0, pixels, pixels), border_radius=round(size * 0.21 * S))
+                image.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+            except Exception:                           # a broken picture: a blank icon, the game still listed
+                image = None
+        self.tile_icons[(key, size)] = (picture, image)
+        return image
+
+    def draw_tiles(self, app, layer, tiles, top):
+        """The grid of `tiles` from `top`; returns the y under it."""
         card = self.card
-        note = 'Each game keeps its own episodes, saves and library.'
-        height = 70 + GAME_ROW * len(GAMES) + 16 + self.text_height(note) + 16 + 2 * ROW
-        body, _ = self.page(layer, 'SHSHD Runtime', height, back=False)
-        card.text(layer, 'Choose a game', 384, body + 18, HEADING_PT, BLUE, center=True)
-        y = body + 70
-        for index, (key, game) in enumerate(GAMES.items()):
+        width = (PANEL_W - 2 * BORDER - 40) / GRID_COLUMNS
+        for index, (key, title, base) in enumerate(tiles):
+            column, line = index % GRID_COLUMNS, index // GRID_COLUMNS
+            x, y = PANEL_X + BORDER + 20 + column * width, top + line * TILE_H
             command = ('choose_game', key)
-            ready = (app.library_path(key) / 'library.json').is_file()
-            card.rows_body(layer, y, GAME_ROW, card.row_color(index), lit=card.pressed == command)
-            icon = self.icon(app, key) if ready else None
-            left = PANEL_X + 30
+            rect = pygame.Rect(round(x), round(y), round(width), TILE_H - 6)
+            if card.pressed == command:
+                card.rect(layer, TILE_PRESSED, rect, 16)
+            icon = self.tile_icon(app, key, base, TILE_ICON)
+            left, icon_top = x + (width - TILE_ICON) / 2, y + 6
             if icon is not None:
-                layer.blit(icon, (round(left * S), round((y + (GAME_ROW - GAME_ICON) / 2) * S)))
+                layer.blit(icon, (round(left * S), round(icon_top * S)))
             else:
-                box = (left, y + (GAME_ROW - GAME_ICON) / 2, GAME_ICON, GAME_ICON)
-                card.rect(layer, (222, 226, 234), box, 18)
-                cx, cy = left + GAME_ICON / 2, box[1] + GAME_ICON / 2
+                # (a game not imported yet: an empty icon with a plus, as before; its tap leads to its setup)
+                card.rect(layer, (222, 226, 234), (left, icon_top, TILE_ICON, TILE_ICON), 22)
+                cx, cy = left + TILE_ICON / 2, icon_top + TILE_ICON / 2
                 card.rect(layer, LABEL_BLUE, (cx - 18, cy - 3, 36, 6), 3)
                 card.rect(layer, LABEL_BLUE, (cx - 3, cy - 18, 6, 36), 3)
-            x = left + GAME_ICON + 26
-            card.text(layer, game.TITLE, x, y + 30, 32, BLUE)
-            card.text(layer, 'Open your library' if ready else 'Import your game files to play', x, y + 76, 22, GRAY)
-            rect = pygame.Rect(PANEL_X + BORDER, y, PANEL_W - 2 * BORDER, GAME_ROW)
-            self.chevron(layer, rect)
+            colour = BLUE if key == base else LABEL_BLUE
+            for line_index, text in enumerate(card.wrap(title, TILE_POINTS, width - 10)[:2]):
+                card.text(layer, text, x + width / 2, y + TILE_ICON + 14 + TILE_PITCH * line_index, TILE_POINTS, colour,
+                          center=True)
             self.buttons.append((rect, command))
-            y += GAME_ROW
-        y = self.text(layer, note, y + 16, points=22, center=True) + 16
-        for index, (label, command) in enumerate((('Bulk Import', ('bulk',)), ('Options', ('options',)))):
+        lines = (len(tiles) + GRID_COLUMNS - 1) // GRID_COLUMNS
+        return top + lines * TILE_H
+
+    def draw_allgames(self, app, layer):
+        """All Games: every game the chooser has, SHS and CoD first (owner, 2026-11-28)."""
+        tiles = self.chooser_tiles(app)
+        lines = (len(tiles) + GRID_COLUMNS - 1) // GRID_COLUMNS
+        body, _ = self.page(layer, 'All Games', 24 + lines * TILE_H)
+        self.draw_tiles(app, layer, tiles, body + 18)
+
+    def draw_games(self, app, layer):
+        """Choose a Game: one row of the grid (SHS, CoD and the two add-on games played last), All Games when there
+        are more (owner, 2026-11-28; C2_DECISIONS.md P2), then Bulk Import and Options."""
+        tiles = self.chooser_tiles(app)
+        more = len(tiles) > GRID_COLUMNS
+        height = 70 + TILE_H + 8 + (ROW if more else 0) + 16 + 2 * ROW
+        body, _ = self.page(layer, 'SHSHD Runtime', height, back=False)
+        self.card.text(layer, 'Choose a game', 384, body + 18, HEADING_PT, BLUE, center=True)
+        y = self.draw_tiles(app, layer, tiles[:GRID_COLUMNS], body + 70) + 8
+        actions = ([('All Games', ('all_games',))] if more else []) + [('Bulk Import', ('bulk',)), ('Options', ('options',))]
+        if more:
+            y = self.action(layer, y, *actions[0], 0)
+            actions = actions[1:]
+        y += 16
+        for index, (label, command) in enumerate(actions):
             y = self.action(layer, y, label, command, index)
 
     def draw_bulk(self, app, layer):

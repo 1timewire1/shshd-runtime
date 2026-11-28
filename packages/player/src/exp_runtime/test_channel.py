@@ -1229,10 +1229,10 @@ class Commands:
                 self.app.apply_claire_round_style()
             return dict(ok=True, key=key, value=getattr(state, key))
         if key == 'start_in':
-            # General's Start In (settings.json, the app's own): auto, games, shs or cod.
-            from .settings import START_IN
-            if value.strip() not in START_IN:
-                return dict(ok=False, error=f'start_in is one of {", ".join(START_IN)}')
+            # General's Start In (settings.json, the app's own): auto, games, shs or cod, or an add-on game (shs/nr)
+            from .settings import START_IN, valid_start
+            if not valid_start(value.strip()):
+                return dict(ok=False, error=f'start_in is one of {", ".join(START_IN)}, or an add-on game (shs/nr)')
             self.app.settings.set_start_in(value.strip())
             return dict(ok=True, key=key, value=self.app.settings.start_in)
         if state is not None and key in ('music_volume', 'sound_volume'):

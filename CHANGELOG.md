@@ -10,6 +10,11 @@
   and stats (a cost every option shares set aside), and BREW's own 0-100 relationships and brains/athletics count; and in Creator stories an answer that only asks the question again is wrong, chains of quick picks
   included (a pick after a wrong one all red; each new attempt read afresh, not by the last one's picks). Typed answers
   are hinted in every game, worked out beside the frames.
+- **The game chooser lists the add-on games** (V120_PLAN.md C2; owner, 2026-11-28): a grid of icons, SHS and CoD
+  first, then the games their add-ons hold (SHS '07, '08, '11, Surviving Hollywood, New Rules, the X360 prototype,
+  Claire Hart Classic, Secret in the Shadows, User Test), one row at first with **All Games** for the rest, the one played
+  last first. Opening one opens its library as that game: its title look and tune on the main menu, its episodes alone
+  in the episode lists. Start In and Last Played take them too, and the main menu's Switch Game now leads to the chooser.
 - **The X360 prototype's objective sound and fail sting are Choice Hints cues** (owner, 2026-11-28): the success sound
   played as an objective is checked off reads as right, the fail sting (Nicole's answers that go badly, a missed speed
   diss) as wrong. The sting is also a scene's record scratch, so one every answer plays alike says nothing (a Monday

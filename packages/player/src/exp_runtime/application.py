@@ -275,6 +275,11 @@ class Application:
             # General's Start In (settings.AppSettings.start_in): a game, or the one last played, when it has a library.
             game_key = self.settings.boot_game(lambda key: key in GAMES
                                                and (self.library_path(key) / 'library.json').is_file())
+        # (an add-on game's chooser key, `shs/nr`: its base game's library, opened as that game below; game_chooser.py)
+        from .game_chooser import split
+        boot_view = None
+        if game_key is not None and split(game_key) is not None:
+            game_key, boot_view = split(game_key)
         self.selected_game = game_key
         self.directory = Path(directory) if directory is not None else self.library_path(game_key or default_game)
         self.library = self.state = self.game = None
@@ -336,6 +341,8 @@ class Application:
         if self.screen != 'games' and self.directory.exists():
             try:
                 self.open_library(self.directory)
+                if boot_view is not None:
+                    self.set_game_view(boot_view)
             except ERRORS as error:
                 self.message = str(error)
         elif self.screen != 'games':
@@ -679,6 +686,7 @@ class Application:
         title, verb = EPISODE_CHOICES[kind][:2]
         self.shell.pause_open = False
         self.picker = None
+        self.picker_whole = True
         self.open_picker(restore=False, style='list')
         if kind == 'mark_read':
             self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=self.finished_ids(), act_when_empty=True)
@@ -689,6 +697,7 @@ class Application:
     def leave_choice(self):
         """Back from an episode list: the list goes (the next one is built afresh) and the Episodes page comes back."""
         self.picker, self.choice_kind = None, None
+        self.picker_whole = False
         self.show('main', remember=False)
         self.shell.activate(('options',))
         self.shell.pause.open('data:episodes')
@@ -1632,8 +1641,13 @@ class Application:
         return bool(self.game and self.game.menu_open and 'game' in self.history)
 
     def choose_game(self, key):
-        if key not in GAMES:
+        """Open a game: SHS or CoD (`shs`, `cod`), or an add-on game its library holds (`shs/nr`: game_chooser.py),
+        its library opened as that game (set_game_view)."""
+        from .game_chooser import split
+        parts = split(key)
+        if parts is None or parts[0] not in GAMES:
             raise ContentError(f'Unknown game: {key}')
+        key, view = parts
         self.release_library()
         self.selected_game, self.directory = key, self.library_path(key)
         self.renderer = MenuRenderer()
@@ -1642,9 +1656,75 @@ class Application:
         try:
             if self.directory.exists():
                 self.open_library(self.directory)
+                if view is not None:
+                    self.set_game_view(view)
         finally:
             if self.library is None:
                 set_window_icon()
+
+    # shshd-runtime (owner, 2026-11-28; reference/C2_DECISIONS.md P3): the add-on game the library is open as, from the
+    # chooser or Start In (game_chooser.library_games' entry), or None for the whole library. Its main menu wears its
+    # Title Screen Look and Music, and the episode lists hold its episodes alone; Options and Data Management stay whole.
+    game_view = None
+    _chooser_games = None               # base game -> (its library.json's stamp, game_chooser.library_games)
+
+    def set_game_view(self, sub):
+        """Open the library as its add-on game `sub` (`nr`), or as itself when None or the game isn't there any more."""
+        from .game_chooser import library_games
+        self.game_view = (next((game for game in library_games(self.library) if game['sub'] == sub), None)
+                          if sub is not None and self.library is not None else None)
+        self.picker = None                              # (the lists are built again, for the game)
+        self._title_look = (None, None)                 # (and the main menu's look follows it)
+
+    @property
+    def chooser_key(self):
+        """The game as it was opened: `shs`, `cod`, or an add-on game's `shs/nr`."""
+        return self.game_view['key'] if self.game_view is not None else self.selected_game
+
+    def chooser_games(self, base):
+        """game_chooser.library_games of `base`'s library (SHS's or CoD's), [] before it is imported: read from the
+        library open now when it is that game's (a second copy would take its add-ons' manifests from it), else from a
+        copy opened for it; kept until its library.json changes."""
+        from .game_chooser import library_games
+        path = self.library_path(base) / 'library.json'
+        try:
+            stamp = path.stat().st_mtime_ns
+        except OSError:
+            return []
+        if self._chooser_games is None:
+            self._chooser_games = {}
+        cached = self._chooser_games.get(base)
+        if cached is not None and cached[0] == stamp:
+            return cached[1]
+        games = []
+        try:
+            if self.library is not None and getattr(self.library, 'game_id', None) == base:
+                games = library_games(self.library, pictures=True)
+            else:
+                with ContentLibrary(path.parent) as library:
+                    games = library_games(library, pictures=True)
+        except Exception as error:                      # an unreadable library still lists its base game
+            logging.warning('Could not read the add-on games of %s: %s', base, error)
+        self._chooser_games[base] = (stamp, games)
+        return games
+
+    def start_in_names(self):
+        """General's Start In: {choice: name}, Last Played, Choose a Game, SHS, CoD, then each add-on game the libraries
+        hold (owner, 2026-11-28); a chosen game no longer there keeps its key's name, so the row still says it."""
+        from .desktop_pause_hd import START_IN_NAMES
+        names = dict(START_IN_NAMES)
+        for base in GAMES:
+            for game in self.chooser_games(base):
+                names[game['key']] = game['short']
+        names.setdefault(self.settings.start_in, self.settings.start_in)
+        return names
+
+    def episode_game(self, record):
+        """The chooser key of the add-on game an episode belongs to (by its pack), or None."""
+        pack = (record or {}).get('pack_id')
+        if self.selected_game not in GAMES:
+            return None
+        return next((game['key'] for game in self.chooser_games(self.selected_game) if pack in game['packs']), None)
 
     def release_library(self, *, checkpoint=True):
         # Do not discard a live session if its checkpoint cannot be written.
@@ -1666,14 +1746,11 @@ class Application:
         self.ui_sounds = None
 
     def switch_games(self):
-        other = next((key for key in GAMES if key != self.selected_game
-                      and (self.library_path(key) / 'library.json').is_file()), None)
-        if other is not None:
-            if self.shell is not None and self.screen == 'main':
-                if not self.shell.fading:
-                    self.shell.leave(lambda: self._switch_to(other))       # the HD menu fades to black first
-                return
-            self._switch_to(other)
+        """The main menu's Switch Game: back to the game chooser (owner, 2026-11-28; C2_DECISIONS.md P5), where SHS, CoD
+        and their add-on games are; the HD menu fades to black first."""
+        if self.shell is not None and self.screen == 'main':
+            if not self.shell.fading:
+                self.shell.leave(self.show_game_chooser)
             return
         self.show_game_chooser()
 
@@ -1695,13 +1772,13 @@ class Application:
             self.shell.arrive()         # a switch is not a launch: no loading screen or sound question
 
     def other_game_title(self):
-        """The title of the game Switch Game leads to (the HD main menu's fourth button carries it)."""
-        other = next((key for key in GAMES if key != self.selected_game), None)
-        return GAMES[other].TITLE if other else None
+        """The HD main menu's fourth button: Switch Game, which leads to the game chooser (owner, 2026-11-28)."""
+        return 'Switch Game'
 
     def show_game_chooser(self):
         self.release_library()
         self.selected_game = None
+        self.game_view = None
         self.renderer = MenuRenderer()
         self.screen, self.history, self.message = 'games', [], ''
         self.focus = None
@@ -1721,6 +1798,7 @@ class Application:
     picker_zoom = PAUSE_OPEN_MS
     picker_under_window = False     # "Delete Saved Game?" is open over the picker (render_picker)
     choice_kind = None              # the picker is one of Data Management's episode lists (EPISODE_CHOICES' key)
+    picker_whole = False            # ...whose lists hold the whole library, whatever game it is open as (game_view)
     # Its "No": ms into the window sliding back out to the right while the picker slides in from the left, or done;
     # and the window's picture for that slide.
     picker_back_ms = PAUSE_OPEN_MS
@@ -1950,18 +2028,23 @@ class Application:
         """The HD picker, as a tile grid, a scrollable text list grouped by category (`style='list'`), or the
         same list grouped by release year instead (`style='airing'`) -- kept for whichever style was last
         opened, and rebuilt if another one is asked for."""
-        if self.picker is None or self.picker_style != style:
+        if (self.picker is None or self.picker_style != style
+                or getattr(self.picker, 'whole', False) != self.picker_whole):
+            # (opened as an add-on game: its episodes alone, but Data Management's lists hold the whole library)
+            packs = self.game_view['packs'] if self.game_view is not None and not self.picker_whole else None
             if getattr(self.library, 'game_id', None) == 'cod':
-                model = PickerModel(self.library, chronological=style == 'airing')
+                model = PickerModel(self.library, chronological=style == 'airing', packs=packs)
             else:
                 strings = self.renderer.strings
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
-                                    chronological=style == 'airing', title_language=self.state.title_language)
+                                    chronological=style == 'airing', title_language=self.state.title_language,
+                                    packs=packs)
             cls = self.picker_classes()[0 if style == 'tile' else 1]
             self.picker = cls(self.library, model, self.saved_shot)
             if style != 'tile' and self.shell is not None:
                 self.picker.card = self.shell.pause       # the lists wear the game's menu card (HD / CoD)
             self.picker_style = style
+            self.picker.whole = self.picker_whole
         return self.picker
 
     def saved_shot(self, record):
@@ -2156,6 +2239,10 @@ class Application:
         choice = getattr(self.state, 'title_music', 'default')
         if choice == 'auto':
             choice = getattr(self.state, 'last_title_game', 'default')
+        if getattr(self, 'game_view', None) is not None:
+            # (opened as an add-on game: its own tune, owner 2026-11-28; by its packs' TITLE_MUSIC_PACKS: BREW's one)
+            packs = game_table(self.library.game_id, 'TITLE_MUSIC_PACKS', {}) or {}
+            choice = next((packs[pack] for pack in sorted(self.game_view['packs']) if pack in packs), choice)
         entry = table.get(choice)
         data = self.library.addon_resource(entry[0], entry[1]) if entry is not None and hasattr(self.library, 'addon_resource') else None
         if data is None:
@@ -2201,6 +2288,8 @@ class Application:
         choice = getattr(self.state, 'title_look', 'default')
         if choice == 'auto':
             choice = getattr(self.state, 'last_title_look', 'default')
+        if getattr(self, 'game_view', None) is not None:
+            choice = self.game_view['sub']              # (opened as an add-on game: its own look, owner 2026-11-28)
         entry = table.get(choice)
         if entry is None:
             return None
@@ -2592,7 +2681,11 @@ class Application:
                 gc.collect()
             settings = getattr(self, 'settings', None)
             if settings is not None and self.selected_game in GAMES:
-                self._attempt(lambda: settings.set_last_game(self.selected_game))     # Start In's Last Played
+                # Start In's Last Played: the game as it was opened; and the chooser's order, for the add-on game this
+                # episode is one of, however it was opened (game_chooser.ordered).
+                episode_game = self.episode_game(session.resources.record)
+                also = (episode_game,) if episode_game not in (None, self.chooser_key) else ()
+                self._attempt(lambda: settings.set_last_game(self.chooser_key, also))
             self.remember_title_game(session.resources)                                # Title Screen Music's Auto
             self.game = Desktop(session, audio=self.audio, window=self.window, on_main_menu=self.return_to_menu,
                                 names=self.state.names_for(session.resources.record, session.resources),
@@ -3002,6 +3095,8 @@ class Application:
                 self.show_bulk()
             elif kind == 'switch_games':
                 self.switch_games()
+            elif kind == 'all_games':
+                self.show('allgames')                   # the chooser's All Games (owner, 2026-11-28)
             elif kind == 'episodes':
                 self.scope, self.query = command[1], ''
                 self.episode_scroll = self.scroll = 0

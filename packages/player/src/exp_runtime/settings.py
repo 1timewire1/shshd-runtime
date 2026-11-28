@@ -15,8 +15,16 @@ from .frame_shape import CHOICES as ASPECT_RATIOS, default as default_aspect
 from .launcher import user_data_directory
 
 # General's Start In: the game an episode was last played in (the default: the game chooser until there is one; owner,
-# 2026-10-29), the game chooser, or one game.
+# 2026-10-29), the game chooser, or one game. And (owner, 2026-11-28; game_chooser.py) an add-on game, `shs/nr`, which
+# `valid_start` accepts beside these; the choices the menus offer are the games the libraries hold (start_in_choices).
 START_IN = ('auto', 'games', 'shs', 'cod')
+PLAYED_MAX = 64                         # add-on games whose last play `played` keeps
+
+
+def valid_start(choice):
+    """Whether `choice` is a Start In value: one of START_IN or an add-on game's chooser key."""
+    from .game_chooser import split
+    return choice in START_IN or split(choice) is not None
 # Data Management's folders a player may choose on a computer (owner, 2026-10-30): where Back Up Progress and Export
 # Episodes write. None is the default, a folder of this app's in Downloads.
 FOLDERS = ('backup_folder', 'export_folder')
@@ -29,6 +37,7 @@ class AppSettings:
         self.preferences = {}           # shared game preferences (MenuState checks each value as it reads it)
         self.start_in = 'auto'
         self.last_game = None
+        self.played = {}                # chooser key -> when an episode of it was last started (the chooser's order)
         self.aspect_ratio = None
         self.backup_folder = self.export_folder = None
         # Hidden (no menu row; owner, 2026-11-12): the test channel's port (test_channel.py). On iOS, where an app gets
@@ -56,10 +65,13 @@ class AppSettings:
         if isinstance(data.get('preferences'), dict):
             self.preferences = {key: value for key, value in data['preferences'].items()
                                 if isinstance(key, str) and isinstance(value, (bool, int, str))}
-        if data.get('start_in') in START_IN:
+        if isinstance(data.get('start_in'), str) and valid_start(data['start_in']):
             self.start_in = data['start_in']
-        if isinstance(data.get('last_game'), str) and data['last_game'] in START_IN[2:]:
+        if isinstance(data.get('last_game'), str) and valid_start(data['last_game']) and data['last_game'] not in START_IN[:2]:
             self.last_game = data['last_game']
+        if isinstance(data.get('played'), dict):
+            self.played = {key: float(value) for key, value in data['played'].items()
+                           if valid_start(key) and key not in START_IN[:2] and type(value) in (int, float)}
         if data.get('aspect_ratio') in ASPECT_RATIOS:
             self.aspect_ratio = data['aspect_ratio']
         for key in FOLDERS:
@@ -82,7 +94,7 @@ class AppSettings:
             self._write(preferences=values)
 
     def set_start_in(self, choice):
-        if choice not in START_IN:
+        if not isinstance(choice, str) or not valid_start(choice):
             raise ValueError('Unknown start-up choice')
         self._write(start_in=choice)
 
@@ -97,11 +109,18 @@ class AppSettings:
         """The shape in use: the one chosen, else the device's default (Fit Screen on a phone, 3:4 on a computer)."""
         return self.aspect_ratio or default_aspect(fixed_window)
 
-    def set_last_game(self, game):
-        if game not in START_IN[2:]:
+    def set_last_game(self, game, also=(), when=None):
+        """An episode started in `game` (a chooser key: `shs`, or an add-on game's `shs/nr`, as it was opened): Last
+        Played; and the chooser's order (`played`) for it and `also`, the add-on game the episode belongs to."""
+        keys = (game, *also)
+        if any(not isinstance(key, str) or not valid_start(key) or key in START_IN[:2] for key in keys):
             raise ValueError('Unknown game')
-        if game != self.last_game:
-            self._write(last_game=game)
+        import time
+        now = time.time() if when is None else when
+        played = dict(self.played, **{key: now for key in keys})
+        if len(played) > PLAYED_MAX:
+            played = dict(sorted(played.items(), key=lambda item: -item[1])[:PLAYED_MAX])
+        self._write(last_game=game, played=played)
 
     def set_folder(self, key, folder):
         """Backups' or exports' folder (FOLDERS), or None for the default."""
@@ -110,14 +129,18 @@ class AppSettings:
         self._write(**{key: None if folder is None else str(folder)})
 
     def boot_game(self, has_library):
-        """The game the app opens in when it is not told one (`has_library(game)`: whether it has a library), or None
-        for the game chooser."""
+        """The game the app opens in when it is not told one (`has_library(game)`: whether its base game has a library),
+        or None for the game chooser: a chooser key, `shs/nr` for an add-on game (Application checks that it is still
+        there, else opens its base game)."""
+        from .game_chooser import split
         game = self.last_game if self.start_in == 'auto' else self.start_in
-        return game if game in START_IN[2:] and has_library(game) else None
+        parts = split(game) if isinstance(game, str) else None
+        return game if parts is not None and has_library(parts[0]) else None
 
     def _write(self, **changes):
         values = dict(check_for_updates=self.check_for_updates, preferences=self.preferences,
-                      start_in=self.start_in, last_game=self.last_game, aspect_ratio=self.aspect_ratio,
+                      start_in=self.start_in, last_game=self.last_game, played=self.played,
+                      aspect_ratio=self.aspect_ratio,
                       **{key: getattr(self, key) for key in FOLDERS})
         if self.test_channel is not None:
             values['test_channel'] = self.test_channel      # (hidden: kept as it was)
