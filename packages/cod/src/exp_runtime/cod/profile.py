@@ -63,7 +63,7 @@ PRESENTATION_RECORD = ('narration_portrait', 'addons', 'aliases', 'minigames', '
 # shshd-runtime: the primary add-on an episode made in the Creator may name, and the translated pack whose settings it then
 # takes (content.feature_pack; shs/profile.py's, CREATOR_ADDONS_PLAN.md): Claire Hart Classic's `chc` brings pack 31500's,
 # its dialogue skin with Claire Hart Cases, narrator portraits, Dim Backdrops, the green beside the scene, its looks, its
-# scenes' slices (whole with 4:3 Scenes) and its title look and tune on Auto.
+# scenes' slices (whole with 4:3 Layout) and its title look and tune on Auto.
 ADDON_FEATURE_PACKS = {}                  # (chc -> 31500, ch2 -> 31900: their manifests' `primary`, ADDON_MANIFESTS)
 # shshd-runtime: translated packs whose backdrops the player darkens as it draws them, to n/255, while the shared Dim
 # Backdrops switch is on: Claire Hart Classic's 110 (its backdrop node's colour; the sequel's 102 comes with pack 31900).
@@ -151,7 +151,7 @@ TRANSLATED_AIR_DATES = {
 # the format a user-made add-on carries), in place of rows in the tables above. They take part in the tables always, as the
 # rows did (addon_features.game_table); a later revision of either add-on may carry its own manifest, which then wins. What stays in
 # code: the CHC tag (CH_Slim's too), Classic's Backdrop (CH_Slim's map), the rounds (chcrounds and ch2rounds have their own
-# round screens), the CH switches and 4:3 Scenes.
+# round screens), the CH switches and 4:3 Layout.
 ADDON_MANIFESTS = {
     'chc': {'version': 1, 'game': 'cod', 'pack': 31500, 'primary': True, 'narration_portraits': True,
             'backdrop_dim': 110, 'case_titles': True, 'minigames': True,

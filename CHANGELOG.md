@@ -24,6 +24,12 @@
   Per-Game Settings and Title Screen Look are retired, Story UI loses Auto, and Title Screen Music moves to Extras. Use
   Translated Mini-Games, Dim Backdrops, 4:3 Scenes, Power-Ups, Round Style, Story UI and Title Screen Music keep a value per
   game. A choice page goes back to the page it was opened from (the pause menu's Back no longer lands on a hidden page).
+- **4:3 menus for the 4:3 games** (V120_PLAN.md C2.5; owner, 2026-11-28): Claire Hart Classic, Secret in the Shadows and
+  User Test, opened from the game chooser in a phone or iPad turned sideways (or a wide window), show their main menu at 4:3 as
+  Claire Hart's own title screens do (the title centred, the buttons two a row below it, in every Story UI skin) and their
+  grid five tiles a row; the lists, Options and Help keep their card at its size in the middle. **4:3 Scenes is renamed 4:3
+  Layout** and turns the menus with the stories. A title look's `cover` may keep a `focus` point in view, and its spec may lay
+  it out for 4:3 (`wide`). A game with a Story UI skin of its own now starts on it, whatever skin was shared before.
 - **The add-on games' lists, Backdrop, Title Screen Music and the chooser's Add Content** (C2 third pass; owner,
   2026-11-28): an add-on game's Episodes On Demand is one flat list and its rows name no category or game tag (Now
   Airing keeps its years; SHS '08's On Demand and grid keep its chapters, quizzes and specials). The Settings pages' game tags are gone.

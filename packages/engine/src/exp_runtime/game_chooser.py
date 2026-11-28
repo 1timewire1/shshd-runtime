@@ -163,6 +163,12 @@ def game_grid_rows(rows, sub, width=GRID_WIDTH):
             for start in range(0, len(episodes), width)]
 
 
+def wide_columns(width, tile=216, step=236, margin=20):
+    """Tiles a row in a grid `width` points across (HD's tiles: 216 wide, 236 apart, 20 from the edges): a 4:3 game's
+    grid at 4:3 takes five (owner, 2026-11-28: its rows use the extra space)."""
+    return max(1, int((width - 2 * margin + (step - tile)) // step))
+
+
 def game_list_rows(rows, sub):
     """An add-on game's Episodes On Demand list (owner, 2026-11-28; C2_DECISIONS.md third pass 1): one flat, header-less
     group (an untitled row: HdEpisodeList draws no header for it), or GRID_GROUPS' groups (SHS '08's chapters)."""

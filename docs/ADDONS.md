@@ -527,16 +527,26 @@ Its backdrops stay at full brightness, as the rounds need them. The player darke
 Classic did (its backdrop node's colour; the cod profile's `TRANSLATED_BACKDROP_DIM`), while the shared **Dim Backdrops** switch is
 on (CH tag, on by default, offered once the library has a case).
 
-**4:3 Scenes** (Per-Game Settings, on by default; owner, 2026-11-22 as Claire Hart 4:3, renamed 2026-11-26 when an add-on's
-sliced scenes, User Test's, could have it too; no tag, as it concerns several games): where the window is at least 4:3 (a phone or
-iPad in landscape, a maximized or full-screen window), a case shows in a 4:3 frame: each scene whole, as Classic framed it,
-rather than its 3:4 slice (the spec's `scenes`, which keep both), the dialogue 1.35x larger, and the round at Classic's own
-800 x 600 layout. Narrower windows show it as before, and it switches as the window turns or resizes
-(`Desktop.wide_frame`, `frame_shape.has_wide_room`). A save's picture is still 3:4.
+**4:3 Layout** (the game's Add-Ons, on by default; owner, 2026-11-22 as Claire Hart 4:3, renamed 4:3 Layout 2026-11-26 when an
+add-on's sliced scenes, User Test's, could have it too, and 4:3 Layout 2026-11-28 when the menus turned 4:3 with it): where the
+window is at least 4:3 (a phone or iPad in landscape, a maximized or full-screen window), a case shows in a 4:3 frame: each
+scene whole, as Classic framed it, rather than its 3:4 slice (the spec's `scenes`, which keep both), the dialogue 1.35x larger,
+and the round at Classic's own 800 x 600 layout. Narrower windows show it as before, and it switches as the window turns or
+resizes (`Desktop.wide_frame`, `frame_shape.has_wide_room`). A save's picture is still 3:4.
+
+**The 4:3 games' menus** (owner, 2026-11-28; `reference/C25_43_MENUS_PLAN.md`): a game whose scenes have 4:3 slices
+(Claire Hart Classic, Secret in the Shadows, User Test), opened from the game chooser with 4:3 Layout on, turns its menus 4:3 on the
+same rule (`Application.menu_wide`), 1365 x 1024 points (`frame_shape.WIDE_MENU`). The main menu is Claire Hart's own
+composition: the Title Screen Look's title centred over its background, the buttons two a row below it, the gear beside the
+last, the info button in the corner (`HdMainMenu.draw_wide`; a look may lay itself out for it in its spec's `wide` part,
+`title_look.py`); every Story UI skin draws its own buttons there. The grid takes five tiles a row. The lists, Options and Help &
+About keep their 3:4 card at its size and place in the middle, over the 4:3 main menu (`HdShell.frame_area`; taps there go
+through `Application.input_dx`), as do the windows, notices and the New Game / Continue popup. Boot, the loading band and the
+end-of-episode menu stay 3:4 between the bands. Aspect Ratio stays one setting for every game.
 
 **In the Creator** (Claire Hart plan Stage 6, owner 2026-11-24), a Cause of Death episode can take `chc` as its **primary
 add-on** (Add-ons and settings…): it then has pack 31500's settings (the CoD profile's `ADDON_FEATURE_PACKS`: the skin with
-Auto, the narrator's portrait, Dim Backdrops, the green backdrop, its scenes' slices and 4:3 Scenes, its title
+Auto, the narrator's portrait, Dim Backdrops, the green backdrop, its scenes' slices and 4:3 Layout, its title
 look and tune on Auto), and draws chc's scenes and portraits by reference. Its Claire Hart round node plays from `chcrounds`.
 See [CREATOR.md](CREATOR.md#the-primary-add-on-and-extras).
 
@@ -671,7 +681,7 @@ the X360 Arena Skin's X360).
 | Use Word Grid Skin | SHS '11 episodes, with HD's word game art |
 | HD Portraits in CoD | CoD with `chslim` imported |
 | Dim Backdrops | Claire Hart's translated cases (pack 31500); on by default |
-| 4:3 Scenes | Claire Hart's translated cases and any add-on's sliced scenes (`backdrop_slices`); on by default |
+| 4:3 Layout | Claire Hart's translated cases and any add-on's sliced scenes (`backdrop_slices`); on by default |
 | Use SHW Art in Preview | The Surviving Hollywood Preview, with `shshw` imported |
 | Use X360 Arena Skin | New Rules episodes with `shsx360` imported; in play, also Use Translated Mini-Games on |
 
@@ -680,10 +690,10 @@ two add-ons, Use SHW Art in Preview and the X360 Arena Skin (owner, 2026-11-19; 
 
 **Each add-on game's own Add-Ons** (owner, 2026-11-28; it was one Per-Game Settings page for all of them): opened as its
 game from the game chooser, a translated game's Options show its own rows alone on Add-Ons (New Rules: Use Translated
-Mini-Games, Hi-Res Portraits and the X360 Arena Skin; Claire Hart's: Dim Backdrops, 4:3 Scenes, Story UI, Power-Ups and Round
+Mini-Games, Hi-Res Portraits and the X360 Arena Skin; Claire Hart's: Dim Backdrops, 4:3 Layout, Story UI, Power-Ups and Round
 Style; `game_chooser.addon_rows`), as the pause menu shows a story's. SHS's and CoD's own Options have no Add-Ons: HD
 Portraits in CoD and CoD's own Story UI are on its Extras, and SHS's DSi Backgrounds, SD Portraits and '11's Memory for Word
-Grid stay on its Extras. Use Translated Mini-Games, Dim Backdrops, 4:3 Scenes, Power-Ups, Round Style, Story UI, Title Screen
+Grid stay on its Extras. Use Translated Mini-Games, Dim Backdrops, 4:3 Layout, Power-Ups, Round Style, Story UI, Title Screen
 Music and Backdrop, and Extras' Choice Hints and Ask to Skip Mini-Games, keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened the first
 time takes the shared value saved before games kept their own. Episodes made in the Creator count for a switch through their
 primary add-on.

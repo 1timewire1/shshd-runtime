@@ -122,9 +122,29 @@ class HdEpisodePicker(HdUi):
     def card_top_left(self):
         return CARD_TOP_LEFT[0], CARD_TOP_LEFT[1] + self.extra // 2
 
+    # A 4:3 game's grid at 4:3 (owner, 2026-11-28; reference/C25_43_MENUS_PLAN.md): frame_shape.WIDE_MENU across, its rows
+    # taking more tiles (Application.ensure_picker), centred; its popups and notices keep HD's 3:4 frame in the middle.
+    width = FRAME[0]
+
     @property
     def frame_rect(self):
-        return pygame.Rect(0, 0, FRAME[0], self.height)
+        return pygame.Rect(0, 0, self.width, self.height)
+
+    @property
+    def tile_x(self):
+        """The first tile's left: HD's, or on a wider grid the rows' widest run of tiles centred."""
+        if self.width <= FRAME[0]:
+            return TILE_X
+        columns = max((len(row.episodes) for row in self.model.rows), default=1)
+        return max(TILE_X, round((self.width - columns * TILE_STEP + (TILE_STEP - TILE[0])) / 2))
+
+    @staticmethod
+    def frame_area(layer):
+        """HD's 3:4 frame in the middle of a wider layer (a 4:3 grid's), where its popups and notices draw; else the layer."""
+        width = FRAME[0] * S
+        if layer.get_width() <= width:
+            return layer
+        return layer.subsurface(((layer.get_width() - width) // 2, 0, width, layer.get_height()))
 
     def __init__(self, library, model, shots):
         """`shots(record)` gives a record's saved-game screenshot (432 x 580) or None."""
@@ -184,7 +204,7 @@ class HdEpisodePicker(HdUi):
         return max(0, self.content_height() - (self.button_y - self.top_pad))
 
     def max_scroll_x(self, row):
-        return max(0, TILE_X + len(row.episodes) * TILE_STEP - FRAME[0])
+        return max(0, self.tile_x + len(row.episodes) * TILE_STEP - self.width)
 
     def clamp(self):
         self.scroll_y = max(0, min(self.max_scroll_y(), self.scroll_y))
@@ -205,11 +225,11 @@ class HdEpisodePicker(HdUi):
         elif top + ROW_HEIGHT > self.scroll_y + self.button_y - self.top_pad:
             self.scroll_y = top + ROW_HEIGHT - (self.button_y - self.top_pad)
         offset = self.row_x.get(row.key, 0)
-        left = TILE_X + column * TILE_STEP
-        if left < offset + TILE_X:
-            offset = left - TILE_X
-        elif left + TILE[0] > offset + FRAME[0] - TILE_X:
-            offset = left + TILE[0] - FRAME[0] + TILE_X
+        left = self.tile_x + column * TILE_STEP
+        if left < offset + self.tile_x:
+            offset = left - self.tile_x
+        elif left + TILE[0] > offset + self.width - self.tile_x:
+            offset = left + TILE[0] - self.width + self.tile_x
         self.row_x[row.key] = offset
         self.clamp()
 
@@ -513,7 +533,7 @@ class HdEpisodePicker(HdUi):
         if not row.title:
             return                                      # (an add-on game's wrapped rows after its first: no caption)
         width = round(self.measure(row.title, ROW_LABEL_POINTS))
-        x, y, pad = FRAME[0] - 16 - width, top + 1, 6
+        x, y, pad = self.width - 16 - width, top + 1, 6
         plate = pygame.Surface(((width + 2 * pad) * S, (ROW_LABEL_POINTS + 4) * S), pygame.SRCALPHA)
         pygame.draw.rect(plate, (0, 0, 0, 130), plate.get_rect(), border_radius=5 * S)
         layer.blit(plate, ((x - pad) * S, (y - 2) * S))
@@ -527,7 +547,7 @@ class HdEpisodePicker(HdUi):
         """The layer a draw starts from: the canvas over the main-menu backdrop (dimmed for the tile grid), or, with
         `backdrop` off, a transparent layer holding only that dim, for zooming in over the live main menu while its
         buttons slide out (Application.render_picker)."""
-        size = (FRAME[0] * S, round(self.height * S))
+        size = (round(self.width * S), round(self.height * S))
         if self.canvas.get_size() != size:
             self.canvas = pygame.Surface(size).convert()
             self.see_through = None
@@ -562,8 +582,8 @@ class HdEpisodePicker(HdUi):
                 continue
             offset = self.row_x.get(row.key, 0)
             for column, record in enumerate(row.episodes):
-                x = TILE_X + column * TILE_STEP - offset
-                if x + TILE[0] + 20 <= 0 or x - 20 >= FRAME[0]:
+                x = self.tile_x + column * TILE_STEP - offset
+                if x + TILE[0] + 20 <= 0 or x - 20 >= self.width:
                     continue
                 self.draw_tile(layer, record, x, top + TILE_Y)
                 self.hits.append((pygame.Rect(x, top + TILE_Y, *TILE).clip(self.frame_rect), ('tile', record['id'])))
@@ -572,9 +592,10 @@ class HdEpisodePicker(HdUi):
                     self.hits.append((info.inflate(8, 8).clip(self.frame_rect), ('info', record['id'])))
             self.draw_row_label(layer, row, top)
             divider = self.bundle_image('VT_divider.png')
-            layer.blit(pygame.transform.smoothscale(divider, (748 * S, 4 * S)), (10 * S, (top + ROW_HEIGHT - 2) * S))
+            layer.blit(pygame.transform.smoothscale(divider, (round((self.width - 20) * S), 4 * S)),
+                       (10 * S, (top + ROW_HEIGHT - 2) * S))
         back = pygame.Rect(BACK_X, self.button_y, *BUTTON_SIZE)
-        restore = pygame.Rect(FRAME[0] - BACK_X - BUTTON_SIZE[0], self.button_y, *BUTTON_SIZE)
+        restore = pygame.Rect(self.width - BACK_X - BUTTON_SIZE[0], self.button_y, *BUTTON_SIZE)
         dim = bool(self.popup or self.alert)
         self.draw_button(layer, back.x, back.y, pressed=self.pressed == ('back',))
         if self.show_restore:
@@ -584,6 +605,8 @@ class HdEpisodePicker(HdUi):
             self.hits.append((back, ('back',)))
             if self.show_restore:
                 self.hits.append((restore, ('restore',)))
+        if dim and self.width > FRAME[0]:
+            self.hits = []                  # (a 4:3 grid's popup or notice takes the taps, in its 3:4 frame: input_dx)
         self.draw_overlay(layer, strings)
         return layer
 
@@ -596,8 +619,8 @@ class HdEpisodePicker(HdUi):
                 continue
             offset = self.row_x.get(row.key, 0)
             for column, record in enumerate(row.episodes):
-                x = TILE_X + column * TILE_STEP - offset
-                if x + TILE[0] + TILE_STEP > 0 and x - TILE_STEP < FRAME[0]:
+                x = self.tile_x + column * TILE_STEP - offset
+                if x + TILE[0] + TILE_STEP > 0 and x - TILE_STEP < self.width:
                     self.model.want_preview(record)
 
     overlay_shown = None
@@ -617,14 +640,15 @@ class HdEpisodePicker(HdUi):
         ms = self.overlay_ms()
         if ms >= PAUSE_OPEN_MS:
             self.dim(layer)
-            self.draw_overlay_card(layer, strings)
+            self.draw_overlay_card(self.frame_area(layer), strings)
             return
         self.dim(layer, alpha=round(DIM_ALPHA * min(1.0, ms / PAUSE_OPEN_MS)))
-        card = pygame.Surface(layer.get_size(), pygame.SRCALPHA).convert_alpha()
+        area = self.frame_area(layer)
+        card = pygame.Surface(area.get_size(), pygame.SRCALPHA).convert_alpha()
         self.draw_overlay_card(card, strings)
         scale = pause_scale(ms)
         card = pygame.transform.smoothscale(card, tuple(max(1, round(length * scale)) for length in card.get_size()))
-        layer.blit(card, card.get_rect(center=layer.get_rect().center))
+        area.blit(card, card.get_rect(center=area.get_rect().center))
 
     def draw_overlay_card(self, layer, strings):
         if self.popup:
@@ -701,7 +725,8 @@ class HdEpisodePicker(HdUi):
                          pressed=self.pressed == command or self.popup_focus == command)
         self.hits.append((delete, command))
         # A click outside the card closes it.
-        self.hits.insert(0, (self.frame_rect, ('close',)))
+        # (the whole screen closes it: on a 4:3 grid its sides too, left of the 3:4 frame its taps are in)
+        self.hits.insert(0, (self.frame_rect.move(-(self.width - FRAME[0]) // 2, 0), ('close',)))
 
     def draw_alert(self, layer, title, text):
         self.draw_card(layer)

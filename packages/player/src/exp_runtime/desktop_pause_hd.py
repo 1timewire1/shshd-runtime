@@ -103,7 +103,7 @@ BACKDROP_NAMES = {'off': 'Off', 'hd': 'SHS HD', **{k: v for k, v in CH_BACKDROP_
 DIM_BACKDROPS_LABEL = 'Dim Backdrops'           # Claire Hart's translations: backdrops darkened as the game drew them
 # ...their scenes whole in a 4:3 frame where the window has room (owner, 2026-11-22, as Claire Hart 4:3; renamed 4:3 Scenes
 # 2026-11-26 when any add-on's sliced scenes could have it: User Test's)
-CH_43_LABEL = '4:3 Scenes'
+CH_43_LABEL = '4:3 Layout'     # (4:3 Scenes until 2026-11-28: the menus turn 4:3 with it, C25_43_MENUS_PLAN.md)
 # Story UI (owner, 2026-11-19 as Claire Hart Dialogue; Claire Hart UI 2026-11-22 when it took CoD's other screens; four
 # choices 2026-11-24; Story UI 2026-11-25, any add-on's skin: CUSTOM_ADDONS_PLAN.md decision 2): CoD's dialogue, choices,
 # windows and pause menu in a translated game's dress. Auto gives each game's cases its own (Classic's, the sequel's, an

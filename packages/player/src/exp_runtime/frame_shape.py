@@ -19,10 +19,13 @@ TALLEST = 9 / 21                        # Fit Screen's narrowest: past it there 
 
 
 # Claire Hart's cases in their own 4:3 (owner, 2026-11-22; reference/Other Games/docs/CLAIRE_HART_43_PLAN.md): with the
-# "4:3 Scenes" switch on, a window at least 4:3 (a phone or iPad in landscape, a maximized window) shows the case in a
+# "4:3 Layout" switch on, a window at least 4:3 (a phone or iPad in landscape, a maximized window) shows the case in a
 # 4:3 frame as tall as HD's, its scene whole; narrower windows keep the chosen shape. Never widened to make room.
 WIDE = 4 / 3
 WIDE_UNITS = (FRAME_WIDTH * 4 / 3 * 4 / 3, FRAME_WIDTH * 4 / 3)      # 682.7 x 512: HD's frame height, 4:3
+# The 4:3 games' menus at 4:3 (4:3 Layout; owner, 2026-11-28, reference/C25_43_MENUS_PLAN.md): HD's 1024 points tall, so
+# its middle 768 is HD's own 3:4 frame, where the lists, Options and windows keep their size and place.
+WIDE_MENU = (1365, 1024)
 
 
 def has_wide_room(window_size):

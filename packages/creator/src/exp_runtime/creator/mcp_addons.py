@@ -135,7 +135,7 @@ def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
         flag {name: primary|narration_portraits|story_photo|case_titles, on}; frame_backdrop, side_backdrop (a backdrop or
         picture number: behind the frame, a Backdrop setting choice); title_music (a music number); title_look
         {background, logo?, centre? [x,y] in 768x1024, scale?}; ambience {backdrop, sound (null: none), share 0-1 of the
-        Sound volume}; slice {backdrop, centre (x in its pixels; null: none)}: its 4:3 part for 4:3 Scenes; icon {picture,
+        Sound volume}; slice {backdrop, centre (x in its pixels; null: none)}: its 4:3 part for 4:3 Layout; icon {picture,
         smooth?}: the picker icon."""
         def apply(folder):
             v = value if isinstance(value, dict) else {}

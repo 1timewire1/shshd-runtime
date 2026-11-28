@@ -400,7 +400,7 @@ class AddonFolder:
         self.save()
 
     def set_slice(self, backdrop, centre_x):
-        """A backdrop's 4:3 slice (4:3 Scenes), centred at `centre_x` of its own pixels (None: none)."""
+        """A backdrop's 4:3 slice (4:3 Layout), centred at `centre_x` of its own pixels (None: none)."""
         backdrop = self._of(backdrop, 'backdrop')
         if centre_x is None:
             self.slices.pop(backdrop, None)

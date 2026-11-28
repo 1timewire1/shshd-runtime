@@ -27,6 +27,7 @@ from .application_hd import WARP_UNLOCKED_MENU, HdShell
 from .desktop_app_hd import BROWSER_ROW, AppScreens
 from .desktop_episode_list_hd import HdEpisodeList
 from .desktop_episode_picker import FRAME as PICKER_FRAME, HdEpisodePicker
+from .hd_scale import S
 from .animation_curves import ease_in_out
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
 from .desktop_pause_hd import HdPauseMenu
@@ -1329,7 +1330,7 @@ class Application:
 
     @library_answer
     def ch_43_offered(self):
-        """Whether the library has an episode whose 4:3 scenes the "4:3 Scenes" switch shows whole (the game profile's
+        """Whether the library has an episode whose 4:3 scenes the "4:3 Layout" switch shows whole (the game profile's
         BACKDROP_SLICES: Claire Hart's translations; CLAIRE_HART_43_PLAN.md)."""
         packs = game_table(self.library.game_id, 'BACKDROP_SLICES', {}) if self.library else {}
         return bool(packs) and bool(set(packs) & self.library.feature_packs())
@@ -2085,16 +2086,23 @@ class Application:
         """The HD picker, as a tile grid, a scrollable text list grouped by category (`style='list'`), or the
         same list grouped by release year instead (`style='airing'`) -- kept for whichever style was last
         opened, and rebuilt if another one is asked for."""
+        # A 4:3 game's grid at 4:3 is as wide as its menu, its rows taking more tiles (owner, 2026-11-28; C25 plan);
+        # turning the phone builds it again, what it had open kept.
+        wide = style == 'tile' and self.menu_wide()
+        old = self.picker if self.picker is not None and self.picker_style == style else None
+        if old is not None and (getattr(old, 'width', PICKER_FRAME[0]) > PICKER_FRAME[0]) != wide:
+            self.picker = None
         if self.picker is None or self.picker_style != style:
             keep = self.episode_filter()
             grid = airdates = None
             if self.game_view is not None:
                 # An add-on game's own rows (game_chooser): its grid wraps, three a row; On Demand is one flat list and
                 # Now Airing its years, with no categories; SHS '08 keeps a row per chapter in the other two.
-                from .game_chooser import air_dates, airing_rows, game_grid_rows, game_list_rows
+                from .game_chooser import air_dates, airing_rows, game_grid_rows, game_list_rows, wide_columns
                 sub = self.game_view['sub']
                 airdates = air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes)
-                grid = {'tile': lambda rows: game_grid_rows(rows, sub),
+                columns = wide_columns(frame_shape.WIDE_MENU[0]) if wide else None
+                grid = {'tile': lambda rows: game_grid_rows(rows, sub, **({'width': columns} if columns else {})),
                         'list': lambda rows: game_list_rows(rows, sub),
                         'airing': lambda rows: airing_rows(rows, airdates)}[style]
             if getattr(self.library, 'game_id', None) == 'cod':
@@ -2107,6 +2115,14 @@ class Application:
                                     keep=keep, grid=grid, airdates=airdates)
             cls = self.picker_classes()[0 if style == 'tile' else 1]
             self.picker = cls(self.library, model, self.saved_shot)
+            if wide:
+                self.picker.width = frame_shape.WIDE_MENU[0]
+            if old is not None:
+                for name in ('selected', 'keyboard', 'popup', 'popup_focus', 'alert', 'bare', 'show_restore'):
+                    if hasattr(old, name):
+                        setattr(self.picker, name, getattr(old, name))
+                if old.selected is not None:
+                    self.picker.reveal(old.selected)
             if style != 'tile' and self.shell is not None:
                 self.picker.card = self.shell.pause       # the lists wear the game's menu card (HD / CoD)
             self.picker_style = style
@@ -2560,10 +2576,27 @@ class Application:
         with frame_log.section('flip'):
             flip_frame()
 
+    def menu_wide(self):
+        """Whether the menus are 4:3 (4:3 Layout; owner, 2026-11-28, reference/C25_43_MENUS_PLAN.md): a 4:3 game (an add-on
+        game whose packs have 4:3 scene slices, BACKDROP_SLICES: Claire Hart's, User Test) opened from the chooser, its 4:3
+        Layout on, and a window with room for a 4:3 frame at its full height, as its stories turn 4:3 (Desktop.wide_frame).
+        Asked as each frame is drawn, so turning a phone or resizing the window switches it."""
+        view = getattr(self, 'game_view', None)
+        if view is None or self.shell is None or self.library is None or not getattr(self.state, 'ch_43', False):
+            return False
+        slices = game_table(self.library.game_id, 'BACKDROP_SLICES', {}) or {}
+        if not view['packs'] & frozenset(slices):
+            return False
+        width, height = self.window.get_size()
+        return frame_shape.has_wide_room((width, max(1, round(height * (1 - self.bottom_inset)))))
+
     def menu_frame(self):
         """shshd-runtime (General's Aspect Ratio): a menu's frame in points, 768 across and the frame's shape for the
         aspect ratio in this window (frame_shape.ratio), never shorter than HD's 1024. A screen drawn at this size
-        fills the frame; one still drawn at 768 x 1024 is shown centred in it, as before (present_frame)."""
+        fills the frame; one still drawn at 768 x 1024 is shown centred in it, as before (present_frame). A 4:3 game
+        with room has the 4:3 frame (frame_shape.WIDE_MENU, menu_wide)."""
+        if self.menu_wide():
+            return frame_shape.WIDE_MENU
         shape = frame_shape.ratio(self.settings.aspect(self.fixed_window), self.window.get_size(), self.fixed_window)
         return PICKER_FRAME[0], max(PICKER_FRAME[1], round(PICKER_FRAME[0] / shape))
 
@@ -2576,7 +2609,7 @@ class Application:
         width, window_h = self.window.get_size()
         if window_h <= 0 or width <= 0:
             return 0
-        factor = min(width / PICKER_FRAME[0], window_h / height)
+        factor = min(width / self.frame_points[0], window_h / height)
         top = (window_h - height * factor) / 2
         return max(0, round((self.top_inset * window_h - top) / factor))
 
@@ -2588,7 +2621,7 @@ class Application:
         width, window_h = self.window.get_size()
         if window_h <= 0 or width <= 0:
             return 0
-        factor = min(width / PICKER_FRAME[0], window_h / height)
+        factor = min(width / self.frame_points[0], window_h / height)
         below = (window_h - height * factor) / 2
         return max(0, round((self.bottom_inset * window_h - below) / factor))
 
@@ -2598,6 +2631,8 @@ class Application:
         library's)."""
         width, height = self.window.get_size()
         points = (PICKER_FRAME[0], round(PICKER_FRAME[0] * canvas.get_height() / canvas.get_width()))
+        if canvas.get_width() > PICKER_FRAME[0] * S:
+            points = (round(canvas.get_width() / S), round(canvas.get_height() / S))   # (a 4:3 menu: menu_wide)
         self.frame_points = points
         factor = min(width / points[0], height / points[1])
         size = max(1, round(points[0] * factor)), max(1, round(points[1] * factor))
@@ -2630,18 +2665,19 @@ class Application:
         if self.busy:
             # Only a Data Management job has a title of its own; the others (the first run's episode previews, an
             # import) are named here.
-            self.shell.main.draw_busy(canvas, self.busy_title(), self.progress_text or 'Checking and copying your files. '
+            self.shell.main.draw_busy(HdShell.frame_area(canvas), self.busy_title(),
+                                      self.progress_text or 'Checking and copying your files. '
                                       'This can take a while: keep the app open.')
         elif self.message:
             # The prompt's card with an OK button: on a phone or an iPad there is no Escape or Enter to dismiss it
             # (the owner's g54 was left on "Added 53 episodes." with no way out).
-            rects = self.shell.windows.draw_prompt(canvas, self.game_title, self.message, ('OK',))
+            rects = self.shell.windows.draw_prompt(HdShell.frame_area(canvas), self.game_title, self.message, ('OK',))
             self.shell_prompt = [(rects[0], ('dismiss',))]
         elif self.update_prompt is not None:
             # Drawn by the shell's window renderer, which has each game's own footer buttons.
             commands = (('update_no',), ('update_yes',)) if self.can_quit else (('update_no',),)
             rects = self.shell.windows.draw_prompt(
-                canvas, UPDATE_TITLE, update_message(self.update_prompt.version, can_quit=self.can_quit),
+                HdShell.frame_area(canvas), UPDATE_TITLE, update_message(self.update_prompt.version, can_quit=self.can_quit),
                 ('No', 'Yes') if self.can_quit else ('OK',))
             self.shell_prompt = list(zip(rects, commands))
         self.present_frame(canvas)
@@ -3637,7 +3673,8 @@ class Application:
             self.follow_delete_prompt()
         under = self.shell is not None and self.shell.overlay_active and self.shell.window_slides()
         back = self.shell is not None and not under and self.picker_back_ms < PAUSE_OPEN_MS
-        live = self.picker_over_menu() or under or back
+        # (a 4:3 game's menus at 4:3: the picker is always over the live 4:3 main menu, which shows beside a list's card)
+        live = self.picker_over_menu() or under or back or self.menu_wide()
         canvas = picker.draw(backdrop=not live)
         picker.alert = pending
         if self.shell is not None and self.shell.overlay_active and not under:
@@ -3645,7 +3682,7 @@ class Application:
         if live:
             # Once the main menu's buttons have slid out they stay out behind the picker (it slides back after "No").
             menu = self.shell.render(overlay=not under, buttons=not getattr(self.shell.main, 'left', False)).copy()
-            if menu.get_size() != canvas.get_size():
+            if menu.get_size() != canvas.get_size() and menu.get_width() == canvas.get_width():
                 menu = pygame.transform.smoothscale(menu, canvas.get_size())
             # On a display with an alpha channel (macOS) the menu's canvas can carry alpha 0, and what the lists' card
             # left uncovered while it zoomed in came out black (zazatree's report).
@@ -3654,7 +3691,7 @@ class Application:
                 if self.picker_back_layer is None:
                     self.picker_back_layer = self.shell.window_layer(self.shell.DELETE_MENU, menu.get_size())
                 offset = round(menu.get_width() * ease_in_out(self.picker_back_ms / PAUSE_OPEN_MS))
-                menu.blit(canvas, (offset - menu.get_width(), 0))
+                menu.blit(canvas, (offset - menu.get_width() + (menu.get_width() - canvas.get_width()) // 2, 0))
                 menu.blit(self.picker_back_layer, (offset, 0))
             else:
                 scale = pause_scale(PAUSE_OPEN_MS - self.shell.window_ms) if under else pause_scale(self.picker_zoom)
@@ -3883,9 +3920,27 @@ class Application:
         return True
 
     def picker_point(self, position):
+        """A window position in the presented frame's points; on a 4:3 menu, in HD's 3:4 frame in its middle while what
+        takes input is drawn there (input_dx)."""
         points = self.frame_points
-        return ((position[0] - self.viewport.x) * points[0] / self.viewport.width,
+        return ((position[0] - self.viewport.x) * points[0] / self.viewport.width - self.input_dx(),
                 (position[1] - self.viewport.y) * points[1] / self.viewport.height)
+
+    def input_dx(self):
+        """How far HD's 3:4 frame sits in from a 4:3 menu's left edge (menu_wide), while what takes input is drawn in it: a
+        list, the pause card's Options, a window or notice over the main menu, the grid's New Game / Continue; 0 for the
+        main menu's and the grid's own taps, and on any 3:4 screen."""
+        dx = (self.frame_points[0] - PICKER_FRAME[0]) / 2
+        if dx <= 0:
+            return 0
+        shell = self.shell
+        covered = shell is not None and (shell.stack.stack or (shell.pause_open and shell.stage == 'main'))
+        if self.screen == 'picker' and self.picker is not None:
+            wide = getattr(self.picker, 'width', PICKER_FRAME[0]) > PICKER_FRAME[0]
+            return dx if covered or not wide or self.picker.popup or self.picker.alert or self.message else 0
+        if self.screen == 'main':
+            return dx if covered or self.message or self.update_prompt is not None or self.busy else 0
+        return 0
 
     def picker_event(self, event):
         picker = self.ensure_picker(self.picker_style)

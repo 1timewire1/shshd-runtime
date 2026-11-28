@@ -595,11 +595,14 @@ class HdShell:
         """shshd-runtime (General's Aspect Ratio): the menu frame's height (Application.menu_frame) for the screens drawn
         at it (`grows`: SHS HD's main menu and boot screens; Cause of Death's stay 3:4 for now), and for the main menu's
         Options and Help pages over them (their text pages run its height)."""
-        height = self.app.menu_frame()[1] if hasattr(self.app, 'menu_frame') else FRAME[1]
+        width, height = self.app.menu_frame() if hasattr(self.app, 'menu_frame') else FRAME
+        wide = width > FRAME[0]                         # (a 4:3 game's menus at 4:3: Application.menu_wide)
         for part in (getattr(self, 'main', None), getattr(self, 'boot', None)):
-            if getattr(part, 'grows', False):
+            if getattr(part, 'grows', False) or (wide and part is getattr(self, 'main', None)):
                 part.height = height
         main = getattr(self, 'main', None)
+        if main is not None:
+            main.width = width
         if main is not None and hasattr(self.app, 'menu_top_pad'):
             main.top_pad = self.app.menu_top_pad(height)    # a Title Screen Look's logo keeps below a phone's status bar
         if hasattr(self, 'pause'):
@@ -668,8 +671,19 @@ class HdShell:
             keep = round(255 * (1 - level))
             canvas.fill((keep, keep, keep), special_flags=pygame.BLEND_RGB_MULT)
 
+    @staticmethod
+    def frame_area(canvas):
+        """HD's 3:4 frame in the middle of a 4:3 menu canvas (its middle 768 points, as tall as the frame), where the windows,
+        the Options card, notices and busy cards draw at their own size and place; the canvas itself on a 3:4 screen."""
+        width = FRAME[0] * S
+        if canvas.get_width() <= width:
+            return canvas
+        return canvas.subsurface(((canvas.get_width() - width) // 2, 0, width, canvas.get_height()))
+
     def draw_overlay(self, canvas):
-        """The open menu-engine window, or the pause menu's Options / Help page, over `canvas`."""
+        """The open menu-engine window, or the pause menu's Options / Help page, over `canvas` (in its 3:4 middle on a
+        4:3 menu: frame_area; Application.input_dx moves taps there)."""
+        canvas = self.frame_area(canvas)
         self.windows.hits = []
         if self.stack.stack:
             current = self.stack.current

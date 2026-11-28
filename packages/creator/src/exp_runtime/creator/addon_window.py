@@ -366,7 +366,7 @@ class AddonWindow(QMainWindow):
         box = QWidget()
         form = QFormLayout(box)
         size = self.folder.picture_size(number) or (1024, 768)
-        sliced = QCheckBox('Show a 4:3 part of it in the 4:3 Scenes frame')
+        sliced = QCheckBox('Show a 4:3 part of it in the 4:3 Layout frame')
         slider = QSlider(Qt.Orientation.Horizontal)
         slider.setRange(0, size[0])
         current = self.folder.slices.get(number)

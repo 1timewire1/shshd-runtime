@@ -106,6 +106,8 @@ class HdMainMenu(HdUi):
         # (Application.single_episode)
         self.show_lists = True
 
+    width = FRAME[0]                # points across: frame_shape.WIDE_MENU for a 4:3 game's menus at 4:3 (draw_wide)
+
     @staticmethod
     def available(library):
         try:
@@ -267,6 +269,8 @@ class HdMainMenu(HdUi):
     def draw(self, *, buttons=True):
         """Render into the 2x canvas; `self.hits` lists the buttons (points, command) once input is open. With
         `buttons` off (a window is open over the menu) only the backdrop is drawn."""
+        if self.width > FRAME[0]:
+            return self.draw_wide(buttons=buttons)
         size = (FRAME[0] * S, round(self.height * S))
         if self.canvas.get_size() != size:
             self.canvas = pygame.Surface(size).convert()
@@ -304,8 +308,80 @@ class HdMainMenu(HdUi):
         self.draw_gear_info(layer, ox, oy)
         return layer
 
-    def draw_gear_info(self, layer, ox, oy):
+    # -- a 4:3 game's main menu at 4:3 (owner, 2026-11-28; reference/C25_43_MENUS_PLAN.md, mock-up M2) ------------------
+    # Claire Hart's own composition: the look's title centred over its background, the buttons in a block of two a row below
+    # it (the four the menu shows, in their order), the gear beside the last, the info button in the corner. Each Story UI
+    # skin draws its own buttons (piece, label), so the block is the same in all of them; no wedge.
+    WIDE_ROW_GAP, WIDE_COLUMN_GAP, WIDE_BOTTOM = 16, 20, 120     # points: between rows, between columns, below the block
+
+    @lru_cache(maxsize=2)
+    def _wide_layout(self, width, height, look):
+        if look is not None:
+            return look.wide_layers(width, height, S, self.scaled)
+        (wood, _), *_ = self.main_layout(FRAME[1])       # (no look: the 3:4 backdrop centred on the dark fill)
+        background = pygame.Surface((round(width * S), round(height * S))).convert()
+        background.fill((8, 12, 20))
+        background.blit(wood, wood.get_rect(center=background.get_rect().center))
+        return [(background, (width / 2, height / 2)), None]
+
+    def wide_places(self, shown):
+        """[(x, y, w, h) in points] of the shown buttons in the 4:3 block: two a row, the left one ending and the right one
+        starting a column gap about the middle (a row of one centred), the last row WIDE_BOTTOM above the bottom."""
+        sizes = [(BUTTON_NODES[3 if command == ('more',) else 0][2] * 2, BUTTON_NODES[0][3] * 2) for _, command in shown]
+        rows = [list(range(start, min(start + 2, len(shown)))) for start in range(0, len(shown), 2)]
+        height = sizes[0][1] if sizes else 0
+        top = self.height - self.WIDE_BOTTOM - len(rows) * height - (len(rows) - 1) * self.WIDE_ROW_GAP
+        middle, places = self.width / 2, [None] * len(shown)
+        for row, members in enumerate(rows):
+            y = top + row * (height + self.WIDE_ROW_GAP)
+            if len(members) == 1:
+                w, h = sizes[members[0]]
+                places[members[0]] = (middle - w / 2, y, w, h)
+                continue
+            left, right = members
+            places[left] = (middle - self.WIDE_COLUMN_GAP / 2 - sizes[left][0], y, *sizes[left])
+            places[right] = (middle + self.WIDE_COLUMN_GAP / 2, y, *sizes[right])
+        return places
+
+    def draw_wide(self, *, buttons=True):
+        size = (round(self.width * S), round(self.height * S))
+        if self.canvas.get_size() != size:
+            self.canvas = pygame.Surface(size).convert()
+        layer = self.canvas
+        background, title = self._wide_layout(self.width, self.height, self.title_look())
+        layer.blit(background[0], (0, 0))
+        if title is not None:
+            image, (cx, cy) = title
+            layer.blit(image, image.get_rect(center=(round(cx * S), round(cy * S))))
+        self.hits = []
+        if not buttons:
+            return layer
+        strings = self.strings()
+        labels = tuple(strings[i] for i in self.LABELS)
+        if self.switch_title:
+            labels = labels[:3] + (self.switch_text(),)
+        shown = [(text, command) for text, command in zip(labels, COMMANDS)
+                 if (self.show_airing or command != ('airing',))
+                 and (self.show_lists or command not in (('airing',), ('demand',)))]
+        places = self.wide_places(shown)
+        for index, ((text, command), (x, y, w, h)) in enumerate(zip(shown, places)):
+            x += self.slide(index + 1)
+            self.draw_piece(layer, self.piece((w / 2, h / 2), self.pressed == command), x, y)
+            image = self.label(text, 1 if command == ('more',) else 0)
+            layer.blit(image, image.get_rect(center=(round((x + w / 2) * S), round((y + h / 2) * S))))
+            if self.ready:
+                self.hits.append((pygame.Rect(round(x - self.slide(index + 1)), round(y), round(w), round(h)), command))
+        if places:
+            x, y, w, h = places[-1]
+            nx, ny, nw, nh = GEAR_NODE
+            self.draw_gear_info(layer, x + w + 16 - nx * 2, y - ny * 2,
+                                info_at=(self.width - 42, self.height - 41))
+        return layer
+
+    def draw_gear_info(self, layer, ox, oy, info_at=None):
+        """The gear at GEAR_NODE from (ox, oy) and the info button at INFO_CENTER (or `info_at`, a 4:3 menu's corner)."""
         nx, ny, nw, nh = GEAR_NODE
+        ix, iy = info_at or (INFO_CENTER[0], INFO_CENTER[1] + self.extra)
         scale, alpha = self.pop(), self.info_alpha()
         x, y = ox + nx * 2, oy + ny * 2
         gear_pieces = self.piece((nw, nh), self.pressed == ('options',))
@@ -326,7 +402,7 @@ class HdMainMenu(HdUi):
             info = pygame.transform.smoothscale(info, (max(1, round(info.get_width() * S)), max(1, round(info.get_height() * S))))
             if alpha < 1:
                 info = faded(info, round(255 * alpha))
-            layer.blit(info, info.get_rect(center=(INFO_CENTER[0] * S, round((INFO_CENTER[1] + self.extra) * S))))
+            layer.blit(info, info.get_rect(center=(round(ix * S), round(iy * S))))
         if self.ready:
             self.hits.append((pygame.Rect(round(x), round(y), nw * 2, nh * 2), ('options',)))
-            self.hits.append((pygame.Rect(INFO_CENTER[0] - 42, INFO_CENTER[1] + self.extra - 42, 84, 84), ('help',)))
+            self.hits.append((pygame.Rect(round(ix) - 42, round(iy) - 42, 84, 84), ('help',)))

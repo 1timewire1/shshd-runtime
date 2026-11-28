@@ -37,14 +37,14 @@ ADDON_FEATURES = {
     # Cause of Death's (Claire Hart plan Stage 6, owner 2026-11-24): Claire Hart Classic's pack 31500 settings (cod/profile.py).
     'chc': (("Claire Hart's speech bubbles and screens with Story UI on Auto", "Narration with the narrator's portrait",
              'Backdrops darkened as Claire Hart drew them (Dim Backdrops)', "Claire Hart's green beside the scene",
-             "Its scenes as a 3:4 slice that fills the frame, whole with 4:3 Scenes",
+             "Its scenes as a 3:4 slice that fills the frame, whole with 4:3 Layout",
              "Its title tune and title screen, where Title Screen Music and Look are on Auto"), ()),
     'chcrounds': ((), ("Claire Hart's hidden-object rounds",)),
     'ch2rounds': ((), ("Secret in the Shadows' hidden-object rounds",)),
     # ...and Secret in the Shadows' pack 31900 (sequel Stages S1-S3: its skin in revision 2, its title in revision 3).
     'ch2': (("Secret in the Shadows UI's dialogue box and screens with Story UI on Auto",
              "Narration with the narrator's portrait", 'Backdrops darkened as the sequel drew them (Dim Backdrops)',
-             "The sequel's violet beside the scene", "Its scenes as a 3:4 slice that fills the frame, whole with 4:3 Scenes",
+             "The sequel's violet beside the scene", "Its scenes as a 3:4 slice that fills the frame, whole with 4:3 Layout",
              "Its story objects as one photo above the dialogue box",
              "Its title tune and title screen, where Title Screen Music and Look are on Auto"), ()),
 }
