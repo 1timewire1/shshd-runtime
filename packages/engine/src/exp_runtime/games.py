@@ -42,7 +42,10 @@ def has_translated_minigames(profile, record, presentation=None):
     """Whether an episode's record is one the "Use Translated Mini-Games" switch changes (profile TRANSLATED_MINIGAMES:
     pack -> its episodes, or None for all of them), or an episode made in the Creator that asks for them (its
     presentation record's `minigames`)."""
-    packs = getattr(profile, 'TRANSLATED_MINIGAMES', {})
+    # (through game_table, with the add-ons' manifests and the profile's built-in ones: Claire Hart Classic's is chc's)
+    from .addon_features import game_table
+    game = next((key for key, value in GAMES.items() if value is profile), None)
+    packs = game_table(game, 'TRANSLATED_MINIGAMES', {}) if game else getattr(profile, 'TRANSLATED_MINIGAMES', {})
     pack = record.get('pack_id')
     if pack in packs and (packs[pack] is None or record.get('episode_id') in packs[pack]):
         return True
