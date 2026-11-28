@@ -35,6 +35,9 @@ class AppSettings:
         # no environment from its launch, this is how the channel is switched on: the file is in the app's Documents,
         # which only a computer with the device on its cable can write.
         self.test_channel = None
+        # Hidden (2026-11-27, for timing on the g54): how Choice Hints' worker shares the frames (desktop_choice.WORKER_MODES):
+        # "touch" (the default) or "frames" (frames first all the time, the worker running only between them).
+        self.hint_worker = None
         try:
             data = json.loads(self.path.read_text(encoding='utf-8'))
             if (not isinstance(data, dict) or data.get('version') != 1
@@ -64,6 +67,8 @@ class AppSettings:
                 setattr(self, key, data[key])
         if type(data.get('test_channel')) is int and 1024 <= data['test_channel'] <= 65535:
             self.test_channel = data['test_channel']
+        if data.get('hint_worker') in ('touch', 'frames'):
+            self.hint_worker = data['hint_worker']
 
     def set_update_check(self, enabled):
         if type(enabled) is not bool:
@@ -116,6 +121,8 @@ class AppSettings:
                       **{key: getattr(self, key) for key in FOLDERS})
         if self.test_channel is not None:
             values['test_channel'] = self.test_channel      # (hidden: kept as it was)
+        if self.hint_worker is not None:
+            values['hint_worker'] = self.hint_worker        # (hidden: kept as it was)
         values.update(changes)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temporary = None

@@ -195,6 +195,13 @@ def library_answer(method):
 
 
 
+def flip_frame():
+    """shshd-runtime: present the frame (pygame.display.flip), Choice Hints' worker free to run while it waits."""
+    from .desktop_choice import frame_gap
+    with frame_gap():
+        pygame.display.flip()
+
+
 def frame_work(method):
     """shshd-runtime: a part of a frame's work (Application.render, tick): Choice Hints' worker waits while it runs
     (desktop_choice.frame_begin), so a preview only takes the time a frame leaves."""
@@ -247,6 +254,9 @@ class Application:
         from .launcher import user_data_directory
         from . import test_channel
         self.test_channel = test_channel.from_environment(user_data_directory() / 'test-shots', self.settings.test_channel)
+        if self.settings.hint_worker is not None:
+            from . import desktop_choice
+            desktop_choice.WORKER_MODE = self.settings.hint_worker      # (hidden: settings.json's hint_worker)
         self.updates = UpdateCheck(update_fetcher)
         self.check_updates = check_updates  # Diagnostics can remain entirely offline.
         self.update_prompt = None
@@ -2301,7 +2311,7 @@ class Application:
         self.buttons = self.app_screens.buttons if self.ready or self.message or self.update_prompt else []
         self.buttons_in_frame = True
         with frame_log.section('flip'):
-            pygame.display.flip()
+            flip_frame()
 
     def menu_frame(self):
         """shshd-runtime (General's Aspect Ratio): a menu's frame in points, 768 across and the frame's shape for the
@@ -2389,7 +2399,7 @@ class Application:
             self.shell_prompt = list(zip(rects, commands))
         self.present_frame(canvas)
         with frame_log.section('flip'):
-            pygame.display.flip()
+            flip_frame()
 
     def shell_event(self, event):
         shell = self.shell
@@ -3295,7 +3305,7 @@ class Application:
             self.shell.draw_overlay(canvas)
         self.present_frame(canvas)
         with frame_log.section('flip'):
-            pygame.display.flip()
+            flip_frame()
 
     @frame_work
     def render(self):
@@ -3342,7 +3352,7 @@ class Application:
             self.window.fill((8, 12, 20))
             self.window.blit(pygame.transform.smoothscale(canvas, size), self.viewport)
         with frame_log.section('flip'):
-            pygame.display.flip()
+            flip_frame()
 
     def _menu_transition(self):
         """exp-runtime v0.6.0's recovered submenu transitions: iOS zooms or slides (UIKit ease, 400 ms); Android's
@@ -3392,6 +3402,8 @@ class Application:
         self.scroll = max(0, min(max(0, total - height), self.scroll + delta))
 
     def handle_event(self, event):
+        from .desktop_choice import note_input
+        note_input(event)               # (Choice Hints' worker gives way to the frames while the player is at it)
         if event.type == pygame.QUIT:
             return False
         if Application.is_fullscreen_key(event) and self.toggle_fullscreen():

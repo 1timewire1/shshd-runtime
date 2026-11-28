@@ -1,5 +1,6 @@
-"""Choice Hints' worker (desktop_choice): it waits while a frame is being made, and holds off the cycle collector while it
-works (the g54 round, 2026-11-27: a 3.3 s frozen frame, choice screens at ~24 fps)."""
+"""Choice Hints' worker (desktop_choice): while the player touches or scrolls it waits while a frame is being made,
+otherwise it takes slices; and it holds off the cycle collector while it works (the g54 rounds, 2026-11-27: a 3.3 s frozen
+frame, choice screens at ~24 fps, then previews 2.2 times slower with frames first all the time)."""
 import gc
 import sys
 import threading
@@ -10,13 +11,19 @@ from exp_runtime import desktop_choice as dc
 
 
 class HintWorkerTests(unittest.TestCase):
+    def setUp(self):
+        self.switch = sys.getswitchinterval()
+
     def tearDown(self):
         while dc._frame_state['depth']:
             dc.frame_end()
         dc._frame_state['seen'] = -1e9
+        dc._input_state.update(held=0, at=-1e9)
+        sys.setswitchinterval(self.switch)
 
-    def test_the_worker_waits_while_a_frame_is_made(self):
+    def test_while_the_player_scrolls_the_worker_waits_for_each_frame(self):
         pause = dc._stepping_aside()
+        dc.note_scroll()
         dc.frame_begin()
         dc.frame_begin()                            # (nested: render within a tick)
         done = threading.Event()
@@ -33,9 +40,78 @@ class HintWorkerTests(unittest.TestCase):
         started = time.perf_counter()
         pause()                                     # between frames: no wait at all
         self.assertLess(time.perf_counter() - started, 0.01)
+        self.assertAlmostEqual(sys.getswitchinterval(), dc.SWITCH_S)
+
+    def test_while_a_frame_is_presented_the_worker_may_run(self):
+        pause = dc._stepping_aside()
+        dc.note_scroll()
+        dc.frame_begin()
+        dc.frame_begin()
+        with dc.frame_gap():                        # pygame.display.flip: no lock held while it waits
+            started = time.perf_counter()
+            pause()
+            self.assertLess(time.perf_counter() - started, 0.01)
+        self.assertEqual(dc._frame_state['depth'], 2)
+        self.assertFalse(dc._frame_idle.is_set())   # the frame's work again: the worker waits
+        dc.frame_end(); dc.frame_end()
+        self.assertTrue(dc._frame_idle.is_set())
+
+    def test_otherwise_it_takes_slices_through_the_frames(self):
+        pause = dc._stepping_aside()
+        dc.frame_begin()                            # a frame being made, the player idle
+        started = time.perf_counter()
+        pause()
+        self.assertLess(time.perf_counter() - started, 0.01)        # no waiting for the frame
+        self.assertAlmostEqual(sys.getswitchinterval(), self.switch)
+        time.sleep(dc.HINT_SLICE_S * 2)
+        started = time.perf_counter()
+        pause()                                     # its slice spent: a rest
+        self.assertGreaterEqual(time.perf_counter() - started, dc.HINT_REST_S * 0.5)
+
+    def test_frames_mode_puts_frames_first_all_the_time(self):
+        dc.WORKER_MODE = 'frames'
+        try:
+            pause = dc._stepping_aside()
+            dc.frame_begin()                        # the player idle, yet the worker waits for the frame
+            done = threading.Event()
+            worker = threading.Thread(target=lambda: (pause(), done.set()))
+            worker.start()
+            time.sleep(0.02)
+            self.assertFalse(done.is_set())
+            dc.frame_end()
+            self.assertTrue(done.wait(1))
+            worker.join()
+        finally:
+            dc.WORKER_MODE = 'touch'
+
+    def test_the_hidden_setting_picks_the_mode_and_is_kept(self):
+        import json, tempfile
+        from pathlib import Path
+        from exp_runtime.settings import AppSettings
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            path.write_text(json.dumps({'version': 1, 'check_for_updates': False, 'hint_worker': 'frames'}), encoding='utf-8')
+            settings = AppSettings(path)
+            self.assertEqual(settings.hint_worker, 'frames')
+            settings.set_update_check(False)        # any write keeps it
+            self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['hint_worker'], 'frames')
+            path.write_text(json.dumps({'version': 1, 'check_for_updates': False, 'hint_worker': 'fast'}), encoding='utf-8')
+            self.assertIsNone(AppSettings(path).hint_worker)
+
+    def test_touches_hold_frames_first_until_let_go_and_a_moment_after(self):
+        from types import SimpleNamespace
+        from exp_runtime import graphics as pygame
+        dc.note_input(SimpleNamespace(type=pygame.MOUSEBUTTONDOWN))
+        self.assertTrue(dc.interacting(time.perf_counter() + 10))       # held, however long
+        dc.note_input(SimpleNamespace(type=pygame.MOUSEBUTTONUP))
+        self.assertTrue(dc.interacting())                               # just let go: the glide
+        self.assertFalse(dc.interacting(time.perf_counter() + dc.INPUT_GRACE_S + 0.01))
+        dc.note_input(SimpleNamespace(type=pygame.WINDOWFOCUSLOST))     # not the player's doing
+        self.assertFalse(dc.interacting(time.perf_counter() + dc.INPUT_GRACE_S + 0.01))
 
     def test_a_wait_never_outlasts_frame_wait_s(self):
         pause = dc._stepping_aside()
+        dc.note_scroll()
         dc.frame_begin()                            # a frame that never ends (a host gone quiet)
         started = time.perf_counter()
         pause()
@@ -59,7 +135,6 @@ class HintWorkerTests(unittest.TestCase):
             return 7
         self.assertEqual(dc.submit_hint(work).result(timeout=10), 7)
         self.assertFalse(seen['gc'])
-        self.assertLessEqual(seen['switch'], dc.SWITCH_S + 1e-9)
         self.assertTrue(callable(seen['pause']))
         self.assertTrue(gc.isenabled())
         self.assertAlmostEqual(sys.getswitchinterval(), before)

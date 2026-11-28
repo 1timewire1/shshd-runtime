@@ -20,14 +20,58 @@ from .choice_hints import preview_choices
 # the frame thread waiting as long as the preview ran, a freeze all the same.
 BACKGROUND_HINTS = True
 HINT_SLICE_S, HINT_REST_S = .002, .002      # the worker's turns: so long at work, then so long asleep (where frames go unmarked)
-# shshd-runtime (2026-11-27, the g54 round: choice screens at ~24 fps while a preview ran): the app marks each frame's work
-# (Application.render / tick: frame_begin, frame_end) and the worker waits while a frame is being made, running only in
-# the time a frame leaves (the loop's wait for its next frame). FRAME_MARKS_S: a host whose frames went unmarked this
-# long (a standalone Desktop, the Creator's preview) gets the slices above instead. FRAME_WAIT_S: the longest one wait.
-FRAME_MARKS_S, FRAME_WAIT_S = .5, .05
+# shshd-runtime (2026-11-27, the g54 rounds): the app marks each frame's work (Application.render / tick: frame_begin,
+# frame_end) and what the player does (Application.handle_event: note_input; the choice's own scrolling: note_scroll).
+# While the player touches, drags, scrolls or types, and INPUT_GRACE_S after (a flick's glide included), the worker
+# waits while a frame is being made, so the screen answers smoothly; the rest of the time it takes the slices above, as
+# before frames were marked. Frames first all the time cost the phone 2.2 times the preview's time (Graduation Stories'
+# survey 39 -> 88 s): a phone's choice frame (~25 ms) leaves no time between frames. FRAME_MARKS_S: a host whose frames
+# went unmarked this long (a standalone Desktop, the Creator's preview) always gets the slices. FRAME_WAIT_S: the longest
+# one wait.
+FRAME_MARKS_S, FRAME_WAIT_S, INPUT_GRACE_S = .5, .05, .4
+# How the worker shares the frames: "touch" (above), or "frames": frames first all the time (a499d40's way), which on the g54
+# made choice screens smoother and previews 2.2 times slower; with presenting now a gap (frame_gap) it may cost less. For
+# timing both on a phone: settings.json's hidden "hint_worker".
+WORKER_MODES = ('touch', 'frames')
+WORKER_MODE = 'touch'
 _frame_idle = threading.Event()
 _frame_idle.set()
 _frame_state = {'depth': 0, 'seen': -1e9}
+_input_state = {'held': 0, 'at': -1e9}
+_INPUT_EVENTS = None
+
+
+def _input_events():
+    global _INPUT_EVENTS
+    if _INPUT_EVENTS is None:
+        names = ('MOUSEBUTTONDOWN', 'MOUSEBUTTONUP', 'MOUSEMOTION', 'MOUSEWHEEL', 'FINGERDOWN', 'FINGERUP', 'FINGERMOTION',
+                 'KEYDOWN', 'KEYUP', 'CONTROLLERBUTTONDOWN', 'CONTROLLERAXISMOTION', 'JOYBUTTONDOWN', 'JOYAXISMOTION')
+        _INPUT_EVENTS = {getattr(pygame, n) for n in names if hasattr(pygame, n)}
+    return _INPUT_EVENTS
+
+
+def note_input(event):
+    """The player did something (Application.handle_event): frames come first for a while. A press holds it until let go."""
+    kind = getattr(event, 'type', None)
+    if kind not in _input_events():
+        return
+    _input_state['at'] = time.perf_counter()
+    down = getattr(pygame, 'MOUSEBUTTONDOWN', None), getattr(pygame, 'FINGERDOWN', None)
+    up = getattr(pygame, 'MOUSEBUTTONUP', None), getattr(pygame, 'FINGERUP', None)
+    if kind in down:
+        _input_state['held'] += 1
+    elif kind in up:
+        _input_state['held'] = max(0, _input_state['held'] - 1)
+
+
+def note_scroll():
+    """The choice's list moved this frame (a drag, a flick's glide, the wheel): frames come first for a while."""
+    _input_state['at'] = time.perf_counter()
+
+
+def interacting(now=None):
+    now = time.perf_counter() if now is None else now
+    return bool(_input_state['held']) or now - _input_state['at'] < INPUT_GRACE_S
 
 
 def frame_begin():
@@ -43,17 +87,40 @@ def frame_end():
         _frame_idle.set()
 
 
+class frame_gap:
+    """A stretch of a frame that waits without the interpreter lock (presenting it: pygame.display.flip, which on a phone
+    waits for the display): the hints' worker may run through it even while frames come first."""
+
+    def __enter__(self):
+        self.depth, _frame_state['depth'] = _frame_state['depth'], 0
+        _frame_idle.set()
+        return self
+
+    def __exit__(self, *exc):
+        _frame_state['depth'] = self.depth
+        if self.depth:
+            _frame_idle.clear()
+        return False
+
+
 def _stepping_aside():
-    """The preview's `pause` (choice_hints.preview_choices, input_hints.preview_answer): while the app is making a frame,
-    wait for it to finish; where frames go unmarked, after HINT_SLICE_S of work sleep HINT_REST_S, which lets the frame
-    thread take the interpreter lock."""
-    since = [time.perf_counter()]
+    """The preview's `pause` (choice_hints.preview_choices, input_hints.preview_answer): while the player is touching or
+    scrolling, wait for the frame being made to finish; otherwise, after HINT_SLICE_S of work sleep HINT_REST_S, which
+    lets the frame thread take the interpreter lock."""
+    since, mode = [time.perf_counter()], [None]
 
     def pause():
         now = time.perf_counter()
-        if now - _frame_state['seen'] < FRAME_MARKS_S:
+        first = now - _frame_state['seen'] < FRAME_MARKS_S and (WORKER_MODE == 'frames' or interacting(now))
+        if first != mode[0]:
+            # A waking frame waits for the worker to let go of the interpreter lock, at most the switch interval: 1 ms
+            # while the player is at it, Python's own (5 ms) otherwise, as previews ran before frames were marked.
+            mode[0] = first
+            sys.setswitchinterval(SWITCH_S if first else _quiet['switch'])
+        if first:
             if not _frame_idle.is_set():
                 _frame_idle.wait(FRAME_WAIT_S)
+            since[0] = time.perf_counter()
             return
         if now - since[0] >= HINT_SLICE_S:
             time.sleep(HINT_REST_S)
@@ -76,10 +143,7 @@ def _quietly(work, *args, **kwargs):
         if not _quiet['depth']:
             _quiet['was'] = gc.isenabled()
             gc.disable()
-            # The frame thread, waking for a frame, waits for the worker to let go of the interpreter lock: at most the
-            # switch interval (5 ms by default), which a 16.7 ms frame can't spare. 1 ms while a preview runs.
-            _quiet['switch'] = sys.getswitchinterval()
-            sys.setswitchinterval(min(_quiet['switch'], SWITCH_S))
+            _quiet['switch'] = sys.getswitchinterval()       # (the worker's pause sets it by the player's doing)
         _quiet['depth'] += 1
     try:
         return work(*args, **kwargs)
@@ -1148,6 +1212,9 @@ class ChoiceRenderer:
         if choice_hints:
             self._update_hints(session)
         scroll = min(page.max_scroll, max(0, scroll))
+        if scroll != self.__dict__.get('_hint_scroll', scroll):
+            note_scroll()               # (Choice Hints' worker gives way while the list moves)
+        self._hint_scroll = scroll
         from .hd_choice import HdChoicePage
         if isinstance(page, HdChoicePage):
             return self.draw_hd(target, session, page, scroll, pointer, pressed, choice_hints, focus)

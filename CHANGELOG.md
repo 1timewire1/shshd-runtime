@@ -28,9 +28,11 @@
 
 - **Choice Hints no longer freeze a choice or slow its frames** (the g54 round, 2026-11-27): a long preview's copies set
   off CPython's full cycle collection, which walks the whole app holding the interpreter lock (a 3.3 s frozen frame on
-  the g54). The hints' worker now holds the collector off while it works (its copies hold no cycles), waits while each
-  frame is made (Application.render and tick mark them), and uses a 1 ms switch interval, so a choice screen keeps its
-  frame rate (24 fps on the g54 before) and previews take only the time a frame leaves.
+  the g54). The hints' worker now holds the collector off while it works (its copies hold no cycles). While the player
+  touches, scrolls or types (and for a moment after) it waits while each frame is made (Application.render and tick
+  mark them), with a 1 ms switch interval, so the screen answers smoothly; the rest of the time it takes its old slices,
+  as previews put frames first all the time ran 2.2 times slower on the g54. It may run while a frame is presented
+  (pygame.display.flip). A hidden settings.json key, `hint_worker`: "frames", puts frames first all the time, for timing.
 - **A timed choice reached by Skip Ahead or Undo waits for the screen** (owner, 2026-11-27): its clock ran down while
   the screen was still fading back in from black. It now starts once the screen is mostly shown.
 
