@@ -35,7 +35,8 @@
   files sorted to SHS's or CoD's library, asking which game for a file it can't place. An add-on manifest's choice
   keys can't take the settings' own values (`off`, `default`, `auto`, `hd`, `shs`, `cod`). An add-on game of one
   episode (User Test) has Play/Resume alone on its main menu: it starts the episode, or with a save asks New Game or
-  Continue.
+  Continue. Choice Hints and Ask to Skip Mini-Games are kept per game too (the chooser's own Options no longer list
+  them).
 - **The X360 prototype's objective sound and fail sting are Choice Hints cues** (owner, 2026-11-28): the success sound
   played as an objective is checked off reads as right, the fail sting (Nicole's answers that go badly, a missed speed
   diss) as wrong. The sting is also a scene's record scratch, so one every answer plays alike says nothing (a Monday

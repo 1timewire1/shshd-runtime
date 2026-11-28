@@ -684,7 +684,7 @@ Mini-Games, Hi-Res Portraits and the X360 Arena Skin; Claire Hart's: Dim Backdro
 Style; `game_chooser.addon_rows`), as the pause menu shows a story's. SHS's and CoD's own Options have no Add-Ons: HD
 Portraits in CoD and CoD's own Story UI are on its Extras, and SHS's DSi Backgrounds, SD Portraits and '11's Memory for Word
 Grid stay on its Extras. Use Translated Mini-Games, Dim Backdrops, 4:3 Scenes, Power-Ups, Round Style, Story UI, Title Screen
-Music and Backdrop keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened the first
+Music and Backdrop, and Extras' Choice Hints and Ask to Skip Mini-Games, keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened the first
 time takes the shared value saved before games kept their own. Episodes made in the Creator count for a switch through their
 primary add-on.
 

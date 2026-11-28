@@ -136,7 +136,10 @@ SHARED_PREFERENCES = dict(
 # today's shared values; Story UI's Auto is retired (a game with a skin of its own starts on it, the others Off) and
 # Title Screen Music's Default is the game's own tune.
 PER_GAME_PREFERENCES = ('arena_minigames', 'dim_backdrops', 'ch_43', 'claire_powerups', 'claire_round_style', 'ch_dialogue',
-                        'title_music', 'hd_backdrop', 'ch_backdrop')
+                        'title_music', 'hd_backdrop', 'ch_backdrop',
+                        # (and two play aids, owner 2026-11-28's settings survey: hints help most in a game you don't know,
+                        # and the mini-games differ from game to game)
+                        'choice_hints', 'skip_minigames')
 
 
 def shared_preference(key, value):

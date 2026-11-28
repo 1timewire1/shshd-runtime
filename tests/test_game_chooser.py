@@ -227,3 +227,23 @@ class SingleEpisodeTests(unittest.TestCase):
         rows = airing_rows([PickerRow('k', 't', tuple(records))], air_dates('shs', frozenset({31000}), records))
         self.assertEqual([(r.title, [x['episode_id'] for x in r.episodes]) for r in rows],
                          [('2007', [101]), ('2008', [9001, 310, 401])])
+
+
+class PlayAidsPerGameTests(unittest.TestCase):
+    """Choice Hints and Ask to Skip Mini-Games, each game's own (owner's settings survey, 2026-11-28)."""
+
+    def test_each_game_keeps_its_own_hints_and_skip_prompt(self):
+        from exp_runtime.desktop_app_hd import ONE_GAME_OPTIONS
+        from exp_runtime.menu import PER_GAME_PREFERENCES, MenuState
+        from exp_runtime.settings import AppSettings
+        self.assertTrue({'choice_hints', 'skip_minigames'} <= set(PER_GAME_PREFERENCES) & set(ONE_GAME_OPTIONS))
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        settings = AppSettings(Path(folder.name) / 'settings.json')
+        settings.set_update_check(True)
+        settings.set_preferences(dict(choice_hints=False, skip_minigames=True))
+        settings.set_game_preferences('cod/chc', dict(choice_hints=True, skip_minigames=False))
+        state = SimpleNamespace(shared=settings, choice_hints=False, skip_minigames=True, game_key=None)
+        MenuState.use_game(state, 'cod/chc')
+        self.assertEqual((state.choice_hints, state.skip_minigames), (True, False))
+        MenuState.use_game(state, 'shs')                        # (first opened: the shared values)
+        self.assertEqual((state.choice_hints, state.skip_minigames), (False, True))

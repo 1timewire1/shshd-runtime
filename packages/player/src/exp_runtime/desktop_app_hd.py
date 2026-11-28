@@ -191,7 +191,8 @@ SLIDER = (143, 460)                     # a volume slider's track: its left and 
 # Characters (MS3_CHARACTER_ART), Use
 # Translated Minigames (TRANSLATED_MINIGAMES) and translated Episode Titles (no CoD episode has one). Each game's own Options still has
 # them.
-ONE_GAME_OPTIONS = ('skip_ad_intros', 'hires_portraits', 'ms3_characters', 'java_look', 'brew_08_backgrounds',
+ONE_GAME_OPTIONS = ('choice_hints', 'skip_minigames',       # (each game's own since 2026-11-28: menu.PER_GAME_PREFERENCES)
+                    'skip_ad_intros', 'hires_portraits', 'ms3_characters', 'java_look', 'brew_08_backgrounds',
                     'hollywood_art', 'dsi_backgrounds', 'dsi_pixels', 'smartphone_music', 'word_grid_skin',
                     'grids_as_memory',
                     'ch_portraits',
