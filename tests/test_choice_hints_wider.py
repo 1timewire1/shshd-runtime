@@ -317,6 +317,66 @@ class PreviewBudgetTests(unittest.TestCase):
         self.assertEqual(preview_steps(session, 12000), 40000)          # (a typed answer's)
 
 
+class FinishedCopiesTests(unittest.TestCase):
+    """The g54 round (2026-11-28): a preview's copies were cyclic garbage. The app's session is attached to its
+    RuntimeProcess (session.process, process.current), so each copy got its own process pointing back at it, and only a
+    full collection, which a preview holds off, could free them: +177 Sessions and +26 MB a preview, slower each round."""
+
+    @staticmethod
+    def live_sessions():
+        import gc
+        return sum(1 for o in gc.get_objects() if type(o) is Session)
+
+    def previewed(self, session, expected):
+        import gc
+        from exp_runtime.process import RuntimeProcess
+        process = RuntimeProcess()
+        process.attach(session, restored=True)
+        gc.collect()
+        before = self.live_sessions()
+        was = gc.isenabled()
+        gc.disable()                                    # (as desktop_choice._quietly holds it off)
+        try:
+            self.assertEqual(kinds(session), expected)
+            self.assertEqual(self.live_sessions(), before)      # every copy already freed by its last reference
+        finally:
+            if was:
+                gc.enable()
+        self.assertIs(process.current, session)
+
+    def test_a_copy_shares_the_process_and_is_freed_at_once(self):
+        import gc, weakref
+        from copy import deepcopy
+        from exp_runtime.process import RuntimeProcess
+        session = session_for(RetryLoopTests().puzzle())
+        process = RuntimeProcess()
+        process.attach(session, restored=True)
+        copy = deepcopy(session, {id(session.resources): session.resources})
+        self.assertIs(copy.process, process)
+        self.assertIs(process.current, session)
+        gone = weakref.ref(copy)
+        was = gc.isenabled()
+        gc.disable()
+        try:
+            del copy
+            self.assertIsNone(gone())
+        finally:
+            if was:
+                gc.enable()
+
+    def test_previews_leave_no_copies_behind(self):
+        # The deferred comparison (an answer scored at the next question) and the retry-loop search, each with its own
+        # recursive helper, as well as the first branches.
+        later = Project(title='Later', start='ask', nodes=[
+            Node('ask', 'choice', text='Which?', options=[Choice('A', 'a'), Choice('B', 'b')]),
+            Node('a', 'set', variable='x', value=1, next='ask2'), Node('b', 'set', variable='x', value=0, next='ask2'),
+            Node('ask2', 'choice', text='Ready?', options=[Choice('Yes', 'check'), Choice('Sure', 'check')]),
+            Node('check', 'branch', params={'expression': '(x == 1)'}, next='up', otherwise='end'),
+            Node('up', 'notice', text='Score Up!', next='end'), Node('end', 'end')])
+        self.previewed(session_for(later), ['gain', 'no_gain'])
+        self.previewed(session_for(RetryLoopTests().vision()), ['gain', 'loss', 'gain'])
+
+
 class ManifestTests(unittest.TestCase):
     def test_a_manifest_declares_cues_stats_and_retry_loops(self):
         from exp_runtime.addon_features import ManifestError, contributions, parse

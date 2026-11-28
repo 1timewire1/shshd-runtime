@@ -28,7 +28,11 @@
 
 - **Choice Hints no longer freeze a choice or slow its frames** (the g54 round, 2026-11-27): a long preview's copies set
   off CPython's full cycle collection, which walks the whole app holding the interpreter lock (a 3.3 s frozen frame on
-  the g54). The hints' worker now holds the collector off while it works (its copies hold no cycles). While the player
+  the g54). The hints' worker now holds the collector off while it works. Its copies are freed as each one finishes (the
+  g54 round, 2026-11-28): a copy of the app's session took along its own copy of the session's RuntimeProcess, whose
+  `current` pointed back at it, so every branch was cyclic garbage that only a full collection could free (+177 sessions
+  and +26 MB a preview, slower each round). A copy now shares the process, and the preview's own recursive helpers let go
+  of their closures when done. While the player
   touches, scrolls or types (and for a moment after) it waits while each frame is made (Application.render and tick
   mark them), with a 1 ms switch interval, so the screen answers smoothly; the rest of the time it takes its old slices,
   as previews put frames first all the time ran 2.2 times slower on the g54. It may run while a frame is presented
