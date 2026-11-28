@@ -91,8 +91,11 @@ class PickerModel:
 
     def mark(self, record):
         """The tile's or row's tag, or None: an episode translated from another SHS game's (the game profile's
-        LEGACY_GAMES badge, "NR"), else the standard-edition "SD" (is_standard)."""
+        LEGACY_GAMES badge, "NR"), else the standard-edition "SD" (is_standard). An add-on game's lists and grid tag
+        none of their episodes (owner, 2026-11-28: every one is that game's), so a translation shows neither."""
         legacy = game_table(game_id(self.library), 'LEGACY_GAMES', {}).get(record.get('legacy'))
+        if self.airdates is not None:                   # (opened as an add-on game: Application.ensure_picker)
+            return None if legacy is not None or record.get('legacy') else ('SD' if self.is_standard(record) else None)
         if legacy is not None:
             return legacy['badge']
         return 'SD' if self.is_standard(record) else None
@@ -182,8 +185,8 @@ class PickerModel:
             date = None if record.get('legacy') else (self.cod.RELEASE_DATES if self.cod else RELEASE_DATES).get(
                 record['titles'][0])
         airdate = f'Airdate: {format_airdate(date)}' if date else None
-        if not self.chronological:
-            return airdate
+        if not self.chronological or self.airdates is not None:
+            return airdate                              # (an add-on game names no categories: owner, third pass 1)
         category = self._categories.get(record['id'], '').upper()
         if category and airdate:
             return f'{category} - {airdate}'

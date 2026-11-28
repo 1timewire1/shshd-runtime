@@ -874,7 +874,12 @@ lists are empty); one whose add-on is missing shows with a blank icon, its tile 
 with Add Content. In an add-on game the grid wraps, three tiles a row (SHS '08: a row per chapter, then its quizzes and
 specials), and Now Airing shows only where its episodes have air dates (SHS '08's, `TRANSLATED_AIR_DATES`); without, the
 main menu hides it. The fourth button is **More Games** (the chooser, fading in from black), and opening a game counts as
-playing it. Each game's settings: [ADDONS.md](ADDONS.md#settings). The busy card notes that an import can take a
+playing it. Each game's settings: [ADDONS.md](ADDONS.md#settings).
+
+The third pass (owner, 2026-11-28; C2_DECISIONS.md "Third pass"): an add-on game's lists show no categories and no game
+tags. Episodes On Demand is one flat list with no header (`game_chooser.game_list_rows`; an untitled group), Now Airing keeps
+its years, each row's second line is its airdate alone, and the grid's rows have no caption. SHS '08 keeps its Chapter /
+Quizzes / Specials groups in all three (Now Airing's in date order). SHS's own lists keep SD and DSi. The busy card notes that an import can take a
 while, and shows how far it has got (`Application.report_progress`, the import functions' `progress`). Commands are the SD screens' own; the buttons are listed in frame points (`Application.buttons_in_frame`).
 The chooser's Options is the HD main menu's Options (`AppOptions`): the pause menu's own pages, controls and
 input, on the same card. Its value buttons and the sliders' speakers are drawn as shapes too. It reads and writes the
@@ -895,7 +900,13 @@ New Rules Hi-Res Portraits and Preferred Language); each game's own Options stil
   - Add-Ons picks the game first, when both have a library ([ADDONS.md](ADDONS.md#data-management)).
   - Sync Devices sends both games, or the one chosen on the send page's Games row (see COD.md's Sync Devices).
     Receiving needs no library at all.
-  Open Another Library, Add Content and Add APK Music stay per game.
+  - **Add Content** (owner, 2026-11-28; `Application.sort_content`, `content_routing.py`): episodes, add-ons and ZIP/RAR
+    files, each .exp sorted to SHS's or CoD's library on a job. An add-on goes by its id (the built-in ones', those either
+    library holds, or its manifest's `game`); an episode by the add-ons it requires, its pack (a translated game's) or its
+    title (each game's release dates). Anything else (a Creator story) asks which game, among those with a library, or
+    Skip; a file whose game has no library yet is skipped, and the notice says so. An older copy with a saved game stays
+    beside the new one (each game's own Add Content asks). Fonts, catalogs and store listings stay in each game's own.
+  Open Another Library, the game's own Add Content (with fonts) and Add APK Music stay per game.
 
 The file browser is drawn here too (`draw_browser`), for all seven kinds: Choose Game, Open Library, Bulk Import,
 Add Content, Add APK Music, and the Backups and Exports folders. It is a tall card with:

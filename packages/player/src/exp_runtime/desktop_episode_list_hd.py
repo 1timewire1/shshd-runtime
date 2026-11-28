@@ -179,9 +179,11 @@ class HdEpisodeList(HdEpisodePicker):
             episodes = self.row_episodes(row)
             if not episodes:
                 continue                # (only while choosing: a group with nothing to choose)
-            result.append((y, HEADER_HEIGHT, row, None))
-            y += HEADER_HEIGHT
-            if row.key in self.expanded:
+            if row.title:
+                result.append((y, HEADER_HEIGHT, row, None))
+                y += HEADER_HEIGHT
+            # (an untitled group, an add-on game's flat On Demand list, has no header and so is never folded)
+            if row.key in self.expanded or not row.title:
                 for record in episodes:
                     result.append((y, ROW_HEIGHT, row, record))
                     y += ROW_HEIGHT
@@ -236,7 +238,8 @@ class HdEpisodeList(HdEpisodePicker):
             return self.info_key()
         if key not in (pygame.K_UP, pygame.K_DOWN, pygame.K_RETURN, pygame.K_SPACE):
             return None
-        episodes = [record for row in self.model.rows if row.key in self.expanded for record in self.row_episodes(row)]
+        episodes = [record for row in self.model.rows if row.key in self.expanded or not row.title
+                    for record in self.row_episodes(row)]
         if self.choosing is not None and self.act_focus:
             # On the verb button: Enter presses it (once something is ticked), Up goes back to the last row.
             if key in (pygame.K_RETURN, pygame.K_SPACE):

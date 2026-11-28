@@ -96,6 +96,10 @@ CH_PORTRAITS_LABEL = 'HD Portraits in CoD'      # CoD with its portrait addon: C
 # the sequel's violet; a switch, Classic's, until then; menu.CH_BACKDROPS), offered with the art for one
 CH_BACKDROP_LABEL = 'Backdrop'
 CH_BACKDROP_NAMES = {'off': 'Off', 'classic': 'Claire Hart Classic', 'shadows': 'Secret in the Shadows'}
+# General's one Backdrop (owner, 2026-11-28; C2 third pass 3): SHS HD Backdrop's switch and the add-ons' Backdrop as one
+# choice each game keeps (menu.backdrop_value / backdrop_parts): Off, SHS HD's collage, or a held add-on's
+BACKDROP_LABEL = 'Backdrop'
+BACKDROP_NAMES = {'off': 'Off', 'hd': 'SHS HD', **{k: v for k, v in CH_BACKDROP_NAMES.items() if k != 'off'}}
 DIM_BACKDROPS_LABEL = 'Dim Backdrops'           # Claire Hart's translations: backdrops darkened as the game drew them
 # ...their scenes whole in a 4:3 frame where the window has room (owner, 2026-11-22, as Claire Hart 4:3; renamed 4:3 Scenes
 # 2026-11-26 when any add-on's sliced scenes could have it: User Test's)
@@ -120,16 +124,10 @@ ROUND_STYLE_LABEL = 'Round Style'
 ROUND_STYLE_NAMES = {'own': "Each Game's Own", 'classic': 'Claire Hart Classic', 'shadows': 'Secret in the Shadows'}
 ARENA_MINIGAMES_LABEL = 'Use Translated Mini-Games'      # translated episodes' real minigames, else timed choices
 ARENA_SKIN_LABEL = 'Use X360 Arena Skin'        # ...New Rules' arena in the X360 prototype's look (its addon imported)
-# A switch that only concerns one legacy game's translated episodes shows that game's tag before its label (owner,
-# 2026-10-26): key -> the tag in a game profile's LEGACY_GAMES. The switch itself is offered only when such episodes
-# are there (application.hires_portraits_offered, Desktop.hires_switch). Use Translated Mini-Games and 4:3 Scenes concern
-# several.
-SWITCH_BADGES = {'hires_portraits': 'SHSNR', 'ms3_characters': 'SHSX360', 'java_look': 'SHS08', 'brew_08_backgrounds': 'SHS07', 'hollywood_art': 'SHS07', 'dsi_backgrounds': 'SHSDSI', 'smartphone_music': 'SHS11', 'word_grid_skin': 'SHS11', 'arena_skin': 'SHSNR',
-                 'ch_portraits': 'CHC',
-                 'ch_backdrop': 'CHC', 'dim_backdrops': 'CHC', 'claire_powerups': 'CHC',
-                 'claire_round_style': 'CHC'}
-# The skin concerns New Rules' episodes, so it wears their tag; the other game it comes from is named in that game's
-# colour (owner, 2026-11-02). key -> the tag whose name in the label is coloured.
+# (Each switch's game tag before its label, SWITCH_BADGES, is retired: owner, 2026-11-28, C2 third pass 2b. Each game's
+# Options hold only its own rows; tinted game names inside labels stay, LABEL_TINTS.)
+# A label naming another game names it in that game's colour (owner, 2026-11-02): key -> the tag whose name in the label
+# is coloured.
 LABEL_TINTS = {'arena_skin': 'SHSX360', 'hollywood_art': 'SHW'}
 BADGE_PX, BADGE_PAD, BADGE_HEIGHT, BADGE_GAP = 20, 9, 30, 12
 
@@ -143,10 +141,6 @@ def legacy_tag(tag):
             return legacy['badge'], legacy['color']
     return None
 
-
-def switch_badge(key):
-    """(text, colour) of the switch's game tag, or None."""
-    return legacy_tag(SWITCH_BADGES.get(key))
 HD_BACKDROP_LABEL = 'SHS HD Backdrop'          # SHS HD's collage beside the frame, else a dark fill (this player's)
 CHECK_UPDATES_LABEL = 'Check for Updates'      # the release check at launch (updates.py); main menu only
 # Options lists categories, each opening a page of its own switches (owner, 2026-10-14; no native strings, this
@@ -156,7 +150,7 @@ CHECK_UPDATES_LABEL = 'Check for Updates'      # the release check at launch (up
 # games and addons (owner, 2026-11-02), so the others stay short; like any category, it's hidden when it has no rows.
 OPTION_CATEGORIES = (('general', 'General'), ('sound', 'Sound'), ('controller', 'Controller'), ('extras', 'Extras'),
                      ('addons', 'Add-Ons'), ('data', 'Data Management'))
-GENERAL_KEYS = ('side_panels', 'device_vibration', 'autoplay', 'skip_ad_intros', 'skip_upsell_intros', 'hd_backdrop',
+GENERAL_KEYS = ('side_panels', 'device_vibration', 'autoplay', 'skip_ad_intros', 'skip_upsell_intros', 'backdrop',
                 'check_updates')
 EXTRAS_KEYS = ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'skip_ahead', 'undo', 'grids_as_memory',
                'sd_tints')
@@ -204,7 +198,9 @@ LANGUAGE_NAMES = {'en': 'English', 'fr': 'Français', 'it': 'Italiano', 'de': 'D
 TITLE_MUSIC_LABEL = 'Title Screen Music'
 # The games are listed in the episode lists' order ('07, Surviving Hollywood, '08, New Rules, X360, '11; owner, 2026-11-19);
 # BREW's one tune stands for '07 and '08 together, before Surviving Hollywood.
-TITLE_MUSIC_NAMES = {'default': 'Default', 'brew': "'07 / '08", 'shw': 'Surviving Hollywood', 'nr': 'New Rules',
+# (Default is retired, owner 2026-11-28 third pass 5a: it was each game's own, so SHS's and CoD's own tunes couldn't be
+# picked in an add-on game; both base tunes are named instead)
+TITLE_MUSIC_NAMES = {'shs': 'Surviving High School', 'cod': 'Cause of Death', 'brew': "'07 / '08", 'shw': 'Surviving Hollywood', 'nr': 'New Rules',
                      'x360': 'X360', 'shs11': "'11", 'chc': 'Claire Hart Classic', 'ch2': 'Secret in the Shadows'}
 # Add-Ons' Title Screen Look (main menu only; owner, 2026-11-16): the main menu's art, the same way; BREW's editions are two.
 TITLE_LOOK_LABEL = 'Title Screen Look'
@@ -225,23 +221,23 @@ TEXT_ANIMATION_NAMES = {'letters': 'Letter by Letter', 'wipe': 'Line Wipe', 'ins
 CHOICE_NAMES = {'aspect_ratio': ASPECT_NAMES, 'preferred_language': LANGUAGE_NAMES, 'start_in': START_IN_NAMES,
                 'text_animation': TEXT_ANIMATION_NAMES, 'controller_confirm': CONFIRM_NAMES,
                 'grid_controls': GRID_CONTROLS_NAMES, 'title_music': TITLE_MUSIC_NAMES, 'title_look': TITLE_LOOK_NAMES,
-                'dsi_backgrounds': DSI_BACKGROUNDS_NAMES, 'ch_backdrop': CH_BACKDROP_NAMES, 'ch_dialogue': CH_DIALOGUE_NAMES,
+                'dsi_backgrounds': DSI_BACKGROUNDS_NAMES, 'backdrop': BACKDROP_NAMES, 'ch_dialogue': CH_DIALOGUE_NAMES,
                 'sd_portraits': SD_PORTRAITS_NAMES, 'claire_powerups': CLAIRE_POWERUPS_NAMES, 'claire_round_style': ROUND_STYLE_NAMES}
 CHOICE_LABELS = {'aspect_ratio': ASPECT_LABEL, 'preferred_language': PREFERRED_LANGUAGE_LABEL, 'start_in': START_IN_LABEL,
                  'text_animation': TEXT_ANIMATION_LABEL,
                  'controller_confirm': CONFIRM_BUTTON_LABEL, 'grid_controls': GRID_CONTROLS_LABEL,
                  'title_music': TITLE_MUSIC_LABEL, 'title_look': TITLE_LOOK_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL,
-                 'ch_backdrop': CH_BACKDROP_LABEL, 'ch_dialogue': CH_DIALOGUE_LABEL, 'claire_powerups': CLAIRE_POWERUPS_LABEL,
+                 'backdrop': BACKDROP_LABEL, 'ch_dialogue': CH_DIALOGUE_LABEL, 'claire_powerups': CLAIRE_POWERUPS_LABEL,
                  'sd_portraits': SD_PORTRAITS_LABEL, 'claire_round_style': ROUND_STYLE_LABEL}
 CHOICE_PARENTS = {'aspect_ratio': 'options:general', 'preferred_language': 'options:general', 'start_in': 'options:general',
                   'text_animation': 'options:general',
                   'controller_confirm': 'options:controller', 'grid_controls': 'options:controller',
-                  'title_music': 'options:addons', 'title_look': 'options:addons', 'dsi_backgrounds': 'options:extras',
-                  'ch_backdrop': 'options:per_game', 'ch_dialogue': 'options:per_game', 'claire_powerups': 'options:per_game',
-                  'sd_portraits': 'options:extras', 'claire_round_style': 'options:per_game'}
+                  'title_music': 'options:extras', 'title_look': 'options:addons', 'dsi_backgrounds': 'options:extras',
+                  'backdrop': 'options:general', 'ch_dialogue': 'options:addons', 'claire_powerups': 'options:addons',
+                  'sd_portraits': 'options:extras', 'claire_round_style': 'options:addons'}
 
 # shshd-runtime (CUSTOM_ADDONS_PLAN.md A1): the choices an add-on's manifest declares (addon_features), by the names it gives
-MANIFEST_CHOICE_KINDS = {'ch_dialogue': 'skin', 'ch_backdrop': 'side_backdrop', 'title_look': 'title_look',
+MANIFEST_CHOICE_KINDS = {'ch_dialogue': 'skin', 'backdrop': 'side_backdrop', 'title_look': 'title_look',
                          'title_music': 'title_music'}
 
 
@@ -263,8 +259,6 @@ def current_name(names, value):
     return names.get(value, next(iter(names.values())))
 
 
-# Add-on choices the main menu keeps on Per-Game Settings rather than Add-Ons: their page's way back goes there.
-PER_GAME_CHOICES = ('ch_backdrop', 'ch_dialogue', 'claire_powerups', 'claire_round_style')
 ADDON_CHOICES = ('ch_dialogue', 'claire_powerups', 'claire_round_style')     # an add-on game's Add-Ons choices
 VALUE_PX, VALUE_GAP, VALUE_ALPHA = 19, 3, 150
 # Data Management (owner, 2026-10-29) lists Add Content, its pages, then Add-Ons and Reset Settings; each page's rows are
@@ -839,7 +833,7 @@ class HdPauseMenu:
 
     def row(self, layer, top, label, *, height=ROW, color=None, background=None, lit=False, badge=None, tint=None,
             value=None):
-        """`badge`: (text, colour) of a tag before the label (SWITCH_BADGES), in the episode list's style. `tint`: (word,
+        """`badge`: (text, colour) of a tag before the label (none now: SWITCH_BADGES retired), in the episode list's style. `tint`: (word,
         colour) of a word in the label to colour (LABEL_TINTS). `value`: a line under the label in smaller letters (an
         option's current choice, CHOICE_NAMES)."""
         color = color or self.LABEL_COLOR
@@ -1053,13 +1047,13 @@ class HdPauseMenu:
                     continue
                 if kind == 'choice':
                     self.row(layer, y, label, background=self.row_color(index), lit=focus == command,
-                             badge=switch_badge(key), tint=legacy_tag(LABEL_TINTS.get(key)), value=settings[key])
+                             tint=legacy_tag(LABEL_TINTS.get(key)), value=settings[key])
                     self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + ROW / 2)
                     add((PANEL_X, y, PANEL_W, ROW), command)
                     y += ROW
                     continue
                 self.row(layer, y, label, background=self.row_color(index), lit=focus == command,
-                         badge=switch_badge(key), tint=legacy_tag(LABEL_TINTS.get(key)))
+                         tint=legacy_tag(LABEL_TINTS.get(key)))
                 if kind == 'switch' and pygame.native_controls is not None and not self.skin_switch():
                     # The host's own control (the iOS host's UISwitch), placed over the row (place_controls).
                     if not scrolling or whole(y, ROW):
@@ -1150,10 +1144,9 @@ class HdPauseMenu:
                     ('switch', strings[14], 'sound'), ('slider', strings[15], 'sound')] + vibration + prompt
         if category == 'general':
             # General's Vibration is the Controller page's when only a controller vibrates (settings['controller_vibration'])
-            rows = [('switch', self.SWITCH_LABELS[key], key) for key in GENERAL_KEYS if key in settings
+            rows = [(('choice', BACKDROP_LABEL, key) if key == 'backdrop' else ('switch', self.SWITCH_LABELS[key], key))
+                    for key in GENERAL_KEYS if key in settings
                     and not (key == 'device_vibration' and settings.get('controller_vibration'))]
-            if 'ch_backdrop' in settings:
-                rows.append(('choice', CHOICE_LABELS['ch_backdrop'], 'ch_backdrop'))   # (CoD's, beside every screen)
             if 'text_animation' in settings:
                 rows.append(('choice', TEXT_ANIMATION_LABEL, 'text_animation'))
             if 'aspect_ratio' in settings:

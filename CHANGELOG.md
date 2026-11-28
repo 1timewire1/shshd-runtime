@@ -24,6 +24,16 @@
   Per-Game Settings and Title Screen Look are retired, Story UI loses Auto, and Title Screen Music moves to Extras. Use
   Translated Mini-Games, Dim Backdrops, 4:3 Scenes, Power-Ups, Round Style, Story UI and Title Screen Music keep a value per
   game. A choice page goes back to the page it was opened from (the pause menu's Back no longer lands on a hidden page).
+- **The add-on games' lists, Backdrop, Title Screen Music and the chooser's Add Content** (C2 third pass; owner,
+  2026-11-28): an add-on game's Episodes On Demand is one flat list and its rows name no category or game tag (Now
+  Airing keeps its years; SHS '08 keeps its chapters, quizzes and specials). The Settings pages' game tags are gone.
+  **Backdrop** is one choice on General in every game, SHS HD Backdrop's switch and CoD's Backdrop together: Off, SHS
+  HD, and in CoD's games each held add-on's, each game keeping its own (Claire Hart Classic, Secret in the Shadows and
+  User Test start on theirs). **Title Screen Music** offers Surviving High School and Cause of Death by name (the other
+  game's tune read from its library) in place of Default, which in an add-on game had left both base tunes out of
+  reach; each game starts on its own. The chooser's Data Management has **Add Content**: episodes, add-ons and ZIP/RAR
+  files sorted to SHS's or CoD's library, asking which game for a file it can't place. An add-on manifest's choice
+  keys can't take the settings' own values (`off`, `default`, `auto`, `hd`, `shs`, `cod`).
 - **The X360 prototype's objective sound and fail sting are Choice Hints cues** (owner, 2026-11-28): the success sound
   played as an objective is checked off reads as right, the fail sting (Nicole's answers that go badly, a missed speed
   diss) as wrong. The sting is also a scene's record scratch, so one every answer plays alike says nothing (a Monday

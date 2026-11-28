@@ -71,6 +71,29 @@ TITLE_LOOK_GAMES = ('nr', 'brew07', 'brew08', 'shw', 'shs11', 'x360', 'chc', 'ch
 CH_BACKDROPS = ('off', 'classic', 'shadows')
 
 
+# shshd-runtime: General's one Backdrop choice (owner, 2026-11-28; C2_DECISIONS.md third pass 3): SHS HD Backdrop's switch
+# and CoD's Backdrop together, each game keeping its own (PER_GAME_PREFERENCES). Off, SHS HD's collage ('hd'), or an
+# add-on's backdrop (CH_BACKDROPS, a manifest's); kept as the two settings it joins, which the side art reads.
+BACKDROP_HD = 'hd'
+
+
+def backdrop_value(hd_backdrop, ch_backdrop, offered):
+    """The Backdrop choice the two settings make, among `offered`: the add-on's when it's offered, else SHS HD's collage
+    when that's on and offered, else Off."""
+    if ch_backdrop != 'off' and ch_backdrop in offered:
+        return ch_backdrop
+    return BACKDROP_HD if hd_backdrop and BACKDROP_HD in offered else 'off'
+
+
+def backdrop_parts(value):
+    """(hd_backdrop, ch_backdrop) for a Backdrop choice: an add-on's keeps SHS HD's collage on behind it, as before."""
+    if value == 'off':
+        return False, 'off'
+    if value == BACKDROP_HD:
+        return True, 'off'
+    return True, value
+
+
 def ch_backdrop_choice(value):
     """A saved Backdrop as a choice of CH_BACKDROPS (or an add-on's: MANIFEST_CHOICES): the old switch's True / False are
     Classic's and Off."""
@@ -103,7 +126,7 @@ SHARED_PREFERENCES = dict(
     controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     text_animation=TEXT_ANIMATIONS,
     preferred_language=PREFERRED_LANGUAGES,
-    order=('episode', 'title'), title_music=('default', 'auto', 'brew', 'nr', 'x360', 'shs11', 'shw', 'chc', 'ch2'),
+    order=('episode', 'title'), title_music=('default', 'auto', 'shs', 'cod', 'brew', 'nr', 'x360', 'shs11', 'shw', 'chc', 'ch2'),
     last_title_game=('default', 'brew', 'nr', 'x360', 'shs11', 'shw', 'chc', 'ch2'),
     title_look=('default', 'auto') + TITLE_LOOK_GAMES, last_title_look=('default',) + TITLE_LOOK_GAMES)
 
@@ -113,7 +136,7 @@ SHARED_PREFERENCES = dict(
 # today's shared values; Story UI's Auto is retired (a game with a skin of its own starts on it, the others Off) and
 # Title Screen Music's Default is the game's own tune.
 PER_GAME_PREFERENCES = ('arena_minigames', 'dim_backdrops', 'ch_43', 'claire_powerups', 'claire_round_style', 'ch_dialogue',
-                        'title_music')
+                        'title_music', 'hd_backdrop', 'ch_backdrop')
 
 
 def shared_preference(key, value):
@@ -550,22 +573,34 @@ class MenuState:
 
     game_key = None                 # the game the library is open as (a chooser key), whose own values these are
 
-    def use_game(self, key, own_skin=None):
+    def use_game(self, key, own_skin=None, own_backdrop=None, own_tune=None):
         """Open as game `key` (a chooser key): its own values of PER_GAME_PREFERENCES, or for a game opened the first
-        time today's shared ones, Story UI on the game's own skin (`own_skin`) or Off, Title Screen Music on Default for
-        an add-on game."""
+        time the shared ones (as saved before games kept their own; not the game opened before it), Story UI on the
+        game's own skin (`own_skin`) or Off, Title Screen Music on the game's own tune (`own_tune`, 'shs' / 'cod' or an
+        add-on's; a kept Default or Auto becomes it), and Backdrop on the game's own add-on's (`own_backdrop`, a
+        CH_BACKDROPS or manifest key) when it has one."""
         self.game_key = key
         stored = (getattr(self.shared, 'per_game', None) or {}).get(key) or {}
+        shared = getattr(self.shared, 'preferences', None)
+        shared = accepted_preferences(shared) if isinstance(shared, dict) else {}
+        if not hasattr(self, '_first_values'):
+            self._first_values = {name: getattr(self, name, None) for name in PER_GAME_PREFERENCES}
         for name in PER_GAME_PREFERENCES:
             value = stored.get(name)
             if value is not None and shared_preference(name, value):
+                if name == 'title_music' and value in ('default', 'auto') and own_tune is not None:
+                    value = own_tune
                 setattr(self, name, value)
                 continue
-            value = getattr(self, name)
+            value = shared.get(name, self._first_values[name])
+            if value is None:
+                continue                                # (a state without it: a test's stand-in)
             if name == 'ch_dialogue' and value == 'auto':
                 value = own_skin or 'off'
-            elif name == 'title_music' and (value == 'auto' or '/' in key):
-                value = 'default'
+            elif name == 'ch_backdrop' and own_backdrop is not None:
+                value = own_backdrop
+            elif name == 'title_music' and (value in ('default', 'auto') or '/' in key):
+                value = own_tune or 'default'
             setattr(self, name, value)
 
     def session(self, episode, *, resume=True):

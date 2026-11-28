@@ -115,11 +115,10 @@ class WholeSceneTests(unittest.TestCase):
 
 class OptionTests(unittest.TestCase):
     def test_claire_hart_4_3_is_a_chc_switch_on_by_default(self):
-        from exp_runtime.desktop_pause_hd import ADDON_KEYS, SWITCH_BADGES, SWITCH_LABELS
+        from exp_runtime.desktop_pause_hd import ADDON_KEYS, SWITCH_LABELS
         from exp_runtime.menu import SHARED_PREFERENCES, preference_defaults
         self.assertIn('ch_43', ADDON_KEYS)                         # (Per-Game Settings from the main menu, Add-Ons in a story)
         self.assertEqual(SWITCH_LABELS['ch_43'], '4:3 Scenes')                    # (renamed 2026-11-26: User Test's too)
-        self.assertNotIn('ch_43', SWITCH_BADGES)                                  # (several games': no one tag)
         self.assertIs(SHARED_PREFERENCES['ch_43'], bool)
         self.assertIs(preference_defaults()['ch_43'], True)
 

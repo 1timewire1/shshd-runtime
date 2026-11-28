@@ -59,6 +59,9 @@ VERSION = 1
 KEY = re.compile(r'[a-z][a-z0-9_]{0,23}')         # a choice's key (setting values: Title Screen Look, Story UI...)
 TAG = re.compile(r'[A-Z][A-Z0-9]{1,7}')          # an episode title's tag, " (UST)"
 RULES = ('shadows', 'classic')
+# The settings' own values a choice's key can't take (2026-11-28): Off / Default / Auto, Backdrop's SHS HD, and Title Screen
+# Music's two base games' tunes (C2 third pass).
+RESERVED_KEYS = frozenset({'off', 'default', 'auto', 'hd', 'shs', 'cod'})
 _active = {}                         # game -> weakref to its library
 
 
@@ -77,6 +80,8 @@ def _choice(entry, name, *fields):
         raise ManifestError(f'{name} must be an object')
     if not isinstance(entry.get('key'), str) or not KEY.fullmatch(entry['key']):
         raise ManifestError(f'{name}.key must be lower case letters, digits and _ (at most 24)')
+    if entry['key'] in RESERVED_KEYS:
+        raise ManifestError(f'{name}.key {entry["key"]!r} is a built-in choice; pick another')
     if not isinstance(entry.get('name'), str) or not 0 < len(entry['name']) <= 40:
         raise ManifestError(f'{name}.name must be a name of at most 40 characters')
     for field in fields:

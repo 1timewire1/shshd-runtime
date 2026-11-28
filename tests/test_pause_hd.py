@@ -152,21 +152,20 @@ class HdPauseTests(unittest.TestCase):
         state.screen = 'options:general'
         rows = self.commands()
         self.assertEqual([c[:2] for _, c in rows], [('pause_toggle', 'skip_ad_intros'), ('pause_back',)])
-        # Offered settings add their rows: the side panels in a story, the backdrop switch where there is a collage.
-        self.settings.update(side_panels=False, hd_backdrop=True)
-        self.assertEqual([c[1] for _, c in self.commands() if c[0] == 'pause_toggle'],
-                         ['side_panels', 'skip_ad_intros', 'hd_backdrop'])
+        # Offered settings add their rows: the side panels in a story, the Backdrop choice where there's one to make (in
+        # SHS HD Backdrop's place: one choice each game keeps, third pass 3).
+        self.settings.update(side_panels=False, backdrop='SHS HD')
+        self.assertEqual([c[1] for _, c in self.commands() if c[0] in ('pause_toggle', 'pause_open')],
+                         ['side_panels', 'skip_ad_intros', 'choice:backdrop'])
         # Skip Upsell Intros follows Skip Ad Intros where the main menu offers it.
         self.settings.update(skip_upsell_intros=False)
-        self.assertEqual([c[1] for _, c in self.commands() if c[0] == 'pause_toggle'],
-                         ['side_panels', 'skip_ad_intros', 'skip_upsell_intros', 'hd_backdrop'])
-        del self.settings['skip_upsell_intros']
-        # Hi-Res Portraits, offered with New Rules translations, carries New Rules' "NR" tag before its label.
+        self.assertEqual([c[1] for _, c in self.commands() if c[0] in ('pause_toggle', 'pause_open')],
+                         ['side_panels', 'skip_ad_intros', 'skip_upsell_intros', 'choice:backdrop'])
+        del self.settings['skip_upsell_intros'], self.settings['backdrop']
+        # Hi-Res Portraits, offered with New Rules translations (no game tag before it since the third pass, 2b).
         from unittest.mock import patch
-        from exp_runtime.desktop_pause_hd import switch_badge
-        from exp_runtime.shs.profile import LEGACY_GAMES
-        self.assertEqual(switch_badge('hires_portraits'), ('NR', LEGACY_GAMES['SHSNR']['color']))
-        self.assertIsNone(switch_badge('hd_backdrop'))
+        from exp_runtime import desktop_pause_hd
+        self.assertFalse(hasattr(desktop_pause_hd, 'switch_badge'))
         self.settings.update(hires_portraits=True, addon_game=True)        # (a New Rules story: an add-on game's)
         self.assertNotIn('hires_portraits', [c[1] for _, c in self.commands() if c[0] == 'pause_toggle'])
         screen, state.screen = state.screen, 'options'
@@ -174,7 +173,7 @@ class HdPauseTests(unittest.TestCase):
         state.screen = 'options:addons'
         with patch.object(type(self.menu), 'badge', autospec=True, return_value=30) as badge:
             self.assertIn('hires_portraits', [c[1] for _, c in self.commands() if c[0] == 'pause_toggle'])
-        self.assertEqual([call.args[4:] for call in badge.call_args_list], [('NR', LEGACY_GAMES['SHSNR']['color'])])
+        self.assertEqual(badge.call_args_list, [])                          # (no tag before it)
         state.screen = screen
         del self.settings['hires_portraits'], self.settings['addon_game']
         # This player's Autoplay Dialogue comes after the side panels (owner, 2026-10-21).
@@ -592,7 +591,7 @@ class CodPauseTests(unittest.TestCase):
                                       'hollywood_art',
                                       'arena_skin'))
         self.assertEqual((SWITCH_LABELS['hollywood_art'], LABEL_TINTS['hollywood_art']), ('Use SHW Art in Preview', 'SHW'))
-        self.assertEqual(list(TITLE_MUSIC_NAMES)[1:], ['brew', 'shw', 'nr', 'x360', 'shs11', 'chc', 'ch2'])
+        self.assertEqual(list(TITLE_MUSIC_NAMES), ['shs', 'cod', 'brew', 'shw', 'nr', 'x360', 'shs11', 'chc', 'ch2'])
         self.assertEqual(list(TITLE_LOOK_NAMES)[2:], ['brew07', 'shw', 'brew08', 'nr', 'x360', 'shs11', 'chc', 'ch2'])
         self.assertFalse(set(ADDON_KEYS) & (set(GENERAL_KEYS) | set(EXTRAS_KEYS)))
         self.assertEqual(self.menu.option_rows('addons', self.settings, self.menu.strings()), [])   # CoD: no such rows
@@ -601,10 +600,9 @@ class CodPauseTests(unittest.TestCase):
         self.assertEqual([(kind, label, key) for kind, label, key in rows],
                          [('switch', 'Use Translated Mini-Games', 'arena_minigames'), ('switch', 'MS3 Characters', 'ms3_characters')])
 
-    def test_the_x360_skin_wears_new_rules_tag_and_names_the_x360_in_its_colour(self):
+    def test_the_x360_skin_names_the_x360_in_its_colour(self):
         from exp_runtime import desktop_pause_hd
         from exp_runtime.shs.profile import LEGACY_GAMES
-        self.assertEqual(desktop_pause_hd.switch_badge('arena_skin'), ('NR', LEGACY_GAMES['SHSNR']['color']))
         self.assertEqual(desktop_pause_hd.ARENA_SKIN_LABEL, 'Use X360 Arena Skin')
         self.assertEqual(desktop_pause_hd.legacy_tag(desktop_pause_hd.LABEL_TINTS['arena_skin']),
                          ('X360', LEGACY_GAMES['SHSX360']['color']))
@@ -613,7 +611,7 @@ class CodPauseTests(unittest.TestCase):
     def test_a_cod_translations_tag_is_claire_harts_dark_green_ch(self):
         from exp_runtime import desktop_pause_hd
         from exp_runtime.cod.profile import LEGACY_GAMES
-        self.assertEqual(desktop_pause_hd.switch_badge('ch_backdrop'), ('CH', LEGACY_GAMES['CHC']['color']))
+        self.assertEqual(desktop_pause_hd.legacy_tag('CHC'), ('CH', LEGACY_GAMES['CHC']['color']))
         red, green, blue = LEGACY_GAMES['CHC']['color']
         self.assertTrue(green > red and green > blue and green < 128)
 
@@ -650,10 +648,10 @@ class CodPauseTests(unittest.TestCase):
         from exp_runtime.desktop_pause_hd import HdPauseMenu
         self.assertEqual(HdPauseMenu.PAGES['push'], (238, 240))
 
-    def test_options_lists_the_hd_backdrop_switch_when_offered(self):
+    def test_options_lists_the_backdrop_choice_when_offered(self):
         self.menu.state.screen = 'options:general'
-        self.settings['hd_backdrop'] = True
-        self.assertIn(('pause_toggle', 'hd_backdrop'), [c[:2] for _, c in self.buttons()])
+        self.settings.update(backdrop='SHS HD', backdrop_names={'off': 'Off', 'hd': 'SHS HD'})
+        self.assertIn(('pause_open', 'choice:backdrop'), [c[:2] for _, c in self.buttons()])
         # CoD's opening store plugs take Skip Upsell Intros too (owner, 2026-11-17); its ad intros switch stays out.
         self.settings.update(skip_upsell_intros=False, skip_ad_intros=False)
         buttons = [c[:2] for _, c in self.buttons()]

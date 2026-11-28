@@ -59,6 +59,8 @@ class ManifestTests(unittest.TestCase):
         for bad in (dict(version=2), dict(game='shs'), dict(pack=0),
                     dict(tag=dict(MANIFEST['tag'], code='usertest')), dict(backdrop_dim=300),
                     dict(skin=dict(MANIFEST['skin'], key='User Test!')),
+                    dict(title_music=dict(MANIFEST['title_music'], key='cod')),       # (a built-in choice: reserved)
+                    dict(side_backdrop=dict(MANIFEST['side_backdrop'], key='hd')),
                     dict(rounds=dict(MANIFEST['rounds'], key_base=30000)),         # (the sequel's keys)
                     dict(rounds=dict(MANIFEST['rounds'], key_base=32700)),         # (past the word's end)
                     dict(rounds=dict(MANIFEST['rounds'], rules='own'))):
@@ -168,8 +170,8 @@ class ManifestChoiceTests(unittest.TestCase):
         self.assertEqual(names['usertest'], 'User Test')
         self.assertEqual(offered_names('ch_dialogue', 'cod', ['off', 'usertest']), {'off': 'Off', 'usertest': 'User Test'})
         self.assertEqual(offered_names('title_look', 'cod')['usertest'], 'User Test')
-        self.assertEqual(offered_names('ch_backdrop', 'cod')['usertest'], 'User Test')
-        self.assertEqual(current_name(offered_names('title_music', 'cod', ['default']), 'usertest'), 'Default')
+        self.assertEqual(offered_names('backdrop', 'cod')['usertest'], 'User Test')
+        self.assertEqual(current_name(offered_names('title_music', 'cod', ['cod']), 'usertest'), 'Cause of Death')
         for key in ('title_music', 'last_title_game', 'title_look', 'last_title_look', 'ch_dialogue', 'ch_backdrop'):
             self.assertTrue(shared_preference(key, 'usertest'), key)
             self.assertFalse(shared_preference(key, 'User Test!'), key)

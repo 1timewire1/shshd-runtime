@@ -141,21 +141,46 @@ def chapter_of_08(record):
 GRID_GROUPS = {'brew08': chapter_of_08}
 
 
+def _grouped(episodes, group_of, dates=None):
+    """A row per group (GRID_GROUPS): in episode order, or with `dates` ({record id: ISO date}, Now Airing) each group
+    in date order and the groups by their first date, undated episodes after the dated in their group."""
+    from .episode_index import PickerRow
+    groups = {}
+    for record in sorted(episodes, key=lambda r: r.get('episode_id') or 0):
+        groups.setdefault(group_of(record), []).append(record)
+    if dates is None:
+        return [PickerRow(f'group:{order}', label, tuple(members)) for (order, label), members in sorted(groups.items())]
+
+    def when(record):
+        date = dates.get(record['id'])
+        return (date is None, date or '', record.get('episode_id') or 0)
+    ordered = sorted(((sorted(members, key=when), order, label) for (order, label), members in groups.items()),
+                     key=lambda item: (when(item[0][0]), item[1]))
+    return [PickerRow(f'group:{order}', label, tuple(members)) for members, order, label in ordered]
+
+
 def game_grid_rows(rows, sub, width=GRID_WIDTH):
-    """An add-on game's tile grid (owner, 2026-11-28; C2_DECISIONS.md second pass 3): its episodes in their rows' order,
-    `width` a row flowing down, the first row captioned with the game's first category; or, for a game in GRID_GROUPS,
-    a row per group (SHS '08's chapters), each scrolling sideways as SHS's own rows do."""
+    """An add-on game's tile grid (owner, 2026-11-28; C2_DECISIONS.md second and third passes): its episodes in their
+    rows' order, `width` a row flowing down, uncaptioned (an add-on game shows no categories); or, for a game in
+    GRID_GROUPS, a row per group (SHS '08's chapters), each scrolling sideways as SHS's own rows do."""
     from .episode_index import PickerRow
     episodes = [record for row in rows for record in row.episodes]
     group_of = GRID_GROUPS.get(sub)
     if group_of is not None:
-        groups = {}
-        for record in sorted(episodes, key=lambda r: r.get('episode_id') or 0):
-            groups.setdefault(group_of(record), []).append(record)
-        return [PickerRow(f'group:{order}', label, tuple(members)) for (order, label), members in sorted(groups.items())]
-    title = rows[0].title if rows else ''
-    return [PickerRow(f'grid:{start // width}', title if start == 0 else '', tuple(episodes[start:start + width]))
+        return _grouped(episodes, group_of)
+    return [PickerRow(f'grid:{start // width}', '', tuple(episodes[start:start + width]))
             for start in range(0, len(episodes), width)]
+
+
+def game_list_rows(rows, sub):
+    """An add-on game's Episodes On Demand list (owner, 2026-11-28; C2_DECISIONS.md third pass 1): one flat, header-less
+    group (an untitled row: HdEpisodeList draws no header for it), or GRID_GROUPS' groups (SHS '08's chapters)."""
+    from .episode_index import PickerRow
+    episodes = [record for row in rows for record in row.episodes]
+    group_of = GRID_GROUPS.get(sub)
+    if group_of is not None:
+        return _grouped(episodes, group_of)
+    return [PickerRow('all', '', tuple(episodes))] if episodes else []
 
 
 def air_dates(game, packs, records):
@@ -170,10 +195,14 @@ def air_dates(game, packs, records):
     return out
 
 
-def airing_rows(rows, dates, unknown_label='Date Unknown'):
+def airing_rows(rows, dates, unknown_label='Date Unknown', sub=None):
     """Now Airing's rows for an add-on game: its episodes by release year, earliest first, each year in date order;
-    those without a date after them."""
+    those without a date after them. A game in GRID_GROUPS keeps its groups (SHS '08's chapters; owner, third pass 1),
+    in date order."""
     from .episode_index import PickerRow
+    group_of = GRID_GROUPS.get(sub)
+    if group_of is not None:
+        return _grouped([r for row in rows for r in row.episodes], group_of, dates)
     years, unknown = {}, []
     for record in (r for row in rows for r in row.episodes):
         date = dates.get(record['id'])
@@ -188,7 +217,7 @@ def airing_rows(rows, dates, unknown_label='Date Unknown'):
 # Options' add-on rows by the game they concern (owner, 2026-11-28; C2_DECISIONS.md second pass 5): SHS's and CoD's own
 # (in their General and Extras), each built-in add-on game's own (in its Add-Ons), and those any add-on game has by what its
 # packs have (addon_rows). A row still shows only when it's offered (its add-on held, its episodes there).
-BASE_ROWS = {'shs': ('dsi_backgrounds', 'sd_portraits', 'sd_tints', 'grids_as_memory'), 'cod': ('ch_portraits', 'ch_backdrop')}
+BASE_ROWS = {'shs': ('dsi_backgrounds', 'sd_portraits', 'sd_tints', 'grids_as_memory'), 'cod': ('ch_portraits',)}
 GAME_ROWS = {'nr': ('hires_portraits', 'arena_skin'), 'x360': ('ms3_characters',),
              'brew07': ('brew_08_backgrounds', 'hollywood_art'), 'brew08': ('java_look',),
              'shs11': ('smartphone_music', 'word_grid_skin'), 'chc': ('claire_powerups', 'claire_round_style'),
@@ -219,9 +248,7 @@ def addon_rows(game, sub, creator_minigames=False):
             rows.add('arena_minigames')
         return rows
     packs = game_packs(game, sub)
-    rows = set(GAME_ROWS.get(sub, ()))
-    if game == 'cod':
-        rows.add('ch_backdrop')                         # (CoD's, beside every screen: its General)
+    rows = set(GAME_ROWS.get(sub, ()))      # (Backdrop is General's in every game: not an add-on row since the third pass)
     if skins:
         rows.add('ch_dialogue')
     for row, table in (('arena_minigames', 'TRANSLATED_MINIGAMES'), ('dim_backdrops', 'TRANSLATED_BACKDROP_DIM'),
@@ -229,6 +256,24 @@ def addon_rows(game, sub, creator_minigames=False):
         if packs & frozenset(game_table(game, table, {}) or {}):
             rows.add(row)
     return rows
+
+
+# Built-in add-on games whose own backdrop isn't their manifest's side_backdrop: Claire Hart Classic's green comes with
+# CoD's portrait add-on (cod/profile.py PORTRAIT_ADDON), its Backdrop choice 'classic'.
+OWN_BACKDROPS = {'chc': 'classic'}
+
+
+def own_backdrop(game, sub):
+    """The Backdrop an add-on game `sub` starts on (owner, 2026-11-28; third pass 3a): its own add-on's (the
+    SIDE_BACKDROPS entry from the add-on its title look comes from), OWN_BACKDROPS', or None to keep the shared one."""
+    if sub is None:
+        return None
+    look = (game_table(game, 'TITLE_LOOKS', {}) or {}).get(sub)
+    if look is not None:
+        for key, entry in (game_table(game, 'SIDE_BACKDROPS', {}) or {}).items():
+            if entry[0] == look[0]:
+                return key
+    return OWN_BACKDROPS.get(sub)
 
 
 def own_skin(game, packs):

@@ -307,9 +307,8 @@ class SwitchTests(unittest.TestCase):
         self.addCleanup(pygame.quit)
 
     def test_extras_lists_it_only_where_its_offered(self):
-        from exp_runtime.desktop_pause_hd import EXTRAS_KEYS, SWITCH_BADGES
+        from exp_runtime.desktop_pause_hd import EXTRAS_KEYS
         self.assertIn('grids_as_memory', EXTRAS_KEYS)
-        self.assertNotIn('grids_as_memory', SWITCH_BADGES)                  # the name says whose it is
 
     def renderer_for(self, *, grid, skin, available=True):
         from exp_runtime.desktop import Desktop

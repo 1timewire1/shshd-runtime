@@ -1211,7 +1211,7 @@ class DesktopTests(unittest.TestCase):
         os.environ['SDL_AUDIODRIVER'] = 'dummy'
         from unittest.mock import MagicMock
         from exp_runtime.desktop import Desktop
-        from exp_runtime.desktop_pause_hd import SMARTPHONE_MUSIC_LABEL, switch_badge
+        from exp_runtime.desktop_pause_hd import SMARTPHONE_MUSIC_LABEL
         from exp_runtime.menu import preference_defaults
         import pygame
 
@@ -1232,7 +1232,6 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(heard, [26982, 8008] * 2)                              # '11's own, on and off
         self.assertIs(preference_defaults()['smartphone_music'], True)
         self.assertEqual(SMARTPHONE_MUSIC_LABEL, 'Smartphone Music')
-        self.assertEqual(switch_badge('smartphone_music')[0], "'11")
 
     def test_a_translated_11_episodes_music_is_heard_only_with_the_switch_on(self):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
@@ -1266,7 +1265,7 @@ class DesktopTests(unittest.TestCase):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
         os.environ['SDL_AUDIODRIVER'] = 'dummy'
         from exp_runtime.desktop import Desktop
-        from exp_runtime.desktop_pause_hd import MS3_CHARACTERS_LABEL, switch_badge
+        from exp_runtime.desktop_pause_hd import MS3_CHARACTERS_LABEL
         import pygame
 
         self.addCleanup(pygame.quit)
@@ -1288,7 +1287,6 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual((ui.ms3_characters, resources.library.ms3_characters, saved), (True, True, [True]))
             self.assertEqual(len(ui.images), 0)
         self.assertEqual(MS3_CHARACTERS_LABEL, 'MS3 Characters')
-        self.assertIsNotNone(switch_badge('ms3_characters'))
 
     def test_the_java_look_switch_shows_in_brew_episodes_and_swaps_at_once(self):
         # Hot swappable, as the portrait switches are (owner, 2026-11-06): every picture the look changes is drawn afresh,
@@ -1298,7 +1296,7 @@ class DesktopTests(unittest.TestCase):
         from unittest import mock
         from exp_runtime import desktop_brew_catch
         from exp_runtime.desktop import Desktop
-        from exp_runtime.desktop_pause_hd import JAVA_LOOK_LABEL, switch_badge
+        from exp_runtime.desktop_pause_hd import JAVA_LOOK_LABEL
         import pygame
 
         self.addCleanup(pygame.quit)
@@ -1322,7 +1320,6 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual((ui.java_look, resources.library.java_look, saved), (True, True, [True]))
             self.assertEqual((len(ui.images), ui._frame_backdrop_cache, ui.badge_hd._tab_cache), (0, (None, {}), None))
         self.assertEqual(JAVA_LOOK_LABEL, "Java '08 Look")
-        self.assertIsNotNone(switch_badge('java_look'))
 
     def test_the_x360_episodes_offer_the_minigames_switch_where_they_have_minigames_and_never_hi_res(self):
         # The Hi-Res switch is New Rules' (owner, 2026-11-01); Use Translated Mini-Games goes where there's something to
@@ -1330,7 +1327,7 @@ class DesktopTests(unittest.TestCase):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
         os.environ['SDL_AUDIODRIVER'] = 'dummy'
         from exp_runtime.desktop import Desktop
-        from exp_runtime.desktop_pause_hd import ARENA_MINIGAMES_LABEL, switch_badge
+        from exp_runtime.desktop_pause_hd import ARENA_MINIGAMES_LABEL
         import pygame
 
         self.addCleanup(pygame.quit)
@@ -1348,7 +1345,6 @@ class DesktopTests(unittest.TestCase):
                     self.assertEqual('arena_minigames' in settings, minigames)
                     self.assertEqual('arena_skin' in settings and pack == 31400, False)  # the arena's look is New Rules'
         self.assertEqual(ARENA_MINIGAMES_LABEL, 'Use Translated Mini-Games')
-        self.assertIsNone(switch_badge('arena_minigames'))                       # no one game's tag
 
     def test_a_translated_episode_shows_its_own_backdrop_where_the_art_leaves_the_frame_black(self):
         # Translated New Rules episodes (pack 31300) carry New Rules' UI backdrop (shs/profile.py

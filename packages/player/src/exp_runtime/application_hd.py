@@ -338,8 +338,6 @@ class HdShell:
         if graphics.supports_vibration():
             settings['device_vibration'] = state.device_vibration   # General's Vibration: a device that has one
         settings['side_panels'] = state.side_panels     # (saved since 2026-11-12: Desktop.panels_wanted)
-        if self.backdrop_available():
-            settings['hd_backdrop'] = state.hd_backdrop
         if self.app.hires_portraits_offered():
             settings['hires_portraits'] = state.hires_portraits
         if self.app.ms3_characters_offered():
@@ -357,10 +355,12 @@ class HdShell:
         if self.app.portrait_addon_offered():
             settings['ch_portraits'] = state.ch_portraits
         game = getattr(self.app.library, 'game_id', None)
-        offered = self.app.ch_backdrops_offered()
-        if offered:
-            names = offered_names('ch_backdrop', game, offered)
-            settings['ch_backdrop'], settings['ch_backdrop_names'] = current_name(names, state.ch_backdrop), names
+        offered = self.backdrops_offered()
+        if len(offered) > 1:
+            from .menu import backdrop_value
+            names = offered_names('backdrop', game, offered)
+            settings['backdrop'] = current_name(names, backdrop_value(state.hd_backdrop, state.ch_backdrop, offered))
+            settings['backdrop_names'] = names
         if self.app.dim_backdrops_offered():
             settings['dim_backdrops'] = state.dim_backdrops
         if self.app.ch_43_offered():
@@ -393,10 +393,11 @@ class HdShell:
             settings['preferred_language'] = self.language_name(state.preferred_language)
             settings['preferred_language_names'] = {language: self.language_name(language) for language in TITLE_LANGUAGES}
         offered = self.app.title_music_offered()
-        if len(offered) > 1:                            # (Default alone chooses nothing)
+        if len(offered) > 1:                            # (one tune alone chooses nothing)
             # (the built-in games in their names' order, the episode lists'; then the add-ons' as offered)
             names = {key: name for key, name in offered_names('title_music', game).items() if key in offered}
-            settings['title_music'], settings['title_music_names'] = current_name(names, state.title_music), names
+            settings['title_music'] = current_name(names, self.app.title_music_choice())
+            settings['title_music_names'] = names
         # The add-on rows of the game open (owner, 2026-11-28): an add-on game's own on its Add-Ons, SHS's and CoD's own
         # in their General and Extras (desktop_pause_hd.option_rows; game_chooser.addon_rows)
         from .game_chooser import ADDON_ROWS
@@ -457,6 +458,12 @@ class HdShell:
         except (AttributeError, IndexError, KeyError, TypeError, ValueError):
             return language
 
+    def backdrops_offered(self):
+        """General's Backdrop choices this game has the art for (owner, 2026-11-28; C2 third pass 3b): Off, SHS HD's
+        collage, then each held add-on's (Application.ch_backdrops_offered); one alone is nothing to choose."""
+        return (['off'] + (['hd'] if self.backdrop_available() else [])
+                + [key for key in self.app.ch_backdrops_offered() if key != 'off'])
+
     def backdrop_available(self):
         """Whether the "SHS HD Backdrop" switch has a backdrop to show: SHS HD's own collage (resource 10)."""
         return True
@@ -497,11 +504,12 @@ class HdShell:
             state.title_music = value
             self.app._attempt(state.persist)
             self.app.play_menu_music()                  # the new tune at once, from its start
-        elif key == 'ch_backdrop':
-            state.ch_backdrop = value                   # (the side art follows at once: side_backdrop's arguments)
+        elif key == 'backdrop':
+            from .menu import backdrop_parts
+            state.hd_backdrop, state.ch_backdrop = backdrop_parts(value)    # (the side art follows at once)
             self.app._attempt(state.persist)
             if self.app.game is not None:
-                self.app.game.ch_backdrop = value
+                self.app.game.hd_backdrop, self.app.game.ch_backdrop = state.hd_backdrop, state.ch_backdrop
         elif key == 'ch_dialogue':
             state.ch_dialogue = value
             self.app._attempt(state.persist)

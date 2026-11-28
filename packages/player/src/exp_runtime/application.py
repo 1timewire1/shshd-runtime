@@ -1669,11 +1669,14 @@ class Application:
     def use_game_preferences(self):
         """The menu state takes the open game's own values of the per-game settings (menu.PER_GAME_PREFERENCES; owner,
         2026-11-28), and the library its Story UI."""
-        from .game_chooser import own_skin
+        from .game_chooser import own_backdrop, own_skin
         if self.state is None or not hasattr(self.state, 'use_game') or self.selected_game not in GAMES:
             return
-        skin = own_skin(self.library.game_id, self.game_view['packs']) if self.game_view is not None else None
-        self.state.use_game(self.chooser_key, skin)
+        skin = backdrop = None
+        if self.game_view is not None:
+            skin = own_skin(self.library.game_id, self.game_view['packs'])
+            backdrop = own_backdrop(self.library.game_id, self.game_view['sub'])
+        self.state.use_game(self.chooser_key, skin, backdrop, self.own_title_tune())
         if self.library is not None:
             self.library.ch_dialogue = self.state.ch_dialogue
 
@@ -1951,6 +1954,7 @@ class Application:
         if self.library is not None:
             self.release_library()
         self.selected_game = None
+        self.import_target = None                       # (a phone's picker left unanswered: this is a bulk import)
         self.renderer = MenuRenderer()
         pygame.display.set_caption(APP_NAME)
         set_window_icon()
@@ -2083,15 +2087,14 @@ class Application:
             keep = self.episode_filter()
             grid = airdates = None
             if self.game_view is not None:
-                from .game_chooser import air_dates, airing_rows
-                airdates = air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes)
-                if style == 'airing':
-                    grid = lambda rows: airing_rows(rows, airdates)     # noqa: E731
-            if style == 'tile' and self.game_view is not None:
-                # (an add-on game's grid wraps, three a row; SHS '08's keeps a row per chapter: game_chooser)
-                from .game_chooser import game_grid_rows
+                # An add-on game's own rows (game_chooser): its grid wraps, three a row; On Demand is one flat list and
+                # Now Airing its years, with no categories; SHS '08 keeps a row per chapter in all three.
+                from .game_chooser import air_dates, airing_rows, game_grid_rows, game_list_rows
                 sub = self.game_view['sub']
-                grid = lambda rows: game_grid_rows(rows, sub)       # noqa: E731
+                airdates = air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes)
+                grid = {'tile': lambda rows: game_grid_rows(rows, sub),
+                        'list': lambda rows: game_list_rows(rows, sub),
+                        'airing': lambda rows: airing_rows(rows, airdates, sub=sub)}[style]
             if getattr(self.library, 'game_id', None) == 'cod':
                 model = PickerModel(self.library, chronological=style == 'airing', keep=keep, grid=grid,
                                     airdates=airdates)
@@ -2302,16 +2305,57 @@ class Application:
             logging.debug('Menu music unavailable: %s', error)
             self.menu_sound = None
 
+    def own_title_tune(self):
+        """The tune a game opens on (owner, 2026-11-28; C2_DECISIONS.md third pass 5b): an add-on game's own (its packs'
+        TITLE_MUSIC_PACKS), else its library's base game's ('shs' / 'cod': its MENU_MUSIC)."""
+        game = getattr(self.library, 'game_id', None)
+        if getattr(self, 'game_view', None) is not None:
+            packs = game_table(game, 'TITLE_MUSIC_PACKS', {}) or {}
+            own = next((packs[pack] for pack in sorted(self.game_view['packs']) if pack in packs), None)
+            if own is not None:
+                return own
+        return game
+
+    def title_music_choice(self):
+        """Title Screen Music's tune for the game open: its own for the retired Default (and Auto), else the one chosen."""
+        choice = getattr(self.state, 'title_music', None)
+        return self.own_title_tune() if choice in (None, 'default', 'auto') else choice
+
+    _base_tunes = None                  # base game -> (its library.json's stamp, its MENU_MUSIC bytes or None)
+
+    def base_title_tune(self, base):
+        """The bytes of base game `base`'s own title tune (its MENU_MUSIC) read from its library, the other game's too
+        (owner, third pass 5a), or None before that library is imported; kept until its library.json changes."""
+        if self.library is not None and getattr(self.library, 'game_id', None) == base:
+            return self.library.read_asset(GAMES[base].MENU_MUSIC)
+        path = self.library_path(base) / 'library.json'
+        try:
+            stamp = path.stat().st_mtime_ns
+        except OSError:
+            return None
+        if self._base_tunes is None:
+            self._base_tunes = {}
+        cached = self._base_tunes.get(base)
+        if cached is None or cached[0] != stamp:
+            data = None
+            try:
+                with ContentLibrary(path.parent) as library:
+                    data = library.read_asset(GAMES[base].MENU_MUSIC)
+            except Exception as error:                  # (its tune unavailable: the game's own plays instead)
+                logging.warning('Could not read the title tune of %s: %s', base, error)
+            cached = self._base_tunes[base] = (stamp, data)
+        return cached[1]
+
     def title_music(self):
-        """The bytes of the title tune Add-Ons' Title Screen Music chose (the profile's TITLE_MUSIC, from its addon; Auto, the game
-        last played), or None for the game's own MENU_MUSIC: Default, or a game whose addon the library lacks. Played once, as
-        the game's own is."""
+        """The bytes of the title tune Title Screen Music chose (each game its own; owner, 2026-11-28): the other base
+        game's (base_title_tune), or an add-on's (the profile's TITLE_MUSIC, from its addon), or None for the game's own
+        MENU_MUSIC: this library's base tune, or a tune it can't read. Played once, as the game's own is."""
         table = game_table(self.library.game_id, 'TITLE_MUSIC', {}) if self.library else {}
-        choice = getattr(self.state, 'title_music', 'default')
-        if choice in ('default', 'auto') and getattr(self, 'game_view', None) is not None:
-            # (Default is the game's own tune, owner 2026-11-28: an add-on game's by its packs' TITLE_MUSIC_PACKS)
-            packs = game_table(self.library.game_id, 'TITLE_MUSIC_PACKS', {}) or {}
-            choice = next((packs[pack] for pack in sorted(self.game_view['packs']) if pack in packs), choice)
+        choice = self.title_music_choice()
+        if choice == getattr(self.library, 'game_id', None):
+            return None
+        if choice in GAMES:
+            return self.base_title_tune(choice)
         entry = table.get(choice)
         data = self.library.addon_resource(entry[0], entry[1]) if entry is not None and hasattr(self.library, 'addon_resource') else None
         if data is None:
@@ -2321,10 +2365,12 @@ class Application:
 
     @library_answer
     def title_music_offered(self):
-        """Title Screen Music's choices here: Default (the game's own tune), and each translated game whose addon the
-        library holds (Extras, each game its own; owner, 2026-11-28)."""
+        """Title Screen Music's choices here (Extras, each game its own; owner, 2026-11-28, third pass 5a): Surviving High
+        School's and Cause of Death's own tunes (the other's once its library is imported), then each translated game's
+        whose addon this library holds."""
         table = game_table(self.library.game_id, 'TITLE_MUSIC', {}) if self.library else {}
-        offered = ['default']
+        own = getattr(self.library, 'game_id', None)
+        offered = [base for base in GAMES if base == own or (self.library_path(base) / 'library.json').is_file()]
         for game, (addon, resource, *_) in table.items():
             if hasattr(self.library, 'addon_has') and self.library.addon_has(addon, resource):
                 offered.append(game)
@@ -3056,6 +3102,7 @@ class Application:
         Management's Episodes for Add Episodes, owner 2026-10-30), not the bare main menu."""
         screen, page = self.browser_return
         self.browser_return = None
+        self.import_target = None                       # (a pick left unmade: the next import goes where it always did)
         if self.history and self.history[-1] == screen:
             self.history.pop()
         if screen == 'options' and page is not None and self.library is None and self.app_screens is not None:
@@ -3070,6 +3117,8 @@ class Application:
         extensions = ({'.apk', '.ipa'} if self.browser_kind == 'apk' else {'.apk'}
                       if self.browser_kind == 'music_apk' else {'.exp', '.zip', '.rar', *FONT_SUFFIXES} if self.browser_kind == 'episodes'
                       else set(ARCHIVE_SUFFIXES) if self.browser_kind == 'bulk' else set())
+        if self.browser_kind == 'episodes' and self.library is None and self.import_target == self.SORT_CONTENT:
+            extensions -= set(FONT_SUFFIXES)            # (the chooser's Add Content: fonts are each game's own)
         catalog_name = GAMES[self.selected_game].CATALOG_FILENAME if self.selected_game else None
         # The game's catalog, and its store listing (CoD's mtxprods, which Add Content takes: content._store_listing).
         sidecars = {catalog_name, getattr(GAMES[self.selected_game], 'STORE_FILENAME', None)} - {None} \
@@ -3087,12 +3136,102 @@ class Application:
         pygame.key.stop_text_input()
 
     import_target = None            # a game whose library Add Content imports into from the chooser (a missing game's list)
+    SORT_CONTENT = 'sort'           # ...or the chooser's Data Management Add Content: each file to its game (sort_content)
+
+    def sort_content(self, paths):
+        """The game chooser's Add Content (owner, 2026-11-28; C2_DECISIONS.md third pass 4): each .exp among `paths`
+        (ZIPs and RARs too) sorted to SHS's or CoD's library on a job (content_routing), the player asked which game any
+        it can't place is for, then each game's added to its library; a game with no library yet is skipped and the
+        notice says so."""
+        import shutil
+        import tempfile
+        from .content_routing import held_addons, sort_content
+        games = self.games_with_libraries()
+        if not games:
+            raise ContentError('Import Surviving High School or Cause of Death first.')
+        held = held_addons({game: self.library_path(game) for game in games})
+        parent = self.library_path(games[0]).parent
+        for old in parent.glob('.add-content-*'):         # (one left by a question closed with Back, or a crash)
+            shutil.rmtree(old, ignore_errors=True)
+        stage = Path(tempfile.mkdtemp(prefix='.add-content-', dir=parent))
+
+        def job(_):
+            try:
+                return sort_content(paths, stage, held, self.report_progress)
+            except BaseException:
+                shutil.rmtree(stage, ignore_errors=True)
+                raise
+
+        if self.screen == 'browser' and self.browser_return is not None:
+            self.leave_browser()
+        self.start_data_job('Sorting Content', job, lambda found: self.place_content(stage, found))
+
+    def place_content(self, stage, found):
+        """After sort_content's job: ask which game the files it couldn't place are for (only games with a library;
+        or Skip), then add each game's."""
+        unknown = found.pop(None, [])
+        options = getattr(getattr(self, 'app_screens', None), 'options', None)
+        games = self.games_with_libraries()
+        if not unknown or options is None or not games:
+            self.add_sorted_content(stage, found, skipped=len(unknown))
+            return
+        names = [path.name for path in unknown]
+        listed = ', '.join(names[:3]) + (f' and {len(names) - 3} more' if len(names) > 3 else '')
+        text = (f'{listed} {"isn’t" if len(names) == 1 else "aren’t"} from a game this app recognises (a Creator story, '
+                f'say). Which game {"is it" if len(names) == 1 else "are they"} for?')
+
+        def into(game):
+            return lambda: self.add_sorted_content(stage, dict(found, **{game: found.get(game, []) + unknown}))
+        options.ask = ('Which Game?', text, ('Skip',) + tuple(GAMES[game].TITLE for game in games),
+                       (lambda: self.add_sorted_content(stage, found, skipped=len(unknown)),)
+                       + tuple(into(game) for game in games))
+
+    def add_sorted_content(self, stage, found, skipped=0):
+        """Each game's sorted files added to its library on a job, the staging folder removed after; the notice says what
+        went where, and what was skipped (no library for its game, or left unplaced)."""
+        import shutil
+        games = self.games_with_libraries()
+        missing = {game: paths for game, paths in found.items() if paths and game not in games}
+
+        def job(_):
+            added, kept = {}, 0
+            try:
+                for game in games:
+                    paths = found.get(game)
+                    if not paths:
+                        continue
+                    with self.opened_library(game) as (library, _state):
+                        # (an older copy with a saved game stays beside the new one: each game's own Add Content asks)
+                        added[game] = library.add_episodes(paths, replace_saved=False)
+                        kept += len(getattr(library, 'last_kept', ()))
+            finally:
+                shutil.rmtree(stage, ignore_errors=True)
+            return added, kept
+
+        def done(result):
+            added, kept = result
+            parts = [f'Added {count} file{"s" if count != 1 else ""} to {GAMES[game].TITLE}.' if count
+                     else f'Nothing new for {GAMES[game].TITLE}: it has them already.' for game, count in added.items()]
+            if not (parts or missing or skipped):
+                parts.append('Nothing new to add.')
+            for game, paths in missing.items():
+                parts.append(f'Skipped {len(paths)} for {GAMES[game].TITLE}: import that game first.')
+            if skipped:
+                parts.append(f'Skipped {skipped} not placed.')
+            if kept:
+                parts.append(f'{kept} older cop{"ies" if kept != 1 else "y"} with a saved game kept beside the new.')
+            self._chooser_games = None              # (the chooser's icons follow what came)
+            self.message = ' '.join(parts)
+        self.start_data_job('Adding Content', job, done)
 
     def import_paths(self, paths):
         if self.busy:
             return
         paths = [Path(p).expanduser() for p in paths]
         target, self.import_target = self.import_target, None
+        if self.library is None and target == self.SORT_CONTENT:
+            self.sort_content(paths)
+            return
         if self.library is None and target in GAMES:
             # The chooser's Add Content, from a game whose add-on is missing (owner, 2026-11-28): into that game's
             # library as a job, then back to the chooser, where the game now has its icon.

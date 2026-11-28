@@ -97,7 +97,7 @@ class RowsTests(unittest.TestCase):
         rows = [PickerRow('category:x', "SHS '08", tuple(records))]
         wrapped = game_grid_rows(rows, 'nr')
         self.assertEqual([len(r.episodes) for r in wrapped], [3, 3, 1])
-        self.assertEqual([r.title for r in wrapped], ["SHS '08", '', ''])
+        self.assertEqual([r.title for r in wrapped], ['', '', ''])      # (no categories in an add-on game: third pass 1)
         chapters = game_grid_rows(rows, 'brew08')
         self.assertEqual([(r.title, len(r.episodes)) for r in chapters],
                          [('Chapter 1', 2), ('Chapter 2', 3), ('Quizzes', 1), ('Specials', 1)])
@@ -155,9 +155,12 @@ class PerGameTests(unittest.TestCase):
         settings.set_preferences(dict(arena_minigames=True, ch_dialogue='auto', title_music='auto', dim_backdrops=True))
         state = SimpleNamespace(shared=settings, arena_minigames=True, ch_dialogue='auto', title_music='auto',
                                 dim_backdrops=True, ch_43=True, claire_powerups='once', claire_round_style='own',
-                                game_key=None)
+                                hd_backdrop=True, ch_backdrop='classic', game_key=None)
+        MenuState.use_game(state, 'cod/ch2', 'shadows', 'shadows')      # (its own Backdrop: third pass 3a)
+        self.assertEqual(state.ch_backdrop, 'shadows')
         MenuState.use_game(state, 'cod/chc', 'classic')
         self.assertEqual((state.ch_dialogue, state.title_music, state.arena_minigames), ('classic', 'default', True))
+        self.assertEqual(state.ch_backdrop, 'classic')                  # (the shared one, not the sequel's opened before)
         state.arena_minigames = False
         settings.set_game_preferences('cod/chc', {'arena_minigames': False, 'ch_dialogue': 'classic'})
         state.arena_minigames, state.ch_dialogue, state.title_music = True, 'auto', 'auto'   # (a library opened afresh)
@@ -176,7 +179,8 @@ class PerGameTests(unittest.TestCase):
         self.assertEqual(addon_rows('shs', None), {'dsi_backgrounds', 'sd_portraits', 'sd_tints', 'grids_as_memory'})
         self.assertIn('arena_minigames', addon_rows('shs', None, creator_minigames=True))
         cod = addon_rows('cod', None)
-        self.assertTrue({'ch_portraits', 'ch_backdrop', 'ch_dialogue'} <= cod and 'dim_backdrops' not in cod)
+        self.assertTrue({'ch_portraits', 'ch_dialogue'} <= cod and 'dim_backdrops' not in cod)
+        self.assertNotIn('ch_backdrop', cod | addon_rows('cod', 'ch2'))     # (General's one Backdrop: third pass 3)
         classic = addon_rows('cod', 'chc')
         self.assertTrue({'dim_backdrops', 'ch_43', 'ch_dialogue', 'claire_powerups', 'arena_minigames'} <= classic)
         self.assertNotIn('ch_portraits', classic)

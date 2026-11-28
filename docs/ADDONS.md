@@ -655,24 +655,25 @@ pictures (the tinted scenes' 22 backgrounds among them). Without it, SD Portrait
 ## Settings
 
 Switches that only concern translated games and addons live on **Options › Add-Ons** (`ADDON_KEYS` in `desktop_pause_hd.py`), which
-hides itself when none of them is offered. Each carries its game's tag (`SWITCH_BADGES`, from `LEGACY_GAMES` in the game's profile).
-On the menus a switch shows when the library has what it concerns. In play, it shows when it concerns that episode. The skin's
-tag is New Rules', since it changes New Rules' episodes, and its label names X360 in that game's colour (`LABEL_TINTS`).
+hides itself when none of them is offered. On the menus a switch shows when the library has what it concerns. In play, it shows
+when it concerns that episode. The game tags each switch wore before its label (`SWITCH_BADGES`) are retired (owner, 2026-11-28:
+each game's Options hold only its own rows); a label naming another game still names it in that game's colour (`LABEL_TINTS`:
+the X360 Arena Skin's X360).
 
-| Switch | Tag | Shown when |
-| --- | --- | --- |
-| Use Translated Mini-Games | | Translated episodes with minigames |
-| '08 Backgrounds | '07 | '07 BREW episodes |
-| Java '08 Look | '08 | '08 BREW episodes, with an addon built with the Java demo |
-| Hi-Res Portraits | NR | New Rules episodes |
-| MS3 Characters | X360 | X360 episodes |
-| Smartphone Music | SHS11 | SHS '11 episodes |
-| Use Word Grid Skin | SHS11 | SHS '11 episodes, with HD's word game art |
-| HD Portraits in CoD, Backdrop | CH | CoD with `chslim` imported |
-| Dim Backdrops | CH | Claire Hart's translated cases (pack 31500); on by default |
-| 4:3 Scenes | | Claire Hart's translated cases and any add-on's sliced scenes (`backdrop_slices`); on by default |
-| Use SHW Art in Preview | '07 | The Surviving Hollywood Preview, with `shshw` imported |
-| Use X360 Arena Skin | NR | New Rules episodes with `shsx360` imported; in play, also Use Translated Mini-Games on |
+| Switch | Shown when |
+| --- | --- |
+| Use Translated Mini-Games | Translated episodes with minigames |
+| '08 Backgrounds | '07 BREW episodes |
+| Java '08 Look | '08 BREW episodes, with an addon built with the Java demo |
+| Hi-Res Portraits | New Rules episodes |
+| MS3 Characters | X360 episodes |
+| Smartphone Music | SHS '11 episodes |
+| Use Word Grid Skin | SHS '11 episodes, with HD's word game art |
+| HD Portraits in CoD | CoD with `chslim` imported |
+| Dim Backdrops | Claire Hart's translated cases (pack 31500); on by default |
+| 4:3 Scenes | Claire Hart's translated cases and any add-on's sliced scenes (`backdrop_slices`); on by default |
+| Use SHW Art in Preview | The Surviving Hollywood Preview, with `shshw` imported |
+| Use X360 Arena Skin | New Rules episodes with `shsx360` imported; in play, also Use Translated Mini-Games on |
 
 They're listed in the episode list's order of their games ('07, '08, New Rules, X360, '11, then CoD's), and last the two that need
 two add-ons, Use SHW Art in Preview and the X360 Arena Skin (owner, 2026-11-19; `desktop_pause_hd.ADDON_KEYS`). DSi Backgrounds is an Extras option (above).
@@ -680,15 +681,24 @@ two add-ons, Use SHW Art in Preview and the X360 Arena Skin (owner, 2026-11-19; 
 **Each add-on game's own Add-Ons** (owner, 2026-11-28; it was one Per-Game Settings page for all of them): opened as its
 game from the game chooser, a translated game's Options show its own rows alone on Add-Ons (New Rules: Use Translated
 Mini-Games, Hi-Res Portraits and the X360 Arena Skin; Claire Hart's: Dim Backdrops, 4:3 Scenes, Story UI, Power-Ups and Round
-Style; `game_chooser.addon_rows`), as the pause menu shows a story's. SHS's and CoD's own Options have no Add-Ons: CoD's
-Backdrop is on its General, HD Portraits in CoD and its own Story UI on its Extras, and SHS's DSi Backgrounds, SD Portraits and
-'11's Memory for Word Grid stay on its Extras. Use Translated Mini-Games, Dim Backdrops, 4:3 Scenes, Power-Ups, Round Style,
-Story UI and Title Screen Music keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened
-the first time takes the earlier shared value. Episodes made in the Creator count for a switch through their primary add-on.
+Style; `game_chooser.addon_rows`), as the pause menu shows a story's. SHS's and CoD's own Options have no Add-Ons: HD
+Portraits in CoD and CoD's own Story UI are on its Extras, and SHS's DSi Backgrounds, SD Portraits and '11's Memory for Word
+Grid stay on its Extras. Use Translated Mini-Games, Dim Backdrops, 4:3 Scenes, Power-Ups, Round Style, Story UI, Title Screen
+Music and Backdrop keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened the first
+time takes the shared value saved before games kept their own. Episodes made in the Creator count for a switch through their
+primary add-on.
+
+**Backdrop** (General, every game; owner, 2026-11-28, C2 third pass) is what fills the window beside the frame, one choice
+joining SHS HD Backdrop's old switch and CoD's Backdrop (`menu.backdrop_value`, kept as `hd_backdrop` and `ch_backdrop`): Off,
+**SHS HD** (SHS HD's collage, with the HD art), and in CoD's games each held add-on's (Claire Hart Classic's green with
+`chslim`, Secret in the Shadows' violet, a made add-on's `side_backdrop`). Each add-on game starts on its own add-on's
+(`game_chooser.own_backdrop`), the others on what they showed before.
 
 **Title Screen Music** (the main menus, on Extras, each game its own; owner, 2026-11-28) chooses the tune the main menu plays,
-once, as its own: Default (the game's own: an add-on game's is its add-on's tune), or another translated game's title tune from
-its addon, offered when the library holds that addon (`TITLE_MUSIC` in the game's profile). Auto is retired:
+once, as its own: **Surviving High School** or **Cause of Death** (the other game's read from its library once it's imported,
+`Application.base_title_tune`), or a translated game's title tune from its addon, offered when this library holds that addon
+(`TITLE_MUSIC` in the game's profile). Each game starts on its own: SHS and CoD on theirs, an add-on game on its add-on's (one
+without, on its library's). Default and Auto are retired; a kept Default reads as the game's own tune:
 
 | Choice | Addon | Resource | The game's |
 | --- | --- | --- | --- |
@@ -810,8 +820,9 @@ in `cod/profile.py`, the `chc` and `ch2` manifests), and are built-in in the sam
 | `ambience` | scene background sound (below) |
 | `feedback_cues`, `stat_hints`, `choice_loops`, `relationship_key` | Choice Hints in your episodes: sounds (service 79) or music (80) that mean a right (+1) or wrong (-1) answer; owner-0 stats whose change, times its weight (-100 to 100, not 0), is better or worse, weighed against each other; `true` to read an answer that only loops back to its question as wrong (as Creator stories do); and the relationship property to read in place of 407, where yours runs finer than SHS's icons. Built-in packs keep theirs in `shs/profile.py` (`TRANSLATED_FEEDBACK_MUSIC`, `TRANSLATED_STAT_HINTS`, `CHOICE_LOOP_PACKS`) |
 
-Keys are lower case letters, digits and `_`. A choice's `name` is what the settings show. A broken manifest is refused at
-import, with the reason.
+Keys are lower case letters, digits and `_`, and not one of the settings' own values (`off`, `default`, `auto`, `hd`, `shs`,
+`cod`: `addon_features.RESERVED_KEYS`). A choice's `name` is what the settings show. A broken manifest is refused at import,
+with the reason.
 
 ### Rounds
 

@@ -141,14 +141,13 @@ class PlayerTests(unittest.TestCase):
         # Episode Titles): '11's stories take Italian when it's the preferred one, their own English otherwise.
         from exp_runtime.languages import language_settings
         from exp_runtime.menu import SHARED_PREFERENCES
-        from exp_runtime.desktop_pause_hd import CHOICE_NAMES, CHOICE_PARENTS, LANGUAGE_NAMES, PER_GAME_CHOICES
+        from exp_runtime.desktop_pause_hd import CHOICE_NAMES, CHOICE_PARENTS, LANGUAGE_NAMES
         self.assertNotIn('shs11_language', SHARED_PREFERENCES)
         self.assertEqual(SHARED_PREFERENCES['preferred_language'], ('en', 'fr', 'it', 'de', 'es'))
         self.assertEqual([language_settings(code)['shs11_language'] for code in ('en', 'fr', 'it', 'de', 'es')],
                          ['off', 'off', 'it', 'off', 'off'])
         self.assertEqual((CHOICE_NAMES['preferred_language'], CHOICE_PARENTS['preferred_language']),
                          (LANGUAGE_NAMES, 'options:general'))
-        self.assertEqual(PER_GAME_CHOICES, ('ch_backdrop', 'ch_dialogue', 'claire_powerups', 'claire_round_style'))                    # DSi Backgrounds is Extras' now
 
 
 class TranslatorTests(unittest.TestCase):

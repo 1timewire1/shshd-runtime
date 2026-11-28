@@ -195,7 +195,7 @@ ONE_GAME_OPTIONS = ('skip_ad_intros', 'hires_portraits', 'ms3_characters', 'java
                     'hollywood_art', 'dsi_backgrounds', 'dsi_pixels', 'smartphone_music', 'word_grid_skin',
                     'grids_as_memory',
                     'ch_portraits',
-                    'ch_backdrop', 'dim_backdrops', 'ch_43', 'arena_minigames', 'arena_skin',
+                    'hd_backdrop', 'ch_backdrop', 'dim_backdrops', 'ch_43', 'arena_minigames', 'arena_skin',
                     'preferred_language')
 
 
@@ -273,6 +273,7 @@ class AppOptions:
         if games:
             for key in BOTH_GAMES_ACTIONS + ('restore', 'manage_addons') + EPISODE_LISTS:
                 settings[key] = True
+            settings['add_episodes'] = True             # Add Content: each file to its game (Application.sort_content)
             for game in games:
                 settings[f'delete_library_{game}'] = True
             if len(games) > 1:
@@ -376,6 +377,9 @@ class AppOptions:
             getattr(self, command[1])()
         elif kind == 'pause_action' and command[1] in EPISODE_LISTS:
             self.pick_game(command[1])
+        elif kind == 'pause_action' and command[1] == 'add_episodes':
+            app.import_target = app.SORT_CONTENT        # (episodes, add-ons, ZIP/RAR: sorted to SHS's or CoD's)
+            app.command(('browse', 'episodes'))
         elif kind == 'pause_action' and command[1] == 'manage_addons':
             self.pick_addons()
         elif kind == 'pause_action' and command[1].startswith('pick_addons:'):

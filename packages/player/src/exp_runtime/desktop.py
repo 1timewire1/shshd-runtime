@@ -2877,13 +2877,21 @@ class Desktop:
         except (ContentError, OSError, ValueError, AttributeError):
             return []
 
-    def ch_backdrop_settings(self):
+    def backdrops_offered(self):
+        """General's Backdrop choices here (owner, 2026-11-28; C2 third pass 3): Off, SHS HD's collage when there is one,
+        then each held add-on's."""
+        return (['off'] + (['hd'] if self.backdrop_switch() else [])
+                + [key for key in self.ch_backdrops_offered() if key != 'off'])
+
+    def backdrop_settings(self):
         """The pause menu's Backdrop choice (its current name, and the names it offers), or {} with nothing to choose."""
-        offered = self.ch_backdrops_offered()
-        if not offered:
+        from .menu import backdrop_value
+        offered = self.backdrops_offered()
+        if len(offered) < 2:
             return {}
-        names = offered_names('ch_backdrop', game_id(self.session.resources), offered)
-        return {'ch_backdrop': current_name(names, self.ch_backdrop), 'ch_backdrop_names': names}
+        names = offered_names('backdrop', game_id(self.session.resources), offered)
+        return {'backdrop': current_name(names, backdrop_value(self.hd_backdrop, self.ch_backdrop, offered)),
+                'backdrop_names': names}
 
     def ch_dialogue_choices(self):
         """Story UI's choices here: Off, and each skin whose add-on the library holds with its art (no Auto: each game
@@ -4430,7 +4438,7 @@ class Desktop:
                     undo=self.undo, **({'undo_row': True} if self._undo_ready() else {}),
                     **({'journal_row': True} if quest_journal.quests(self.session) else {}),
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
-                    **({'hd_backdrop': self.hd_backdrop} if self.backdrop_switch() else {}),
+                    **(self.backdrop_settings() if getattr(self, 'backdrop_settings', None) else {}),
                     **({'hires_portraits': self.hires_portraits} if self.hires_switch() else {}),
                     **({'ms3_characters': self.ms3_characters} if self.ms3_switch() else {}),
                     **({'java_look': self.java_look} if self.java_look_switch() else {}),
@@ -4447,7 +4455,6 @@ class Desktop:
                     **({'word_grid_skin': self.word_grid_skin} if self.smartphone_switch() and self.word_grid_switch() else {}),
                     **({'grids_as_memory': self.grids_as_memory} if self.memory_grid_switch() else {}),
                     **({'ch_portraits': self.ch_portraits} if self.ch_switch() else {}),
-                    **(self.ch_backdrop_settings() if getattr(self, 'ch_backdrop_settings', None) else {}),
                     **({'dim_backdrops': self.dim_backdrops} if self.dim_switch() else {}),
                     **({'ch_43': self.ch_43} if getattr(self, 'ch_43_switch', None) and self.ch_43_switch() else {}),
                     **(self.ch_dialogue_settings() if self.ch_dialogue_switch() else {}),
@@ -4652,12 +4659,14 @@ class Desktop:
             self.pause_hd.back()
             self._menu_sound()
             return
-        if kind == 'pause_cycle' and command[1] == 'ch_backdrop':
-            # Add-Ons' Backdrop (owner, 2026-11-25): Off or a Claire Hart game's, picked on its choice page (or stepped to
-            # the next it has art for); the app keeps it.
-            choices = self.ch_backdrops_offered() or list(CH_BACKDROP_NAMES)
-            current = self.ch_backdrop if self.ch_backdrop in choices else choices[0]
-            self.ch_backdrop = command[2] if len(command) > 2 else choices[(choices.index(current) + 1) % len(choices)]
+        if kind == 'pause_cycle' and command[1] == 'backdrop':
+            # General's Backdrop (owner, 2026-11-28): Off, SHS HD's or an add-on's, picked on its choice page (or stepped
+            # to the next it has art for); the app keeps it, as the game's own.
+            from .menu import backdrop_parts, backdrop_value
+            choices = self.backdrops_offered()
+            current = backdrop_value(self.hd_backdrop, self.ch_backdrop, choices)
+            value = command[2] if len(command) > 2 else choices[(choices.index(current) + 1) % len(choices)]
+            self.hd_backdrop, self.ch_backdrop = backdrop_parts(value)
             if self.on_settings:
                 self.on_settings()
             if len(command) > 2:

@@ -82,11 +82,10 @@ class SwitchTests(unittest.TestCase):
         from exp_runtime.menu import preference_defaults
         self.assertIs(preference_defaults()['word_grid_skin'], False)
 
-    def test_it_wears_11s_tag_and_is_an_add_on_setting(self):
-        from exp_runtime.desktop_pause_hd import ADDON_KEYS, WORD_GRID_SKIN_LABEL, switch_badge
+    def test_it_is_an_add_on_setting(self):
+        from exp_runtime.desktop_pause_hd import ADDON_KEYS, WORD_GRID_SKIN_LABEL
         self.assertIn('word_grid_skin', ADDON_KEYS)
         self.assertEqual(WORD_GRID_SKIN_LABEL, 'Use Word Grid Skin')
-        self.assertEqual(switch_badge('word_grid_skin')[0], "'11")
 
     @unittest.skipUnless(HAS_PILLOW, 'needs Pillow')
     def test_it_picks_who_draws_only_with_its_art_there(self):

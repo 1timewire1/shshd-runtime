@@ -222,17 +222,21 @@ if __name__ == '__main__':
 class TitleMusicTests(unittest.TestCase):
     """Add-Ons' Title Screen Music (owner, 2026-11-09): the main menu's tune from a translated game's addon, or the game's own."""
 
-    def app(self, choice, last='default', addons=('shsbrew', 'shs11')):
+    def app(self, choice, last='default', addons=('shsbrew', 'shs11'), cod_library=False):
         from exp_runtime.application import Application
         tunes = {'shsbrew': (26906, b'brew'), 'shs11': (26981, b'eleven'), 'shsx360': (26996, b'x360'), 'shsnr': (26988, b'nr')}
         held = {name: (dict(revision=1), Archive({tunes[name][0]: tunes[name][1]})) for name in addons}
         has = lambda name, resource: name in held and resource in held[name][1].entries          # noqa: E731
         library = SimpleNamespace(game_id='shs', addon=held.get, addon_has=has,
                                   addon_resource=lambda name, resource: held[name][1].read(resource) if has(name, resource) else None)
-        app = SimpleNamespace(library=library,
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        if cod_library:
+            (Path(folder.name) / 'cod').mkdir()
+            (Path(folder.name) / 'cod' / 'library.json').write_text('{}')
+        app = SimpleNamespace(library=library, game_view=None, library_path=lambda base: Path(folder.name) / base,
                               state=SimpleNamespace(title_music=choice, last_title_game=last, persist=lambda: None),
-                              _attempt=lambda action: action())
-        for name in ('title_music', 'title_music_offered', 'remember_title_game'):
+                              _attempt=lambda action: action(), base_title_tune=lambda base: b'cod' if cod_library else None)
+        for name in ('title_music', 'title_music_offered', 'remember_title_game', 'own_title_tune', 'title_music_choice'):
             setattr(app, name, getattr(Application, name).__get__(app))
         return app
 
@@ -243,7 +247,13 @@ class TitleMusicTests(unittest.TestCase):
         self.assertIsNone(self.app('x360').title_music())                   # its addon isn't here
         # (Auto is retired, owner 2026-11-28: each game keeps its own choice, Default its own tune; an old Auto reads so)
         self.assertIsNone(self.app('auto', last='shs11').title_music())
-        self.assertEqual(self.app('default').title_music_offered(), ['default', 'brew', 'shs11'])
+        # Default is retired (owner, 2026-11-28; C2 third pass 5): both base games' tunes by name, CoD's once its library
+        # is imported, read from it; an old Default is the game's own (SHS's here)
+        self.assertEqual(self.app('default').title_music_offered(), ['shs', 'brew', 'shs11'])
+        self.assertEqual(self.app('shs', cod_library=True).title_music_offered(), ['shs', 'cod', 'brew', 'shs11'])
+        self.assertEqual(self.app('default').title_music_choice(), 'shs')
+        self.assertIsNone(self.app('shs', cod_library=True).title_music())
+        self.assertEqual(self.app('cod', cod_library=True).title_music(), b'cod')
 
     def test_surviving_hollywoods_tune_is_offered_with_its_add_on(self):
         # The demo's main-menu cue (3007), shshw's 26907 (owner, 2026-11-14).
@@ -255,7 +265,7 @@ class TitleMusicTests(unittest.TestCase):
                                   addon_resource=lambda name, resource: held.read(resource) if name == 'shshw' else None,
                                   addon=lambda name: (dict(revision=4), held) if name == 'shshw' else None)
         app.library = library
-        self.assertEqual(Application.title_music_offered(app), ['default', 'shw'])
+        self.assertEqual(Application.title_music_offered(app), ['shs', 'shw'])
         self.assertEqual(app.title_music(), b'hollywood')
 
     def test_auto_follows_the_game_last_played(self):

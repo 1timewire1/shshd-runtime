@@ -240,8 +240,8 @@ class SwitchTests(unittest.TestCase):
         # Owner, 2026-11-19: one "DSi Backgrounds" choice on Extras, Off / Sharp / Smooth, in place of Add-Ons' switch and
         # DSi Pixels; the two settings stay as they were saved.
         from exp_runtime.menu import SHARED_PREFERENCES
-        from exp_runtime.desktop_pause_hd import (ADDON_KEYS, CHOICE_NAMES, CHOICE_PARENTS, HdPauseMenu, PER_GAME_CHOICES,
-                                                  SWITCH_BADGES, dsi_backgrounds_value, switch_badge)
+        from exp_runtime.desktop_pause_hd import (ADDON_KEYS, CHOICE_NAMES, CHOICE_PARENTS, HdPauseMenu,
+                                                  dsi_backgrounds_value)
         self.assertIs(SHARED_PREFERENCES['dsi_backgrounds'], bool)
         self.assertEqual(SHARED_PREFERENCES['dsi_pixels'], ('sharp', 'smooth'))
         self.assertNotIn('dsi_backgrounds', ADDON_KEYS)
@@ -250,10 +250,7 @@ class SwitchTests(unittest.TestCase):
         self.assertNotIn('dsi_pixels', CHOICE_NAMES)
         self.assertEqual([dsi_backgrounds_value(*pair) for pair in ((False, 'smooth'), (True, 'sharp'), (True, 'smooth'))],
                          ['off', 'sharp', 'smooth'])
-        self.assertEqual(switch_badge('dsi_backgrounds')[0], 'DSi')
-        self.assertEqual(SWITCH_BADGES['dsi_backgrounds'], 'SHSDSI')
         self.assertEqual(HdPauseMenu.addon_choices(dict(dsi_backgrounds='Off')), [])
-        self.assertEqual(PER_GAME_CHOICES, ('ch_backdrop', 'ch_dialogue', 'claire_powerups', 'claire_round_style'))       # (Claire Hart Dialogue's, CoD)
         menu = HdPauseMenu.__new__(HdPauseMenu)
         menu.SWITCH_LABELS = HdPauseMenu.SWITCH_LABELS
         rows = HdPauseMenu.option_rows(menu, 'extras', dict(undo=True, dsi_backgrounds='Smooth'), [''] * 273)

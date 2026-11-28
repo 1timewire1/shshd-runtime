@@ -50,11 +50,11 @@ class SkinChoiceTests(unittest.TestCase):
         self.assertIsNone(skin_entry('shs', 'classic', 31500))          # (SHS has no Claire Hart skin)
 
     def test_the_setting_is_kept_and_named(self):
-        from exp_runtime.desktop_pause_hd import CH_DIALOGUE_NAMES, PER_GAME_CHOICES
+        from exp_runtime.desktop_pause_hd import ADDON_CHOICES, CH_DIALOGUE_NAMES
         from exp_runtime.menu import SHARED_PREFERENCES
         self.assertEqual(SHARED_PREFERENCES['ch_dialogue'], ('auto', 'off', 'classic', 'shadows'))
         self.assertEqual(list(CH_DIALOGUE_NAMES.values()), ['Off', 'Claire Hart Classic', 'Secret in the Shadows'])  # (no Auto)
-        self.assertIn('ch_dialogue', PER_GAME_CHOICES)
+        self.assertIn('ch_dialogue', ADDON_CHOICES)
 
 
 class SkinTabTests(unittest.TestCase):
