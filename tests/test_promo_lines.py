@@ -1,0 +1,157 @@
+"""Skip Promos (promo_lines.py, Session.advance): promo lines skipped by kind as an episode plays, on authored scripts."""
+import re
+import unittest
+from types import SimpleNamespace
+
+from exp_runtime import promo_lines_data
+from exp_runtime.promo_lines import KINDS, LEGACY, PromoFilter, chosen, digest, migrated, summary
+from exp_runtime.runtime import Session
+from test_runtime import Resources, answer_screen, host_call, text_words
+from test_vm import program
+
+STORY = 'The authored story goes on.'
+PLUG = 'Grab the authored bundle in the store now!'
+SOCIAL = 'Join us on the authored fan page!'
+AND_NOW = 'And now...'
+LEADIN = 'Before we tally your score, a few messages...'
+SWAP = "And that's your bonus scene! Now let's see a special message!"
+SHORT = 'See you then!'
+
+
+def tables():
+    return SimpleNamespace(
+        LINES={digest(PLUG): 'store', digest(SOCIAL): 'social'},
+        ONLY={digest(SHORT): ('next', ('plugged.exp',))}, EXCEPT={digest('Our own pack, opened.'): ('store', ('own.exp',))},
+        LEADINS=frozenset((digest(LEADIN),)), CONNECTORS=frozenset((digest(AND_NOW),)),
+        SWAPS={digest(SWAP): ('store', len("And that's your bonus scene!"))})
+
+
+def session(*screens, kinds=('store', 'social', 'next'), episode='plugged.exp'):
+    """Dialogue lines (and a choice where `screens` has CHOICE) in order, then the end."""
+    texts = [text for text in screens if text is not CHOICE]
+    words, refs = text_words('Choose', 'Yes|No', 'Pick one.', *texts)
+    title, options, prompt, *lines = refs
+    calls, at = [], iter(lines)
+    for screen in screens:
+        calls += host_call(1, title, options, prompt, 0, -1, -1, -1, 0) if screen is CHOICE else host_call(13, next(at), 0)
+    resources = Resources(program(*calls, 0x33, words=words))
+    resources.record['name'] = episode
+    played = Session(resources)
+    played.skip_promos, played.promo_tables = kinds, tables()
+    return played
+
+
+CHOICE = object()
+
+
+def shown(played):
+    """Every screen the player sees to the end: a dialogue line's text, or 'choice'."""
+    seen = []
+    while True:
+        action = played.advance()
+        if action.name == 'finished':
+            return seen
+        seen.append(action.details['text'] if action.name == 'dialogue' else action.name)
+        answer_screen(played, 0 if action.name == 'choice' else None)
+
+
+class SkipTests(unittest.TestCase):
+    def test_a_listed_line_of_a_checked_kind_never_shows(self):
+        played = session(STORY, PLUG, SOCIAL, STORY)
+        self.assertEqual(shown(played), [STORY, STORY])
+        self.assertEqual(played.promo_skipped, 2)
+
+    def test_an_unchecked_kind_and_the_setting_off_show_everything(self):
+        self.assertEqual(shown(session(STORY, PLUG, SOCIAL, kinds=('social',))), [STORY, PLUG])
+        self.assertEqual(shown(session(STORY, PLUG, SOCIAL, kinds=())), [STORY, PLUG, SOCIAL])
+        self.assertEqual(shown(session(STORY, PLUG, kinds=('ad_intros',))), [STORY, PLUG])     # (that kind: ad_intro.py)
+
+    def test_a_connector_goes_only_right_after_a_skipped_line(self):
+        self.assertEqual(shown(session(PLUG, AND_NOW, STORY)), [STORY])
+        self.assertEqual(shown(session(STORY, AND_NOW, STORY)), [STORY, AND_NOW, STORY])
+        self.assertEqual(shown(session(PLUG, AND_NOW, STORY, kinds=('social',))), [PLUG, AND_NOW, STORY])
+
+    def test_a_lead_in_goes_only_when_the_line_after_it_goes(self):
+        self.assertEqual(shown(session(STORY, LEADIN, PLUG, STORY)), [STORY, STORY])
+        self.assertEqual(shown(session(STORY, LEADIN, STORY)), [STORY, LEADIN, STORY])
+        self.assertEqual(shown(session(LEADIN, PLUG, kinds=('social',))), [LEADIN, PLUG])
+
+    def test_the_lead_ins_look_ahead_leaves_the_game_as_it_was(self):
+        played = session(LEADIN, STORY)
+        self.assertEqual(played.advance().details['text'], LEADIN)
+        self.assertEqual(played.promo_skipped, 0)
+        self.assertFalse(played.ephemeral)
+
+    def test_a_choice_is_never_skipped_and_ends_a_run(self):
+        self.assertEqual(shown(session(PLUG, CHOICE, AND_NOW, STORY)), ['choice', AND_NOW, STORY])
+
+    def test_per_episode_lines(self):
+        self.assertEqual(shown(session(SHORT, STORY)), [STORY])
+        self.assertEqual(shown(session(SHORT, STORY, episode='elsewhere.exp')), [SHORT, STORY])
+        self.assertEqual(shown(session('Our own pack, opened.', episode='own.exp')), ['Our own pack, opened.'])
+        self.assertEqual(shown(session('Our own pack, opened.', STORY)), [STORY])
+
+    def test_a_swap_shows_the_line_cut_short_while_its_kind_is_skipped(self):
+        self.assertEqual(shown(session(SWAP, STORY)), ["And that's your bonus scene!", STORY])
+        self.assertEqual(shown(session(SWAP, STORY, kinds=('social',))), [SWAP, STORY])
+
+    def test_case_and_spacing_are_folded(self):
+        self.assertEqual(shown(session('GRAB the authored   bundle in the store now!', STORY)), [STORY])
+
+    def test_the_panel_stays_as_the_last_line_shown(self):
+        played = session(STORY, PLUG, CHOICE)
+        played.advance()
+        answer_screen(played)
+        self.assertEqual(played.advance().name, 'choice')
+        self.assertEqual(played.engine.panel.text, STORY)
+
+    def test_a_line_that_closes_the_scene_is_shown(self):
+        # Its answer would start a scene transition (a scene change asked during it), which plays over the line.
+        played = session(PLUG, STORY)
+        played.engine.scene_transition, played.engine.scene_value = SimpleNamespace(phase=0), 1
+        self.assertEqual(played.advance().details['text'], PLUG)
+
+
+class TableTests(unittest.TestCase):
+    def test_the_list_has_digests_only_and_known_kinds(self):
+        kinds = {key for key, _ in KINDS}
+        tables = promo_lines_data
+        keys = [*tables.LINES, *tables.ONLY, *tables.EXCEPT, *tables.LEADINS, *tables.CONNECTORS, *tables.SWAPS]
+        self.assertTrue(all(re.fullmatch('[0-9a-f]{16}', key) for key in keys))
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertTrue(set(tables.LINES.values()) <= kinds - {'ad_intros'})
+        self.assertTrue(all(kind in kinds for kind, _ in (*tables.ONLY.values(), *tables.EXCEPT.values())))
+        self.assertTrue(all(name.endswith('.exp') for _, names in (*tables.ONLY.values(), *tables.EXCEPT.values())
+                            for name in names))
+        self.assertGreater(len(tables.LINES), 600)
+
+    def test_the_owners_calls_for_a_few_lines(self):
+        promo = PromoFilter(('store', 'social', 'other', 'announcements', 'next', 'signoffs'), 'any.exp')
+        self.assertEqual(promo.kind('Thanks for playing!'), 'signoffs')
+        self.assertEqual(promo.kind('Or follow us on Twitter @SHSTeam!'), 'social')
+        self.assertIsNone(promo.kind('Will $ZOE be rescued, or will she be shot?'))      # a cliffhanger: kept
+        self.assertEqual(promo.decide('Before we tally your score, a few messages...'), 'leadin')
+        self.assertIsNone(promo.decide('And now...'))                                   # (nothing skipped before it)
+
+
+class SettingTests(unittest.TestCase):
+    def test_chosen_keeps_known_kinds_in_order(self):
+        self.assertEqual(chosen(['next', 'store', 'nonsense', 'store']), ('store', 'next'))
+        self.assertEqual(chosen(None), ())
+
+    def test_the_two_settings_it_replaced_carry_over(self):
+        self.assertEqual(migrated(dict(skip_ad_intros=True)), ('ad_intros',))
+        self.assertEqual(migrated(dict(skip_upsell_intros=True)), ('store', 'social', 'other'))
+        self.assertEqual(migrated(dict(skip_ad_intros=False, skip_upsell_intros=False)), ())
+        self.assertEqual(migrated(dict(skip_promos=['signoffs'], skip_ad_intros=True)), ('signoffs',))
+        self.assertEqual(set(LEGACY), {'skip_ad_intros', 'skip_upsell_intros'})
+
+    def test_the_rows_value(self):
+        self.assertEqual(summary(()), 'Off')
+        self.assertEqual(summary([key for key, _ in KINDS]), 'All')
+        self.assertEqual(summary(['store']), 'Store Plugs')
+        self.assertEqual(summary(['store', 'next']), f'2 of {len(KINDS)}')
+
+
+if __name__ == '__main__':
+    unittest.main()

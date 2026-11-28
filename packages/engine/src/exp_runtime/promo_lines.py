@@ -1,0 +1,95 @@
+"""Skip Promos (C3, owner 2026-11-28): the promotional lines of SHS and Cause of Death episodes, each of a kind the player
+can choose to skip (store plugs, social media, other games, the writers' announcements, "next time" lines, sign-offs),
+and the High School Story ad episodes' intros (ad_intro.py).
+
+Every line was reviewed by the owner in its script (reference/C3_REVIEW_BATCHES.md); promo_lines_data.py keeps their
+digests only. A line on the list for a checked kind is answered before it ever shows (Session.advance), as if the player
+had tapped through it. Some lines apply only in some episodes (a short line that is story elsewhere) or everywhere but
+some (a line that opens the pack it plugs). A **lead-in** ("Before we tally your score, a few messages...") goes only
+when the line after it goes; a **connector** ("And now...") only right after a skipped line. A **swap** shows a line cut
+short while the kind it sets up is skipped. Choices are never skipped. Lines match the script's own text (`$ZOE`, not
+the name shown), with case and runs of spaces folded.
+"""
+from hashlib import sha256
+
+KINDS = (('ad_intros', 'Ad Intros'), ('store', 'Store Plugs'), ('social', 'Social Media'), ('other', 'Other Games'),
+         ('announcements', 'Announcements'), ('next', 'Next Time & Sneak Peeks'), ('signoffs', 'Sign-offs'))
+KIND_KEYS = tuple(key for key, _ in KINDS)
+LINE_KINDS = frozenset(KIND_KEYS) - {'ad_intros'}       # the kinds skipped line by line (ad intros: ad_intro.py)
+# The two settings Skip Promos replaced: Skip Ad Intros, and Skip Upsell Intros (the openings' store, Facebook and
+# other-game plugs).
+LEGACY = {'skip_ad_intros': ('ad_intros',), 'skip_upsell_intros': ('store', 'social', 'other')}
+
+
+def digest(text):
+    """A line's key: its script text with case and runs of spaces folded (so `CauseOfDeathEA` / `CauseofDeathEA` and a
+    padded "facebook.com/          CauseofDeathEA" share one), hashed."""
+    return sha256(' '.join(text.casefold().split()).encode('utf-8')).hexdigest()[:16]
+
+
+def chosen(value):
+    """The kinds a saved `skip_promos` holds (unknown ones dropped), in KINDS order."""
+    wanted = set(value or ())
+    return tuple(key for key in KIND_KEYS if key in wanted)
+
+
+def migrated(data):
+    """`skip_promos` for saved preferences: as saved, else from the two settings it replaced."""
+    if 'skip_promos' in data:
+        return chosen(data['skip_promos'])
+    return chosen(kind for key, kinds in LEGACY.items() if data.get(key) is True for kind in kinds)
+
+
+def summary(kinds):
+    """The row's value: Off, All, or one kind's name / how many are on."""
+    kinds = chosen(kinds)
+    if not kinds:
+        return 'Off'
+    if len(kinds) == len(KINDS):
+        return 'All'
+    if len(kinds) == 1:
+        return dict(KINDS)[kinds[0]]
+    return f'{len(kinds)} of {len(KINDS)}'
+
+
+class PromoFilter:
+    """Which dialogue lines to skip, for the kinds checked, in one episode (`episode`: its library file name)."""
+
+    def __init__(self, kinds, episode='', tables=None):
+        if tables is None:
+            from . import promo_lines_data as tables
+        self.kinds = frozenset(chosen(kinds)) & LINE_KINDS
+        self.episode = episode or ''
+        self.tables = tables
+        self.last_skipped = False           # the line just before was skipped (a connector goes too)
+
+    def __bool__(self):
+        return bool(self.kinds)
+
+    def kind(self, text):
+        """The kind of `text` here (None: not a promo, or not in this episode)."""
+        key = digest(text)
+        tables = self.tables
+        if key in tables.LINES:
+            return tables.LINES[key]
+        if key in tables.ONLY:
+            kind, episodes = tables.ONLY[key]
+            return kind if self.episode in episodes else None
+        if key in tables.EXCEPT:
+            kind, episodes = tables.EXCEPT[key]
+            return None if self.episode in episodes else kind
+        return None
+
+    def decide(self, text):
+        """'skip', 'leadin' (skip if the next line is skipped), ('swap', characters kept) or None (show it)."""
+        if not self.kinds:
+            return None
+        key = digest(text)
+        if key in self.tables.SWAPS:
+            kind, keep = self.tables.SWAPS[key]
+            return ('swap', keep) if kind in self.kinds else None
+        if key in self.tables.CONNECTORS:
+            return 'skip' if self.last_skipped else None
+        if key in self.tables.LEADINS:
+            return 'leadin'
+        return 'skip' if self.kind(text) in self.kinds else None

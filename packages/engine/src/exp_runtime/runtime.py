@@ -264,6 +264,12 @@ class Session:
     # shshd-runtime: Ask to Skip Mini-Games for New Rules' arena: service 213 waits (an 'arena_skip' screen) for the
     # result to give the story instead, or -1 to play. Off, it plays at once. Not saved: read at each call.
     skip_arena = False
+    # shshd-runtime (Skip Promos, C3; promo_lines.py): the promo kinds the player skips. A dialogue line on the list for one
+    # of them is answered before it is ever pending. Not saved: read at each line. `promo_skipped` counts the lines passed.
+    skip_promos = ()
+    promo_skipped = 0
+    promo_tables = None         # the list (promo_lines_data); a test's own in its place
+    _promo_filter = None
     # shshd-runtime (Choice Hints' retry loops, CHOICE_HINTS_PLAN.md W4): in an episode that reads a loop back to a question
     # as a wrong answer, the last choices of one chain of picks (choice_hints.chain_mark: each as it was asked), and the
     # panels answered since the last of them; a chain ends where more than choice_hints.CHAIN_PANELS pass. Not saved: a
@@ -978,6 +984,7 @@ class Session:
                 self.engine.name_keys = self.name_keys()
                 self.engine.object_portraits = self.object_portraits()
                 self.engine.narration_portrait = bool(presentation_feature(self.resources, 'narration_portrait'))
+                panel = dict(vars(self.engine.panel)) if self.skip_promos else None    # (a skipped line leaves it so)
                 action = self.engine.dispatch(self.vm, resource_exists=self.resources.exists)
                 if action.name == 'cutscene':
                     try:
@@ -1016,6 +1023,12 @@ class Session:
                     self.engine.choice_ms = 0
                 if action.name == 'character_picker':
                     self._place_picker()
+                if panel is not None:
+                    verdict = self._promo_verdict(action)
+                    if verdict == 'skip' and self._pass_promo_line(panel):
+                        continue
+                    if isinstance(verdict, tuple):
+                        self._cut_promo_line(action, verdict[1])
                 self.pending = action
                 if action.name == 'dialogue':
                     self._prepare_dialogue(new_name=True, update_text=True)
@@ -1363,6 +1376,76 @@ class Session:
         self.vm.resume(0)
         self.pending = None
         return True
+
+    _promo_probe = None        # a lead-in's look ahead (_promo_next_goes): the first line's verdict, once decided
+
+    def _promo_lines(self):
+        """shshd-runtime (Skip Promos): the line filter for this episode and the kinds the player skips (None: none)."""
+        from .promo_lines import PromoFilter, chosen
+        kinds = chosen(self.skip_promos)
+        episode = (getattr(self.resources, 'record', None) or {}).get('name', '')
+        promo = self._promo_filter
+        if promo is None or (promo.key, promo.episode) != (kinds, episode):
+            promo = PromoFilter(kinds, episode, self.promo_tables)
+            promo.key = kinds
+            self._promo_filter = promo
+        return promo if promo else None
+
+    def _promo_verdict(self, action):
+        """'skip', ('swap', characters kept) or None for the action just dispatched (a promo line only skips while it's a
+        dialogue line; anything else in between ends a run of skipped lines, so a connector after it stays)."""
+        promo = self._promo_lines()
+        if promo is None:
+            return None
+        verdict = promo.decide(action.details.get('raw_text', '')) if action.name == 'dialogue' else None
+        if verdict == 'leadin':
+            verdict = 'skip' if self._promo_next_goes() else None
+        if self._promo_probe is not None and not self._promo_probe and action.name == 'dialogue':
+            self._promo_probe.append(verdict)
+        if verdict != 'skip':
+            promo.last_skipped = False
+        return verdict
+
+    def _promo_next_goes(self):
+        """A lead-in goes when the line after it goes: a copy of the session (writing nothing) plays one line on."""
+        memo = {id(self.resources): self.resources, id(self.vm.program): self.vm.program}
+        for _scene, vm in self.nest_stack:
+            memo[id(vm.program)] = vm.program
+        if self._promo_filter is not None:
+            memo[id(self._promo_filter.tables)] = self._promo_filter.tables
+        probe = deepcopy(self, memo)
+        probe.ephemeral, probe.durable = True, False
+        probe._promo_probe = []
+        probe._promo_filter.last_skipped = True         # as if this lead-in went (a connector after it goes too)
+        try:
+            if not probe._pass_promo_line(None):
+                return False
+            probe.advance()
+        except (VMError, ValueError, OSError, BudgetExceeded):
+            return False                                # (the story fails ahead: play shows the lead-in)
+        return probe._promo_probe[:1] == ['skip']
+
+    def _pass_promo_line(self, panel):
+        """Answer the promo line just dispatched, unseen: the panel as it was before it (`panel`), the script resumed.
+        A line whose answer would start a scene transition is shown instead (False): it closes the scene."""
+        engine = self.engine
+        if engine.scene_transition is not None and engine.scene_value:
+            self._promo_filter.last_skipped = False
+            return False
+        if panel is not None:
+            vars(engine.panel).update(panel)
+        self.vm.resume(0)
+        self.promo_skipped += 1
+        self._promo_filter.last_skipped = True
+        return True
+
+    def _cut_promo_line(self, action, keep):
+        """A swap: the line shown up to `keep` characters of its script text (where its shown text has that text)."""
+        raw = action.details.get('raw_text', '')
+        text = action.details.get('text', '')
+        if raw and raw in text:
+            action.details['text'] = self.engine.panel.text = text.replace(raw, raw[:keep].rstrip(), 1)
+            action.details['raw_text'] = raw[:keep].rstrip()
 
     def _queue_transition(self, result):
         transition = self.engine.scene_transition
