@@ -132,6 +132,15 @@ def _shared_costs(session):
     return bool(pack_setting(resources, 'TRANSLATED_SHARED_COSTS', False)) if resources is not None else False
 
 
+def _shared_tones(session):
+    """Whether this pack's right/wrong tones can be a scene's beat rather than a verdict (TRANSLATED_SHARED_TONES: the X360
+    prototype's fail sting, a record scratch every answer of a Monday Planner question plays): a tone every option plays
+    alike is set aside, as in a pack whose turns have a price (owner, 2026-11-28)."""
+    from .content import pack_setting
+    resources = getattr(session, 'resources', None)
+    return bool(pack_setting(resources, 'TRANSLATED_SHARED_TONES', False)) if resources is not None else False
+
+
 def _stat_weights(session):
     from .content import pack_setting
     resources = getattr(session, 'resources', None)
@@ -344,7 +353,8 @@ def _shared_stats(session, nodes, details, deadline, max_panels, pause):
     right/wrong tone. Where every option moves it the same way, only what one does beyond the least of them counts.
     Options whose branch says nothing (None, or cut off with no stat seen) or that only show a page and come back (Stats
     on the map; Quest Journal's menu, whose own answer leads back) take no part."""
-    if not _stat_weights(session):
+    tones = _shared_costs(session) or _shared_tones(session)
+    if not _stat_weights(session) and not tones:
         return {}, set()
     question, costs = question_of(session), _shared_costs(session)
 
@@ -379,7 +389,6 @@ def _shared_stats(session, nodes, details, deadline, max_panels, pause):
         taking.append(node)
     if len(taking) < 2:
         return {}, views
-    tones = costs
     keys = {key for node in taking for key in node[1]
             if (isinstance(key, tuple) and key[0] == STAT) or tones and key in FEEDBACK_KEYS}
     shared = {}

@@ -10,6 +10,10 @@
   and stats (a cost every option shares set aside), and BREW's own 0-100 relationships and brains/athletics count; and in Creator stories an answer that only asks the question again is wrong, chains of quick picks
   included (a pick after a wrong one all red; each new attempt read afresh, not by the last one's picks). Typed answers
   are hinted in every game, worked out beside the frames.
+- **The X360 prototype's objective sound and fail sting are Choice Hints cues** (owner, 2026-11-28): the success sound
+  played as an objective is checked off reads as right, the fail sting (Nicole's answers that go badly, a missed speed
+  diss) as wrong. The sting is also a scene's record scratch, so one every answer plays alike says nothing (a Monday
+  Planner question no longer shows all three answers red).
 - **Creator: an answer's Hint** (Right, Wrong, Better, Worse): what Choice Hints show for it, compiled to a silent mark
   (service 79, 7990–7993). In the editor, the schema (`hint`) and MCP.
 - **Add-on manifests declare Choice Hints:** `feedback_cues`, `stat_hints` and `choice_loops`.

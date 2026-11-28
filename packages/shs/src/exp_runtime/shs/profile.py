@@ -78,11 +78,13 @@ CHOICE_FEEDBACK_SOUNDS = {8007: 1, 8003: -1}
 # feedback too. Pack -> {resource ID: feedback}. SHS '11's (31600, tools/translate shs11_story.CUE_TRACKS) are its tracks 0
 # and 2, at the beats of 8007 and 8003 too.
 # The X360 prototype's (31400, owner 2026-11-27, CHOICE_HINTS_PLAN.md W6) are its reaction sounds (tools/translate
-# x360.EFFECT_SOUNDS): the heart's chimes a gain, the angry spark's and the sweat's a loss. Surviving Hollywood's (31700) are
+# x360.EFFECT_SOUNDS): the heart's chimes a gain, the angry spark's and the sweat's a loss; and (owner, 2026-11-28) its
+# objective sound a gain (x360.OBJECTIVE_SOUND, only as an objective is checked off) and its fail sting a loss
+# (x360.FAIL_SOUND: `generic/disaster` after Nicole's two answers that go badly, the record scratch, a missed speed diss). Surviving Hollywood's (31700) are
 # the demo's success and fail tones, cues 3010 and 3006 (shw_full.SOUND_CUES, played as sounds at shw.MUSIC_BASE + cue - 3000).
 TRANSLATED_FEEDBACK_MUSIC = {31300: {26980 + 13: 1, 26980 + 1: -1}, 31600: {26980: 1, 26980 + 2: -1},
                              **{pack: {26900 + 11: 1, 26900 + 1: -1} for pack in (31000, 31100, 31200)},
-                             31400: {26985: 1, 26986: -1, 26987: -1}, 31700: {26910: 1, 26906: -1}}
+                             31400: {26985: 1, 26986: -1, 26987: -1, 26988: 1, 26982: -1}, 31700: {26910: 1, 26906: -1}}
 # shshd-runtime (W6): a translated pack's stats for Choice Hints: owner-0 key -> weight, its change times the weight counting
 # as better (+) or worse (-), weighed against each other where a choice moves both (choice_hints.observe_effects). Surviving
 # Hollywood's money, looks, body and stress (tools/translate shw_full.GLOBAL_BASE + 0..3): stress going up is worse, and
@@ -95,6 +97,9 @@ TRANSLATED_STAT_HINTS = {31700: {32000: 0.2, 32001: 1, 32002: 1, 32003: -1},
 # shshd-runtime: packs whose turns have a price every option pays, tone and all (choice_hints._shared_costs): Surviving
 # Hollywood's map, where every trip costs a point of stress and plays the fail tone.
 TRANSLATED_SHARED_COSTS = (31700,)
+# shshd-runtime: packs whose right/wrong tones can be a scene's beat that every answer plays (choice_hints._shared_tones):
+# the X360 prototype, whose fail sting is also its record scratch (owner, 2026-11-28).
+TRANSLATED_SHARED_TONES = (31400,)
 # shshd-runtime (P1): a translated pack's own relationship key, read by Choice Hints in place of 407: BREW's 0-100 value
 # (tools/translate brew.RELATIONSHIP_BREW), whose 407 only moves across the icons' bands (20, 30, 40, 66, 76).
 TRANSLATED_RELATIONSHIP_KEYS = {pack: 30407 for pack in (31000, 31100, 31200)}

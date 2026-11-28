@@ -246,12 +246,29 @@ class TranslatedPackTests(unittest.TestCase):
     def test_x360_reactions_and_hollywoods_tones_are_cues(self):
         from test_choice_hints import choice_session
         from test_runtime import host_call
-        for pack, right, wrong in ((31400, 26985, 26986), (31400, 26985, 26987), (31700, 26910, 26906)):
+        for pack, right, wrong in ((31400, 26985, 26986), (31400, 26985, 26987), (31400, 26988, 26982),
+                                   (31700, 26910, 26906)):
             with self.subTest(pack=pack, wrong=wrong):
                 session = choice_session(lambda _: host_call(79, right), lambda _: host_call(79, wrong))
                 self.assertEqual(kinds(session), ['unknown', 'unknown'])        # another pack's sounds say nothing
                 session.resources.record['pack_id'] = pack
                 self.assertEqual(kinds(session), ['gain', 'loss'])
+
+    def test_a_sting_every_x360_answer_plays_says_nothing(self):
+        """The X360 fail sting is also a scene's record scratch: in a Monday Planner question every answer plays it, so
+        it tells them apart no more than the scene does (TRANSLATED_SHARED_TONES; owner, 2026-11-28)."""
+        from test_choice_hints import choice_session
+        from test_runtime import host_call
+        sting, objective = 26982, 26988
+        both = choice_session(lambda _: host_call(79, sting), lambda _: host_call(79, sting))
+        both.resources.record['pack_id'] = 31400
+        self.assertEqual(kinds(both), ['unknown', 'unknown'])
+        one = choice_session(lambda _: host_call(79, sting), lambda _: [])
+        one.resources.record['pack_id'] = 31400
+        self.assertEqual(kinds(one), ['loss', 'unknown'])
+        beyond = choice_session(lambda _: host_call(79, sting) + host_call(79, objective), lambda _: host_call(79, sting))
+        beyond.resources.record['pack_id'] = 31400
+        self.assertEqual(kinds(beyond), ['gain', 'no_gain'])     # the objective beyond the shared sting; nothing beside it
 
 
 class BrewTests(unittest.TestCase):
