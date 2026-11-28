@@ -1853,9 +1853,20 @@ class Application:
         if errors:
             self.message = ' '.join(str(error) for error in errors)
 
-    def refresh_saves(self):
+    def refresh_saves(self, only=None):
+        """Which episodes have a save to resume. With `only` (an episode id), just that one is looked at again, the
+        others kept as they were: an autosave changes its own episode's save alone. A whole library's check is two file
+        lookups per episode on the app's thread; while a Choice hints preview runs on its worker, every lookup waits for
+        the interpreter lock back (the g54, 2026-11-28: 2.5-3.1 s frozen frames at the 60 s autosave)."""
         state, known = self.state, len(self.state.finished)
-        self.saved = {e['id'] for e in self.library.episodes if state.resume_path(e['id'])}
+        if only is not None and isinstance(getattr(self, 'saved', None), set):
+            saved = set(self.saved)
+            saved.discard(only)
+            if state.resume_path(only):
+                saved.add(only)
+            self.saved = saved
+        else:
+            self.saved = {e['id'] for e in self.library.episodes if state.resume_path(e['id'])}
         if self.game and not self.game.session.episode_ended:
             self.saved.add(self.game.session.resources.record['id'])
         if len(state.finished) != known:
@@ -2701,7 +2712,7 @@ class Application:
             path = self.state.checkpoint(session)
             if screenshot:
                 self.save_screenshot()
-            self.refresh_saves()
+            self.refresh_saves(only=session.resources.record['id'])     # (its own save alone changed)
             return path
         except ERRORS as error:
             logging.warning('Automatic save failed: %s', error)

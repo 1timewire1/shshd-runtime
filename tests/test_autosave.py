@@ -14,7 +14,8 @@ class AutosaveTests(unittest.TestCase):
         from exp_runtime import application
         self.pygame, self.module = pygame, application
         self.addCleanup(pygame.quit)
-        session = SimpleNamespace(episode_exited=False, episode_ended=False, pending=SimpleNamespace(name='dialogue'))
+        session = SimpleNamespace(episode_exited=False, episode_ended=False, pending=SimpleNamespace(name='dialogue'),
+                                  resources=SimpleNamespace(record={'id': 'episode'}))
         game = SimpleNamespace(session=session, handle_event=Mock(return_value=True), tick=Mock())
         self.app = SimpleNamespace(
             game=game, screen='game', active=True, pressed=None, busy=False, message='', job=None, autosave_age=0,

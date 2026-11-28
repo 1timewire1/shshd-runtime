@@ -66,6 +66,23 @@ class FinishedEpisodesTests(unittest.TestCase):
         Application.refresh_saves(app)
         app.state.persist.assert_called_once()                    # nothing new: not written again
 
+    def test_an_autosave_looks_again_at_its_own_episode_alone(self):
+        # The g54 (2026-11-28): a whole library's save check on the app's thread froze frames for 2.5-3 s at the 60 s
+        # autosave while a Choice hints preview ran. An autosave only changes its own episode's save.
+        app, Application = self.app()
+        app.game = None
+        looked = []
+        app.state.resume_path = lambda episode: looked.append(episode) or episode in ('old', 'new')
+        Application.refresh_saves(app)
+        self.assertEqual((sorted(looked), app.saved), (['new', 'old', 'other'], {'old', 'new'}))
+        looked.clear()
+        app.state.resume_path = lambda episode: looked.append(episode) or episode == 'other'
+        Application.refresh_saves(app, only='other')
+        self.assertEqual((looked, app.saved), (['other'], {'old', 'new', 'other'}))
+        app.state.resume_path = lambda episode: looked.append(episode) and False
+        Application.refresh_saves(app, only='new')
+        self.assertEqual(app.saved, {'old', 'other'})
+
     def test_back_up_restore_and_sync_carry_them(self):
         from exp_runtime.progress_bundle import PLAYER_KEYS, restore_bundle, write_bundle
         from exp_runtime.sync_flow import SyncFlow

@@ -26,6 +26,10 @@
 
 ### Fixed
 
+- **The 60-second autosave no longer stalls a frame** (the g54, 2026-11-28): after each save the app checked every
+  episode's save files again, two file lookups each on the app's thread; while a Choice Hints preview ran, every lookup
+  waited for the interpreter lock, and a library of hundreds of episodes froze the screen for 2.5–3 s. An autosave now
+  looks again at its own episode alone.
 - **Choice Hints no longer freeze a choice or slow its frames** (the g54 round, 2026-11-27): a long preview's copies set
   off CPython's full cycle collection, which walks the whole app holding the interpreter lock (a 3.3 s frozen frame on
   the g54). The hints' worker now holds the collector off while it works (its copies hold no cycles). While the player
