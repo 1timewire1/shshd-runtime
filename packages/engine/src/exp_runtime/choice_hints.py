@@ -99,7 +99,9 @@ def observe_effects(session, preview, action, effects):
             effects[key] = effects.get(key, 0) + feedback
     elif action.name in ('set_number', 'set_number_bit'):
         owner, key = action.details['owner'], action.details['key']
-        if owner > 0 and key == 407:
+        if owner > 0 and key == (_relationship_key(session) or 407):
+            # shshd-runtime: a translated pack whose relationships run finer than SHS's icons names its own key (BREW's
+            # 0-100 value, TRANSLATED_RELATIONSHIP_KEYS: its 407 only moves across the icons' bands); that one is read alone.
             address = preview.engine.number_key(owner, key)
             effects[address] = preview.engine.numbers[address] - session.engine.numbers.get(address, 0)
         elif owner == 0:
@@ -113,6 +115,21 @@ def observe_effects(session, preview, action, effects):
                     effects[(STAT, key)] = change
                 else:
                     effects.pop((STAT, key), None)
+
+
+def _relationship_key(session):
+    from .content import pack_setting
+    resources = getattr(session, 'resources', None)
+    return pack_setting(resources, 'TRANSLATED_RELATIONSHIP_KEYS', None) if resources is not None else None
+
+
+def _shared_costs(session):
+    """Whether this pack's turns have a price every option pays, tone and all (Surviving Hollywood's map:
+    TRANSLATED_SHARED_COSTS): its shared right/wrong tones are set aside too, and an option that changes nothing is
+    unmarked rather than red beside one that gains."""
+    from .content import pack_setting
+    resources = getattr(session, 'resources', None)
+    return bool(pack_setting(resources, 'TRANSLATED_SHARED_COSTS', False)) if resources is not None else False
 
 
 def _stat_weights(session):
@@ -230,7 +247,7 @@ def preview_choices(session, *, max_steps=None, max_panels=48, max_options=16,
     nodes = [follow(session, value) if enabled and index < max_options else None
              for index, (value, enabled) in enumerate(zip(details['values'], details['enabled']))]
     shared, views = _shared_stats(session, nodes, details, deadline, max_panels, pause)
-    stat_pack = bool(_stat_weights(session))
+    stat_pack = _shared_costs(session)
     hints = [ChoiceHint(_node_kind(node, shared, index in views, stat_pack)) for index, node in enumerate(nodes)]
     if not any(node and any(scored(node[1], shared).values()) for node in nodes):
         enabled = [i for i, value in enumerate(details['enabled']) if value]
@@ -300,8 +317,8 @@ def _node_kind(node, shared=None, view=False, stat_pack=False):
     """An option's own hint from its branch: what it saw, else no_gain when it reached its next decision (W2). Where a
     change every option shares was set aside (the map's price of a turn), an option left with nothing, or one that only
     shows a page and comes back (`view`), is no answer at all: unmarked, never red beside the one that gains (decision (c)).
-    In a pack with stats, an option that changes nothing is unmarked too: on Surviving Hollywood's map a destination that
-    costs nothing is no worse a place to go than the one that pays."""
+    In a pack whose turns have a price (`stat_pack`: TRANSLATED_SHARED_COSTS), an option that changes nothing is unmarked
+    too: on Surviving Hollywood's map a destination that costs nothing is no worse a place to go than the one that pays."""
     if node is None:
         return 'unknown'
     effects = scored(node[1], shared)
@@ -324,7 +341,7 @@ def _shared_stats(session, nodes, details, deadline, max_panels, pause):
     on the map; Quest Journal's menu, whose own answer leads back) take no part."""
     if not _stat_weights(session):
         return {}, set()
-    question = question_of(session)
+    question, costs = question_of(session), _shared_costs(session)
 
     def view(node):
         preview = node[0]
@@ -332,7 +349,9 @@ def _shared_stats(session, nodes, details, deadline, max_panels, pause):
             return False
         if question_of(preview) == question:
             return True
-        if node[2] > CHAIN_PANELS:
+        if node[2] > CHAIN_PANELS or not costs:
+            # (A submenu's way straight back is looked for only where turns have a price, Surviving Hollywood's map: in
+            # BREW each daily activity opens one, and trying their answers cost seconds a choice for nothing.)
             return False
         for value, on in list(zip(preview.pending.details['values'], preview.pending.details['enabled']))[:8]:
             back = _follow(preview, value, None, 0, preview.vm.steps_executed + (deadline - session.vm.steps_executed),
@@ -355,8 +374,9 @@ def _shared_stats(session, nodes, details, deadline, max_panels, pause):
         taking.append(node)
     if len(taking) < 2:
         return {}, views
+    tones = costs
     keys = {key for node in taking for key in node[1]
-            if (isinstance(key, tuple) and key[0] == STAT) or key in FEEDBACK_KEYS}
+            if (isinstance(key, tuple) and key[0] == STAT) or tones and key in FEEDBACK_KEYS}
     shared = {}
     for key in keys:
         values = {node[1].get(key, 0) for node in taking}

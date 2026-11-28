@@ -87,7 +87,17 @@ TRANSLATED_FEEDBACK_MUSIC = {31300: {26980 + 13: 1, 26980 + 1: -1}, 31600: {2698
 # as better (+) or worse (-), weighed against each other where a choice moves both (choice_hints.observe_effects). Surviving
 # Hollywood's money, looks, body and stress (tools/translate shw_full.GLOBAL_BASE + 0..3): stress going up is worse, and
 # money counts $5 as one stat point (its changes are $3-$50 where the stats' are 1-7).
-TRANSLATED_STAT_HINTS = {31700: {32000: 0.2, 32001: 1, 32002: 1, 32003: -1}}
+TRANSLATED_STAT_HINTS = {31700: {32000: 0.2, 32001: 1, 32002: 1, 32003: -1},
+                         # BREW's player traits that its stories' outcomes follow (CHOICE_HINTS_PLAN.md, Fall '06 analysis;
+                         # owner 2026-11-27, the narrow P2): 402 brains (the grades), 401 athletic (the football). The other
+                         # four (403-406) have no better direction the game shows.
+                         **{pack: {401: 1, 402: 1} for pack in (31000, 31100, 31200)}}
+# shshd-runtime: packs whose turns have a price every option pays, tone and all (choice_hints._shared_costs): Surviving
+# Hollywood's map, where every trip costs a point of stress and plays the fail tone.
+TRANSLATED_SHARED_COSTS = (31700,)
+# shshd-runtime (P1): a translated pack's own relationship key, read by Choice Hints in place of 407: BREW's 0-100 value
+# (tools/translate brew.RELATIONSHIP_BREW), whose 407 only moves across the icons' bands (20, 30, 40, 66, 76).
+TRANSLATED_RELATIONSHIP_KEYS = {pack: 30407 for pack in (31000, 31100, 31200)}
 # shshd-runtime (W4): translated packs whose stories read a loop back to a question as a wrong answer (an add-on's manifest
 # can add its own, `choice_loops`). None yet: episodes made in the Creator do it by themselves.
 CHOICE_LOOP_PACKS = ()

@@ -28,7 +28,9 @@ The manifest (version 1; every part but `version` and `game` optional):
                                                         music (80) as right (+) or wrong (-) answers
      "stat_hints": {"32000": 0.2, "32003": -1},         TRANSLATED_STAT_HINTS: owner-0 stats, a change times its weight
                                                         better (+) or worse (-)
-     "choice_loops": true}                              CHOICE_LOOP_PACKS: a loop back to the question is a wrong answer
+     "choice_loops": true,                              CHOICE_LOOP_PACKS: a loop back to the question is a wrong answer
+     "relationship_key": 30407}                         TRANSLATED_RELATIONSHIP_KEYS: the relationship property Choice Hints
+                                                        read in place of 407
 
 Resources named here are the add-on's own. The pack's episodes take these settings exactly as a built-in game's do: each
 declaration becomes an entry of the profile table named beside it, in that table's own shape (`contributions`), and
@@ -86,7 +88,7 @@ def parse(data, game=None):
         raise ManifestError(f"game must be {game!r}" if game else 'game is missing')
     per_pack = ('tag', 'primary', 'narration_portraits', 'backdrop_dim', 'story_photo', 'case_titles', 'look_banks',
                 'backdrop_slices', 'frame_backdrop', 'title_look', 'title_music', 'skin', 'ambience', 'feedback_cues',
-                'stat_hints', 'choice_loops')
+                'stat_hints', 'choice_loops', 'relationship_key')
     if any(key in manifest for key in per_pack) or 'pack' in manifest:
         _int(manifest.get('pack'), 'pack', 1, 65535)
     tag = manifest.get('tag')
@@ -129,6 +131,8 @@ def parse(data, game=None):
             raise ManifestError('skin.font_prefix must be 1-16 letters and digits')
     if 'ambience' in manifest:
         _ambience(manifest['ambience'])
+    if 'relationship_key' in manifest:
+        _int(manifest['relationship_key'], 'relationship_key', 1, 32767)
     for name, low, high in (('feedback_cues', -1, 1), ('stat_hints', -100, 100)):
         if name in manifest:
             _weights(manifest[name], name, low, high)
@@ -221,6 +225,8 @@ def contributions(addon_id, manifest):
         out['TRANSLATED_STAT_HINTS'] = {pack: {int(k): v for k, v in manifest['stat_hints'].items()}}
     if manifest.get('choice_loops'):
         out['CHOICE_LOOP_PACKS'] = (pack,)
+    if 'relationship_key' in manifest:
+        out['TRANSLATED_RELATIONSHIP_KEYS'] = {pack: manifest['relationship_key']}
     if 'rounds' in manifest:
         rounds = manifest['rounds']
         out['ROUND_SOURCES'] = {addon_id: (rounds['key_base'], rounds['key_count'], rounds['spec'], rounds['rules'])}

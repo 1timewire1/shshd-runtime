@@ -627,7 +627,9 @@ unmarked, never red); mark an option amber for any other notice ("Order Up!", "N
 which says only that something changed, unless every option shows the same; read the X360 prototype's reactions (the
 heart's chimes right, the angry spark and the sweat wrong) and Surviving Hollywood's success and fail tones and its stats
 (Money, Looks and Body up better, Stress up worse, money weighing $5 to a stat point, the larger side winning, a tie
-amber); read a Creator story's own Right/Wrong/Better/Worse marks; and, in a story made in the Creator (or a pack or an
+amber; a change every option shares, the map's price of a trip, set aside); read the BREW stories' own 0-100
+relationship value (their hearts only move across bands) and their brains and athletics (key 402 and 401, up better);
+read a Creator story's own Right/Wrong/Better/Worse marks; and, in a story made in the Creator (or a pack or an
 add-on that asks for it), mark an answer wrong when it only brings the player back to the same question with nothing
 changed, and the others right, a quick run of picks counting as one puzzle. Typed answers (below) are hinted in every game. It applies to ordinary
 choices, including their actual randomized/custom return values. Service 71

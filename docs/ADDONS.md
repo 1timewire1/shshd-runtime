@@ -800,7 +800,7 @@ so an addon can't change one.
 | `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes ([below](#skins)) |
 | `rounds` | hidden-object rounds (below) |
 | `ambience` | scene background sound (below) |
-| `feedback_cues`, `stat_hints`, `choice_loops` | Choice Hints in your episodes: sounds (service 79) or music (80) that mean a right (+1) or wrong (-1) answer; owner-0 stats whose change, times its weight (-100 to 100, not 0), is better or worse, weighed against each other; and `true` to read an answer that only loops back to its question as wrong (as Creator stories do). Built-in packs keep theirs in `shs/profile.py` (`TRANSLATED_FEEDBACK_MUSIC`, `TRANSLATED_STAT_HINTS`, `CHOICE_LOOP_PACKS`) |
+| `feedback_cues`, `stat_hints`, `choice_loops`, `relationship_key` | Choice Hints in your episodes: sounds (service 79) or music (80) that mean a right (+1) or wrong (-1) answer; owner-0 stats whose change, times its weight (-100 to 100, not 0), is better or worse, weighed against each other; `true` to read an answer that only loops back to its question as wrong (as Creator stories do); and the relationship property to read in place of 407, where yours runs finer than SHS's icons. Built-in packs keep theirs in `shs/profile.py` (`TRANSLATED_FEEDBACK_MUSIC`, `TRANSLATED_STAT_HINTS`, `CHOICE_LOOP_PACKS`) |
 
 Keys are lower case letters, digits and `_`. A choice's `name` is what the settings show. A broken manifest is refused at
 import, with the reason.

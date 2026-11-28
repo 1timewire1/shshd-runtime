@@ -254,6 +254,53 @@ class TranslatedPackTests(unittest.TestCase):
                 self.assertEqual(kinds(session), ['gain', 'loss'])
 
 
+class BrewTests(unittest.TestCase):
+    """The BREW packs (CHOICE_HINTS_PLAN.md, the Fall '06 analysis; owner 2026-11-27): their own 0-100 relationship value
+    (P1) and the two traits their outcomes follow (P2, narrow)."""
+
+    def session(self, first, second, pack=31200, before=()):
+        from test_choice_hints import choice_session
+        from test_runtime import host_call
+        s = choice_session(lambda _: host_call(52, *first), lambda _: host_call(52, *second))
+        s.resources.record['pack_id'] = pack
+        for owner, key, value in before:
+            s.engine.numbers[s.engine.number_key(owner, key)] = value
+        return s
+
+    def test_brews_own_relationship_value_is_read_in_its_packs(self):
+        for pack in (31000, 31100, 31200):
+            with self.subTest(pack=pack):
+                s = self.session((42, 30407, 58), (42, 30407, 46), pack, before=[(42, 30407, 50)])     # a tip: +8, -4
+                self.assertEqual(kinds(s), ['gain', 'loss'])
+        elsewhere = self.session((42, 30407, 58), (42, 30407, 46), 31300, before=[(42, 30407, 50)])
+        self.assertEqual(kinds(elsewhere), ['unknown', 'unknown'])
+        # In a BREW pack its 407 (the icons, which follow the value in bands) isn't read beside it.
+        icons = self.session((3, 407, 1), (3, 407, -1), 31200)
+        self.assertEqual(kinds(icons), ['unknown', 'unknown'])
+
+    def test_brains_and_athletics_are_stats_the_other_traits_not(self):
+        s = self.session((0, 402, 3), (0, 401, -1))                         # a documentary / a pick that costs athletics
+        self.assertEqual(kinds(s), ['gain', 'loss'])
+        for key in (403, 404, 405, 406):
+            with self.subTest(key=key):
+                self.assertEqual(kinds(self.session((0, key, 3), (0, key, -2))), ['unknown', 'unknown'])
+
+    def test_a_brew_answer_with_no_cue_beside_a_right_one_stays_red(self):
+        # (Surviving Hollywood's "a change-nothing option is unmarked" is its own: TRANSLATED_SHARED_COSTS.)
+        from test_choice_hints import choice_session
+        from test_runtime import host_call
+        s = choice_session(lambda _: host_call(79, 26911), lambda _: [])
+        s.resources.record['pack_id'] = 31100
+        self.assertEqual(kinds(s), ['gain', 'no_gain'])
+
+    def test_a_manifest_names_its_relationship_key(self):
+        from exp_runtime.addon_features import ManifestError, contributions, parse
+        manifest = parse(json.dumps({'version': 1, 'game': 'cod', 'pack': 31950, 'relationship_key': 30500}).encode())
+        self.assertEqual(contributions('ust', manifest)['TRANSLATED_RELATIONSHIP_KEYS'], {31950: 30500})
+        with self.assertRaises(ManifestError):
+            parse(json.dumps({'version': 1, 'game': 'cod', 'pack': 31950, 'relationship_key': 0}).encode())
+
+
 class PreviewBudgetTests(unittest.TestCase):
     def test_brew_translations_get_a_larger_instruction_budget(self):
         # The full BREW pass (2026-11-27): their cues come after 6,000 instructions; other packs gained nothing from more.
