@@ -347,8 +347,12 @@ def retry_loop_hints(session, nodes, *, max_steps=6000, max_panels=48, pause=Non
 
     def verdict(node, level):
         """'back', 'on', or None (unsure)."""
-        if node is None or not node[3]:
+        if node is None:
             return None
+        if not node[3]:
+            # Cut off by its budget: past the chain's few lines it has gone on (a right answer's story runs long before its
+            # next decision: User Test's vision, rebuilt with its narration, 2026-11-27); within them, unsure.
+            return 'on' if node[2] > CHAIN_PANELS else None
         preview = node[0]
         if preview.pending is None or preview.pending.name != 'choice':
             return 'on'

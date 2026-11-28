@@ -157,6 +157,15 @@ class RetryLoopTests(unittest.TestCase):
             Node('check', 'branch', params={'expression': '(right == 2)'}, next='yes', otherwise='no'),
             line('no', "That's not it.", 'reset'), line('yes', 'It comes into focus.', 'end'), Node('end', 'end')])
 
+    def test_a_right_set_whose_story_runs_long_still_goes_on(self):
+        # User Test's rebuilt vision (2026-11-27): after the right pair, more lines than a preview's 48 panels before the next
+        # decision. A branch cut off that far past the chain has gone on; it used to leave every pick unmarked.
+        project = self.vision()
+        project.nodes = [n for n in project.nodes if n.id != 'yes']
+        project.nodes += [line('yes', 'It comes into focus.', 'l0')] + [
+            line(f'l{k}', f'Line {k}.', f'l{k + 1}' if k < 59 else 'end') for k in range(60)]
+        self.assertEqual(kinds(session_for(project)), ['gain', 'loss', 'gain'])
+
     def test_a_chain_of_picks_marks_each_pick_and_a_lost_one_all_red(self):
         session = session_for(self.vision())
         self.assertEqual(kinds(session), ['gain', 'loss', 'gain'])
