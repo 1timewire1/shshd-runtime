@@ -1097,7 +1097,12 @@ class Session:
             self._loops_wanted = retry_loops_wanted(self)
         if not self._loops_wanted:
             return
-        self.hint_chain = (*self.recent_chain(), chain_mark(self))[-CHAIN_LENGTH:]
+        chain, mark = self.recent_chain(), chain_mark(self)
+        if mark in chain:
+            # Back at a pick of this chain (a wrong set started over): the attempt before ends here, so only the path to this
+            # pick is kept. A later attempt's search must not take the old attempt's later picks for a way back.
+            chain = chain[:chain.index(mark)]
+        self.hint_chain = (*chain, mark)[-CHAIN_LENGTH:]
         self._hint_panels = 0
 
     def recent_chain(self):

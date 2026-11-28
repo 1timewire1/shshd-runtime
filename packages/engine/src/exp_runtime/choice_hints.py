@@ -432,7 +432,12 @@ def retry_loop_hints(session, nodes, *, max_steps=6000, max_panels=48, pause=Non
     details = session.pending.details
     recent = getattr(session, 'recent_chain', None)
     chain = tuple(recent()) if recent is not None else ()
-    marks = {chain_mark(session), *chain}
+    root = chain_mark(session)
+    if root in chain:
+        # This question again, a new attempt (User Test's vision after a wrong set): only the picks before it lead here. The old
+        # attempt's later picks are where this one's answers go, not ways back (the g54 round, 2026-11-27).
+        chain = chain[:chain.index(root)]
+    marks = {root, *chain}
     budget = [max_branches]
     deadline_steps = max_steps
 

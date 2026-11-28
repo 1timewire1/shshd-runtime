@@ -166,6 +166,18 @@ class RetryLoopTests(unittest.TestCase):
             line(f'l{k}', f'Line {k}.', f'l{k + 1}' if k < 59 else 'end') for k in range(60)]
         self.assertEqual(kinds(session_for(project)), ['gain', 'loss', 'gain'])
 
+    def test_a_new_attempt_is_not_misled_by_the_last_ones_picks(self):
+        # The g54 round (2026-11-27): after a wrong set that began with a right item, the next attempt's first pick showed
+        # that item red: going there reached the old attempt's second pick, which the chain still held, and read as a way
+        # back. Only the picks before the current one lead here.
+        session = session_for(self.vision())
+        for _ in range(3):
+            choose(session, 0)                  # A (right), then
+            self.assertEqual(kinds(session), ['gain', 'loss', 'gain'])
+            choose(session, 1)                  # B (wrong): "That's not it." and the first pick again
+            self.assertEqual(session.pending.details['text'], 'Pick p1')
+            self.assertEqual(kinds(session), ['gain', 'loss', 'gain'])
+
     def test_a_chain_of_picks_marks_each_pick_and_a_lost_one_all_red(self):
         session = session_for(self.vision())
         self.assertEqual(kinds(session), ['gain', 'loss', 'gain'])

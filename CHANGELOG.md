@@ -8,7 +8,8 @@
   ends at every stop (Claire Hart rounds, New Rules' arena) and keeps what a branch showed before its budget ran out;
   other notices mark an answer amber ("changes something"); the X360 prototype's reactions and Surviving Hollywood's tones
   and stats count; and in Creator stories an answer that only asks the question again is wrong, chains of quick picks
-  included (a pick after a wrong one all red). Typed answers are hinted in every game, worked out beside the frames.
+  included (a pick after a wrong one all red; each new attempt read afresh, not by the last one's picks). Typed answers
+  are hinted in every game, worked out beside the frames.
 - **Creator: an answer's Hint** (Right, Wrong, Better, Worse): what Choice Hints show for it, compiled to a silent mark
   (service 79, 7990–7993). In the editor, the schema (`hint`) and MCP.
 - **Add-on manifests declare Choice Hints:** `feedback_cues`, `stat_hints` and `choice_loops`.
