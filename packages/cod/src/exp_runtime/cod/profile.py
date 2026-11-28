@@ -45,14 +45,15 @@ LOCALIZED_FREE_PROFILE = 'cod-ios-free-localized-assets-v1'
 # shshd-runtime: Claire Hart, as a tag for its switches for now (owner, 2026-11-02); its translated episodes will take it too.
 # The sequel, Secret in the Shadows (pack 31900, " (CH2)"; CLAIRE_HART_PLAN.md "Packs"), its own category and badge, in a
 # deep violet for its night-time look beside Classic's green.
-LEGACY_GAMES = {'CHC': dict(badge='CH', color=(12, 84, 48), category='Claire Hart'),
-                'CH2': dict(badge='CH2', color=(78, 40, 120), category='Claire Hart: Secret in the Shadows')}
+# (The sequel's CH2 is ch2's manifest's, ADDON_MANIFESTS below. CHC stays here: CH_Slim's switches take it too, and CH_Slim
+# carries no manifest.)
+LEGACY_GAMES = {'CHC': dict(badge='CH', color=(12, 84, 48), category='Claire Hart')}
 # shshd-runtime: the optional addon of Claire Hart's sharper originals of CoD's portraits, and the resource holding its map
 # and the rest of its contents (tools/translate/chslim.py). A complete Claire Hart addon will supersede it.
 PORTRAIT_ADDON = ('chslim', 28000)
 # shshd-runtime: translated packs whose narration shows the narrator's portrait (presentation narration_portrait): Claire
 # Hart Classic draws Claire (or an `_Event` alias's face) beside its narration (CLAIRE_HART_PLAN.md, decision E).
-TRANSLATED_NARRATION_PORTRAITS = {31500: True, 31900: True}     # (the sequel: its `narrator` field, junk folded to Claire)
+TRANSLATED_NARRATION_PORTRAITS = {}       # (Claire Hart's both: ADDON_MANIFESTS; the sequel's from its `narrator` field)
 # shshd-runtime: the presentation members (resource 3, presentation.MEMBERS) a CoD episode may declare for itself: the
 # narrator's portrait, a Creator setting (owner, 2026-11-19); and its primary add-on, its extras' aliases and its asking for the
 # translated mini-games, as an SHS episode made in the Creator declares them (Claire Hart plan Stage 6, owner 2026-11-24).
@@ -63,52 +64,73 @@ PRESENTATION_RECORD = ('narration_portrait', 'addons', 'aliases', 'minigames', '
 # takes (content.feature_pack; shs/profile.py's, CREATOR_ADDONS_PLAN.md): Claire Hart Classic's `chc` brings pack 31500's,
 # its dialogue skin with Claire Hart Cases, narrator portraits, Dim Backdrops, the green beside the scene, its looks, its
 # scenes' slices (whole with 4:3 Scenes) and its title look and tune on Auto.
-ADDON_FEATURE_PACKS = {('chc', ''): 31500, ('ch2', ''): 31900}     # (ch2: Secret in the Shadows' pack 31900)
+ADDON_FEATURE_PACKS = {}                  # (chc -> 31500, ch2 -> 31900: their manifests' `primary`, ADDON_MANIFESTS)
 # shshd-runtime: translated packs whose backdrops the player darkens as it draws them, to n/255, while the shared Dim
 # Backdrops switch is on: Claire Hart Classic's 110 (its backdrop node's colour; the sequel's 102 comes with pack 31900).
 # The add-on keeps them at full brightness (CLAIRE_HART_PLAN.md, decision F).
-TRANSLATED_BACKDROP_DIM = {31500: 110, 31900: 102}
+TRANSLATED_BACKDROP_DIM = {}              # (31500: 110, 31900: 102: ADDON_MANIFESTS)
 # shshd-runtime: translated packs whose story-object pictures (service 225) are Secret in the Shadows' one photo, shown with
 # the next line and gone as the line after starts, a new one replacing it (CLAIRE_HART_PLAN.md P; engine.story_photo_for_line),
 # not Classic's row along the dialogue box.
-STORY_OBJECT_PHOTO = (31900,)
+STORY_OBJECT_PHOTO = ()                   # (31900: ADDON_MANIFESTS)
 # shshd-runtime: where the "Use Translated Mini-Games" switch changes something (pack -> its episodes, or None for all):
 # Claire Hart Classic's cases, whose rounds are played for real with chcrounds, else told as a line (Stage 3).
-TRANSLATED_MINIGAMES = {31500: None}
+TRANSLATED_MINIGAMES = {}                 # (31500: ADDON_MANIFESTS)
 # shshd-runtime: a translated pack's looks (CoD draws one as 5 consecutive IDs, an expression each) taken from an add-on that
 # holds each picture once: pack -> (the add-on, its spec resource, the first ID). Look n's expression e is ID first + 5n + e,
 # the picture the spec's `looks`[n][e] names (content.EpisodeResources._look_bank; CLAIRE_HART_PLAN.md, look banks (a)).
-LOOK_BANKS = {31500: ('chc', 26998, 30000), 31900: ('ch2', 26998, 30000)}    # (ch2: claire_hart_shadows.py)
+LOOK_BANKS = {}                           # (31500 chc, 31900 ch2: spec 26998, first ID 30000; ADDON_MANIFESTS)
 # shshd-runtime: a translated pack whose 4:3 scenes show as a 3:4 slice that fills the frame (Claire Hart decision M, A):
 # pack -> (the add-on, its spec resource, whose `scenes` give each slice), the episode's own resource 7 first
 # (content.EpisodeResources.backdrop_slice, backdrop_slices.py).
-BACKDROP_SLICES = {31500: ('chc', 26998), 31900: ('ch2', 26998)}
+BACKDROP_SLICES = {}                      # (chc, ch2: spec 26998; ADDON_MANIFESTS)
 # shshd-runtime: translated packs whose title cards show a part's title over its case's, so the picker's preview, a photo of
 # the first card, swaps them back: the case on top (Claire Hart; episode_thumbnails.capture_title_card).
-PREVIEW_CASE_TITLE = (31500, 31900)
+PREVIEW_CASE_TITLE = ()                   # (31500, 31900: ADDON_MANIFESTS)
 # shshd-runtime: a translated pack's own picture for the whole frame, under its backdrops (desktop._frame_backdrop): Claire
 # Hart's 4:3 scenes leave bands in CoD's 3:4 frame, which take chslim's green backdrop (28001, kept in chc).
-TRANSLATED_FRAME_BACKDROP = {31500: 28001, 31900: 26999}       # (31900: the sequel's violet episode-select backdrop)
+TRANSLATED_FRAME_BACKDROP = {}            # (31500: 28001, 31900: 26999, the sequel's violet; ADDON_MANIFESTS)
 # shshd-runtime: the Backdrop choice beside the frame (owner, 2026-11-25; menu.CH_BACKDROPS): Classic's is PORTRAIT_ADDON's
 # map's `backdrop` (chslim's green, kept in chc); the others an add-on's picture: (add-on, resource).
-SIDE_BACKDROPS = {'shadows': ('ch2', 26999)}
+SIDE_BACKDROPS = {}                       # ('shadows': ch2's 26999, ADDON_MANIFESTS)
 # shshd-runtime: Add-Ons' Title Screen Look for CoD (as shs/profile.py's; owner, 2026-11-19): Claire Hart's Play Now screen
 # (its forest, and Claire and Paul over the gem banner) from chc's spec at 26960 (title_look.py), drawn in place of CoD's
 # painting behind the same buttons (desktop_cod_main). Auto follows the case last played. Secret in the Shadows' (owner,
 # 2026-11-25) from ch2's revision 3: its episode select's violet backdrop, and its loading picture's cast and logo.
-TITLE_LOOKS = {'chc': ('chc', 26960), 'ch2': ('ch2', 26960)}
-TITLE_LOOK_PACKS = {31500: 'chc', 31900: 'ch2'}
+TITLE_LOOKS, TITLE_LOOK_PACKS = {}, {}    # (chc's and ch2's spec 26960: ADDON_MANIFESTS)
 # ...and its Title Screen Music: the 13 s Claire_Hart_Main_Jingle, which Classic's episode select plays once
 # (playsoundonload.js: `Main_Jingle`, loop false), as an MP3 at chc's 26990, played once in place of MENU_MUSIC. The sequel
 # ships the same file byte for byte; ch2 carries its own copy at 26990, for a library with the sequel alone.
-TITLE_MUSIC = {'chc': ('chc', 26990), 'ch2': ('ch2', 26990)}
-TITLE_MUSIC_PACKS = {31500: 'chc', 31900: 'ch2'}
+TITLE_MUSIC, TITLE_MUSIC_PACKS = {}, {}   # (chc's and ch2's 26990: ADDON_MANIFESTS)
 # shshd-runtime: Add-Ons' Story UI (owner, 2026-11-19 as Claire Hart Dialogue; CLAIRE_HART_PLAN.md Stage 0 and S2b): CoD's
 # dialogue, choices, windows and pause menu in a Claire Hart game's dress, each game's own (owner, 2026-11-24): the choice ->
 # (the add-on, its skin spec, the packs it is that game's for, its fonts' name prefix: vector_text.skin_font). Auto gives each
 # pack its own game's skin, CoD's own episodes and menus CoD's look; a skin chosen by name is every episode's and the menus'
 # (content.skin_entry). The specs and art: tools/translate/ch_dialogue_skin.py (Classic's), ch2_dialogue_skin.py (the sequel's).
-DIALOGUE_SKINS = {'classic': ('chc', 29100, (31500,), 'CHRomic'), 'shadows': ('ch2', 29100, (31900,), 'CH2Roboto')}
+DIALOGUE_SKINS = {}                       # ('classic': chc's 29100, CHRomic; 'shadows': ch2's, CH2Roboto: ADDON_MANIFESTS)
+# shshd-runtime (V120_PLAN.md C1; owner, 2026-11-28): Claire Hart's two games declared as add-on manifests (addon_features:
+# the format a user-made add-on carries), in place of rows in the tables above. They take part in the tables always, as the
+# rows did (addon_features.game_table); a later revision of either add-on may carry its own manifest, which then wins. What stays in
+# code: the CHC tag (CH_Slim's too), Classic's Backdrop (CH_Slim's map), the rounds (chcrounds and ch2rounds have their own
+# round screens), the CH switches and 4:3 Scenes.
+ADDON_MANIFESTS = {
+    'chc': {'version': 1, 'game': 'cod', 'pack': 31500, 'primary': True, 'narration_portraits': True,
+            'backdrop_dim': 110, 'case_titles': True, 'minigames': True,
+            'look_banks': {'spec': 26998, 'base': 30000}, 'backdrop_slices': {'spec': 26998},
+            'frame_backdrop': 28001, 'frame_backdrop_fills': False,
+            'title_look': {'key': 'chc', 'name': 'Claire Hart Classic', 'spec': 26960},
+            'title_music': {'key': 'chc', 'name': 'Claire Hart Classic', 'resource': 26990},
+            'skin': {'key': 'classic', 'name': 'Claire Hart Classic', 'spec': 29100, 'font_prefix': 'CHRomic'}},
+    'ch2': {'version': 1, 'game': 'cod', 'pack': 31900, 'primary': True, 'narration_portraits': True,
+            'tag': {'code': 'CH2', 'badge': 'CH2', 'colour': [78, 40, 120],
+                    'category': 'Claire Hart: Secret in the Shadows'},
+            'backdrop_dim': 102, 'story_photo': True, 'case_titles': True,
+            'look_banks': {'spec': 26998, 'base': 30000}, 'backdrop_slices': {'spec': 26998},
+            'frame_backdrop': 26999, 'frame_backdrop_fills': False,
+            'side_backdrop': {'key': 'shadows', 'name': 'Secret in the Shadows', 'resource': 26999},
+            'title_look': {'key': 'ch2', 'name': 'Secret in the Shadows', 'spec': 26960},
+            'title_music': {'key': 'ch2', 'name': 'Secret in the Shadows', 'resource': 26990},
+            'skin': {'key': 'shadows', 'name': 'Secret in the Shadows', 'spec': 29100, 'font_prefix': 'CH2Roboto'}}}
 UI_SHIFTS = {PAID_PROFILE: 0, FREE_PROFILE: 1, LOCALIZED_FREE_PROFILE: 5}
 PROFILES = dict.fromkeys(UI_SHIFTS, 'ipa')
 # Reference UI members. Character/background/audio banks retain their IDs.

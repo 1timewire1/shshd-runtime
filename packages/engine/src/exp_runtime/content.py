@@ -1897,7 +1897,7 @@ class ContentLibrary:
             # by the tags the library will know once this import is done, so they find their category whether the
             # add-on comes in the same batch (in any order) or later; a held episode is filed by a copy of its record.
             tags = self._import_tags(addons)
-            if tags.keys() - getattr(GAMES.get(self.game_id), 'LEGACY_GAMES', {}).keys():
+            if tags.keys() - self._built_in_tags().keys():
                 held = {id(e) for e in self.episodes}
                 for sha, record in list(records.items()):
                     if record.get('legacy') or not record.get('titles'):
@@ -1984,11 +1984,20 @@ class ContentLibrary:
                 raise ContentError(f'{name}: its features (resource {FEATURES}) are not valid: {error}') from error
         return entry
 
+    def _built_in_tags(self):
+        """The tags the library knows whatever its add-ons: the profile's and its built-in manifests' (Claire Hart's CH2)."""
+        from .addon_features import builtin_manifests, contributions
+        from .games import GAMES
+        tags = {}
+        for addon_id, manifest in builtin_manifests(self.game_id):
+            tags.update(contributions(addon_id, manifest).get('LEGACY_GAMES', {}))
+        tags.update(getattr(GAMES.get(self.game_id), 'LEGACY_GAMES', {}))
+        return tags
+
     def _import_tags(self, addons):
         """The episode tags (LEGACY_GAMES) the library will know once `addons` ({id: record}, an import's result) are
         its own: the profile's, and those of each add-on's manifest, just imported or held."""
         from .addon_features import contributions, manifests
-        from .games import GAMES
         held = dict(manifests(self))
         tags = {}
         for addon_id, record in addons.items():
@@ -1998,7 +2007,7 @@ class ContentLibrary:
                 manifest = self._importing_manifests.get(addon_id)
             if manifest is not None:
                 tags.update(contributions(addon_id, manifest).get('LEGACY_GAMES', {}))
-        tags.update(getattr(GAMES.get(self.game_id), 'LEGACY_GAMES', {}))           # (the profile's win)
+        tags.update(self._built_in_tags())                                           # (the profile's win)
         return tags
 
     def close(self):

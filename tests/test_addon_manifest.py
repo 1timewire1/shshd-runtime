@@ -79,17 +79,34 @@ class ManifestTests(unittest.TestCase):
 
     def test_without_manifests_the_profile_table_is_returned_itself(self):
         self.library(chc={})                                                     # an add-on without one
-        self.assertIs(features.game_table('cod', 'LOOK_BANKS'), GAMES['cod'].LOOK_BANKS)
+        self.assertIs(features.game_table('cod', 'UI_SHIFTS'), GAMES['cod'].UI_SHIFTS)     # (a table no manifest names)
         self.assertEqual(features.game_table('cod', 'NO_SUCH_TABLE', 'fallback'), 'fallback')
+
+    def test_claire_harts_built_in_manifests_are_valid_and_always_take_part(self):
+        # V120_PLAN.md C1 (owner, 2026-11-28): Claire Hart's games are declared as manifests in cod/profile.py, part of the
+        # tables whatever library is open, as their rows were; their panels keep their own way (no frame fill).
+        for addon, manifest in GAMES['cod'].ADDON_MANIFESTS.items():
+            with self.subTest(addon=addon):
+                self.assertEqual(features.parse(json.dumps(manifest).encode(), 'cod'), manifest)
+        self.assertEqual(features.game_table('cod', 'LOOK_BANKS')[31500], ('chc', 26998, 30000))
+        self.assertEqual(features.game_table('cod', 'TRANSLATED_MINIGAMES'), {31500: None})
+        self.assertEqual(features.game_table('cod', 'LEGACY_GAMES')['CH2']['category'], 'Claire Hart: Secret in the Shadows')
+        self.assertNotIn(31500, features.game_table('cod', 'FRAME_BACKDROP_FILLS', ()))
+        self.assertNotIn(31900, features.game_table('cod', 'FRAME_BACKDROP_FILLS', ()))
+
+    def test_an_add_ons_own_manifest_replaces_its_built_in_one(self):
+        own = dict(GAMES['cod'].ADDON_MANIFESTS['chc'], backdrop_dim=80)          # a later chc revision, say
+        self.library(chc={features.FEATURES: json.dumps(own).encode()})
+        self.assertEqual(features.game_table('cod', 'TRANSLATED_BACKDROP_DIM'), {31500: 80, 31900: 102})
 
     def test_the_active_librarys_manifests_join_the_tables_and_built_ins_win(self):
         clash = manifest_bytes(skin=dict(MANIFEST['skin'], key='classic'))         # Claire Hart Classic's key
         self.library(ust={features.FEATURES: manifest_bytes()}, other={features.FEATURES: clash})
         banks = features.game_table('cod', 'LOOK_BANKS')
         self.assertEqual(banks[31950][0], 'other')                                 # (the later add-on's, same pack)
-        self.assertEqual(banks[31500], GAMES['cod'].LOOK_BANKS[31500])            # Classic's untouched
+        self.assertEqual(banks[31500], ('chc', 26998, 30000))                     # Classic's untouched
         skins = features.game_table('cod', 'DIALOGUE_SKINS')
-        self.assertEqual(skins['classic'], GAMES['cod'].DIALOGUE_SKINS['classic'])
+        self.assertEqual(skins['classic'], ('chc', 29100, (31500,), 'CHRomic'))
         self.assertEqual(skins['usertest'][0], 'ust')
         self.assertIn(31950, features.game_table('cod', 'STORY_OBJECT_PHOTO'))
         self.assertIn(31900, features.game_table('cod', 'STORY_OBJECT_PHOTO'))

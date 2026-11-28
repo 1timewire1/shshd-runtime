@@ -144,8 +144,8 @@ class StoryPhotoTests(unittest.TestCase):
         self.assertNotIn('story_objects', session.pending.details)
 
     def test_the_pack_turns_it_on(self):
-        from exp_runtime.cod import profile
-        self.assertEqual(profile.STORY_OBJECT_PHOTO, (31900,))
+        from exp_runtime.addon_features import game_table
+        self.assertEqual(game_table('cod', 'STORY_OBJECT_PHOTO'), (31900,))
         self.assertFalse(Session(story_resources()).engine.story_photo_mode)      # (any other episode: Classic's row)
 
     def test_a_save_keeps_the_photo_and_an_older_save_shows_none(self):

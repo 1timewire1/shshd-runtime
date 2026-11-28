@@ -772,7 +772,8 @@ the older copy ([Revisions and rebuilding](#revisions-and-rebuilding)). Your epi
 
 `features.json` (resource 26948), version 1. Every part but `version` and `game` is optional, and each becomes the entry a
 built-in game has in its profile's table of the same meaning (`addon_features.py`). A built-in game's own entries always win,
-so an addon can't change one.
+so an addon can't change one. Claire Hart's two games are declared this way too, by the CoD profile (`ADDON_MANIFESTS`
+in `cod/profile.py`, the `chc` and `ch2` manifests), and are built-in in the same sense.
 
 ```json
 {"version": 1, "game": "cod", "pack": 31950,
@@ -796,6 +797,8 @@ so an addon can't change one.
 | `narration_portraits`, `backdrop_dim`, `story_photo`, `case_titles` | as Claire Hart's cases have them (Cause of Death) |
 | `look_banks`, `backdrop_slices` | portrait looks and 4:3 scene slices, in the specs' formats `tools/translate` writes |
 | `frame_backdrop`, `side_backdrop` | the picture behind the frame (round a scene with no slice; in a taller frame a photo covers it, scaled and cut at the edges, and a repeating pattern grows by its repeat); a choice for the Backdrop setting |
+| `frame_backdrop_fills` | `false` keeps a frame backdrop that is a photo from covering the frame: it is drawn as a panel is (Claire Hart's) |
+| `minigames` | `true` when Use Translated Mini-Games changes your episodes (they play your rounds for real, else tell them as a line) |
 | `title_look`, `title_music` | choices for Title Screen Look and Music (Auto picks them after your episodes) |
 | `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes ([below](#skins)) |
 | `rounds` | hidden-object rounds (below) |

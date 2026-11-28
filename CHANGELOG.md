@@ -18,6 +18,11 @@
   call counts against them, a point each beside the stats, as the epilogue's verdicts on them read those counts. Where
   an answer moves a stat, one that only plays the fail tone is left unmarked ("No, it's The Jeff" beside the point of
   stress "Yeah, it's Tony" costs).
+- **Claire Hart's games are declared as add-on manifests** (V120_PLAN.md C1; owner, 2026-11-28): their rows in Cause of
+  Death's tables (looks, slices, skins, title look and music, dimming, narration portraits, the sequel's tag and story
+  photo...) are now the `chc` and `ch2` manifests in `cod/profile.py` (`ADDON_MANIFESTS`), in the format a made add-on
+  carries, and take part in the tables as the rows did. Nothing changes in play (every table checked identical with and
+  without either add-on). Two new manifest parts: `frame_backdrop_fills` and `minigames`.
 - **Creator: an answer's Hint** (Right, Wrong, Better, Worse): what Choice Hints show for it, compiled to a silent mark
   (service 79, 7990–7993). In the editor, the schema (`hint`) and MCP.
 - **Add-on manifests declare Choice Hints:** `feedback_cues`, `stat_hints` and `choice_loops`.

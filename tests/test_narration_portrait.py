@@ -55,8 +55,8 @@ class NarrationPortraitTests(unittest.TestCase):
                 Session.from_snapshot(resources, bad)
 
     def test_cod_turns_it_on_for_claire_harts_two_games(self):
-        from exp_runtime.cod import profile
-        self.assertEqual(profile.TRANSLATED_NARRATION_PORTRAITS, {31500: True, 31900: True})     # (Classic, the sequel)
+        from exp_runtime.addon_features import game_table
+        self.assertEqual(game_table('cod', 'TRANSLATED_NARRATION_PORTRAITS'), {31500: True, 31900: True})     # (both games)
 
 
 

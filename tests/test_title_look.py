@@ -176,11 +176,12 @@ class CodTitleLookTests(unittest.TestCase):
         from exp_runtime.cod import profile
         from exp_runtime.desktop_pause_hd import TITLE_LOOK_NAMES
         from exp_runtime.menu import TITLE_LOOK_GAMES
-        self.assertEqual((profile.TITLE_LOOKS, profile.TITLE_LOOK_PACKS),
+        from exp_runtime.addon_features import game_table
+        self.assertEqual((game_table('cod', 'TITLE_LOOKS'), game_table('cod', 'TITLE_LOOK_PACKS')),
                          ({'chc': ('chc', 26960), 'ch2': ('ch2', 26960)}, {31500: 'chc', 31900: 'ch2'}))
         self.assertTrue({'chc', 'ch2'} <= set(TITLE_LOOK_GAMES))
         self.assertEqual((TITLE_LOOK_NAMES['chc'], TITLE_LOOK_NAMES['ch2']), ('Claire Hart Classic', 'Secret in the Shadows'))
-        self.assertEqual((profile.TITLE_MUSIC, profile.TITLE_MUSIC_PACKS),
+        self.assertEqual((game_table('cod', 'TITLE_MUSIC'), game_table('cod', 'TITLE_MUSIC_PACKS')),
                          ({'chc': ('chc', 26990), 'ch2': ('ch2', 26990)}, {31500: 'chc', 31900: 'ch2'}))
         from exp_runtime.desktop_pause_hd import TITLE_MUSIC_NAMES
         self.assertEqual(TITLE_MUSIC_NAMES['ch2'], 'Secret in the Shadows')

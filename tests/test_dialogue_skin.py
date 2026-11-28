@@ -27,8 +27,8 @@ def episode(pack, choice='cases', spec=True):
 
 class SkinChoiceTests(unittest.TestCase):
     def test_off_claire_hart_cases_or_all_episodes(self):
-        from exp_runtime.cod import profile
-        self.assertEqual(profile.DIALOGUE_SKINS['classic'], ('chc', 29100, (31500,), 'CHRomic'))
+        from exp_runtime.addon_features import game_table
+        self.assertEqual(game_table('cod', 'DIALOGUE_SKINS')['classic'], ('chc', 29100, (31500,), 'CHRomic'))
         self.assertEqual(episode(31500).dialogue_skin()['addon'], 'chc')
         self.assertIsNone(episode(30000).dialogue_skin())                    # CoD's own: only with Everywhere
         self.assertEqual(episode(30000, 'all').dialogue_skin()['tab']['base'], 104)
@@ -182,8 +182,9 @@ class SequelSkinTests(unittest.TestCase):
             self.skipTest('Pillow is needed')
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'translate'))
         import ch2_dialogue_skin as skin
-        from exp_runtime.cod.profile import DIALOGUE_SKINS
+        from exp_runtime.addon_features import game_table
         from exp_runtime.vector_text import SKIN_FONTS
+        DIALOGUE_SKINS = game_table('cod', 'DIALOGUE_SKINS')
         spec = skin.spec()
         for key in ('speaker', 'narrator', 'tab', 'ring', 'disc', 'pill', 'slot', 'fonts', 'text', 'density', 'ui'):
             self.assertIn(key, spec)

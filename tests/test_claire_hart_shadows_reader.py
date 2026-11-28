@@ -298,11 +298,11 @@ class ConverterTests(unittest.TestCase):
 
 class Pack31900Tests(unittest.TestCase):
     def test_ch2_brings_the_sequels_settings(self):
-        from exp_runtime.cod import profile
-        self.assertEqual(profile.ADDON_FEATURE_PACKS[('ch2', '')], 31900)
-        self.assertEqual(profile.LOOK_BANKS[31900], ('ch2', 26998, 30000))
-        self.assertEqual(profile.BACKDROP_SLICES[31900], ('ch2', 26998))       # (and so 4:3 Scenes)
-        self.assertEqual(profile.TRANSLATED_FRAME_BACKDROP[31900], 26999)
+        from exp_runtime.addon_features import game_table           # (ch2's manifest, cod/profile.py ADDON_MANIFESTS)
+        self.assertEqual(game_table('cod', 'ADDON_FEATURE_PACKS')[('ch2', '')], 31900)
+        self.assertEqual(game_table('cod', 'LOOK_BANKS')[31900], ('ch2', 26998, 30000))
+        self.assertEqual(game_table('cod', 'BACKDROP_SLICES')[31900], ('ch2', 26998))       # (and so 4:3 Scenes)
+        self.assertEqual(game_table('cod', 'TRANSLATED_FRAME_BACKDROP')[31900], 26999)
         from exp_runtime.creator.addons import ADDON_FEATURES
         self.assertIn('ch2', ADDON_FEATURES)
 

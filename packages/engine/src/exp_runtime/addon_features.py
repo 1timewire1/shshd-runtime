@@ -17,6 +17,9 @@ The manifest (version 1; every part but `version` and `game` optional):
      "look_banks": {"spec": 26998, "base": 30000},      LOOK_BANKS
      "backdrop_slices": {"spec": 26998},                BACKDROP_SLICES
      "frame_backdrop": 26999,                           TRANSLATED_FRAME_BACKDROP
+     "frame_backdrop_fills": false,                     FRAME_BACKDROP_FILLS: a photo covers the frame (the default);
+                                                        false keeps a panel's own way (Claire Hart's)
+     "minigames": true,                                 TRANSLATED_MINIGAMES: Use Translated Mini-Games changes its episodes
      "side_backdrop": {"key": "usertest", "name": "User Test", "resource": 26999},         SIDE_BACKDROPS (the Backdrop setting)
      "title_look": {"key": "usertest", "name": "User Test", "spec": 26960},               TITLE_LOOKS, TITLE_LOOK_PACKS
      "title_music": {"key": "usertest", "name": "User Test", "resource": 26990},          TITLE_MUSIC, TITLE_MUSIC_PACKS
@@ -31,6 +34,11 @@ The manifest (version 1; every part but `version` and `game` optional):
      "choice_loops": true,                              CHOICE_LOOP_PACKS: a loop back to the question is a wrong answer
      "relationship_key": 30407}                         TRANSLATED_RELATIONSHIP_KEYS: the relationship property Choice Hints
                                                         read in place of 407
+
+A game's built-in add-ons may be declared the same way by its profile (ADDON_MANIFESTS: Claire Hart's `chc` and `ch2`,
+owner 2026-11-28, in place of their rows in the tables). Those take part in the tables always, as the rows did, whatever
+library is open, and win over other add-ons' manifests as the rows did; an add-on's own manifest, should a later revision
+carry one, replaces its built-in one.
 
 Resources named here are the add-on's own. The pack's episodes take these settings exactly as a built-in game's do: each
 declaration becomes an entry of the profile table named beside it, in that table's own shape (`contributions`), and
@@ -87,8 +95,8 @@ def parse(data, game=None):
     if not isinstance(manifest.get('game'), str) or (game is not None and manifest['game'] != game):
         raise ManifestError(f"game must be {game!r}" if game else 'game is missing')
     per_pack = ('tag', 'primary', 'narration_portraits', 'backdrop_dim', 'story_photo', 'case_titles', 'look_banks',
-                'backdrop_slices', 'frame_backdrop', 'title_look', 'title_music', 'skin', 'ambience', 'feedback_cues',
-                'stat_hints', 'choice_loops', 'relationship_key')
+                'backdrop_slices', 'frame_backdrop', 'frame_backdrop_fills', 'title_look', 'title_music', 'skin',
+                'ambience', 'feedback_cues', 'stat_hints', 'choice_loops', 'relationship_key', 'minigames')
     if any(key in manifest for key in per_pack) or 'pack' in manifest:
         _int(manifest.get('pack'), 'pack', 1, 65535)
     tag = manifest.get('tag')
@@ -102,7 +110,8 @@ def parse(data, game=None):
             raise ManifestError('tag.colour must be [r, g, b]')
         if not isinstance(tag.get('category'), str) or not 0 < len(tag['category']) <= 40:
             raise ManifestError('tag.category must be a name of at most 40 characters')
-    for flag in ('primary', 'narration_portraits', 'story_photo', 'case_titles', 'choice_loops'):
+    for flag in ('primary', 'narration_portraits', 'story_photo', 'case_titles', 'choice_loops', 'frame_backdrop_fills',
+                 'minigames'):
         if flag in manifest and type(manifest[flag]) is not bool:
             raise ManifestError(f'{flag} must be true or false')
     if 'backdrop_dim' in manifest:
@@ -201,7 +210,10 @@ def contributions(addon_id, manifest):
         out['BACKDROP_SLICES'] = {pack: (addon_id, manifest['backdrop_slices']['spec'])}
     if 'frame_backdrop' in manifest:
         out['TRANSLATED_FRAME_BACKDROP'] = {pack: manifest['frame_backdrop']}
-        out['FRAME_BACKDROP_FILLS'] = (pack,)       # (a photo covers the frame: desktop._frame_backdrop, owner 2026-11-27)
+        if manifest.get('frame_backdrop_fills', True):
+            out['FRAME_BACKDROP_FILLS'] = (pack,)   # (a photo covers the frame: desktop._frame_backdrop, owner 2026-11-27)
+    if manifest.get('minigames'):
+        out['TRANSLATED_MINIGAMES'] = {pack: None}
     if 'side_backdrop' in manifest:
         entry = manifest['side_backdrop']
         out['SIDE_BACKDROPS'] = {entry['key']: (addon_id, entry['resource'])}
@@ -279,10 +291,19 @@ def manifests(library):
     return found
 
 
+def builtin_manifests(game):
+    """[(add-on id, manifest)] `game`'s profile declares for its built-in add-ons (ADDON_MANIFESTS)."""
+    from .games import GAMES
+    return list((getattr(GAMES.get(game), 'ADDON_MANIFESTS', None) or {}).items())
+
+
+_NONE = ()                           # (one value for "no library", so game_table's cache holds with built-in manifests)
+
+
 def active_manifests(game):
     ref = _active.get(game)
     library = ref() if ref is not None else None
-    return manifests(library) if library is not None else []
+    return manifests(library) if library is not None else _NONE
 
 
 def game_table(game, table, default=None):
@@ -291,12 +312,17 @@ def game_table(game, table, default=None):
     from .games import GAMES
     base = getattr(GAMES.get(game), table, None)
     found = active_manifests(game)
-    if not found:
+    built = builtin_manifests(game)
+    if not found and not built:
         return default if base is None else base               # (no manifests: the profile's table itself, every frame)
     kept = _merged.get((game, table))
     if kept is not None and kept[0] is found and kept[1] is base:
         return default if kept[2] is None else kept[2]
-    merged = _merge(base, [contributions(addon, manifest).get(table) for addon, manifest in found])
+    own = {addon for addon, _ in found}
+    # (the built-in ones after the add-ons', so another add-on can't take a built-in game's keys, as with the profile's
+    # rows; one whose own file carries a manifest is that one instead. The profile's rows win over all.)
+    merged = _merge(base, [contributions(addon, manifest).get(table)
+                           for addon, manifest in list(found) + [m for m in built if m[0] not in own]])
     _merged[(game, table)] = (found, base, merged)
     return default if merged is None else merged
 
