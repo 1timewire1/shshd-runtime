@@ -342,7 +342,7 @@ The timeline's tables hold, with times in milliseconds:
 
 **Holds at** is where it waits for a press or Autoplay, so a title card belongs there. **A press jumps to** is where a press before that goes, playing any sound exactly at that moment. **Follows the music** keeps the clock on a track's position, so sounds land on its beats. Start that track in a **Music** node just before.
 
-**Preview from selected node** plays it. Cutscenes are SHS-only, and the player's picker preview uses the held picture when an episode has no title card.
+**Preview from selected node** plays it. Cutscenes play in SHS and, since v1.2.0 (F5), Cause of Death stories, and the player's picker preview uses the held picture when an episode has no title card.
 
 In MCP: `asset_save_cutscene` embeds or replaces a spec, in the format described in `cutscene.py`.
 

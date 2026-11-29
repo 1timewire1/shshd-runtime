@@ -260,7 +260,8 @@ class NativeExportTests(Library):
 
 class GameTests(unittest.TestCase):
     def test_this_runtimes_mechanics_are_refused_in_a_cod_project(self):
-        for kind, params in (('cutscene', {'spec': 26000}), ('cutscene_available', {'result': 'r'}), ('minigames_available', {'result': 'r'}),
+        # (Storyboard cutscenes are CoD's too since F5, 2026-11-29: test_a_cod_project_can_ask_for_cutscenes.)
+        for kind, params in (('minigames_available', {'result': 'r'}),
                              ('x360_slot', {'result': 'r'}), ('x360_leash', {'result': 'r'}), ('x360_puzzle', {'result': 'r'}),
                              ('x360_diss', {'result': 'r', 'tutorial': 0})):
             with self.subTest(kind=kind):
@@ -268,6 +269,10 @@ class GameTests(unittest.TestCase):
                 project.assets.append(Asset(26000, 'Spec', SPEC))
                 with self.assertRaises(ProjectError):
                     compile_project(project)
+
+    def test_a_cod_project_can_ask_for_cutscenes(self):
+        # V120_PLAN.md F5 (ROADMAP 3.11): CoD's service 70 answers the cutscene query, so the node compiles for CoD.
+        compile_project(sequence(Node('m', 'cutscene_available', params={'result': 'r'}), game='cod'))
 
     def test_a_cod_project_can_still_take_pictures_from_an_addon(self):
         project = sequence(Node('line', text='Hello.'), game='cod')

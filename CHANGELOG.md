@@ -34,6 +34,9 @@
 
 ### Added
 
+- **Storyboard cutscenes in Cause of Death** (V120_PLAN.md F5, ROADMAP 3.11): CoD's service 70 answers the cutscene
+  query (selector CUTSCENE_QUERY) as SHS's does, so a CoD story plays its storyboard cutscenes (service 218) where the
+  player draws them, and the Creator lets cutscene nodes into CoD projects.
 - **Skip Ahead over read lines** (V120_PLAN.md F4, ROADMAP 3.4; owner, 2026-11-29): Allow Skip Ahead is now Off / All
   Lines / Read Lines Only (the old switch's On is All Lines). Read Lines Only also stops at the first line not read
   before. Every line shown is kept as read in player.json (`read_lines`, by episode and script), backed up, restored,

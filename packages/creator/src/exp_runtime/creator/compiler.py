@@ -49,8 +49,8 @@ TEXT_BUFFER_WORDS = 512
 # (exp_runtime.shs.survey.CONNECTION_ERROR).
 SURVEY_FAILURE = 'Connection failed. Please try again later.'
 SHS_ONLY_KINDS = frozenset(('loading', 'survey', 'journal_updated', 'start_calendar', 'calendar_back', 'schedule_event', 'cancel_event', 'set_clock', 'skip_ahead', 'run_due', 'call_scene', 'return_scene', 'nr_arena', 'minigames_available', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss',
-                            'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch',
-                            'cutscene_available', 'cutscene'))
+                            'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch'))
+# (Storyboard cutscenes play in both games since F5, 2026-11-29: CoD's service 70 answers their query too.)
 # SHS HD's side panels: Faceplace (services 113-120) and the Decision Tree (101-112). CoD has neither.
 HD_KINDS = frozenset(('faceplace', 'faceplace_post', 'faceplace_link', 'tree', 'tree_node', 'tree_result'))
 FACEPLACE_ACTIONS = {'enable': 114, 'clear': 118, 'name_chosen': 119, 'face_chosen': 120, 'default_name': 113}

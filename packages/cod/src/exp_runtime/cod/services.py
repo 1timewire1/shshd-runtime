@@ -36,6 +36,11 @@ def dispatch(engine, vm, *, resource_exists=None):
             # ...and an add-on's that declares them (CUSTOM_ADDONS_PLAN.md A2: its episodes require that add-on, so the
             # question is whether its screen is there and the switch on).
             return complete('query_build', int(bool(engine.nr_arena_enabled and engine.addon_rounds_ready)), selector=selector)
+        from ..cutscene import CUTSCENE_QUERY
+        if selector == CUTSCENE_QUERY:
+            # shshd-runtime (V120_PLAN.md F5, ROADMAP 3.11): storyboard cutscenes (service 218, the shared engine's) play in
+            # CoD too, where the player draws them, as SHS's query answers; native CoD answers 0 and the story goes on.
+            return complete('query_build', int(bool(getattr(engine, 'cutscenes_enabled', False))), selector=selector)
         if selector == STORY_OBJECT_QUERY:
             # shshd-runtime: story-object pictures (service 225) are drawn here, in the dialogue box (Claire Hart plan P);
             # native CoD answers 0, and the story shows a message naming the item instead.

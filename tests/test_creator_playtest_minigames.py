@@ -250,6 +250,25 @@ class Cutscenes(unittest.TestCase):
         finally:
             debugger.close()
 
+    def test_a_cause_of_death_story_plays_one_too(self):
+        # V120_PLAN.md F5 (ROADMAP 3.11): CoD's service 70 answers the cutscene query, and the Creator lets the nodes in.
+        story = self.project()
+        story.game = 'cod'
+        debugger = DebugSession(story, seed=1)
+        try:
+            test = Playtest(debugger)
+            state = test.run()
+            self.assertEqual((state['action'], state['variables']['real']), ('cutscene', 1))
+            test.input('skip')
+            self.assertEqual(test.run()['text'], 'After.')
+        finally:
+            debugger.close()
+        debugger = DebugSession(story, seed=1, cutscenes=False)
+        try:
+            self.assertEqual(Playtest(debugger).run()['variables']['real'], 0)
+        finally:
+            debugger.close()
+
     def test_without_cutscenes_the_story_goes_on_without_it(self):
         debugger = DebugSession(self.project(), seed=1, cutscenes=False)
         try:
