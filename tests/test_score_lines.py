@@ -348,6 +348,21 @@ class BonusSceneTests(unittest.TestCase):
         loaded.trophy_tables, loaded.bonus_scenes = played.trophy_tables, 'ask'
         self.assertEqual(lines(loaded, [True]), ['prompt', 'Enjoy your bonus scene!', BONUS, AFTER])
 
+    def test_a_copy_of_the_machine_alone_leaves_the_sessions_call(self):
+        # (g54, 2026-11-29: the survey's probe deep-copies the VM, whose gate call is the session's; it copied the whole
+        # session, open files too, and the app closed at Photo Op's survey)
+        from copy import deepcopy
+        played = gated(False, mode='ask')
+        played.advance()
+        self.assertIsNotNone(played.vm.gate_decide)
+        with open(__file__, 'rb') as handle:
+            played.resources.handle = handle                      # (the library's open files: can't be copied)
+            probe = deepcopy(played.vm)
+            self.assertIsNone(probe.gate_decide)
+            self.assertEqual(probe.gates, played.vm.gates)
+            copy = deepcopy(played, {id(played.resources): played.resources, id(played.vm.program): played.vm.program})
+            self.assertIs(copy.vm.gate_decide.__self__, copy)
+
     def test_a_preview_copy_never_asks(self):
         played = gated(False, mode='ask')
         played.ephemeral = True

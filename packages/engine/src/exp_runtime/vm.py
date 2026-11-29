@@ -88,6 +88,21 @@ class KiwiVM:
     gate_decide = None
     gate_answers = None
 
+    def __deepcopy__(self, memo):
+        """A copy of the machine alone (the survey's probe of its answer) leaves the host's gate call off: it is the
+        session's, whose own copying (Choice Hints, Skip Ahead) brings it along bound to the session's copy. (g54,
+        2026-11-29: copying it alone copied the whole session, its open files too, and the app closed at an episode's
+        survey.)"""
+        from copy import deepcopy
+        copy = self.__class__.__new__(self.__class__)
+        memo[id(self)] = copy
+        owner = getattr(self.__dict__.get('gate_decide'), '__self__', None)
+        for key, value in self.__dict__.items():
+            if key == 'gate_decide' and owner is not None and id(owner) not in memo:
+                continue                                    # (the class's None)
+            copy.__dict__[key] = deepcopy(value, memo)
+        return copy
+
     def __init__(self, program: KiwiProgram, *, stack_capacity: int = 0x400, linked: KiwiProgram | None = None):
         if program.previous_flag:
             raise VMError('a linked KiWi segment runs only beside a primary script')
