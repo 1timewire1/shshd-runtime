@@ -116,12 +116,14 @@ class TestChannelTests(unittest.TestCase):
         activated = []
         rows = {'extras': [('switch', 'Allow Undo', 'undo'), ('choice', 'DSi Backgrounds', 'dsi_backgrounds'),
                            ('action', 'Unlock Warping', 'unlock_warp')],
-                'choice:start_in': [('pick', 'Choose a Game', ('start_in', 'games'))]}
+                'choice:start_in': [('pick', 'Choose a Game', ('start_in', 'games'))],
+                'choice:skip_promos': [('pick', 'Store Plugs', ('skip_promos', 'store')), ('pick', 'Sign-offs', ('skip_promos', 'signoffs'))]}
         pause = SimpleNamespace(state=SimpleNamespace(screen=screen), row_pages={}, strings=lambda: {},
                                 option_rows=lambda category, settings, strings: rows.get(category, []),
                                 open=lambda page: setattr(pause.state, 'screen', page))
         shell = SimpleNamespace(pause=pause, pause_open=True, activate=activated.append,
-                                settings=lambda: dict(undo=True, dsi_backgrounds='Off', start_in='Choose a Game'))
+                                settings=lambda: dict(undo=True, dsi_backgrounds='Off', start_in='Choose a Game',
+                                                      skip_promos=['store']))
         app = SimpleNamespace(shell=shell, library=object(), screen='main', show=lambda *a, **k: None)
         return self.module.Commands(None, app), activated
 
@@ -140,6 +142,8 @@ class TestChannelTests(unittest.TestCase):
         channel.app.shell.pause.state.screen = 'choice:start_in'
         self.assertEqual(channel.do_rows('')['rows'], [dict(label='Choose a Game', kind='pick', key=['start_in', 'games'],
                                                            value=True)])
+        channel.app.shell.pause.state.screen = 'choice:skip_promos'     # (a list: each kind ticked on its own)
+        self.assertEqual([r['value'] for r in channel.do_rows('')['rows']], [True, False])
 
     def test_in_a_story_rows_and_press_drive_its_pause_menu(self):
         """The story's pause menu (Desktop.pause_hd): its own rows, and its rows' commands sent through the story."""

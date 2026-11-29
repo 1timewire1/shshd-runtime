@@ -1087,7 +1087,10 @@ class Commands:
                 row.update(value=settings.get(key + '_volume'), command=None)       # (`set music_volume N`)
             elif kind == 'pick':
                 option, value = key
-                row.update(value=label == settings.get(option), command=('pause_cycle', option, value))
+                chosen = settings.get(option)
+                # (a page of several picks, Skip Promos', keeps a list: a row is ticked when its value is in it)
+                row.update(value=value in chosen if isinstance(chosen, (list, tuple, set, frozenset)) else label == chosen,
+                           command=('pause_cycle', option, value))
             elif kind == 'folder':
                 row.update(value=settings.get(key), command=('pause_cycle', key))
             elif kind == 'choice':
