@@ -267,9 +267,9 @@ class CodPauseMenu(HdPauseMenu):
         return self.cod_art.frame_scaled(pack, frame, 2 * S)        # CoD's 1x art: 2 frame points per pixel
 
     # -- the card ---------------------------------------------------------------------------------------------
-    def panel(self, layer, top, bottom, title, *, header=HEADER):
+    def panel(self, layer, top, bottom, title, *, header=HEADER, opaque=False):
         """CoD's card at HD's size, as vectors (`desktop_cod_menu.draw_cod_card`): blue-bordered around the header
-        and the footer, grey-edged beside the body, with the footer's rule."""
+        and the footer, grey-edged beside the body, with the footer's rule. `opaque`: the body solid (HdPauseMenu.panel)."""
         if self.ui is not None:
             S = self.scale
             title_px = self.SKIN_TITLE * S
@@ -280,7 +280,7 @@ class CodPauseMenu(HdPauseMenu):
             return top + header
         body_top, body_bottom = top + header, bottom - FOOT
         draw_cod_card(layer, (PANEL_X, top, PANEL_W, bottom - top), (body_top, body_bottom), scale=self.scale)
-        self.rect(layer, self.see_through(self.PAGE_BACKGROUND),
+        self.rect(layer, self.PAGE_BACKGROUND if opaque else self.see_through(self.PAGE_BACKGROUND),
                   (PANEL_X + BORDER, body_top, PANEL_W - 2 * BORDER, body_bottom - body_top))
         self.rect(layer, RULE, (PANEL_X + BORDER, body_bottom, PANEL_W - 2 * BORDER, 2))
         self.title(layer, title, top, header)

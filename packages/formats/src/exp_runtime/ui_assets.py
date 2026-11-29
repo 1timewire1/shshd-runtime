@@ -123,27 +123,29 @@ class LayoutBank:
         Node zero is the caller's rectangle. A reference contributes itself,
         then every node of the referenced layout (FUN_00057400).
         """
-        remaining = 100000
-        def visit(index, bounds, ancestors):
-            nonlocal remaining
-            if index in ancestors or len(ancestors) >= 64:
-                raise UIAssetError('Recursive UI layout reference')
-            try:
-                layout = self.layouts[index]
-            except IndexError:
-                raise UIAssetError('Absent UI layout') from None
-            for node in layout.nodes:
-                remaining -= 1
-                if remaining < 0:
-                    raise UIAssetError('UI layout expansion exceeds supported size')
-                child = node.rectangle(bounds, (layout.width, layout.height))
-                yield node, child
-                if node.kind == 7:
-                    yield from visit(node.payload[0], child, ancestors + (index,))
         if not 0 <= layout_id < len(self.layouts):
             raise UIAssetError('Absent UI layout')
         layout = self.layouts[layout_id]
-        yield from visit(layout_id, rect or Rect(0, 0, layout.width, layout.height), ())
+        yield from self._walk_layout(layout_id, rect or Rect(0, 0, layout.width, layout.height), (), [100000])
+
+    def _walk_layout(self, index, bounds, ancestors, remaining):
+        # shshd-runtime (ROADMAP 9.24): a method, not a generator nested in walk that called itself through its own
+        # closure cell, which made every walk a function <-> cell cycle left for the cycle collector (~700 objects when
+        # the HD layout bank loads). `remaining` is the expansion budget, shared down the recursion.
+        if index in ancestors or len(ancestors) >= 64:
+            raise UIAssetError('Recursive UI layout reference')
+        try:
+            layout = self.layouts[index]
+        except IndexError:
+            raise UIAssetError('Absent UI layout') from None
+        for node in layout.nodes:
+            remaining[0] -= 1
+            if remaining[0] < 0:
+                raise UIAssetError('UI layout expansion exceeds supported size')
+            child = node.rectangle(bounds, (layout.width, layout.height))
+            yield node, child
+            if node.kind == 7:
+                yield from self._walk_layout(node.payload[0], child, ancestors + (index,), remaining)
 
     @lru_cache(maxsize=512)
     def rectangle(self, layout_id: int, node_id: int, rect: Rect | None = None):

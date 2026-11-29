@@ -16,6 +16,7 @@ from exp_runtime.content import ContentError
 from exp_runtime.runtime import SaveError, Session
 from test_runtime import Resources, host_call
 from test_vm import program
+from scratch_settings import scratch_settings
 
 
 def silent_wav(seconds, rate=1000):
@@ -424,7 +425,7 @@ class MusicPlaybackTests(unittest.TestCase):
                 ui, resources = self.make_ui(music=8201, repeat=1, game=game)
                 resources.library.kind = 'ipa'
                 resources.record['id'] = 'authored-episode'
-                app = Application(audio=False, game_key=game, directory=Path('/no-authored-library'), check_updates=False)
+                app = Application(audio=False, game_key=game, directory=Path('/no-authored-library'), check_updates=False, settings_path=scratch_settings(self))
                 self.addCleanup(app.close)
                 app.library, app.selected, app.game = resources.library, resources.record['id'], ui
                 resources.library.read_asset = resources.read_asset
@@ -1074,7 +1075,7 @@ class MusicPlaybackTests(unittest.TestCase):
         from exp_runtime.application import Application
         for game, resource in (('shs', 8215), ('cod', 8209)):
             with self.subTest(game=game):
-                app = Application(audio=False, game_key=game, directory=Path('/no-authored-library'), check_updates=False)
+                app = Application(audio=False, game_key=game, directory=Path('/no-authored-library'), check_updates=False, settings_path=scratch_settings(self))
                 self.addCleanup(app.close)
                 import pygame
                 pygame.mixer.init()

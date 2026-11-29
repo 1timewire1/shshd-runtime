@@ -15,6 +15,7 @@ from test_content import FAKE_NATIVE, archive, make_apk, metadata
 from test_games import make_cod_ipa
 from test_ipa import make_ipa
 from test_vm import program
+from scratch_settings import scratch_settings
 
 
 SHS_EPISODE_FOLDERS = (Path('decomp/shs/Episodes'), Path('Episodes'))
@@ -400,7 +401,7 @@ class GameCatalogImportTests(unittest.TestCase):
         (self.root / 'mtxprods').write_bytes(b'{}')       # CoD's store listing, which Add Content takes too
         with patch.dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy'):
             for game, listed in (('shs', {'shs_options.sav'}), ('cod', {'cod_options.sav', 'mtxprods'})):
-                app = Application(self.root / 'absent-library', audio=False, game_key=game, check_updates=False)
+                app = Application(self.root / 'absent-library', audio=False, game_key=game, check_updates=False, settings_path=scratch_settings(self))
                 try:
                     app.browser_kind = 'episodes'
                     app.read_folder(self.root)
@@ -422,7 +423,7 @@ class CatalogBrowserTests(unittest.TestCase):
             root, source = Path(directory), Path('.shs-library').resolve()
             (root / 'library.json').write_bytes((source / 'library.json').read_bytes())
             (root / 'content').symlink_to(source / 'content', target_is_directory=True)
-            app = Application(root, audio=False, check_updates=False)
+            app = Application(root, audio=False, check_updates=False, settings_path=scratch_settings(self))
             self.addCleanup(app.close)
             app.library.catalog = EpisodeCatalog()
             app.query = app.renderer.strings[82]  # APK-derived category, no options sidecar.

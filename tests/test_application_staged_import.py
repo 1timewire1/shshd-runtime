@@ -9,6 +9,7 @@ from exp_runtime.content import ContentLibrary, digest
 from test_content import FAKE_HD_EXECUTABLE, FAKE_NATIVE, archive, make_apk, make_hd_ipa, metadata
 from test_games import make_cod_ipa
 from test_vm import program
+from scratch_settings import scratch_settings
 
 
 class StagedImportOnStartupTests(unittest.TestCase):
@@ -45,7 +46,7 @@ class StagedImportOnStartupTests(unittest.TestCase):
         self.make_staged_folder()
         with patch.dict(os.environ, {'SHS_IMPORT_DIR': str(self.root / 'import')}):
             from exp_runtime.application import Application
-            app = Application(self.root / 'library', audio=False)
+            app = Application(self.root / 'library', audio=False, settings_path=scratch_settings(self))
             self.wait_for_import(app)
             self.assertTrue((self.root / 'library' / 'library.json').is_file())
 
@@ -53,7 +54,7 @@ class StagedImportOnStartupTests(unittest.TestCase):
         self.make_staged_folder(with_font=True)
         with patch.dict(os.environ, {'SHS_IMPORT_DIR': str(self.root / 'import')}):
             from exp_runtime.application import Application
-            app = Application(self.root / 'library', audio=False)
+            app = Application(self.root / 'library', audio=False, settings_path=scratch_settings(self))
             self.wait_for_import(app)
             copied = self.root / 'library' / 'fonts' / 'ArialRoundedMTBold.ttf'
             self.assertTrue(copied.is_file())
@@ -72,7 +73,7 @@ class StagedImportOnStartupTests(unittest.TestCase):
         with patch.dict(os.environ, {'SHS_IMPORT_DIR': str(staged)}), \
                 patch('exp_runtime.content.HD_APP_SHA256', digest(FAKE_HD_EXECUTABLE)):
             from exp_runtime.application import Application
-            app = Application(self.root / 'library', audio=False, game_libraries={'cod': cod})
+            app = Application(self.root / 'library', audio=False, game_libraries={'cod': cod}, settings_path=scratch_settings(self))
             self.wait_for_import(app)
         for library in (self.root / 'library', cod):
             self.assertTrue((library / 'library.json').is_file())
@@ -93,7 +94,7 @@ class StagedImportOnStartupTests(unittest.TestCase):
         cod = self.root / 'cod'
         with patch.dict(os.environ, {'SHS_IMPORT_DIR': str(staged)}):
             from exp_runtime.application import Application
-            app = Application(self.root / 'library', audio=False, game_libraries={'cod': cod})
+            app = Application(self.root / 'library', audio=False, game_libraries={'cod': cod}, settings_path=scratch_settings(self))
             self.addCleanup(app.release_library, checkpoint=False)
             self.wait_for_import(app)
         self.assertFalse((self.root / 'library').exists())
@@ -104,7 +105,7 @@ class StagedImportOnStartupTests(unittest.TestCase):
     def test_an_empty_or_absent_staged_folder_falls_back_to_the_normal_setup_screen(self):
         with patch.dict(os.environ, {'SHS_IMPORT_DIR': str(self.root / 'nowhere')}):
             from exp_runtime.application import Application
-            app = Application(self.root / 'library', audio=False)
+            app = Application(self.root / 'library', audio=False, settings_path=scratch_settings(self))
             self.assertIsNone(app.job)
             self.assertIsNone(app.library)
             self.assertEqual(app.screen, 'setup')
@@ -115,7 +116,7 @@ class StagedImportOnStartupTests(unittest.TestCase):
         (staged / 'Font.ttf').write_bytes(b'x')
         with patch.dict(os.environ, {'SHS_IMPORT_DIR': str(staged)}):
             from exp_runtime.application import Application
-            app = Application(self.root / 'library', audio=False)
+            app = Application(self.root / 'library', audio=False, settings_path=scratch_settings(self))
             self.assertIsNone(app.job)
             self.assertIsNotNone(app.message)
             self.assertEqual(app.screen, 'setup')

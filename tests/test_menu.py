@@ -16,6 +16,7 @@ from exp_runtime.languages import TITLE_LANGUAGES, episode_title
 from exp_runtime.runtime import SaveError
 from test_content import FAKE_NATIVE, archive, make_apk, metadata
 from test_vm import program
+from scratch_settings import scratch_settings
 
 
 @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra required')
@@ -425,7 +426,7 @@ class ApplicationTests(unittest.TestCase):
             # Share immutable input bytes, never the user's save directory.
             for item in (source / 'content').iterdir():
                 (path / 'content' / item.name).symlink_to(item)
-        app = Application(path, audio=False, check_updates=False)
+        app = Application(path, audio=False, check_updates=False, settings_path=scratch_settings(self))
         self.addCleanup(app.close)
         return app
 
@@ -610,7 +611,7 @@ class ApplicationTests(unittest.TestCase):
         app.scope = 'play'
         self.assertIn(key, [e['id'] for e in app.visible_episodes()])
         self.assertNotIn(key, app.saved)  # A save is not required for visibility.
-        reopened = Application(app.directory, audio=False, check_updates=False)
+        reopened = Application(app.directory, audio=False, check_updates=False, settings_path=scratch_settings(self))
         self.addCleanup(reopened.close)
         reopened.scope = 'play'
         self.assertIn(key, [e['id'] for e in reopened.visible_episodes()])

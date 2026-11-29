@@ -19,6 +19,7 @@ from exp_runtime.vm import VMError
 from test_content import FAKE_NATIVE, archive, make_apk, metadata
 from test_runtime import Resources, answer_screen, host_call, text_words
 from test_vm import program
+from scratch_settings import scratch_settings
 
 
 def exit_program(service=7, args=(), *, dynamic=False):
@@ -255,7 +256,7 @@ class EpisodeExitMenuTests(unittest.TestCase):
     def make_app(self):
         from exp_runtime.application import Application
         os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
-        app = Application(self.root / 'empty', audio=False, check_updates=False)
+        app = Application(self.root / 'empty', audio=False, check_updates=False, settings_path=scratch_settings(self))
         self.addCleanup(app.close)
         # The lifecycle needs no original menu art. Use the setup renderer's
         # canvas with the authored content library and real Desktop/Session.

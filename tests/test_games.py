@@ -24,6 +24,7 @@ from test_label_layout import authored_dialogue
 from test_runtime import Resources, answer_screen, host_call, text_words
 from test_ui_assets import image_pack
 from test_vm import program
+from scratch_settings import scratch_settings
 
 LOCAL_COD_IPA = Path('decomp/cod/Cause+of+Death+(World)+1.3.4.ipa')
 
@@ -358,7 +359,7 @@ class GameChooserTests(unittest.TestCase):
 
     def test_asset_free_chooser_requires_the_selected_game_assets(self):
         from exp_runtime.application import Application
-        app = Application(audio=False, check_updates=False); self.addCleanup(app.close)
+        app = Application(audio=False, check_updates=False, settings_path=scratch_settings(self)); self.addCleanup(app.close)
         self.assertEqual(app.screen, 'games')
         app.render()
         self.assertEqual({command for _, command in app.buttons},          # the HD chooser's (desktop_app_hd)
@@ -380,7 +381,7 @@ class GameChooserTests(unittest.TestCase):
             path = self.root / key
             import_game(source, [], path)
             remember_library(path, key)
-        app = Application(audio=False, check_updates=False); self.addCleanup(app.close)
+        app = Application(audio=False, check_updates=False, settings_path=scratch_settings(self)); self.addCleanup(app.close)
         app.choose_game('shs'); app.start(resume=False)
         original = app.game
         original.session.engine.numbers[19] = 123
@@ -406,7 +407,7 @@ class GameChooserTests(unittest.TestCase):
             path = self.root / key
             import_game(source, [], path)
             remember_library(path, key)
-        app = Application(audio=False, check_updates=False); self.addCleanup(app.close)
+        app = Application(audio=False, check_updates=False, settings_path=scratch_settings(self)); self.addCleanup(app.close)
         app.choose_game('shs')
         with patch('exp_runtime.application.set_window_icon') as set_icon:
             app.choose_game('cod')
@@ -421,7 +422,7 @@ class GameChooserTests(unittest.TestCase):
         from exp_runtime.application import Application
         path = self.root / 'shs'
         import_game(self.shs, [], path)
-        app = Application(path, audio=False, check_updates=False); self.addCleanup(app.close)
+        app = Application(path, audio=False, check_updates=False, settings_path=scratch_settings(self)); self.addCleanup(app.close)
         app.shell = SimpleNamespace(stage='main', enter_main=lambda **options: None,
                                     set_switch_title=lambda title: None)
         extra = self.root / 'Extra.exp'
@@ -434,7 +435,7 @@ class GameChooserTests(unittest.TestCase):
     def test_game_libraries_given_on_the_command_line_are_used_and_not_remembered(self):
         from exp_runtime.application import Application, main
         path = self.root / 'elsewhere'
-        app = Application(audio=False, check_updates=False, game_libraries={'cod': path}); self.addCleanup(app.close)
+        app = Application(audio=False, check_updates=False, game_libraries={'cod': path}, settings_path=scratch_settings(self)); self.addCleanup(app.close)
         self.assertEqual(app.library_path('cod'), path)
         self.assertNotEqual(app.library_path('shs'), path)
         with self.assertRaises(SystemExit):
@@ -445,7 +446,7 @@ class GameChooserTests(unittest.TestCase):
         path = self.root / 'shs'
         import_game(self.shs, [], path)
         remember_library(path, 'shs')
-        app = Application(audio=False, check_updates=False); self.addCleanup(app.close)
+        app = Application(audio=False, check_updates=False, settings_path=scratch_settings(self)); self.addCleanup(app.close)
         app.choose_game('shs'); app.start(resume=False)
         app.switch_games()
         self.assertEqual((app.screen, app.selected_game, app.library), ('games', None, None))
@@ -465,7 +466,7 @@ class LocalCoDTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / 'cod'
             import_game(LOCAL_COD_IPA, [], path, game='cod')
-            app = Application(path, audio=True, check_updates=False)
+            app = Application(path, audio=True, check_updates=False, settings_path=scratch_settings(self))
             try:
                 for screen in ('main', 'options', 'title_languages', 'library'):
                     app.screen = screen; app.menu_age = 4000; app.render()

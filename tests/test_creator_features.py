@@ -15,6 +15,7 @@ from exp_runtime.creator.native import import_exp, set_data_words
 from exp_runtime.exp import ExpArchive, encode_exp
 from test_creator import image_bytes, session_for
 from test_runtime import answer_screen
+from scratch_settings import scratch_settings
 
 
 def sequence(*nodes, game='shs'):
@@ -253,7 +254,7 @@ class CreatorEndingTests(unittest.TestCase):
                     package = root / (game + suffix); make(package, encode_exp(first_resources))
                     import_game(package, [episode], root / game, game=game)
                     with ContentLibrary(root / game) as library:
-                        app = Application(root / 'empty', game_key=game, audio=False, check_updates=False)
+                        app = Application(root / 'empty', game_key=game, audio=False, check_updates=False, settings_path=scratch_settings(self))
                         try:
                             app.library, app.directory = library, library.directory
                             app.state = MenuState(library)

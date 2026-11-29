@@ -14,6 +14,7 @@ from exp_runtime.runtime import Session
 from test_content import FAKE_NATIVE, FAKE_HD_EXECUTABLE, archive, make_apk, make_hd_ipa, metadata
 from test_runtime import answer_screen
 from test_vm import program
+from scratch_settings import scratch_settings
 
 
 def add_base_story(apk_path, *, broken=None):
@@ -202,7 +203,7 @@ class FootballStarContentTests(unittest.TestCase):
             root = Path(tmp)
             shutil.copyfile('.shs-library/library.json', root / 'library.json')
             (root / 'content').symlink_to(Path('.shs-library/content').resolve())
-            app = Application(root, audio=False, check_updates=False)
+            app = Application(root, audio=False, check_updates=False, settings_path=scratch_settings(self))
             try:
                 record = app.library.select('Football Season')
                 self.assertEqual(app.visible_episodes()[0]['id'], record['id'])
@@ -213,7 +214,7 @@ class FootballStarContentTests(unittest.TestCase):
                 app.return_to_menu()
             finally:
                 app.close()
-            reopened = Application(root, audio=False, check_updates=False)
+            reopened = Application(root, audio=False, check_updates=False, settings_path=scratch_settings(self))
             try:
                 self.assertEqual(reopened.state.selected, record['id'])
                 self.assertTrue(reopened.can_resume(record['id']))

@@ -43,6 +43,13 @@ class AtlasTests(unittest.TestCase):
         composite = replace(atlas, parts=(((0, -2, 3),), ((-1, 10, -5), (0, 1, 2))))
         self.assertEqual(composite.literals(-2), ((0, 8, -2), (0, 1, 2)))
         with self.assertRaises(UIAssetError): replace(atlas, parts=(((-1, 0, 0),),)).literals(-1)
+        import gc                                   # ROADMAP 9.24: flattening leaves no function <-> cell cycle
+        gc.collect()
+        self.addCleanup(gc.enable)
+        gc.disable()
+        for _ in range(20):
+            composite.literals(-2)
+        self.assertEqual(gc.collect(), 0)
 
     def test_binary_font_case_fallback_and_extents(self):
         atlas=Raster(8,10,b'\0'*(8*10*4))

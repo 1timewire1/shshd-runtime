@@ -114,6 +114,23 @@ class UIAssetTests(unittest.TestCase):
                 self.assertEqual(bank.rectangle(0, 2, resized), Rect(66, 32, 28, 16))
             self.assertEqual(walk.call_count, 2)                       # one real walk per distinct (id, rect)
 
+    def test_walking_a_nested_layout_leaves_no_cyclic_garbage(self):
+        # ROADMAP 9.24: walk's recursive helper was a nested generator calling itself through its own closure cell, so
+        # every walk left a function <-> cell cycle that only the cycle collector frees.
+        import gc
+        data = (struct.pack('>bbbbh', 1, 0, 0, 0, 2)
+                + struct.pack('>hhh', 100, 100, 2)
+                + node((10, 20, 40, 40), (2048, 0, 2048, 0), 0x17, b'')
+                + node((-5, -5, 5, 5))
+                + struct.pack('>hhh', 30, 20, 1) + node((1, 2, 29, 18)))
+        bank = LayoutBank.parse(data)
+        gc.collect()
+        self.addCleanup(gc.enable)
+        gc.disable()
+        for _ in range(20):
+            self.assertEqual(len(list(bank.walk(0))), 3)
+        self.assertEqual(gc.collect(), 0)
+
     def test_recursive_layout_fails_explicitly(self):
         data = struct.pack('>bbbbhhhh', 0, 0, 0, 0, 1, 10, 10, 1) + node((0, 0, 10, 10), kind=7, payload=b'\0')
         with self.assertRaises(UIAssetError):

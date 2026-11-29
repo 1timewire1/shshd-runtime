@@ -113,21 +113,22 @@ class SpriteAtlas:
     def literals(self, index):
         """Flatten signed composite references, preserving painter order/origin."""
         result = []
-
-        def visit(ref, x, y, ancestors):
-            if ref >= 0:
-                if ref >= len(self.frames) or len(result) >= 4096:
-                    raise UIAssetError('Invalid or oversized atlas composite')
-                dx, dy = self.origin(ref)
-                result.append((ref, x + dx, y + dy))
-                return
-            if ref in ancestors or len(ancestors) >= 64 or ~ref >= len(self.parts):
-                raise UIAssetError('Invalid or cyclic atlas composite')
-            for child, dx, dy in self.parts[~ref]:
-                visit(child, x + dx, y + dy, ancestors + (ref,))
-
-        visit(index, 0, 0, ())
+        self._flatten(index, 0, 0, (), result)
         return tuple(result)
+
+    def _flatten(self, ref, x, y, ancestors, result):
+        # shshd-runtime (ROADMAP 9.24): a method rather than a nested function calling itself through its closure
+        # cell, which left a function <-> cell cycle for the cycle collector at every call.
+        if ref >= 0:
+            if ref >= len(self.frames) or len(result) >= 4096:
+                raise UIAssetError('Invalid or oversized atlas composite')
+            dx, dy = self.origin(ref)
+            result.append((ref, x + dx, y + dy))
+            return
+        if ref in ancestors or len(ancestors) >= 64 or ~ref >= len(self.parts):
+            raise UIAssetError('Invalid or cyclic atlas composite')
+        for child, dx, dy in self.parts[~ref]:
+            self._flatten(child, x + dx, y + dy, ancestors + (ref,), result)
 
 
 @dataclass(frozen=True)

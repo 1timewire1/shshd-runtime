@@ -712,14 +712,16 @@ class HdPauseMenu:
                       center=True)
             y += pitch
 
-    def panel(self, layer, top, bottom, title, *, header=HEADER):
-        """The rounded bordered card: white header, `ROW_BACKGROUND` body, white footer."""
+    def panel(self, layer, top, bottom, title, *, header=HEADER, opaque=False):
+        """The rounded bordered card: white header, `ROW_BACKGROUND` body, white footer. `opaque`: drawn solid, for the
+        host's own text pages (ROADMAP 9.14: Sync's Receive page showed the kiwi logo behind it through its middle)."""
+        fill = (lambda color: color) if opaque else self.see_through
         self.rect(layer, BLUE, (PANEL_X, top, PANEL_W, bottom - top), RADIUS)
-        self.rect(layer, self.see_through(FOOTER_COLOR), (PANEL_X + BORDER, top + BORDER, PANEL_W - 2 * BORDER, bottom - top - 2 * BORDER),
+        self.rect(layer, fill(FOOTER_COLOR), (PANEL_X + BORDER, top + BORDER, PANEL_W - 2 * BORDER, bottom - top - 2 * BORDER),
                   RADIUS - 4)
-        self.rect(layer, self.see_through(HEADER_COLOR), (PANEL_X + BORDER, top + BORDER, PANEL_W - 2 * BORDER, header - BORDER),
+        self.rect(layer, fill(HEADER_COLOR), (PANEL_X + BORDER, top + BORDER, PANEL_W - 2 * BORDER, header - BORDER),
                   RADIUS - 4)
-        self.rect(layer, self.see_through(HEADER_COLOR), (PANEL_X + BORDER, top + header - 20, PANEL_W - 2 * BORDER, 20))
+        self.rect(layer, fill(HEADER_COLOR), (PANEL_X + BORDER, top + header - 20, PANEL_W - 2 * BORDER, 20))
         self.title(layer, title, top, header)
         return top + header
 
@@ -1292,10 +1294,13 @@ class HdPauseMenu:
         top, bottom = self.page_bounds()
         # Two-line titles get a taller header, as photographed (152 points).
         header = HEADER + 40 if len(self.title_lines(title)) > 1 else HEADER
-        self.panel(layer, top, bottom, title, header=header)
+        # shshd-runtime (ROADMAP 9.14): the host's own text pages (Sync's Receive, Library Info) have no original to
+        # match and stand over the menus' logos, so they're solid; the game's own text pages keep the see-through card.
+        opaque = state.screen in self.text_pages
+        self.panel(layer, top, bottom, title, header=header, opaque=opaque)
         first = top + header
         area = pygame.Rect(PANEL_X + BORDER, first, PANEL_W - 2 * BORDER, bottom - FOOT - first)
-        self.rect(layer, self.see_through(self.PAGE_BACKGROUND), area)
+        self.rect(layer, self.PAGE_BACKGROUND if opaque else self.see_through(self.PAGE_BACKGROUND), area)
         self.rect(layer, self.SEPARATOR_COLOR, (area.x, area.y, area.width, 1))
         font = self.font(TEXT_PX)
         lines = []                                  # each a list of words, each a list of (text, url) pieces

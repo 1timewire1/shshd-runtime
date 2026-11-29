@@ -20,6 +20,7 @@ from exp_runtime.runtime import Session
 from test_content import FAKE_NATIVE, archive, metadata
 from test_ipa import ASSETS, ASSET_DATA, LOCAL_IPA, make_ipa
 from test_vm import program
+from scratch_settings import scratch_settings
 
 
 def make_music_apk(path, *, native=FAKE_NATIVE, omit=None):
@@ -242,7 +243,7 @@ class LocalIPAMusicTests(unittest.TestCase):
             source = android.directory / android.manifest['apk']['file']
             with tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp) / 'library'; import_game(LOCAL_IPA, [], path)
-                app = Application(path, audio=True, check_updates=False)
+                app = Application(path, audio=True, check_updates=False, settings_path=scratch_settings(self))
                 try:
                     app.selected = app.library.select('The_New_Girl.exp')['id']
                     app.start()

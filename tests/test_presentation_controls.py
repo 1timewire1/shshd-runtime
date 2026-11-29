@@ -11,6 +11,7 @@ from exp_runtime.runtime import Session
 from test_character_picker import picker_resources
 from test_runtime import Resources, host_call, text_words
 from test_vm import program
+from scratch_settings import scratch_settings
 
 
 @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra required')
@@ -30,7 +31,7 @@ class PresentationControlTests(unittest.TestCase):
         from exp_runtime.application import Application
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        app = Application(Path(temporary.name) / 'empty', audio=False, game_key='cod', check_updates=False)
+        app = Application(Path(temporary.name) / 'empty', audio=False, game_key='cod', check_updates=False, settings_path=scratch_settings(self))
         self.addCleanup(app.close)
         words, (line,) = text_words('An authored opening scene.')
         resources = Resources(program(*host_call(13, line, 0), 0x33, words=words))
@@ -78,7 +79,7 @@ class PresentationControlTests(unittest.TestCase):
         from exp_runtime.exp import ContentError
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        app = Application(Path(temporary.name) / 'empty', audio=False, game_key='cod', check_updates=False)
+        app = Application(Path(temporary.name) / 'empty', audio=False, game_key='cod', check_updates=False, settings_path=scratch_settings(self))
         self.addCleanup(app.close)
         app.screen = 'episode'
         app.start_from_menu()
