@@ -173,6 +173,96 @@ class KeepingTests(unittest.TestCase):
         self.assertEqual(state.chapter_trophies, {'s': {25001, 25003}})
 
 
+def ins(*pairs):
+    """Stand-in instructions: (opcode, operand) pairs, as chapter_options reads them."""
+    return [SimpleNamespace(opcode=op, operand=arg) for op, arg in pairs]
+
+
+def branch(value, script):
+    """One branch of a chapter menu: `answer == value` (0 and 1 as push0 / push1), then service 10 with `script`."""
+    test = [(0x5A, None)] if value == 0 else [(0x5B, None)] if value == 1 else [(0x1A, value)]
+    return [(0x5F, None), (0x3F, None), *test, (0x0A, None), (0x2B, 9), (0x1A, script), (0x5A, None), (0x1F, 10 << 8 | 2)]
+
+
+def menu(*scripts, last_falls_through=True):
+    """A chapter menu's code: the choice call (service 1) at 0, then a branch per script, the last one the fall-through."""
+    code = [(0x1F, 1 << 8 | 8)]
+    for value, script in enumerate(scripts):
+        if last_falls_through and value == len(scripts) - 1:
+            code += [(0x1A, script), (0x5A, None), (0x1F, 10 << 8 | 2)]
+        else:
+            code += branch(value, script)
+    return ins(*code, (0x22, None), (0x43, None))
+
+
+class ChapterMenuTests(unittest.TestCase):
+    CHAPTERS = (25004, 25008, 25011, 25013)           # (Set 10's first four: a chapter's trophy script)
+
+    def test_a_menu_reads_each_option_to_the_chapter_it_starts(self):
+        from exp_runtime.score_lines import chapter_options
+        code = menu(25002, 25005, 25009, 25012)
+        self.assertEqual(chapter_options(code, 0, self.CHAPTERS), {0: 25004, 1: 25008, 2: 25011, 3: 25013})
+
+    def test_start_menus_a_chapters_replay_menu_and_a_lone_branch_are_not_chapter_menus(self):
+        from exp_runtime.score_lines import chapter_options
+        self.assertIsNone(chapter_options(menu(25002), 0, self.CHAPTERS))                      # Start from the beginning
+        self.assertIsNone(chapter_options(menu(25009, 25005, 25002), 0, self.CHAPTERS))        # Play next / Replay / Select
+
+    def test_a_part_without_a_trophy_line_has_no_chapter(self):
+        # Volume 15's page: two Holiday Interludes (no tally of their own), then chapters 7 and 8.
+        from exp_runtime.score_lines import chapter_options
+        code = menu(25011, 25012, 25013, 25014, last_falls_through=False)
+        self.assertEqual(chapter_options(code, 0, (25010, 25013, 25015)), {2: 25013, 3: 25015})
+
+    def test_marks_follow_show_trophies(self):
+        from exp_runtime.score_lines import chapter_marks
+        options = ['Episode One', 'Episode Two', 'Episode Three', 'Go to previous menu.']
+        bundle = SimpleNamespace(TROPHY={}, CHAPTERS={'set.exp': self.CHAPTERS})
+
+        def marks(mode, earned=frozenset({25004}), this_play=()):
+            played = SimpleNamespace(
+                show_trophies=mode, earned_chapters=earned, trophies=set(this_play),
+                resources=SimpleNamespace(record={'name': 'set.exp'}),
+                vm=SimpleNamespace(program=SimpleNamespace(instructions=menu(25002, 25005, 25009, 25000))),
+                pending=SimpleNamespace(name='choice', request=SimpleNamespace(pc=0),
+                                        details={'options': options, 'values': [0, 1, 2, 3]}))
+            return chapter_marks(played, bundle)
+        self.assertEqual(marks('earned'), {0: 'earned'})
+        self.assertEqual(marks('earned', this_play={25011}), {0: 'earned', 2: 'earned'})   # (one earned this play)
+        self.assertEqual(marks('all'), {0: 'earned', 1: 'eligible', 2: 'eligible'})          # (not "Go to previous menu")
+        self.assertIsNone(marks('off'))
+        self.assertIsNone(marks('earned', earned=frozenset()))
+
+    def test_a_list_shows_earned_ones_or_all_eligible(self):
+        from exp_runtime.trophy_icon import shown
+        trophies, eligible = {'a'}, {'a', 'b'}
+        self.assertEqual([shown('earned', i, trophies, eligible) for i in 'abc'], ['earned', None, None])
+        self.assertEqual([shown('all', i, trophies, eligible) for i in 'abc'], ['earned', 'unearned', None])
+        self.assertEqual([shown('off', i, trophies, eligible) for i in 'abc'], [None, None, None])
+
+
+class ShowTrophiesTests(unittest.TestCase):
+    def test_it_is_kept_with_the_players_settings_and_earned_is_the_default(self):
+        from exp_runtime.menu import SHARED_PREFERENCES, MenuState
+        from test_shared_settings import library
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        shelf = library(Path(temporary.name), 'shs', music_volume=50)
+        state = MenuState(shelf)
+        self.assertEqual(state.show_trophies, 'earned')
+        state.show_trophies = 'all'
+        state.persist()
+        self.assertEqual(MenuState(shelf).show_trophies, 'all')
+        self.assertEqual(SHARED_PREFERENCES['show_trophies'], ('off', 'earned', 'all'))
+
+    def test_its_row_is_an_extras_choice(self):
+        from exp_runtime.desktop_pause_hd import CHOICE_PARENTS, SHOW_TROPHIES_LABEL, SHOW_TROPHIES_NAMES, HdPauseMenu
+        self.assertEqual(list(SHOW_TROPHIES_NAMES.values()), ['Off', 'Show Earned', 'Show All'])
+        self.assertEqual(CHOICE_PARENTS['show_trophies'], 'options:extras')
+        rows = HdPauseMenu.option_rows(HdPauseMenu.__new__(HdPauseMenu), 'extras', {'show_trophies': 'Show Earned'}, {})
+        self.assertIn(('choice', SHOW_TROPHIES_LABEL, 'show_trophies'), rows)
+
+
 class MenuStateLike:
     """The two MenuState methods the stand-in states above borrow (they take the library from a stub)."""
     @staticmethod

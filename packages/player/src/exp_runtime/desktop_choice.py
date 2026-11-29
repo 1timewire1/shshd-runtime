@@ -253,6 +253,10 @@ class ChoiceRenderer:
         if game:
             details = dict(details, options=game.options, enabled=[True] * len(game.options), minigame=True)
         if key != self.cached_key:
+            from .score_lines import chapter_marks
+            marks = chapter_marks(session)
+            if marks:
+                details = dict(details, marks=marks)    # (C4: a bundle's chapter menu marks its chapters' trophies)
             if self.layout is None:
                 self.layout = ChoiceLayout(self.resources)
             character = details['character_id']
@@ -732,6 +736,7 @@ class ChoiceRenderer:
             rule = max(1, round(k / g.density))
             self.canvas.fill(ROW_SEPARATOR, (area.x, area.bottom - rule, area.width, rule))
             self.draw_hd_label(row, rect, scroll, self.label_home(row, game), g, theme)
+            self.draw_chapter_mark(page, row, rect)
             if hit.height > 0:
                 buttons.append((hit, ('choose', row.index)))
         if page.max_scroll:
@@ -742,6 +747,26 @@ class ChoiceRenderer:
                 self.draw_hd_more(table, up=False)
         self.canvas.set_clip(None)
         return self._finish_hd(target, session, page, scroll, game, buttons, rest, None)
+
+    def chapter_mark_room(self, page, row):
+        """C4: the room (units) a bundle's chapter menu keeps at `row`'s right end for its trophy, or 0."""
+        marks = (self.cached_details or {}).get('marks')
+        if not marks or row.index not in marks or not page.rows:
+            return 0
+        from .hd_choice import MARK_ROOM
+        return MARK_ROOM * min(other.rect.height for other in page.rows)       # (a native row's)
+
+    def draw_chapter_mark(self, page, row, rect):
+        """C4 (mock-up V1): a bundle chapter's best-score trophy at its row's right end (`rect`, units), in the room the
+        layout kept; grey and faint for one not earned yet (Show All)."""
+        room = self.chapter_mark_room(page, row)
+        if not room:
+            return
+        from .trophy_icon import draw_trophy
+        k = self.scale
+        earned = self.cached_details['marks'][row.index] == 'earned'
+        draw_trophy(self.canvas, (rect.x + rect.width - room / 2 - 4) * k, (rect.y + rect.height / 2) * k, 0.84 * room * k,
+                    earned)
 
     def _finish_hd(self, target, session, page, scroll, game, buttons, rest, ui):
         """The menu's portrait, timer, quiz score, footer hint and scroll bar (CoD's, or the Claire Hart skin's), then
@@ -891,7 +916,10 @@ class ChoiceRenderer:
                     self.canvas.fill(skin_hint, (band.x, band.y, max(2, round(self.SKIN_HINT_EDGE * k)), band.height))
                 words = options[row.index] if row.index < len(options) else ''
                 detail = extra[row.index] if row.index < len(extra) and extra[row.index] else None
-                self.draw_skin_label(ui, words, band, self.label_home(row, game), g, down, detail)
+                room = self.chapter_mark_room(page, row)
+                label_band = pygame.Rect(band.x, band.y, band.width - round(room * k), band.height) if room else band
+                self.draw_skin_label(ui, words, label_band, self.label_home(row, game), g, down, detail)
+                self.draw_chapter_mark(page, row, cell)
             if hit.height > 0:
                 buttons.append((hit, ('choose', row.index)))
         if page.max_scroll:
@@ -1278,6 +1306,7 @@ class ChoiceRenderer:
             self.text.draw_layout(self.canvas, BODY_FONT, row.text, (row.origin[0] + offset) * k,
                                   (row.origin[1] - scroll) * k, scale=k * page.text_scale)
             self.canvas.set_clip(px(self.viewport))
+            self.draw_chapter_mark(page, row, rect)
             if row.enabled and hit.height:
                 buttons.append((hit, ('choose', row.index)))
         if page.rows:

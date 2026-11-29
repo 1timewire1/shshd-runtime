@@ -1453,6 +1453,11 @@ class Application:
         """Whether SD Portraits concerns this library: SHS, with the shipped twin map's SD tables."""
         return self.library is not None and self.library.game_id == 'shs' and hasattr(self.twin_map(), 'SD_OF')
 
+    def apply_show_trophies(self):
+        """C4: Extras' Show Trophies reaches a paused story's chapter menus; the lists read it as they draw."""
+        if self.game:
+            self.game.show_trophies = self.state.show_trophies
+
     def apply_sd_portraits(self):
         """SD Portraits reaches the library (content.EpisodeResources._sd_original) and a paused episode, whose portraits
         are drawn again at once."""
@@ -2060,6 +2065,20 @@ class Application:
         library, state = library or self.library, state or self.state
         done = getattr(state, 'trophies', set())
         return {e['id'] for e in library.episodes if e['id'] in done or done.intersection(e.get('carries') or ())}
+
+    def trophy_eligible(self, library=None):
+        """C4: the library's episodes that can earn a best-score trophy (score_lines_data.TROPHY, by file name), for Show
+        All's greyed trophies; kept while the library's episodes stay the same."""
+        library = library or self.library
+        if library is None:
+            return frozenset()
+        key = (id(library), len(library.episodes))
+        cached = getattr(self, '_trophy_eligible', None)
+        if cached is None or cached[0] != key:
+            from .score_lines_data import TROPHY
+            cached = (key, frozenset(e['id'] for e in library.episodes if e.get('name') in TROPHY))
+            self._trophy_eligible = cached
+        return cached[1]
 
     def keep_trophies(self):
         """C4: a trophy line the live game has shown is kept at once (State.keep_trophies), so an Undo, a crash or a
@@ -2984,6 +3003,7 @@ class Application:
         self.game.ch_43 = getattr(self.state, 'ch_43', True)
         self.game.ch_dialogue = self.state.ch_dialogue
         self.game.sd_portraits = getattr(self.state, 'sd_portraits', 'off')
+        self.game.show_trophies = getattr(self.state, 'show_trophies', 'earned')
         self.game.sd_tints = getattr(self.state, 'sd_tints', False)
         self.game.claire_powerups = getattr(self.state, 'claire_powerups', 'once')
         self.game.claire_round_style = getattr(self.state, 'claire_round_style', 'own')
@@ -3112,6 +3132,7 @@ class Application:
         self.state.ch_43 = getattr(self.game, 'ch_43', True)
         self.state.ch_dialogue = self.game.ch_dialogue
         self.state.sd_portraits = getattr(self.game, 'sd_portraits', 'off')
+        self.state.show_trophies = getattr(self.game, 'show_trophies', 'earned')
         self.state.sd_tints = getattr(self.game, 'sd_tints', False)
         self.state.claire_powerups = getattr(self.game, 'claire_powerups', 'once')
         self.state.claire_round_style = getattr(self.game, 'claire_round_style', 'own')
@@ -3747,6 +3768,8 @@ class Application:
             picker.bottom_pad = self.menu_bottom_pad(picker.height)
         picker.saved = self.saved
         picker.finished = self.finished
+        picker.trophies, picker.eligible = self.trophies, self.trophy_eligible()
+        picker.show_trophies = getattr(self.state, 'show_trophies', 'earned')
         pending = picker.alert
         if self.message:
             picker.alert = (self.game_title, self.message)

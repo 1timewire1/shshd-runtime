@@ -78,6 +78,7 @@ ROW_TEXT = (41, 104, 221)
 # the title, just dulled down via alpha so it reads as a secondary line without a second colour to invent.
 ROW_SUBTITLE_ALPHA = 150
 ICON_SIZE = 34
+TROPHY_SIZE = 24             # C4: a row's best-score trophy, in points (trophy_icon.py)
 ICON_RING = (60, 157, 255)
 ICON_GLYPH = (10, 133, 255)
 # An episode played to its end once (owner, 2026-11-19): its icon in green, at the same alphas.
@@ -117,6 +118,10 @@ class HdEpisodeList(HdEpisodePicker):
     RING_ALPHA, PLAY_ALPHA, PAUSE_ALPHA = 140, 220, 220
     FINISHED_RING_COLOR, FINISHED_GLYPH_COLOR = FINISHED_RING, FINISHED_GLYPH
     finished = frozenset()          # the library ids played to their end (Application.finished_ids), set by the app
+    # C4 (trophy_icon.py): the ids with their best-score trophy, those that can earn one, and Extras' Show Trophies
+    trophies = frozenset()
+    eligible = frozenset()
+    show_trophies = 'earned'
 
     card = None                     # the game's menu card renderer (HdPauseMenu / CodPauseMenu), set by the app
     choosing = None                 # an EpisodeChoice while the list is Data Management's multi-select
@@ -402,6 +407,14 @@ class HdEpisodeList(HdEpisodePicker):
         else:
             self.draw_icon(layer, icon_cx, rect.centery, record['id'] in self.saved, record['id'] in self.finished)
         right = icon_cx - ICON_SIZE / 2 - 10
+        if self.choosing is None and self.locked is None:
+            # The best-score trophy (C4, mock-up A): beside the play button, the info button and tags left of it.
+            from .trophy_icon import draw_trophy, shown
+            state = shown(self.show_trophies, record['id'], self.trophies, self.eligible)
+            if state is not None:
+                width = TROPHY_SIZE * 28 / 26
+                draw_trophy(layer, (right - width / 2) * S, rect.centery * S, TROPHY_SIZE * S, state == 'earned')
+                right -= width + 8
         info = None
         if self.model.has_info(record) and self.choosing is None:
             # The info button (this fork), left of the play / pause icon.

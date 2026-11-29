@@ -34,6 +34,80 @@ def complete(name, chapters, tables=None):
     return bool(wanted) and set(wanted) <= set(chapters)
 
 
+SHOW_MODES = ('off', 'earned', 'all')        # Extras' Show Trophies (owner, 2026-11-28); 'earned' is the default
+LOAD_SCRIPT = 10                            # the service a chapter menu's branch starts its chapter with
+SCAN = 200                                  # instructions after the choice its branches are read in
+
+
+NOT_CHAPTERS = ('replay', 'play next', 'start from', 'go to', 'select from', 'chapter select')
+
+
+def chapter_options(instructions, pc, chapters):
+    """A bundle's chapter menu (its own script choice at instruction `pc`): {answer value: the chapter's trophy script},
+    or None when the choice isn't one. The menus test the answer against 0, 1, 2... and each branch starts its chapter's
+    first script (push S; push 0; service 10); the last branch is the fall-through. A chapter is the first of
+    `chapters` (its trophy scripts) at or after the script it starts with; a branch past the last has none. A menu needs
+    two chapters at least, in the options' order (so "Start from the beginning / Select a chapter" and a chapter's own
+    "Replay chapter / Play next chapter / Chapter select menu" aren't one); its other options (Go to previous menu)
+    have no chapter, nor has a part with no trophy line of its own (Volume 15's Holiday Interludes): a branch whose
+    next trophy script is past another option's start."""
+    chapters = sorted(chapters)
+    starts, value, end, branches = {}, None, min(len(instructions), pc + SCAN), 0
+    for i in range(pc + 1, end):
+        op, arg = instructions[i].opcode, instructions[i].operand
+        if op == 0x43:                                  # (the menu's function returns: its branches are done)
+            break
+        if op in (0x1A, 0x5A, 0x5B) and i + 1 < end and instructions[i + 1].opcode == 0x0A:
+            value = arg if op == 0x1A else op - 0x5A
+        elif op == 0x1F and (arg >> 8) == LOAD_SCRIPT:
+            start = next((instructions[j].operand for j in range(i - 1, max(pc, i - 4), -1)
+                          if instructions[j].opcode == 0x1A and 25000 <= instructions[j].operand < 26000), None)
+            key = value if value is not None else branches
+            branches += 1
+            value = None
+            if start is not None and key not in starts:
+                starts[key] = start
+    found = {}
+    for key, start in starts.items():
+        chapter = next((c for c in chapters if c >= start), None)
+        if chapter is not None and not any(start < other <= chapter for other in starts.values()):
+            found[key] = chapter
+    order = [found[key] for key in sorted(found)]
+    if len(order) < 2 or any(a >= b for a, b in zip(order, order[1:])):
+        return None
+    return found
+
+
+def chapter_marks(session, tables=None):
+    """The trophy marks of the pending choice when it is a bundle's chapter menu: {option index: 'earned' or 'eligible'}
+    (eligible only with Show All), or None. Read when the menu is drawn; nothing is kept."""
+    mode = getattr(session, 'show_trophies', 'earned')
+    action = session.pending
+    if mode == 'off' or getattr(action, 'name', None) != 'choice':
+        return None
+    tables = _tables(tables)
+    name = (getattr(session.resources, 'record', None) or {}).get('name', '')
+    chapters = tables.CHAPTERS.get(name)
+    request = getattr(action, 'request', None)
+    if not chapters or request is None:
+        return None
+    options = action.details.get('options') or ()
+    values = action.details.get('values') or list(range(len(options)))
+    found = chapter_options(session.vm.program.instructions, request.pc, chapters)
+    if not found:
+        return None
+    earned = set(getattr(session, 'earned_chapters', ())) | set(getattr(session, 'trophies', ()))
+    marks = {}
+    for index, value in enumerate(values):
+        label = options[index].casefold() if index < len(options) else ''
+        chapter = None if label.startswith(NOT_CHAPTERS) else found.get(value)
+        if chapter in earned:
+            marks[index] = 'earned'
+        elif chapter is not None and mode == 'all':
+            marks[index] = 'eligible'
+    return marks or None
+
+
 def merge(trophies, chapter_trophies, record_id, name, earned, tables=None):
     """Add one play's `earned` chapter keys (Session.trophies) for library episode `record_id` (file `name`) to the
     player's `trophies` (a set of ids) and `chapter_trophies` ({id: set of scripts}). Returns whether anything changed."""

@@ -274,6 +274,10 @@ class Session:
     # while such a branch plays); `trophy_tables` is the trophy list (score_lines_data), a test's own in its place.
     bonus_forced = False
     trophy_tables = None
+    # Extras' Show Trophies and the bundle chapters the player had earned when the session began (MenuState.session):
+    # a bundle's chapter menu marks them as it is drawn (score_lines.chapter_marks). Not saved: set at each start.
+    show_trophies = 'earned'
+    earned_chapters = frozenset()
     # shshd-runtime (Choice Hints' retry loops, CHOICE_HINTS_PLAN.md W4): in an episode that reads a loop back to a question
     # as a wrong answer, the last choices of one chain of picks (choice_hints.chain_mark: each as it was asked), and the
     # panels answered since the last of them; a chain ends where more than choice_hints.CHAIN_PANELS pass. Not saved: a

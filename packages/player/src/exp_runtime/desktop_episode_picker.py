@@ -90,6 +90,10 @@ def rgba_from_alpha(alpha, size):
 
 class HdEpisodePicker(HdUi):
     hd_layer = True
+    # C4 (trophy_icon.py): the ids with their best-score trophy, those that can earn one, and Extras' Show Trophies
+    trophies = frozenset()
+    eligible = frozenset()
+    show_trophies = 'earned'
     # Style, overridable by a game that keeps this screen in its own dress (desktop_cod_episodes.py).
     TEXT_COLOR = BLUE                                   # the popup's labels and the alert's text
     FOCUS_TEXT_COLOR = (213, 138, 58)                   # the keyboard's choice in the popup: SHS HD's orange accent
@@ -473,6 +477,14 @@ class HdEpisodePicker(HdUi):
         info = self.info_rect(record, x, y)
         if info is not None:
             self.draw_info_mark(layer, info)
+        from .trophy_icon import draw_trophy, shown
+        state = shown(self.show_trophies, record['id'], self.trophies, self.eligible)
+        if state is not None:
+            # The best-score trophy (C4, mock-up T1): on a plate at the tile's bottom left, as the SD mark's.
+            plate = pygame.Surface((34 * S, 30 * S), pygame.SRCALPHA)
+            pygame.draw.rect(plate, (0, 0, 0, 150), plate.get_rect(), border_radius=6 * S)
+            layer.blit(plate, ((x + 8) * S, (y + TILE[1] - 40) * S))
+            draw_trophy(layer, (x + 25) * S, (y + TILE[1] - 25) * S, 22 * S, state == 'earned')
         self.caption(layer, record, x, y)
 
     def info_rect(self, record, x, y):

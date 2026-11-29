@@ -124,6 +124,7 @@ SHARED_PREFERENCES = dict(
     skip_minigames=bool, skip_promos=list, autoplay=bool, disable_choice_timer=bool,
     side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
     controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
+    show_trophies=('off', 'earned', 'all'),
     text_animation=TEXT_ANIMATIONS,
     preferred_language=PREFERRED_LANGUAGES,
     order=('episode', 'title'), title_music=('default', 'auto', 'shs', 'cod', 'brew', 'nr', 'x360', 'shs11', 'shw', 'chc', 'ch2'),
@@ -276,6 +277,8 @@ class MenuState:
                 if isinstance(data.get('finished'), list):
                     self.finished = {key for key in data['finished'] if isinstance(key, str)}
                 self.trophies, self.chapter_trophies = read_trophies(data)
+                if data.get('show_trophies') in ('off', 'earned', 'all'):
+                    self.show_trophies = data['show_trophies']
                 if type(data.get('vibration')) is bool:
                     self.vibration = data['vibration']
                 if type(data.get('device_vibration')) is bool:
@@ -403,6 +406,9 @@ class MenuState:
         # chapters earned so far ({id: set of scripts}; the bundle's own trophy once all are). Kept like `finished`.
         self.trophies = set()
         self.chapter_trophies = {}
+        # Extras' Show Trophies (owner, 2026-11-28): 'off' hides them (and Mark Trophies; they're still kept), 'earned' shows
+        # those earned, 'all' every one an episode can earn, those not earned yet greyed.
+        self.show_trophies = 'earned'
         self.choice_hints = False
         # ask whether to play, win or lose each football game / word grid: this fork's counterpart of exp-runtime
         # v0.6.0's `minigame_skips` (minigame_skip.py), kept under its own key
@@ -586,7 +592,8 @@ class MenuState:
                     order=self.order,
                     music_volume=self.music_volume, sound_volume=self.sound_volume, logging_disabled=self.logging_disabled,
                     warp_unlocked=self.warp_unlocked, finished=sorted(self.finished),
-                    **write_trophies(self.trophies, self.chapter_trophies), hd_art=self.hd_art,
+                    **write_trophies(self.trophies, self.chapter_trophies), show_trophies=self.show_trophies,
+                    hd_art=self.hd_art,
                     preferred_language=self.preferred_language, choice_hints=self.choice_hints,
                     skip_minigames=self.skip_minigames, skip_promos=list(self.skip_promos),
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
@@ -672,6 +679,9 @@ class MenuState:
         session.grids_as_memory = self.grids_as_memory
         session.skip_arena = self.skip_minigames
         session.skip_promos = tuple(self.skip_promos)        # (the line-level skip: Session.advance)
+        # (C4: a bundle's chapter menu marks the chapters with their trophy, as Extras' Show Trophies says)
+        session.show_trophies = self.show_trophies
+        session.earned_chapters = frozenset(self.chapter_trophies.get(resources.record['id'], ()))
         if path is None and 'ad_intros' in self.skip_promos:
             from .ad_intro import skip_ad_intro
             session = skip_ad_intro(session)

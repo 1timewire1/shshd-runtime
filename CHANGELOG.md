@@ -11,8 +11,11 @@
   one by one; the bundle's comes with the last. Trophies are kept in the library's player.json as they are earned,
   backed up, restored and synced; Delete All Saves clears them, and an episode unmarked as finished loses its own.
   Data Management's Episodes page has **Mark Trophies**, a tick list of the episodes that can earn one: a ticked
-  episode has its trophy (a bundle every chapter) and is marked finished too. The lists show the trophy in a later
-  change.
+  episode has its trophy (a bundle every chapter) and is marked finished too. The episode lists show it beside the play
+  button, the tile grid on a plate at the tile's bottom left, and a bundle's own chapter menu at each chapter's row
+  (its options read from the script: the chapter each one starts). Extras' **Show Trophies**: Show Earned (the
+  default), Show All (every episode that can earn one, those not earned yet greyed) or Off (none shown, Mark Trophies
+  hidden; they're still kept).
 - **Skip Promos** (V120_PLAN.md C3; owner, 2026-11-28): one General row whose page checks the kinds of promo to skip,
   each on its own: Ad Intros (the High School Story ad episodes, as Skip Ad Intros did), Store Plugs, Social Media,
   Other Games, Announcements, Next Time & Sneak Peeks and Sign-offs. Checked kinds' lines are passed unseen wherever

@@ -384,6 +384,8 @@ class HdShell:
             settings['sd_tints'] = state.sd_tints               # ...with the SD Portraits add-on
         settings['skip_ahead'] = state.skip_ahead
         settings['undo'] = state.undo
+        from .desktop_pause_hd import SHOW_TROPHIES_NAMES
+        settings['show_trophies'] = SHOW_TROPHIES_NAMES[getattr(state, 'show_trophies', 'earned')]     # (C4: Extras)
         if self.app.grids_as_memory_offered():
             settings['grids_as_memory'] = state.grids_as_memory     # ...with SHS '11's addon
         if self.app.word_grid_skin_offered() and state.arena_minigames:
@@ -413,6 +415,8 @@ class HdShell:
                     'delete_saves', 'reset_settings', 'back_up', 'restore', 'sync_send', 'sync_receive',
                     'delete_library') + EPISODE_LISTS:
             settings[key] = True
+        if getattr(state, 'show_trophies', 'earned') == 'off':
+            settings.pop('mark_trophies', None)          # (Show Trophies off hides Mark Trophies too; owner, 2026-11-28)
         sync = getattr(self.app, 'sync', None)
         if sync is not None:
             settings.update(sync.switches())            # Sync's send page
@@ -515,6 +519,10 @@ class HdShell:
             state.ch_dialogue = value
             self.app._attempt(state.persist)
             self.app.apply_ch_dialogue()
+        elif key == 'show_trophies':
+            state.show_trophies = value
+            self.app._attempt(state.persist)
+            self.app.apply_show_trophies()
         elif key == 'sd_portraits':
             state.sd_portraits = value
             self.app._attempt(state.persist)

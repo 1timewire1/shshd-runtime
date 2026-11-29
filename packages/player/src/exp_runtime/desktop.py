@@ -57,7 +57,7 @@ from .x360_diss import (ROUND_BACKGROUNDS as X360_ROUND_BACKGROUNDS, ROUND_EPISO
                         SOUND_GOOD as X360_SOUND_GOOD, SOUND_REMIX as X360_SOUND_REMIX)
 from .shs11_games import GAME_SOUNDS as SHS11_GAME_SOUNDS, GRID_SOUNDS, PLAY
 from . import desktop_tree_zoom, frame_log, momentum, scene_fade
-from .desktop_pause_hd import (promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
+from .desktop_pause_hd import (SHOW_TROPHIES_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
                                drag_scroll, focus_step, place_controls)
 from . import backdrop_fit, frame_shape
 from .desktop_hd_menu import HdMenuWindows
@@ -3211,6 +3211,20 @@ class Desktop:
         self._drop_portraits()
 
     sd_portraits = 'off'        # SD Portraits (Extras): 'off', 'all' or 'redesigns' (set_sd_portraits)
+    _show_trophies = 'earned'   # C4: Extras' Show Trophies, 'off', 'earned' or 'all' (the session's chapter menus)
+
+    @property
+    def show_trophies(self):
+        return self._show_trophies
+
+    @show_trophies.setter
+    def show_trophies(self, value):
+        from .score_lines import SHOW_MODES
+        self._show_trophies = value if value in SHOW_MODES else 'earned'
+        session = getattr(self, 'session', None)
+        if session is not None:
+            session.show_trophies = self._show_trophies
+
 
     def set_sd_portraits(self, value):
         """shshd-runtime: Extras' SD Portraits, from either Options page. The library reads it from the next portrait drawn
@@ -4475,6 +4489,7 @@ class Desktop:
                     **({'sd_portraits': SD_PORTRAITS_NAMES[self.sd_portraits]}
                        if getattr(self, 'sd_portraits_switch', None) and self.sd_portraits_switch() else {}),
                     **({'sd_tints': self.sd_tints} if getattr(self, 'sd_tints_switch', None) and self.sd_tints_switch() else {}),
+                    show_trophies=SHOW_TROPHIES_NAMES[getattr(self, 'show_trophies', 'earned')],
                     **({'preferred_language': LANGUAGE_NAMES[self.preferred_language]}
                        if self.preferred_language_switch() else {}),
                     **({'smartphone_music': self.smartphone_music} if self.smartphone_switch() else {}),
@@ -4715,6 +4730,17 @@ class Desktop:
             choices = list(CLAIRE_POWERUPS_NAMES)
             self.claire_powerups = (command[2] if len(command) > 2
                                     else choices[(choices.index(self.claire_powerups) + 1) % len(choices)])
+            if self.on_settings:
+                self.on_settings()
+            if len(command) > 2:
+                self.pause_hd.back()
+            self._menu_sound()
+            return
+        if kind == 'pause_cycle' and command[1] == 'show_trophies':
+            # Extras' Show Trophies (C4), picked on its choice page (or stepped to the next); the app keeps it.
+            choices = list(SHOW_TROPHIES_NAMES)
+            self.show_trophies = (command[2] if len(command) > 2
+                                  else choices[(choices.index(self.show_trophies) + 1) % len(choices)])
             if self.on_settings:
                 self.on_settings()
             if len(command) > 2:

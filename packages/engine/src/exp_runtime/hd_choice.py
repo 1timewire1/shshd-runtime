@@ -230,6 +230,9 @@ class HdChoicePage:
                     (self.header_height + self.description_height + self.rows_height + self.footer_height) / g.density)
 
 
+MARK_ROOM = 0.5                 # C4: a chapter row's trophy room, as a share of a native row's height
+
+
 def hd_choice_page(layouts, details, *, theme, has_portrait, title: FontMetrics, title_font,
                    description: FontMetrics, description_font, option: FontMetrics, color, option_color,
                    scored=False, geometry=HD_GEOMETRY, detail: FontMetrics | None = None, detail_color=None):
@@ -283,6 +286,10 @@ def hd_choice_page(layouts, details, *, theme, has_portrait, title: FontMetrics,
     table_width = (g.panel_width - 2 * g.table_inset) / d
     hx, vy = g.label_padding
     label_width = table_width - 2 * hx / d
+    if details.get('marks'):
+        # shshd-runtime (C4): a bundle's chapter menu showing trophies keeps their room at the rows' right ends
+        # (MARK_ROOM of a native row; desktop_choice draws them there), so no label runs under one.
+        label_width -= MARK_ROOM * g.row_height / d
     # shshd-runtime: a label that wraps past two lines gets a taller row, one option line more for each (a translated
     # story's long option, BREW's Male Cheerleader; owner, 2026-11-07). Native rows are all 88 points, whatever the
     # label; a label of one or two lines keeps exactly that.
