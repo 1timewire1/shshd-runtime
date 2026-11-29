@@ -350,6 +350,7 @@ class DesktopInputTests(unittest.TestCase):
         ui.command(('save',))
         ui.handle_event(pygame.event.Event(pygame.TEXTINPUT, text='!'))
         ui.command(('load',))
+        ui.fade = None                                      # (F6: a load fades in from black, as Undo's does)
         self.assertEqual(ui.session.pending.details['draft'], 'Alexb')
         self.assertIsNone(ui.input_error)
         self.assertEqual(ui.session.vm.snapshot(), held)

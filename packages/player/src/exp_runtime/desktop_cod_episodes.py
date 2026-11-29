@@ -142,11 +142,11 @@ class CodSkinnedCards:
         band = self.card_top_left[1] - gh / 2 + spec['text'][0] * scale
         return max(y, round(band))
 
-    def draw_button(self, layer, x, y, orange=False, label=None, pressed=False):
+    def draw_button(self, layer, x, y, orange=False, label=None, pressed=False, width=None):
         if self.ui is None:
-            return super().draw_button(layer, x, y, orange=orange, label=label, pressed=pressed)
+            return super().draw_button(layer, x, y, orange=orange, label=label, pressed=pressed, width=width)
         from .desktop_episode_picker import BUTTON_SIZE
-        width, height = BUTTON_SIZE
+        width, height = width or BUTTON_SIZE[0], BUTTON_SIZE[1]
         pill = self.ui.pill((width * S, height * S), height * S / 57, 'pressed' if pressed else 'idle')
         layer.blit(pill, (round(x * S), round(y * S)))
         centre = (round((x + width / 2) * S), round((y + height / 2 - 1) * S))

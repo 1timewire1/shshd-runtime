@@ -36,6 +36,8 @@ from . import graphics as pygame
 from . import momentum
 
 DELETE_SAVE_LABEL = 'Delete'        # the popup's Delete Save button
+LOAD_SAVE_LABEL = 'Load Save'       # ...and, with a game saved by Save Progress, its Load (F6; owner, 2026-11-29)
+LOAD_SAVE_WIDTH = 130               # (narrower than the others, so the three fit the card's foot)
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
 from .graphics import faded
 from .episode_picker import EpisodeInfo
@@ -331,9 +333,20 @@ class HdEpisodePicker(HdUi):
     INFO_KEY = pygame.K_i            # the highlighted episode's info card (an episode that has one)
 
     def popup_commands(self):
-        """The popup's New Game, Continue, back and Delete Save, in keyboard order."""
+        """The popup's New Game, Continue, back, Load Save (when there's a saved game) and Delete Save, in keyboard order."""
         record = self.popup
-        return [('new', record['id']), ('continue', record['id']), ('close',), ('delete_save', record['id'])]
+        load = [('load_save', record['id'])] if self.has_manual_save(record['id']) else []
+        return [('new', record['id']), ('continue', record['id']), ('close',), *load, ('delete_save', record['id'])]
+
+    # F6 (owner, 2026-11-29): whether an episode has a game saved by Save Progress (its own slot, beside the autosave);
+    # the application binds it. Asked for the popup's episode only, and kept while the popup stays on it.
+    manual_save = staticmethod(lambda record_id: False)
+    _manual = (None, False)
+
+    def has_manual_save(self, record_id):
+        if self._manual[0] != record_id:
+            self._manual = (record_id, bool(self.manual_save(record_id)))
+        return self._manual[1]
 
     def popup_key(self, key):
         """The New Game / Continue popup's keys: arrows or Tab move a highlight over its two cards and its back button,
@@ -736,6 +749,13 @@ class HdEpisodePicker(HdUi):
         self.draw_button(layer, delete.x, delete.y, label=DELETE_SAVE_LABEL,
                          pressed=self.pressed == command or self.popup_focus == command)
         self.hits.append((delete, command))
+        if self.has_manual_save(record['id']):
+            # Load Save (F6): the game Save Progress kept, between the two, a little narrower
+            load = pygame.Rect(left + (CARD[0] - LOAD_SAVE_WIDTH) // 2, top + 359, LOAD_SAVE_WIDTH, BUTTON_SIZE[1])
+            command = ('load_save', record['id'])
+            self.draw_button(layer, load.x, load.y, label=LOAD_SAVE_LABEL, width=LOAD_SAVE_WIDTH,
+                             pressed=self.pressed == command or self.popup_focus == command)
+            self.hits.append((load, command))
         # A click outside the card closes it.
         # (the whole screen closes it: on a 4:3 grid its sides too, left of the 3:4 frame its taps are in)
         self.hits.insert(0, (self.frame_rect.move(-(self.width - FRAME[0]) // 2, 0), ('close',)))

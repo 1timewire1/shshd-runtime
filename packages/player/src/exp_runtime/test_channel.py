@@ -34,7 +34,7 @@ it's done, so real clocks (fades, timers) run as in play.
     wall                        the Faceplace wall's posts (sender, text, links); `wall link N` taps post N's link
                                 (its "Exit Game?" window: `window no`)
     picker                      the episode picker's rows and tiles (id, title, saved, finished, info) and its popup;
-                                `picker tile TITLE|ID`, `picker new|continue|delete|close` (the popup), `picker info
+                                `picker tile TITLE|ID`, `picker new|continue|load|delete|close` (the popup), `picker info
                                 TITLE|ID`, `picker restore`, `picker back`
     ticks                       the open episode tick list (Data Management's, or the chooser's): each episode, ticked
     buttons / button WORDS      a screen outside a story and the HD menus (the chooser, Setup, Bulk Import, the file
@@ -1116,18 +1116,22 @@ class Commands:
     def _menu_rows(self):
         """The open menu page's rows as a player reads them: [dict(label, kind, key, value, command)]: the commands
         its rows send when tapped (desktop_pause_hd.screen_layout)."""
-        from .desktop_pause_hd import DATA_TITLES, JOURNAL_LABEL, OPTION_CATEGORIES, SKIP_AHEAD_LABEL, UNDO_LABEL
+        from .desktop_pause_hd import (DATA_TITLES, JOURNAL_LABEL, LOAD_PROGRESS_LABEL, OPTION_CATEGORIES, SAVE_PROGRESS_LABEL,
+                                       SKIP_AHEAD_LABEL, UNDO_LABEL)
         pause, settings, _ = self._menu()
         strings, screen = pause.strings(), pause.state.screen
         rows = []
         if screen == 'pause':
-            # A story's pause menu itself: Resume, (Skip Ahead, Undo, Quest Journal,) Options, Help, Main Menu.
-            entries = [(strings[20], ('resume',)), (strings[10], ('pause_open', 'options')),
-                       (strings[120], ('pause_open', 'help')), (strings[9], ('main_menu',))]
-            for flag, label, command in (('journal_row', getattr(pause, 'journal_label', JOURNAL_LABEL), ('journal',)), ('undo_row', UNDO_LABEL, ('undo',)),
-                                         ('skip_ahead_row', SKIP_AHEAD_LABEL, ('skip_ahead',))):
+            # A story's pause menu itself: Resume, (Skip Ahead, Undo, Save / Load Progress, Quest Journal,) Options, Help,
+            # Main Menu, as desktop_pause_hd lays them out.
+            entries = [(strings[20], ('resume',))]
+            for flag, label, command in (('skip_ahead_row', SKIP_AHEAD_LABEL, ('skip_ahead',)), ('undo_row', UNDO_LABEL, ('undo',)),
+                                         ('save_row', SAVE_PROGRESS_LABEL, ('save',)), ('load_row', LOAD_PROGRESS_LABEL, ('load',)),
+                                         ('journal_row', getattr(pause, 'journal_label', JOURNAL_LABEL), ('journal',))):
                 if settings.get(flag):
-                    entries.insert(1, (label, command))
+                    entries.append((label, command))
+            entries += [(strings[10], ('pause_open', 'options')), (strings[120], ('pause_open', 'help')),
+                        (strings[9], ('main_menu',))]
             return [dict(label=str(label), kind='action', key=command[-1], command=command) for label, command in entries]
         if screen == 'help':
             # Help & About's list (the main menu's has Push Notifications and the legal page too).
@@ -1431,13 +1435,13 @@ class Commands:
         self.app.command(found)
         return self._idle(600) if found[0] in ('file', 'folder') else self._settled(0.6)
 
-    PICKER_VERBS = ('tile', 'new', 'continue', 'delete', 'close', 'info', 'restore', 'back')
+    PICKER_VERBS = ('tile', 'new', 'continue', 'load', 'delete', 'close', 'info', 'restore', 'back')
 
     def do_picker(self, rest):
         """`picker`: the episode picker on screen (the tiles, Now Airing or On Demand): its rows, each episode's id,
         title, whether a saved game holds it and whether it's finished, and the open popup. `picker tile TITLE|ID` taps
-        an episode (a new one starts; one with a save opens its New Game / Continue popup), `picker new|continue|
-        delete|close` presses the popup's New Game, Continue, Delete Save or back, `picker info TITLE|ID` its info
+        an episode (a new one starts; one with a save opens its New Game / Continue popup), `picker new|continue|load|
+        delete|close` presses the popup's New Game, Continue, Load Save (F6), Delete Save or back, `picker info TITLE|ID` its info
         button, `picker restore` the Restore button, `picker back` Back."""
         app = self.app
         picker = getattr(app, 'picker', None)
@@ -1461,11 +1465,14 @@ class Commands:
             return dict(ok=False, error=f'picker is one of {", ".join(self.PICKER_VERBS)}')
         if self._window() is not None:
             return dict(ok=False, error='a window is open (`window`)')
-        if verb in ('new', 'continue', 'delete', 'close'):
+        if verb in ('new', 'continue', 'load', 'delete', 'close'):
             if not picker.popup:
                 return dict(ok=False, error='no New Game / Continue popup is open (`picker tile` on a saved episode)')
             record_id = picker.popup['id']
-            command = {'close': ('close',), 'delete': ('delete_save', record_id)}.get(verb, (verb, record_id))
+            if verb == 'load' and not picker.has_manual_save(record_id):
+                return dict(ok=False, error='no game saved by Save Progress: the popup has no Load Save')
+            command = {'close': ('close',), 'delete': ('delete_save', record_id),
+                       'load': ('load_save', record_id)}.get(verb, (verb, record_id))
         elif verb in ('restore', 'back'):
             command = (verb,)
         else:

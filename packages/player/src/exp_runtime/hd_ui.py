@@ -224,10 +224,12 @@ class HdUi:
 
     # ------------------------------------------------------------ controls
 
-    def draw_button(self, layer, x, y, orange=False, label=None, pressed=False):
-        """A footer button: layout 70/71 (blue) or 72/73 (orange), 156 x 58, with an arrow (pack 32 frame 12) or a label."""
+    def draw_button(self, layer, x, y, orange=False, label=None, pressed=False, width=None):
+        """A footer button: layout 70/71 (blue) or 72/73 (orange), 156 x 58 (or `width` points wide: the popup's narrower
+        Load Save, F6), with an arrow (pack 32 frame 12) or a label."""
         layout = (73 if pressed else 72) if orange else (71 if pressed else 70)
-        for _, node, visible, (nx, ny, w, h) in self.layouts.nodes(layout, size=(BUTTON_SIZE[0] / 2, BUTTON_SIZE[1] / 2)):
+        width = width or BUTTON_SIZE[0]
+        for _, node, visible, (nx, ny, w, h) in self.layouts.nodes(layout, size=(width / 2, BUTTON_SIZE[1] / 2)):
             if node.kind != 1 or w <= 0 or h <= 0:
                 continue
             pack = self.layouts.pack_for(*node.payload)
@@ -235,11 +237,11 @@ class HdUi:
             if image is not None:
                 layer.blit(pygame.transform.smoothscale(image, (round(w * 2 * S), round(h * 2 * S))),
                            (round((x + nx * 2) * S), round((y + ny * 2) * S)))
-        center = ((x + BUTTON_SIZE[0] / 2) * S, (y + BUTTON_SIZE[1] / 2) * S)
+        center = ((x + width / 2) * S, (y + BUTTON_SIZE[1] / 2) * S)
         if label:
             size = 28
             text = self.font(size).render(label, True, (255, 255, 255))
-            while text.get_width() > (BUTTON_SIZE[0] - 18) * S and size > 16:
+            while text.get_width() > (width - 18) * S and size > 16:
                 size -= 2                               # (a longer label, "Add Content", made to fit)
                 text = self.font(size).render(label, True, (255, 255, 255))
             layer.blit(text, text.get_rect(center=(center[0], center[1] - 2 * S)))

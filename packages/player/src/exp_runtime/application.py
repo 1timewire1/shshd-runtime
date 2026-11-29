@@ -3863,6 +3863,7 @@ class Application:
             picker.top_pad = self.menu_top_pad(picker.height)
             picker.bottom_pad = self.menu_bottom_pad(picker.height)
         picker.saved = self.saved
+        picker.manual_save = self.manual_save                # (F6: the popup's Load Save)
         picker.finished = self.finished
         picker.trophies, picker.eligible = self.trophies, self.trophy_eligible()
         picker.show_trophies = getattr(self.state, 'show_trophies', 'earned')
@@ -4175,6 +4176,14 @@ class Application:
                 self._click_sound()
                 self.command(('dismiss',))
 
+    def manual_save(self, record_id):
+        """F6 (owner, 2026-11-29): the episode's game saved by Save Progress (its own slot, beside the autosave), or None."""
+        try:
+            path = self.state.save_path(record_id)
+        except (ContentError, KeyError, ValueError, AttributeError):
+            return None
+        return path if path.is_file() else None
+
     def picker_command(self, command):
         picker, kind = self.picker, command[0]
         if kind == 'back':
@@ -4224,6 +4233,13 @@ class Application:
                 picker.popup = None
                 self.enter_episode(resume=False)
             self.shell.confirm_new_game(picker.model.label(record), start_over)
+        elif kind == 'load_save':
+            # F6: the game Save Progress kept, even where the autosave is newer (Continue takes the newer of the two)
+            path = self.manual_save(command[1])
+            if path is not None:
+                picker.popup = None
+                self.selected = command[1]
+                self.enter_episode(load_path=path)
         elif kind in ('new', 'continue'):
             picker.popup = None
             self.selected = command[1]

@@ -39,6 +39,11 @@
 
 ### Added
 
+- **Save Progress and Load Progress** (V120_PLAN.md F6, ROADMAP 3.15; owner, 2026-11-29): the story's pause menu has
+  Save Progress under Undo, keeping the game in the episode's own slot beside the autosave (F5 did, unlisted), and Load
+  Progress once one is kept (F9), faded in from black as Undo's is, the Undo chain starting again from it. The New Game /
+  Continue popup has **Load Save** for that slot where one is kept (Continue still takes the newer of it and the autosave).
+  HD, SD and CoD menus alike; the test channel's `picker load` presses it.
 - **Storyboard cutscenes in Cause of Death** (V120_PLAN.md F5, ROADMAP 3.11): CoD's service 70 answers the cutscene
   query (selector CUTSCENE_QUERY) as SHS's does, so a CoD story plays its storyboard cutscenes (service 218) where the
   player draws them, and the Creator lets cutscene nodes into CoD projects.

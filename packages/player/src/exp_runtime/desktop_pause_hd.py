@@ -52,6 +52,8 @@ CHOICE_HINTS_LABEL = 'Choice Hints'
 SKIP_MINIGAMES_LABEL = 'Ask to Skip Mini-Games'
 SKIP_AHEAD_LABEL = 'Skip Ahead'                # the pause menu's row, and its key's action (skip_ahead.py)
 UNDO_LABEL = 'Undo'                            # the pause menu's row: back to the last stop kept (undo.py)
+# F6 (owner, 2026-11-29): the episode's own save slot, under Undo (F5 / F9 on a keyboard)
+SAVE_PROGRESS_LABEL, LOAD_PROGRESS_LABEL = 'Save Progress', 'Load Progress'
 JOURNAL_LABEL = 'Quest Journal'                # the pause menu's row in a story with a journal (quest_journal.py)
 COD_JOURNAL_LABEL = 'Case Journal'            # ...in CoD's (Claire Hart: Secret in the Shadows' case notes)
 ALLOW_UNDO_LABEL = 'Allow Undo'                # Extras: keeps a save at each stop and offers that row (owner, 2026-11-06)
@@ -945,15 +947,18 @@ class HdPauseMenu:
         bottom_rule = None
         focus = state.focus
         if state.screen == 'pause':
-            entries = [(strings[20], ('resume',)), (strings[10], ('pause_open', 'options')),
-                       (strings[120], ('pause_open', 'help'))]
-            entries.append((strings[9], ('main_menu',)))
-            if settings.get('journal_row'):
-                entries.insert(1, (self.journal_label, ('journal',)))
-            if settings.get('undo_row'):
-                entries.insert(1, (UNDO_LABEL, ('undo',)))
-            if settings.get('skip_ahead_row'):
-                entries.insert(1, (SKIP_AHEAD_LABEL, ('skip_ahead',)))
+            # Resume, then the story's own rows in order (Skip Ahead, Undo, Save / Load Progress, the Quest Journal), then
+            # Options, Help and Main Menu
+            entries = [(strings[20], ('resume',))]
+            for flag, label, command in (('skip_ahead_row', SKIP_AHEAD_LABEL, ('skip_ahead',)),
+                                         ('undo_row', UNDO_LABEL, ('undo',)),
+                                         ('save_row', SAVE_PROGRESS_LABEL, ('save',)),
+                                         ('load_row', LOAD_PROGRESS_LABEL, ('load',)),
+                                         ('journal_row', self.journal_label, ('journal',))):
+                if settings.get(flag):
+                    entries.append((label, command))
+            entries += [(strings[10], ('pause_open', 'options')), (strings[120], ('pause_open', 'help')),
+                        (strings[9], ('main_menu',))]
             entries += list(host_rows)
             height = HEADER + ROW * len(entries) + FOOT
             top = (self.frame_height - height) / 2

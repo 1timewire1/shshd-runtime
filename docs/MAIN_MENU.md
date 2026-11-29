@@ -684,6 +684,8 @@ only.
 
 Everything is skipped, read or not. Skipping only what the player has seen is a possible later addition (the owner, 2026-11-04), and would need its own record of lines, as the tree only tracks scenes.
 
+**Save Progress / Load Progress** (this player's; owner, 2026-11-29, V120_PLAN.md F6, ROADMAP 3.15): the story's pause menu has **Save Progress** under Undo (also the **F5** key), which keeps the game in the episode's own slot beside the autosave (`<episode>.shs-save.json`; one slot an episode), and, once one is kept, **Load Progress** (also **F9**), which goes back to it, faded in from black as Undo's is; the Undo chain starts again from there. Continue on the picker still takes the newer of the slot and the autosave; where a game is kept, the New Game / Continue popup has **Load Save** between its back and Delete buttons for the slot itself. The SD pause menu lists both after Main Menu, as it does Skip Ahead and Undo; the standalone story viewer keeps its own Save and Load.
+
 **Options → Extras → Allow Undo** (this player's, off by default; owner, 2026-11-06): Skip Ahead's inverse (`undo.py`). While it's on, the game keeps a save each time the story reaches one of Skip Ahead's stops (title cards included), taken as it comes up. **Undo** in the pause menu, under Resume, and the **U** key load the latest, so a wrong choice or a lost mini-game can be taken back; the screen fades in on it.
 
 - **Past the latest save:** back to it. **Sitting at it** (an unanswered choice): it's deleted and the one before loads.

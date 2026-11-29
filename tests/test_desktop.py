@@ -1795,6 +1795,8 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(ui.session.pending.details['text'], 'Went right.')
             ui.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F9))
             self.assertEqual(ui.session.snapshot(), saved)
+            self.assertEqual(ui.fade['phase'], 'in')            # (F6: a load fades in from black, as Undo's does)
+            ui.fade = None
             ui.window = pygame.display.set_mode((800, 600), pygame.RESIZABLE)
             ui.render()
             rect = next(rect for rect, command in ui.buttons if command == ('choose', 0))

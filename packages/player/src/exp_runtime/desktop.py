@@ -4336,7 +4336,12 @@ class Desktop:
                                             elapsed_ms=self.pause_elapsed_ms, closing=self.pause_closing,
                                             extra_entries=((('Skip Ahead', ('skip_ahead',)),)
                                                            if self.skip_ahead_on and can_skip(self.session) else ())
-                                            + ((('Undo', ('undo',)),) if self._undo_ready() else ()))
+                                            + ((('Undo', ('undo',)),) if self._undo_ready() else ())
+                                            # (F6: the episode's own save slot; the standalone viewer has Save / Load)
+                                            + ((('Save Progress', ('save',)),)
+                                               if self.on_menu_page is not None and self.save_ready() else ())
+                                            + ((('Load Progress', ('load',)),)
+                                               if self.on_menu_page is not None and self.save_kept() else ()))
         self.buttons = [(pygame.Rect(*(round(value * 1.5) for value in rect)), command)
                         for rect, command in buttons]
         if pygame.time.get_ticks() < self.message_until:
@@ -4527,6 +4532,9 @@ class Desktop:
                     **({'skip_ahead_row': True} if skip_ahead_mode(self.skip_ahead) not in (None, 'off')
                        and can_skip(self.session) else {}),
                     undo=self.undo, **({'undo_row': True} if self._undo_ready() else {}),
+                    # (F6: Save / Load Progress; a stand-in without them, as tests build, offers neither)
+                    **({'save_row': True} if getattr(self, 'save_ready', lambda: False)() else {}),
+                    **({'load_row': True} if getattr(self, 'save_kept', lambda: False)() else {}),
                     **({'journal_row': True} if quest_journal.quests(self.session) else {}),
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
                     **(self.backdrop_settings() if getattr(self, 'backdrop_settings', None) else {}),
@@ -5018,24 +5026,19 @@ class Desktop:
                 self.on_main_menu(pause_box=box)
                 self._menu_sound()
         elif kind == 'save':
+            # Save Progress (F6; the pause menu's row, and F5): the episode's own slot, beside the autosave
+            if self.menu_open:
+                self._menu_sound()
             try:
                 self.session.save()
                 self._notice('Progress saved')
             except (OSError, ValueError) as error:
                 self._notice(f'Save failed: {error}')
         elif kind == 'load':
-            try:
-                restored = Session.load(self.session.resources, self.session.save_path)
-                if hasattr(self.session, 'process'):
-                    self.session.process.attach(restored, restored=True)
-                self.session = restored
-                self.error, self.music_token = None, None
-                self.sound_serial = restored.engine.sound_serial
-                self.vibration_serial = restored.engine.vibration_serial
-                self.menu_open = False
-                self._notice('Progress loaded')
-            except (SaveError, OSError) as error:
-                self._notice(str(error))
+            # Load Progress (F6; the pause menu's row, and F9): back to that slot, faded in as Undo's
+            if self.menu_open:
+                self._menu_sound()
+            self._load_progress()
         elif not self.error and not self.fade and not self.session.transitioning:
             action = self.session.pending
             if action and action.name == 'text_input' and not self.menu_open and self.active:
@@ -6292,6 +6295,48 @@ class Desktop:
             return False                                            # (still at its skip prompt)
         chain = self._undo_for(self.session)
         return chain is not None and chain.at_latest(self.session)
+
+    def save_ready(self):
+        """F6: whether Save Progress is offered: a story under way (not ended, not stopped by an error)."""
+        session = getattr(self, 'session', None)
+        return session is not None and not self.error and not session.episode_ended
+
+    def save_kept(self):
+        """F6: whether the episode has a game kept by Save Progress (its slot)."""
+        try:
+            return self.session.save_path.is_file()
+        except (AttributeError, KeyError, OSError):
+            return False
+
+    def _load_progress(self):
+        """Load Progress (F6; owner, 2026-11-29): the game Save Progress kept, faded in from black as Undo's is. The Undo
+        chain starts again from it, so Undo never steps forward past the load."""
+        try:
+            restored = Session.load(self.session.resources, self.session.save_path)
+        except (SaveError, OSError) as error:
+            self._notice(str(error))
+            return
+        restored.share_names(self.session.engine.strings)          # the one names table (Session.share_names)
+        if hasattr(self.session, 'process'):
+            self.session.process.attach(restored, restored=True)
+        chain = self._undo_for(self.session) if self.undo else None
+        if chain is not None:
+            chain.clear()
+        self.session = restored
+        self._undo_seen = None
+        self.error, self.music_token = None, None
+        self.sound_serial = restored.engine.sound_serial
+        self.vibration_serial = restored.engine.vibration_serial
+        self.menu_open = self.pause_closing = False
+        self.host_prompt = None
+        self.minigame_played = None
+        self.autoplay_ms = 0
+        self.side_panels.tree_follow = True
+        self.location_pan = LocationPan()
+        self.location_shown = self.location_changing = None
+        self.ui_layers = self.ui_handover = None
+        self.fade = dict(kind=6, phase='in', since=pygame.time.get_ticks(), frozen=None)
+        self._notice('Progress loaded')
 
     def _undo(self):
         """Undo (undo.py): back to the last stop kept, faded in from black as Skip Ahead's and a warp's are. In a

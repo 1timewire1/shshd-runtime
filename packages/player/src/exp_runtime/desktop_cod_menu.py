@@ -91,10 +91,10 @@ class CodButtons:
         surface = pygame.image.frombytes(image.pixels, (image.width, image.height), image.mode).convert_alpha()
         return pygame.transform.smoothscale(surface, (image.width * 2 * S, image.height * 2 * S))
 
-    def draw_button(self, layer, x, y, orange=False, label=None, pressed=False):
-        """CoD's blue button at HD's 156 x 58: caps and middle, then a white label or the back arrow. CoD has no
-        orange button, so `orange` draws blue too."""
-        width, height = BUTTON_SIZE
+    def draw_button(self, layer, x, y, orange=False, label=None, pressed=False, width=None):
+        """CoD's blue button at HD's 156 x 58 (or `width` wide): caps and middle, then a white label or the back arrow.
+        CoD has no orange button, so `orange` draws blue too."""
+        width, height = width or BUTTON_SIZE[0], BUTTON_SIZE[1]
         first, middle, last = (self.piece(i) for i in BUTTON_PIECES[pressed])
         cap = first.get_width() / S
         layer.blit(pygame.transform.smoothscale(first, (round(cap * S), height * S)), (round(x * S), round(y * S)))
@@ -104,7 +104,11 @@ class CodButtons:
                    (round((x + width - cap) * S), round(y * S)))
         center = ((x + width / 2) * S, (y + height / 2) * S)
         if label:
-            text = self.font(28).render(label, True, (255, 255, 255))
+            size = 28
+            text = self.font(size).render(label, True, (255, 255, 255))
+            while text.get_width() > (width - 18) * S and size > 16:
+                size -= 2                               # (a longer label in a narrower button: the popup's Load Save)
+                text = self.font(size).render(label, True, (255, 255, 255))
             layer.blit(text, text.get_rect(center=(center[0], center[1] - 2 * S)))
         else:
             arrow = self.piece(ARROW)
