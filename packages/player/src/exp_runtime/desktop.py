@@ -57,7 +57,7 @@ from .x360_diss import (ROUND_BACKGROUNDS as X360_ROUND_BACKGROUNDS, ROUND_EPISO
                         SOUND_GOOD as X360_SOUND_GOOD, SOUND_REMIX as X360_SOUND_REMIX)
 from .shs11_games import GAME_SOUNDS as SHS11_GAME_SOUNDS, GRID_SOUNDS, PLAY
 from . import desktop_tree_zoom, frame_log, momentum, scene_fade
-from .desktop_pause_hd import (SHOW_TROPHIES_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
+from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
                                drag_scroll, focus_step, place_controls)
 from . import backdrop_fit, frame_shape
 from .desktop_hd_menu import HdMenuWindows
@@ -1433,6 +1433,12 @@ class Desktop:
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             prompt = self._open_prompt(action, 'Skip this mini-game?', 'A jewel puzzle. Its score changes nothing that follows.',
                                        ('Skip', 'Play'), lambda index: self._resolve_x360_puzzle(action, index))
+        if prompt is None and action is not None and action.name == 'bonus_prompt' and not self.error:
+            # C4: Bonus Scenes on Ask, at a bonus test the player's score missed.
+            prompt = self._open_prompt(action, 'Show the bonus scene anyway?',
+                                       "Your score didn't open this episode's bonus scene. Seeing it now earns no trophy.",
+                                       ('Show It', 'Not Now'),
+                                       lambda index: self._attempt(lambda: self.session.answer(index == 0)))
         if prompt is None and action is not None and action.name == 'arena_skip' and not self.error:
             if self.skip_minigames and hasattr(self.session.resources, 'read_asset'):
                 # shshd-runtime: a New Rules arena game offers each outcome its story has (choice_hints.arena_outcomes,
@@ -3213,6 +3219,20 @@ class Desktop:
     sd_portraits = 'off'        # SD Portraits (Extras): 'off', 'all' or 'redesigns' (set_sd_portraits)
     _show_trophies = 'earned'   # C4: Extras' Show Trophies, 'off', 'earned' or 'all' (the session's chapter menus)
 
+    _bonus_scenes = 'off'       # C4 stage 5: Extras' Bonus Scenes, 'off', 'ask' or 'always' (this game's)
+
+    @property
+    def bonus_scenes(self):
+        return self._bonus_scenes
+
+    @bonus_scenes.setter
+    def bonus_scenes(self, value):
+        from .score_lines import BONUS_MODES
+        self._bonus_scenes = value if value in BONUS_MODES else 'off'
+        session = getattr(self, 'session', None)
+        if session is not None:
+            session.bonus_scenes = self._bonus_scenes
+
     @property
     def show_trophies(self):
         return self._show_trophies
@@ -3236,6 +3256,11 @@ class Desktop:
         if library is not None:
             library.sd_portraits = self.sd_portraits
         self._drop_portraits()
+
+    def bonus_scenes_switch(self):
+        """C4: whether Bonus Scenes concerns this story: one with a bonus test (score_lines_data.GATES)."""
+        from .score_lines_data import GATES
+        return (getattr(self.session.resources, 'record', None) or {}).get('name') in GATES
 
     def sd_portraits_switch(self):
         """Whether SD Portraits concerns this story: an SHS episode."""
@@ -4490,6 +4515,8 @@ class Desktop:
                        if getattr(self, 'sd_portraits_switch', None) and self.sd_portraits_switch() else {}),
                     **({'sd_tints': self.sd_tints} if getattr(self, 'sd_tints_switch', None) and self.sd_tints_switch() else {}),
                     show_trophies=SHOW_TROPHIES_NAMES[getattr(self, 'show_trophies', 'earned')],
+                    **({'bonus_scenes': BONUS_SCENES_NAMES[getattr(self, 'bonus_scenes', 'off')]}
+                       if getattr(self, 'bonus_scenes_switch', None) and self.bonus_scenes_switch() else {}),
                     **({'preferred_language': LANGUAGE_NAMES[self.preferred_language]}
                        if self.preferred_language_switch() else {}),
                     **({'smartphone_music': self.smartphone_music} if self.smartphone_switch() else {}),
@@ -4730,6 +4757,17 @@ class Desktop:
             choices = list(CLAIRE_POWERUPS_NAMES)
             self.claire_powerups = (command[2] if len(command) > 2
                                     else choices[(choices.index(self.claire_powerups) + 1) % len(choices)])
+            if self.on_settings:
+                self.on_settings()
+            if len(command) > 2:
+                self.pause_hd.back()
+            self._menu_sound()
+            return
+        if kind == 'pause_cycle' and command[1] == 'bonus_scenes':
+            # Extras' Bonus Scenes (C4), picked on its choice page (or stepped to the next); the app keeps it.
+            choices = list(BONUS_SCENES_NAMES)
+            self.bonus_scenes = (command[2] if len(command) > 2
+                                 else choices[(choices.index(self.bonus_scenes) + 1) % len(choices)])
             if self.on_settings:
                 self.on_settings()
             if len(command) > 2:

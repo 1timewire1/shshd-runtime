@@ -122,6 +122,9 @@ SD_PORTRAITS_LABEL = 'SD Portraits'
 # Extras' Show Trophies (C4; owner, 2026-11-28): the best-score trophies in the episode lists and bundles' chapter menus.
 SHOW_TROPHIES_LABEL = 'Show Trophies'
 SHOW_TROPHIES_NAMES = {'off': 'Off', 'earned': 'Show Earned', 'all': 'Show All'}
+# Extras' Bonus Scenes (C4 stage 5; owner, 2026-11-28), each game its own: a bonus scene the player's score missed.
+BONUS_SCENES_LABEL = 'Bonus Scenes'
+BONUS_SCENES_NAMES = {'off': 'Off', 'ask': 'Ask', 'always': 'Always Show'}
 SD_PORTRAITS_NAMES = {'off': 'Off', 'all': 'Everywhere', 'redesigns': 'Redesigns Only'}
 CLAIRE_POWERUPS_LABEL = 'Power-Ups'           # Claire Hart's rounds' four power-ups (R2, owner, 2026-11-20)
 CLAIRE_POWERUPS_NAMES = {'once': 'Once Each Round', 'unlimited': 'Unlimited', 'off': 'Off'}
@@ -230,21 +233,22 @@ CHOICE_NAMES = {'aspect_ratio': ASPECT_NAMES, 'preferred_language': LANGUAGE_NAM
                 'grid_controls': GRID_CONTROLS_NAMES, 'title_music': TITLE_MUSIC_NAMES, 'title_look': TITLE_LOOK_NAMES,
                 'dsi_backgrounds': DSI_BACKGROUNDS_NAMES, 'backdrop': BACKDROP_NAMES, 'ch_dialogue': CH_DIALOGUE_NAMES,
                 'sd_portraits': SD_PORTRAITS_NAMES, 'claire_powerups': CLAIRE_POWERUPS_NAMES, 'claire_round_style': ROUND_STYLE_NAMES,
-                'skip_promos': dict(PROMO_KINDS), 'show_trophies': SHOW_TROPHIES_NAMES}
+                'skip_promos': dict(PROMO_KINDS), 'show_trophies': SHOW_TROPHIES_NAMES,
+                'bonus_scenes': BONUS_SCENES_NAMES}
 CHOICE_LABELS = {'aspect_ratio': ASPECT_LABEL, 'preferred_language': PREFERRED_LANGUAGE_LABEL, 'start_in': START_IN_LABEL,
                  'text_animation': TEXT_ANIMATION_LABEL,
                  'controller_confirm': CONFIRM_BUTTON_LABEL, 'grid_controls': GRID_CONTROLS_LABEL,
                  'title_music': TITLE_MUSIC_LABEL, 'title_look': TITLE_LOOK_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL,
                  'backdrop': BACKDROP_LABEL, 'ch_dialogue': CH_DIALOGUE_LABEL, 'claire_powerups': CLAIRE_POWERUPS_LABEL,
                  'sd_portraits': SD_PORTRAITS_LABEL, 'claire_round_style': ROUND_STYLE_LABEL, 'skip_promos': SKIP_PROMOS_LABEL,
-                 'show_trophies': SHOW_TROPHIES_LABEL}
+                 'show_trophies': SHOW_TROPHIES_LABEL, 'bonus_scenes': BONUS_SCENES_LABEL}
 CHOICE_PARENTS = {'aspect_ratio': 'options:general', 'preferred_language': 'options:general', 'start_in': 'options:general',
                   'text_animation': 'options:general',
                   'controller_confirm': 'options:controller', 'grid_controls': 'options:controller',
                   'title_music': 'options:extras', 'title_look': 'options:addons', 'dsi_backgrounds': 'options:extras',
                   'backdrop': 'options:general', 'ch_dialogue': 'options:addons', 'claire_powerups': 'options:addons',
                   'sd_portraits': 'options:extras', 'claire_round_style': 'options:addons', 'skip_promos': 'options:general',
-                  'show_trophies': 'options:extras'}
+                  'show_trophies': 'options:extras', 'bonus_scenes': 'options:extras'}
 # The choices whose page checks several values (the row's value says how many: promo_lines.summary); a value picked there
 # switches, and the page stays.
 MULTI_CHOICES = ('skip_promos',)
@@ -1195,6 +1199,8 @@ class HdPauseMenu:
                 rows.append(('choice', SD_PORTRAITS_LABEL, 'sd_portraits'))
             if 'show_trophies' in settings:
                 rows.append(('choice', SHOW_TROPHIES_LABEL, 'show_trophies'))
+            if 'bonus_scenes' in settings:
+                rows.append(('choice', BONUS_SCENES_LABEL, 'bonus_scenes'))
             if not settings.get('addon_game'):
                 # SHS's and CoD's own add-on rows (owner, 2026-11-28): Creator stories' mini-games, CoD's HD Portraits and
                 # its own Story UI

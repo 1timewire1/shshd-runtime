@@ -35,6 +35,21 @@ def complete(name, chapters, tables=None):
 
 
 SHOW_MODES = ('off', 'earned', 'all')        # Extras' Show Trophies (owner, 2026-11-28); 'earned' is the default
+BONUS_MODES = ('off', 'ask', 'always')       # Extras' Bonus Scenes, each game its own (decisions 4 and 6); 'off' default
+
+
+def gates_for(name, scene, tables=None):
+    """{jump pc: whether the bonus is its true side} of episode `name`'s bonus tests in script `scene`, or None."""
+    gates = {jump: on_true for script, jump, _test, on_true in getattr(_tables(tables), 'GATES', {}).get(name, ())
+             if script == scene}
+    return gates or None
+
+
+def verdict_start(name, text, tables=None):
+    """A line of a bonus the setting opened (decision 10): None shows it, -1 skips it, n shows it from character n (a
+    line in parentheses keeps its opening one)."""
+    lines = getattr(_tables(tables), 'VERDICTS', {}).get(name)
+    return lines.get(digest(text)) if lines else None
 LOAD_SCRIPT = 10                            # the service a chapter menu's branch starts its chapter with
 SCAN = 200                                  # instructions after the choice its branches are read in
 

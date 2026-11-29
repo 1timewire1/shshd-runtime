@@ -278,6 +278,10 @@ class Session:
     # a bundle's chapter menu marks them as it is drawn (score_lines.chapter_marks). Not saved: set at each start.
     show_trophies = 'earned'
     earned_chapters = frozenset()
+    # Extras' Bonus Scenes (C4 stage 5): 'off', 'ask' or 'always' for a bonus test the player failed (score_lines_data.GATES;
+    # KiwiVM.gates). Not saved: set at each start (MenuState.session).
+    bonus_scenes = 'off'
+    _gates_key = None
     # shshd-runtime (Choice Hints' retry loops, CHOICE_HINTS_PLAN.md W4): in an episode that reads a loop back to a question
     # as a wrong answer, the last choices of one chain of picks (choice_hints.chain_mark: each as it was asked), and the
     # panels answered since the last of them; a chain ends where more than choice_hints.CHAIN_PANELS pass. Not saved: a
@@ -961,7 +965,12 @@ class Session:
             remaining = deadline - self.vm.steps_executed
             if remaining <= 0:
                 raise BudgetExceeded('Session instruction budget exceeded before the next input')
+            self._arm_gates()
             request = self.vm.run(remaining)
+            if request.kind == StopKind.GATE:
+                # (C4) a bonus test the player failed, Bonus Scenes on Ask: its question waits for the answer
+                self.pending = EngineAction('bonus_prompt', request, False, {})
+                return self.pending
             if request.kind == StopKind.YIELD and request.yield_id == NESTED_SCRIPT_SERVICE:
                 # shshd-runtime: (script) run it now and come back here when it ends, as BREW runs an event inside another
                 # (translated Fall '06; Stage 6b). The caller's machine waits with its call pending.
@@ -996,7 +1005,8 @@ class Session:
                 self.engine.name_keys = self.name_keys()
                 self.engine.object_portraits = self.object_portraits()
                 self.engine.narration_portrait = bool(presentation_feature(self.resources, 'narration_portrait'))
-                panel = dict(vars(self.engine.panel)) if self.skip_promos else None    # (a skipped line leaves it so)
+                panel = (dict(vars(self.engine.panel)) if self.skip_promos or self.bonus_forced
+                         else None)                                    # (a skipped line leaves it so)
                 action = self.engine.dispatch(self.vm, resource_exists=self.resources.exists)
                 if action.name == 'cutscene':
                     try:
@@ -1045,6 +1055,17 @@ class Session:
                             return passed           # the screen after a scene fade the line would have started
                     if isinstance(verdict, tuple):
                         self._cut_promo_line(action, verdict[1])
+                    if self.bonus_forced and action.name == 'dialogue':
+                        # (C4, decision 10) a bonus the setting opened: its "you were perfect" lines skipped or cut
+                        start = self._verdict_start(action)
+                        if start == -1:
+                            passed = self._pass_promo_line(panel, action)
+                            if passed is True:
+                                continue
+                            if passed:
+                                return passed
+                        elif start:
+                            self._cut_verdict(action, start)
                 self.pending = action
                 if action.name == 'dialogue':
                     self._note_trophy(action)
@@ -1320,6 +1341,12 @@ class Session:
                 self.engine.nr_arena.info_ms = -1
             self.vm.resume(0)
             self.pending = None
+        elif action.name == 'bonus_prompt':
+            # (C4) Show the bonus scene anyway? A true answer passes the test (the bonus then earns no trophy).
+            if value:
+                self.bonus_forced = True
+            self.vm.answer_gate(bool(value))
+            self.pending = None
         elif action.name == 'arena_skip':
             # Before an arena game (213): -1 plays it; another value is the result its story reads instead.
             if type(value) is not int or not -1 <= value <= 0x7FFF:
@@ -1396,6 +1423,50 @@ class Session:
 
     _promo_probe = None        # a lead-in's look ahead (_promo_next_goes): the first line's verdict, once decided
 
+    def _arm_gates(self):
+        """C4: the running script's bonus tests (score_lines.gates_for) on its machine, once a script is loaded. A new
+        script ends a bonus the setting opened (its next chapter can earn its own trophy)."""
+        key = (id(self.vm), self.scene, self.bonus_scenes)
+        if key == self._gates_key:
+            return
+        if self._gates_key is not None and self._gates_key[1] != self.scene:
+            self.bonus_forced = False
+        self._gates_key = key
+        if self.bonus_scenes == 'off' and not self.vm.gates:
+            return
+        from .score_lines import gates_for
+        name = (getattr(self.resources, 'record', None) or {}).get('name', '')
+        gates = gates_for(name, self.scene, self.trophy_tables)
+        self.vm.gates = gates
+        self.vm.gate_decide = self._decide_gate if gates else None
+
+    def _decide_gate(self, pc):
+        """C4: a bonus test the player failed: Always passes it (no trophy for what it opens), Ask asks (a preview copy
+        never does), Off leaves it."""
+        if self.bonus_scenes == 'always':
+            self.bonus_forced = True
+            return True
+        if self.bonus_scenes == 'ask' and not self.ephemeral:
+            return 'ask'
+        return None
+
+    def _verdict_start(self, action):
+        from .score_lines import verdict_start
+        name = (getattr(self.resources, 'record', None) or {}).get('name', '')
+        return verdict_start(name, action.details.get('raw_text', ''), self.trophy_tables)
+
+    def _cut_verdict(self, action, start):
+        """C4: a verdict line shown from character `start` (its bonus part); one in parentheses keeps its opening one."""
+        raw = action.details.get('raw_text', '')
+        text = action.details.get('text', '')
+        if not raw or raw not in text:
+            return
+        kept = raw[start:]
+        if raw.startswith('(') and not kept.startswith('('):
+            kept = '(' + kept
+        action.details['text'] = self.engine.panel.text = text.replace(raw, kept, 1)
+        action.details['raw_text'] = kept
+
     def _note_trophy(self, action):
         """shshd-runtime (C4): a trophy line shown marks its chapter earned (score_lines.trophy_chapter)."""
         if self.bonus_forced:
@@ -1462,16 +1533,19 @@ class Session:
             vars(engine.panel).update(panel)
         if engine.scene_transition is not None and engine.scene_value:
             if action is None:
-                self._promo_filter.last_skipped = False
+                if self._promo_filter is not None:
+                    self._promo_filter.last_skipped = False
                 return False
             self.pending = action
             self._queue_transition(0)
             self.promo_skipped += 1
-            self._promo_filter.last_skipped = True
+            if self._promo_filter is not None:
+                self._promo_filter.last_skipped = True
             return self._finish_transition()
         self.vm.resume(0)
         self.promo_skipped += 1
-        self._promo_filter.last_skipped = True
+        if self._promo_filter is not None:
+            self._promo_filter.last_skipped = True
         return True
 
     def _cut_promo_line(self, action, keep):
@@ -1791,14 +1865,21 @@ class Session:
         return state
 
     def snapshot(self) -> dict:
+        # (C4) The bonus question is never saved: the machine waits before its test, nothing popped, so the save is the
+        # game as it was just before it, and a load comes to the test and asks again.
+        asking = self.pending is not None and self.pending.name == 'bonus_prompt'
+        vm, engine = self.vm.snapshot(), self._engine_state()
+        if asking:
+            vm['pending'] = None
+            engine['dialogue_animation'] = None         # (the line before it answered: no screen up in such a save)
         return dict(format='shs-runtime-save', version=50,
                     content=self.resources.identity, scene=self.scene,
                     script_sha256=digest(self.vm.program.to_bytes()),
-                    vm=self.vm.snapshot(), engine=self._engine_state(),
+                    vm=vm, engine=engine,
                     nested=[dict(scene=scene, script_sha256=digest(vm.program.to_bytes()), vm=vm.snapshot())
                             for scene, vm in self.nest_stack],
                     pending=dict(name=self.pending.name, details=self._saved_details())
-                    if self.pending else None,
+                    if self.pending and not asking else None,
                     remaining_ms=self.remaining_ms, scene_loads=self.scene_loads)
 
     def _saved_details(self):

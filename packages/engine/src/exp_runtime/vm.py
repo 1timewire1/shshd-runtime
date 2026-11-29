@@ -30,6 +30,9 @@ class StopKind(str, Enum):
     PAUSE = 'pause'
     HALT = 'halt'
     BUDGET = 'budget'
+    # shshd-runtime (C4): a listed bonus test that failed, its value still on the stack, waiting for the player's answer
+    # (KiwiVM.gates). Never saved: a save made while it waits keeps the machine as it was before the test.
+    GATE = 'gate'
 
 
 @dataclass(frozen=True)
@@ -78,6 +81,12 @@ class KiwiVM:
     # copies, run on a worker thread), so they can step aside for the thread drawing the frames; a story never has one.
     step_hook = None
     STEP_HOOK_EVERY = 1024
+    # shshd-runtime (C4, the bonus setting): {pc: whether the bonus is the test's true side} of the conditional jumps that
+    # open this script's bonus scenes (score_lines_data.GATES), and the host's call when one fails: True passes it,
+    # 'ask' stops (StopKind.GATE) for the player's answer (answer_gate), anything else leaves it as it is.
+    gates = None
+    gate_decide = None
+    gate_answers = None
 
     def __init__(self, program: KiwiProgram, *, stack_capacity: int = 0x400, linked: KiwiProgram | None = None):
         if program.previous_flag:
@@ -210,6 +219,29 @@ class KiwiVM:
         self._set_sp(self.sp - len(self.pending.args))
         self.result = signed16(result)
         self.pending = None
+
+    def answer_gate(self, passed: bool) -> None:
+        """shshd-runtime (C4): the player's answer to the bonus test the machine stopped at; it runs on from that test."""
+        if self.pending is None or self.pending.kind != StopKind.GATE:
+            raise self._error('no pending bonus test to answer')
+        self.gate_answers = {self.pending.pc: bool(passed)}
+        self.pending = None
+
+    def _gate(self, on_true, instruction) -> bool:
+        """shshd-runtime (C4): a listed bonus test about to jump. Failed, it is passed (its value set so), left, or held to
+        ask (True: the machine stops before the jump, nothing popped)."""
+        if (self._top() != 0) == on_true:
+            return False
+        answers = self.gate_answers
+        answer = answers.pop(self.pc, None) if answers else None
+        if answer is None and self.gate_decide is not None:
+            answer = self.gate_decide(self.pc)
+        if answer == 'ask':
+            self.pending = VMStop(StopKind.GATE, self.pc, instruction.byte_offset)
+            return True
+        if answer is True:
+            self._stack[max(0, self.sp - 1)] = 1 if on_true else 0
+        return False
 
     def continue_after_pause(self) -> None:
         if self.pending is None or self.pending.kind != StopKind.PAUSE:
@@ -420,6 +452,9 @@ class KiwiVM:
             elif op == 0x29:
                 next_pc = arg
             elif 0x2A <= op <= 0x2E:
+                gates = self.gates
+                if gates and op in (0x2B, 0x2D) and self.pc in gates and self._gate(gates[self.pc], instruction):
+                    return self.pending
                 value = self._top() if op in (0x2C, 0x2D) else self._pop()
                 if op == 0x2E:
                     take_branch = value == self._known(self.a, 'register A')

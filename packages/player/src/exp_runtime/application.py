@@ -1453,6 +1453,27 @@ class Application:
         """Whether SD Portraits concerns this library: SHS, with the shipped twin map's SD tables."""
         return self.library is not None and self.library.game_id == 'shs' and hasattr(self.twin_map(), 'SD_OF')
 
+    def bonus_scenes_offered(self):
+        """C4: whether the open game has a bonus scene its score opens (score_lines_data.GATES): no '07 or Surviving
+        Hollywood row. Kept while the library and the game opened stay the same."""
+        library = self.library
+        if library is None:
+            return False
+        view = getattr(self, 'game_view', None)
+        key = (id(library), len(library.episodes), view.get('key') if view else None)
+        cached = getattr(self, '_bonus_offered', None)
+        if cached is None or cached[0] != key:
+            from .score_lines_data import GATES
+            wanted = self.episode_filter()
+            cached = (key, any(e.get('name') in GATES and wanted(e) for e in library.episodes))
+            self._bonus_offered = cached
+        return cached[1]
+
+    def apply_bonus_scenes(self):
+        """C4: Extras' Bonus Scenes reaches a paused story at once (its next bonus test)."""
+        if self.game:
+            self.game.bonus_scenes = self.state.bonus_scenes
+
     def apply_show_trophies(self):
         """C4: Extras' Show Trophies reaches a paused story's chapter menus; the lists read it as they draw."""
         if self.game:
@@ -3004,6 +3025,7 @@ class Application:
         self.game.ch_dialogue = self.state.ch_dialogue
         self.game.sd_portraits = getattr(self.state, 'sd_portraits', 'off')
         self.game.show_trophies = getattr(self.state, 'show_trophies', 'earned')
+        self.game.bonus_scenes = getattr(self.state, 'bonus_scenes', 'off')
         self.game.sd_tints = getattr(self.state, 'sd_tints', False)
         self.game.claire_powerups = getattr(self.state, 'claire_powerups', 'once')
         self.game.claire_round_style = getattr(self.state, 'claire_round_style', 'own')
@@ -3133,6 +3155,7 @@ class Application:
         self.state.ch_dialogue = self.game.ch_dialogue
         self.state.sd_portraits = getattr(self.game, 'sd_portraits', 'off')
         self.state.show_trophies = getattr(self.game, 'show_trophies', 'earned')
+        self.state.bonus_scenes = getattr(self.game, 'bonus_scenes', 'off')
         self.state.sd_tints = getattr(self.game, 'sd_tints', False)
         self.state.claire_powerups = getattr(self.game, 'claire_powerups', 'once')
         self.state.claire_round_style = getattr(self.game, 'claire_round_style', 'own')

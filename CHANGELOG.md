@@ -16,6 +16,13 @@
   (its options read from the script: the chapter each one starts). Extras' **Show Trophies**: Show Earned (the
   default), Show All (every episode that can earn one, those not earned yet greyed) or Off (none shown, Mark Trophies
   hidden; they're still kept).
+- **Bonus Scenes** (V120_PLAN.md C4; owner, 2026-11-28): an Extras choice, each game its own (SHS, CoD, '08, New
+  Rules, '11), for a bonus scene the player's score missed: Off (as the game plays it), Ask ("Show the bonus scene
+  anyway?" at that moment) or Always Show. The bonus opens at its own test in the script (367 tests, each checked
+  against its script, `score_lines_data.GATES`), after any extra-credit offer; the score is untouched, the bonus earns no
+  trophy, and its "you were perfect" lines are skipped or cut to their bonus part (the owner's review, batch C). A save
+  made while it asks is the game just before the test, so a load asks again. Not yet: five '08 stories whose bonus is a
+  part of the story of its own (3.4, 4.1, 7.4, 7.5, 7.6).
 - **Skip Promos** (V120_PLAN.md C3; owner, 2026-11-28): one General row whose page checks the kinds of promo to skip,
   each on its own: Ad Intros (the High School Story ad episodes, as Skip Ad Intros did), Store Plugs, Social Media,
   Other Games, Announcements, Next Time & Sneak Peeks and Sign-offs. Checked kinds' lines are passed unseen wherever

@@ -386,6 +386,9 @@ class HdShell:
         settings['undo'] = state.undo
         from .desktop_pause_hd import SHOW_TROPHIES_NAMES
         settings['show_trophies'] = SHOW_TROPHIES_NAMES[getattr(state, 'show_trophies', 'earned')]     # (C4: Extras)
+        if self.app.bonus_scenes_offered():
+            from .desktop_pause_hd import BONUS_SCENES_NAMES
+            settings['bonus_scenes'] = BONUS_SCENES_NAMES[getattr(state, 'bonus_scenes', 'off')]  # (C4: this game's)
         if self.app.grids_as_memory_offered():
             settings['grids_as_memory'] = state.grids_as_memory     # ...with SHS '11's addon
         if self.app.word_grid_skin_offered() and state.arena_minigames:
@@ -519,6 +522,10 @@ class HdShell:
             state.ch_dialogue = value
             self.app._attempt(state.persist)
             self.app.apply_ch_dialogue()
+        elif key == 'bonus_scenes':
+            state.bonus_scenes = value
+            self.app._attempt(state.persist)
+            self.app.apply_bonus_scenes()
         elif key == 'show_trophies':
             state.show_trophies = value
             self.app._attempt(state.persist)

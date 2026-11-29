@@ -263,6 +263,86 @@ class ShowTrophiesTests(unittest.TestCase):
         self.assertIn(('choice', SHOW_TROPHIES_LABEL, 'show_trophies'), rows)
 
 
+PERFECT_BONUS = 'In fact, you were authored perfect! Enjoy your bonus scene!'
+PRAISE = 'You played an authored perfect game!'
+BONUS = 'The authored bonus scene plays.'
+AFTER = 'See you next time.'
+
+
+def gated(passed, *, mode='off'):
+    """STORY, then a bonus test (its value `passed`), its branch PRAISE / PERFECT_BONUS / BONUS, then AFTER."""
+    from exp_runtime.promo_lines import digest
+    from exp_runtime.runtime import Session
+    from test_runtime import Resources, host_call, text_words
+    from test_vm import program
+    words, (story, praise, perfect, bonus, after) = text_words(STORY, PRAISE, PERFECT_BONUS, BONUS, AFTER)
+    branch_calls = host_call(13, praise, 0) + host_call(13, perfect, 0) + host_call(13, bonus, 0)
+    head = host_call(13, story, 0) + [0x5B if passed else 0x5A]
+    jump = len(head)
+    code = head + [(0x2B, len(branch_calls) + 1)] + branch_calls + host_call(13, after, 0) + [0x33]
+    resources = Resources(program(*code, words=words))
+    resources.record['name'] = 'gated.exp'
+    played = Session(resources)
+    played.trophy_tables = SimpleNamespace(
+        TROPHY={'gated.exp': frozenset((digest(PERFECT_BONUS),))}, CHAPTERS={},
+        GATES={'gated.exp': ((25001, jump, 'push0', True),)},
+        VERDICTS={'gated.exp': {digest(PRAISE): -1, digest(PERFECT_BONUS): PERFECT_BONUS.index('Enjoy')}})
+    played.bonus_scenes = mode
+    return played
+
+
+def lines(played, answers=()):
+    """Every screen to the end: a line's text, or 'prompt' (answered from `answers` in turn)."""
+    from test_runtime import answer_screen
+    seen, answers = [], list(answers)
+    while True:
+        action = played.advance()
+        if action.name == 'finished':
+            return seen
+        if action.name == 'bonus_prompt':
+            seen.append('prompt')
+            played.answer(answers.pop(0))
+            continue
+        seen.append(action.details['text'])
+        answer_screen(played)
+
+
+class BonusSceneTests(unittest.TestCase):
+    def test_off_leaves_a_missed_bonus_and_a_passed_test_needs_no_setting(self):
+        self.assertEqual(lines(gated(False)), [STORY, AFTER])
+        played = gated(True, mode='ask')
+        self.assertEqual(lines(played), [STORY, PRAISE, PERFECT_BONUS, BONUS, AFTER])
+        self.assertEqual(played.trophies, {0})                            # (earned: the trophy line, no setting)
+
+    def test_always_opens_it_without_a_trophy_and_cuts_its_praise(self):
+        played = gated(False, mode='always')
+        self.assertEqual(lines(played), [STORY, 'Enjoy your bonus scene!', BONUS, AFTER])
+        self.assertEqual(played.trophies, set())
+        self.assertTrue(played.bonus_forced)
+
+    def test_ask_asks_and_the_answer_decides(self):
+        self.assertEqual(lines(gated(False, mode='ask'), [True]), [STORY, 'prompt', 'Enjoy your bonus scene!', BONUS, AFTER])
+        self.assertEqual(lines(gated(False, mode='ask'), [False]), [STORY, 'prompt', AFTER])
+
+    def test_a_save_made_while_it_asks_asks_again_when_loaded(self):
+        from exp_runtime.runtime import Session
+        from test_runtime import answer_screen
+        played = gated(False, mode='ask')
+        played.advance()
+        answer_screen(played)
+        self.assertEqual(played.advance().name, 'bonus_prompt')
+        state = played.snapshot()
+        self.assertIsNone(state['pending'])
+        loaded = Session.from_snapshot(played.resources, state)
+        loaded.trophy_tables, loaded.bonus_scenes = played.trophy_tables, 'ask'
+        self.assertEqual(lines(loaded, [True]), ['prompt', 'Enjoy your bonus scene!', BONUS, AFTER])
+
+    def test_a_preview_copy_never_asks(self):
+        played = gated(False, mode='ask')
+        played.ephemeral = True
+        self.assertEqual(lines(played), [STORY, AFTER])
+
+
 class MenuStateLike:
     """The two MenuState methods the stand-in states above borrow (they take the library from a stub)."""
     @staticmethod
