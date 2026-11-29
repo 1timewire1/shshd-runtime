@@ -155,7 +155,8 @@ With the SHS HD IPA (and for Cause of Death), Options lists **General**,
 **Sound**, **Controller** (with a controller), **Extras**, **Add-Ons** (when a
 translated game or add-on needs it) and, on the main menu, **Data Management**.
 Extras holds the play aids: Disable Choice Timer, Choice Hints, Ask to Skip
-Mini-Games, Allow Skip Ahead, Allow Undo and Use '11's Memory for Word Grid.
+Mini-Games, Allow Skip Ahead, Allow Undo, Use '11's Memory for Word Grid, Show
+Trophies and Bonus Scenes.
 Without it, SHS uses the original Android menus: **Options → Cheats** has
 Answer hints, Skip mini-games and Skip promos only (its button opens a page of
 the seven kinds).
@@ -191,6 +192,18 @@ the seven kinds).
   in its script. Congratulations, bonus-scene markers, cliffhangers, recaps and
   choices always stay. All off by default; it replaced Skip Ad Intros and Skip
   Upsell Intros, whose settings carry over.
+- **Trophies:** an episode earns one when it shows its own best-result
+  verdict ("You got the perfect score!"), a bundle when every chapter has.
+  **Show Trophies** (Options → Extras) shows the earned ones beside the play
+  button, on the tiles and on a bundle's chapter menu (Show Earned, the
+  default), every one that can be earned with the rest greyed (Show All), or
+  none (Off; they're still kept). **Data Management → Mark Trophies** ticks
+  them by hand (a ticked episode is marked finished too); Delete All Saves
+  clears them.
+- **Bonus Scenes** (Options → Extras, each game its own): when the score
+  misses an episode's bonus scene, Off plays on as the game does, Ask asks
+  "Show the bonus scene anyway?" and Always Show shows it. A bonus opened this
+  way earns no trophy, and its "you were perfect" lines are skipped.
 - **Preferred Language** (Options › General) selects English, French, Italian,
   German or Spanish: episode names where the EXP includes them and, in the HD
   presentation, the stories of add-ons that carry translations (the DSi's, SHS
