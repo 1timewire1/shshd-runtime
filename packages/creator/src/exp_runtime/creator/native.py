@@ -7,7 +7,7 @@ import base64
 from dataclasses import replace
 
 from exp_runtime.authored import authoring_record
-from exp_runtime.exp import ExpArchive, Metadata, encode_exp
+from exp_runtime.exp import ContentError, ExpArchive, Metadata, encode_exp
 from exp_runtime.decode.bytecode import OPERAND_OPCODES, decode_program
 from .model import Asset, Node, Project, ProjectError, project_from_record, validate_structure
 
@@ -25,6 +25,21 @@ def _declared_addons(archive):
     from exp_runtime.addons import addon_record
     record = addon_record(archive)
     return tuple(record[1]) if record is not None and record[0] == 'requires' else ()
+
+
+def _take_description(project, archive):
+    """The episode's own description (resource 8, episode_info.py) into a project that has none yet: its text, and the
+    other languages' into the Translations' `description` field (a malformed record is left out)."""
+    from exp_runtime.episode_info import episode_info
+    try:
+        record = episode_info(archive)
+    except ContentError:
+        return
+    if record is None or project.description:
+        return
+    project.description = record['description']
+    for code, text in (record.get('descriptions') or {}).items():
+        project.locales.setdefault(code, {}).setdefault('description', text)
 
 
 def import_exp(data, *, game='shs'):
@@ -48,6 +63,7 @@ def import_exp(data, *, game='shs'):
                     raise ProjectError(f'The episode has lost resource {asset["id"]}')
         project = project_from_record(document)
         project.library = ''
+        _take_description(project, archive)
         return project
     meta = archive.metadata()
     resources = {key: archive.read(key) for key in archive.entries}
@@ -58,6 +74,7 @@ def import_exp(data, *, game='shs'):
                       zip(('en', 'fr', 'it', 'de', 'es'), meta.titles)}
     from exp_runtime.episode_version import episode_revision
     project.episode_version = episode_revision(archive)
+    _take_description(project, archive)
     for script, program in sorted(archive.programs().items()):
         instructions = program.instructions
         if not instructions:

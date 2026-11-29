@@ -532,3 +532,17 @@ over the add-on spec's `scenes`, so a translated case can move a slice without a
 new add-on. The Claire Hart translator writes it
 (`tools/translate/claire_hart.py`). Native players and upstream exp-runtime
 never read resource 7.
+
+## Episode description extension (shshd-runtime)
+
+An episode may contain resource **8** beginning with `SHSHD-INFO `, followed
+by UTF-8 JSON with `format: "shshd-info"`, `version: 1`, `description` (1–2000
+characters, the episode's own language) and optionally `descriptions`,
+`{code: text}` in other languages (`episode_info.py`; owner, 2026-11-29). The
+library keeps both in the episode's record at import, and the episode info
+card shows it in any game, in the player's Preferred Language where the record
+carries one, with the lists' airdate and no price
+(`episode_picker.PickerModel.info`). Cause of Death's own episodes keep their
+store listing's description. The Creator writes it from a project's
+**Description** (its other languages from the Translations' `description`).
+Native players and upstream exp-runtime never read resource 8.

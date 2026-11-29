@@ -125,6 +125,8 @@ def parameters(node):
 def text_fields(project):
     """Stable translation keys, including structured minigame text."""
     result = {'title': project.title}
+    if project.description:                         # (the info card's: description_record)
+        result['description'] = project.description
     if project.native: return result
     for character in project.characters:
         result[f'character.{character.id}.name'] = character.name
@@ -163,6 +165,22 @@ def translated(project, key, fallback):
     return project.locales.get(project.language, {}).get(key, fallback)
 
 
+def description_record(project):
+    """The episode's description for the info card (resource 8, exp_runtime.episode_info; owner, 2026-11-29): (its text
+    in the export language, {code: text} in the Translations' other languages), or None without one. A language whose
+    Description is empty or the same shows the export language's."""
+    from exp_runtime.episode_languages import STORY_LANGUAGES
+    if not project.description.strip():
+        return None
+    own = translated(project, 'description', project.description).strip() or project.description.strip()
+    others = {}
+    for code in STORY_LANGUAGES:
+        text = (project.locales.get(code, {}).get('description') or '').strip()
+        if code != project.language and text and text != own:
+            others[code] = text
+    return own, others
+
+
 def languages_record(project):
     """The episode's own translations (resource 6, exp_runtime.episode_languages; owner, 2026-11-17): every language of
     the project's Translations but the one it's exported in, so one file plays in all of them, picked by the player's
@@ -188,6 +206,8 @@ def languages_record(project):
                 continue
             if key == 'title':
                 titles[code] = target
+            elif key == 'description':
+                continue                            # (resource 8's own: description_record)
             elif key in names:
                 menu.setdefault(line_key(shown), {})[code] = target
             elif GRID.fullmatch(shown):

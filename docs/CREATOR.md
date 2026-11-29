@@ -293,6 +293,14 @@ and `project_move_to_addon`. The packer itself is
 
 **Version**, beside Pack and Episode, is the episode's version (None, or 1–65535; [SCHEMA.md](SCHEMA.md#episode-version-extension-shshd-runtime)). With one, importing a newer export replaces an older copy of the episode in a player's library instead of sitting beside it; an episode with a game in progress is asked about first. The `.expproj` keeps it as `episode_version` (projects saved before it have none), importing an export brings it back, and MCP's `project` edit takes it.
 
+## Episode description
+
+**Description**, under the title, is the episode's text for the player's episode info card (up to 2000 characters;
+[SCHEMA.md](SCHEMA.md#episode-description-extension-shshd-runtime)), as Cause of Death's store listing describes its
+own episodes. Its other languages are the Translations' `description` row; a player sees the one for its Preferred
+Language, else the project's own. The `.expproj` keeps it as `description`, importing an export brings it back (with
+its other languages), and MCP's `project` edit takes it.
+
 ## Storyboard cutscenes
 
 **The BREW catch game.** The **Catch game (BREW)** node plays [the BREW games' catch game](BREW.md), in SHS projects with the

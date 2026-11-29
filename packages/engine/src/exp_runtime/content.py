@@ -28,6 +28,7 @@ from .decode.bytecode import decode_program
 from .games import GAMES, PROFILES, SHS_ANDROID, SHS_IOS, game_id
 from .addons import IDENTIFIER as ADDON_IDENTIFIER, addon_record
 from .episode_languages import import_fields as language_fields
+from .episode_info import import_fields as info_fields
 from .episode_version import episode_revision
 from .presentation import EFFECTS, presentation_record
 from .addon_features import game_table
@@ -1863,6 +1864,7 @@ class ContentLibrary:
                 record.update(legacy_fields(record['titles'], self.game_id, meta.episode_id))
                 record.update(authored_fields(archive, record))
                 record.update(language_fields(archive))
+                record.update(info_fields(archive))         # (its own description, resource 8: episode_info.py)
                 revision = episode_revision(archive)
                 if revision is not None:
                     record['revision'] = revision

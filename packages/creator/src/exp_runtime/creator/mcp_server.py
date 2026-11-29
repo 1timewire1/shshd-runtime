@@ -79,7 +79,8 @@ def create_server(root):
         word_forms, date_first, three_word_games, big_pickers)/journal (the quest journal's stats, at most eight
         {label, key, prefix}: owner-0 properties; quests are Set quest nodes)/optional_art ({"shshw" or "shsdsi":
         {"own picture": add-on picture}}: a DSi location by its left screen)/calendars (see calendar_preview and the
-        Calendar notes in schema_get). Use project_get's revision."""
+        Calendar notes in schema_get)/description (the episode info card's text, up to 2000 characters, '' for none;
+        other languages in locales[code].description). Use project_get's revision."""
         return workspace.update(path, revision, changes)
 
     @edit_tool(name='graph_edit_node')

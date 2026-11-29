@@ -345,6 +345,17 @@ class Editor(QMainWindow):
         project_row.addWidget(QLabel('Version'))
         project_row.addWidget(self.episode_version)
         column.addLayout(project_row)
+        # shshd-runtime: the episode's description for the info card (episode_info.py, resource 8); its other languages
+        # are the Translations' Description (owner, 2026-11-29).
+        description_row = QHBoxLayout()
+        self.description = QLineEdit(self.project.description)
+        self.description.setPlaceholderText('Shown on the episode info card (optional)')
+        self.description.setObjectName('project_description')
+        self.description.setMaxLength(2000)
+        self.description.textEdited.connect(lambda value: self.set_project('description', value))
+        description_row.addWidget(QLabel('Description'))
+        description_row.addWidget(self.description, 1)
+        column.addLayout(description_row)
         splitter = QSplitter()
         left = QWidget()
         toolbox = QVBoxLayout(left)
@@ -433,7 +444,8 @@ class Editor(QMainWindow):
         scroll = self.inspector.verticalScrollBar().value()
         for widget, value in ((self.title, self.project.title), (self.game, self.project.game),
                               (self.pack, self.project.pack_id), (self.episode_id, self.project.episode_id),
-                              (self.episode_version, self.project.episode_version or 0)):
+                              (self.episode_version, self.project.episode_version or 0),
+                              (self.description, self.project.description)):
             widget.blockSignals(True)
             if isinstance(widget, QComboBox):
                 widget.setCurrentIndex(widget.findData(value))

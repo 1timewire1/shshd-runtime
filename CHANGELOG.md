@@ -19,6 +19,10 @@
 
 ### Added
 
+- **Episode descriptions** (owner, 2026-11-29; ROADMAP 3.53): an episode can carry its own description (resource 8,
+  `episode_info.py`, with other languages), shown on the episode info card in any game as Cause of Death's store
+  descriptions are, with the lists' airdate. The Creator's **Description** field (under the title; its translations in
+  the Translations' `description` row, and MCP's `project` edit) writes it.
 - **Best-score trophies** (V120_PLAN.md C4; owner, 2026-11-28): an episode earns its trophy when it shows its own
   verdict for the best result ("You got the perfect score!", "In fact, you were perfect!", '07/'08's narrator verdicts,
   Day of Diss's 3 of 3 objectives...): 407 episodes' lines, each reviewed by the owner (`reference/C4_REVIEW_BATCHES.md`,

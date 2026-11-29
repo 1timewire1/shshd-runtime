@@ -179,12 +179,7 @@ class PickerModel:
         header already names the category). The date itself is external research with no native source --
         see `episode_dates.py` -- and is left out for a title that research hasn't dated (none currently)."""
         # A translated episode shares its smartphone twin's title, not its airdate (shshd-runtime).
-        if self.airdates is not None:
-            date = self.airdates.get(record['id'])
-        else:
-            date = None if record.get('legacy') else (self.cod.RELEASE_DATES if self.cod else RELEASE_DATES).get(
-                record['titles'][0])
-        airdate = f'Airdate: {format_airdate(date)}' if date else None
+        airdate = self.airdate(record)
         if not self.chronological or self.airdates is not None:
             return airdate                              # (an add-on game names no categories: owner, third pass 1)
         category = self._categories.get(record['id'], '').upper()
@@ -193,25 +188,40 @@ class PickerModel:
         return category or airdate
 
     def info(self, record):
-        """The episode's info card, or None: only with an imported store listing (CoD's mtxprods), from the episode's
-        own store product (the On Demand copy before the Now Airing one; a Volume bundle's own set product). Volume
-        One, the base game, was never sold: its card is the App Store listing's text, free (cod/store.py)."""
-        if self.store is None:
-            return None
-        from .cod.store import VOLUME_ONE_DESCRIPTION, price_label
-        if record.get('builtin') == 'volume-one':
-            description, price = VOLUME_ONE_DESCRIPTION, 'Free'
-        else:
+        """The episode's info card, or None. With an imported store listing (CoD's mtxprods), from the episode's own
+        store product (the On Demand copy before the Now Airing one; a Volume bundle's own set product); Volume One,
+        the base game, was never sold: its card is the App Store listing's text, free (cod/store.py). Otherwise, in
+        any game, the episode's own description (resource 8, episode_info.py: Claire Hart's cases, a Creator
+        project's), in the player's language where it carries one, without a price (owner, 2026-11-29)."""
+        product = None
+        if self.store is not None:
+            from .cod.store import VOLUME_ONE_DESCRIPTION, price_label
+            if record.get('builtin') == 'volume-one':
+                date = self.cod.RELEASE_DATES.get(record['titles'][0])
+                return EpisodeInfo(self.label(record), VOLUME_ONE_DESCRIPTION,
+                                   f'Airdate: {format_airdate(date)}' if date else None, 'Free')
             product = self.store.product(record)
-            if product is None:
-                return None
-            description, price = (product.get('desc') or '').strip(), price_label(product)
-        date = self.cod.RELEASE_DATES.get(record['titles'][0])
-        return EpisodeInfo(self.label(record), description, f'Airdate: {format_airdate(date)}' if date else None,
-                           price)
+        if product is not None:
+            date = self.cod.RELEASE_DATES.get(record['titles'][0])
+            return EpisodeInfo(self.label(record), (product.get('desc') or '').strip(),
+                               f'Airdate: {format_airdate(date)}' if date else None, price_label(product))
+        from .episode_info import described
+        description = described(record, self.title_language)
+        if description is None:
+            return None
+        return EpisodeInfo(self.label(record), description, self.airdate(record), None)
+
+    def airdate(self, record):
+        """'Airdate: ...' as the lists show it (an add-on game's own dates, else the game's), or None."""
+        if self.airdates is not None:
+            date = self.airdates.get(record['id'])
+        else:
+            date = None if record.get('legacy') else (self.cod.RELEASE_DATES if self.cod else RELEASE_DATES).get(
+                record['titles'][0])
+        return f'Airdate: {format_airdate(date)}' if date else None
 
     def has_info(self, record):
-        if self.store is None:
+        if self.store is None and not record.get('description'):
             return False
         if record['id'] not in self._has_info:
             self._has_info[record['id']] = self.info(record) is not None
