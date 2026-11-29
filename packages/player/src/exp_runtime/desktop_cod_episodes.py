@@ -130,6 +130,18 @@ class CodSkinnedCards:
         for _ in range(2):                      # (twice: the glass denser, the rows less through it)
             layer.blit(backing, (round((left - gw / 2) * S), round((top - gh / 2) * S)))
 
+    def info_text_top(self, y):
+        """The skin's popup keeps its text in a band of its own (`ui.popup.text`, art pixels), under a rule across the
+        art (Secret in the Shadows' modal): an episode's description starts there, not across the rule (2026-11-29)."""
+        if self.ui is None:
+            return super().info_text_top(y)
+        from .desktop_episode_picker import CARD
+        spec = self.ui.ui['popup']
+        gh = self.SKIN_CARD_GROW[1]
+        scale = (CARD[1] + gh) / spec['size'][1]                # card points an art pixel
+        band = self.card_top_left[1] - gh / 2 + spec['text'][0] * scale
+        return max(y, round(band))
+
     def draw_button(self, layer, x, y, orange=False, label=None, pressed=False):
         if self.ui is None:
             return super().draw_button(layer, x, y, orange=orange, label=label, pressed=pressed)

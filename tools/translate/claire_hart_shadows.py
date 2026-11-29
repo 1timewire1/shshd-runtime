@@ -243,6 +243,14 @@ class Mirror:
             out.append((number, title, parts))
         return out
 
+    def case_description(self, number):
+        """The case's own description, as its case selector shows it (caselist.json `case_list[n-1].description`), for
+        the episode info card (resource 8; owner, 2026-11-29); both halves of a split case carry it. '' for none: case
+        45 ships only the placeholder "Description for Case 45" (OG/docs/CLAIRE_HART_CASE_DESCRIPTIONS.md)."""
+        case_list = load(self.cases_dir / 'caselist.json')['case_list']
+        text = ' '.join(str(case_list[number - 1].get('description') or '').split()) if number <= len(case_list) else ''
+        return '' if text.lower() == f'description for case {number}' else text
+
     def ids(self):
         """The testing table: a row per original episode, its case, part and translated entry (pack 31900, case x 10)."""
         rows = []
@@ -879,6 +887,7 @@ def convert(mirror, art, number, title, parts, *, half=None, before=(), case_par
     shown = f'{title} (Part {half})' if half else title
     project = Project(title=shown + TITLE_TAG, game='cod', pack_id=PACK_ID, episode_id=episode,
                       episode_version=STORY_VERSION, nodes=builder.nodes)
+    project.description = mirror.case_description(number)      # (the info card: resource 8)
     project.addons = [dict(id=ADDON_ID, revision=CASES_NEED_CH2)]
     project.assets = [builder.assets[ident] for ident in sorted(builder.assets)]
     project.characters = list(builder.characters.values())

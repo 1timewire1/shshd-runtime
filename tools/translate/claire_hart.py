@@ -808,6 +808,31 @@ def converter_art(mirror, cache=None):
                 story_objects=mirror.story_object_ids(), store=mirror.store_scenes(cache))
 
 
+# The parts' descriptions as the chapter select shows them (caselist.json `episodes[i].description`), with the game's
+# typos mended as the story's are (OG/docs/CLAIRE_HART_CASE_DESCRIPTIONS.md "Classic typos"; 1.3's is epconfig's own fix).
+DESCRIPTION_FIXES = {"figure out t Ethan's": "figure out what Ethan's", 'uncovers at mystery': 'uncovers a mystery',
+                     'discovers and untold truth': 'discovers an untold truth',
+                     'the disappearance of eccentric man': 'the disappearance of an eccentric man'}
+
+
+def case_description(case):
+    """The case's text for the episode info card (resource 8; owner, 2026-11-29): Classic describes each part, never a
+    case, so a one-part case is its part's line and a longer one lists each part's under its title, a line each. ''
+    when no part has one."""
+    lines = []
+    for listed in case['episodes']:
+        text = ' '.join(str(listed.get('description') or '').split())
+        for wrong, right in DESCRIPTION_FIXES.items():
+            text = text.replace(wrong, right)
+        if text and text[-1] not in '.!?…"\'':
+            text += '.'                                  # (63.1 ends without its full stop)
+        if text:
+            lines.append((' '.join(listed['name'].split()), text))
+    if len(case['episodes']) == 1:
+        return lines[0][1] if lines else ''
+    return '\n'.join(f'{name}: {text}' for name, text in lines)
+
+
 def convert(mirror, art, case, parts):
     """A case as (a Creator Project for Cause of Death, its backdrop slices {resource: x}, a report): its parts in order,
     each opened by a title card over its store picture's scene (N2), its chapters' lines, backdrops, music and story
@@ -836,6 +861,7 @@ def convert(mirror, art, case, parts):
     builder.add('end')
     project = Project(title=title + TITLE_TAG, game='cod', pack_id=PACK_ID, episode_id=case['index'] * 10,
                       episode_version=STORY_VERSION, nodes=builder.nodes)
+    project.description = case_description(case)            # (the info card: resource 8)
     project.addons = [dict(id=chslim.CHC_ID, revision=CASES_NEED_CHC)]
     project.assets = [builder.assets[ident] for ident in sorted(builder.assets)]
     project.characters = list(builder.characters.values())

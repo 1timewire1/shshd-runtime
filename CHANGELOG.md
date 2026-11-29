@@ -22,7 +22,10 @@
 - **Episode descriptions** (owner, 2026-11-29; ROADMAP 3.53): an episode can carry its own description (resource 8,
   `episode_info.py`, with other languages), shown on the episode info card in any game as Cause of Death's store
   descriptions are, with the lists' airdate. The Creator's **Description** field (under the title; its translations in
-  the Translations' `description` row, and MCP's `project` edit) writes it.
+  the Translations' `description` row, and MCP's `project` edit) writes it. The Claire Hart translators write the
+  games' own text: Secret in the Shadows' case descriptions (50 of 51 cases; case 45 ships only a placeholder) and
+  Classic's part descriptions, a line per part under its title (all 107 cases; the game describes parts, not cases).
+  A skinned card starts its text in the skin popup's text band, under the sequel's rule, where it fits.
 - **Best-score trophies** (V120_PLAN.md C4; owner, 2026-11-28): an episode earns its trophy when it shows its own
   verdict for the best result ("You got the perfect score!", "In fact, you were perfect!", '07/'08's narrator verdicts,
   Day of Diss's 3 of 3 objectives...): 407 episodes' lines, each reviewed by the owner (`reference/C4_REVIEW_BATCHES.md`,

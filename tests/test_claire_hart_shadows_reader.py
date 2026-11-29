@@ -118,6 +118,17 @@ class ReaderTests(unittest.TestCase):
                          [('SCENE 1', 'HIDDEN OBJECT GAME 1'), ('SCENE 2', 'HIDDEN OBJECT GAME 2')])
         self.assertEqual(S.chapters_of(read[1][1][0].sequences)[-1], ('SCENE 1_6', None))
 
+    def test_a_case_s_description_is_its_selectors_and_45s_placeholder_is_none(self):
+        # Owner, 2026-11-29 (episode info card, resource 8): the case list's own text, once per case (both halves).
+        first = dict(case('Bitter Revenge', 'One'), description=" After Claire Hart's husband is accused.\t")
+        cases = [(first, [episode()])] + [(case(f'Case {n}', 'Only', number=n), [episode()]) for n in range(2, 46)]
+        cases[44] = (dict(case('Title for Case 45', 'Title for case 45, episode 1', number=45),
+                          description='Description for Case 45'), [episode()])
+        mirror = self.mirror(cases)
+        self.assertEqual(mirror.case_description(1), "After Claire Hart's husband is accused.")
+        self.assertEqual((mirror.case_description(2), mirror.case_description(45), mirror.case_description(99)),
+                         ('', '', ''))
+
     def test_refs_keep_a_lower_case_copy_of_each_character(self):
         refs = self.S.refs_for({'characters': {'Claire': {'expressions': CLAIRE}}, 'music': {'Office': 'x.mp3'},
                                 'backgrounds': {'Office': {'type': 'texture', 'resource': 'r'}}})

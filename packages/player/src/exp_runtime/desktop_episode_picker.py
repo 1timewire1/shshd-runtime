@@ -754,6 +754,11 @@ class HdEpisodePicker(HdUi):
         self.draw_button(layer, button.x, button.y, label='OK', pressed=self.pressed == ('dismiss',))
         self.hits.append((button, ('dismiss',)))
 
+    def info_text_top(self, y):
+        """Where the info card's description starts, in points: under the title and airdate (`y`). A skinned card whose
+        art has bands of its own starts it at its text band (desktop_cod_episodes.CodSkinnedCards)."""
+        return y
+
     def draw_info(self, layer, info):
         """An episode's info card on the alert's card: its title, airdate and price, then the store description at
         the largest size that fits above the OK button."""
@@ -771,14 +776,27 @@ class HdEpisodePicker(HdUi):
             surface = faded(surface, 190)
             layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (y + 2) * S)))
             y += INFO_META_POINTS + 10
-        y += 8
         bottom = top + 359 - 12
-        for points in INFO_TEXT_POINTS:
-            step = round(points * 1.3)
-            lines = self.wrap(info.description, points, width)
-            if len(lines) * step <= bottom - y or points == INFO_TEXT_POINTS[-1]:
+        # The skin's text band first (info_text_top), else straight under the airdate when it only fits from there
+        # (Classic's long cases, a line per part): the largest size that fits; at the smallest, what fits of it.
+        start = y + 8
+        band = self.info_text_top(start)
+        fitted = None
+        for y in ((band, start) if band > start else (start,)):
+            for points in INFO_TEXT_POINTS:
+                step = round(points * 1.3)
+                lines = self.wrap(info.description, points, width)
+                if len(lines) * step <= bottom - y:
+                    fitted = points, step, lines
+                    break
+            if fitted:
                 break
-        lines = lines[:max(1, (bottom - y) // step)]
+        if fitted:
+            points, step, lines = fitted
+        else:
+            points = INFO_TEXT_POINTS[-1]
+            step, y = round(points * 1.3), start
+            lines = self.wrap(info.description, points, width)[:max(1, int((bottom - start) // round(points * 1.3)))]
         for index, line in enumerate(lines):
             surface = self.font(points).render(line, True, self.TEXT_COLOR)
             layer.blit(surface, ((left + 30) * S, (y + index * step) * S))

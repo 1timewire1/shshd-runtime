@@ -228,6 +228,19 @@ class ConverterTests(unittest.TestCase):
                          '')
         self.assertEqual(trim("I'm in the penthouse of Mindy Miles."), "I'm in the penthouse of Mindy Miles.")   # no name
 
+    def test_a_case_is_described_by_its_parts_lines(self):
+        # Owner, 2026-11-29 (episode info card, resource 8): Classic describes parts, never a case; the game's typos mended.
+        import claire_hart
+        one = {'episodes': [{'name': ' Haunted', 'description': ' Claire helps her friend. '}]}
+        self.assertEqual(claire_hart.case_description(one), 'Claire helps her friend.')
+        three = {'episodes': [{'name': 'Haunted', 'description': 'Claire helps her friend.'},
+                              {'name': 'Proven', 'description': "Claire and Alexis try to figure out t Ethan's final message is."},
+                              {'name': 'Gone', 'description': 'No full stop here'}]}
+        self.assertEqual(claire_hart.case_description(three).split('\n'),
+                         ['Haunted: Claire helps her friend.', "Proven: Claire and Alexis try to figure out what Ethan's final "
+                          'message is.', 'Gone: No full stop here.'])
+        self.assertEqual(claire_hart.case_description({'episodes': [{'name': 'X', 'description': ''}]}), '')
+
     def test_the_player_is_who_introduces_themselves(self):
         import claire_hart
         troy = {'default': f'{CH}TroyHarris/Avatar_Troy_Normal'}
