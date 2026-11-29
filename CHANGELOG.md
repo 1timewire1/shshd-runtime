@@ -39,6 +39,11 @@
 
 ### Added
 
+- **History** (V120_PLAN.md G1; owner, 2026-11-29): the story's pause menu has **History** under Save / Load Progress
+  (also the **H** key): the story's last 100 lines, each with its speaker's name (a narrator's alone), and each answer
+  picked (`You chose: "..."`, after the choice's own line), on a text page in the game's own card, newest at the
+  bottom, opened there. Lines a skip passes aren't on it. Saves keep it (save version 51; an older save's starts
+  empty), so Continue, Load Progress and Undo show what came before.
 - **Show Read Lines** (V120_PLAN.md G2; owner, 2026-11-29): an Extras switch, off by default: a line read before this
   showing (F4's record) has its text drawn softer, laid on the box at 150/255, the same in any font, colour and skin
   (DialogueRenderer.read_softly; the line's `read_before`, set as it shows). The line on screen as the record reaches a

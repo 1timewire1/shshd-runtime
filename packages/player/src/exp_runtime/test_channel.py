@@ -1116,17 +1116,18 @@ class Commands:
     def _menu_rows(self):
         """The open menu page's rows as a player reads them: [dict(label, kind, key, value, command)]: the commands
         its rows send when tapped (desktop_pause_hd.screen_layout)."""
-        from .desktop_pause_hd import (DATA_TITLES, JOURNAL_LABEL, LOAD_PROGRESS_LABEL, OPTION_CATEGORIES, SAVE_PROGRESS_LABEL,
-                                       SKIP_AHEAD_LABEL, UNDO_LABEL)
+        from .desktop_pause_hd import (DATA_TITLES, HISTORY_LABEL, JOURNAL_LABEL, LOAD_PROGRESS_LABEL, OPTION_CATEGORIES,
+                                       SAVE_PROGRESS_LABEL, SKIP_AHEAD_LABEL, UNDO_LABEL)
         pause, settings, _ = self._menu()
         strings, screen = pause.strings(), pause.state.screen
         rows = []
         if screen == 'pause':
-            # A story's pause menu itself: Resume, (Skip Ahead, Undo, Save / Load Progress, Quest Journal,) Options, Help,
+            # A story's pause menu itself: Resume, (Skip Ahead, Undo, Save / Load Progress, History, Quest Journal,) Options, Help,
             # Main Menu, as desktop_pause_hd lays them out.
             entries = [(strings[20], ('resume',))]
             for flag, label, command in (('skip_ahead_row', SKIP_AHEAD_LABEL, ('skip_ahead',)), ('undo_row', UNDO_LABEL, ('undo',)),
                                          ('save_row', SAVE_PROGRESS_LABEL, ('save',)), ('load_row', LOAD_PROGRESS_LABEL, ('load',)),
+                                         ('history_row', HISTORY_LABEL, ('history',)),
                                          ('journal_row', getattr(pause, 'journal_label', JOURNAL_LABEL), ('journal',))):
                 if settings.get(flag):
                     entries.append((label, command))

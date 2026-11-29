@@ -58,7 +58,7 @@ from .x360_diss import (ROUND_BACKGROUNDS as X360_ROUND_BACKGROUNDS, ROUND_EPISO
 from .shs11_games import GAME_SOUNDS as SHS11_GAME_SOUNDS, GRID_SOUNDS, PLAY
 from . import desktop_tree_zoom, frame_log, momentum, scene_fade
 from .menu import skip_ahead_mode
-from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHEAD_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
+from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHEAD_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, HISTORY_LABEL, KEYS_ACTIVATE, LANGUAGE_NAMES,
                                drag_scroll, focus_step, place_controls)
 from . import backdrop_fit, frame_shape
 from .desktop_hd_menu import HdMenuWindows
@@ -102,6 +102,19 @@ from .addon_features import game_table
 # G3 (owner, 2026-11-29): this player's own questions over a story, in the game's window: their menus and Yes actions
 LOAD_ASK, SAVE_ASK, ASK_ACTIONS = CUSTOM_MENUS + 10, CUSTOM_MENUS + 11, 90000
 LOAD_WARNING = 'Your game goes back to where you saved it. Progress since then will be lost.'
+HISTORY_ANSWER = 'You chose: "{}"'           # G1: an answer picked, on the History page
+
+
+def history_text(history):
+    """G1: the History page's text: each line with its speaker's name before it (a narrator's alone), each answer
+    picked as HISTORY_ANSWER; oldest first, a blank line between."""
+    entries = []
+    for kind, speaker, text in history or ():
+        if kind == 'answer':
+            entries.append(HISTORY_ANSWER.format(text))
+        else:
+            entries.append(f'{speaker}: {text}' if speaker else text)
+    return '\n\n'.join(entries)
 
 
 def _decoded_size(data: bytes) -> tuple[int, int]:
@@ -4562,6 +4575,7 @@ class Desktop:
                     # (F6: Save / Load Progress; a stand-in without them, as tests build, offers neither)
                     **({'save_row': True} if getattr(self, 'save_ready', lambda: False)() else {}),
                     **({'load_row': True} if getattr(self, 'save_kept', lambda: False)() else {}),
+                    **({'history_row': True} if getattr(self.session, 'history', None) else {}),
                     **({'journal_row': True} if quest_journal.quests(self.session) else {}),
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
                     **(self.backdrop_settings() if getattr(self, 'backdrop_settings', None) else {}),
@@ -4749,6 +4763,15 @@ class Desktop:
             return
         if kind == 'pause_back':
             self.pause_hd.back()
+            self._menu_sound()
+            return
+        if kind == 'history':
+            # G1 (owner, 2026-11-29): the story's last lines and answers on a text page in the game's own card, newest at
+            # the bottom, opened there (the page clamps the scroll to its end).
+            if not self.menu_open:
+                self.open_pause()
+            self.pause_hd.show_text('story:history', HISTORY_LABEL, history_text(getattr(self.session, 'history', ())) or ' ', 'pause')
+            self.pause_hd.state.scroll = 10 ** 9
             self._menu_sound()
             return
         if kind == 'journal' or (kind == 'pause_action' and str(command[1]).startswith('quest:')):
@@ -5455,6 +5478,9 @@ class Desktop:
                 self._skip_ahead()
             if event.key == pygame.K_u and not typing and self._undo_ready():
                 self._undo()
+                return True
+            if event.key == pygame.K_h and not typing and getattr(self.session, 'history', None) and self.pause_hd.available():
+                self.command(('history',))                       # G1: the pause menu's History page, at once
                 return True
             rows = (self._choice_focus_rows(action, asking)
                     if event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)

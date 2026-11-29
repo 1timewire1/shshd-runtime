@@ -54,6 +54,7 @@ SKIP_AHEAD_LABEL = 'Skip Ahead'                # the pause menu's row, and its k
 UNDO_LABEL = 'Undo'                            # the pause menu's row: back to the last stop kept (undo.py)
 # F6 (owner, 2026-11-29): the episode's own save slot, under Undo (F5 / F9 on a keyboard)
 SAVE_PROGRESS_LABEL, LOAD_PROGRESS_LABEL = 'Save Progress', 'Load Progress'
+HISTORY_LABEL = 'History'                  # G1: the story's last lines and answers (desktop.py's history_text)
 JOURNAL_LABEL = 'Quest Journal'                # the pause menu's row in a story with a journal (quest_journal.py)
 COD_JOURNAL_LABEL = 'Case Journal'            # ...in CoD's (Claire Hart: Secret in the Shadows' case notes)
 SHOW_READ_LINES_LABEL = 'Show Read Lines'      # Extras: a line read before, softer (G2; owner, 2026-11-29)
@@ -948,13 +949,14 @@ class HdPauseMenu:
         bottom_rule = None
         focus = state.focus
         if state.screen == 'pause':
-            # Resume, then the story's own rows in order (Skip Ahead, Undo, Save / Load Progress, the Quest Journal), then
+            # Resume, then the story's own rows in order (Skip Ahead, Undo, Save / Load Progress, History, the Quest Journal), then
             # Options, Help and Main Menu
             entries = [(strings[20], ('resume',))]
             for flag, label, command in (('skip_ahead_row', SKIP_AHEAD_LABEL, ('skip_ahead',)),
                                          ('undo_row', UNDO_LABEL, ('undo',)),
                                          ('save_row', SAVE_PROGRESS_LABEL, ('save',)),
                                          ('load_row', LOAD_PROGRESS_LABEL, ('load',)),
+                                         ('history_row', HISTORY_LABEL, ('history',)),
                                          ('journal_row', self.journal_label, ('journal',))):
                 if settings.get(flag):
                     entries.append((label, command))

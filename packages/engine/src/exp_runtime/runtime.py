@@ -42,6 +42,7 @@ from .vm import BudgetExceeded, KiwiVM, StopKind, VMError, VMStop, linked_layout
 
 ARENA_FRAME_CAP_MS = 250                # New Rules' arena: the longest a single frame counts (as the minigames cap theirs)
 LINE_KINDS = ('dialogue', 'message_panel')      # what counts as a line read (F4; skip_ahead.TEXT)
+HISTORY_SIZE = 100                               # G1: the History page's entries, kept in the save
 
 
 class SaveError(ValueError):
@@ -336,6 +337,9 @@ class Session:
         # shown (score_lines.WHOLE, or a bundle chapter's script). Not saved: the app keeps them in player.json as they
         # come (MenuState.keep_trophies), so a copy of the session carries them and a restored one starts empty.
         self.trophies = set()
+        # shshd-runtime (G1; owner, 2026-11-29): the History page's last HISTORY_SIZE entries, [kind, speaker, text]: each
+        # line shown ('line') and each answer picked ('answer'). Saved (version 51), so Continue shows what came before.
+        self.history = []
         # shshd-runtime: a linked segment beside the scripts (New Rules' minigame library, from its addon), if any.
         linked = resources.linked_program() if hasattr(resources, 'linked_program') else None
         self.vm = KiwiVM(resources.program(start_script), **linked_layout(linked))
@@ -1075,6 +1079,7 @@ class Session:
                             self._cut_verdict(action, start)
                 self.pending = action
                 self._note_line(action)
+                self._note_history(action)
                 if action.name == 'dialogue':
                     self._note_trophy(action)
                     self._prepare_dialogue(new_name=True, update_text=True)
@@ -1192,6 +1197,13 @@ class Session:
             if self.choice_click:
                 self.engine.request_sound(GAMES[self.engine.game_key].CLICK_SOUND)
             self._remember_chain()
+            if self.noting_lines and value < len(options.get('options') or ()):
+                # G1: the answer picked, on the History page, after the choice's own line where it has one
+                prompt = str(options.get('text') or '').replace('`', '').strip()
+                if prompt and (not self.history or self.history[-1][2] != prompt):
+                    self.history.append(['line', '', prompt])
+                self.history.append(['answer', '', str(options['options'][value]).replace('`', '').strip()])
+                del self.history[:-HISTORY_SIZE]
             self._complete_choice(options['values'][value])
         elif action.name == 'character_picker':
             picker = self.engine.character_picker
@@ -1488,6 +1500,20 @@ class Session:
         details = action.details or {}
         text = details.get('raw_text', details.get('text', '')) or ''
         return f'{self.scene}:{(max(0, action.request.pc) << 32) | crc32(str(text).encode("utf-8"))}'
+
+    def _note_history(self, action):
+        """G1: a line shown goes on the History page (not while a skip passes it, nor twice in a row)."""
+        if not self.noting_lines or action is None or action.name != 'dialogue':
+            return
+        details = action.details or {}
+        text = str(details.get('text') or '').replace('`', '').strip()
+        if not text:
+            return
+        narrated = details.get('narration') or details.get('presentation_mode') == 4
+        entry = ['line', '' if narrated else str(details.get('speaker') or '').replace('`', '').strip(), text]
+        if not self.history or self.history[-1] != entry:
+            self.history.append(entry)
+            del self.history[:-HISTORY_SIZE]
 
     def _note_line(self, action):
         """F4 (owner, 2026-11-29): a line of text shown to the player is read (Skip Ahead's Read Lines Only). Not while a
@@ -1913,7 +1939,7 @@ class Session:
         if asking:
             vm['pending'] = None
             engine['dialogue_animation'] = None         # (the line before it answered: no screen up in such a save)
-        return dict(format='shs-runtime-save', version=50,
+        return dict(format='shs-runtime-save', version=51,
                     content=self.resources.identity, scene=self.scene,
                     script_sha256=digest(self.vm.program.to_bytes()),
                     vm=vm, engine=engine,
@@ -1921,7 +1947,8 @@ class Session:
                             for scene, vm in self.nest_stack],
                     pending=dict(name=self.pending.name, details=self._saved_details())
                     if self.pending and not asking else None,
-                    remaining_ms=self.remaining_ms, scene_loads=self.scene_loads)
+                    remaining_ms=self.remaining_ms, scene_loads=self.scene_loads,
+                    history=[list(entry) for entry in self.history[-HISTORY_SIZE:]])
 
     def _saved_details(self):
         """The pending action's details as a save keeps them. A dialogue page the display lengthened (extra rows) is
@@ -1970,9 +1997,9 @@ class Session:
             # Version 46 joins the two lines that branched from 42: the Claire Hart branch's 43 (story-object pictures)
             # and 44 (hidden-object rounds), and v1.1.1's 45 (Text Animation). Each step below fills in what its own
             # line left out, so a 43 / 44 save gains the Text Animation and a 45 save the Claire Hart parts.
-            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 50):
+            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 51):
                 raise NewerSaveError('This save was made by a newer version of SHSHD Runtime')
-            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 51):
+            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 52):
                 raise SaveError('Unsupported save format or version')
             version = state['version']
             # Version 50 gives a Secret in the Shadows round an add-on's hint-only power-ups (a refilling Hint) and its
@@ -2776,6 +2803,13 @@ class Session:
             elif session.pending and session.pending.name == 'choice' and session.pending.details['timeout_ms']:
                 raise SaveError('Timed choice is missing its remaining time')
             session.scene_loads = _typed_value(state['scene_loads'], int)
+            # Version 51 keeps the History page's entries (G1); an older save's page starts empty.
+            history = state.get('history', [])
+            if not isinstance(history, list) or any(
+                    not isinstance(entry, list) or len(entry) != 3 or entry[0] not in ('line', 'answer')
+                    or not all(isinstance(part, str) for part in entry) for entry in history):
+                raise SaveError('Invalid history in save')
+            session.history = [list(entry) for entry in history[-HISTORY_SIZE:]]
             if session.scene_loads < 0:
                 raise SaveError('Invalid scene transition count')
             if (game_id(resources) == 'shs' and state['version'] < 3 and session.pending and session.pending.name == 'unhandled_yield'
