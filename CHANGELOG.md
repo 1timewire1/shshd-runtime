@@ -4,6 +4,15 @@
 
 ### Added
 
+- **Best-score trophies** (V120_PLAN.md C4; owner, 2026-11-28): an episode earns its trophy when it shows its own
+  verdict for the best result ("You got the perfect score!", "In fact, you were perfect!", '07/'08's narrator verdicts,
+  Day of Diss's 3 of 3 objectives...): 407 episodes' lines, each reviewed by the owner (`reference/C4_REVIEW_BATCHES.md`,
+  kept as digests in `score_lines_data.py`, exported by `tools/export_score_lines.py`). A bundle's chapters earn theirs
+  one by one; the bundle's comes with the last. Trophies are kept in the library's player.json as they are earned,
+  backed up, restored and synced; Delete All Saves clears them, and an episode unmarked as finished loses its own.
+  Data Management's Episodes page has **Mark Trophies**, a tick list of the episodes that can earn one: a ticked
+  episode has its trophy (a bundle every chapter) and is marked finished too. The lists show the trophy in a later
+  change.
 - **Skip Promos** (V120_PLAN.md C3; owner, 2026-11-28): one General row whose page checks the kinds of promo to skip,
   each on its own: Ad Intros (the High School Story ad episodes, as Skip Ad Intros did), Store Plugs, Social Media,
   Other Games, Announcements, Next Time & Sneak Peeks and Sign-offs. Checked kinds' lines are passed unseen wherever

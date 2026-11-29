@@ -60,7 +60,7 @@ DATA_CONFIRMATIONS = {
                        'HD files, which can take a few minutes.', 'Rebuild'),
 }
 # The Episodes page's rows that open an episode list to choose from (application.EPISODE_CHOICES).
-EPISODE_LISTS = ('delete_episodes', 'export_episodes', 'reset_trees', 'mark_read')
+EPISODE_LISTS = ('delete_episodes', 'export_episodes', 'reset_trees', 'mark_read', 'mark_trophies')
 # The confirmations above that run as a background job: (the busy card's title, the Application method given the result).
 DATA_JOBS = {
     'verify_library': ('Verifying library', 'verify_report'),

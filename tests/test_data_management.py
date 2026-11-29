@@ -164,6 +164,40 @@ class LibraryActionTests(unittest.TestCase):
         player = json.loads((directory / 'player.json').read_text())
         self.assertEqual((player['names'], player['finished']), ({'$USR': 'Zoe'}, []))
 
+    def test_delete_all_saves_takes_the_trophies_too(self):
+        # Owner, 2026-11-28 (C4).
+        app = self.app()
+        app.state.trophies, app.state.chapter_trophies = {'a'}, {'b': {25003}}
+        app.delete_all_saves()
+        player = json.loads((app.library.directory / 'player.json').read_text())
+        self.assertEqual((player['trophies'], player['chapter_trophies']), ([], {}))
+
+    def test_an_episode_unmarked_as_finished_loses_its_trophy(self):
+        # Owner, 2026-11-28 (C4): Mark as Finished, unticked, takes the trophy (and a bundle's chapters) with it.
+        app = self.episode_app()
+        app.state.finished, app.state.trophies, app.state.chapter_trophies = {'a', 'f'}, {'a', 'f'}, {'f': {25003}}
+        app.mark_read(app.library, {'a'})
+        self.assertEqual((app.state.finished, app.state.trophies, app.state.chapter_trophies), ({'a'}, {'a'}, {}))
+
+    def test_mark_trophies_lists_the_scored_episodes_and_a_trophy_finishes_one(self):
+        # Owner, 2026-11-28 (C4): trophies by hand, apart from Mark as Finished; a ticked episode is finished too, and a
+        # ticked bundle has every chapter. Only episodes that can earn a trophy are listed (TROPHY), and any that have one.
+        app = self.episode_app()
+        app.library.episodes += [dict(id='s', sha256='s', titles=['Set 10'], name='Set_10.exp', file='content/s.exp'),
+                                 dict(id='d', sha256='d', titles=['Dog Days'], name='1_2_Dog_Days.exp', file='content/d.exp')]
+        self.assertEqual(app.choice_allowed('mark_trophies'), {'s', 'd'})
+        app.state.trophies = {'a'}                                         # (one with a trophy it can't earn today)
+        self.assertEqual(app.choice_allowed('mark_trophies'), {'s', 'd', 'a'})
+        title, text = app.mark_trophies(app.library, {'s', 'd'})
+        from exp_runtime.score_lines_data import CHAPTERS
+        self.assertEqual((title, text), ('Trophies Marked', '2 episodes have a trophy.'))
+        self.assertEqual(app.state.trophies, {'s', 'd'})                  # 'a' was listed and left unticked
+        self.assertEqual(app.state.finished, {'s', 'd'})
+        self.assertEqual(app.state.chapter_trophies, {'s': set(CHAPTERS['Set_10.exp'])})
+        self.assertEqual(app.mark_trophies(app.library, {'s', 'd'})[1], 'Nothing changed.')
+        app.mark_trophies(app.library, set())
+        self.assertEqual((app.state.trophies, app.state.chapter_trophies, app.state.finished), (set(), {}, {'s', 'd'}))
+
     def test_reset_names_empties_the_tables(self):
         app = self.app()
         app.state.name_sets['nr'] = {'$Emily': 'Em'}

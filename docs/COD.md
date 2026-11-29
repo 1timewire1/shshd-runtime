@@ -914,7 +914,7 @@ CoD's colours (`cod/hd_art.positional_frames`).
         Delete Library asks twice, then deletes the library's own parts (`application.LIBRARY_PARTS`, never
         anything else in its folder) and goes to the game chooser.
       - **Add Content** (on Data Management's own page, first, since 2026-11-21): episodes, add-ons and fonts.
-      - **Episodes:** Mark as Finished, Delete Episodes, Export Episodes, Exports Folder, Reset Decision Tree.
+      - **Episodes:** Mark as Finished, Mark Trophies, Delete Episodes, Export Episodes, Exports Folder, Reset Decision Tree.
       - **Progress:** Back Up Progress, Restore Progress, Backups Folder, Reset Names, Delete All Saves.
       - **Sync Devices:** Send to Another Device, Receive from Another Device.
       - **Add-Ons** (with any in the library; [ADDONS.md](ADDONS.md#data-management)).

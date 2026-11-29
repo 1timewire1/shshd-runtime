@@ -105,6 +105,9 @@ EPISODE_CHOICES = {
                     'Resetting trees'),
     # Owner, 2026-11-21: Mark as Finished sets the finished mark (the lists' green play icon); the finished ones start ticked.
     'mark_read': ('Mark as Finished', 'Save', ('No Episodes', 'The library has no episodes.'), 'Saving'),
+    # Owner, 2026-11-28 (C4): Mark Trophies sets the best-score trophy by hand; a ticked one is finished too, an unticked
+    # one loses its trophy (and its chapters'). Only episodes that can earn one are listed.
+    'mark_trophies': ('Mark Trophies', 'Save', ('No Episodes', 'No episode here has a best-score trophy.'), 'Saving'),
 }
 
 
@@ -466,6 +469,9 @@ class Application:
         (directory / 'dtview_tree.json').unlink(missing_ok=True)
         state.ended_saves.clear()
         state.finished.clear()                                  # the finished marks go with them (owner, 2026-11-19)
+        if hasattr(state, 'trophies'):                          # and the trophies (owner, 2026-11-28)
+            state.trophies.clear()
+            state.chapter_trophies.clear()
         self._attempt(state.persist)
         if library is self.library:
             self.game = None                                    # (a game left for the main menu: see delete_save)
@@ -678,6 +684,9 @@ class Application:
             return {r['id'] for r in episodes if 'file' in r and not r.get('builtin') and r['id'] != playing}
         if kind in ('export_episodes', 'mark_read'):
             return {r['id'] for r in episodes}
+        if kind == 'mark_trophies':
+            from .score_lines_data import TROPHY
+            return {r['id'] for r in episodes if r.get('name') in TROPHY} | Application.trophy_ids(self, library)
         return {r['id'] for r in episodes if self.has_tree(r, library)}
 
     def open_choice(self, kind):
@@ -693,6 +702,9 @@ class Application:
         self.open_picker(restore=False, style='list')
         if kind == 'mark_read':
             self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=self.finished_ids(), act_when_empty=True)
+        elif kind == 'mark_trophies':
+            self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=Application.trophy_ids(self) & allowed,
+                                                 act_when_empty=True)
         else:
             self.picker.choosing = EpisodeChoice(title, verb, allowed)
         self.choice_kind = kind
@@ -834,9 +846,38 @@ class Application:
         carried = {old for e in library.episodes if e['id'] in unticked for old in (e.get('carries') or ())}
         before = set(state.finished)
         state.finished = (state.finished - unticked - carried) | set(ids)
+        if hasattr(state, 'trophies'):
+            # An episode no longer finished loses its trophy (owner, 2026-11-28).
+            gone = unticked | carried
+            state.trophies -= gone
+            for key in gone:
+                state.chapter_trophies.pop(key, None)
         state.persist()
         changed = len(before ^ state.finished)
         return ('Episodes Marked', f'{len(ids)} episode{"s are" if len(ids) != 1 else " is"} marked as finished.'
+                if changed else 'Nothing changed.')
+
+    def mark_trophies(self, library, ids):
+        """Mark Trophies (owner, 2026-11-28; C4): the ticked episodes have their best-score trophy (a bundle's chapters
+        all with it) and are finished too; the others listed lose theirs, with their chapters' and their older copies'
+        (`carries`). Kept at once."""
+        from .score_lines_data import CHAPTERS
+        state = self.state
+        listed = Application.choice_allowed(self, 'mark_trophies', library)
+        ids = set(ids) & listed
+        unticked = listed - ids
+        carried = {old for e in library.episodes if e['id'] in unticked for old in (e.get('carries') or ())}
+        before = (set(state.trophies), set(state.finished))
+        state.trophies = (state.trophies - unticked - carried) | ids
+        for key in unticked | carried:
+            state.chapter_trophies.pop(key, None)
+        for record in library.episodes:
+            if record['id'] in ids and record.get('name') in CHAPTERS:
+                state.chapter_trophies[record['id']] = set(CHAPTERS[record['name']])
+        state.finished |= ids
+        state.persist()
+        changed = before != (state.trophies, state.finished)
+        return ('Trophies Marked', f'{len(ids)} episode{"s have" if len(ids) != 1 else " has"} a trophy.'
                 if changed else 'Nothing changed.')
 
     def delete_episodes(self, library, ids):
