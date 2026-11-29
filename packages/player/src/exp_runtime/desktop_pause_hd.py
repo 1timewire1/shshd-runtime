@@ -56,6 +56,8 @@ JOURNAL_LABEL = 'Quest Journal'                # the pause menu's row in a story
 COD_JOURNAL_LABEL = 'Case Journal'            # ...in CoD's (Claire Hart: Secret in the Shadows' case notes)
 ALLOW_UNDO_LABEL = 'Allow Undo'                # Extras: keeps a save at each stop and offers that row (owner, 2026-11-06)
 ALLOW_SKIP_AHEAD_LABEL = 'Allow Skip Ahead'    # Extras: offers that row and key (owner, 2026-11-04)
+# ...a choice since F4 (owner, 2026-11-29): every line, or only those read before (menu.SKIP_AHEAD_MODES)
+SKIP_AHEAD_NAMES = {'off': 'Off', 'all': 'All Lines', 'read': 'Read Lines Only'}
 # Extras' SD Background Tints (owner, 2026-11-25; with the SD Portraits add-on): HD episodes' scenes tinted as their story's
 # standard release showed them (content.EpisodeResources._sd_tint).
 SD_TINTS_LABEL = 'SD Background Tints'
@@ -234,21 +236,21 @@ CHOICE_NAMES = {'aspect_ratio': ASPECT_NAMES, 'preferred_language': LANGUAGE_NAM
                 'dsi_backgrounds': DSI_BACKGROUNDS_NAMES, 'backdrop': BACKDROP_NAMES, 'ch_dialogue': CH_DIALOGUE_NAMES,
                 'sd_portraits': SD_PORTRAITS_NAMES, 'claire_powerups': CLAIRE_POWERUPS_NAMES, 'claire_round_style': ROUND_STYLE_NAMES,
                 'skip_promos': dict(PROMO_KINDS), 'show_trophies': SHOW_TROPHIES_NAMES,
-                'bonus_scenes': BONUS_SCENES_NAMES}
+                'bonus_scenes': BONUS_SCENES_NAMES, 'skip_ahead': SKIP_AHEAD_NAMES}
 CHOICE_LABELS = {'aspect_ratio': ASPECT_LABEL, 'preferred_language': PREFERRED_LANGUAGE_LABEL, 'start_in': START_IN_LABEL,
                  'text_animation': TEXT_ANIMATION_LABEL,
                  'controller_confirm': CONFIRM_BUTTON_LABEL, 'grid_controls': GRID_CONTROLS_LABEL,
                  'title_music': TITLE_MUSIC_LABEL, 'title_look': TITLE_LOOK_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL,
                  'backdrop': BACKDROP_LABEL, 'ch_dialogue': CH_DIALOGUE_LABEL, 'claire_powerups': CLAIRE_POWERUPS_LABEL,
                  'sd_portraits': SD_PORTRAITS_LABEL, 'claire_round_style': ROUND_STYLE_LABEL, 'skip_promos': SKIP_PROMOS_LABEL,
-                 'show_trophies': SHOW_TROPHIES_LABEL, 'bonus_scenes': BONUS_SCENES_LABEL}
+                 'show_trophies': SHOW_TROPHIES_LABEL, 'bonus_scenes': BONUS_SCENES_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL}
 CHOICE_PARENTS = {'aspect_ratio': 'options:general', 'preferred_language': 'options:general', 'start_in': 'options:general',
                   'text_animation': 'options:general',
                   'controller_confirm': 'options:controller', 'grid_controls': 'options:controller',
                   'title_music': 'options:extras', 'title_look': 'options:addons', 'dsi_backgrounds': 'options:extras',
                   'backdrop': 'options:general', 'ch_dialogue': 'options:addons', 'claire_powerups': 'options:addons',
                   'sd_portraits': 'options:extras', 'claire_round_style': 'options:addons', 'skip_promos': 'options:general',
-                  'show_trophies': 'options:extras', 'bonus_scenes': 'options:extras'}
+                  'show_trophies': 'options:extras', 'bonus_scenes': 'options:extras', 'skip_ahead': 'options:extras'}
 # The choices whose page checks several values (the row's value says how many: promo_lines.summary); a value picked there
 # switches, and the page stays.
 MULTI_CHOICES = ('skip_promos',)
@@ -1194,7 +1196,8 @@ class HdPauseMenu:
                 rows.append(('switch', self.SWITCH_LABELS['device_vibration'], 'device_vibration'))
             return rows
         if category == 'extras':
-            rows = [('switch', self.SWITCH_LABELS[key], key) for key in EXTRAS_KEYS if key in settings]
+            rows = [('choice', CHOICE_LABELS[key], key) if key in CHOICE_NAMES else ('switch', self.SWITCH_LABELS[key], key)
+                    for key in EXTRAS_KEYS if key in settings]          # (Allow Skip Ahead a choice: F4)
             if 'dsi_backgrounds' in settings:
                 rows.append(('choice', DSI_BACKGROUNDS_LABEL, 'dsi_backgrounds'))
             if 'sd_portraits' in settings:

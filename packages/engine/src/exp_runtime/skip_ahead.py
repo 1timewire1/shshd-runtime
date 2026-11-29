@@ -11,8 +11,9 @@ end: when nothing is left to stop at, it holds on the story's last line, so a sk
 Knowing that takes a look ahead, so it first walks a throwaway copy (as choice_hints previews a branch), then walks the
 session itself by as many screens.
 
-Everything is skipped, read or not. Skipping only what the player has already seen is a possible later addition: the tree
-only tracks scenes, so it would need its own record of lines.
+With `read_only` (Extras' Allow Skip Ahead: Read Lines Only; owner, 2026-11-29, V120_PLAN.md F4) it also stops at the
+first line the player hasn't read (Session.read_lines: each line's script and pc, kept by the app in player.json), which
+the player then reads; otherwise everything is skipped, read or not. A skip notes none of the lines it passes as read.
 """
 from copy import deepcopy
 
@@ -21,7 +22,8 @@ from .vm import VMError
 
 PASSES = frozenset(('dialogue', 'vm_pause', 'message_panel', 'survey_confirmation', 'cutscene', 'loading', 'download_poll'))
 TITLE_CARD = 'presentation'
-TEXT = ('dialogue', 'message_panel')    # where a skip may hold, at the story's end
+TEXT = ('dialogue', 'message_panel')    # where a skip may hold, at the story's end (and the lines read: runtime.LINE_KINDS)
+UNREAD = 'unread'                       # a Read Lines Only skip's stop: a line not read before
 ENDS = ('episode_exit', 'finished')
 PANEL_MS = 4000                         # more than a message panel or title card takes to be ready
 LETTERS_MS = 2000
@@ -72,7 +74,8 @@ def _pass_screen(session):
 
 
 class _Walk:
-    def __init__(self):
+    def __init__(self, read_only=False):
+        self.read_only = read_only      # stop at a line not read before (F4)
         self.passed = 0                 # screens passed
         self.last_text = 0              # screens passed before the last line of text met
         self.stop = None                # what it stopped at
@@ -88,6 +91,10 @@ class _Walk:
             if self.passed >= limit or (kind not in PASSES and not (kind == TITLE_CARD and self.passed == 0)):
                 self.stop = kind
                 return
+            if (self.read_only and self.passed and kind in TEXT and session.read_lines is not None
+                    and session.line_key(action) not in session.read_lines):
+                self.stop = UNREAD
+                return
             marker = id(action), session.vm.steps_executed, action.details.get('page_end')
             tries = tries + 1 if marker == shown else 0
             shown = marker
@@ -100,13 +107,14 @@ class _Walk:
             self.passed += 1
 
 
-def skip_ahead(session):
-    """Go to the next stop. False if there's nowhere to go: this is the story's last line, or a stop already."""
+def skip_ahead(session, read_only=False):
+    """Go to the next stop (`read_only`: or the first unread line). False if there's nowhere to go: this is the story's
+    last line, or a stop already."""
     if not can_skip(session):
         return False
     probe = deepcopy(session, {id(session.resources): session.resources, id(session.vm.program): session.vm.program})
-    probe.ephemeral, probe.durable = True, False
-    ahead = _Walk()
+    probe.ephemeral, probe.durable, probe.noting_lines = True, False, False
+    ahead = _Walk(read_only)
     try:
         ahead.run(probe, MOST_SCREENS)
         hold = ahead.stop in ENDS or ahead.stop is None
@@ -116,10 +124,12 @@ def skip_ahead(session):
     if not target:
         return False
     durable, session.durable = session.durable, False           # the tree's saves, written as the script adds scenes
+    noting, session.noting_lines = session.noting_lines, False  # (lines passed aren't read)
     try:
-        _Walk().run(session, target)
+        _Walk(read_only).run(session, target)
     finally:
-        session.durable = durable
+        session.durable, session.noting_lines = durable, noting
+    session._note_line(session.pending)                         # (where it stops, the player reads)
     session.take_vibrations()                                   # nothing buzzes for what was skipped
     # Claire Hart's Skip takes the story-object pictures away (storyobjectmanager, on PTSD.skip); so does this one.
     session.engine.story_objects, session.engine.story_objects_due = [], []

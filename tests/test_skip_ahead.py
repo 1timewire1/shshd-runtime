@@ -137,6 +137,128 @@ class StopsAndPasses(unittest.TestCase):
         self.assertFalse(can_skip(self.Session([])))
 
 
+class ReadLinesOnly(unittest.TestCase):
+    """F4 (owner, 2026-11-29): a record of the lines read, and Skip Ahead's Read Lines Only stopping at the first unread."""
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+
+    @staticmethod
+    def story(directory):
+        """Five lines in a row (dialogue_story has three: too few to pass a read line and stop before the end)."""
+        from pathlib import Path
+        from test_runtime import Resources, host_call, text_words
+        from test_vm import program
+        words, refs = text_words('One', 'Two', 'Three', 'Four', 'Five')
+        calls = [part for ref in refs for part in host_call(13, ref, 0)]
+        resources = Resources(program(*calls, 0x33, words=words))
+        resources.library.directory = Path(directory)
+        return resources
+
+    def session(self, read=None):
+        from exp_runtime.runtime import Session
+        session = Session(self.story(tempfile.mkdtemp(dir=self.temporary.name)), ephemeral=True)
+        session.read_lines = read
+        session.advance()
+        return session
+
+    def played(self):
+        """Each line's text and key, by playing the story normally with a record."""
+        session = self.session(set())
+        lines = []
+        while session.pending is not None and session.pending.name == 'dialogue':
+            lines.append((session.pending.details['text'], session.line_key(session.pending)))
+            answer_screen(session)
+        return lines, session.read_lines
+
+    def test_play_notes_each_line_shown_and_without_a_record_nothing_is_kept(self):
+        lines, read = self.played()
+        self.assertGreater(len(lines), 3)
+        self.assertEqual(read, {key for _, key in lines})
+        self.assertTrue(all(':' in key for key in read))
+        self.assertIsNone(self.session().read_lines)
+
+    def test_it_stops_at_the_first_line_not_read_before(self):
+        lines, _ = self.played()
+        read = {key for _, key in lines[:3]}
+        session = self.session(read)
+        self.assertTrue(skip_ahead(session, read_only=True))
+        self.assertEqual(session.pending.details['text'], lines[3][0])
+        self.assertIn(lines[3][1], read)                       # the line it stops on is read now
+        self.assertEqual(len(read), 4)
+
+    def test_on_an_unread_next_line_it_goes_one_line(self):
+        lines, _ = self.played()
+        session = self.session(set())
+        self.assertTrue(skip_ahead(session, read_only=True))
+        self.assertEqual(session.pending.details['text'], lines[1][0])
+
+    def test_all_lines_passes_them_unread(self):
+        lines, _ = self.played()
+        read = set()
+        session = self.session(read)
+        self.assertTrue(skip_ahead(session))
+        self.assertEqual(session.pending.details['text'], lines[-1][0])
+        self.assertEqual(read, {lines[0][1], lines[-1][1]})     # where it started and where it stopped
+
+    def test_everything_read_skips_as_far_as_all_lines(self):
+        lines, read = self.played()
+        session = self.session(set(read))
+        self.assertTrue(skip_ahead(session, read_only=True))
+        self.assertEqual(session.pending.details['text'], lines[-1][0])
+
+
+class ReadLinesRecord(unittest.TestCase):
+    def test_the_old_switch_carries_over_and_the_modes_are_checked(self):
+        from exp_runtime.menu import accepted_preferences, shared_preference, skip_ahead_mode
+        self.assertEqual((skip_ahead_mode(True), skip_ahead_mode(False), skip_ahead_mode('read'), skip_ahead_mode('x')),
+                         ('all', 'off', 'read', None))
+        self.assertEqual(accepted_preferences({'skip_ahead': True}), {'skip_ahead': 'all'})
+        self.assertTrue(shared_preference('skip_ahead', 'read'))
+        self.assertFalse(shared_preference('skip_ahead', True))
+
+    def test_player_json_keeps_the_lines_by_script(self):
+        import json
+        from pathlib import Path
+        from exp_runtime.menu import MenuState, read_lines, write_lines
+        from test_shared_settings import library
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        shelf = library(Path(temporary.name), 'shs', music_volume=50)
+        state = MenuState(shelf)
+        self.assertEqual((state.skip_ahead, state.read_lines), ('off', {}))
+        state.read_lines = {'e': {'25001:40', '25001:12', '25002:7'}, 'empty': set()}
+        state.skip_ahead = 'read'
+        state.persist()
+        saved = json.loads((shelf.directory / 'player.json').read_text(encoding='utf-8'))
+        self.assertEqual(saved['read_lines'], {'e': {'25001': [12, 40], '25002': [7]}})
+        again = MenuState(shelf)
+        self.assertEqual((again.skip_ahead, again.read_lines), ('read', {'e': {'25001:12', '25001:40', '25002:7'}}))
+        self.assertEqual(read_lines({'read_lines': {'e': {'1': [2, 'x'], '3': 'y'}, 'f': []}}), {'e': {'1:2'}})
+        self.assertEqual(write_lines({}), {'read_lines': {}})
+        saved['skip_ahead'] = True                              # a player.json from before F4
+        (shelf.directory / 'player.json').write_text(json.dumps(saved), encoding='utf-8')
+        self.assertEqual(MenuState(shelf).skip_ahead, 'all')
+
+    def test_back_up_restore_and_sync_carry_them(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from exp_runtime.application import Application
+        from exp_runtime.progress_bundle import PLAYER_KEYS
+        from exp_runtime.sync_flow import SyncFlow
+        self.assertIn('read_lines', PLAYER_KEYS)
+        live = {'1:2'}
+        state = SimpleNamespace(names={}, name_sets={}, warp_unlocked=False, finished=set(), persist=Mock(),
+                                trophies=set(), chapter_trophies={}, played={}, read_lines={'e': live},
+                                settle_trophies=lambda: None)
+        self.assertEqual(Application.player_data(SimpleNamespace(state=state))['read_lines'], {'e': {'1': [2]}})
+        Application.restore_player(state, {'read_lines': {'e': {'3': [4]}, 'f': {'5': [6]}}})
+        self.assertIs(state.read_lines['e'], live)              # (a paused episode keeps recording into its own set)
+        self.assertEqual(state.read_lines, {'e': {'3:4'}, 'f': {'5:6'}})
+        SyncFlow(SimpleNamespace(state=state)).apply({'read_lines': {'e': {'1': [2]}}}, None, state)
+        self.assertEqual(state.read_lines['e'], {'1:2', '3:4'})
+
+
 class SkipAheadInThePlayer(unittest.TestCase):
     def setUp(self):
         os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
@@ -158,6 +280,24 @@ class SkipAheadInThePlayer(unittest.TestCase):
         line = self.ui.session.pending.details['text']
         self.press_n()
         self.assertEqual(self.ui.session.pending.details['text'], line)
+
+    def test_the_old_switch_values_are_modes_and_read_only_reaches_the_skip(self):
+        self.ui.skip_ahead = True
+        self.assertEqual((self.ui.skip_ahead, self.ui.skip_ahead_on), ('all', True))
+        self.ui.skip_ahead = False
+        self.assertEqual((self.ui.skip_ahead, self.ui.skip_ahead_on), ('off', False))
+        read = set()
+        self.ui.use_read_lines(read)
+        from exp_runtime.runtime import Session
+        restored = Session(dialogue_story(tempfile.mkdtemp(dir=self.temporary.name)), ephemeral=True)
+        self.ui.session = restored                          # (a load, Undo or warp: the record goes with it)
+        self.assertIs(restored.read_lines, read)
+        restored.advance()
+        self.ui.skip_ahead = 'read'
+        line = restored.pending.details['text']
+        self.press_n()
+        self.assertNotEqual(self.ui.session.pending.details['text'], line)
+        self.assertEqual(len(read), 2)                      # one line on: the next wasn't read
 
     def test_the_key_skips_and_the_screen_fades_in_silently(self):
         self.ui.skip_ahead = True

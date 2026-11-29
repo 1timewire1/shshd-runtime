@@ -424,6 +424,10 @@ class SyncFlow:
         if isinstance(player.get('played'), dict) and hasattr(state, 'played'):    # (F3: the later time of the two)
             from .menu import merge_played, read_played
             merge_played(state.played, read_played(player))
+        if isinstance(player.get('read_lines'), dict) and hasattr(state, 'read_lines'):  # (F4: read on either: on both)
+            from .menu import read_lines
+            for key, lines in read_lines(player).items():
+                state.read_lines.setdefault(key, set()).update(lines)
         # Saved before the options: persist also writes `state`'s shared preferences, read when it was opened, so after
         # them it put the old ones back (the chooser, or another game's bundle; the PC from the g54, 2026-11-19).
         state.persist()
@@ -501,6 +505,8 @@ class SendProvider:
             from .menu import write_trophies
             player.update(write_trophies(state.trophies, state.chapter_trophies))
             player['played'] = dict(getattr(state, 'played', {}))
+            from .menu import write_lines
+            player.update(write_lines(getattr(state, 'read_lines', {})))
         return player
 
     def shared_options(self):

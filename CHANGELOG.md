@@ -34,6 +34,11 @@
 
 ### Added
 
+- **Skip Ahead over read lines** (V120_PLAN.md F4, ROADMAP 3.4; owner, 2026-11-29): Allow Skip Ahead is now Off / All
+  Lines / Read Lines Only (the old switch's On is All Lines). Read Lines Only also stops at the first line not read
+  before. Every line shown is kept as read in player.json (`read_lines`, by episode and script), backed up, restored,
+  synced and cleared by Delete All Saves; a skip marks none of the lines it passes (`Session.line_key`, `skip_ahead`'s
+  `read_only`). The test channel's `set skip_ahead` takes off / all / read (on is all).
 - **Recently Played** (V120_PLAN.md F3, ROADMAP 3.47; owner, 2026-11-29): in an add-on game without air dates (New Rules,
   '07, the X360), the main menu's Now Airing is Recently Played: the episodes played, latest first, each saying when, then
   Not Played Yet in the game's order. Each episode's last start is kept in player.json (`played`), backed up, restored,

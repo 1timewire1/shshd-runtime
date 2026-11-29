@@ -57,7 +57,8 @@ it's done, so real clocks (fades, timers) run as in play.
     pause / resume              the pause menu
     menu                        the pause menu's Main Menu: the story saved and kept for Resume, the main menu shown
     main BUTTON                 a main menu button: play (the tiles), airing, demand, options, help, more; `back` returns
-    set KEY on|off              a switch, as Options does (undo, skip_ahead, java_look, arena_minigames, ...);
+    set KEY on|off              a switch, as Options does (undo, skip_ahead, java_look, arena_minigames, ...;
+                                skip_ahead also off|all|read: Read Lines Only);
                                 `set dsi_pixels sharp|smooth` (Extras' DSi Backgrounds is these two: `set dsi_backgrounds
                                 on` with the pixels), `set preferred_language en|fr|it|de|es` (the titles,
                                 and the DSi's, '11's and the Creator's stories where they have it), any choice
@@ -1017,7 +1018,7 @@ class Commands:
 
     def do_skip(self, _):
         return self._act(lambda: self.game.command(('skip_ahead',)),
-                         lambda: None if self.game.skip_ahead else 'Allow Skip Ahead is off')
+                         lambda: None if self.game.skip_ahead_on else 'Allow Skip Ahead is off')
 
     def do_undo(self, _):
         return self._act(lambda: self.game.command(('undo',)),
@@ -1291,6 +1292,8 @@ class Commands:
 
     def do_set(self, rest):
         key, _, value = rest.partition(' ')
+        if key == 'skip_ahead' and value.strip() in ('on', 'off', 'true', 'false', '1', '0'):
+            value = 'all' if value.strip() in ('on', 'true', '1') else 'off'      # (a switch before F4: on is All Lines)
         wanted = value.strip() in ('on', 'true', '1')
         state = self.app.state
         from .menu import SHARED_PREFERENCES, shared_preference

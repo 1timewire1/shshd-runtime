@@ -119,10 +119,22 @@ MAX_NAMES = 4096               # player.json `names`: far more keys than the who
 # kept app-wide (the player's settings.AppSettings) as well as in each library's player.json. Game data stays per
 # library: the selected episode, the name tables, the warp lock (Football Season's progress) and the HD art mode
 # (its twin store is the library's). Each value's check: a type, or the values it may take.
+# Extras' Allow Skip Ahead (owner, 2026-11-29; V120_PLAN.md F4): off, every line, or only lines read before (stopping at
+# the first unread one). It was a switch: True is 'all', False 'off' (skip_ahead_mode).
+SKIP_AHEAD_MODES = ('off', 'all', 'read')
+
+
+def skip_ahead_mode(value):
+    """Allow Skip Ahead's value from any form it was kept in (the old switch's True / False), else None."""
+    if type(value) is bool:
+        return 'all' if value else 'off'
+    return value if value in SKIP_AHEAD_MODES else None
+
+
 SHARED_PREFERENCES = dict(
     music=bool, sound=bool, vibration=bool, device_vibration=bool, logging_disabled=bool, choice_hints=bool,
     skip_minigames=bool, skip_promos=list, autoplay=bool, disable_choice_timer=bool,
-    side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
+    side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
     controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     show_trophies=('off', 'earned', 'all'), bonus_scenes=('off', 'ask', 'always'),
     text_animation=TEXT_ANIMATIONS,
@@ -173,6 +185,8 @@ def accepted_preferences(values):
             value = skin_choice(value)
         if key == 'ch_backdrop':
             value = ch_backdrop_choice(value)
+        if key == 'skip_ahead':
+            value = skip_ahead_mode(value)          # (the old switch's True / False)
         if shared_preference(key, value):
             out[key] = value
     return out
@@ -206,6 +220,34 @@ def read_played(data):
         return {}
     return {key: float(when) for key, when in played.items()
             if isinstance(key, str) and type(when) in (int, float) and when > 0}
+
+
+def read_lines(data):
+    """F4: {library id: set of line keys} from player.json-shaped `data`, where they're kept as {id: {script: [pcs]}}."""
+    lines = data.get('read_lines')
+    out = {}
+    if isinstance(lines, dict):
+        for key, scripts in lines.items():
+            if isinstance(key, str) and isinstance(scripts, dict):
+                keys = {f'{script}:{pc}' for script, pcs in scripts.items() if isinstance(script, str)
+                        and isinstance(pcs, list) for pc in pcs if type(pc) is int}
+                if keys:
+                    out[key] = keys
+    return out
+
+
+def write_lines(read):
+    """F4: the player.json field for the read lines (read_lines' shape: each episode's scripts, each its sorted pcs)."""
+    out = {}
+    for key, keys in sorted(read.items()):
+        scripts = {}
+        for line in keys:
+            script, _, pc = line.partition(':')
+            if pc.lstrip('-').isdigit():
+                scripts.setdefault(script, []).append(int(pc))
+        if scripts:
+            out[key] = {script: sorted(pcs) for script, pcs in sorted(scripts.items())}
+    return dict(read_lines=out)
 
 
 def merge_played(played, other):
@@ -295,6 +337,7 @@ class MenuState:
                     self.finished = {key for key in data['finished'] if isinstance(key, str)}
                 self.trophies, self.chapter_trophies = read_trophies(data)
                 self.played = read_played(data)
+                self.read_lines = read_lines(data)
                 if data.get('show_trophies') in ('off', 'earned', 'all'):
                     self.show_trophies = data['show_trophies']
                 if data.get('bonus_scenes') in ('off', 'ask', 'always'):
@@ -325,8 +368,8 @@ class MenuState:
                     self.smartphone_music = data['smartphone_music']
                 if type(data.get('word_grid_skin')) is bool:
                     self.word_grid_skin = data['word_grid_skin']
-                if type(data.get('skip_ahead')) is bool:
-                    self.skip_ahead = data['skip_ahead']
+                if skip_ahead_mode(data.get('skip_ahead')) is not None:
+                    self.skip_ahead = skip_ahead_mode(data['skip_ahead'])
                 if type(data.get('undo')) is bool:
                     self.undo = data['undo']
                 if type(data.get('grids_as_memory')) is bool:
@@ -429,6 +472,9 @@ class MenuState:
         # F3 (owner, 2026-11-29; ROADMAP 3.47): when each episode was last started or resumed, {library id: Unix seconds},
         # for Recently Played in an add-on game without air dates. Kept like `finished`; Delete All Saves clears it.
         self.played = {}
+        # F4 (owner, 2026-11-29): the lines each episode has shown the player, {library id: set of line keys} (a line's
+        # script and pc: Session.line_key), for Skip Ahead's Read Lines Only. Kept like `finished`, cleared with the saves.
+        self.read_lines = {}
         # Extras' Show Trophies (owner, 2026-11-28): 'off' hides them (and Mark Trophies; they're still kept), 'earned' shows
         # those earned, 'all' every one an episode can earn, those not earned yet greyed.
         self.show_trophies = 'earned'
@@ -450,7 +496,7 @@ class MenuState:
         self.hd_backdrop = True        # CoD: SHS HD's faded collage beside the frame, else a dark fill (this player's)
         self.hires_portraits = True    # translated New Rules episodes: the X1i jar's redrawn portraits (ContentLibrary)
         self.smartphone_music = True   # translated SHS '11 episodes: the smartphone's music, else none
-        self.skip_ahead = False        # Skip Ahead is offered in a story (skip_ahead.py)
+        self.skip_ahead = 'off'        # Skip Ahead in a story: 'off', 'all' or 'read' (skip_ahead.py; SKIP_AHEAD_MODES)
         self.undo = False              # Undo keeps its saves and is offered in a story (undo.py)
         self.grids_as_memory = False   # letter grids play as SHS '11's Memory, with its addon
         self.word_grid_skin = False    # ...their minigames in the HD word game's look
@@ -619,6 +665,7 @@ class MenuState:
                     music_volume=self.music_volume, sound_volume=self.sound_volume, logging_disabled=self.logging_disabled,
                     warp_unlocked=self.warp_unlocked, finished=sorted(self.finished),
                     **write_trophies(self.trophies, self.chapter_trophies), played=dict(sorted(self.played.items())),
+                    **write_lines(self.read_lines),
                     show_trophies=self.show_trophies,
                     bonus_scenes=self.bonus_scenes,
                     hd_art=self.hd_art,

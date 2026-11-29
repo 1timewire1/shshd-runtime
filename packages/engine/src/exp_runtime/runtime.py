@@ -41,6 +41,7 @@ from .randomness import NativeRandom, RAND48_INITIAL, RAND48_MASK
 from .vm import BudgetExceeded, KiwiVM, StopKind, VMError, VMStop, linked_layout, signed16
 
 ARENA_FRAME_CAP_MS = 250                # New Rules' arena: the longest a single frame counts (as the minigames cap theirs)
+LINE_KINDS = ('dialogue', 'message_panel')      # what counts as a line read (F4; skip_ahead.TEXT)
 
 
 class SaveError(ValueError):
@@ -260,6 +261,11 @@ class Session:
     grids_as_memory = False     # the "Use '11's Memory for Word Grid" switch: asked as each grid opens, so one already open stays
     shs11_seen_this_run = None  # the SHS '11 tutorials finished since the app started, from the player (shs11_games.py's note)
     shs11_hd_sounds = False     # '11's games drawn in the Word Grid skin have its sounds too (GRID_SOUNDS; owner, 2026-11-04)
+    # F4 (owner, 2026-11-29): the set of this episode's lines the player has read (Session.line_key), the menu state's own
+    # (the app hands it over as the episode starts); None keeps no record. Not saved: player.json keeps it. A skip turns
+    # `noting_lines` off while it passes lines.
+    read_lines = None
+    noting_lines = True
     cutscenes = False           # shshd-runtime: whether a player draws storyboard cutscenes (desktop_cutscene)
     # shshd-runtime: Ask to Skip Mini-Games for New Rules' arena: service 213 waits (an 'arena_skip' screen) for the
     # result to give the story instead, or -1 to play. Off, it plays at once. Not saved: read at each call.
@@ -1068,6 +1074,7 @@ class Session:
                         elif start:
                             self._cut_verdict(action, start)
                 self.pending = action
+                self._note_line(action)
                 if action.name == 'dialogue':
                     self._note_trophy(action)
                     self._prepare_dialogue(new_name=True, update_text=True)
@@ -1472,6 +1479,21 @@ class Session:
             kept = '(' + kept
         action.details['text'] = self.engine.panel.text = text.replace(raw, kept, 1)
         action.details['raw_text'] = kept
+
+    def line_key(self, action):
+        """F4: a line's key in the read-lines record: its script, then the pc of the call that shows it and a checksum of
+        its text as written (before names are put in), as one number. The pc alone isn't enough: a translated story shows
+        many lines from one call (its say routine), so its lines shared a key (New Rules' 4th of July, 2026-11-29)."""
+        from zlib import crc32
+        details = action.details or {}
+        text = details.get('raw_text', details.get('text', '')) or ''
+        return f'{self.scene}:{(max(0, action.request.pc) << 32) | crc32(str(text).encode("utf-8"))}'
+
+    def _note_line(self, action):
+        """F4 (owner, 2026-11-29): a line of text shown to the player is read (Skip Ahead's Read Lines Only). Not while a
+        skip passes it (noting_lines), nor in a copy that isn't the player's (`read_lines` None)."""
+        if self.read_lines is not None and self.noting_lines and action is not None and action.name in LINE_KINDS:
+            self.read_lines.add(self.line_key(action))
 
     def _note_trophy(self, action):
         """shshd-runtime (C4): a trophy line shown marks its chapter earned (score_lines.trophy_chapter)."""

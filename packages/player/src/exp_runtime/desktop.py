@@ -57,7 +57,8 @@ from .x360_diss import (ROUND_BACKGROUNDS as X360_ROUND_BACKGROUNDS, ROUND_EPISO
                         SOUND_GOOD as X360_SOUND_GOOD, SOUND_REMIX as X360_SOUND_REMIX)
 from .shs11_games import GAME_SOUNDS as SHS11_GAME_SOUNDS, GRID_SOUNDS, PLAY
 from . import desktop_tree_zoom, frame_log, momentum, scene_fade
-from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
+from .menu import skip_ahead_mode
+from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHEAD_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, LANGUAGE_NAMES,
                                drag_scroll, focus_step, place_controls)
 from . import backdrop_fit, frame_shape
 from .desktop_hd_menu import HdMenuWindows
@@ -382,7 +383,22 @@ class Desktop:
     # is out they wait AUTOPLAY_WAIT_MS (a title card AUTOPLAY_TITLE_WAIT_MS) and advance by themselves (owner's
     # choice, 2026-10-21: longer than the Continue pill's 250 ms expansion, to be safe).
     autoplay = False
-    skip_ahead = False  # Extras' Allow Skip Ahead: the pause menu's row and the N key (skip_ahead.py)
+    _skip_ahead_mode = 'off'     # Extras' Allow Skip Ahead: the pause menu's row and the N key (skip_ahead.py), menu.SKIP_AHEAD_MODES
+
+    @property
+    def skip_ahead(self):
+        return self._skip_ahead_mode
+
+    @skip_ahead.setter
+    def skip_ahead(self, value):
+        # F4 (owner, 2026-11-29): 'off', 'all' or 'read' (Read Lines Only); the old switch's True / False carry over
+        from .menu import skip_ahead_mode
+        self._skip_ahead_mode = skip_ahead_mode(value) or 'off'
+
+    @property
+    def skip_ahead_on(self):
+        return self._skip_ahead_mode != 'off'
+
     undo = False        # Extras' Allow Undo: a save at each stop, the pause menu's Undo row and the U key (undo.py)
     _undo_chain = None  # (record id, its UndoChain)
     _undo_seen = None   # the pending screen last looked at for a save
@@ -497,7 +513,16 @@ class Desktop:
         session.skip_arena = self._skip_minigames
         session.skip_promos = self._skip_promos
         session.cutscenes = True            # (this player draws them: desktop_cutscene)
+        if self.read_lines is not None:
+            session.read_lines = self.read_lines    # (F4: the record goes with a load, Undo or a warp)
         self._session = session
+
+    read_lines = None   # F4: the episode's read lines (MenuState.read_lines' set), handed to each session it plays
+
+    def use_read_lines(self, lines):
+        """F4 (owner, 2026-11-29): keep the lines this episode shows in `lines` (the app's record of them)."""
+        self.read_lines = lines
+        self._session.read_lines = lines
 
     @property
     def skip_promos(self):
@@ -4310,7 +4335,7 @@ class Desktop:
                                             pressed=self.press.pressed or self.menu_focus,
                                             elapsed_ms=self.pause_elapsed_ms, closing=self.pause_closing,
                                             extra_entries=((('Skip Ahead', ('skip_ahead',)),)
-                                                           if self.skip_ahead and can_skip(self.session) else ())
+                                                           if self.skip_ahead_on and can_skip(self.session) else ())
                                             + ((('Undo', ('undo',)),) if self._undo_ready() else ()))
         self.buttons = [(pygame.Rect(*(round(value * 1.5) for value in rect)), command)
                         for rect, command in buttons]
@@ -4498,8 +4523,9 @@ class Desktop:
                        if pygame.controller_connected() else {}),
                     music_volume=self.music_volume,
                     sound_volume=self.sound_volume, side_panels=getattr(self, 'side_panels_enabled', True), choice_hints=self.choice_hints,
-                    skip_minigames=self.skip_minigames, skip_ahead=self.skip_ahead,
-                    **({'skip_ahead_row': True} if self.skip_ahead and can_skip(self.session) else {}),
+                    skip_minigames=self.skip_minigames, skip_ahead=SKIP_AHEAD_NAMES[skip_ahead_mode(self.skip_ahead) or 'off'],
+                    **({'skip_ahead_row': True} if skip_ahead_mode(self.skip_ahead) not in (None, 'off')
+                       and can_skip(self.session) else {}),
                     undo=self.undo, **({'undo_row': True} if self._undo_ready() else {}),
                     **({'journal_row': True} if quest_journal.quests(self.session) else {}),
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
@@ -4774,6 +4800,17 @@ class Desktop:
                 self.pause_hd.back()
             self._menu_sound()
             return
+        if kind == 'pause_cycle' and command[1] == 'skip_ahead':
+            # Extras' Allow Skip Ahead (F4): Off / All Lines / Read Lines Only, picked on its page (or stepped to the next)
+            choices = list(SKIP_AHEAD_NAMES)
+            self.skip_ahead = (command[2] if len(command) > 2
+                               else choices[(choices.index(self.skip_ahead) + 1) % len(choices)])
+            if self.on_settings:
+                self.on_settings()
+            if len(command) > 2:
+                self.pause_hd.back()
+            self._menu_sound()
+            return
         if kind == 'pause_cycle' and command[1] == 'show_trophies':
             # Extras' Show Trophies (C4), picked on its choice page (or stepped to the next); the app keeps it.
             choices = list(SHOW_TROPHIES_NAMES)
@@ -4890,7 +4927,7 @@ class Desktop:
             elif command[1] == 'skip_minigames':
                 self.skip_minigames = not self.skip_minigames
             elif command[1] == 'skip_ahead':
-                self.skip_ahead = not self.skip_ahead
+                self.skip_ahead = 'off' if self.skip_ahead_on else 'all'
             elif command[1] == 'undo':
                 self.undo = not self.undo
             elif command[1] == 'skip_ad_intros':
@@ -5378,7 +5415,7 @@ class Desktop:
             self.press.cancel()
             # The letter shortcuts are letters while a name is typed (owner, 2026-11-07: a name with a `u` undid the game).
             typing = action is not None and action.name == 'text_input'
-            if event.key == pygame.K_n and not typing and self.skip_ahead and self._skip_ahead_ready():
+            if event.key == pygame.K_n and not typing and self.skip_ahead_on and self._skip_ahead_ready():
                 self._skip_ahead()
             if event.key == pygame.K_u and not typing and self._undo_ready():
                 self._undo()
@@ -6194,7 +6231,7 @@ class Desktop:
         if not self._skip_ahead_ready():
             return
         moved = []
-        self._attempt(lambda: moved.append(skip_ahead(self.session)))
+        self._attempt(lambda: moved.append(skip_ahead(self.session, read_only=self.skip_ahead == 'read')))
         if self.error:
             return
         if not moved[0]:

@@ -382,7 +382,8 @@ class HdShell:
             settings['sd_portraits'] = SD_PORTRAITS_NAMES[state.sd_portraits]
         if self.app.sd_tints_offered():
             settings['sd_tints'] = state.sd_tints               # ...with the SD Portraits add-on
-        settings['skip_ahead'] = state.skip_ahead
+        from .desktop_pause_hd import SKIP_AHEAD_NAMES
+        settings['skip_ahead'] = SKIP_AHEAD_NAMES[state.skip_ahead]                 # (a choice since F4)
         settings['undo'] = state.undo
         from .desktop_pause_hd import SHOW_TROPHIES_NAMES
         settings['show_trophies'] = SHOW_TROPHIES_NAMES[getattr(state, 'show_trophies', 'earned')]     # (C4: Extras)
@@ -526,6 +527,10 @@ class HdShell:
             state.bonus_scenes = value
             self.app._attempt(state.persist)
             self.app.apply_bonus_scenes()
+        elif key == 'skip_ahead':
+            state.skip_ahead = value
+            self.app._attempt(state.persist)
+            self.app.apply_skip_ahead()
         elif key == 'show_trophies':
             state.show_trophies = value
             self.app._attempt(state.persist)
@@ -930,6 +935,12 @@ class HdShell:
             state = self.app.state
             state.text_animation = TEXT_ANIMATIONS[(TEXT_ANIMATIONS.index(state.text_animation) + 1) % len(TEXT_ANIMATIONS)]
             self.app._attempt(state.persist)
+        elif kind == 'pause_cycle' and command[1] == 'skip_ahead':
+            from .menu import SKIP_AHEAD_MODES
+            state = self.app.state
+            state.skip_ahead = SKIP_AHEAD_MODES[(SKIP_AHEAD_MODES.index(state.skip_ahead) + 1) % len(SKIP_AHEAD_MODES)]
+            self.app._attempt(state.persist)
+            self.app.apply_skip_ahead()
         elif kind == 'pause_cycle' and command[1] in ('backup_folder', 'export_folder'):
             self.app.choose_folder(command[1])
         elif kind == 'pause_cycle' and command[1] == 'aspect_ratio':

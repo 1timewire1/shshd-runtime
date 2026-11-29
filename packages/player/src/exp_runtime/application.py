@@ -475,6 +475,9 @@ class Application:
             state.chapter_trophies.clear()
         if hasattr(state, 'played'):                            # and Recently Played's times (owner, 2026-11-29)
             state.played.clear()
+        if hasattr(state, 'read_lines'):                        # and the lines read (owner, 2026-11-29: F4)
+            for lines in state.read_lines.values():
+                lines.clear()                                   # (a paused episode's own set stays the record's)
         self._attempt(state.persist)
         if library is self.library:
             self.drop_game()                                    # (a game left for the main menu: see delete_save)
@@ -1030,12 +1033,13 @@ class Application:
     def player_data(self, state=None):
         """The library's own player.json data a backup carries (taken on the UI thread, before a job starts)."""
         state = state or self.state
-        from .menu import write_trophies
+        from .menu import write_lines, write_trophies
         # (the trophies too: C4 said they were backed up, but this left them out; and F3's last-played times)
         return dict(names=dict(state.names), name_sets={key: dict(table) for key, table in state.name_sets.items()},
                     warp_unlocked=state.warp_unlocked, finished=sorted(state.finished),
                     **write_trophies(getattr(state, 'trophies', set()), getattr(state, 'chapter_trophies', {})),
-                    played=dict(getattr(state, 'played', {})))
+                    played=dict(getattr(state, 'played', {})),
+                    **write_lines(getattr(state, 'read_lines', {})))
 
     def back_up_progress(self, library, player, note='', **bundle):
         """Back Up Progress: the library's saved games, Decision Trees and names into a new file in backup_folder.
@@ -1237,6 +1241,13 @@ class Application:
         if 'played' in player:
             from .menu import read_played
             state.played = read_played(player)
+        if 'read_lines' in player and hasattr(state, 'read_lines'):
+            from .menu import read_lines
+            restored = read_lines(player)
+            for key in set(state.read_lines) | set(restored):  # (in place: a paused episode keeps its own set)
+                lines = state.read_lines.setdefault(key, set())
+                lines.clear()
+                lines.update(restored.get(key, ()))
         state.persist()
 
     def progress_restored(self, result):
@@ -3028,6 +3039,10 @@ class Application:
                                 device_vibration_enabled=self.state.device_vibration,
                                 episode_title=self.state.title(session.resources.record), on_menu_page=self.show)
         self.stop_menu_music()
+        read = getattr(self.state, 'read_lines', None)
+        if isinstance(read, dict) and hasattr(self.game, 'use_read_lines'):
+            # F4: the lines it shows are kept as read (Skip Ahead's Read Lines Only)
+            self.game.use_read_lines(read.setdefault(self.game.session.resources.record['id'], set()))
         self.game.episode_title = self.state.title(self.game.session.resources.record)
         pygame.display.set_caption(self.game_title + ' — ' + self.game.episode_title)
         self.game.music_enabled, self.game.sound_enabled = self.state.music, self.state.sound
@@ -3614,7 +3629,7 @@ class Application:
                                'arena_skin'):
                     raise ValueError('Unknown preference')
                 previous = getattr(self.state, key)
-                setattr(self.state, key, not previous)
+                setattr(self.state, key, ('all' if previous == 'off' else 'off') if key == 'skip_ahead' else not previous)
                 try:
                     self.state.persist()
                 except OSError:
