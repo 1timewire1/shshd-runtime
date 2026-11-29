@@ -1153,10 +1153,16 @@ class Commands:
                 row.update(value=settings.get(key + '_volume'), command=None)       # (`set music_volume N`)
             elif kind == 'pick':
                 option, value = key
-                chosen = settings.get(option)
-                # (a page of several picks, Skip Promos', keeps a list: a row is ticked when its value is in it)
-                row.update(value=value in chosen if isinstance(chosen, (list, tuple, set, frozenset)) else label == chosen,
-                           command=('pause_cycle', option, value))
+                chosen, checked = settings.get(option), settings.get(option + '_checked')
+                # (a page of several picks, Skip Promos', keeps a list: a row is ticked when its value is in it; the main
+                # menu's Options hold the summary there instead, and the ticked rows' labels beside it)
+                if isinstance(checked, (list, tuple, set, frozenset)):
+                    ticked = label in checked
+                elif isinstance(chosen, (list, tuple, set, frozenset)):
+                    ticked = value in chosen
+                else:
+                    ticked = label == chosen
+                row.update(value=ticked, command=('pause_cycle', option, value))
             elif kind == 'folder':
                 row.update(value=settings.get(key), command=('pause_cycle', key))
             elif kind == 'choice':

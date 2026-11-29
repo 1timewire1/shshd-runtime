@@ -144,6 +144,10 @@ class TestChannelTests(unittest.TestCase):
                                                            value=True)])
         channel.app.shell.pause.state.screen = 'choice:skip_promos'     # (a list: each kind ticked on its own)
         self.assertEqual([r['value'] for r in channel.do_rows('')['rows']], [True, False])
+        # The main menu's own settings: the summary under the key, the ticked rows' labels beside it (the g54,
+        # 2026-11-29: every kind had read unticked there).
+        channel.app.shell.settings = lambda: dict(skip_promos='1 of 7', skip_promos_checked=['Sign-offs'])
+        self.assertEqual([r['value'] for r in channel.do_rows('')['rows']], [False, True])
 
     def test_in_a_story_rows_and_press_drive_its_pause_menu(self):
         """The story's pause menu (Desktop.pause_hd): its own rows, and its rows' commands sent through the story."""
