@@ -648,7 +648,8 @@ Mini-Games") is another authored, opt-in preference, off by default:
   fork's option now uses). Football keeps the starting scores where the chosen
   winner already leads by a touchdown; otherwise the winner ends 7 points ahead
   of the other side. Those are recorded as the scores. The grid passes or fails.
-  A quiz scores the most it can (32767) or nothing.
+  A quiz scores a perfect game (every pick in its time at HD's pace, never under
+  its story's winning threshold; `WordGame.skip_score`) or nothing.
 - **Play** starts the game, and the same game is not asked again.
 
 **Options → General → Autoplay Dialogue** (this player's, off by default): dialogue, title cards and message panels

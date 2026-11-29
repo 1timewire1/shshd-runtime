@@ -36,6 +36,20 @@ class WordGame:
     scored: int = 0             # a score applied this tick (+1 / -1) not yet sounded; the session clears it
 
     HD_SELECT_MS, HD_FLY_OFF_MS, HD_FLY_ON_MS, HD_EFFECT_MS = 100, 500, 700, 1000
+    SKIP_FLOOR = 15                     # the highest score Choice Hints' previews try (choice_hints.WORD_GAME_SCORES - 1)
+
+    def best_score(self):
+        """shshd-runtime: a perfect game's score, for a skipped quiz won (ROADMAP 3.30; owner, 2026-11-29): every pick
+        in its time a good word, at HD's pace (a pick every select + fly-off + fly-on, 1.3 s: a 20 s quiz scores 16).
+        Before, a skip scored 32767, which a Creator story that shows the score printed."""
+        pick_ms = self.HD_SELECT_MS + self.HD_FLY_OFF_MS + self.HD_FLY_ON_MS
+        return max(1, -(-self.duration_ms // pick_ms))
+
+    def skip_score(self, threshold=None):
+        """The score a skipped quiz is won with: its best (best_score), never under `threshold` (the lowest score of its
+        best outcome, as Choice Hints' previews found it), and without one never under SKIP_FLOOR, the most they look
+        at, so a story's winning branch is still taken wherever its threshold lies within what a preview can tell."""
+        return max(self.best_score(), self.SKIP_FLOOR if threshold is None else threshold)
 
     @property
     def three_words(self):

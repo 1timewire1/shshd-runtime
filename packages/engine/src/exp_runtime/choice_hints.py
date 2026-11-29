@@ -700,20 +700,23 @@ def arena_outcomes(session, *, max_steps=40000, max_panels=30):
     return _outcomes(session, finish, range(ARENA_RESULTS), max_steps, max_panels, numbers=False)
 
 
-def word_game_options(outcomes):
+def word_game_options(outcomes, game=None):
     """(option labels, the score each finishes the quiz with) for the skip prompt, best first, then "Play" (labels
     only): Win / Lose for two outcomes (or when the previews cannot tell), Skip for one, the score ranges for more
-    ("Score 6 or more", "Score 4 to 5", "Score 0 to 3"). The best outcome scores the most a quiz can, as Win always did;
-    any other its lowest score."""
+    ("Score 6 or more", "Score 4 to 5", "Score 0 to 3"). The best outcome scores a perfect game (`game`'s
+    WordGame.skip_score: never under that outcome's lowest score; ROADMAP 3.30, 2026-11-29), or without `game` the most a
+    quiz can, 32767, as Win always did; any other its lowest score."""
+    def best(threshold=None):
+        return game.skip_score(threshold) if game is not None else 32767
     if outcomes is None or len(outcomes) == 2:
-        return ('Win', 'Lose', 'Play'), (32767, 0)
+        return ('Win', 'Lose', 'Play'), (best(outcomes[-1][0] if outcomes else None), 0)
     if len(outcomes) == 1:
-        return ('Skip', 'Play'), (32767,)
+        return ('Skip', 'Play'), (best(),)
     labels, scores = [], []
     for index, (low, high) in enumerate(reversed(outcomes)):
         labels.append(f'Score {low} or more' if high is None else f'Score {low}' if low == high
                       else f'Score {low} to {high}')
-        scores.append(32767 if index == 0 else low)
+        scores.append(best(low) if index == 0 else low)
     return (*labels, 'Play'), tuple(scores)
 
 
@@ -771,7 +774,7 @@ def skip_prompt(session):
     if name == 'x360_puzzle':
         return [('Skip', False), ('Play', PLAY)]
     if name == 'word_game':
-        labels, values = word_game_options(word_game_outcomes(session))
+        labels, values = word_game_options(word_game_outcomes(session), session.engine.word_game)
     elif name == 'x360_slot':
         labels, values = arena_skip_options(x360_slot_outcomes(session))
         labels = tuple(label.replace(' or more', '') for label in labels)        # (5 is all there is)

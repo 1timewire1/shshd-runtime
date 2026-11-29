@@ -73,10 +73,16 @@ services 1/4, character selection and unknown services never receive this
 prompt and cannot be completed by `Session.skip_minigame()`.
 
 Skip outcomes deliberately override normal play, then use its existing VM
-callback: word selection returns **32767** for success and **0** for failure,
-including result cell 0 and any queued native scene transition. Service 71
-supplies no success target; these are a maximum positive signed-word score
-and a zero score, and the episode still decides how to interpret them.
+callback: word selection returns a perfect game's score for success and **0**
+for failure, including result cell 0 and any queued native scene transition.
+Service 71 supplies no success target. shshd-runtime (ROADMAP 3.30,
+2026-11-29): the success score is every pick in the quiz's time at HD's pace
+(`WordGame.best_score`: a pick every 1.3 s, 16 for a 20 s quiz), never under
+the lowest score of the story's best outcome as Choice Hints' previews find it,
+and never under 15 (the most they try) where they can't tell
+(`WordGame.skip_score`). It was the maximum signed word, 32767, which a Creator
+story that shows the score printed. The episode still decides how to interpret
+the score; every translator's pass mark (6) is under it.
 Football preserves starting scores where possible, puts the requested winner
 at least a touchdown ahead within 0–32767, and updates both service-95 scores.
 Grid skipping returns **1/0** directly, including a requested failure of a

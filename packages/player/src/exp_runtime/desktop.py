@@ -1380,7 +1380,7 @@ class Desktop:
                 outcomes = self._search_outcomes(action, word_game_outcomes, wait)
                 if outcomes is PROMPT_SEARCHING:
                     return self._loading_prompt(action)
-                options, scores = word_game_options(outcomes)
+                options, scores = word_game_options(outcomes, self.session.engine.word_game)
                 prompt = self._open_prompt(action, 'Skip this mini-game?', self._minigame_summary(action, outcomes),
                                            options, lambda index: self._resolve_word_game(action, scores, index))
             else:

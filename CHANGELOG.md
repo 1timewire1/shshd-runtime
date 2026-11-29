@@ -17,6 +17,11 @@
   add-on was there. An add-on named as one of the profile's games is that game, with a blank icon
   (`game_chooser.library_games`).
 
+- **A skipped word game's score** (ROADMAP 3.30): a won skip scored 32767, which a Creator story that shows the
+  score printed. It now scores a perfect game: every pick in the quiz's time at HD's pace (16 for a 20 s quiz), never
+  under the story's winning threshold as Choice Hints finds it (15 where it can't tell), so every win stays a win
+  (`WordGame.skip_score`).
+
 ### Added
 
 - **Episode descriptions** (owner, 2026-11-29; ROADMAP 3.53): an episode can carry its own description (resource 8,

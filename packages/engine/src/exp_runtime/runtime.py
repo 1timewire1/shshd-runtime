@@ -624,9 +624,10 @@ class Session:
         game = getattr(self.engine, kind)
         if kind == 'word_game':
             # This service returns a score, not a boolean or a supplied target.
-            # Award the highest positive VM word, or zero. Retain a valid deal
+            # shshd-runtime: a perfect game's score, or zero (WordGame.skip_score; was the highest VM word, 32767,
+            # which a Creator story that shows the score printed). Retain a valid deal
             # count if a native scene transition holds the callback for saving.
-            game.score = 32767 if success else 0
+            game.score = game.skip_score() if success else 0
             game.round = max(game.round, game.score + 1)
         elif kind == 'word_grid':
             # Explicit success/failure, including tutorial grids with target 0

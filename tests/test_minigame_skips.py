@@ -28,7 +28,7 @@ class MinigameSkipTests(unittest.TestCase):
                     session.engine.result_cells[1:] = [2, 3, 4]
                     random = copy.deepcopy((session.engine.random, session.engine.random48))
                     result = session.skip_minigame(success)
-                    score = 32767 if success else 0
+                    score = 16 if success else 0            # (a perfect 20 s quiz at HD's pace: WordGame.best_score)
                     self.assertEqual(result.request.args, (score,))
                     self.assertEqual(session.engine.result_cells, [score, 2, 3, 4])
                     self.assertIsNone(session.engine.word_game)
@@ -63,6 +63,21 @@ class MinigameSkipTests(unittest.TestCase):
         self.assertEqual((action.name, action.details['text']), ('dialogue', 'Fine movie.'))
         with self.assertRaises(ValueError):
             session.skip_word_game(4)                               # no quiz is pending now
+
+    def test_a_skipped_quiz_scores_a_perfect_game_not_32767(self):
+        # ROADMAP 3.30 (owner, 2026-11-29): a Creator story that shows the score printed 32767. A win now scores every
+        # pick in the quiz's time at HD's pace, never under its best outcome's threshold (or 15 when unknown).
+        from exp_runtime.choice_hints import word_game_options
+        from exp_runtime.minigames import WordGame
+        quiz = lambda ms: WordGame(['a', 'b'], ['c', 'd'], ms, 0, ms, 0)
+        self.assertEqual([quiz(ms).best_score() for ms in (20000, 10000, 1300, 500)], [16, 8, 1, 1])
+        self.assertEqual((quiz(20000).skip_score(), quiz(10000).skip_score(), quiz(10000).skip_score(6),
+                          quiz(10000).skip_score(12)), (16, 15, 8, 12))
+        self.assertEqual(word_game_options([(0, 5), (6, None)], quiz(20000)), (('Win', 'Lose', 'Play'), (16, 0)))
+        self.assertEqual(word_game_options([(0, 3), (4, 5), (6, None)], quiz(10000)),
+                         (('Score 6 or more', 'Score 4 to 5', 'Score 0 to 3', 'Play'), (8, 4, 0)))
+        self.assertEqual(word_game_options(None, quiz(10000)), (('Win', 'Lose', 'Play'), (15, 0)))
+        self.assertEqual(word_game_options([(0, None)], quiz(30000)), (('Skip', 'Play'), (24,)))
 
     def test_football_winner_matches_both_score_queries_without_overflow(self):
         for home, away in ((0, 0), (5, 3), (21, 28), (32767, 32767)):
@@ -158,8 +173,8 @@ class MinigameSkipTests(unittest.TestCase):
             self.assertFalse(session.minigame_unstarted)
             while session.transitioning:
                 session.tick(1800)
-            self.assertEqual(session.pending.request.args, (32767,))
-            self.assertEqual(session.engine.result_cells[0], 32767)
+            self.assertEqual(session.pending.request.args, (16,))
+            self.assertEqual(session.engine.result_cells[0], 16)
             finished = session.snapshot()
             session.tick(1000)
             self.assertEqual(session.snapshot(), finished)
