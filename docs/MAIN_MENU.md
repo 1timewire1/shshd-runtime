@@ -873,8 +873,11 @@ The second pass (owner, 2026-11-28; C2_DECISIONS.md "Second pass"): an add-on ga
 in SHS's or CoD's own lists, and Data Management's lists follow the game open. One shows with its add-on alone (opened, its
 lists are empty); one whose add-on is missing shows with a blank icon, its tile listing its episodes on the chooser, locked,
 with Add Content. In an add-on game the grid wraps, three tiles a row (SHS '08: a row per chapter, then its quizzes and
-specials), and Now Airing shows only where its episodes have air dates (SHS '08's, `TRANSLATED_AIR_DATES`); without, the
-main menu hides it. The fourth button is **More Games** (the chooser, fading in from black), and opening a game counts as
+specials), and Now Airing shows where its episodes have air dates (`TRANSLATED_AIR_DATES`: SHS '08, '11, Surviving
+Hollywood, both Claire Hart games); without (New Rules, '07, the X360), the button is **Recently Played** (owner, 2026-11-29;
+ROADMAP 3.47): the episodes played, latest first, each with "Played" and its date, then **Not Played Yet** in the game's
+order (`game_chooser.recently_played_rows`). When each episode was last started or resumed is kept in the library's
+player.json (`played`), backed up, restored and synced (the later time wins), and Delete All Saves clears it. The fourth button is **More Games** (the chooser, fading in from black), and opening a game counts as
 playing it. Each game's settings: [ADDONS.md](ADDONS.md#settings).
 
 The third pass (owner, 2026-11-28; C2_DECISIONS.md "Third pass"): an add-on game's lists show no categories and no game

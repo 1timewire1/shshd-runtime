@@ -34,6 +34,11 @@
 
 ### Added
 
+- **Recently Played** (V120_PLAN.md F3, ROADMAP 3.47; owner, 2026-11-29): in an add-on game without air dates (New Rules,
+  '07, the X360), the main menu's Now Airing is Recently Played: the episodes played, latest first, each saying when, then
+  Not Played Yet in the game's order. Each episode's last start is kept in player.json (`played`), backed up, restored,
+  synced (the later time wins) and cleared by Delete All Saves. **Back Up Progress now keeps the trophies** too: C4's
+  were restored and synced, but a backup never held them (`Application.player_data`).
 - **Now Airing for SHS '11 and Surviving Hollywood** (ROADMAP 3.48): their own release dates, researched in
   `reference/Other Games/docs/ADDON_GAME_DATES.md`: '11's five stories on 2010-08-10 (built in at its launch) and
   Hollywood's Chapter 1 the week of 2007-08-06; never their smartphone twins' dates.

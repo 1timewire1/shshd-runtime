@@ -47,6 +47,7 @@ from .runtime import NewerSaveError, SaveError, Session
 from .settings import AppSettings
 from . import frame_shape
 from .frame_shape import CHOICES as ASPECT_RATIOS
+from .game_chooser import RECENTLY_PLAYED
 from .updates import UPDATE_TITLE, UpdateCheck, update_message
 from .pointer import ButtonPress
 from .staged_import import (ARCHIVE_SUFFIXES, FONT_SUFFIXES, copy_fonts as copy_staged_fonts, discover as discover_staged_import,
@@ -472,6 +473,8 @@ class Application:
         if hasattr(state, 'trophies'):                          # and the trophies (owner, 2026-11-28)
             state.trophies.clear()
             state.chapter_trophies.clear()
+        if hasattr(state, 'played'):                            # and Recently Played's times (owner, 2026-11-29)
+            state.played.clear()
         self._attempt(state.persist)
         if library is self.library:
             self.drop_game()                                    # (a game left for the main menu: see delete_save)
@@ -1027,8 +1030,12 @@ class Application:
     def player_data(self, state=None):
         """The library's own player.json data a backup carries (taken on the UI thread, before a job starts)."""
         state = state or self.state
+        from .menu import write_trophies
+        # (the trophies too: C4 said they were backed up, but this left them out; and F3's last-played times)
         return dict(names=dict(state.names), name_sets={key: dict(table) for key, table in state.name_sets.items()},
-                    warp_unlocked=state.warp_unlocked, finished=sorted(state.finished))
+                    warp_unlocked=state.warp_unlocked, finished=sorted(state.finished),
+                    **write_trophies(getattr(state, 'trophies', set()), getattr(state, 'chapter_trophies', {})),
+                    played=dict(getattr(state, 'played', {})))
 
     def back_up_progress(self, library, player, note='', **bundle):
         """Back Up Progress: the library's saved games, Decision Trees and names into a new file in backup_folder.
@@ -1227,6 +1234,9 @@ class Application:
             from .menu import read_trophies
             state.trophies, state.chapter_trophies = read_trophies(player)
             state.settle_trophies()
+        if 'played' in player:
+            from .menu import read_played
+            state.played = read_played(player)
         state.persist()
 
     def progress_restored(self, result):
@@ -1787,6 +1797,7 @@ class Application:
         self._title_look = (None, None)                 # (and the main menu's look follows it)
         if self.shell is not None and getattr(self.shell, 'main', None) is not None:
             self.shell.main.show_airing = self.airing_shown()
+            self.shell.main.airing_label = RECENTLY_PLAYED if self.recently_played() else None
             self.shell.main.show_lists = self.single_episode() is None
 
     @property
@@ -2010,6 +2021,7 @@ class Application:
             self.shell.set_switch_title(self.other_game_title())
             self.shell.begin()
             self.shell.main.show_airing = True
+            self.shell.main.airing_label = None
             self.shell.main.show_lists = True
         self.prepare_previews()
 
@@ -2180,13 +2192,9 @@ class Application:
         return bool(self.library) and self.picker_classes()[0].available(self.library)
 
     def airing_shown(self):
-        """Whether Now Airing is offered (owner, 2026-11-28): always for SHS and CoD; for an add-on game only when its
-        episodes have air dates (game_chooser.air_dates), else the main menu hides it and the end menus' Now Airing
-        opens Episodes On Demand."""
-        if self.game_view is None or self.library is None:
-            return True
-        from .game_chooser import air_dates
-        return bool(air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes))
+        """Whether Now Airing's button is offered: always. An add-on game without air dates had it hidden (owner,
+        2026-11-28); since F3 (owner, 2026-11-29) it is Recently Played there (recently_played)."""
+        return True
 
     def ensure_picker(self, style='tile'):
         if style == 'airing' and not self.airing_shown():
@@ -2200,6 +2208,9 @@ class Application:
         old = self.picker if self.picker is not None and self.picker_style == style else None
         if old is not None and (getattr(old, 'width', PICKER_FRAME[0]) > PICKER_FRAME[0]) != wide:
             self.picker = None
+        recent = getattr(getattr(old, 'model', None), 'recent', None)
+        if recent is not None and recent != self.played_times():
+            self.picker = None                          # (F3: Recently Played, built before an episode was played since)
         if self.picker is None or self.picker_style != style:
             keep = self.episode_filter()
             grid = airdates = None
@@ -2210,9 +2221,14 @@ class Application:
                 sub = self.game_view['sub']
                 airdates = air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes)
                 columns = wide_columns(frame_shape.WIDE_MENU[0]) if wide else None
+                if style == 'airing' and not airdates:
+                    # F3 (owner, 2026-11-29): no air dates, so Recently Played: the played first, then Not Played Yet
+                    from .game_chooser import recently_played_rows
+                    played = self.played_times()
                 grid = {'tile': lambda rows: game_grid_rows(rows, sub, **({'width': columns} if columns else {})),
                         'list': lambda rows: game_list_rows(rows, sub),
-                        'airing': lambda rows: airing_rows(rows, airdates)}[style]
+                        'airing': (lambda rows: recently_played_rows(rows, played)) if style == 'airing' and not airdates
+                        else lambda rows: airing_rows(rows, airdates)}[style]
             if getattr(self.library, 'game_id', None) == 'cod':
                 model = PickerModel(self.library, chronological=style == 'airing', keep=keep, grid=grid,
                                     airdates=airdates)
@@ -2221,6 +2237,8 @@ class Application:
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
                                     chronological=style == 'airing', title_language=self.state.title_language,
                                     keep=keep, grid=grid, airdates=airdates)
+            if style == 'airing' and self.game_view is not None and not airdates:
+                model.recent = played                   # (F3: the list's title and each row's last-played date)
             cls = self.picker_classes()[0 if style == 'tile' else 1]
             self.picker = cls(self.library, model, self.saved_shot)
             if wide:
@@ -2235,6 +2253,35 @@ class Application:
                 self.picker.card = self.shell.pause       # the lists wear the game's menu card (HD / CoD)
             self.picker_style = style
         return self.picker
+
+    def note_played(self, record_id):
+        """F3 (ROADMAP 3.47): the episode was started or resumed now, for Recently Played."""
+        import time
+        played = getattr(self.state, 'played', None)
+        if not isinstance(played, dict):
+            return
+        played[record_id] = time.time()
+        self._attempt(self.state.persist)
+
+    def played_times(self, library=None, state=None):
+        """F3: {library id: last played} of the library's episodes, a newer copy by the latest of the copies it replaced
+        (`carries`), as trophy_ids."""
+        library, state = library or self.library, state or self.state
+        played = getattr(state, 'played', {}) or {}
+        out = {}
+        for record in library.episodes:
+            times = [played[key] for key in (record['id'], *(record.get('carries') or ())) if key in played]
+            if times:
+                out[record['id']] = max(times)
+        return out
+
+    def recently_played(self):
+        """F3 (owner, 2026-11-29): whether the Now Airing button is Recently Played: an add-on game opened from the chooser
+        with no air dates (New Rules, '07, the X360...)."""
+        if self.game_view is None or self.library is None:
+            return False
+        from .game_chooser import air_dates
+        return not air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes)
 
     def episode_filter(self):
         """Which of the library's episodes its lists hold, Data Management's too (owner, 2026-11-28; C2_DECISIONS.md,
@@ -2973,6 +3020,7 @@ class Application:
             settings = getattr(self, 'settings', None)
             if settings is not None and self.selected_game in GAMES:
                 self._attempt(lambda: settings.set_last_game(self.chooser_key))       # Start In's Last Played
+            self.note_played(session.resources.record['id'])                          # Recently Played (F3)
             self.remember_title_game(session.resources)                                # Title Screen Music's Auto
             self.game = Desktop(session, audio=self.audio, window=self.window, on_main_menu=self.return_to_menu,
                                 names=self.state.names_for(session.resources.record, session.resources),

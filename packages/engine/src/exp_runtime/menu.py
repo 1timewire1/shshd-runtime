@@ -198,6 +198,23 @@ def read_trophies(data):
     return trophies, {key: scripts for key, scripts in chapters.items() if scripts}
 
 
+def read_played(data):
+    """F3 (ROADMAP 3.47): {library id: when it was last played (Unix seconds)} from player.json-shaped `data`; anything
+    else is left out."""
+    played = data.get('played')
+    if not isinstance(played, dict):
+        return {}
+    return {key: float(when) for key, when in played.items()
+            if isinstance(key, str) and type(when) in (int, float) and when > 0}
+
+
+def merge_played(played, other):
+    """`other`'s last-played times into `played`, the later of the two for an episode both have (a sync)."""
+    for key, when in other.items():
+        if when > played.get(key, 0):
+            played[key] = when
+
+
 def write_trophies(trophies, chapter_trophies):
     """C4: the player.json fields for the trophies (read_trophies' shape)."""
     return dict(trophies=sorted(trophies),
@@ -277,6 +294,7 @@ class MenuState:
                 if isinstance(data.get('finished'), list):
                     self.finished = {key for key in data['finished'] if isinstance(key, str)}
                 self.trophies, self.chapter_trophies = read_trophies(data)
+                self.played = read_played(data)
                 if data.get('show_trophies') in ('off', 'earned', 'all'):
                     self.show_trophies = data['show_trophies']
                 if data.get('bonus_scenes') in ('off', 'ask', 'always'):
@@ -408,6 +426,9 @@ class MenuState:
         # chapters earned so far ({id: set of scripts}; the bundle's own trophy once all are). Kept like `finished`.
         self.trophies = set()
         self.chapter_trophies = {}
+        # F3 (owner, 2026-11-29; ROADMAP 3.47): when each episode was last started or resumed, {library id: Unix seconds},
+        # for Recently Played in an add-on game without air dates. Kept like `finished`; Delete All Saves clears it.
+        self.played = {}
         # Extras' Show Trophies (owner, 2026-11-28): 'off' hides them (and Mark Trophies; they're still kept), 'earned' shows
         # those earned, 'all' every one an episode can earn, those not earned yet greyed.
         self.show_trophies = 'earned'
@@ -597,7 +618,8 @@ class MenuState:
                     order=self.order,
                     music_volume=self.music_volume, sound_volume=self.sound_volume, logging_disabled=self.logging_disabled,
                     warp_unlocked=self.warp_unlocked, finished=sorted(self.finished),
-                    **write_trophies(self.trophies, self.chapter_trophies), show_trophies=self.show_trophies,
+                    **write_trophies(self.trophies, self.chapter_trophies), played=dict(sorted(self.played.items())),
+                    show_trophies=self.show_trophies,
                     bonus_scenes=self.bonus_scenes,
                     hd_art=self.hd_art,
                     preferred_language=self.preferred_language, choice_hints=self.choice_hints,

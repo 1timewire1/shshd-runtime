@@ -172,6 +172,13 @@ class LibraryActionTests(unittest.TestCase):
         player = json.loads((app.library.directory / 'player.json').read_text())
         self.assertEqual((player['trophies'], player['chapter_trophies']), ([], {}))
 
+    def test_delete_all_saves_takes_recently_playeds_times_too(self):
+        # Owner, 2026-11-29 (F3): a fresh start reads every episode as not played yet.
+        app = self.app()
+        app.state.played = {'a': 10.0}
+        app.delete_all_saves()
+        self.assertEqual(json.loads((app.library.directory / 'player.json').read_text())['played'], {})
+
     def test_an_episode_unmarked_as_finished_loses_its_trophy(self):
         # Owner, 2026-11-28 (C4): Mark as Finished, unticked, takes the trophy (and a bundle's chapters) with it.
         app = self.episode_app()

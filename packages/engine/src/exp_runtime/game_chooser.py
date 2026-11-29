@@ -216,6 +216,26 @@ def airing_rows(rows, dates, unknown_label='Date Unknown'):
     return out
 
 
+# F3 (owner, 2026-11-29; ROADMAP 3.47): in an add-on game without air dates, Now Airing's button and list are Recently
+# Played: the episodes played, latest first, then a section of those not played yet in the game's own order.
+RECENTLY_PLAYED, NOT_PLAYED = 'Recently Played', 'Not Played Yet'
+
+
+def recently_played_rows(rows, played, unplayed_label=NOT_PLAYED):
+    """Recently Played's rows: `rows`' episodes (On Demand's, in the game's order) played (`played`: {id: when}) first,
+    the latest first, under no header; then the rest under `unplayed_label`."""
+    from .episode_index import PickerRow
+    records = [r for row in rows for r in row.episodes]
+    seen = [r for r in records if r['id'] in played]
+    rest = [r for r in records if r['id'] not in played]
+    out = []
+    if seen:
+        out.append(PickerRow('played', '', tuple(sorted(seen, key=lambda r: -played[r['id']]))))
+    if rest:
+        out.append(PickerRow('played:none', unplayed_label, tuple(rest)))
+    return out
+
+
 # Options' add-on rows by the game they concern (owner, 2026-11-28; C2_DECISIONS.md second pass 5): SHS's and CoD's own
 # (in their General and Extras), each built-in add-on game's own (in its Add-Ons), and those any add-on game has by what its
 # packs have (addon_rows). A row still shows only when it's offered (its add-on held, its episodes there).

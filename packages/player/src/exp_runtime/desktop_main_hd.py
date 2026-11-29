@@ -102,6 +102,8 @@ class HdMainMenu(HdUi):
         # Now Airing's button (owner, 2026-11-28): hidden in an add-on game with no air dates, the buttons after it moving
         # up into its place (Application.airing_shown)
         self.show_airing = True
+        # ...and named Recently Played where the add-on game has none (F3, owner 2026-11-29: Application.recently_played)
+        self.airing_label = None
         # ...and both lists' (owner, 2026-11-28): an add-on game of one episode (User Test) has Play/Resume alone
         # (Application.single_episode)
         self.show_lists = True
@@ -292,6 +294,8 @@ class HdMainMenu(HdUi):
                            (round((wedge_x + x * 2) * S), round((oy + y * 2) * S)))
         strings = self.strings()
         labels = tuple(strings[i] for i in self.LABELS)
+        if self.airing_label:
+            labels = labels[:1] + (self.airing_label,) + labels[2:]
         if self.switch_title:
             labels = labels[:3] + (self.switch_text(),)
         shown = [(text, command) for text, command in zip(labels, COMMANDS)
@@ -369,6 +373,8 @@ class HdMainMenu(HdUi):
             return layer
         strings = self.strings()
         labels = tuple(strings[i] for i in self.LABELS)
+        if self.airing_label:
+            labels = labels[:1] + (self.airing_label,) + labels[2:]
         if self.switch_title:
             labels = labels[:3] + (self.switch_text(),)
         shown = [(text, command) for text, command in zip(labels, COMMANDS)
