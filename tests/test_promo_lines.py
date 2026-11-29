@@ -110,6 +110,20 @@ class SkipTests(unittest.TestCase):
         thinking.skip_promos, thinking.promo_tables = ('store',), bracketed
         self.assertEqual(shown(thinking), [STORY])
 
+    def test_a_copy_of_the_session_shares_the_lists(self):
+        # (Choice Hints' preview deep-copies the session; the real lists are a module, which can't be copied: g54,
+        # 2026-11-29, the app closed at 7.4's first choice with Skip Promos and Choice Hints both on)
+        from copy import deepcopy
+        played = session(CHOICE, STORY)
+        del played.promo_tables                         # (the app's: the real lists, a module)
+        self.assertEqual(played.advance().name, 'choice')
+        self.assertIsNotNone(played._promo_filter)
+        copy = deepcopy(played, {id(played.resources): played.resources, id(played.vm.program): played.vm.program})
+        self.assertIs(copy._promo_filter.tables, promo_lines_data)
+        self.assertIsNot(copy._promo_filter, played._promo_filter)
+        copy._promo_filter.last_skipped = True
+        self.assertFalse(played._promo_filter.last_skipped)
+
     def test_a_swap_shows_the_line_cut_short_while_its_kind_is_skipped(self):
         self.assertEqual(shown(session(SWAP, STORY)), ["And that's your bonus scene!", STORY])
         self.assertEqual(shown(session(SWAP, STORY, kinds=('social',))), [SWAP, STORY])

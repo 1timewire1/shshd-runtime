@@ -93,6 +93,13 @@ class PromoFilter:
     def __bool__(self):
         return bool(self.kinds)
 
+    def __deepcopy__(self, memo):
+        """A copy of the session (Choice Hints' preview, a lead-in's look ahead) shares the lists: they're a module."""
+        copy = PromoFilter.__new__(PromoFilter)
+        memo[id(self)] = copy
+        vars(copy).update(vars(self))
+        return copy
+
     def kind(self, text):
         """The kind of `text` here (None: not a promo, or not in this episode)."""
         key = digest(text)
