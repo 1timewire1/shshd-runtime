@@ -269,9 +269,14 @@ BONUS = 'The authored bonus scene plays.'
 AFTER = 'See you next time.'
 
 
-def gated(passed, *, mode='off'):
-    """STORY, then a bonus test (its value `passed`), its branch PRAISE / PERFECT_BONUS / BONUS, then AFTER."""
-    from exp_runtime.promo_lines import digest
+def gated(passed, *, mode='off', bracketed=False):
+    """STORY, then a bonus test (its value `passed`), its branch PRAISE / PERFECT_BONUS / BONUS, then AFTER. `bracketed`
+    keys the lists by the lines in parentheses, as an '07/'08 translation's script strings have them (its script blanks
+    them before showing the line)."""
+    from exp_runtime.promo_lines import digest as plain
+
+    def digest(text):
+        return plain('(' + text + ')' if bracketed else text)
     from exp_runtime.runtime import Session
     from test_runtime import Resources, host_call, text_words
     from test_vm import program
@@ -286,7 +291,7 @@ def gated(passed, *, mode='off'):
     played.trophy_tables = SimpleNamespace(
         TROPHY={'gated.exp': frozenset((digest(PERFECT_BONUS),))}, CHAPTERS={},
         GATES={'gated.exp': ((25001, jump, 'push0', True),)},
-        VERDICTS={'gated.exp': {digest(PRAISE): -1, digest(PERFECT_BONUS): PERFECT_BONUS.index('Enjoy')}})
+        VERDICTS={'gated.exp': {digest(PRAISE): -1, digest(PERFECT_BONUS): PERFECT_BONUS.index('Enjoy') + bracketed}})
     played.bonus_scenes = mode
     return played
 
@@ -319,6 +324,12 @@ class BonusSceneTests(unittest.TestCase):
         self.assertEqual(lines(played), [STORY, 'Enjoy your bonus scene!', BONUS, AFTER])
         self.assertEqual(played.trophies, set())
         self.assertTrue(played.bonus_forced)
+
+    def test_lines_listed_in_brackets_their_script_blanks_still_count(self):
+        played = gated(True, bracketed=True)
+        self.assertEqual(lines(played), [STORY, PRAISE, PERFECT_BONUS, BONUS, AFTER])
+        self.assertEqual(played.trophies, {0})
+        self.assertEqual(lines(gated(False, mode='always', bracketed=True)), [STORY, 'Enjoy your bonus scene!', BONUS, AFTER])
 
     def test_ask_asks_and_the_answer_decides(self):
         self.assertEqual(lines(gated(False, mode='ask'), [True]), [STORY, 'prompt', 'Enjoy your bonus scene!', BONUS, AFTER])

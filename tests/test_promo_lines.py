@@ -91,6 +91,25 @@ class SkipTests(unittest.TestCase):
         self.assertEqual(shown(session('Our own pack, opened.', episode='own.exp')), ['Our own pack, opened.'])
         self.assertEqual(shown(session('Our own pack, opened.', STORY)), [STORY])
 
+    def test_a_line_listed_in_brackets_its_script_blanks_still_goes(self):
+        # (the '07/'08 translations blank a narration line's parentheses before showing it; thoughts and signs, modes -2
+        # and -3, have theirs put back on screen; the lists key the script string, brackets and all)
+        from exp_runtime.promo_lines import forms
+        self.assertEqual(forms(dict(raw_text='Hi', mode=0)), (('Hi', 0), ('(Hi)', 1), ('`Hi`', 1)))
+        self.assertEqual(forms(dict(raw_text='Hi', mode=-2)), (('(Hi)', 1), ('Hi', 0)))
+        self.assertEqual(forms(dict(raw_text='Hi', mode=-3)), (('`Hi`', 1), ('Hi', 0)))
+        played = session(PLUG, STORY, SWAP, STORY)
+        bracketed = tables()
+        bracketed.LINES = {digest('(' + PLUG + ')'): 'store'}
+        bracketed.SWAPS = {digest('(' + SWAP + ')'): ('store', len("(And that's your bonus scene!"))}
+        played.promo_tables = bracketed
+        self.assertEqual(shown(played), [STORY, "And that's your bonus scene!", STORY])
+        words, (thought, story) = text_words(PLUG, STORY)
+        thinking = Session(Resources(program(*host_call(13, -2, thought, 0), *host_call(13, story, 0), 0x33, words=words)))
+        thinking.resources.record['name'] = 'plugged.exp'
+        thinking.skip_promos, thinking.promo_tables = ('store',), bracketed
+        self.assertEqual(shown(thinking), [STORY])
+
     def test_a_swap_shows_the_line_cut_short_while_its_kind_is_skipped(self):
         self.assertEqual(shown(session(SWAP, STORY)), ["And that's your bonus scene!", STORY])
         self.assertEqual(shown(session(SWAP, STORY, kinds=('social',))), [SWAP, STORY])

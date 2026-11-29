@@ -1452,8 +1452,13 @@ class Session:
 
     def _verdict_start(self, action):
         from .score_lines import verdict_start
+        from .promo_lines import forms
         name = (getattr(self.resources, 'record', None) or {}).get('name', '')
-        return verdict_start(name, action.details.get('raw_text', ''), self.trophy_tables)
+        for text, before in forms(action.details):
+            start = verdict_start(name, text, self.trophy_tables)
+            if start is not None:
+                return start if start == -1 else max(0, start - before)     # (from the raw text's start)
+        return None
 
     def _cut_verdict(self, action, start):
         """C4: a verdict line shown from character `start` (its bonus part); one in parentheses keeps its opening one."""
@@ -1473,7 +1478,9 @@ class Session:
             return
         from .score_lines import trophy_chapter
         name = (getattr(self.resources, 'record', None) or {}).get('name', '')
-        key = trophy_chapter(name, self.scene, action.details.get('raw_text', ''), self.trophy_tables)
+        from .promo_lines import forms
+        key = next((key for text, _ in forms(action.details)
+                    for key in (trophy_chapter(name, self.scene, text, self.trophy_tables),) if key is not None), None)
         if key is not None:
             self.trophies.add(key)
 
@@ -1495,7 +1502,15 @@ class Session:
         promo = self._promo_lines()
         if promo is None:
             return None
-        verdict = promo.decide(action.details.get('raw_text', '')) if action.name == 'dialogue' else None
+        verdict = None
+        if action.name == 'dialogue':
+            from .promo_lines import forms
+            for text, before in forms(action.details):     # (a thought's script string has its parentheses)
+                verdict = promo.decide(text)
+                if verdict is not None:
+                    if isinstance(verdict, tuple):
+                        verdict = (verdict[0], max(0, verdict[1] - before))
+                    break
         if verdict == 'leadin':
             verdict = 'skip' if self._promo_next_goes() else None
         if self._promo_probe is not None and not self._promo_probe and action.name == 'dialogue':

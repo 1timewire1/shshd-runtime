@@ -27,6 +27,24 @@ def digest(text):
     return sha256(' '.join(text.casefold().split()).encode('utf-8')).hexdigest()[:16]
 
 
+def forms(details):
+    """A dialogue line's texts to look up, each with the characters it has before the shown raw text. The lists key a
+    line's script string, and a line can reach the runtime without the parentheses or backquotes that string has: the
+    script blanks them in its data before showing it (the '07/'08 translations' narration, shown as plain lines, and
+    thoughts and signs, service 13 modes -2 and -3, which present_dialogue puts them back on). So the raw text is
+    looked up, then wrapped (a thought or sign wrapped first)."""
+    raw = details.get('raw_text', '') or ''
+    if not raw:
+        return ((raw, 0),)
+    paren, quote = ('(' + raw + ')', 1), ('`' + raw + '`', 1)
+    mode = details.get('mode')
+    if mode == -2:
+        return (paren, (raw, 0))
+    if mode == -3:
+        return (quote, (raw, 0))
+    return ((raw, 0), paren, quote)
+
+
 def chosen(value):
     """The kinds a saved `skip_promos` holds (unknown ones dropped), in KINDS order."""
     try:
