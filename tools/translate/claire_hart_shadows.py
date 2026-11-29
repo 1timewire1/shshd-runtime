@@ -203,6 +203,18 @@ def png(image):
     return out.getvalue()
 
 
+
+def outside_descriptions(research):
+    """{case: text} from the research map (OG/docs/claire_hart_case_descriptions.json, pack 31900): the entries whose
+    case text isn't the game's own (`own_text` false: case 45's, from Pogo's catalog; owner, 2026-11-29). The text stays
+    in reference/, read at build time; the game's own always wins (Mirror.case_description)."""
+    out = {}
+    for entry in (research.get('31900') or {}).values():
+        if isinstance(entry, dict) and entry.get('own_text') is False and entry.get('description'):
+            out.setdefault(int(entry['case']), ' '.join(str(entry['description']).split()))
+    return out
+
+
 class Mirror:
     """Secret in the Shadows' data, read from the mirror folder."""
 
@@ -249,7 +261,11 @@ class Mirror:
         45 ships only the placeholder "Description for Case 45" (OG/docs/CLAIRE_HART_CASE_DESCRIPTIONS.md)."""
         case_list = load(self.cases_dir / 'caselist.json')['case_list']
         text = ' '.join(str(case_list[number - 1].get('description') or '').split()) if number <= len(case_list) else ''
-        return '' if text.lower() == f'description for case {number}' else text
+        if text.lower() == f'description for case {number}':
+            text = ''
+        return text or self.outside_descriptions.get(number, '')
+
+    outside_descriptions = {}           # {case: text} filling a case the game files leave without (`--descriptions`)
 
     def ids(self):
         """The testing table: a row per original episode, its case, part and translated entry (pack 31900, case x 10)."""
@@ -1144,6 +1160,9 @@ def main(argv=None):
         if name == 'build':
             command.add_argument('--cases', help='only these case numbers (1,2,31)')
             command.add_argument('--cache', type=Path, help='the store pictures matched (made on first use)')
+            command.add_argument('--descriptions', type=Path,
+                                 help="the research map (OG/docs/claire_hart_case_descriptions.json): its outside text "
+                                      "fills a case whose game text is missing (case 45: Pogo's catalog)")
         if name == 'addon':
             command.add_argument('--patch', type=Path, help='a built ch2 .exp (revision 2) to give the title (revision 3)')
         if name in ('portraits', 'names'):
@@ -1152,6 +1171,8 @@ def main(argv=None):
             command.add_argument('--classic', type=Path, help="Classic's mirror, for its portraits beside the sequel's")
     args = parser.parse_args(argv)
     mirror = Mirror(args.mirror)
+    if getattr(args, 'descriptions', None):
+        mirror.outside_descriptions = outside_descriptions(load(args.descriptions))
     if args.command == 'report':
         cases = mirror.cases()
         banks, _, faces = mirror.look_banks()

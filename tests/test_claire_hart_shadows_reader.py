@@ -128,6 +128,14 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(mirror.case_description(1), "After Claire Hart's husband is accused.")
         self.assertEqual((mirror.case_description(2), mirror.case_description(45), mirror.case_description(99)),
                          ('', '', ''))
+        # `--descriptions`: the research map's outside text fills only what the game files leave without (case 45's
+        # store text from Pogo's catalog); the game's own wins.
+        research = {'31900': {'10': dict(case=1, description='Not this one.', own_text=False),
+                              '450': dict(case=45, description=' We all have a  purpose. ', own_text=False),
+                              '20': dict(case=2, description='The game text.', own_text=True)}}
+        mirror.outside_descriptions = self.S.outside_descriptions(research)
+        self.assertEqual((mirror.case_description(1), mirror.case_description(2), mirror.case_description(45)),
+                         ("After Claire Hart's husband is accused.", '', 'We all have a purpose.'))
 
     def test_refs_keep_a_lower_case_copy_of_each_character(self):
         refs = self.S.refs_for({'characters': {'Claire': {'expressions': CLAIRE}}, 'music': {'Office': 'x.mp3'},

@@ -23,7 +23,7 @@
   `episode_info.py`, with other languages), shown on the episode info card in any game as Cause of Death's store
   descriptions are, with the lists' airdate. The Creator's **Description** field (under the title; its translations in
   the Translations' `description` row, and MCP's `project` edit) writes it. The Claire Hart translators write the
-  games' own text: Secret in the Shadows' case descriptions (50 of 51 cases; case 45 ships only a placeholder) and
+  games' own text: Secret in the Shadows' case descriptions (all 51 cases; case 45 ships only a placeholder, so its text is Pogo's store blurb, read at build time from the research map with `--descriptions`) and
   Classic's part descriptions, a line per part under its title (all 107 cases; the game describes parts, not cases).
   A skinned card starts its text in the skin popup's text band, under the sequel's rule, where it fits.
 - **Best-score trophies** (V120_PLAN.md C4; owner, 2026-11-28): an episode earns its trophy when it shows its own
