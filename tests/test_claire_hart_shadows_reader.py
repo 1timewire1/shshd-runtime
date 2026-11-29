@@ -106,7 +106,7 @@ class ReaderTests(unittest.TestCase):
         mirror = self.mirror(cases)
         read = {number: (title, parts) for number, title, parts in mirror.cases()}
         self.assertEqual(read[1][0], 'Bitter Revenge')                  # (cases 1 and 2 carry no number)
-        self.assertEqual([p.title for p in read[31][1]], ['BoomBoxx', "Eric's Past", 'Accident Averted', "Claire's heart"])
+        self.assertEqual([p.title for p in read[31][1]], ['BoomBoxx', "Eric's Past", 'Accident Averted', "Claire's Heart"])
         self.assertEqual([p.listed for p in read[31][1]], [True, False, False, False])
         self.assertEqual(read[31][1][3].epid, 'ch2_epid.31case4ep')
         self.assertEqual((read[45][0], read[45][1][0].title), ('Lost Soul', 'Lost Soul'))

@@ -222,7 +222,7 @@ class Mirror:
                 # the title players saw: the case list's (4 differ from epconfig's, which the game never reads)
                 rows.append(dict(epid=config['epid'], case=key, case_index=case['index'], case_title=case_title(case),
                                  part=number, parts=len(parts), pack=PACK_ID, episode=case['index'] * 10,
-                                 title=listed_episode['name'].strip()))
+                                 title=part_title(listed_episode['name'])))
         return rows
 
     # --- portraits and looks -------------------------------------------------------------------------------------------
@@ -845,6 +845,17 @@ def converter_art(mirror, cache=None):
                 story_objects=mirror.story_object_ids(), store=mirror.store_scenes(cache))
 
 
+# Part titles the game misspells, mended to Pogo's store title (OG/docs/CLAIRE_HART_CASE_DESCRIPTIONS.md "Store titles";
+# owner, 2026-11-29): CASE 16's second part (case-list position 21).
+PART_TITLE_FIXES = {'Puzzling Momento': 'Puzzling Memento'}
+
+
+def part_title(name):
+    """A part's title as the case list gives it, a known misspelling mended (PART_TITLE_FIXES); any other comes back
+    exactly as given, so the other cases' scripts, and their saves, stay as they were."""
+    return PART_TITLE_FIXES.get(' '.join(str(name).split()), name)
+
+
 # The parts' descriptions as the chapter select shows them (caselist.json `episodes[i].description`), with the game's
 # typos mended as the story's are (OG/docs/CLAIRE_HART_CASE_DESCRIPTIONS.md "Classic typos"; 1.3's is epconfig's own fix).
 DESCRIPTION_FIXES = {"figure out t Ethan's": "figure out what Ethan's", 'uncovers at mystery': 'uncovers a mystery',
@@ -864,7 +875,7 @@ def case_description(case):
         if text and text[-1] not in '.!?…"\'':
             text += '.'                                  # (63.1 ends without its full stop)
         if text:
-            lines.append((' '.join(listed['name'].split()), text))
+            lines.append((' '.join(part_title(listed['name']).split()), text))
     if len(case['episodes']) == 1:
         return lines[0][1] if lines else ''
     return '\n'.join(f'{name}: {text}' for name, text in lines)
@@ -881,7 +892,7 @@ def convert(mirror, art, case, parts):
     for (number, config, sequences), listed_episode in zip(parts, case['episodes']):
         # The card shows the episode's title over the case's, as playing it (the list shows the case's; owner,
         # 2026-11-20, as the SHS '07 translations do).
-        builder.add('title', text=story_text(listed_episode['name']), params={
+        builder.add('title', text=story_text(part_title(listed_episode['name'])), params={
             'subtitle': title, 'background': builder.scene(art['store'][config['epid']]), 'flag': 0})
         player = playing(config, sequences)
         again = player == builder.player_folder and number > 1     # the same player as the part before

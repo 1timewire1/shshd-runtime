@@ -106,7 +106,10 @@ CROP_HEIGHTS = {'Avatar_BrowdyBrothers': 540}     # a look's own window: both br
 PORTRAIT_SIZE = (220, 240)                   # CoD's 110 x 120 at twice its size (chslim.SCALE)
 # Decision K (settled 2026-11-20): case 31's parts 2-4, dropped from the case list by build 232, and case 45's
 # placeholder, with the titles they were released under (ENGINE 2.1).
-UNLISTED_PARTS = {31: ("Eric's Past", 'Accident Averted', "Claire's heart")}
+UNLISTED_PARTS = {31: ("Eric's Past", 'Accident Averted', "Claire's Heart")}     # (Pogo's catalog spells it so)
+# Part titles the game gets wrong, mended to Pogo's store title (OG/docs/CLAIRE_HART_CASE_DESCRIPTIONS.md "Store titles";
+# owner, 2026-11-29): {(case, part): title}. 7.6 drops its s (its badge is "The Wheel Turns").
+PART_TITLE_FIXES = {(7, 6): 'The Wheel Turns'}
 RELEASED_TITLES = {45: ('Lost Soul', ('Lost Soul',))}
 WRAPPED = ('textColors', 'music', 'sounds', 'journal', 'dialogStoryObjects', 'sprites')
 # Look names a folder's capitals don't give.
@@ -247,6 +250,8 @@ class Mirror:
                 listed = [(name, epid, True) for name, (_, epid, _) in zip(part_titles, listed)]
             for extra in UNLISTED_PARTS.get(number, ()):
                 listed.append((extra, f'ch2_epid.{number}case{len(listed) + 1}ep', False))
+            listed = [(PART_TITLE_FIXES.get((number, index), name), epid, was)
+                      for index, (name, epid, was) in enumerate(listed, 1)]
             parts = []
             for index, (name, epid, was_listed) in enumerate(listed, 1):
                 folder = self.cases_dir / f'case{number}' / f'ep{index}'

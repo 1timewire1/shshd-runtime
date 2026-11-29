@@ -28,7 +28,8 @@
   A skinned card starts its text in the skin popup's text band, under the sequel's rule, where it fits. An episode
   can also declare its price (resource 8's `price`, the Creator's **Price**): the Claire Hart cases show what the
   whole case cost in Pogo's gems, with its Club price where every part's is known ("60 Gems (Club: 20)"), read at
-  build time from the research map with `--prices`.
+  build time from the research map with `--prices`. Three part titles take Pogo's store spelling where the game's is
+  wrong: Classic's *Puzzling Memento* (CASE 16), the sequel's *The Wheel Turns* (7.6) and *Claire's Heart* (31.4).
 - **Best-score trophies** (V120_PLAN.md C4; owner, 2026-11-28): an episode earns its trophy when it shows its own
   verdict for the best result ("You got the perfect score!", "In fact, you were perfect!", '07/'08's narrator verdicts,
   Day of Diss's 3 of 3 objectives...): 407 episodes' lines, each reviewed by the owner (`reference/C4_REVIEW_BATCHES.md`,

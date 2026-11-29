@@ -240,6 +240,12 @@ class ConverterTests(unittest.TestCase):
                          ['Haunted: Claire helps her friend.', "Proven: Claire and Alexis try to figure out what Ethan's final "
                           'message is.', 'Gone: No full stop here.'])
         self.assertEqual(claire_hart.case_description({'episodes': [{'name': 'X', 'description': ''}]}), '')
+        # A misspelt part title mended to Pogo's store title (2026-11-29); any other comes back exactly as given.
+        mended = {'episodes': [{'name': 'Puzzling Momento ', 'description': 'A clue.'},
+                               {'name': 'Two  Spaces', 'description': 'B.'}]}
+        self.assertEqual(claire_hart.case_description(mended), 'Puzzling Memento: A clue.\nTwo Spaces: B.')
+        self.assertEqual((claire_hart.part_title('Two  Spaces '), claire_hart.part_title(' Puzzling Momento')),
+                         ('Two  Spaces ', 'Puzzling Memento'))
 
     def test_a_case_s_price_adds_up_its_parts_gems(self):
         # Owner, 2026-11-29: the card's price from Pogo's gems (the research map, `--prices`).
