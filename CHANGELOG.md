@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- **A Creator episode's Secret in the Shadows round required Classic's rounds** (found writing the v1.2.0 Creator guide,
+  2026-11-29): a Hidden-object round node always declared `chcrounds`, and kept it, whatever its round, and never
+  `ch2rounds`; an episode playing only the sequel's rounds asked players for Classic's. A round now declares the add-on its
+  key plays from (`addons.round_addon`: Classic's, the sequel's or an add-on's), as it's added and when its round
+  changes, and `chcrounds` goes when no Classic round is left.
 - **Lines listed in brackets** (C3/C4, 2026-11-29): the '07/'08 translations blank a narration line's parentheses
   before showing it (thoughts and signs arrive without theirs too), so the lists, which key the script string, missed
   them: 73 '07/'08 trophy lines never earned, 30 bonus verdicts weren't skipped and 81 promo lines weren't passed.

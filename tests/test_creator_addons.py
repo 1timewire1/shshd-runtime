@@ -270,6 +270,24 @@ class GameTests(unittest.TestCase):
                 with self.assertRaises(ProjectError):
                     compile_project(project)
 
+    def test_a_rounds_addon_follows_its_key(self):
+        # 2026-11-29 (Creator guide v1.2.0): a Secret in the Shadows round declared Classic's chcrounds and never ch2rounds.
+        from types import SimpleNamespace
+        from exp_runtime.creator.addons import require_node_addon, round_addon
+        self.assertEqual((round_addon('cod', 11), round_addon('cod', 20113)), ('chcrounds', 'ch2rounds'))
+        held = {'chcrounds': 2, 'ch2rounds': 3}
+        library = SimpleNamespace(addon=lambda name: ({'revision': held[name]}, None) if name in held else None)
+        project = sequence(Node('r', 'claire_round', params={'round': 20113}), game='cod')
+        require_node_addon(project, library, 'claire_round', project.node('r'))
+        self.assertEqual(project.addons, [dict(id='ch2rounds', revision=3)])
+        project.addons.append(dict(id='chcrounds', revision=2))        # (as it was declared before)
+        drop_unused_addons(project)
+        self.assertEqual([entry['id'] for entry in project.addons], ['ch2rounds'])
+        project.node('r').params['round'] = 11
+        require_node_addon(project, library, 'claire_round', project.node('r'))
+        drop_unused_addons(project)
+        self.assertEqual([entry['id'] for entry in project.addons], ['chcrounds'])
+
     def test_a_cod_project_can_ask_for_cutscenes(self):
         # V120_PLAN.md F5 (ROADMAP 3.11): CoD's service 70 answers the cutscene query, so the node compiles for CoD.
         compile_project(sequence(Node('m', 'cutscene_available', params={'result': 'r'}), game='cod'))

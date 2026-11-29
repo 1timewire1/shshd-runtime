@@ -516,6 +516,14 @@ class Editor(QMainWindow):
         if getattr(node, key) != value:
             self.remember()
             setattr(node, key, value)
+            if key == 'params' and node.kind == 'claire_round':
+                # The round's add-on follows its key: Classic's, the sequel's or an add-on's (2026-11-29).
+                try:
+                    with self.open_library() as library:
+                        require_node_addon(self.project, library, node.kind, node)
+                except (ProjectError, ContentError, OSError) as error:
+                    self.statusBar().showMessage(f'{error} The episode needs it before it can be exported.')
+                drop_unused_addons(self.project)
             self.changed()
             if key in ('portrait', 'character'):
                 self.show_properties()
@@ -545,7 +553,7 @@ class Editor(QMainWindow):
             # Its game plays from an add-on's art: the episode declares it, an extra unless it's the primary (owner, 2026-11-09).
             try:
                 with self.open_library() as library:
-                    require_node_addon(self.project, library, kind)
+                    require_node_addon(self.project, library, kind, node)
             except (ProjectError, ContentError, OSError) as error:
                 self.statusBar().showMessage(f'{error} The episode needs it before it can be exported.')
         self.selected = node.id

@@ -166,17 +166,25 @@ def _round_addon(game, key):
     return found[0] if found else None
 
 
+def round_addon(game, key):
+    """The add-on a Hidden-object round plays from, by its key: Classic's `chcrounds` (11 up), Secret in the Shadows'
+    `ch2rounds` (SHADOWS_KEY_BASE up) or the add-on whose declared rounds hold it (ADDON_KEY_BASE up), or None."""
+    if key >= ADDON_KEY_BASE:
+        return _round_addon(game, key)
+    return 'ch2rounds' if key >= SHADOWS_KEY_BASE else 'chcrounds'
+
+
 def drop_unused_addons(project):
     """No asset takes from it any more, it isn't the primary and no node plays its mini-game: the project doesn't need it. An
     imported episode's list stays as its scripts need it."""
     if not project.native:
         used = ({asset.addon for asset in project.assets if asset.addon}
                 | {node_addon(project, node.kind) for node in project.nodes if node.kind in NODE_ADDONS}
-                | {OPTIONAL_NODE_ADDONS[node.kind] for node in project.nodes if node.kind in OPTIONAL_NODE_ADDONS}
-                | {'ch2rounds' for node in project.nodes if node.kind == 'claire_round'
-                   and SHADOWS_KEY_BASE <= node.params.get('round', 0) < ADDON_KEY_BASE}
-                | {_round_addon(project.game, node.params['round']) for node in project.nodes
-                   if node.kind == 'claire_round' and node.params.get('round', 0) >= ADDON_KEY_BASE} - {None})
+                | {OPTIONAL_NODE_ADDONS[node.kind] for node in project.nodes if node.kind in OPTIONAL_NODE_ADDONS
+                   and node.kind != 'claire_round'}
+                # (a round's by its key: Classic's, the sequel's or an add-on's, never chcrounds for a sequel round)
+                | {round_addon(project.game, node.params.get('round', 0)) for node in project.nodes
+                   if node.kind == 'claire_round'} - {None})
         project.addons = [entry for entry in project.addons if entry['id'] in used or entry.get('primary')]
 
 
@@ -206,12 +214,16 @@ def set_primary_addon(project, library, addon_id, edition=''):
     project.addons.insert(0, entry)
 
 
-def require_node_addon(project, library, kind):
+def require_node_addon(project, library, kind, node=None):
     """A node playing an add-on's mini-game was added: the project declares that add-on (an extra unless it's the primary).
-    One it only plays from when there (OPTIONAL_NODE_ADDONS) is declared if the library has it, and otherwise left out."""
+    One it only plays from when there (OPTIONAL_NODE_ADDONS) is declared if the library has it, and otherwise left out. A
+    Hidden-object round (`node` given) declares the add-on its key plays from (round_addon): a sequel round `ch2rounds`,
+    not Classic's `chcrounds` (2026-11-29)."""
     needed = node_addon(project, kind)
     optional = needed is None and kind in OPTIONAL_NODE_ADDONS
     addon_id = needed or OPTIONAL_NODE_ADDONS.get(kind)
+    if kind == 'claire_round' and node is not None:
+        addon_id = round_addon(project.game, node.params.get('round', 0))
     if addon_id is None or any(entry['id'] == addon_id for entry in project.addons):
         return
     found = library.addon(addon_id) if library is not None else None
