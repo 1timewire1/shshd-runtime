@@ -237,7 +237,13 @@ TRANSLATED_AIR_DATES = {
             608: '2008-08-29', 701: '2008-09-05', 702: '2008-09-12', 703: '2008-09-19', 704: '2008-09-26',
             705: '2008-10-03', 706: '2008-10-10', 707: '2008-10-17', 801: '2008-10-31', 802: '2008-11-07',
             901: '2008-11-14', 902: '2008-11-21', 903: '2008-11-28', 904: '2008-12-05', 9001: '2008-01-30',
-            9002: '2008-02-06', 9003: '2008-04-02', 9101: '2008-10-24'}}
+            9002: '2008-02-06', 9003: '2008-04-02', 9101: '2008-10-24'},
+    # SHS '11 (owner, 2026-11-29; OG/docs/ADDON_GAME_DATES.md): all five stories were built in at its launch, August 10,
+    # 2010 (New Rules' message of the day; @SHSTeam's Verizon tweet the next day), not their smartphone twins' dates.
+    31600: {1: '2010-08-10', 2: '2010-08-10', 3: '2010-08-10', 4: '2010-08-10', 5: '2010-08-10'},
+    # Surviving Hollywood: Chapter 1 is the retail game's built-in chapter, out the week of August 6, 2007 (TechCrunch,
+    # The Hollywood Reporter / AP, Variety); the Lite chapter (2), the low-end edition's, has no known date.
+    31700: {1: '2007-08-06'}}
 TRANSLATED_MINIGAMES = {31300: None, 31400: (2, 3, 4), 31600: None, 31000: None, 31100: None, 31200: None, 31700: None}
 # shshd-runtime: a translated game's own name-replacement table (MenuState.names_for): pack -> its set's key in
 # player.json `name_sets`. New Rules' stories share theirs, never the smartphone stories' (`$Emily`, `$Kenji` and

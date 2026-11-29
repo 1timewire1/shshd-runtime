@@ -256,3 +256,13 @@ class PlayAidsPerGameTests(unittest.TestCase):
         self.assertEqual((state.choice_hints, state.skip_minigames), (True, False))
         MenuState.use_game(state, 'shs')                        # (first opened: the shared values)
         self.assertEqual((state.choice_hints, state.skip_minigames), (False, True))
+
+
+class AirDateTests(unittest.TestCase):
+    def test_the_translated_games_air_dates_are_their_own_not_the_smartphones(self):
+        # OG/docs/ADDON_GAME_DATES.md (2026-11-29): '11's five came out with it on 2010-08-10 and Hollywood's Chapter 1
+        # the week of 2007-08-06; Foreign Exchange's smartphone twin (2010-09-17) must not leak in.
+        from exp_runtime.game_chooser import air_dates
+        records = [dict(id='fe', pack_id=31600, episode_id=3, legacy='SHS11'), dict(id='bl', pack_id=31700, episode_id=1),
+                   dict(id='lite', pack_id=31700, episode_id=2), dict(id='x', pack_id=31400, episode_id=1)]
+        self.assertEqual(air_dates('shs', {31600, 31700, 31400}, records), {'fe': '2010-08-10', 'bl': '2007-08-06'})

@@ -28,6 +28,9 @@
 
 ### Added
 
+- **Now Airing for SHS '11 and Surviving Hollywood** (ROADMAP 3.48): their own release dates, researched in
+  `reference/Other Games/docs/ADDON_GAME_DATES.md`: '11's five stories on 2010-08-10 (built in at its launch) and
+  Hollywood's Chapter 1 the week of 2007-08-06; never their smartphone twins' dates.
 - **Episode descriptions** (owner, 2026-11-29; ROADMAP 3.53): an episode can carry its own description (resource 8,
   `episode_info.py`, with other languages), shown on the episode info card in any game as Cause of Death's store
   descriptions are, with the lists' airdate. The Creator's **Description** field (under the title; its translations in
