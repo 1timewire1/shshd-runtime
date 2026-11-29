@@ -158,6 +158,37 @@ class TestChannelTests(unittest.TestCase):
         game.menu_open = False
         self.assertIn('pause menu is not open', str(self.raises(lambda: channel.do_rows(''))))
 
+    def test_trophies_report_and_poke_sets_a_score_or_a_counter(self):
+        """C4: `trophies` lists the earned ones and the open play's; `poke` reads and sets a number or a data word."""
+        from exp_runtime.runtime import Session
+        from test_runtime import Resources
+        from test_vm import program
+        resources = Resources(program(0x33, words=[0] * 8))
+        resources.record.update(id='a' * 64, name='plain.exp')
+        session = Session(resources)
+        session.trophies.add(0)
+        library = SimpleNamespace(episodes=[dict(id='a' * 64, name='plain.exp', titles=['Plain']),
+                                            dict(id='b' * 64, name='bundle.exp', titles=['Bundle'])])
+        state = SimpleNamespace(show_trophies='all', bonus_scenes='ask', chapter_trophies={'b' * 64: {25002, 25001}})
+        app = SimpleNamespace(screen='game', library=library, state=state, trophies={'a' * 64},
+                              trophy_eligible=lambda: {'a' * 64, 'b' * 64},
+                              game=SimpleNamespace(session=session))
+        channel = self.module.Commands(None, app)
+        report = channel.do_trophies('')
+        self.assertEqual(report['earned'], [dict(id='a' * 12, title='Plain')])
+        self.assertEqual(report['chapters'], {'b' * 12: [25001, 25002]})
+        self.assertEqual((report['eligible'], report['show_trophies'], report['bonus_scenes']), (2, 'all', 'ask'))
+        self.assertEqual((report['story']['earned'], report['story']['bonus_forced']), ([0], False))
+        self.assertEqual(channel.do_trophies('bundle')['earned'], [])
+        self.assertEqual(channel.do_poke('number 2000 19'), dict(ok=True, before=0, value=19))
+        self.assertEqual(session.engine.numbers[session.engine.number_key(0, 2000)], 19)
+        self.assertEqual(channel.do_poke('word 3 7')['value'], 7)
+        self.assertEqual(session.vm.read_word(3), 7)
+        self.assertFalse(channel.do_poke('word x')['ok'])
+        app.game = None
+        self.assertNotIn('story', channel.do_trophies(''))
+        self.assertFalse(channel.do_poke('number 2000')['ok'])
+
     @staticmethod
     def raises(call):
         try:

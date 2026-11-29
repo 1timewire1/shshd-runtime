@@ -97,6 +97,13 @@ it's done, so real clocks (fades, timers) run as in play.
     episodes [TEXT]             the library's episodes (title containing TEXT, or id starting with it): id, title,
                                 pack, episode, version, whether a saved game holds it
     addons                      the library's add-ons: name, revision, id
+    trophies [TEXT]             C4's best-score trophies: the earned ones (id, title), a bundle's earned chapters, how
+                                many can be earned, Show Trophies and Bonus Scenes; in a story, this play's (`story`:
+                                its earned chapter keys, whether a bonus the setting opened plays, the script's bonus
+                                tests). `picker` rows carry `trophy` (earned, unearned or none, as drawn) and `state`
+                                a bundle's chapter menu's `marks`
+    poke number KEY [VALUE [CHARACTER]] | poke word ADDRESS [VALUE]   read or set a story's number (SHS/CoD's score is
+                                key 2000) or script data word ('07/'08's story counters), to reach a score's ending
     delete ID|TITLE             Delete Episodes for one episode, as Data Management does (its saves, screenshots,
                                 previews and Decision Tree too); an id prefix (6+) or a title only one matches
     delete-addon NAME|ID        Delete for one add-on, as Data Management's Add-Ons page does
@@ -612,6 +619,11 @@ class Commands:
         hints = self._hints_state(game)
         if hints is not None:
             out['hints'] = hints
+        if action is not None and action.name == 'choice':
+            from .score_lines import chapter_marks
+            marks = chapter_marks(session)
+            if marks:
+                out['marks'] = {str(k): v for k, v in sorted(marks.items())}    # (C4: a bundle's chapter menu's trophies)
         if action is not None and action.name == 'choice' and session.remaining_ms is not None:
             # A timed choice's clock: what's left, out of its whole time, and whether it runs (Disable Choice Timer).
             out['timer'] = dict(remaining_ms=session.remaining_ms, of_ms=action.details.get('timeout_ms'),
@@ -1342,10 +1354,14 @@ class Commands:
         words = rest.split(None, 1)
         verb = words[0].lower() if words else ''
         if not verb:
+            from .trophy_icon import shown
+            mode = getattr(picker, 'show_trophies', 'earned')
+            trophies, eligible = getattr(picker, 'trophies', set()), getattr(picker, 'eligible', frozenset())
             rows = [dict(title=row.title, episodes=[
                 dict(id=r['id'][:12], title=model.label(r), saved=r['id'] in app.saved,
-                     finished=r['id'] in getattr(app, 'finished', ()), info=bool(model.has_info(r))) for r in row.episodes])
-                    for row in model.rows]
+                     finished=r['id'] in getattr(app, 'finished', ()), info=bool(model.has_info(r)),
+                     trophy=shown(mode, r['id'], trophies, eligible))      # (C4: what the row or tile draws)
+                for r in row.episodes]) for row in model.rows]
             return dict(ok=True, style=app.picker_style, rows=rows, selected=picker.selected,
                         popup=picker.popup['id'][:12] if picker.popup else None)
         if verb not in self.PICKER_VERBS:
@@ -1776,6 +1792,55 @@ class Commands:
                              category=record.get('category'), builtin=bool(record.get('builtin')) or 'file' not in record,
                              saved=record['id'] in saved))
         return dict(ok=True, count=len(rows), episodes=rows)
+
+    def do_trophies(self, rest):
+        """C4: the library's best-score trophies (each earned one's id and title, a bundle's earned chapters), how many
+        episodes can earn one, the Show Trophies and Bonus Scenes settings, and in a story what this play has earned so
+        far, whether a bonus the setting opened is playing, and its bonus tests in the running script."""
+        library, state, wanted = self._library(), self.app.state, rest.strip().lower()
+        titles = {r['id']: (r.get('titles') or [''])[0] for r in library.episodes}
+        names = {r['id']: r.get('name') for r in library.episodes}
+        earned = sorted(getattr(self.app, 'trophies', ()) or ())
+        chapters = getattr(state, 'chapter_trophies', {}) or {}
+        out = dict(ok=True, show_trophies=getattr(state, 'show_trophies', None),
+                   bonus_scenes=getattr(state, 'bonus_scenes', None),
+                   eligible=len(self.app.trophy_eligible()) if hasattr(self.app, 'trophy_eligible') else None,
+                   earned=[dict(id=i[:12], title=titles.get(i, '')) for i in earned
+                           if not wanted or i.startswith(wanted) or wanted in titles.get(i, '').lower()],
+                   chapters={i[:12]: sorted(s) for i, s in chapters.items()
+                             if not wanted or i.startswith(wanted) or wanted in titles.get(i, '').lower()})
+        game = self.game
+        if game is not None:
+            session = game.session
+            record = getattr(session.resources, 'record', None) or {}
+            from .score_lines import gates_for
+            out['story'] = dict(episode=titles.get(record.get('id'), ''), name=names.get(record.get('id')),
+                                scene=session.scene, earned=sorted(session.trophies),
+                                bonus_forced=bool(session.bonus_forced), bonus_scenes=session.bonus_scenes,
+                                gates=sorted((gates_for(record.get('name', ''), session.scene) or {}).items()))
+        return out
+
+    def do_poke(self, rest):
+        """`poke number KEY VALUE [CHARACTER]` sets a story's number (service 44's store: SHS/CoD's score is key 2000,
+        a fifth of the points), `poke word ADDRESS VALUE` a script data word ('07/'08's story counters); `poke number
+        KEY` / `poke word ADDRESS` read one. For testing a score's ending without playing for it."""
+        game = self.game
+        if game is None:
+            return dict(ok=False, error='no story is open')
+        words = rest.split()
+        if len(words) < 2 or words[0] not in ('number', 'word') or not all(w.lstrip('-').isdigit() for w in words[1:]):
+            return dict(ok=False, error='poke number KEY [VALUE [CHARACTER]] | poke word ADDRESS [VALUE]')
+        session, values = game.session, [int(w) for w in words[1:]]
+        if words[0] == 'number':
+            key = session.engine.number_key(values[2] if len(values) > 2 else 0, values[0])
+            before = session.engine.numbers.get(key, 0)
+            if len(values) > 1:
+                session.engine.numbers[key] = values[1]
+            return dict(ok=True, before=before, value=session.engine.numbers.get(key, 0))
+        before = session.vm.read_word(values[0])
+        if len(values) > 1:
+            session.vm.write_word(values[0], values[1])
+        return dict(ok=True, before=before, value=session.vm.read_word(values[0]))
 
     def do_addons(self, _):
         library = self._library()

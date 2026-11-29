@@ -479,7 +479,12 @@ the game.
 
 For the phone passes (roadmap 3.22, 2026-11-18) it also has `menu` (the pause menu's Main Menu: the story saved and
 kept for Resume), `main play|airing|demand|options|help|more` (a main menu button; `back` returns), `episodes [TEXT]` (id, title, pack, episode, revision, category, whether it is built in and whether a
-saved game holds it), `addons` (name, title, revision, id), `delete ID|TITLE` and `delete-addon NAME|ID` (Data
+saved game holds it), `addons` (name, title, revision, id), `trophies [TEXT]` (C4, 2026-11-29: the earned
+best-score trophies, a bundle's earned chapters, Show Trophies and Bonus Scenes, and in a story this play's earned
+chapters, whether a bonus the setting opened plays and the script's bonus tests; `picker` rows carry `trophy`, `state` a
+chapter menu's `marks`), `poke number KEY [VALUE [CHARACTER]]` / `poke word ADDRESS [VALUE]` (read or set a story's
+number, SHS/CoD's score being key 2000, or a script data word, '07/'08's counters: a score's ending without playing for
+it), `delete ID|TITLE` and `delete-addon NAME|ID` (Data
 Management's own Delete for one episode, with its saves, screenshots, previews and Decision Tree, or one add-on; an id
 prefix of 6 or more, an exact title, or the one title that contains the text; a story on screen is refused, one kept for
 Resume is let go first), `memory` (the process's resident memory and its peak by the platform's own count: Windows'
