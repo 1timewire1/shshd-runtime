@@ -414,6 +414,13 @@ class SyncFlow:
             state.warp_unlocked = True
         if isinstance(player.get('finished'), list):        # (finished on either device: finished on both)
             state.finished.update(key for key in player['finished'] if isinstance(key, str))
+        if 'trophies' in player or 'chapter_trophies' in player:  # (C4: earned on either device: on both)
+            from .menu import read_trophies
+            trophies, chapters = read_trophies(player)
+            state.trophies |= trophies
+            for key, scripts in chapters.items():
+                state.chapter_trophies.setdefault(key, set()).update(scripts)
+            state.settle_trophies()
         # Saved before the options: persist also writes `state`'s shared preferences, read when it was opened, so after
         # them it put the old ones back (the chooser, or another game's bundle; the PC from the g54, 2026-11-19).
         state.persist()
@@ -488,6 +495,8 @@ class SendProvider:
         if 'progress' in self.categories:
             player['warp_unlocked'] = state.warp_unlocked
             player['finished'] = sorted(state.finished)
+            from .menu import write_trophies
+            player.update(write_trophies(state.trophies, state.chapter_trophies))
         return player
 
     def shared_options(self):

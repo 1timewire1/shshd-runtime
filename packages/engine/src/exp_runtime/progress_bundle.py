@@ -22,7 +22,7 @@ FORMAT, VERSION = 'shshd-progress', 1
 MANIFEST, PLAYER, OPTIONS = 'manifest.json', 'player.json', 'options.json'
 FOLDERS = ('saves', 'dtsaves', 'dtview')
 FILES = ('dtview_tree.json',)
-PLAYER_KEYS = ('names', 'name_sets', 'warp_unlocked', 'finished')
+PLAYER_KEYS = ('names', 'name_sets', 'warp_unlocked', 'finished', 'trophies', 'chapter_trophies')
 # A progress file's path in the library: a file of FOLDERS (Decision Tree scenes one folder deeper), or FILES.
 MEMBER = re.compile(r'(?:saves|dtsaves|dtview)/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?|dtview_tree\.json')
 SAVE_SUFFIXES = ('.shs-auto.json', '.shs-save.json')

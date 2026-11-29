@@ -292,6 +292,7 @@ class Application:
         self.selected = None
         self.saved = set()
         self.finished = set()           # library ids whose list rows show the finished (green) icon: finished_ids
+        self.trophies = set()           # C4: library ids whose best-score trophy was earned (trophy_ids)
         self.query = ''
         self.scroll = 0
         self.episode_scroll = 0
@@ -1181,6 +1182,10 @@ class Application:
             state.warp_unlocked = bool(player['warp_unlocked'])
         if isinstance(player.get('finished'), list):
             state.finished = {key for key in player['finished'] if isinstance(key, str)}
+        if 'trophies' in player or 'chapter_trophies' in player:
+            from .menu import read_trophies
+            state.trophies, state.chapter_trophies = read_trophies(player)
+            state.settle_trophies()
         state.persist()
 
     def progress_restored(self, result):
@@ -1783,6 +1788,7 @@ class Application:
         self.library = self.state = self.game = None
         self.saved = set()
         self.finished = set()
+        self.trophies = set()
         self.selected = None
         self.ui_sounds = None
 
@@ -1998,6 +2004,7 @@ class Application:
             self._attempt(state.persist)        # (a save left at a story's end, found: State.resume_path)
         state.remember_ended()                  # (what the saves were found to be, for the next launch: roadmap 3.16)
         self.finished = self.finished_ids()
+        self.trophies = Application.trophy_ids(self)
 
     def finished_ids(self, library=None, state=None):
         """The library's episodes played to their end once (State.finished), a newer copy by the copies it replaced
@@ -2006,8 +2013,28 @@ class Application:
         done = state.finished
         return {e['id'] for e in library.episodes if e['id'] in done or done.intersection(e.get('carries') or ())}
 
+    def trophy_ids(self, library=None, state=None):
+        """C4: the library's episodes whose best-score trophy was earned (State.trophies), a newer copy by the copies it
+        replaced (`carries`), as finished_ids."""
+        library, state = library or self.library, state or self.state
+        done = getattr(state, 'trophies', set())
+        return {e['id'] for e in library.episodes if e['id'] in done or done.intersection(e.get('carries') or ())}
+
+    def keep_trophies(self):
+        """C4: a trophy line the live game has shown is kept at once (State.keep_trophies), so an Undo, a crash or a
+        closed app can't lose it. Cheap while nothing new was earned: a play has a few trophy lines at most."""
+        session = getattr(self.game, 'session', None) if getattr(self, 'game', None) else None
+        earned = getattr(session, 'trophies', None)
+        state = getattr(self, 'state', None)
+        if not isinstance(earned, set) or not earned or state is None or not hasattr(state, 'keep_trophies'):
+            return
+        if state.keep_trophies(session):
+            self._attempt(state.persist)
+            self.trophies = Application.trophy_ids(self)
+
     def mark_finished(self):
         """A story played to its end: its episode is finished for good (State.finished), kept at once."""
+        Application.keep_trophies(self)
         session = self.game.session
         if session.episode_ended and self.state is not None:
             record_id = session.resources.record['id']
@@ -3627,6 +3654,7 @@ class Application:
             return
         if self.screen == 'game':
             self.game.tick(elapsed)
+            Application.keep_trophies(self)
             self.autosave_age += elapsed
             if self.autosave_age > AUTOSAVE_MS and not self.minigame_playing():     # SHSEngine::onTick, playing
                 self.autosave()

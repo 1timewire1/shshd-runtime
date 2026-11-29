@@ -270,6 +270,10 @@ class Session:
     promo_skipped = 0
     promo_tables = None         # the list (promo_lines_data); a test's own in its place
     _promo_filter = None
+    # shshd-runtime (C4): a bonus the bonus setting opened for a player who missed it earns no trophy (Stage 5 sets this
+    # while such a branch plays); `trophy_tables` is the trophy list (score_lines_data), a test's own in its place.
+    bonus_forced = False
+    trophy_tables = None
     # shshd-runtime (Choice Hints' retry loops, CHOICE_HINTS_PLAN.md W4): in an episode that reads a loop back to a question
     # as a wrong answer, the last choices of one chain of picks (choice_hints.chain_mark: each as it was asked), and the
     # panels answered since the last of them; a chain ends where more than choice_hints.CHAIN_PANELS pass. Not saved: a
@@ -314,6 +318,10 @@ class Session:
         # An ephemeral session (a preview capture) never writes the library's shared tree file.
         self.ephemeral = ephemeral
         self.scene = start_script
+        # shshd-runtime (C4, score_lines.py): the chapters this play has earned a trophy for, each when its trophy line was
+        # shown (score_lines.WHOLE, or a bundle chapter's script). Not saved: the app keeps them in player.json as they
+        # come (MenuState.keep_trophies), so a copy of the session carries them and a restored one starts empty.
+        self.trophies = set()
         # shshd-runtime: a linked segment beside the scripts (New Rules' minigame library, from its addon), if any.
         linked = resources.linked_program() if hasattr(resources, 'linked_program') else None
         self.vm = KiwiVM(resources.program(start_script), **linked_layout(linked))
@@ -1035,6 +1043,7 @@ class Session:
                         self._cut_promo_line(action, verdict[1])
                 self.pending = action
                 if action.name == 'dialogue':
+                    self._note_trophy(action)
                     self._prepare_dialogue(new_name=True, update_text=True)
                     # shshd-runtime: a speaker joined by a new partner (Session.dialogue_duet) changes size, so their
                     # portrait leaves and the pair comes in, as for a new speaker, instead of snapping.
@@ -1382,6 +1391,16 @@ class Session:
         return True
 
     _promo_probe = None        # a lead-in's look ahead (_promo_next_goes): the first line's verdict, once decided
+
+    def _note_trophy(self, action):
+        """shshd-runtime (C4): a trophy line shown marks its chapter earned (score_lines.trophy_chapter)."""
+        if self.bonus_forced:
+            return
+        from .score_lines import trophy_chapter
+        name = (getattr(self.resources, 'record', None) or {}).get('name', '')
+        key = trophy_chapter(name, self.scene, action.details.get('raw_text', ''), self.trophy_tables)
+        if key is not None:
+            self.trophies.add(key)
 
     def _promo_lines(self):
         """shshd-runtime (Skip Promos): the line filter for this episode and the kinds the player skips (None: none)."""
