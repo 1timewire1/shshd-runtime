@@ -155,6 +155,7 @@ class Host:
         self.backgrounded = False
         self.imported = []
         self.panels_view = None         # [game, 'asked' | 'landscape', ms asked] while a game's side panels are open
+        self.held_landscape = False     # the test channel's `orient landscape` (hold_landscape)
         self.app = Application(file_picker=self.pick, library_root=self.root / 'libraries',
                                settings_path=self.root / 'settings.json', url_opener=self.open_url,
                                can_quit=False)
@@ -487,7 +488,7 @@ class Host:
         # set_mode makes SDL ask for an orientation from this hint (read at the call; empty: FULL_USER, rotation the
         # user's). While the side panels hold landscape it must ask for landscape too, or each new window would turn
         # the app back to portrait and the panels' rule would read that as the user turning it.
-        holding = self.panels_view is not None and self.orientation.isHolding()
+        holding = (self.panels_view is not None and self.orientation.isHolding()) or self.held_landscape
         os.environ['SDL_IOS_ORIENTATIONS'] = 'LandscapeLeft LandscapeRight' if holding else ''
         # RESIZABLE as well: SDL takes a fixed window's shape as the only orientation allowed (a landscape one locked the
         # app sideways).
@@ -506,8 +507,18 @@ class Host:
             self.app.game.window = window
             self.app.game.top_inset = self.app.top_inset
             self.app.game.bottom_inset = self.app.bottom_inset
-        if self.panels_view is not None:
+        if self.panels_view is not None or self.held_landscape:
             self.orientation.afterWindow(self.activity)     # SDL's own request replaced the panels' (FULL_USER)
+
+    def hold_landscape(self, landscape):
+        """The test channel's `orient`: the app turned to landscape (OrientationBridge, as the side panels once asked)
+        and kept there through new windows while the phone lies flat, so landscape screens can be checked without
+        anyone turning the phone; False gives rotation back to the user's setting."""
+        self.held_landscape = bool(landscape)
+        if landscape:
+            self.orientation.requestLandscape(self.activity)
+        else:
+            self.orientation.release(self.activity)
 
     def active(self, active):
         import pygame

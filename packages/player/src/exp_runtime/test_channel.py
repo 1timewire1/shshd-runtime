@@ -1295,6 +1295,21 @@ class Commands:
             self.app.game.window = self.app.window
         return dict(ok=True, window=list(self.app.window.get_size()))
 
+    def do_orient(self, rest):
+        """`orient landscape|free`, Android: the app turns to landscape and stays there while the phone lies flat
+        (Host.hold_landscape), or rotation goes back to the user's setting. The turn takes a moment: `orient` alone, a little later,
+        reports the window's size (and whether landscape is held). A computer's window takes `resize` instead."""
+        word = rest.strip().lower()
+        host = getattr(getattr(self.app, 'finger_input', None), '__self__', None)
+        if word and not hasattr(host, 'hold_landscape'):
+            return dict(ok=False, error='orient is for Android; a computer window takes `resize W H`')
+        if word not in ('', 'landscape', 'free'):
+            return dict(ok=False, error='orient landscape|free')
+        if word:
+            host.hold_landscape(word == 'landscape')
+        return dict(ok=True, held=bool(getattr(host, 'held_landscape', False)),
+                    window=list(self.app.window.get_size()) if self.app.window is not None else None)
+
     def _screen_buttons(self):
         """The buttons of a screen outside a story and the HD menus (the chooser, Setup, Bulk Import, the file browser,
         the menus of a game without HD art): [(words, command)], as the screen drew them."""
@@ -1774,6 +1789,20 @@ class Commands:
             out['holders'] = _holders(self.app)
             out['maps'] = _maps()
         return out
+
+    def do_gc(self, rest):
+        """Live Python objects by type after a full collection (`gc nocollect` only counts): `types` gives the story's
+        big objects (sessions, VMs, renderers, surfaces), so a copy kept by mistake shows as a count above one."""
+        import gc
+        def census():
+            objects = gc.get_objects()
+            return len(objects), collections.Counter(type(o).__name__ for o in objects)
+        before, _ = census()
+        freed = 0 if rest.strip() == 'nocollect' else gc.collect()
+        after, counts = census()
+        wanted = ('Session', 'RuntimeProcess', 'KiwiVM', 'Engine', 'EpisodeResources', 'Desktop', 'Surface')
+        return dict(ok=True, enabled=gc.isenabled(), before=before, freed=freed, after=after,
+                    types={name: counts.get(name, 0) for name in wanted}, top=counts.most_common(10))
 
     # -- the library --------------------------------------------------------------------------------------------------
 

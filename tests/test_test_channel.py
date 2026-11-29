@@ -417,7 +417,41 @@ class TestChannelTests(unittest.TestCase):
         if os.name == 'nt' or Path('/proc/self/status').exists():
             self.assertGreater(memory['resident_mb'], 1)
 
-    def test_it_listens_on_this_machine_only(self):
+    def test_gc_counts_the_storys_objects_by_name(self):
+        channel = self.module.TestChannel(free_port(), Path(self.temporary.name))
+        self.addCleanup(channel.server.close)
+        commands = self.module.Commands(channel, SimpleNamespace(screen='games'))
+        Session = type('Session', (), {})
+        kept = [Session(), Session()]
+        reply = commands.do_gc('')
+        self.assertTrue(reply['ok'])
+        self.assertGreaterEqual(reply['types']['Session'], 2)
+        self.assertEqual(commands.do_gc('nocollect')['freed'], 0)
+        del kept
+
+    def test_orient_holds_landscape_through_the_android_host_only(self):
+        channel = self.module.TestChannel(free_port(), Path(self.temporary.name))
+        self.addCleanup(channel.server.close)
+        desktop = self.module.Commands(channel, SimpleNamespace(screen='games', window=None))
+        self.assertFalse(desktop.do_orient('landscape')['ok'])
+        asked = []
+
+        class Host:
+            held_landscape = False
+
+            def finger(self, *args):
+                pass
+
+            def hold_landscape(self, landscape):
+                self.held_landscape = landscape
+                asked.append(landscape)
+
+        host = Host()
+        phone = self.module.Commands(channel, SimpleNamespace(screen='games', window=None, finger_input=host.finger))
+        self.assertTrue(phone.do_orient('landscape')['held'])
+        self.assertFalse(phone.do_orient('free')['held'])
+        self.assertFalse(phone.do_orient('sideways')['ok'])
+        self.assertEqual(asked, [True, False])
         port = free_port()
         channel = self.module.TestChannel(port, Path(self.temporary.name))
         self.addCleanup(channel.server.close)
