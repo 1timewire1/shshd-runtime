@@ -1025,8 +1025,12 @@ class Session:
                     self._place_picker()
                 if panel is not None:
                     verdict = self._promo_verdict(action)
-                    if verdict == 'skip' and self._pass_promo_line(panel):
-                        continue
+                    if verdict == 'skip':
+                        passed = self._pass_promo_line(panel, action)
+                        if passed is True:
+                            continue
+                        if passed:
+                            return passed           # the screen after a scene fade the line would have started
                     if isinstance(verdict, tuple):
                         self._cut_promo_line(action, verdict[1])
                 self.pending = action
@@ -1425,15 +1429,23 @@ class Session:
             return False                                # (the story fails ahead: play shows the lead-in)
         return probe._promo_probe[:1] == ['skip']
 
-    def _pass_promo_line(self, panel):
-        """Answer the promo line just dispatched, unseen: the panel as it was before it (`panel`), the script resumed.
-        A line whose answer would start a scene transition is shown instead (False): it closes the scene."""
+    def _pass_promo_line(self, panel, action=None):
+        """Answer the promo line just dispatched (`action`), unseen: the panel as it was before it (`panel`), the script
+        resumed (True). A line whose answer starts a scene fade (it closes the scene) starts it, its fade-out cut short:
+        the screen goes black at once and the next scene fades in as ever (that screen is returned). A lead-in's look
+        ahead (no `action`) shows such a line (False)."""
         engine = self.engine
-        if engine.scene_transition is not None and engine.scene_value:
-            self._promo_filter.last_skipped = False
-            return False
         if panel is not None:
             vars(engine.panel).update(panel)
+        if engine.scene_transition is not None and engine.scene_value:
+            if action is None:
+                self._promo_filter.last_skipped = False
+                return False
+            self.pending = action
+            self._queue_transition(0)
+            self.promo_skipped += 1
+            self._promo_filter.last_skipped = True
+            return self._finish_transition()
         self.vm.resume(0)
         self.promo_skipped += 1
         self._promo_filter.last_skipped = True

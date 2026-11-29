@@ -105,11 +105,23 @@ class SkipTests(unittest.TestCase):
         self.assertEqual(played.advance().name, 'choice')
         self.assertEqual(played.engine.panel.text, STORY)
 
-    def test_a_line_that_closes_the_scene_is_shown(self):
-        # Its answer would start a scene transition (a scene change asked during it), which plays over the line.
+    def test_a_line_that_closes_the_scene_starts_its_fade_cut_short(self):
+        # Its answer starts a scene fade (a scene change asked during it): the fade starts at once, black, and the next
+        # scene's first screen fades in as ever (10_8's opening, which ends its plug with one).
+        from exp_runtime.fade_transition import FadeTransition
         played = session(PLUG, STORY)
-        played.engine.scene_transition, played.engine.scene_value = SimpleNamespace(phase=0), 1
-        self.assertEqual(played.advance().details['text'], PLUG)
+        played.engine.scene_transition = FadeTransition()
+        played.engine.scene_value = 1                   # (as if asked while the plug is up)
+        action = played.advance()
+        self.assertEqual((action.name, action.details['text'], played.promo_skipped), ('dialogue', STORY, 1))
+        self.assertEqual(played.engine.scene_transition.phase, 3)       # fading in on the next screen
+
+    def test_a_lead_in_before_a_scene_fade_stays(self):
+        # (the look ahead can't take a fade with it: the lead-in shows)
+        from exp_runtime.fade_transition import FadeTransition
+        played = session(LEADIN, STORY)
+        played.engine.scene_transition, played.engine.scene_value = FadeTransition(), 1
+        self.assertEqual(played.advance().details['text'], LEADIN)
 
 
 class TableTests(unittest.TestCase):

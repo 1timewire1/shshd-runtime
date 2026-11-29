@@ -882,11 +882,11 @@ CoD's colours (`cod/hd_art.positional_frames`).
 - **Options categories (2026-10-14, both games).** Options lists categories, laid out like Help & About's list, and
   each opens a page of its own rows (`desktop_pause_hd.OPTION_CATEGORIES`):
   - **General:** Side Panels (SHS only), Vibration (on a device that can vibrate), Aspect Ratio (both games, 2026-11-11;
-    see "The background window"), Autoplay Dialogue, Skip Ad Intros (SHS only) and Skip Upsell
-    Intros (both games, main menu only: they act as an episode starts), SHS HD Backdrop (both games, where a collage
-    exists) and Check for Updates (main menu). In CoD, Skip Upsell Intros passes the bundle, Facebook and Claire Hart
-    plugs that open 38 episodes (owner, 2026-11-17, line by line); plugs after a chapter menu or a story line, as in
-    the volume sets, wait for line-level skipping.
+    see "The background window"), Autoplay Dialogue, Skip Promos (both games, 2026-11-28: its page checks the
+    kinds of promo to skip; CoD's leaves Ad Intros out), SHS HD Backdrop (both games, where a collage exists) and
+    Check for Updates (main menu). In CoD, Skip Promos passes the bundle, Facebook, Claire Hart, store and farewell
+    lines wherever they come, each reviewed line by line (`promo_lines.py`; it replaced Skip Upsell Intros, which
+    passed the 38 openings only).
   - **Sound:** Game Music and Sound FX, with their sliders, and Simulated Vibration Sound. On the main menu, **Skip Sound Prompt** last (owner,
     2026-10-29): the launch goes on without "Play with sound?", Music and Sound as they are set.
   - **Extras** (owner, 2026-10-21): the play aids, Disable Choice Timer, Choice Hints (CoD: Choice & Answer Hints),

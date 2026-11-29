@@ -157,7 +157,8 @@ translated game or add-on needs it) and, on the main menu, **Data Management**.
 Extras holds the play aids: Disable Choice Timer, Choice Hints, Ask to Skip
 Mini-Games, Allow Skip Ahead, Allow Undo and Use '11's Memory for Word Grid.
 Without it, SHS uses the original Android menus: **Options → Cheats** has
-Answer hints, Skip mini-games, Skip ad intros and Skip upsell intros only.
+Answer hints, Skip mini-games and Skip promos only (its button opens a page of
+the seven kinds).
 
 - **Choice hints** optionally marks recognized near-term score/relationship
   gains or correct quiz answers green, losses/wrong answers or no-gain
@@ -179,13 +180,17 @@ Answer hints, Skip mini-games, Skip ad intros and Skip upsell intros only.
 - **Disable Choice Timer** (Options → Extras) stops timed choices' clocks and
   adds a last row, Let the Timer Run Out, for scenes that need no answer. Off by
   default.
-- **Skip ad intros** starts the episodes that open with a High School Story ad
-  (Game of Cones, Part 1; The Conned Artist, Parts 1 and 2) at their title
-  card. The ad's own "Play the Surviving High School episode!" choice also
-  offers to turn it on. It is off by default, and listed in the main menu's
-  Options only, since it acts as an episode starts.
-- **Skip Upsell Intros** skips the store plugs some episodes open with. Off by
-  default.
+- **Skip Promos** (Options → General) opens a page of the kinds of promo to
+  skip, each checked on its own: **Ad Intros** (the episodes that open with a
+  High School Story ad, Game of Cones, Part 1 and The Conned Artist, start at
+  their title card; the ad's own "Play the Surviving High School episode!"
+  choice also offers to turn it on), **Store Plugs**, **Social Media**,
+  **Other Games**, **Announcements**, **Next Time & Sneak Peeks** and
+  **Sign-offs**. Their lines pass unseen wherever they come in an episode, in
+  SHS, Cause of Death and the translated games alike; each line was reviewed
+  in its script. Congratulations, bonus-scene markers, cliffhangers, recaps and
+  choices always stay. All off by default; it replaced Skip Ad Intros and Skip
+  Upsell Intros, whose settings carry over.
 - **Preferred Language** (Options › General) selects English, French, Italian,
   German or Spanish: episode names where the EXP includes them and, in the HD
   presentation, the stories of add-ons that carry translations (the DSi's, SHS
