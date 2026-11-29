@@ -5321,7 +5321,15 @@ class Desktop:
                          pygame.MOUSEBUTTONUP: 'up'}[event.type]
                 self.grid_cursor = None
                 renderer = self.word_hd if hd else self.grid_renderer
-                index = renderer.hit((x, y), self.session.engine.word_grid)
+                grid = self.session.engine.word_grid
+                if phase == 'move' and getattr(grid, 'dragging', False) and self.grid_last_point is not None:
+                    # shshd-runtime (ROADMAP 3.19, 2026-11-29): a fast drag reports points cells apart; the cells
+                    # crossed between them join the word in order, as a finger sliding over them would (the grid's own
+                    # rules still decide each: adjacency, backtracking).
+                    for crossed in self._grid_crossed(renderer, grid, self.grid_last_point, (x, y), hd):
+                        self._attempt(lambda crossed=crossed: self.session.grid_pointer('move', crossed))
+                index = renderer.hit((x, y), grid)
+                self.grid_last_point = None if phase == 'up' else (x, y)
                 self._attempt(lambda: self.session.grid_pointer(phase, index))
             return True
         if self.menu_open and self.pause_hd.available() and self._pause_mouse(event):
@@ -6041,6 +6049,27 @@ class Desktop:
             cursor = self.grid_cursor
             self._attempt(lambda: self.session.grid_pointer('move' if game.selection else 'down', cursor))
         return True
+
+    grid_last_point = None          # the word grid's last pointer point in its canvas, while a drag goes on
+    GRID_SAMPLES = 40               # the drag between two pointer events is sampled at 1/40 of the canvas width
+
+    @classmethod
+    def _grid_crossed(cls, renderer, grid, start, end, hd):
+        """The cells a drag from `start` to `end` (canvas points) crosses on the way, in order, without the ones under
+        either end: sampled along the segment every 1/GRID_SAMPLES of the canvas width (a cell is about a fifth)."""
+        (x0, y0), (x1, y1) = start, end
+        step = (768 if hd else 320) / cls.GRID_SAMPLES
+        count = int(max(abs(x1 - x0), abs(y1 - y0)) / step)
+        first, last = renderer.hit(start, grid), renderer.hit(end, grid)
+        crossed, previous = [], first
+        for k in range(1, count + 1):
+            t = k / (count + 1)
+            cell = renderer.hit((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t), grid)
+            if cell is not None and cell != previous and cell != last:
+                crossed.append(cell)
+            if cell is not None:
+                previous = cell
+        return crossed
 
     grid_drag = False               # Hold mode: the confirm button is down on the grid (a finger laid on it)
     grid_step_ms = 0                # Hold mode: ms until the held drag steps to the next cell

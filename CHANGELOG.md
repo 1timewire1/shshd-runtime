@@ -22,6 +22,10 @@
   under the story's winning threshold as Choice Hints finds it (15 where it can't tell), so every win stays a win
   (`WordGame.skip_score`).
 
+- **A fast drag on a word grid skipped cells** (ROADMAP 3.19): the grid saw only the cell under each pointer event, so a
+  cell crossed between two broke the word. The cells crossed between pointer points now join in order, sampled along
+  the drag (`Desktop._grid_crossed`); the grid's own rules still decide each.
+
 ### Added
 
 - **Episode descriptions** (owner, 2026-11-29; ROADMAP 3.53): an episode can carry its own description (resource 8,

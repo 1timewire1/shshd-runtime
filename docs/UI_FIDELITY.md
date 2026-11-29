@@ -1534,8 +1534,9 @@ These paths still need visual comparison with original recordings. Football's
 complete audio timeline and internal score-flight reachability remain open.
 Exit overlays, final-score sound, retained shadows, float32 grid fragments and
 per-pixel depth are now modeled. GL edge sampling/depth precision and some
-widget-reuse boundaries remain partial. Fast grid pointer
-motion does not interpolate skipped cells. Service 88 notices now use the
+widget-reuse boundaries remain partial. A fast grid drag
+joins the cells crossed between two pointer points in order (shshd-runtime,
+2026-11-29: `Desktop._grid_crossed`). Service 88 notices now use the
 original font, portrait-relative placement, rising letters, fade and input
 lifecycle, specified in [STORY_SERVICES.md](STORY_SERVICES.md#dialogue-notifications-service-88). See the
 mini-game spec's verification boundary before treating a successful render or

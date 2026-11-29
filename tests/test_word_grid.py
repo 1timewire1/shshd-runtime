@@ -330,3 +330,34 @@ class GridPartScoreTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class GridDragTests(unittest.TestCase):
+    """ROADMAP 3.19 (2026-11-29): a fast drag reports points cells apart; the cells crossed between them join in order."""
+
+    def setUp(self):
+        import os
+        os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
+        from exp_runtime.desktop import Desktop
+        self.crossed = Desktop._grid_crossed
+
+        class Renderer:                                     # a 5 x 5 grid of 60-point cells from (10, 10)
+            def hit(self, point, grid):
+                col, row = int((point[0] - 10) // 60), int((point[1] - 10) // 60)
+                return row * 5 + col if 0 <= col < 5 and 0 <= row < 5 else None
+        self.renderer = Renderer()
+
+    def centre(self, cell):
+        return 10 + 60 * (cell % 5) + 30, 10 + 60 * (cell // 5) + 30
+
+    def test_a_jump_along_a_row_crosses_the_cells_between_in_order(self):
+        self.assertEqual(self.crossed(self.renderer, None, self.centre(0), self.centre(3), False), [1, 2])
+        self.assertEqual(self.crossed(self.renderer, None, self.centre(3), self.centre(0), False), [2, 1])
+
+    def test_a_diagonal_and_a_neighbour(self):
+        self.assertEqual(self.crossed(self.renderer, None, self.centre(0), self.centre(12), False), [6])
+        self.assertEqual(self.crossed(self.renderer, None, self.centre(0), self.centre(1), False), [])
+        self.assertEqual(self.crossed(self.renderer, None, self.centre(7), self.centre(7), False), [])
+
+    def test_points_off_the_grid_are_skipped(self):
+        self.assertEqual(self.crossed(self.renderer, None, (0, 40), self.centre(2), False), [0, 1])
