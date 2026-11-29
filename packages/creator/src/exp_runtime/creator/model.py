@@ -156,6 +156,8 @@ class Project:
     # shshd-runtime: the episode's description for the info card (episode_info.py, resource 8), '' for none; its other
     # languages are the Translations' `description` field (owner, 2026-11-29).
     description: str = ''
+    # shshd-runtime: what the episode cost where it was first sold, as its info card shows it ('' for none: resource 8).
+    price: str = ''
     # shshd-runtime: the stats the quest journal shows above its quests (presentation `journal`), each {label, key, prefix}:
     # a property of owner 0 (a Score / property node keeps it), `$` before Money (owner, 2026-11-17).
     journal: list[dict] = field(default_factory=list)
@@ -291,6 +293,9 @@ def validate_structure(project: Project):
     if project.episode_version is not None:
         _integer(project.episode_version, 1, 65535, 'Episode version')
     _string(project.description, 'episode description', 2000)
+    _string(project.price, 'episode price', 40)
+    if '\n' in project.price:
+        raise ProjectError('Invalid episode price')
     if not isinstance(project.nodes, list) or not 1 <= len(project.nodes) <= 20000:
         raise ProjectError('A project needs between 1 and 20000 nodes')
     ids = set()
@@ -511,6 +516,7 @@ def project_from_record(data):
         data.setdefault('options', {})
         data.setdefault('episode_version', None)
         data.setdefault('description', '')
+        data.setdefault('price', '')
         data.setdefault('journal', [])
         data.setdefault('optional_art', {})
         data.setdefault('calendars', [])

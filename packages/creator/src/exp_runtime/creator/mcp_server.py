@@ -80,7 +80,8 @@ def create_server(root):
         {label, key, prefix}: owner-0 properties; quests are Set quest nodes)/optional_art ({"shshw" or "shsdsi":
         {"own picture": add-on picture}}: a DSi location by its left screen)/calendars (see calendar_preview and the
         Calendar notes in schema_get)/description (the episode info card's text, up to 2000 characters, '' for none;
-        other languages in locales[code].description). Use project_get's revision."""
+        other languages in locales[code].description)/price (the card's price line, up to 40 characters, '' for none).
+        Use project_get's revision."""
         return workspace.update(path, revision, changes)
 
     @edit_tool(name='graph_edit_node')

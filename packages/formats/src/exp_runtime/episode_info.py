@@ -3,11 +3,12 @@
 An episode can describe itself for the episode info card, as Cause of Death's store listing describes its own episodes
 (cod/store.py): Claire Hart's cases, a Creator project's Description. The record is MAGIC, then UTF-8 JSON:
 
-    {format, version, description, descriptions: {code: text}}
+    {format, version, description, descriptions: {code: text}, price}
 
 `description` is the episode's own language; `descriptions` (optional) the same text in other languages, picked by the
-player's Preferred Language. The library keeps both in the episode's record at import (import_fields), so the lists
-never open an episode to show it. Native players and upstream exp-runtime never read resource 8.
+player's Preferred Language; `price` (optional) what the episode cost where it was first sold, as the card shows it
+("60 Gems": Claire Hart's on Pogo), beside its airdate as CoD's store prices are. The library keeps them in the
+episode's record at import (import_fields), so the lists never open an episode to show it. Native players and upstream exp-runtime never read resource 8.
 """
 import json
 
@@ -18,6 +19,7 @@ MAGIC = b'SHSHD-INFO\0'
 FORMAT = 'shshd-info'
 VERSION = 1
 MAX_LENGTH = 2000                       # characters: a card's worth (CoD's longest store description is ~600)
+MAX_PRICE = 40                          # characters: a card's line beside the airdate
 
 
 def _text(value, where):
@@ -30,7 +32,7 @@ def normalize(record):
     """The record, checked and trimmed. Raises ValueError."""
     if not isinstance(record, dict) or record.get('format') != FORMAT or record.get('version') != VERSION:
         raise ValueError('unsupported episode description record')
-    unknown = set(record) - {'format', 'version', 'description', 'descriptions'}
+    unknown = set(record) - {'format', 'version', 'description', 'descriptions', 'price'}
     if unknown:
         raise ValueError(f'an episode description record has no {", ".join(sorted(unknown))}')
     out = dict(format=FORMAT, version=VERSION, description=_text(record.get('description'), 'description'))
@@ -39,14 +41,21 @@ def normalize(record):
         raise ValueError('descriptions must be {language code: text}')
     if others:
         out['descriptions'] = {code: _text(text, f'descriptions {code!r}') for code, text in others.items()}
+    if record.get('price') is not None:
+        price = record['price']
+        if not isinstance(price, str) or not price.strip() or len(price) > MAX_PRICE or chr(10) in price:
+            raise ValueError(f'price must be one line of 1 to {MAX_PRICE} characters')
+        out['price'] = price.strip()
     return out
 
 
-def info_bytes(description, descriptions=None):
-    """Resource 8's payload for an episode described as `description` (and `descriptions`: {code: text})."""
+def info_bytes(description, descriptions=None, price=None):
+    """Resource 8's payload for an episode described as `description` (and `descriptions`: {code: text}, `price`)."""
     record = dict(format=FORMAT, version=VERSION, description=description)
     if descriptions:
         record['descriptions'] = dict(descriptions)
+    if price:
+        record['price'] = price
     record = normalize(record)
     return MAGIC + json.dumps(record, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
 
@@ -65,8 +74,8 @@ def episode_info(archive):
 
 
 def import_fields(archive):
-    """What the library keeps of an episode's description, read at import: {description[, descriptions]}, or {} (none,
-    or a malformed record, which the episode then simply goes without)."""
+    """What the library keeps of an episode's description, read at import: {description[, descriptions, price]}, or {}
+    (none, or a malformed record, which the episode then simply goes without)."""
     try:
         record = episode_info(archive)
     except ContentError:
@@ -76,6 +85,8 @@ def import_fields(archive):
     out = dict(description=record['description'])
     if record.get('descriptions'):
         out['descriptions'] = record['descriptions']
+    if record.get('price'):
+        out['price'] = record['price']
     return out
 
 

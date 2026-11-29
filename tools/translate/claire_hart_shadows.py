@@ -266,6 +266,7 @@ class Mirror:
         return text or self.outside_descriptions.get(number, '')
 
     outside_descriptions = {}           # {case: text} filling a case the game files leave without (`--descriptions`)
+    prices = {}                         # {entry id: the info card's price} (`--prices`: claire_hart.load_prices)
 
     def ids(self):
         """The testing table: a row per original episode, its case, part and translated entry (pack 31900, case x 10)."""
@@ -904,6 +905,7 @@ def convert(mirror, art, number, title, parts, *, half=None, before=(), case_par
     project = Project(title=shown + TITLE_TAG, game='cod', pack_id=PACK_ID, episode_id=episode,
                       episode_version=STORY_VERSION, nodes=builder.nodes)
     project.description = mirror.case_description(number)      # (the info card: resource 8)
+    project.price = mirror.prices.get(episode, '')
     project.addons = [dict(id=ADDON_ID, revision=CASES_NEED_CH2)]
     project.assets = [builder.assets[ident] for ident in sorted(builder.assets)]
     project.characters = list(builder.characters.values())
@@ -1163,6 +1165,8 @@ def main(argv=None):
             command.add_argument('--descriptions', type=Path,
                                  help="the research map (OG/docs/claire_hart_case_descriptions.json): its outside text "
                                       "fills a case whose game text is missing (case 45: Pogo's catalog)")
+            command.add_argument('--prices', type=Path,
+                                 help="the research map of Pogo's gems (OG/docs/claire_hart_prices.json): the cards' price")
         if name == 'addon':
             command.add_argument('--patch', type=Path, help='a built ch2 .exp (revision 2) to give the title (revision 3)')
         if name in ('portraits', 'names'):
@@ -1173,6 +1177,9 @@ def main(argv=None):
     mirror = Mirror(args.mirror)
     if getattr(args, 'descriptions', None):
         mirror.outside_descriptions = outside_descriptions(load(args.descriptions))
+    if getattr(args, 'prices', None):
+        from claire_hart import load_prices
+        mirror.prices = load_prices(args.prices, '31900')
     if args.command == 'report':
         cases = mirror.cases()
         banks, _, faces = mirror.look_banks()

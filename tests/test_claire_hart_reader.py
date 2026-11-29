@@ -241,6 +241,27 @@ class ConverterTests(unittest.TestCase):
                           'message is.', 'Gone: No full stop here.'])
         self.assertEqual(claire_hart.case_description({'episodes': [{'name': 'X', 'description': ''}]}), '')
 
+    def test_a_case_s_price_adds_up_its_parts_gems(self):
+        # Owner, 2026-11-29: the card's price from Pogo's gems (the research map, `--prices`).
+        import claire_hart
+        label = claire_hart.gems_label
+        part = lambda gems, club: {'pogo_com_gems': gems, 'club_gems': club}
+        self.assertEqual(label({'parts': [part(0, 0), part(30, 0), part(30, 20)]}), '60 Gems (Club: 20)')
+        self.assertEqual(label({'parts': [part(40, 0)]}), '40 Gems (free on Club)')
+        self.assertEqual(label({'parts': [part(30, None), part(30, 20)]}), '60 Gems')     # (a Club price unknown)
+        self.assertEqual(label({'parts': [part(30, 30)]}), '30 Gems')
+        self.assertEqual(label({'parts': [part(0, 0)]}), 'Free')
+        self.assertIsNone(label({'parts': []}))
+        self.assertIsNone(label({'parts': [part(None, 20)]}))
+        # A case built in two halves shows the whole case's total on both (owner, 2026-11-29).
+        research = {'31900': {'180': {'case': 18, 'parts': [part(40, 20), part(40, 20)]},
+                              '185': {'case': 18, 'parts': [part(40, 20)]}, '10': {'case': 1, 'parts': [part(40, 0)]}}}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'prices.json'
+            path.write_text(json.dumps(research), encoding='utf-8')
+            self.assertEqual(claire_hart.load_prices(path, '31900'),
+                             {180: '120 Gems (Club: 60)', 185: '120 Gems (Club: 60)', 10: '40 Gems (free on Club)'})
+
     def test_the_player_is_who_introduces_themselves(self):
         import claire_hart
         troy = {'default': f'{CH}TroyHarris/Avatar_Troy_Normal'}

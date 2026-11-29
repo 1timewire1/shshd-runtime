@@ -23,12 +23,16 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(info.import_fields(archive(info.info_bytes(TEXT))), dict(description=TEXT))
         self.assertIsNone(info.episode_info(ExpArchive(encode_exp({25001: b'x'}))))
         self.assertIsNone(info.episode_info(archive(b'something else entirely')))   # (not ours: no magic)
+        priced = archive(info.info_bytes(TEXT, price=' 60 Gems (Club: 20) '))
+        self.assertEqual(info.import_fields(priced), dict(description=TEXT, price='60 Gems (Club: 20)'))
 
     def test_a_malformed_record_is_refused_and_the_episode_goes_without(self):
         for bad in (b'{"format":"shshd-info","version":2,"description":"x"}',
                     b'{"format":"shshd-info","version":1,"description":"  "}',
-                    b'{"format":"shshd-info","version":1,"description":"x","price":"$1"}',
-                    b'{"format":"shshd-info","version":1,"description":"x","descriptions":{"f":"y"}}', b'not json'):
+                    b'{"format":"shshd-info","version":1,"description":"x","rating":"PG"}',
+                    b'{"format":"shshd-info","version":1,"description":"x","descriptions":{"f":"y"}}',
+                    b'{"format":"shshd-info","version":1,"description":"x","price":"1\n2"}',
+                    b'{"format":"shshd-info","version":1,"description":"x","price":7}', b'not json'):
             with self.assertRaises(ContentError):
                 info.episode_info(archive(info.MAGIC + bad))
             self.assertEqual(info.import_fields(archive(info.MAGIC + bad)), {})
@@ -57,6 +61,7 @@ class InfoCardTests(unittest.TestCase):
         model = self.model(airdates={'a1': '2017-01-24'})
         card = model.info(record)
         self.assertEqual((card.title, card.description, card.price), ('Case 1: Cloud of Suspicion', TEXT, None))
+        self.assertEqual(model.info(dict(record, price='160 Gems')).price, '160 Gems')
         self.assertTrue(card.airdate.startswith('Airdate: '))
         self.assertTrue(model.has_info(record))
         bare = dict(id='b2', titles=['Case 2'])
@@ -81,14 +86,16 @@ class CreatorTests(unittest.TestCase):
         from exp_runtime.creator.native import import_exp
         project = Project(start='a', nodes=[Node('a', text='Hello.', next='end'), Node('end', 'end')])
         self.assertIsNone(info.episode_info(ExpArchive(compile_project(project))))       # (none: no resource)
-        project.description = TEXT
+        project.description, project.price = TEXT, '160 Gems'
         project.locales = {'fr': {'description': 'Une affaire.'}, 'de': {'description': ''}}
         data = compile_project(project)
         self.assertEqual(info.episode_info(ExpArchive(data)),
-                         dict(format='shshd-info', version=1, description=TEXT, descriptions={'fr': 'Une affaire.'}))
+                         dict(format='shshd-info', version=1, description=TEXT, descriptions={'fr': 'Une affaire.'},
+                              price='160 Gems'))
         from exp_runtime.episode_languages import episode_languages
         record = episode_languages(ExpArchive(data))
         self.assertTrue(record is None or 'une affaire' not in str(record.get('lines', {})).lower())   # (not a line)
         back = import_exp(data)
-        self.assertEqual((back.description, back.locales['fr']['description']), (TEXT, 'Une affaire.'))
+        self.assertEqual((back.description, back.locales['fr']['description'], back.price),
+                         (TEXT, 'Une affaire.', '160 Gems'))
         self.assertEqual(compile_project(back), data)

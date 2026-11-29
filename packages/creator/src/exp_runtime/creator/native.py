@@ -38,6 +38,7 @@ def _take_description(project, archive):
     if record is None or project.description:
         return
     project.description = record['description']
+    project.price = record.get('price', '')
     for code, text in (record.get('descriptions') or {}).items():
         project.locales.setdefault(code, {}).setdefault('description', text)
 

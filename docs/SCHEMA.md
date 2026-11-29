@@ -538,11 +538,15 @@ never read resource 7.
 An episode may contain resource **8** beginning with `SHSHD-INFO `, followed
 by UTF-8 JSON with `format: "shshd-info"`, `version: 1`, `description` (1–2000
 characters, the episode's own language) and optionally `descriptions`,
-`{code: text}` in other languages (`episode_info.py`; owner, 2026-11-29). The
+`{code: text}` in other languages, and `price`, one line of up to 40
+characters, what it cost where it was first sold (`episode_info.py`; owner,
+2026-11-29). The
 library keeps both in the episode's record at import, and the episode info
 card shows it in any game, in the player's Preferred Language where the record
-carries one, with the lists' airdate and no price
+carries one, with the lists' airdate and its price if it declares one
 (`episode_picker.PickerModel.info`). Cause of Death's own episodes keep their
 store listing's description. The Creator writes it from a project's
-**Description** (its other languages from the Translations' `description`).
+**Description** (its other languages from the Translations' `description`)
+and **Price**; the Claire Hart translators write each case's Pogo gems (the
+whole case's, on both halves of a split one).
 Native players and upstream exp-runtime never read resource 8.

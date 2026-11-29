@@ -298,8 +298,9 @@ and `project_move_to_addon`. The packer itself is
 **Description**, under the title, is the episode's text for the player's episode info card (up to 2000 characters;
 [SCHEMA.md](SCHEMA.md#episode-description-extension-shshd-runtime)), as Cause of Death's store listing describes its
 own episodes. Its other languages are the Translations' `description` row; a player sees the one for its Preferred
-Language, else the project's own. The `.expproj` keeps it as `description`, importing an export brings it back (with
-its other languages), and MCP's `project` edit takes it.
+Language, else the project's own. **Price**, beside it, is an optional line for the card's price (what the episode cost
+where it was first sold; up to 40 characters). The `.expproj` keeps them as `description` and `price`, importing an
+export brings them back (with the description's other languages), and MCP's `project` edit takes both.
 
 ## Storyboard cutscenes
 

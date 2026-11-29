@@ -355,6 +355,14 @@ class Editor(QMainWindow):
         self.description.textEdited.connect(lambda value: self.set_project('description', value))
         description_row.addWidget(QLabel('Description'))
         description_row.addWidget(self.description, 1)
+        self.price = QLineEdit(self.project.price)
+        self.price.setPlaceholderText('Price (optional)')
+        self.price.setObjectName('project_price')
+        self.price.setMaxLength(40)
+        self.price.setMaximumWidth(140)
+        self.price.setToolTip('What the episode cost where it was first sold, shown on its info card')
+        self.price.textEdited.connect(lambda value: self.set_project('price', value))
+        description_row.addWidget(self.price)
         column.addLayout(description_row)
         splitter = QSplitter()
         left = QWidget()
@@ -445,7 +453,7 @@ class Editor(QMainWindow):
         for widget, value in ((self.title, self.project.title), (self.game, self.project.game),
                               (self.pack, self.project.pack_id), (self.episode_id, self.project.episode_id),
                               (self.episode_version, self.project.episode_version or 0),
-                              (self.description, self.project.description)):
+                              (self.description, self.project.description), (self.price, self.project.price)):
             widget.blockSignals(True)
             if isinstance(widget, QComboBox):
                 widget.setCurrentIndex(widget.findData(value))

@@ -147,6 +147,41 @@ def case_title(case):
     return case['title'].strip() or case['case'].strip().title()
 
 
+def gems_label(entry):
+    """The info card's price for a translated entry of the research map's prices (OG/docs/claire_hart_prices.json): its
+    parts' Pogo.com gems added up, with the Club price beside it where every part's is known and differs ("90 Gems (Club:
+    40)"), or "Free". None for an entry without prices."""
+    parts = entry.get('parts') or [] if isinstance(entry, dict) else []
+    gems = [part.get('pogo_com_gems') for part in parts]
+    if not parts or any(type(g) is not int for g in gems):
+        return None
+    total = sum(gems)
+    if not total:
+        return 'Free'
+    club = [part.get('club_gems') for part in parts]
+    if all(type(c) is int for c in club) and sum(club) != total:
+        return f'{total} Gems (Club: {sum(club)})' if sum(club) else f'{total} Gems (free on Club)'
+    return f'{total} Gems'
+
+
+def load_prices(path, pack):
+    """{entry id: the card's price} for `pack` ('31500' or '31900') of the research map at `path` (`--prices`): Pogo's
+    gems, read at build time; the numbers stay in reference/ (owner, 2026-11-29)."""
+    research = json.loads(Path(path).read_text(encoding='utf-8'))
+    # The whole case's price on each of its entries (owner, 2026-11-29): a sequel case built in two halves (18/185 ...)
+    # shows the total of all its parts on both, as it shows the case's description on both.
+    cases = {}
+    for key, entry in (research.get(pack) or {}).items():
+        if isinstance(entry, dict) and key.isdigit():
+            cases.setdefault(str(entry.get('case', key)), []).append((int(key), entry))
+    out = {}
+    for entries in cases.values():
+        label = gems_label({'parts': [part for _, entry in entries for part in entry.get('parts') or []]})
+        if label:
+            out.update((key, label) for key, _ in entries)
+    return out
+
+
 class Mirror:
     """Claire Hart Classic's data, read from the mirror folder."""
 
@@ -158,6 +193,8 @@ class Mirror:
         self.kinds = {row['real_path']: row['kind'] for row in rows}
         self.cases_dir = self.root / 'unpacked/resources_json/cases'
         self.scenes_dir = self.root / 'raw/157/res/raw-assets/references/backgrounds'
+
+    prices = {}                         # {entry id: the info card's price} (`--prices`: load_prices)
 
     def _load(self, path):
         return json.loads(Path(path).read_text(encoding='utf-8'))
@@ -862,6 +899,7 @@ def convert(mirror, art, case, parts):
     project = Project(title=title + TITLE_TAG, game='cod', pack_id=PACK_ID, episode_id=case['index'] * 10,
                       episode_version=STORY_VERSION, nodes=builder.nodes)
     project.description = case_description(case)            # (the info card: resource 8)
+    project.price = mirror.prices.get(case['index'] * 10, '')
     project.addons = [dict(id=chslim.CHC_ID, revision=CASES_NEED_CHC)]
     project.assets = [builder.assets[ident] for ident in sorted(builder.assets)]
     project.characters = list(builder.characters.values())
@@ -1028,6 +1066,8 @@ def main(argv=None):
         if name == 'build':
             command.add_argument('--episodes', help='only the cases holding these E-numbers (E001,E018,...)')
             command.add_argument('--cache', type=Path, help='the store scenes matched (made on first use)')
+            command.add_argument('--prices', type=Path,
+                                 help="the research map of Pogo's gems (OG/docs/claire_hart_prices.json): the cards' price")
         if name == 'rounds':
             command.add_argument('--out', type=Path, required=True, help='the folder for CH_Classic_Rounds.exp')
             command.add_argument('--scenes', help='only these scene folders (a check build)')
@@ -1042,6 +1082,8 @@ def main(argv=None):
             command.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
     mirror = Mirror(args.mirror)
+    if getattr(args, 'prices', None):
+        mirror.prices = load_prices(args.prices, '31500')
     if args.command == 'ids':
         rows = mirror.ids()
         with open(args.out, 'w', encoding='utf-8', newline='') as file:

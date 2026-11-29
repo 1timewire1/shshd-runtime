@@ -192,7 +192,8 @@ class PickerModel:
         store product (the On Demand copy before the Now Airing one; a Volume bundle's own set product); Volume One,
         the base game, was never sold: its card is the App Store listing's text, free (cod/store.py). Otherwise, in
         any game, the episode's own description (resource 8, episode_info.py: Claire Hart's cases, a Creator
-        project's), in the player's language where it carries one, without a price (owner, 2026-11-29)."""
+        project's), in the player's language where it carries one, with the price it declares, if any (owner,
+        2026-11-29: Claire Hart's Pogo gems)."""
         product = None
         if self.store is not None:
             from .cod.store import VOLUME_ONE_DESCRIPTION, price_label
@@ -209,7 +210,7 @@ class PickerModel:
         description = described(record, self.title_language)
         if description is None:
             return None
-        return EpisodeInfo(self.label(record), description, self.airdate(record), None)
+        return EpisodeInfo(self.label(record), description, self.airdate(record), record.get('price') or None)
 
     def airdate(self, record):
         """'Airdate: ...' as the lists show it (an add-on game's own dates, else the game's), or None."""
