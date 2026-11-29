@@ -2681,6 +2681,7 @@ class Application:
         picker.enter(record['id'])
         picker.show_restore, picker.bare = False, True
         picker.selected, picker.popup = record['id'], record
+        picker.forget_manual_save()                         # (F6: asked afresh: a game saved since it last opened)
         picker.popup_focus = ('continue', record['id']) if picker.keyboard else None
         zoom = self.shell is not None and self.screen == 'main' and self.shell.stage == 'main'
         self.show('picker')
@@ -4208,6 +4209,7 @@ class Application:
             record = picker.model.by_id[command[1]]
             if command[1] in self.saved:
                 picker.popup = record
+                picker.forget_manual_save()                 # (F6: asked afresh each time it opens)
                 # Opened from the keyboard: Continue starts highlighted (the popup's own keys move it).
                 picker.popup_focus = ('continue', command[1]) if picker.keyboard else None
             else:

@@ -343,6 +343,11 @@ class HdEpisodePicker(HdUi):
     manual_save = staticmethod(lambda record_id: False)
     _manual = (None, False)
 
+    def forget_manual_save(self):
+        """A popup opens: whether its episode has a kept game is asked again (the picker lives on, and a game may have been
+        saved since it was last open: found on User Test, 2026-11-29)."""
+        self._manual = (None, False)
+
     def has_manual_save(self, record_id):
         if self._manual[0] != record_id:
             self._manual = (record_id, bool(self.manual_save(record_id)))

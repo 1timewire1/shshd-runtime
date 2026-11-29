@@ -65,6 +65,22 @@ class LoadSaveOnThePopup(unittest.TestCase):
         self.assertEqual([c[0] for c in picker.popup_commands()],
                          ['new', 'continue', 'close', 'load_save', 'delete_save'])
 
+    def test_a_popup_opened_again_asks_again(self):
+        # (found on User Test, 2026-11-29: the picker lives on, and a popup opened before Save Progress kept its "no")
+        from exp_runtime.application import Application
+        from exp_runtime.desktop_episode_picker import HdEpisodePicker
+        picker = HdEpisodePicker.__new__(HdEpisodePicker)
+        kept = []
+        picker.manual_save = lambda record_id: bool(kept)
+        picker.popup = {'id': 'e'}
+        self.assertFalse(picker.has_manual_save('e'))
+        kept.append(1)                                      # Save Progress, with the popup closed between
+        app = SimpleNamespace(saved={'e'}, picker=picker, enter_episode=Mock())
+        picker.model = SimpleNamespace(by_id={'e': {'id': 'e'}})
+        picker.keyboard = False
+        Application.picker_command(app, ('tile', 'e'))     # opened again from its tile
+        self.assertTrue(picker.has_manual_save('e'))
+
     def test_load_save_opens_the_slot(self):
         from exp_runtime.application import Application
         with tempfile.TemporaryDirectory() as temporary:
