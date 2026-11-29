@@ -8,6 +8,10 @@
   before showing it (thoughts and signs arrive without theirs too), so the lists, which key the script string, missed
   them: 73 '07/'08 trophy lines never earned, 30 bonus verdicts weren't skipped and 81 promo lines weren't passed.
   A line is now looked up as shown, then in its brackets (`promo_lines.forms`).
+- **Memory kept after an episode ends** (g54 round, 2026-11-29): the story classes' method caches let go of an
+  episode's view only when the next one started, so an ended episode's renderers, its Desktop and its art stayed
+  (about 450 MB on the g54 after User Test). They now go when the app lets go of the story (`Application.drop_game`): 555 →
+  303 MB after SHS's first episode.
 
 ### Added
 

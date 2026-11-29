@@ -491,7 +491,8 @@ Resume is let go first), `memory` (the process's resident memory and its peak by
 working set, Linux's and Android's VmRSS/VmHWM, iOS's phys_footprint, the figure Jetsam ends an app by; `memory
 holders` adds the app's attributes holding the most pictures and bytes, and on Linux and Android resident memory by
 kind and the largest mappings), `gc` (live Python objects by type after a full collection, with the story's big
-objects counted by name, so a session copy kept by mistake shows; `gc nocollect` only counts), `orient landscape|free` (Android: the app turns to landscape and stays
+objects counted by name, so a session copy kept by mistake shows; `gc nocollect` only counts; `gc referrers TYPE` the chains of referrers
+that keep the first live object of that type), `orient landscape|free` (Android: the app turns to landscape and stays
 there while the phone lies flat, or rotation goes back to the user's setting; `orient` alone reports the window's size)
 and
 `timing off groups` (the frames grouped by what showed and whether a sound started in them; on iOS each group also has
