@@ -36,9 +36,18 @@ def trophy_surface(height_px, earned=True):
     return surface
 
 
+_MADE = {}                              # (height, earned): its surface, drawn once (g54, 2026-11-29: a tile grid
+CACHE_SIZES = 12                        # scrolling rebuilt one a tile a frame, a sixth of its time)
+
+
 def draw_trophy(layer, cx, cy, height_px, earned=True):
     """A trophy centred at (cx, cy) in `layer`'s pixels."""
-    surface = trophy_surface(height_px, earned)
+    key = (round(height_px, 1), bool(earned))
+    surface = _MADE.get(key)
+    if surface is None:
+        if len(_MADE) >= CACHE_SIZES:
+            _MADE.clear()                 # (a window resized through many sizes: start again)
+        surface = _MADE[key] = trophy_surface(height_px, earned)
     layer.blit(surface, (round(cx - surface.get_width() / 2), round(cy - surface.get_height() / 2)))
 
 

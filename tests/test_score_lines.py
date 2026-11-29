@@ -240,6 +240,23 @@ class ChapterMenuTests(unittest.TestCase):
         self.assertEqual([shown('all', i, trophies, eligible) for i in 'abc'], ['earned', 'unearned', None])
         self.assertEqual([shown('off', i, trophies, eligible) for i in 'abc'], [None, None, None])
 
+    def test_a_trophy_is_drawn_once_per_size_and_kind(self):
+        # (g54, 2026-11-29: the tile grid rebuilt one a tile a frame)
+        import os
+        os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
+        import pygame
+        from unittest import mock
+        from exp_runtime import trophy_icon
+        trophy_icon._MADE.clear()
+        layer = pygame.Surface((200, 100), pygame.SRCALPHA)
+        with mock.patch.object(trophy_icon, 'trophy_surface', wraps=trophy_icon.trophy_surface) as made:
+            for x in range(0, 200, 20):
+                trophy_icon.draw_trophy(layer, x, 50, 22, True)
+                trophy_icon.draw_trophy(layer, x, 50, 22, False)
+            trophy_icon.draw_trophy(layer, 50, 50, 30, True)
+        self.assertEqual(made.call_count, 3)
+        self.assertEqual(layer.get_at((100, 50)).a > 0, True)
+
 
 class ShowTrophiesTests(unittest.TestCase):
     def test_it_is_kept_with_the_players_settings_and_earned_is_the_default(self):
