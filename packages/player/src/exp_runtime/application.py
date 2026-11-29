@@ -2124,6 +2124,30 @@ class Application:
             self._trophy_eligible = cached
         return cached[1]
 
+    def trophy_summary(self):
+        """G5 (owner, 2026-11-29): the open game's episodes that can earn a best-score trophy, as (earned, still to earn)
+        titles, sorted: one per episode file, so an older copy beside a newer one counts once (earned if either has it)."""
+        if self.library is None or self.state is None:
+            return [], []
+        from .episode_index import episode_label
+        keep, eligible, earned_ids = self.episode_filter(), self.trophy_eligible(), Application.trophy_ids(self)
+        language = getattr(self.state, 'title_language', 'en')
+        by_name = {}
+        for record in self.library.episodes:
+            if record['id'] in eligible and keep(record):
+                # (the title as the lists show it, without its "N: " numbering, so the list sorts by name)
+                entry = by_name.setdefault(record.get('name') or record['id'], [episode_label(record, language), False])
+                entry[1] = entry[1] or record['id'] in earned_ids
+        earned = sorted((title for title, got in by_name.values() if got), key=str.casefold)
+        left = sorted((title for title, got in by_name.values() if not got), key=str.casefold)
+        return earned, left
+
+    def trophy_list_text(self):
+        """G5: the Trophies page's text: those still to earn, then those earned."""
+        earned, left = self.trophy_summary()
+        parts = [f'Still to earn ({len(left)}):', *left, '', f'Earned ({len(earned)}):', *(earned or ['None yet.'])]
+        return '\n'.join(parts)
+
     def keep_trophies(self):
         """C4: a trophy line the live game has shown is kept at once (State.keep_trophies), so an Undo, a crash or a
         closed app can't lose it. Cheap while nothing new was earned: a play has a few trophy lines at most."""
@@ -2250,6 +2274,7 @@ class Application:
                                     keep=keep, grid=grid, airdates=airdates)
             if style == 'airing' and self.game_view is not None and not airdates:
                 model.recent = played                   # (F3: the list's title and each row's last-played date)
+            model.played_times = self.played_times      # (G4: the info card's Last played, asked as it opens)
             cls = self.picker_classes()[0 if style == 'tile' else 1]
             self.picker = cls(self.library, model, self.saved_shot)
             if wide:
@@ -4236,12 +4261,19 @@ class Application:
                 self.enter_episode(resume=False)
             self.shell.confirm_new_game(picker.model.label(record), start_over)
         elif kind == 'load_save':
-            # F6: the game Save Progress kept, even where the autosave is newer (Continue takes the newer of the two)
+            # F6: the game Save Progress kept, even where the autosave is newer (Continue takes the newer of the two),
+            # asked first as the pause menu's Load Progress is: the autosave's progress goes (G3; owner, 2026-11-29)
             path = self.manual_save(command[1])
             if path is not None:
-                picker.popup = None
-                self.selected = command[1]
-                self.enter_episode(load_path=path)
+                def load():
+                    picker.popup = None
+                    self.selected = command[1]
+                    self.enter_episode(load_path=path)
+                if self.shell is not None:
+                    from .desktop import LOAD_WARNING
+                    self.shell.confirm('Load Saved Game?', LOAD_WARNING, 'Load', load)
+                else:
+                    load()
         elif kind in ('new', 'continue'):
             picker.popup = None
             self.selected = command[1]

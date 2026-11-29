@@ -801,6 +801,11 @@ class HdEpisodePicker(HdUi):
             surface = faded(surface, 190)
             layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (y + 2) * S)))
             y += INFO_META_POINTS + 10
+        if getattr(info, 'played', None):
+            # G4 (owner, 2026-11-29): when it was last played, under the airdate and price, as they're drawn
+            surface = faded(self.font(INFO_META_POINTS).render(info.played, True, self.TEXT_COLOR), 190)
+            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (y + 2 - (4 if meta else 0)) * S)))
+            y += INFO_META_POINTS + (6 if meta else 10)
         bottom = top + 359 - 12
         # The skin's text band first (info_text_top), else straight under the airdate when it only fits from there
         # (Classic's long cases, a line per part): the largest size that fits; at the smallest, what fits of it.

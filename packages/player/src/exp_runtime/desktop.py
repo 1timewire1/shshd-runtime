@@ -66,7 +66,7 @@ from .desktop_badge_hd import HdSceneBadge
 from .ad_intro import has_links, play_option
 from .hd_choice import SELECT_MS, TRANSITION_MS, panel_alpha
 from .hd_ui import FRAME as HD_FRAME, S as HD_S
-from .menu_engine import MenuEngineData, MenuEngineError, MenuStack
+from .menu_engine import BACK, CUSTOM_MENUS, ENGINE, MenuEngineData, MenuEngineError, MenuStack
 from .desktop_picker import CharacterPickerRenderer, CodCharacterPickerRenderer, HdCharacterPickerRenderer
 from .animation_curves import ease_in_out
 from .desktop_loading import HdLoadingRenderer, LOADING_CLOSE_MS, LoadingRenderer
@@ -97,6 +97,11 @@ from .ui_assets import ImagePack, Rect
 from .vibration import buzz_wav
 from .vm import VMError
 from .addon_features import game_table
+
+
+# G3 (owner, 2026-11-29): this player's own questions over a story, in the game's window: their menus and Yes actions
+LOAD_ASK, SAVE_ASK, ASK_ACTIONS = CUSTOM_MENUS + 10, CUSTOM_MENUS + 11, 90000
+LOAD_WARNING = 'Your game goes back to where you saved it. Progress since then will be lost.'
 
 
 def _decoded_size(data: bytes) -> tuple[int, int]:
@@ -5026,18 +5031,22 @@ class Desktop:
                 self.on_main_menu(pause_box=box)
                 self._menu_sound()
         elif kind == 'save':
-            # Save Progress (F6; the pause menu's row, and F5): the episode's own slot, beside the autosave
+            # Save Progress (F6; the pause menu's row, and F5): the episode's own slot, beside the autosave. From the
+            # pause menu it asks before replacing a kept game (G3; owner, 2026-11-29); F5 saves at once.
             if self.menu_open:
                 self._menu_sound()
-            try:
-                self.session.save()
-                self._notice('Progress saved')
-            except (OSError, ValueError) as error:
-                self._notice(f'Save failed: {error}')
+                if self.save_kept():
+                    self._ask(SAVE_ASK, 'Replace Saved Game?', 'Your saved game will be replaced by this one.', 'Save',
+                              self._save_progress)
+                    return
+            self._save_progress()
         elif kind == 'load':
-            # Load Progress (F6; the pause menu's row, and F9): back to that slot, faded in as Undo's
+            # Load Progress (F6; the pause menu's row, and F9): back to that slot, faded in as Undo's. From the pause menu
+            # it asks first (G3): the progress since is lost. F9 loads at once.
             if self.menu_open:
                 self._menu_sound()
+                self._ask(LOAD_ASK, 'Load Saved Game?', LOAD_WARNING, 'Load', self._load_progress)
+                return
             self._load_progress()
         elif not self.error and not self.fade and not self.session.transitioning:
             action = self.session.pending
@@ -5679,6 +5688,10 @@ class Desktop:
         calling this (the Decision Tree's "Locked" notice, menu 28, is the same: its one OK button is also a
         plain back step, so `self.notice_stack`'s shared `perform` callback never runs for it either)."""
         self.notice_stack.clear()
+        asked = (self._asked or {}).pop(number, None)
+        if asked is not None:
+            asked()                                 # (G3: a question of this player's own, answered Yes)
+            return
         if number == self.exit_action and self.wall_link:
             self._open_link(self.wall_link)
 
@@ -6295,6 +6308,27 @@ class Desktop:
             return False                                            # (still at its skip prompt)
         chain = self._undo_for(self.session)
         return chain is not None and chain.at_latest(self.session)
+
+    def _save_progress(self):
+        try:
+            self.session.save()
+            self._notice('Progress saved')
+        except (OSError, ValueError) as error:
+            self._notice(f'Save failed: {error}')
+
+    _asked = None                   # G3: the action a question of this player's own runs on its Yes ({action number: it})
+
+    def _ask(self, menu, title, message, verb, action):
+        """G3 (owner, 2026-11-29): a question of this player's own in the game's window ("Load Saved Game?"), No and
+        `verb`; `verb` runs `action`. Without the game's windows (no HD art), `action` runs at once."""
+        if self.notice_stack is None:
+            action()
+            return
+        number = ASK_ACTIONS + menu - CUSTOM_MENUS
+        self.notice_data.add_window(menu, title, message, (('No', ((BACK, 0),)), (verb, ((ENGINE, number),))))
+        self._asked = {number: action}
+        self.notice_ms, self.notice_focus = 0, None
+        self.notice_stack.queue(menu)
 
     def save_ready(self):
         """F6: whether Save Progress is offered: a story under way (not ended, not stopped by an error)."""

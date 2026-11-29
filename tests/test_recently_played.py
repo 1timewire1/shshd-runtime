@@ -87,6 +87,18 @@ class RecentlyPlayedScreenTests(unittest.TestCase):
         self.assertEqual(PickerModel.subtitle(picker, {'id': 'a'}), 'Played 11/29/2026')
         self.assertEqual(PickerModel.subtitle(picker, {'id': 'b'}), '')
 
+    def test_the_info_card_says_when_it_was_last_played(self):
+        # G4 (owner, 2026-11-29): on episodes that have a card (a description or a store listing); none gain one by it
+        import time
+        from types import SimpleNamespace
+        from exp_runtime.episode_picker import EpisodeInfo, PickerModel
+        when = time.mktime((2026, 11, 29, 12, 0, 0, 0, 0, -1))
+        model = SimpleNamespace(played_times=lambda: {'a': when})
+        model.card_info = lambda record: EpisodeInfo('A', 'Text.', None, None) if record['id'] != 'none' else None
+        self.assertEqual(PickerModel.info(model, {'id': 'a'}).played, 'Last played: 11/29/2026')
+        self.assertIsNone(PickerModel.info(model, {'id': 'b'}).played)
+        self.assertIsNone(PickerModel.info(model, {'id': 'none'}))
+
     def test_the_main_menu_button_is_recently_played_only_in_an_undated_add_on_game(self):
         from exp_runtime.application import Application
         records = [dict(id='nr', pack_id=31300, episode_id=1), dict(id='fe', pack_id=31600, episode_id=3)]

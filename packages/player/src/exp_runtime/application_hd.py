@@ -387,6 +387,10 @@ class HdShell:
         settings['undo'] = state.undo
         from .desktop_pause_hd import SHOW_TROPHIES_NAMES
         settings['show_trophies'] = SHOW_TROPHIES_NAMES[getattr(state, 'show_trophies', 'earned')]     # (C4: Extras)
+        if getattr(state, 'show_trophies', 'earned') != 'off':
+            earned, left = self.app.trophy_summary()                    # (G5: the count, opening the list)
+            if earned or left:
+                settings['trophy_count'] = f'Trophies: {len(earned)} of {len(earned) + len(left)}'
         if self.app.bonus_scenes_offered():
             from .desktop_pause_hd import BONUS_SCENES_NAMES
             settings['bonus_scenes'] = BONUS_SCENES_NAMES[getattr(state, 'bonus_scenes', 'off')]  # (C4: this game's)
@@ -952,6 +956,9 @@ class HdShell:
         elif kind == 'pause_action' and command[1] == 'unlock_warp':
             if self.app.unlock_warp():
                 self.open_window(WARP_UNLOCKED_MENU)
+        elif kind == 'pause_action' and command[1] == 'trophy_count':
+            # G5 (owner, 2026-11-29): the open game's trophies, still to earn and earned
+            self.pause.show_text('extras:trophies', 'Trophies', self.app.trophy_list_text(), 'options:extras')
         elif kind == 'pause_action' and command[1] == 'library_info':
             self.pause.show_text('data:info', 'Library Info', self.app.library_info(), 'data:library')
         elif kind == 'pause_action' and command[1] in EPISODE_LISTS:

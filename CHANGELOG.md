@@ -39,11 +39,18 @@
 
 ### Added
 
+- **Last played on the info card** (V120_PLAN.md G4; owner, 2026-11-29): an episode's info card says when it was last
+  played (F3's record), under its airdate and price. Episodes without a card don't gain one (to revisit before v1.2.0).
+- **Trophies in Extras** (V120_PLAN.md G5; owner, 2026-11-29): under Show Trophies, "Trophies: 42 of 407" for the open
+  game (one per episode, an older copy beside a newer counting once); it opens a page of those still to earn, then those
+  earned, by name. Hidden with Show Trophies Off.
 - **Save Progress and Load Progress** (V120_PLAN.md F6, ROADMAP 3.15; owner, 2026-11-29): the story's pause menu has
   Save Progress under Undo, keeping the game in the episode's own slot beside the autosave (F5 did, unlisted), and Load
   Progress once one is kept (F9), faded in from black as Undo's is, the Undo chain starting again from it. The New Game /
   Continue popup has **Load Save** for that slot where one is kept (Continue still takes the newer of it and the autosave).
-  HD, SD and CoD menus alike; the test channel's `picker load` presses it.
+  HD, SD and CoD menus alike; the test channel's `picker load` presses it. Load Progress and Load Save ask first
+  ("Load Saved Game?"), and Save Progress before replacing a kept game ("Replace Saved Game?"), in the game's own window
+  (V120_PLAN.md G3); F5 and F9 act at once.
 - **Storyboard cutscenes in Cause of Death** (V120_PLAN.md F5, ROADMAP 3.11): CoD's service 70 answers the cutscene
   query (selector CUTSCENE_QUERY) as SHS's does, so a CoD story plays its storyboard cutscenes (service 218) where the
   player draws them, and the Creator lets cutscene nodes into CoD projects.

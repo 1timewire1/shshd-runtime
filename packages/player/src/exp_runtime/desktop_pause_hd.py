@@ -1209,6 +1209,8 @@ class HdPauseMenu:
                 rows.append(('choice', SD_PORTRAITS_LABEL, 'sd_portraits'))
             if 'show_trophies' in settings:
                 rows.append(('choice', SHOW_TROPHIES_LABEL, 'show_trophies'))
+            if 'trophy_count' in settings:
+                rows.append(('action', settings['trophy_count'], 'trophy_count'))     # (G5: opens the list)
             if 'bonus_scenes' in settings:
                 rows.append(('choice', BONUS_SCENES_LABEL, 'bonus_scenes'))
             if not settings.get('addon_game'):

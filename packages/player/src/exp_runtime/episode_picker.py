@@ -29,6 +29,7 @@ class EpisodeInfo:
     description: str
     airdate: str | None
     price: str | None
+    played: str | None = None       # G4 (owner, 2026-11-29): 'Last played: ...' (F3's record), or None
 
 
 class PickerModel:
@@ -195,7 +196,22 @@ class PickerModel:
             return f'{category} - {airdate}'
         return category or airdate
 
+    # G4: {library id: when last played} (Application.played_times), asked as a card opens; the application binds it
+    played_times = staticmethod(lambda: {})
+
     def info(self, record):
+        """The episode's info card (card_info), with when it was last played (G4; owner, 2026-11-29), or None."""
+        card = self.card_info(record)
+        if card is None:
+            return None
+        when = (self.played_times() or {}).get(record['id'])
+        if when is None:
+            return card
+        import time
+        from dataclasses import replace
+        return replace(card, played='Last played: ' + format_airdate(time.strftime('%Y-%m-%d', time.localtime(when))))
+
+    def card_info(self, record):
         """The episode's info card, or None. With an imported store listing (CoD's mtxprods), from the episode's own
         store product (the On Demand copy before the Now Airing one; a Volume bundle's own set product); Volume One,
         the base game, was never sold: its card is the App Store listing's text, free (cod/store.py). Otherwise, in
@@ -233,7 +249,7 @@ class PickerModel:
         if self.store is None and not record.get('description'):
             return False
         if record['id'] not in self._has_info:
-            self._has_info[record['id']] = self.info(record) is not None
+            self._has_info[record["id"]] = self.card_info(record) is not None   # (not the played time: G4)
         return self._has_info[record['id']]
 
     def preview(self, record):

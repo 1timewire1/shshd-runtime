@@ -1577,7 +1577,8 @@ class Commands:
         picker = getattr(app, 'picker', None)
         if getattr(app, 'screen', None) == 'picker' and picker is not None and picker.alert:
             alert = picker.alert
-            title, text = ((alert.title, ' '.join(t for t in (alert.airdate, alert.price, alert.description) if t))
+            title, text = ((alert.title, ' '.join(t for t in (alert.airdate, alert.price, getattr(alert, 'played', None),
+                                                          alert.description) if t))
                            if hasattr(alert, 'description') else alert)
             return window('picker', title, text, ['OK'], lambda i: app.picker_command(('dismiss',)))
         opened = getattr(app, 'app_options_open', None)
