@@ -480,6 +480,72 @@ def _holders(app):
     return sorted(rows, key=lambda row: -row[1])[:20]
 
 
+def _referrer_chains(type_name, depth=8, limit=6):
+    """`gc referrers TYPE`: what keeps the first live object of that type: chains of referrers upwards (an attribute's
+    owner and name, a list's or dict's slot, a function's frame or closure), each up to `depth` steps, `limit` chains."""
+    import gc
+    import inspect
+    import types
+    target = next((o for o in gc.get_objects() if type(o).__name__ == type_name), None)
+    if target is None:
+        return []
+    seen_ids = {id(target)}
+    skip = {id(seen_ids)}
+
+    def owner_of(mapping):
+        for holder in gc.get_referrers(mapping):
+            if getattr(holder, '__dict__', None) is mapping:
+                return holder
+        return None
+
+    def describe(holder, child):
+        if isinstance(holder, dict):
+            key = next((k for k, v in holder.items() if v is child), '?')
+            owner = owner_of(holder)
+            if owner is not None:
+                return owner, f'{type(owner).__name__}.{key}'
+            return holder, f'dict[{key!r}]'
+        if isinstance(holder, (list, tuple, set, frozenset, collections.deque)):
+            return holder, f'{type(holder).__name__}'
+        if inspect.isframe(holder):
+            return holder, f'frame {holder.f_code.co_name}'
+        if isinstance(holder, types.CellType):
+            return holder, 'closure cell'
+        if isinstance(holder, types.MethodType):
+            return holder, f'bound method {holder.__func__.__name__}'
+        try:                                    # (an instance's attributes, kept inline without a __dict__ referrer)
+            key = next((k for k, v in vars(holder).items() if v is child), None)
+        except TypeError:
+            key = None
+        return holder, type(holder).__name__ + (f'.{key}' if key else '')
+
+    chains = []
+
+    def climb(obj, path):
+        if len(chains) >= limit:
+            return
+        if len(path) >= depth or isinstance(obj, types.ModuleType):
+            chains.append(' <- '.join(path))
+            return
+        holders = [h for h in gc.get_referrers(obj) if id(h) not in skip and h is not path and type(h).__name__ != "list_iterator"
+                   and not (inspect.isframe(h) and h.f_code.co_name in ('climb', '_referrer_chains'))]
+        holders = holders[:4]
+        skip.add(id(holders))                   # (this search's own list of them)
+        grew = False
+        for holder in holders:
+            shown, word = describe(holder, obj)
+            if id(shown) in seen_ids:
+                continue
+            seen_ids.add(id(shown))
+            grew = True
+            climb(shown, path + [word])
+        if not grew:
+            chains.append(' <- '.join(path) + ' (no new referrer)')
+
+    climb(target, [type_name])
+    return chains
+
+
 def _memory():
     """The process's memory in MB: resident now and its peak, by the platform's own count."""
     import sys
@@ -1797,6 +1863,12 @@ class Commands:
         def census():
             objects = gc.get_objects()
             return len(objects), collections.Counter(type(o).__name__ for o in objects)
+        words = rest.split()
+        if words[:1] == ['referrers']:
+            if len(words) < 2:
+                return dict(ok=False, error='gc referrers TYPE')
+            gc.collect()
+            return dict(ok=True, type=words[1], chains=_referrer_chains(words[1]))
         before, _ = census()
         freed = 0 if rest.strip() == 'nocollect' else gc.collect()
         after, counts = census()

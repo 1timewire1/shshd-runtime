@@ -474,7 +474,7 @@ class Application:
             state.chapter_trophies.clear()
         self._attempt(state.persist)
         if library is self.library:
-            self.game = None                                    # (a game left for the main menu: see delete_save)
+            self.drop_game()                                    # (a game left for the main menu: see delete_save)
             self.shot_cache.clear()
             self.refresh_saves()
             self.picker = None                                  # the picker's saved-game marks and pictures
@@ -494,7 +494,7 @@ class Application:
         # A game left for the main menu stays alive behind it, and counts as saved (refresh_saves): Continue would resume
         # it as if nothing was deleted, and its next autosave would bring the save back.
         if self.game is not None and self.game.session.resources.record['id'] == record['id']:
-            self.game = None
+            self.drop_game()
         self.state.ended_saves.clear()
         self.shot_cache.pop(record['id'], None)
         self.refresh_saves()
@@ -1237,7 +1237,7 @@ class Application:
         self.restore_player(state, player)
         state.ended_saves.clear()
         self.shot_cache.clear()
-        self.game = None                # (a game left for the main menu would hide what came back: see delete_save)
+        self.drop_game()                # (a game left for the main menu would hide what came back: see delete_save)
         self.refresh_saves()
         self.picker = None
         here = {record['id'] for record in self.library.episodes}
@@ -3204,6 +3204,16 @@ class Application:
             self.warp_notice_due = False
             shell.open_window(WARP_UNLOCKED_MENU)
 
+    def drop_game(self):
+        """Let go of the story left for the main menu (ended, or its save deleted or replaced). Its view and art leave
+        the story classes' method caches with it (episode_thumbnails.release_episode_caches): a cached call keeps its
+        renderer, and each renderer its Desktop, so they otherwise stayed until the next episode started (the g54,
+        2026-11-29: ~450 MB resident after User Test ended, the libc heap's 372 MB of it)."""
+        if self.game is None:
+            return
+        self.game = None
+        episode_thumbnails.release_episode_caches()
+
     def return_to_menu(self, pause_box=None):
         # The menu's song the pause menu was playing carries on in the main menu (Desktop.take_pause_song). It is taken
         # first: anything that renders the game now (the screenshot, the music sync) would start fading it, since the
@@ -3242,7 +3252,7 @@ class Application:
             if self.audio:
                 pygame.mixer.music.stop()
             if checkpoint is not None:
-                self.game = None
+                self.drop_game()
         self.history = []
         self.show('main', remember=False)
         if end is not None:

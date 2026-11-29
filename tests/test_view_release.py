@@ -27,5 +27,47 @@ class StackedCacheTests(unittest.TestCase):
         self.assertFalse(hasattr(DialogueRenderer.note_image.__wrapped__, 'cache_clear'))
 
 
+class DroppedGameTests(unittest.TestCase):
+    def test_a_dropped_story_leaves_the_method_caches(self):
+        # The g54, 2026-11-29: an ended episode's DialogueRenderer stayed in bottom_bar_layer's cache (its `self`), and
+        # with it the Desktop (`image` is Desktop._image) and the story's art, until the next episode started.
+        import gc
+        import sys
+        import types
+        import weakref
+        from functools import lru_cache
+        from exp_runtime.application import Application
+
+        module = types.ModuleType('exp_runtime.dropped_story_fixture')
+
+        class Renderer:
+            def __init__(self, view):
+                self.view = view
+
+            @lru_cache(maxsize=4)
+            def layer(self, text):
+                return text
+
+        Renderer.__module__ = module.__name__
+        module.Renderer = Renderer
+        sys.modules[module.__name__] = module
+        self.addCleanup(sys.modules.pop, module.__name__, None)
+
+        class View:
+            pass
+
+        view = View()
+        Renderer(view).layer('bar')                 # (the cache now keeps that renderer, and its view)
+        gone = weakref.ref(view)
+        del view
+        gc.collect()
+        self.assertIsNotNone(gone())
+        app = types.SimpleNamespace(game=object())
+        Application.drop_game(app)
+        gc.collect()
+        self.assertIsNone(app.game)
+        self.assertIsNone(gone())
+
+
 if __name__ == '__main__':
     unittest.main()
