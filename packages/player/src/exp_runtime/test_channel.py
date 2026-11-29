@@ -2216,6 +2216,12 @@ class Commands:
             for px, py in points:
                 place = getattr(renderer, 'to_canvas', None)         # (the sequel's: a close-up's objects in it)
                 x, y = place(game, obj, left + px, top + py) if place else renderer.view.to_canvas(left + px, top + py)
+                # Judged where the tap will land: the window pixel it rounds to, read back as the round reads a tap
+                # (_claire_window, then Desktop._claire_point). An object showing only a sliver at the frame's edge gave
+                # a spot whose pixel fell just off the canvas, a miss every time (the g54, 2026-11-29: User Test's Beaker in a
+                # 20:9 frame); such a spot fails here and the view is centred on the object instead.
+                wx, wy = self._claire_window(x, y)
+                x, y = self.game._claire_point((round(wx), round(wy)))
                 if not (0 <= x < renderer.canvas.get_width() and top_bar + 4 <= y < bar_top - 24):
                     continue
                 if renderer.hit(game, x, y) != ('scene', renderer.objects_at(game, x, y)):
