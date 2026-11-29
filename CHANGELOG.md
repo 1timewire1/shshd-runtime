@@ -39,6 +39,10 @@
 
 ### Added
 
+- **Show Read Lines** (V120_PLAN.md G2; owner, 2026-11-29): an Extras switch, off by default: a line read before this
+  showing (F4's record) has its text drawn softer, laid on the box at 150/255, the same in any font, colour and skin
+  (DialogueRenderer.read_softly; the line's `read_before`, set as it shows). The line on screen as the record reaches a
+  session is noted now too: an episode's first line, shown before the app handed the record over, was never kept.
 - **Last played on the info card** (V120_PLAN.md G4; owner, 2026-11-29): an episode's info card says when it was last
   played (F3's record), under its airdate and price. Episodes without a card don't gain one (to revisit before v1.2.0).
 - **Trophies in Extras** (V120_PLAN.md G5; owner, 2026-11-29): under Show Trophies, "Trophies: 42 of 407" for the open

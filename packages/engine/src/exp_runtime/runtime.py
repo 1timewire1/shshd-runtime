@@ -1493,7 +1493,10 @@ class Session:
         """F4 (owner, 2026-11-29): a line of text shown to the player is read (Skip Ahead's Read Lines Only). Not while a
         skip passes it (noting_lines), nor in a copy that isn't the player's (`read_lines` None)."""
         if self.read_lines is not None and self.noting_lines and action is not None and action.name in LINE_KINDS:
-            self.read_lines.add(self.line_key(action))
+            key = self.line_key(action)
+            # G2: whether it was read before this showing (Extras' Show Read Lines draws it softer); kept with the line
+            action.details['read_before'] = action.details.get('read_before') or key in self.read_lines
+            self.read_lines.add(key)
 
     def _note_trophy(self, action):
         """shshd-runtime (C4): a trophy line shown marks its chapter earned (score_lines.trophy_chapter)."""

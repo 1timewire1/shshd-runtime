@@ -56,6 +56,7 @@ UNDO_LABEL = 'Undo'                            # the pause menu's row: back to t
 SAVE_PROGRESS_LABEL, LOAD_PROGRESS_LABEL = 'Save Progress', 'Load Progress'
 JOURNAL_LABEL = 'Quest Journal'                # the pause menu's row in a story with a journal (quest_journal.py)
 COD_JOURNAL_LABEL = 'Case Journal'            # ...in CoD's (Claire Hart: Secret in the Shadows' case notes)
+SHOW_READ_LINES_LABEL = 'Show Read Lines'      # Extras: a line read before, softer (G2; owner, 2026-11-29)
 ALLOW_UNDO_LABEL = 'Allow Undo'                # Extras: keeps a save at each stop and offers that row (owner, 2026-11-06)
 ALLOW_SKIP_AHEAD_LABEL = 'Allow Skip Ahead'    # Extras: offers that row and key (owner, 2026-11-04)
 # ...a choice since F4 (owner, 2026-11-29): every line, or only those read before (menu.SKIP_AHEAD_MODES)
@@ -166,7 +167,7 @@ OPTION_CATEGORIES = (('general', 'General'), ('sound', 'Sound'), ('controller', 
                      ('addons', 'Add-Ons'), ('data', 'Data Management'))
 GENERAL_KEYS = ('side_panels', 'device_vibration', 'autoplay', 'skip_promos', 'backdrop',
                 'check_updates')
-EXTRAS_KEYS = ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'skip_ahead', 'undo', 'grids_as_memory',
+EXTRAS_KEYS = ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'skip_ahead', 'show_read_lines', 'undo', 'grids_as_memory',
                'sd_tints')
 # In the episode lists' order of their games (owner, 2026-11-19): '07, '08, New Rules, X360, '11, then CoD's; last the two
 # that need two add-ons, Use SHW Art in Preview ('07's story with `shshw`) and the X360 Arena Skin.
@@ -322,7 +323,7 @@ CYCLE_SIZE, CYCLE_POINTS = (104, 34), 18
 SWITCH_LABELS = {'side_panels': SIDE_PANELS_LABEL, 'device_vibration': DEVICE_VIBRATION_LABEL,
                  'autoplay': AUTOPLAY_LABEL, 'disable_choice_timer': DISABLE_CHOICE_TIMER_LABEL, 'choice_hints': CHOICE_HINTS_LABEL,
                  'skip_minigames': SKIP_MINIGAMES_LABEL, 'skip_ad_intros': SKIP_AD_INTROS_LABEL,
-                 'grids_as_memory': GRIDS_AS_MEMORY_LABEL, 'sd_tints': SD_TINTS_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL, 'undo': ALLOW_UNDO_LABEL,
+                 'grids_as_memory': GRIDS_AS_MEMORY_LABEL, 'sd_tints': SD_TINTS_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL, 'show_read_lines': SHOW_READ_LINES_LABEL, 'undo': ALLOW_UNDO_LABEL,
                  'hd_backdrop': HD_BACKDROP_LABEL, 'hires_portraits': HIRES_PORTRAITS_LABEL,
                  'ms3_characters': MS3_CHARACTERS_LABEL, 'java_look': JAVA_LOOK_LABEL, 'brew_08_backgrounds': BREW_08_BACKGROUNDS_LABEL, 'hollywood_art': HOLLYWOOD_ART_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL, 'smartphone_music': SMARTPHONE_MUSIC_LABEL, 'word_grid_skin': WORD_GRID_SKIN_LABEL,
                  'ch_portraits': CH_PORTRAITS_LABEL,

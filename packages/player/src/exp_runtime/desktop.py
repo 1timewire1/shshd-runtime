@@ -404,6 +404,15 @@ class Desktop:
     def skip_ahead_on(self):
         return self._skip_ahead_mode != 'off'
 
+    @property
+    def show_read_lines(self):
+        """G2 (owner, 2026-11-29): Extras' Show Read Lines: a line read before this showing is drawn softer."""
+        return getattr(self.dialogue_renderer, 'read_softly', False)
+
+    @show_read_lines.setter
+    def show_read_lines(self, value):
+        self.dialogue_renderer.read_softly = bool(value)
+
     undo = False        # Extras' Allow Undo: a save at each stop, the pause menu's Undo row and the U key (undo.py)
     _undo_chain = None  # (record id, its UndoChain)
     _undo_seen = None   # the pending screen last looked at for a save
@@ -521,6 +530,8 @@ class Desktop:
         if self.read_lines is not None:
             session.read_lines = self.read_lines    # (F4: the record goes with a load, Undo or a warp)
         self._session = session
+        if self.read_lines is not None:
+            self._note_shown(session)
 
     read_lines = None   # F4: the episode's read lines (MenuState.read_lines' set), handed to each session it plays
 
@@ -528,6 +539,16 @@ class Desktop:
         """F4 (owner, 2026-11-29): keep the lines this episode shows in `lines` (the app's record of them)."""
         self.read_lines = lines
         self._session.read_lines = lines
+        self._note_shown(self._session)
+
+    @staticmethod
+    def _note_shown(session):
+        """The line on screen as the record arrives (an episode's first line is shown as its session starts, before
+        the app hands the record over; a load's, Undo's or a warp's line is restored, not shown anew): noted, and marked
+        read where it was (G2)."""
+        note = getattr(session, '_note_line', None)
+        if note is not None:
+            note(session.pending)
 
     @property
     def skip_promos(self):
@@ -4536,6 +4557,7 @@ class Desktop:
                     skip_minigames=self.skip_minigames, skip_ahead=SKIP_AHEAD_NAMES[skip_ahead_mode(self.skip_ahead) or 'off'],
                     **({'skip_ahead_row': True} if skip_ahead_mode(self.skip_ahead) not in (None, 'off')
                        and can_skip(self.session) else {}),
+                    show_read_lines=getattr(self, 'show_read_lines', False),
                     undo=self.undo, **({'undo_row': True} if self._undo_ready() else {}),
                     # (F6: Save / Load Progress; a stand-in without them, as tests build, offers neither)
                     **({'save_row': True} if getattr(self, 'save_ready', lambda: False)() else {}),
@@ -4941,6 +4963,8 @@ class Desktop:
                 self.skip_minigames = not self.skip_minigames
             elif command[1] == 'skip_ahead':
                 self.skip_ahead = 'off' if self.skip_ahead_on else 'all'
+            elif command[1] == 'show_read_lines':
+                self.show_read_lines = not self.show_read_lines
             elif command[1] == 'undo':
                 self.undo = not self.undo
             elif command[1] == 'skip_ad_intros':

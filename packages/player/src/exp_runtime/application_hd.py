@@ -385,6 +385,7 @@ class HdShell:
         from .desktop_pause_hd import SKIP_AHEAD_NAMES
         settings['skip_ahead'] = SKIP_AHEAD_NAMES[state.skip_ahead]                 # (a choice since F4)
         settings['undo'] = state.undo
+        settings['show_read_lines'] = getattr(state, 'show_read_lines', False)       # (G2)
         from .desktop_pause_hd import SHOW_TROPHIES_NAMES
         settings['show_trophies'] = SHOW_TROPHIES_NAMES[getattr(state, 'show_trophies', 'earned')]     # (C4: Extras)
         if getattr(state, 'show_trophies', 'earned') != 'off':
@@ -596,6 +597,8 @@ class HdShell:
             self.app.apply_sd_tints()
         if which == 'skip_ahead':
             self.app.apply_skip_ahead()
+        if which == 'show_read_lines':
+            self.app.apply_show_read_lines()
         if which == 'undo':
             self.app.apply_undo()
         if which == 'ch_portraits':

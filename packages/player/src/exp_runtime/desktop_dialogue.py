@@ -33,6 +33,7 @@ STORY_PHOTO_FILL, STORY_PHOTO_EDGE = (250, 248, 242), (150, 140, 120)
 # and centred in it with a margin (owner, 2026-11-24: cropped to fill, pictures were cut off).
 STORY_PHOTO_BACKING = ((132, 126, 124), (72, 48, 62))
 STORY_PHOTO_MARGIN = 0.8          # (the share of the picture area a photo's longer side takes, as the game's)
+READ_ALPHA = 150                            # G2: a read line's text (Show Read Lines), of 255
 
 
 def _decoded_size(data: bytes) -> tuple[int, int]:
@@ -1655,6 +1656,16 @@ class DialogueRenderer:
             return None
         return key, id(motion), theme, None if duet is None else duet.character_id, id(self.wide), self.autoplay
 
+    read_softly = False             # G2: Extras' Show Read Lines (Desktop.show_read_lines)
+    _soft = None                    # (its text layer, kept while the canvas keeps its size)
+
+    def soft_layer(self, size):
+        """G2: a clear layer the canvas's size for a read line's text."""
+        if self._soft is None or self._soft.get_size() != size:
+            self._soft = pygame.Surface(size, pygame.SRCALPHA).convert_alpha()
+        self._soft.fill((0, 0, 0, 0))
+        return self._soft
+
     def draw(self, target, session):
         """_draw, with Claire Hart Dialogue's skin (DialoguePage.skin) on for this page only: the choice, input and menu
         screens share box()."""
@@ -1796,12 +1807,25 @@ class DialogueRenderer:
             notes = {NOTE_CODE: self.note_image(page.note_frame, getattr(page, 'note_tint', None), pack)}
             density = self.note_density(pack, page.note_frame)
         edges = motion.wipe_edges() if hasattr(motion, 'wipe_edges') else None
-        if edges is None:
-            self.text.draw_layout(self.canvas, page.body_font, page.body,
-                                  page.body_origin[0] * k, page.body_origin[1] * k,
-                                  scale=k, source_end=motion.revealed, inline=notes, inline_density=density)
-        else:
-            self.draw_wipe(page, edges, notes, density)
+        # G2 (owner, 2026-11-29; Extras' Show Read Lines): a line read before this showing has its text drawn on a layer
+        # of its own and laid on the box softer, the same in any font, colour and skin
+        soft = self.read_softly and details.get('read_before')
+        canvas = self.canvas
+        if soft:
+            self.canvas = self.soft_layer(canvas.get_size())
+            self.canvas.set_clip(canvas.get_clip())
+        try:
+            if edges is None:
+                self.text.draw_layout(self.canvas, page.body_font, page.body,
+                                      page.body_origin[0] * k, page.body_origin[1] * k,
+                                      scale=k, source_end=motion.revealed, inline=notes, inline_density=density)
+            else:
+                self.draw_wipe(page, edges, notes, density)
+        finally:
+            if soft:
+                layer, self.canvas = self.canvas, canvas
+                layer.set_clip(None)
+                canvas.blit(faded(layer, READ_ALPHA), (0, 0))
         self.canvas.blit(faded(self.name_layer, motion.name_alpha), self._name_area.topleft, self._name_area)
         self.draw_story_objects(page, motion.name_alpha)
         # Real-device confirmed (reference/football_star_beth_greeting_hd.webp):

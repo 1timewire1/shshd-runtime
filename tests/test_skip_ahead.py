@@ -207,6 +207,31 @@ class ReadLinesOnly(unittest.TestCase):
         self.assertTrue(skip_ahead(session, read_only=True))
         self.assertEqual(session.pending.details['text'], lines[-1][0])
 
+    def test_a_line_is_marked_read_before_only_on_a_later_showing(self):
+        # G2 (owner, 2026-11-29): Show Read Lines draws a line softer only where it was read before this showing
+        lines, read = self.played()
+        first = self.session(set())
+        self.assertFalse(first.pending.details['read_before'])
+        again = self.session(set(read))
+        self.assertTrue(again.pending.details['read_before'])
+
+    def test_the_line_on_screen_is_noted_when_the_record_arrives(self):
+        # (an episode's first line shows as its session starts, before the app hands the record over: it was never kept)
+        import os
+        os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
+        import pygame
+        self.addCleanup(pygame.quit)
+        from exp_runtime.desktop import Desktop
+        session = self.session(None)
+        ui = Desktop(session, audio=False)
+        read = set()
+        ui.use_read_lines(read)
+        self.assertEqual(read, {session.line_key(session.pending)})
+        self.assertFalse(session.pending.details['read_before'])
+        self.assertFalse(ui.show_read_lines)
+        ui.show_read_lines = True
+        self.assertTrue(ui.dialogue_renderer.read_softly)
+
 
 class ReadLinesRecord(unittest.TestCase):
     def test_the_old_switch_carries_over_and_the_modes_are_checked(self):
