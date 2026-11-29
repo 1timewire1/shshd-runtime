@@ -77,6 +77,15 @@ class LibraryGamesTests(unittest.TestCase):
                        [31500, 31900, 31900], game='cod')
         self.assertEqual([(g['key'], g['count']) for g in library_games(held)], [('cod/chc', 1), ('cod/ch2', 2)])
 
+    def test_an_add_on_from_before_the_icons_is_still_its_game(self):
+        # The g54, 2026-11-29: Claire Hart Classic revision 2 and the sequel's 3 carry no icon spec; their games were
+        # listed as missing, with their 165 episodes locked, although both add-ons were there.
+        held = library({'chc': None, 'ch2': None, 'shsdsi': None}, [31500, 31900, 31900], game='cod')
+        held.addons[0]['title'] = 'Claire Hart Classic'
+        games = library_games(held, pictures=True)
+        self.assertEqual([(g['key'], g['count'], g['short'], g.get('missing', False), g['picture']) for g in games],
+                         [('cod/chc', 1, 'Claire Hart Classic', False, None), ('cod/ch2', 2, 'ch2', False, None)])
+
     def test_the_last_played_comes_first_then_the_newest_import(self):
         games = [dict(key='shs/a', imported=1.0), dict(key='shs/b', imported=5.0), dict(key='shs/c', imported=3.0),
                  dict(key='shs/d', imported=9.0)]

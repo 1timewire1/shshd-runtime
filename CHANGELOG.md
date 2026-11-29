@@ -12,6 +12,10 @@
   episode's view only when the next one started, so an ended episode's renderers, its Desktop and its art stayed
   (about 450 MB on the g54 after User Test). They now go when the app lets go of the story (`Application.drop_game`): 555 →
   303 MB after SHS's first episode.
+- **Claire Hart's games listed as missing** (g54 round, 2026-11-29): an add-on from before the chooser's icon spec
+  (Claire Hart Classic revision 2, the sequel's 3) made its game a missing one, its episodes locked, although the
+  add-on was there. An add-on named as one of the profile's games is that game, with a blank icon
+  (`game_chooser.library_games`).
 
 ### Added
 

@@ -73,7 +73,14 @@ def library_games(library, *, pictures=False):
             logging.warning('Add-on %s: its chooser icons could not be read: %s', record.get('addon'), error)
             continue
         if not isinstance(spec, dict) or spec.get('version') != 1:
-            continue
+            # An add-on from before the icon spec whose name is one of the profile's game keys (Claire Hart Classic's
+            # `chc` revision 2, the sequel's `ch2` revision 3) is still that game, with a blank icon: not a missing one,
+            # whose episodes would be locked although its add-on is there (the g54, 2026-11-29).
+            name = record.get('addon')
+            if data is None and isinstance(name, str) and name in looks.values() and split(f'{base}/{name}'):
+                spec = {'version': 1, 'games': [{'key': name, 'title': record.get('title') or name, 'icon': None}]}
+            else:
+                continue
         for entry in spec.get('games') or ():
             sub = entry.get('key') if isinstance(entry, dict) else None
             if not isinstance(sub, str) or split(f'{base}/{sub}') is None or sub in seen:
@@ -91,7 +98,8 @@ def library_games(library, *, pictures=False):
                         packs=packs, count=count, imported=imported)
             if pictures:
                 try:
-                    game['picture'] = library.addon_resource(record['addon'], game['icon'])
+                    game['picture'] = (library.addon_resource(record['addon'], game['icon'])
+                                       if game['icon'] is not None else None)
                 except Exception:                       # (the tile shows a blank icon)
                     game['picture'] = None
             games.append(game)
