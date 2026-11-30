@@ -50,6 +50,8 @@ it's done, so real clocks (fades, timers) run as in play.
                                 the board
     play find NAME|SLOT         a Claire Hart round: a real tap on that listed object, where nothing listed covers it
                                 (the view centred on it first if it's off screen); `play miss` taps an empty spot
+    play round SCENE [| OBJ]    a Claire Hart round swapped for a fresh one on SCENE (same add-on and Round Style), each
+                                named OBJ listed: `play round NursesStation | Blood Pressure Monitor`
     play hint | pick SLOT | continue | powerup NAME   a round's hint orb, a name for the Psychic Locator, the Level
                                 Summary's Continue, or focus / locator / clairvoyance / time_warp
     back                        Android's Back (Escape)
@@ -71,14 +73,16 @@ it's done, so real clocks (fades, timers) run as in play.
                                 Skip Ahead, Undo, Options, Help, Main Menu; Help & About's pages); a text page (a Help
                                 page, Library Info, a Quest Journal entry) gives its title and text, its links as rows
     press LABEL                 a row of the open Options page, as a tap (its label or key): pages open, switches flip,
-                                choices open their page, picks choose, actions run (their question shows as `window`)
+                                choices open their page, picks choose, actions run (their question shows as `window`);
+                                with a window open, one of its buttons by its words, as `window` does
     do ACTION                   a Data Management action by its key, as its row (verify_library, back_up, mark_read...)
     pick TITLE|ID               tick or untick an episode in Data Management's tick list (Mark as Finished, Delete...)
     act                         the tick list's verb button (Save, Delete, Export, Reset)
     aspect 3:4|2:3|9:16|fit|default   General's Aspect Ratio (default: the device's own)
     resize W H                  a computer's window resized to W x H pixels, as a drag would (with `aspect fit`, any
                                 shape: 9:20 is `resize 540 1200`); not on a phone, whose window is its screen
-    game shs|cod|chooser        pick a game, as the game picker does (`open` needs one picked); a story held for
+    game shs|cod|chooser|KEY    pick a game, as the game picker does (`open` needs one picked); KEY an add-on game the
+                                chooser lists (chc, ch2, nr...: `shs/nr` also works); a story held for
                                 Resume is saved and let go, as the main menu's switch button does; `chooser` shows the
                                 game chooser, as Switch Game does where the other game has no library
     import PATH                 Add Content with that file (Android: one in the app's files folder); waits for it
@@ -1227,6 +1231,12 @@ class Commands:
         """`press LABEL`: a row of the open Options page, as a tap on it (its label, without case, or its key): a page
         opens, a switch flips, a choice's page opens, a pick is chosen, an action runs (its question shows as `window`)."""
         wanted = rest.strip().lower()
+        window = self._window()
+        if window is not None and (any(word.lower() == wanted for word in window.buttons)
+                                   or any(str(key).lower() == wanted for key in window.ids)):
+            # (g54 round, 2026-11-30: `press Load` on "Load Saved Game?" fell through to the pause rows under it)
+            pressed = self.do_window(rest)
+            return (yield from pressed) if hasattr(pressed, 'send') else pressed
         rows = self._menu_rows()
         row = next((r for r in rows if r['label'].lower() == wanted), None)
         row = row or next((r for r in rows if str(r['key']).lower() == wanted), None)
@@ -1503,6 +1513,15 @@ class Commands:
             # Game at launch): this game's library let go.
             self.app.show_game_chooser()
             return self._settled(0.5)
+        if key not in ('shs', 'cod') and '/' not in key:
+            # An add-on game by its own key (`game chc`, `game nr`), as the chooser lists it under SHS's or CoD's library
+            # (g54 round, 2026-11-30); `shs/chc`-style keys still work as they are.
+            base = next((base for base in ('shs', 'cod')
+                         if any(game.get('sub') == key for game in self.app.chooser_games(base))), None)
+            if base is None:
+                known = [game.get('sub') for base in ('shs', 'cod') for game in self.app.chooser_games(base)]
+                return dict(ok=False, error=f'no game {key!r}: shs, cod, chooser or one of {known}')
+            key = f'{base}/{key}'
         if getattr(self.app, 'selected_game', None) != key or self.app.library is None:
             self.app.choose_game(key)
         return self._settled(0.5)
@@ -2190,6 +2209,47 @@ class Commands:
             return self._act(lambda: game.command(('choose', value)))
         return dict(ok=False, error=f'no mini-game is open ({name})')
 
+    def _claire_swap(self, arg):
+        """`play round SCENE [| OBJECT | OBJECT...]` (owner, 2026-11-30: the g54's check of the smallest round names): the
+        open round swapped for a fresh one on SCENE of the same rounds add-on, with each named OBJECT listed (as a
+        story's own objects are), under the same Round Style. The story is untouched: the round's end goes on as the
+        round it replaced would have."""
+        import json
+        from exp_runtime.claire_round_style import RoundData, open_round
+        from exp_runtime.shadows_rounds import ORDINARY
+        game = self.game
+        engine = game.session.engine
+        scene_name, *wanted = [part.strip() for part in arg.split('|')]
+        addon = getattr(engine.claire_round, 'source', None) or 'chcrounds'
+        raw = game.session.resources.library.addon_resource(addon, 26000)
+        if raw is None:
+            return dict(ok=False, error=f'the {addon} add-on has no round spec')
+        scenes = json.loads(raw)['scenes']
+        scene = next((name for name in scenes if name.lower() == scene_name.lower()), None)
+        if scene is None:
+            return dict(ok=False, error=f'no scene {scene_name!r} in {addon} ({len(scenes)} scenes)')
+        entry = scenes[scene]
+        names = [o[0] for o in entry['objects']]
+        story = []
+        for want in wanted:
+            index = next((i for i, name in enumerate(names) if name.lower() == want.lower()), None)
+            if index is None:
+                return dict(ok=False, error=f'no object {want!r} in {scene}')
+            story.append(index)
+        kinds = [o[1] if len(o) == 5 else ORDINARY for o in entry['objects']]
+        data = RoundData(addon, scene, names, story, scene, kinds,
+                         {int(w): list(parts) for w, parts in entry.get('parts', {}).items()})
+        style = engine.claire_round_style
+        if (style == 'shadows' and not engine.claire2_rounds_ready) or (style == 'classic' and not engine.claire_rounds_ready):
+            style = 'own'
+        engine.claire_round = open_round(data, engine.random, engine.claire_powerups, style)
+        for renderer in (getattr(game, 'classic_round_renderer', None), getattr(game, 'shadows_round_renderer', None)):
+            if renderer is not None and hasattr(renderer, 'drop_images'):
+                renderer.drop_images()
+        result = yield from self._settled(1.0)
+        listed = [names[o] for o in engine.claire_round.slots if o >= 0]
+        return dict(result, scene=scene, listed=listed)
+
     def _claire_window(self, x, y):
         """A point on the round's canvas, in window pixels (desktop._claire_point's inverse)."""
         game = self.game
@@ -2247,6 +2307,8 @@ class Commands:
         game = self.game
         if not game._claire_ready():
             return dict(ok=False, error='the round is not ready to play (opening, paused or a window over it)')
+        if verb == 'round':
+            return self._claire_swap(arg)
         renderer, round_ = game.claire_round_renderer, game.session.engine.claire_round
         if renderer is getattr(game, 'shadows_round_renderer', None):
             return self._shadows_play(game, renderer, round_, verb, arg)
