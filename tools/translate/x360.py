@@ -45,7 +45,7 @@ HIRES_PORTRAIT_OFFSET = 1000            # the X1i (HD-sized) set, as the New Rul
 # The X360 addon (shsx360, owner 2026-10-31): the prototype's own art, music and emoticons the three stories share, and
 # the arena's X360 skin (x360_arena_art.py). Each render and each scene background has one ID in every story, so the
 # stories can leave them out and read them from the addon (strip_addon). Add new ones at the end: the IDs are kept.
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shsx360', 'Surviving High School (Xbox 360 prototype)', 23   # 23: the picker icon (addon_icons.py); 22: Josh's dance and the leash game's cast moved to the animations add-on; 21: the leash game's cast (leash.cast); 20: Josh's dance under each room's own lights (rooms); 19: Spike's Diss Battle taunts (skin spec battle.taunts); 18: the Diss Battle's music (dissdown); 17: the Title Screen Look (with --ms3); 16: Day of Diss's opening for taller frames (spec version 2); 15: its main menu's music
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shsx360', 'Surviving High School (Xbox 360 prototype)', 24   # 24: dissdown cut to loop cleanly, as WAV (LOOP_ENDS); 23: the picker icon (addon_icons.py); 22: Josh's dance and the leash game's cast moved to the animations add-on; 21: the leash game's cast (leash.cast); 20: Josh's dance under each room's own lights (rooms); 19: Spike's Diss Battle taunts (skin spec battle.taunts); 18: the Diss Battle's music (dissdown); 17: the Title Screen Look (with --ms3); 16: Day of Diss's opening for taller frames (spec version 2); 15: its main menu's music
 # The stories' version (episode_version.py): a newer one replaces an older copy on import, and a rebuild at the same
 # version replaces it too. Raise it when a build must never be replaced by an earlier one.
 STORY_VERSION = 1
@@ -125,6 +125,12 @@ MIXES = {'freedom': (26902, (('data/sound/music/freedom.ogg', 40),)),
 # player's Title Screen Music setting (shs profile TITLE_MUSIC; owner, 2026-11-09), mixed as the stories' tracks are. Its ID
 # is apart from theirs (other cues count up from MUSIC_OTHER).
 ADDON_MIXES = {'main_menu': (26996, (('data/sound/music/main_menu.ogg', 40),))}
+# Tracks cut where they join their own start cleanly (seconds): dissdown's fade-out comes after the point it can loop from,
+# so the whole file looped with a jump (owner, 2026-11-30, found by ear in Audacity: 42.634 s loops perfectly). A cut
+# track is kept as WAV: an MP3 starts and ends with the encoder's silence (about 33 ms in all), which SDL_mixer and
+# AVAudioPlayer play, so its loop would gap; Ogg would be exact but the iPad's player can't read it.
+LOOP_ENDS = {'dissdown': 42.634}
+LOOP_BLEND_S = 0.005
 MENU_MUSIC = ADDON_MIXES['main_menu'][0]
 MIX_RATE, MIX_PEAK, MIX_KNEE, MIX_RMS, MIX_BITRATE = 44100, 0.89, 0.7, 0.15, '128k'     # MIX_RMS: New Rules' louder tracks
 # The lot's crowd under Day of Diss's music: its loudness (RMS) against the loop's, 16 dB under (see MIXES).
@@ -1304,11 +1310,36 @@ def mix_track(files, key):
         layers = (MIXES.get(key) or ADDON_MIXES[key])[1]
         music = layered(layers[:1])
         gain = min(MIX_PEAK / max(np.abs(music).max(), 1e-9), MIX_RMS / max(np.sqrt((music ** 2).mean()), 1e-9))
-        pcm = (limited(layered(layers) * gain) * 32767).astype('<i2').tobytes()
+        samples = limited(layered(layers) * gain)
+        if key in LOOP_ENDS:
+            # The cut, its first LOOP_BLEND_S blended in from what followed the cut point: the end runs on into the
+            # start as it ran on in the original, with no step at the seam (dissdown's ends were 0.47 apart, more than
+            # any step inside it: a click each time round). The loop keeps its length.
+            end = round(LOOP_ENDS[key] * MIX_RATE)
+            blend = min(round(LOOP_BLEND_S * MIX_RATE), len(samples) - end)
+            weight = np.linspace(0.0, 1.0, blend, endpoint=False)[:, None]
+            start = samples[:blend] * weight + samples[end:end + blend] * (1 - weight)
+            samples = np.concatenate([start, samples[blend:end]])
+            _mix_cache[key] = wav_bytes(samples)
+            return _mix_cache[key]
+        pcm = (samples * 32767).astype('<i2').tobytes()
         _mix_cache[key] = _ffmpeg(['-f', 's16le', '-ar', str(MIX_RATE), '-ac', '2', '-i', 'pipe:0', '-f', 'mp3',
                                    '-acodec', 'libmp3lame', '-b:a', MIX_BITRATE, '-write_xing', '0',
                                    '-id3v2_version', '0', 'pipe:1'], pcm)
     return _mix_cache[key]
+
+
+def wav_bytes(samples):
+    """Floats (frames, 2) at MIX_RATE as a 16-bit WAV."""
+    import io
+    import wave
+    out = io.BytesIO()
+    with wave.open(out, 'wb') as clip:
+        clip.setnchannels(2)
+        clip.setsampwidth(2)
+        clip.setframerate(MIX_RATE)
+        clip.writeframes((samples * 32767).round().astype('<i2').tobytes())
+    return out.getvalue()
 
 
 def limited(samples):

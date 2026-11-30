@@ -4,6 +4,17 @@
 
 ### Fixed
 
+- **The main menu ran at 20-32 fps on the g54** (g54 round, 2026-11-30): an idle menu rebuilt its whole backdrop (wood,
+  photo, ribbon, title) and rescaled every button piece each frame. Once the opening has settled the backdrop is one
+  still picture made once, and each piece is scaled once (`HdMainMenu.backdrop_still`, `scaled_piece`).
+- **The pause and Options menus' pages didn't glide after a flick** (owner, 2026-11-30): History, Help & About, the
+  Quest Journal and every page of rows now coast on as the episode picker, the story tree and long choices do, on touch
+  hosts; a press catches the glide without tapping what's under it (`desktop_pause_hd.scroll_fling`).
+- **The Xbox 360 Diss Battle's music jumped where it looped** (owner, by ear): the original's fade-out falls after the
+  point it can loop from. The add-on's `dissdown` (revision 24) is cut at 42.634 s, its first 5 ms blended from what
+  followed the cut so the seam has no step, and kept as WAV: an MP3's encoder silence (about 33 ms) would gap every
+  loop, and the iPad can't play Ogg (`x360.LOOP_ENDS`). `translated-v1/SHSHD_X360_v2.zip`, and the add-on alone in
+  `updates/SHSHD_X360_update_v2.zip`.
 - **An SHS '11 quiz that timed out stopped the story** (found by C3's walks; fixed 2026-11-29): Best Party Ever's
   translated quizzes ask through service 4 (their answers shuffled) and time out to the native quiz's 1000, "time ran
   out", which the engine tried to map through the answers and stopped with "Incremental choice timeout index is out of
@@ -44,6 +55,12 @@
 
 ### Added
 
+- **Secret in the Shadows' object names in Classic's casing** (owner, 2026-11-30): each word capitalised ("Bag of
+  Apples", "Emergency Evacuation Plan"), short joining words small, words with their own capitals kept ("ECG", "CDs",
+  "WiFi"); its caps-lock slips and three names split in the wrong place ("Tennisr acket") put right. Display only, in
+  both Round Styles (`claire_round_style.display_name`); the add-on is unchanged.
+- **History has the lines Skip Ahead passes** (owner, 2026-11-30): the page tells the whole story so far, the line a
+  skip lands on included; they still count as unread for Read Lines Only.
 - **Rewind from History** (owner, 2026-11-29): with Allow Undo on, each "You chose" entry on the History page whose
   choice still has its Undo save is underlined; tapping it asks "Go Back to This Choice?" (progress since is lost) and
   goes back to that choice, faded in as Undo is, ready to pick again. The saves after it go, so Undo carries on from
