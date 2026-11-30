@@ -72,6 +72,29 @@ class TestChannelTests(unittest.TestCase):
                 app.chooser_key = chosen[-1] if chosen else app.chooser_key
         self.assertEqual(chosen, ['cod', 'cod/chc', 'shs/nr'])
 
+    def test_press_takes_the_game_choosers_own_rows(self):
+        # Install guide pictures, 2026-11-30: `press Bulk Import` on the chooser read a game's Options rows and failed.
+        sent = []
+
+        def settled(seconds):
+            return dict(ok=True)
+            yield                                           # (a job, as the channel's are)
+        channel = self.module.Commands(None, SimpleNamespace(screen='games', command=sent.append))
+        with mock.patch.object(channel, '_window', return_value=None), \
+                mock.patch.object(channel, '_settled', side_effect=settled):
+            for label in ('Bulk Import', 'all games'):
+                reply = channel.do_press(label)
+                try:
+                    while True:
+                        next(reply)
+                except StopIteration as done:
+                    self.assertEqual(done.value['pressed'], label)
+            reply = channel.do_press('Options')
+            with self.assertRaises(StopIteration) as done:
+                next(reply)
+            self.assertFalse(done.exception.value['ok'])
+        self.assertEqual(sent, [('bulk',), ('all_games',)])
+
     def test_a_window_button_is_found_by_its_label_before_its_position(self):
         # iPad, 2026-11-19: the sound prompt labels its buttons by string id ('25' No, '24' Yes); `window 24` was taken
         # as a position and found nothing.

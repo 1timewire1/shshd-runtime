@@ -1240,6 +1240,16 @@ class Commands:
             # (g54 round, 2026-11-30: `press Load` on "Load Saved Game?" fell through to the pause rows under it)
             pressed = self.do_window(rest)
             return (yield from pressed) if hasattr(pressed, 'send') else pressed
+        if getattr(self.app, 'screen', None) == 'games':
+            # The game chooser's own rows (install guide pictures, 2026-11-30: `press Bulk Import` there read the
+            # Options rows of a game that isn't open).
+            command = {'all games': ('all_games',), 'bulk import': ('bulk',)}.get(wanted)
+            if command is None:
+                return dict(ok=False, error=f'no row {rest!r}: All Games or Bulk Import (`options` opens Options, '
+                                            f'`game KEY` a game)')
+            self.app.command(command)
+            result = yield from self._settled(0.6)
+            return dict(result, pressed=rest.strip())
         rows = self._menu_rows()
         row = next((r for r in rows if r['label'].lower() == wanted), None)
         row = row or next((r for r in rows if str(r['key']).lower() == wanted), None)
