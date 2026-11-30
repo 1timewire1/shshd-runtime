@@ -25,6 +25,7 @@ import random as _random
 
 from . import graphics as pygame
 from . import shadows_rounds as sr
+from .claire_round_style import display_name
 from .desktop_claire_round import ClaireRoundRenderer, clamp
 
 ADDON, SPEC = 'ch2rounds', 26000
@@ -1053,7 +1054,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             if picture is not None:             # (an add-on's silhouette in place of the name)
                 self.draw_list_picture(picture, self.label_rect(slot), alpha)
                 continue
-            name = game.names[obj]
+            name = display_name(game.names[obj], getattr(game, 'source', None))     # (the sequel's: Classic's casing)
             left = game.left_of(obj)
             if left is not None and left > 1:
                 name = f'{name} {COUNTED_MARK}{left}'

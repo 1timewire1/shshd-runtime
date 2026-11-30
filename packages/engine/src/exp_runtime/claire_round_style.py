@@ -37,6 +37,42 @@ class RoundData:
             self.kinds = [ORDINARY] * len(self.names)
 
 
+# The sequel's object names as Classic writes its own (owner, 2026-11-30): each word capitalised ("Bag of Apples",
+# "Flip-Flop"), short joining words left small after the first, any word that already has a capital past its first
+# letter left as it is ("ECG Machine", "iPod", "CDs"). ch2rounds writes most with only the first word capitalised.
+SMALL_WORDS = frozenset(('a', 'an', 'and', 'as', 'at', 'by', 'de', 'for', 'from', 'in', 'into', 'la', 'of', 'on', 'or',
+                         'the', 'to', 'with'))
+# Its caps-lock slips, put right where they're drawn
+NAME_SLIPS = {'OIl': 'Oil', 'PIllow': 'Pillow', 'SIgn': 'Sign', 'FLops': 'Flops'}
+# ...and its names split in the wrong place
+NAME_FIXES = {'Antiques afe': 'Antiques Safe', 'Tennisr acket': 'Tennis Racket', 'WI FI sticker': 'Wi-Fi Sticker'}
+TITLE_CASED = frozenset(('ch2rounds',))         # the rounds add-ons whose names get Classic's casing
+
+
+def _title_word(word, first):
+    if word in NAME_SLIPS:
+        return NAME_SLIPS[word]
+    parts = word.split('-')
+    out = []
+    for i, part in enumerate(parts):
+        letters = [c for c in part if c.isalpha()]
+        if not letters or any(c.isupper() for c in part) or (not (first and i == 0) and part.lower() in SMALL_WORDS):
+            out.append(part)
+            continue
+        at = next(k for k, c in enumerate(part) if c.isalpha())
+        out.append(part[:at] + part[at].upper() + part[at + 1:])
+    return '-'.join(out)
+
+
+def display_name(name, source=None):
+    """An object's name as a round's list shows it: the sequel's in Classic's casing (TITLE_CASED), others as written."""
+    if source not in TITLE_CASED or not name:
+        return name
+    if name in NAME_FIXES:
+        return NAME_FIXES[name]
+    return ' '.join(_title_word(word, index == 0) for index, word in enumerate(name.split(' ')))
+
+
 def round_data(found):
     """The round source's answer as RoundData: a Classic source may answer (scene, names, story, title)."""
     if isinstance(found, RoundData):

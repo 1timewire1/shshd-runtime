@@ -16,6 +16,7 @@ import math
 
 from . import graphics as pygame
 from . import claire_rounds as cr
+from .claire_round_style import display_name
 from .addon_features import rounds_spec
 
 ADDON, SPEC = 'chcrounds', 26000
@@ -716,7 +717,7 @@ class ClaireRoundRenderer:
         for slot, obj in enumerate(game.slots):
             if obj == cr.NO_OBJECT:
                 continue
-            name = game.names[obj]
+            name = display_name(game.names[obj], getattr(game, 'source', None))     # (the sequel's: Classic's casing)
             leaving = next((left for o, left in game.leaving if o == obj), None)
             alpha = 255
             if leaving is not None:
