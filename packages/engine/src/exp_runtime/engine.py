@@ -57,6 +57,11 @@ POLL_WAIT_MS = 1000
 OPTION_DETAIL = '\x1f'      # shshd-runtime: separates a built choice option's label from its detail line (service 3)
 
 
+# shshd-runtime (HSS_HU_PLAN.md H2): the owner whose properties are the game store (EngineState.store), carried between a
+# translated game's episodes; -30000 is the Creator's own graph variables' (compiler.VARIABLE_OWNER).
+STORE_OWNER = -29999
+
+
 @dataclass(frozen=True)
 class EngineAction:
     name: str
@@ -199,6 +204,10 @@ class EngineState:
     app_version: ClassVar[str | None] = None
     _sound_batch: ClassVar[list[int] | None] = None
     numbers: dict[int, int] = field(default_factory=dict)
+    # shshd-runtime (HSS_HU_PLAN.md H2): the game store, owner STORE_OWNER's numbers by key: what a translated game's
+    # episodes carry between them (the player's gender and type, a picked look, who dates whom, an earlier chain's flags).
+    # Session.share_store makes it the library's table for the episode's game, kept in player.json as the names are.
+    store: dict[int, int] = field(default_factory=dict)
     strings: dict[str, str] = field(default_factory=dict)
     character_names: dict[int, str] = field(default_factory=dict)
     character_art_bases: dict[int, int] = field(default_factory=dict)
@@ -335,6 +344,12 @@ class EngineState:
     def number_key(owner: int, key: int) -> int:
         # Native addition of signed short operands, not OR of unsigned halves.
         return (signed16(owner) * 0x10000 + signed16(key)) & 0xFFFFFFFF
+
+    def number_table(self, owner: int, key: int):
+        """(the table, its key) a property lives in: the game store's (`store`, by key) for STORE_OWNER, else `numbers`."""
+        if signed16(owner) == STORE_OWNER:
+            return self.store, signed16(key)
+        return self.numbers, self.number_key(owner, key)
 
     def dialogue_presentation(self, character: int, expression: int):
         """FUN_000ab048/000ab344: visible character and panel variant.
@@ -810,25 +825,27 @@ class EngineState:
         if y in (50, 51):
             need(4 if y == 50 else 3)
             owner, key, bit = args[:3]
-            address = self.number_key(owner, key)
-            value = self.numbers.get(address, 0)
+            table, address = self.number_table(owner, key)
+            value = table.get(address, 0)
             shift = bit & 0xff  # ARM register-shift amount, not modulo 32.
             if y == 51:
                 return complete('get_number_bit', (value >> shift) & 1, owner=owner, key=key, bit=bit)
             mask = (1 << shift) if shift < 32 else 0
             value = (value | mask) if args[3] == 1 else (value & ~mask)
             value &= 0xffffffff
-            self.numbers[address] = value - 0x100000000 if value & 0x80000000 else value
+            table[address] = value - 0x100000000 if value & 0x80000000 else value
             return complete('set_number_bit', owner=owner, key=key, bit=bit, value=args[3])
         if y in (44, 54, 52):
             need(3 if y == 52 else 2)
             owner, key, value = args if y == 52 else (0, *args)
-            self.numbers[self.number_key(owner, key)] = value
+            table, address = self.number_table(owner, key)
+            table[address] = value
             return complete('set_number', owner=owner, key=key, value=value)
         if y in (45, 55, 53):
             need(2 if y == 53 else 1)
             owner, key = args if y == 53 else (0, args[0])
-            result = self.numbers.get(self.number_key(owner, key), 0)
+            table, address = self.number_table(owner, key)
+            result = table.get(address, 0)
             return complete('get_number', result, owner=owner, key=key)
         if y == 46:
             need(2)

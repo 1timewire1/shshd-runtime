@@ -59,7 +59,7 @@ class HistoryInTheSession(unittest.TestCase):
         from exp_runtime.runtime import Session
         session, _ = played(self.temporary.name)
         state = session.snapshot()
-        self.assertEqual(state['version'], 51)
+        self.assertEqual(state['version'], 52)
         self.assertEqual(state['history'], session.history)
         restored = Session.from_snapshot(test_skip_ahead.ReadLinesOnly.story(self.temporary.name), state)
         self.assertEqual(restored.history, session.history)

@@ -734,9 +734,11 @@ class AppOptions:
 
     def reset_names(self):
         def done(results):
-            self.notice('Names Reset', f'{self.titles()} will ask for the names again.')
-        self.confirm('Reset Names?', f'The names you typed in {self.titles()} will be forgotten: new games ask for them '
-                     'again (or take their defaults). Saved games keep the names they were saved with.', 'Reset',
+            self.notice('Names Reset', f'{self.titles()} will ask for the names and choices again.')
+        self.confirm('Reset Names & Choices?', f'The names you typed in {self.titles()}, and the choices a translated '
+                     'game remembers between its episodes (its setup answers, earlier decisions), will be forgotten: new '
+                     'games ask for them again (or take their defaults). Saved games keep what they were saved with.',
+                     'Reset',
                      lambda: self.each('Resetting names', lambda library, state: self.app.reset_names(state), done))
 
     def delete_saves(self):

@@ -114,6 +114,7 @@ def manifest_key(value):
 
 
 MAX_NAMES = 4096               # player.json `names`: far more keys than the whole library writes
+MAX_STORE = 4096                # numbers in one game's store (HSS_HU_PLAN.md H2)
 
 # The preferences both games share (owner, 2026-10-29): Options' switches, sliders and the Preferred Language,
 # kept app-wide (the player's settings.AppSettings) as well as in each library's player.json. Game data stays per
@@ -306,6 +307,10 @@ class MenuState:
         # shshd-runtime: a translated game's own table (the game profile's TRANSLATED_NAME_SETS, player.json
         # `name_sets`), so its stories' `$Emily` or `$Date` never meet the smartphone stories' (owner, 2026-10-24).
         self.name_sets = {}
+        # shshd-runtime (HSS_HU_PLAN.md H2): each game's store, the numbers its episodes carry between them (owner
+        # STORE_OWNER's properties, EngineState.store), by the same key its names take (names_for): player.json `stores`,
+        # {set key, '' for the library's own: {key: value}}. Shared by the game's sessions (Session.share_store).
+        self.stores = {}
         self.warning = ''
         if self.path.exists():
             try:
@@ -433,6 +438,13 @@ class MenuState:
                                or len(v) > 32767 for k, v in table.items()) for table in sets.values()):
                     raise ValueError('Invalid saved name sets')
                 self.name_sets.update({key: dict(table) for key, table in sets.items()})
+                stores = data.get('stores', {})
+                if not isinstance(stores, dict) or any(
+                        not isinstance(table, dict) or len(table) > MAX_STORE
+                        or any(not isinstance(k, str) or not k.lstrip('-').isdigit() or not -32768 <= int(k) <= 32767
+                               or type(v) is not int for k, v in table.items()) for table in stores.values()):
+                    raise ValueError('Invalid saved stores')
+                self.stores.update({str(key): {int(k): v for k, v in table.items()} for key, table in stores.items()})
             except (ValueError, OSError) as error:
                 self.warning = f'Could not read preferences: {error}'
         if shared is not None:
@@ -582,10 +594,10 @@ class MenuState:
         record = self.library.select(episode)
         return self.library.directory / 'saves' / (record['id'] + '.shs-shot.jpg')
 
-    def names_for(self, record, resources=None):
-        """The name-replacement table an episode's sessions share: its translated game's own (the profile's
+    def name_set(self, record, resources=None):
+        """The key of the names (and store) an episode's sessions share: its translated game's own (the profile's
         TRANSLATED_NAME_SETS, by pack), the Creator's for an episode made there (presentation `creator`, CREATOR_NAME_SET;
-        owner, 2026-11-09), else the library's."""
+        owner, 2026-11-09), else None for the library's."""
         profile = GAMES.get(getattr(self.library, 'game_id', None))
         sets = getattr(profile, 'TRANSLATED_NAME_SETS', {})
         key = sets.get(record.get('pack_id')) if isinstance(record, dict) else None
@@ -593,7 +605,17 @@ class MenuState:
             from .content import declared
             if declared(resources, 'creator'):
                 key = getattr(profile, 'CREATOR_NAME_SET', None)
+        return key
+
+    def names_for(self, record, resources=None):
+        """The name-replacement table an episode's sessions share (name_set's)."""
+        key = self.name_set(record, resources)
         return self.names if key is None else self.name_sets.setdefault(key, {})
+
+    def store_for(self, record, resources=None):
+        """The game store an episode's sessions share (Session.share_store): its game's, by name_set's key ('' for the
+        library's own)."""
+        return self.stores.setdefault(self.name_set(record, resources) or '', {})
 
     def resume_path(self, episode):
         paths = [self.save_path(episode, automatic=auto) for auto in (False, True)]
@@ -684,7 +706,8 @@ class MenuState:
                     skip_sound_prompt=self.skip_sound_prompt, controller_confirm=self.controller_confirm,
                     grid_controls=self.grid_controls, text_animation=self.text_animation,
                     names=self.names,      # in the order written: replacement walks the table in that order
-                    name_sets=self.name_sets)
+                    name_sets=self.name_sets,
+                    stores={key: {str(k): v for k, v in table.items()} for key, table in self.stores.items() if table})
         temporary = None
         try:
             with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=self.library.directory,
@@ -752,6 +775,7 @@ class MenuState:
         # Shared before the intro skips below run the opening script: a name it sets there ("$matt" back to "you" in
         # Hector's Guide) must reach the table, not lose to the last playthrough's value when the window shares it.
         session.share_names(self.names_for(resources.record, resources))
+        session.share_store(self.store_for(resources.record, resources))
         # The player's answers to what a story may ask before its first screen (service 70's queries), set before the intro
         # skips below run the opening: they did, with these unset, and Day of Diss on the g54 (Skip Upsell Intros on) took
         # its no-cutscene branch for good (owner, 2026-11-11). The player sets them again as it takes the session.

@@ -1135,6 +1135,30 @@ desktop shares it with every session it plays (`Session.share_names`):
 - Choice previews, the episode explorer and other copied sessions never
   change it.
 
+### The game store (this fork)
+
+Names are text. A translated game also needs numbers that outlive an episode:
+High School Story asks the player's gender and type once, remembers a picked
+look, who is dating whom and flags an earlier chain set
+(reference/Other Games/docs/HSS_HU_PLAN.md, stage H2). Those live in the
+**game store**, the properties of one reserved owner, `STORE_OWNER` (-29999):
+- Services 50-53 (a property or one of its bits, written or read) with that
+  owner use the engine's `store` (key -> value) instead of its `numbers`. Every
+  other owner is unchanged, and -30000 stays the Creator's graph variables'.
+- The library keeps one store per game, by the key its names take
+  (`MenuState.name_set`: a translated game's own, such as `hss`, the Creator's,
+  or `''` for the library's), in `player.json` as `stores`.
+- `Session.share_store` shares it as `share_names` shares the names: a save
+  records the store as it stood, and loading one (or Undo, Rewind, a warp)
+  keeps the latest values, only adding keys the table lacks (owner,
+  2026-11-30).
+- Data Management's **Reset Names & Choices** empties the names and the
+  stores. Backups and Sync Devices carry the stores with the names.
+
+In the Creator, a Score/property node with owner -29999 stores a value and
+`prop(-29999, key)` reads it, so an episode made there can carry numbers to
+the next one too.
+
 ## Verified playback and remaining work
 
 With the supplied local APK, the runtime executes 25001 initialization, loads

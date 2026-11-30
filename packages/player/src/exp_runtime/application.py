@@ -223,6 +223,21 @@ def frame_work(method):
     return run
 
 
+
+def stores_data(stores):
+    """The game stores (MenuState.stores) as player.json writes them: {set: {"key": value}} (HSS_HU_PLAN.md H2)."""
+    return {key: {str(k): v for k, v in table.items()} for key, table in stores.items() if table}
+
+
+def stores_from(data):
+    """player.json's (or a backup's, a sync's) `stores` read back: {set: {key: value}}, what isn't a number left out."""
+    result = {}
+    for key, table in (data or {}).items():
+        if isinstance(table, dict):
+            result[str(key)] = {int(k): v for k, v in table.items()
+                                if isinstance(k, str) and k.lstrip('-').isdigit() and type(v) is int}
+    return result
+
 class Application:
     shell = None            # the HD launch flow / main menu, when an HD bundle is imported
     menu_sound = None       # the main menu's music (a Sound, so a paused episode keeps its own stream)
@@ -408,6 +423,8 @@ class Application:
             f'Saved games: {len(saves)}.',
             f'Decision Tree scenes saved: {trees}.',
             f'Names remembered: {len(state.names) + sum(len(table) for table in state.name_sets.values())}.',
+            *([f'Story choices remembered: {sum(len(table) for table in state.stores.values())}.']
+              if any(getattr(state, 'stores', {}).values()) else []),
             '',
             'Folder:',
             *folder_lines(library.directory),
@@ -448,13 +465,16 @@ class Application:
                 if path.name.endswith(('.shs-auto.json', '.shs-save.json'))}
 
     def reset_names(self, state=None):
-        """Reset Names: the library's name tables emptied (saved games keep the names they were saved with: a save's
-        own names join the table again when it is loaded, Session.share_names). `state`: another library's."""
+        """Reset Names & Choices: the library's name tables and game stores emptied (saved games keep the names and
+        values they were saved with: a save's own join the tables again when it is loaded, Session.share_names and
+        share_store; owner, 2026-11-30, HSS_HU_PLAN.md H2). `state`: another library's."""
         state = state or self.state
         state.names.clear()
         state.name_sets.clear()
+        for table in getattr(state, 'stores', {}).values():
+            table.clear()               # (emptied in place: a live session shares its game's)
         state.persist()
-        return 'Names Reset', f'{self.title_of(state.library)} will ask for the names again.'
+        return 'Names Reset', f'{self.title_of(state.library)} will ask for the names and choices again.'
 
     def delete_all_saves(self, library=None, state=None):
         """Delete All Saves: every saved game of the library (the automatic checkpoints, the manual slot and their
@@ -1036,6 +1056,7 @@ class Application:
         from .menu import write_lines, write_trophies
         # (the trophies too: C4 said they were backed up, but this left them out; and F3's last-played times)
         return dict(names=dict(state.names), name_sets={key: dict(table) for key, table in state.name_sets.items()},
+                    stores=stores_data(getattr(state, 'stores', {})),
                     warp_unlocked=state.warp_unlocked, finished=sorted(state.finished),
                     **write_trophies(getattr(state, 'trophies', set()), getattr(state, 'chapter_trophies', {})),
                     played=dict(getattr(state, 'played', {})),
@@ -1230,6 +1251,11 @@ class Application:
             state.name_sets.clear()
             state.name_sets.update({str(key): {str(k): str(v) for k, v in table.items()}
                                     for key, table in name_sets.items() if isinstance(table, dict)})
+        if isinstance(player.get('stores'), dict) and hasattr(state, 'stores'):
+            for table in state.stores.values():
+                table.clear()
+            for key, table in stores_from(player['stores']).items():
+                state.stores.setdefault(key, {}).update(table)
         if 'warp_unlocked' in player:
             state.warp_unlocked = bool(player['warp_unlocked'])
         if isinstance(player.get('finished'), list):
@@ -3081,6 +3107,7 @@ class Application:
             self.remember_title_game(session.resources)                                # Title Screen Music's Auto
             self.game = Desktop(session, audio=self.audio, window=self.window, on_main_menu=self.return_to_menu,
                                 names=self.state.names_for(session.resources.record, session.resources),
+                                store=self.state.store_for(session.resources.record, session.resources),
                                 vibration_enabled=self.state.vibration,
                                 device_vibration_enabled=self.state.device_vibration,
                                 episode_title=self.state.title(session.resources.record), on_menu_page=self.show)

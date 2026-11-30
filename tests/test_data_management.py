@@ -31,7 +31,7 @@ class CustomWindowTests(unittest.TestCase):
         self.assertEqual(performed, [1000])                                # the verb's action goes to the host
         from exp_runtime.desktop_hd_menu import HdMenuWindows
         windows = HdMenuWindows.__new__(HdMenuWindows)
-        self.assertEqual(windows.text_for('Reset Names?'), 'Reset Names?')  # text, not a string id
+        self.assertEqual(windows.text_for('Reset Names & Choices?'), 'Reset Names & Choices?')  # text, not a string id
 
     def test_a_confirmations_yes_runs_its_action_then_shows_what_it_did(self):
         from exp_runtime.application_hd import HdShell
@@ -508,7 +508,7 @@ class LibraryActionTests(unittest.TestCase):
         self.assertFalse((other_dir / 'saves').exists())
         self.assertTrue((app.library.directory / 'saves').exists())          # the open library's saves stay
         self.assertIs(app.picker, picker)
-        self.assertEqual(app.reset_names(state), ('Names Reset', 'Cause of Death will ask for the names again.'))
+        self.assertEqual(app.reset_names(state), ('Names Reset', 'Cause of Death will ask for the names and choices again.'))
         self.assertEqual(json.loads((other_dir / 'player.json').read_text())['names'], {})
         self.assertEqual(app.state.names, {'$USR': 'Zoe'})                  # the open library's names stay
 

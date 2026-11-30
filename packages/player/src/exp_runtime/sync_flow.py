@@ -410,6 +410,10 @@ class SyncFlow:
             for key, table in name_sets.items():
                 if isinstance(table, dict):
                     state.name_sets.setdefault(str(key), {}).update({str(k): str(v) for k, v in table.items()})
+        if isinstance(player.get('stores'), dict) and hasattr(state, 'stores'):
+            from .application import stores_from
+            for key, table in stores_from(player['stores']).items():       # (the sender's values win, as names do)
+                state.stores.setdefault(key, {}).update(table)
         if player.get('warp_unlocked'):
             state.warp_unlocked = True
         if isinstance(player.get('finished'), list):        # (finished on either device: finished on both)
@@ -498,7 +502,9 @@ class SendProvider:
     def player_data(self, state):
         player = {}
         if 'names' in self.categories:
-            player.update(names=dict(state.names), name_sets={k: dict(v) for k, v in state.name_sets.items()})
+            from .application import stores_data
+            player.update(names=dict(state.names), name_sets={k: dict(v) for k, v in state.name_sets.items()},
+                          stores=stores_data(getattr(state, 'stores', {})))
         if 'progress' in self.categories:
             player['warp_unlocked'] = state.warp_unlocked
             player['finished'] = sorted(state.finished)

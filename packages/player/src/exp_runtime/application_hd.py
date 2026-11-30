@@ -46,8 +46,9 @@ DELETE_MENU, CONNECTION_MENU = 12, 41
 END_MENU, MISS_MENU = 23, 24
 # Data Management's confirmations (title, message, the Yes button's verb); `~game~` is the game's title.
 DATA_CONFIRMATIONS = {
-    'reset_names': ('Reset Names?', 'The names you typed in ~game~ will be forgotten: new games ask for them again '
-                    '(or take their defaults). Saved games keep the names they were saved with.', 'Reset'),
+    'reset_names': ('Reset Names & Choices?', 'The names you typed in ~game~, and the choices a translated game '
+                    'remembers between its episodes (its setup answers, earlier decisions), will be forgotten: new games '
+                    'ask for them again (or take their defaults). Saved games keep what they were saved with.', 'Reset'),
     'delete_saves': ('Delete All Saves?', 'Every saved game of ~game~ will be deleted, with the Decision Tree\'s '
                      'saved scenes and the finished marks. Episodes, names and settings stay.', 'Delete'),
     'reset_settings': ('Reset Settings?', 'Every option (both games share them) goes back to its default: Start In, '

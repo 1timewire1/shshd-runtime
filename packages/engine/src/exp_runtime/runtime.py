@@ -550,6 +550,15 @@ class Session:
             table.setdefault(key, value)
         self.engine.strings = table
 
+    def share_store(self, table: dict) -> None:
+        """shshd-runtime (HSS_HU_PLAN.md H2): make the engine's game store (EngineState.store, owner STORE_OWNER's numbers)
+        the library's `table` for the episode's game (player.json `stores`), as share_names does the names: kept across
+        its episodes, never changed by loading a save, Undo or Rewind (owner, 2026-11-30: the latest values stay). Keys
+        only this session's save holds join it; a key the table already has keeps the table's value."""
+        for key, value in self.engine.store.items():
+            table.setdefault(key, value)
+        self.engine.store = table
+
     def warp(self, node) -> 'Session':
         """`SHSDTView warpToNode:` -- load the game saved at `node`, then put back what a load must not change: the
         tree itself (its shape is not part of a save) with `node` current, the six kept properties, the 200 entity
@@ -572,6 +581,7 @@ class Session:
         engine.name_keys, engine.object_portraits = live.name_keys, live.object_portraits
         engine.narration_portrait = live.narration_portrait
         engine.strings[engine.name_key('$USR')] = live.strings.get(live.name_key('$USR'), '')
+        engine.store = live.store                           # (the game store, as the names: kept)
         for property_id in self.WARP_KEPT_PROPERTIES:
             key = live.number_key(0, property_id)
             if key in live.numbers:
@@ -1977,7 +1987,7 @@ class Session:
         if asking:
             vm['pending'] = None
             engine['dialogue_animation'] = None         # (the line before it answered: no screen up in such a save)
-        return dict(format='shs-runtime-save', version=51,
+        return dict(format='shs-runtime-save', version=52,
                     content=self.resources.identity, scene=self.scene,
                     script_sha256=digest(self.vm.program.to_bytes()),
                     vm=vm, engine=engine,
@@ -2035,11 +2045,15 @@ class Session:
             # Version 46 joins the two lines that branched from 42: the Claire Hart branch's 43 (story-object pictures)
             # and 44 (hidden-object rounds), and v1.1.1's 45 (Text Animation). Each step below fills in what its own
             # line left out, so a 43 / 44 save gains the Text Animation and a 45 save the Claire Hart parts.
-            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 51):
+            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 52):
                 raise NewerSaveError('This save was made by a newer version of SHSHD Runtime')
-            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 52):
+            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 53):
                 raise SaveError('Unsupported save format or version')
             version = state['version']
+            # Version 52 adds the game store (EngineState.store, HSS_HU_PLAN.md H2); an older save's episode used none.
+            if version < 52 and isinstance(state.get('engine'), dict):
+                state = deepcopy(state)
+                state['engine'].setdefault('store', {})
             # Version 50 gives a Secret in the Shadows round an add-on's hint-only power-ups (a refilling Hint) and its
             # spam check switch; an older save's round has the sequel's.
             if version < 50 and isinstance((state.get('engine') or {}).get('claire_round'), dict) \

@@ -534,6 +534,7 @@ class Desktop:
     # The library's name-replacement table (MenuState.names, player.json): every session this window plays shares it
     # (Session.share_names), so a name typed in one episode is the one every later episode shows. None plays alone.
     names = None
+    store = None                    # the game store, as the names (Session.share_store; HSS_HU_PLAN.md H2)
     notice_stack = None             # the native notice/confirm windows, when an HD bundle provides them (see __init__)
     notice_shown = None             # the notice window last drawn, and ms since it opened (its zoom, `pause_scale`)
     notice_ms = PAUSE_OPEN_MS
@@ -547,6 +548,8 @@ class Desktop:
     def session(self, session):
         if self.names is not None:
             session.share_names(self.names)
+        if self.store is not None:
+            session.share_store(self.store)
         session.choice_click = False        # the tap plays it (`_menu_sound`), not the later answer
         session.choice_timer = not self._disable_choice_timer
         session.nr_arena = self._arena_minigames
@@ -714,8 +717,8 @@ class Desktop:
 
     def __init__(self, session: Session, *, audio: bool = True, window=None, on_main_menu=None, capture=False,
                  episode_title=None, on_menu_page=None, names=None, vibration_enabled=False,
-                 device_vibration_enabled=False):
-        self.names = names
+                 device_vibration_enabled=False, store=None):
+        self.names, self.store = names, store
         pygame.display.init()
         pygame.font.init()
         # A capture draws one clean frame into `window` (a plain surface): no display, caption, or edge bar.
@@ -6429,6 +6432,7 @@ class Desktop:
             self._notice(str(error))
             return
         restored.share_names(self.session.engine.strings)          # the one names table (Session.share_names)
+        restored.share_store(self.session.engine.store)            # and the game store (Session.share_store)
         if hasattr(self.session, 'process'):
             self.session.process.attach(restored, restored=True)
         chain = self._undo_for(self.session) if self.undo else None
@@ -6477,6 +6481,7 @@ class Desktop:
             self._notice('That choice is too far back to go to.')
             return
         restored.share_names(self.session.engine.strings)          # the one names table (Session.share_names)
+        restored.share_store(self.session.engine.store)            # and the game store (Session.share_store)
         if hasattr(self.session, 'process'):
             self.session.process.attach(restored, restored=True)
         self.session = restored
@@ -6509,6 +6514,7 @@ class Desktop:
         if restored is None:
             return
         restored.share_names(self.session.engine.strings)          # the one names table (Session.share_names)
+        restored.share_store(self.session.engine.store)            # and the game store (Session.share_store)
         if hasattr(self.session, 'process'):
             self.session.process.attach(restored, restored=True)
         self.session = restored

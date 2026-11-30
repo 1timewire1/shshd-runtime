@@ -311,7 +311,7 @@ DATA_PAGES = (('data:library', 'Library', (('library_info', 'Library Info'), ('s
                                              ('export_episodes', 'Export Episodes'), ('export_folder', 'Exports Folder'),
                                              ('reset_trees', 'Reset Decision Tree'))),
               ('data:progress', 'Progress', (('back_up', 'Back Up Progress'), ('restore', 'Restore Progress'),
-                                             ('backup_folder', 'Backups Folder'), ('reset_names', 'Reset Names'),
+                                             ('backup_folder', 'Backups Folder'), ('reset_names', 'Reset Names & Choices'),
                                              ('delete_saves', 'Delete All Saves'))),
               ('data:sync', 'Sync Devices', (('sync_send', 'Send to Another Device'),
                                              ('sync_receive', 'Receive from Another Device'))))
