@@ -43,6 +43,10 @@ from .vm import BudgetExceeded, KiwiVM, StopKind, VMError, VMStop, linked_layout
 ARENA_FRAME_CAP_MS = 250                # New Rules' arena: the longest a single frame counts (as the minigames cap theirs)
 LINE_KINDS = ('dialogue', 'message_panel')      # what counts as a line read (F4; skip_ahead.TEXT)
 HISTORY_SIZE = 100                               # G1: the History page's entries, kept in the save
+# An answer's key in the read-lines record, apart from any line's. Every choice keeps its answers, quizzes too (owner,
+# 2026-11-29): nothing in the scripts tells a quiz from a story choice (a timer running out to 1000 is the usual timed
+# story choice in both games, about 2,700 of them; Football Star's trivia is untimed), and a tick says only "picked".
+PICKED_SALT = b'picked:'
 
 
 class SaveError(ValueError):
@@ -1197,6 +1201,8 @@ class Session:
             if self.choice_click:
                 self.engine.request_sound(GAMES[self.engine.game_key].CLICK_SOUND)
             self._remember_chain()
+            if self.read_lines is not None and self.noting_lines and value < len(options.get('options') or ()):
+                self.read_lines.add(self.option_key(action, value))      # (picked before: the record keeps it)
             if self.noting_lines and value < len(options.get('options') or ()):
                 # G1: the answer picked, on the History page, after the choice's own line where it has one
                 prompt = str(options.get('text') or '').replace('`', '').strip()
@@ -1500,6 +1506,22 @@ class Session:
         details = action.details or {}
         text = details.get('raw_text', details.get('text', '')) or ''
         return f'{self.scene}:{(max(0, action.request.pc) << 32) | crc32(str(text).encode("utf-8"))}'
+
+    def option_key(self, action, index):
+        """An answer's key in the read-lines record (picked-before marks, owner 2026-11-29): its choice's script and pc,
+        and a checksum of the answer's text (a translated quiz shuffles them, so not its place), salted apart from the
+        lines'. Kept in the same record, it is backed up, synced and cleared with them."""
+        from zlib import crc32
+        text = str((action.details.get('options') or ())[index]).replace('`', '').strip()
+        return f'{self.scene}:{(max(0, action.request.pc) << 32) | crc32(PICKED_SALT + text.encode("utf-8"))}'
+
+    def picked_marks(self):
+        """The pending choice's answers picked before (in any playthrough, this one too): {index: 'picked'}."""
+        action = self.pending
+        if self.read_lines is None or action is None or action.name != 'choice' or action.request is None:
+            return {}
+        return {index: 'picked' for index in range(len(action.details.get('options') or ()))
+                if self.option_key(action, index) in self.read_lines}
 
     def _note_history(self, action):
         """G1: a line shown goes on the History page (not while a skip passes it, nor twice in a row)."""

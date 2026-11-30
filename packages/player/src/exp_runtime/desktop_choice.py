@@ -249,12 +249,14 @@ class ChoiceRenderer:
     def page(self, session):
         details = session.pending.details
         game = session.engine.word_game
-        key = id(session), session.scene, session.vm.steps_executed, game.round if game else None
+        # (Show Picked Choices: the record's size too, as a session Undo restores may take the old one's id, and its
+        # choice, laid out before the answer, would keep no tick)
+        picked = len(getattr(getattr(session, 'real_session', session), 'read_lines', None) or ()) if self.show_picked else -1
+        key = id(session), session.scene, session.vm.steps_executed, game.round if game else None, picked
         if game:
             details = dict(details, options=game.options, enabled=[True] * len(game.options), minigame=True)
         if key != self.cached_key:
-            from .score_lines import chapter_marks
-            marks = chapter_marks(session)
+            marks = self.row_marks(session, game)
             if marks:
                 details = dict(details, marks=marks)    # (C4: a bundle's chapter menu marks its chapters' trophies)
             if self.layout is None:
@@ -764,9 +766,35 @@ class ChoiceRenderer:
             return
         from .trophy_icon import draw_trophy
         k = self.scale
-        earned = self.cached_details['marks'][row.index] == 'earned'
+        mark = self.cached_details['marks'][row.index]
+        if mark == 'picked':
+            self.draw_picked_tick((rect.x + rect.width - room / 2 - 4) * k, (rect.y + rect.height / 2) * k, 0.72 * room * k)
+            return
+        earned = mark == 'earned'
         draw_trophy(self.canvas, (rect.x + rect.width - room / 2 - 4) * k, (rect.y + rect.height / 2) * k, 0.84 * room * k,
                     earned)
+
+    show_picked = False     # Extras' Show Picked Choices (Desktop.show_picked_choices)
+
+    def row_marks(self, session, game=None):
+        """The marks at the rows' right ends: a bundle's chapter trophies (C4), else, with Show Picked Choices, the
+        story choice's answers picked before ({index: 'earned' / 'eligible' / 'picked'}), or None."""
+        from .score_lines import chapter_marks
+        marks = chapter_marks(session)
+        if not marks and self.show_picked and not game:
+            real = getattr(session, 'real_session', session)          # (Disable Choice Timer's stand-in)
+            marks = real.picked_marks() if hasattr(real, 'picked_marks') else None
+        return marks or None
+    PICKED_TICK = (96, 96, 96)      # the tick's grey, over a white edge: it reads on light rows and the dark skins'
+
+    def draw_picked_tick(self, x, y, size):
+        """Show Picked Choices: a tick of `size` pixels centred on (x, y), where a chapter's trophy would sit."""
+        points = [(x - .5 * size, y), (x - .15 * size, y + .35 * size), (x + .5 * size, y - .4 * size)]
+        width = max(2, round(size * .2))
+        for colour, extra in (((255, 255, 255), max(2, round(size * .12))), (self.PICKED_TICK, 0)):
+            pygame.draw.lines(self.canvas, colour, False, points, width + extra)
+            for point in points:
+                pygame.draw.circle(self.canvas, colour, point, (width + extra) / 2)
 
     def _finish_hd(self, target, session, page, scroll, game, buttons, rest, ui):
         """The menu's portrait, timer, quiz score, footer hint and scroll bar (CoD's, or the Claire Hart skin's), then

@@ -426,6 +426,15 @@ class Desktop:
     def show_read_lines(self, value):
         self.dialogue_renderer.read_softly = bool(value)
 
+    @property
+    def show_picked_choices(self):
+        """Extras' Show Picked Choices (owner, 2026-11-29): a tick on a story choice's answers picked before."""
+        return getattr(self.choice_renderer, 'show_picked', False)
+
+    @show_picked_choices.setter
+    def show_picked_choices(self, value):
+        self.choice_renderer.show_picked = bool(value)
+
     undo = False        # Extras' Allow Undo: a save at each stop, the pause menu's Undo row and the U key (undo.py)
     _undo_chain = None  # (record id, its UndoChain)
     _undo_seen = None   # the pending screen last looked at for a save
@@ -4571,6 +4580,7 @@ class Desktop:
                     **({'skip_ahead_row': True} if skip_ahead_mode(self.skip_ahead) not in (None, 'off')
                        and can_skip(self.session) else {}),
                     show_read_lines=getattr(self, 'show_read_lines', False),
+                    show_picked_choices=getattr(self, 'show_picked_choices', False),
                     undo=self.undo, **({'undo_row': True} if self._undo_ready() else {}),
                     # (F6: Save / Load Progress; a stand-in without them, as tests build, offers neither)
                     **({'save_row': True} if getattr(self, 'save_ready', lambda: False)() else {}),
@@ -4988,6 +4998,8 @@ class Desktop:
                 self.skip_ahead = 'off' if self.skip_ahead_on else 'all'
             elif command[1] == 'show_read_lines':
                 self.show_read_lines = not self.show_read_lines
+            elif command[1] == 'show_picked_choices':
+                self.show_picked_choices = not self.show_picked_choices
             elif command[1] == 'undo':
                 self.undo = not self.undo
             elif command[1] == 'skip_ad_intros':

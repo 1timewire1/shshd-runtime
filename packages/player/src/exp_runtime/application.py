@@ -1618,6 +1618,11 @@ class Application:
         if self.game:
             self.game.show_read_lines = self.state.show_read_lines
 
+    def apply_show_picked_choices(self):
+        """Show Picked Choices reaches a paused episode."""
+        if self.game:
+            self.game.show_picked_choices = self.state.show_picked_choices
+
     def apply_undo(self):
         """The Allow Undo switch reaches a paused episode."""
         if self.game:
@@ -3113,6 +3118,7 @@ class Application:
         self.game.skip_ahead = self.state.skip_ahead
         self.game.undo = self.state.undo
         self.game.show_read_lines = getattr(self.state, 'show_read_lines', False)      # (G2)
+        self.game.show_picked_choices = getattr(self.state, 'show_picked_choices', False)
         self.game.shs11_seen_this_run = self.__dict__.setdefault('shs11_seen_this_run', set())     # (for as long as the app runs)
         self.game.ch_portraits, self.game.ch_backdrop = self.state.ch_portraits, self.state.ch_backdrop
         self.game.dim_backdrops = self.state.dim_backdrops
@@ -3245,6 +3251,7 @@ class Application:
         self.state.skip_ahead = self.game.skip_ahead
         self.state.undo = self.game.undo
         self.state.show_read_lines = getattr(self.game, 'show_read_lines', False)
+        self.state.show_picked_choices = getattr(self.game, 'show_picked_choices', False)
         self.state.ch_portraits, self.state.ch_backdrop = self.game.ch_portraits, self.game.ch_backdrop
         self.state.dim_backdrops = self.game.dim_backdrops
         self.state.ch_43 = getattr(self.game, 'ch_43', True)
@@ -3657,7 +3664,7 @@ class Application:
                 key = command[1]
                 if key not in ('music', 'sound', 'vibration', 'device_vibration', 'choice_hints', 'skip_minigames',
                                'skip_ad_intros', 'autoplay', 'disable_choice_timer',
-                               'hires_portraits', 'ms3_characters', 'java_look', 'smartphone_music', 'word_grid_skin', 'grids_as_memory', 'skip_ahead', 'show_read_lines', 'undo', 'ch_portraits', 'sd_tints',
+                               'hires_portraits', 'ms3_characters', 'java_look', 'smartphone_music', 'word_grid_skin', 'grids_as_memory', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'undo', 'ch_portraits', 'sd_tints',
                                'dim_backdrops', 'ch_43', 'arena_minigames', 'brew_08_backgrounds', 'hollywood_art', 'dsi_backgrounds',
                                'arena_skin'):
                     raise ValueError('Unknown preference')
@@ -3694,6 +3701,8 @@ class Application:
                     self.apply_undo()
                 if key == 'show_read_lines':
                     self.apply_show_read_lines()
+                if key == 'show_picked_choices':
+                    self.apply_show_picked_choices()
                 if key == 'ch_portraits':
                     self.apply_ch_portraits()
                 if self.game:

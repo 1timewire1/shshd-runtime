@@ -44,6 +44,11 @@
 
 ### Added
 
+- **Show Picked Choices** (owner, 2026-11-29): an Extras switch under Show Read Lines, off by default: an answer picked
+  before, in any playthrough (this one too, so after Undo the answer just taken), has a grey tick at its row's right
+  end, where a chapter's trophy sits; every choice, quizzes too (nothing in the scripts tells one apart: a timer running
+  out to 1000 is the usual timed story choice in both games). The answers are kept in the read-lines record (F4), so
+  they are backed up, synced and cleared with it. A timeout isn't a pick.
 - **History** (V120_PLAN.md G1; owner, 2026-11-29): the story's pause menu has **History** under Save / Load Progress
   (also the **H** key): the story's last 100 lines, each with its speaker's name (a narrator's alone), and each answer
   picked (`You chose: "..."`, after the choice's own line), on a text page in the game's own card, newest at the
