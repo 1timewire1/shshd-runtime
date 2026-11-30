@@ -135,8 +135,20 @@ class HdUi:
             photo = self.scaled(photo, grow)
         return [(wood, (384, height / 2)), (photo, (384, between)), ribbon, title]
 
+    _shared_backdrops = {}          # (screen class, library, height, look, top pad) -> (the library, the backdrop)
+
     def main_backdrop(self, height=FRAME[1]):
-        return self._main_backdrop(height, self.title_look(), getattr(self, 'top_pad', 0))
+        """The main menu's art as one picture at `height`, kept for every screen of its kind on the library: the episode
+        lists are built again whenever another list is opened, and each built it afresh (its wood and photo scaled
+        for a phone's taller frame: about 80 ms on the desktop, a list's first frame on the g54; 2026-11-30)."""
+        look, top_pad, library = self.title_look(), getattr(self, 'top_pad', 0), getattr(self, 'library', None)
+        key = (type(self), id(library), height, look, top_pad)
+        kept = HdUi._shared_backdrops.get(key)
+        if kept is None or kept[0] is not library:
+            if len(HdUi._shared_backdrops) >= 6:
+                HdUi._shared_backdrops.clear()
+            kept = HdUi._shared_backdrops[key] = (library, self._main_backdrop(height, look, top_pad))
+        return kept[1]
 
     @lru_cache(maxsize=2)
     def _main_backdrop(self, height, look, top_pad=0):

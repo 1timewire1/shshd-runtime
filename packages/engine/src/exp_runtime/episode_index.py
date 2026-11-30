@@ -132,11 +132,20 @@ def resolve_variants(records, catalog):
     catalog lists them, or standard.
     """
     variants = {r['id']: r['variant'] for r in records if r.get('variant') in (HD, STANDARD)}
-    known = [r for r in records if r['id'] in variants]
+    # Only records sharing a title or a (pack, episode) slot can be one story (`same_story`), so each is compared with
+    # those alone, as `duplicates` groups them: every record against every known one was 50,000 comparisons and most
+    # of a list's first frame on the g54 (2026-11-30). The answer is the same.
+    by_title, by_slot = {}, {}
+    for known in records:
+        if known['id'] in variants:
+            by_title.setdefault(known['titles'][0].casefold(), []).append(known)
+            by_slot.setdefault((known['pack_id'], known['episode_id']), []).append(known)
     for record in records:
         if record['id'] in variants:
             continue
-        twins = [variants[t['id']] for t in known if same_story(record, t)]
+        candidates = {t['id']: t for t in by_title.get(record['titles'][0].casefold(), ())}
+        candidates.update((t['id'], t) for t in by_slot.get((record['pack_id'], record['episode_id']), ()))
+        twins = [variants[t['id']] for t in candidates.values() if same_story(record, t)]
         if twins:
             variants[record['id']] = HD if twins.count(STANDARD) > twins.count(HD) else STANDARD
         else:

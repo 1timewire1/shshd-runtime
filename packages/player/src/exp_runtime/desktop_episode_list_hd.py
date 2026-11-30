@@ -464,15 +464,22 @@ class HdEpisodeList(HdEpisodePicker):
         pygame.draw.rect(surface, (*self.BORDER_COLOR, PANEL_ALPHA), box, PANEL_BORDER * S, border_radius=PANEL_RADIUS * S)
         layer.blit(surface, (panel.x * S, panel.y * S))
 
-    def draw(self, *, backdrop=True):
-        """Render into the 2x canvas; returns it. `self.hits` lists the clickable rectangles (points). With
-        `backdrop` off it renders onto a transparent layer instead (`begin_layer`)."""
-        self.coast()
-        self.clamp()
-        layer = self.begin_layer(backdrop, dim=self.card is None)
-        self.hits = []
-        strings = self.strings()
-        title = self.title_text()
+    def base_layer(self, backdrop, title):
+        """The layer a frame starts from: the backdrop with the card (the game's menu card, or this list's own panel)
+        and its title drawn on it. Kept while nothing it shows changes: rebuilt every frame it was most of an idle
+        list's frame on the g54 (2026-11-30)."""
+        dim = self.card is None
+        key = None
+        if backdrop:
+            source = self.backdrop(self.height) if dim else self.plain_backdrop()
+            geometry = self.card_layout() if self.card is not None else (self.extra,)
+            key = ((round(self.width * S), round(self.height * S)), id(source), id(self.card), geometry, title,
+                   self.TITLE_COLOR)
+            kept = self.__dict__.get('_base')
+            if kept is not None and kept[0] == key and self.canvas.get_size() == kept[1].get_size():
+                self.canvas.blit(kept[1], (0, 0))
+                return self.canvas
+        layer = self.begin_layer(backdrop, dim=dim)
         if self.card is not None:
             # The game's own menu card (see the module docstring): its header, its footer rule and its back button.
             from .desktop_pause_hd import BORDER, FOOT, PANEL_W, PANEL_X
@@ -488,6 +495,22 @@ class HdEpisodeList(HdEpisodePicker):
             divider_y = panel.y + TITLE_HEIGHT
             pygame.draw.line(layer, self.BORDER_COLOR, ((panel.x + 10) * S, divider_y * S),
                              ((panel.right - 10) * S, divider_y * S), max(1, S))
+        if key is not None:
+            self._base = (key, layer.copy())
+        return layer
+
+    def draw(self, *, backdrop=True):
+        """Render into the 2x canvas; returns it. `self.hits` lists the clickable rectangles (points). With
+        `backdrop` off it renders onto a transparent layer instead (`begin_layer`)."""
+        self.coast()
+        self.clamp()
+        self.hits = []
+        strings = self.strings()
+        title = self.title_text()
+        layer = self.base_layer(backdrop, title)
+        if self.card is not None:
+            from .desktop_pause_hd import PANEL_W, PANEL_X
+            top, header, bottom = self.card_layout()
         # Inset clear of the card's rounded corners; the height is `list_height()`'s, so the scroll clamp matches.
         list_rect = self.list_area()
         clip = pygame.Rect(list_rect.x * S, list_rect.y * S, list_rect.width * S, list_rect.height * S)

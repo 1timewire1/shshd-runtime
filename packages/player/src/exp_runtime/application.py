@@ -2097,7 +2097,17 @@ class Application:
                 saved.add(only)
             self.saved = saved
         else:
-            self.saved = {e['id'] for e in self.library.episodes if state.resume_path(e['id'])}
+            # One listing of the saves folder, then a closer look only at the episodes with a save file in it: two file
+            # lookups for every episode each time a list opened were its first frame's 160-255 ms on the g54
+            # (2026-11-30). State.resume_path still decides for those (a save left at a story's end, its size).
+            ids = [e['id'] for e in self.library.episodes]
+            try:
+                present = {entry.name for entry in os.scandir(state.library.directory / 'saves')}
+            except (OSError, AttributeError):
+                present = None
+            if present is not None:
+                ids = [i for i in ids if i + '.shs-auto.json' in present or i + '.shs-save.json' in present]
+            self.saved = {i for i in ids if state.resume_path(i)}
         if self.game and not self.game.session.episode_ended:
             self.saved.add(self.game.session.resources.record['id'])
         if len(state.finished) != known:
