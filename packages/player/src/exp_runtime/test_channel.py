@@ -2237,7 +2237,8 @@ class Commands:
                 return dict(ok=False, error=f'no object {want!r} in {scene}')
             story.append(index)
         kinds = [o[1] if len(o) == 5 else ORDINARY for o in entry['objects']]
-        data = RoundData(addon, scene, names, story, scene, kinds,
+        # (its plate: the scene's name with spaces, as Classic's font has no '_')
+        data = RoundData(addon, scene, names, story, scene.replace('_', ' '), kinds,
                          {int(w): list(parts) for w, parts in entry.get('parts', {}).items()})
         style = engine.claire_round_style
         if (style == 'shadows' and not engine.claire2_rounds_ready) or (style == 'classic' and not engine.claire_rounds_ready):
