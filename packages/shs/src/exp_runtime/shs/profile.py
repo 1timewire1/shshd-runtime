@@ -253,7 +253,10 @@ TRANSLATED_MINIGAMES = {31300: None, 31400: (2, 3, 4), 31600: None, 31000: None,
 # '07 and '08 were separate apps, each with its own prefs.sav, so each keeps its own table (owner, 2026-11-06): a name typed in an
 # '07 story never reaches an '08 one, whose stories set `$USR` to Jenny when it's empty.
 # Surviving Hollywood (31700) keeps its own too (owner, 2026-11-14): its `$USR` is the actress's, not a student's.
-TRANSLATED_NAME_SETS = {31300: 'new_rules', 31600: 'shs11', 31000: 'brew', 31100: 'brew07', 31200: 'brew07', 31700: 'shw'}
+# High School Story (31650) keeps its own, and with it its game store (MenuState.stores; HSS_HU_PLAN.md D5, H2): its
+# player's name, gender and type are that game's, apart from SHS's.
+TRANSLATED_NAME_SETS = {31300: 'new_rules', 31600: 'shs11', 31000: 'brew', 31100: 'brew07', 31200: 'brew07', 31700: 'shw',
+                        31650: 'hss'}
 # shshd-runtime: two-speaker lines in a translated pack (Session.dialogue_duet): pack -> (partner key, expression
 # key), global numbers the translator sets around a line two characters say together ("Both", "Andy and Laura"),
 # the partner as its ID + 1 (0: none). The line shows the gray box with a portrait on each side and the name
