@@ -514,22 +514,40 @@ class HdEpisodeList(HdEpisodePicker):
         # Inset clear of the card's rounded corners; the height is `list_height()`'s, so the scroll clamp matches.
         list_rect = self.list_area()
         clip = pygame.Rect(list_rect.x * S, list_rect.y * S, list_rect.width * S, list_rect.height * S)
-        layer.set_clip(clip)
-        pygame.draw.rect(layer, self.LIST_FILL, clip)
-        alternate = True
-        for top, height, row, record in self.entries()[0]:
-            y = list_rect.y + top - self.scroll_y
-            if y + height <= list_rect.y or y >= list_rect.bottom:
-                if record is not None:
+        # The rows as drawn, with their hit areas, kept while nothing they show changes (the rows redrawn every frame were
+        # half of a list's frame on the g54, 2026-11-30: a 28 ms median). Kept only once the list has stood still a frame,
+        # so a scroll or a glide doesn't copy each frame; never for the tick lists, a locked list, or while DSi marks may
+        # still arrive from their background measuring.
+        key = None
+        if self.choosing is None and self.locked is None and not getattr(self.model.library, 'dsi_backgrounds', False):
+            key = (tuple(clip), self.scroll_y, self.keyboard and self.selected, frozenset(self.expanded), id(self.model),
+                   id(self.saved), len(self.saved), id(self.finished), len(self.finished), id(self.trophies),
+                   len(self.trophies), id(getattr(self, 'eligible', None)), self.show_trophies, id(self.card))
+        kept = self.__dict__.get('_rows')
+        if key is not None and kept is not None and kept[0] == key:
+            layer.blit(kept[1], clip.topleft)
+            self.hits.extend(kept[2])
+        else:
+            first_hit = len(self.hits)
+            layer.set_clip(clip)
+            pygame.draw.rect(layer, self.LIST_FILL, clip)
+            alternate = True
+            for top, height, row, record in self.entries()[0]:
+                y = list_rect.y + top - self.scroll_y
+                if y + height <= list_rect.y or y >= list_rect.bottom:
+                    if record is not None:
+                        alternate = not alternate
+                    continue
+                rect = pygame.Rect(list_rect.x, y, list_rect.width, height)
+                if record is None:
+                    self.draw_header(layer, row, rect)
+                else:
+                    self.draw_row(layer, record, rect, alternate)
                     alternate = not alternate
-                continue
-            rect = pygame.Rect(list_rect.x, y, list_rect.width, height)
-            if record is None:
-                self.draw_header(layer, row, rect)
-            else:
-                self.draw_row(layer, record, rect, alternate)
-                alternate = not alternate
-        layer.set_clip(None)
+            layer.set_clip(None)
+            if key is not None and self.__dict__.get('_rows_last') == key:
+                self._rows = (key, layer.subsurface(clip).copy(), self.hits[first_hit:])
+            self._rows_last = key
         dim = bool(self.popup or self.alert)
         if self.card is not None:
             back = self.card.back_button(layer, bottom)
