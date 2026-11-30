@@ -1,22 +1,32 @@
 """High School Story's quest chains as SHS episodes (reference/Other Games/docs/HSS_HU_PLAN.md; Hollywood U later).
 
-One quest chain is one episode (decision D2). Its quests play in the chain's order: the quest giver's request (the quest's
-quote, its how-to-play note in brackets left out), then the quest's intro scene, then its outro scene. The scenes are
-Lua 5.1 (lua_subset), walked into creator graph nodes as x360.py walks the Xbox 360 prototype's; the chain's quests come
-from config.protobin (hss_proto), read with the schema the game's libHSS.so embeds.
+One quest chain is one episode (decision D2). Its quests play in the chain's order: who goes (the quest's picks, D6), the
+quest giver's request (the quest's quote, its how-to-play note in brackets left out), then the quest's intro and outro
+scenes. The scenes are Lua 5.1 (lua_subset), walked into creator graph nodes as x360.py walks the Xbox 360 prototype's;
+the chain's quests come from config.protobin (hss_proto), read with the schema the game's libHSS.so embeds.
 
-Stage H1 (the proof of concept, 2026-11-30): SHS's own look over one placeholder background, busts cropped from the store
-renders (one face for all five expressions) and no portrait for anyone without a render, quest characters named from the
-game's own name lists. What the chain's scripts use beyond that (timed choices, cross-chain flags, gender, dating) stops
-the build with a TranslateError naming it, for H3.
+What the builder game decided outside the story lives in the game store (owner STORE_OWNER, HSS_HU_PLAN.md H2): the
+player's gender, type and partner (asked in the setup the first episode played opens with, D5 / D17; a date chain asks
+"Start dating X?" at its end), the quest properties another chain reads, and whether a quest another chain checks is
+finished. Their keys are in hss_store_keys.json, only ever added to (`keys` adds what a new scan finds), so a stored
+value keeps its meaning across builds.
 
-    python tools/translate/hss.py report CHAIN --apk "<High School Story - extracted>/apk"
+Classmates the player sent or recruited are named lines under `$HSS_...` name keys (HSS's own names table, set `hss`):
+a quest's picks (`$HSS_Q1`..), the chain's connected character, a date's two people, the first classmates and each
+clique's member. Where a scene branches on who was sent, the player chooses among those it tests (D6); elsewhere the pick
+is a fixed classmate named from the game's starting-name lists.
+
+    python tools/translate/hss.py census --apk "<High School Story - extracted>/apk"
+    python tools/translate/hss.py keys --apk ...                 (adds what a scan finds to hss_store_keys.json)
+    python tools/translate/hss.py report CHAIN --apk ...
     python tools/translate/hss.py build CHAIN --apk ... --out EPISODE.exp [--project EPISODE.expproj]
 """
 import argparse
+from collections import defaultdict
 from dataclasses import dataclass, field
 import gzip
 import io
+import json
 from pathlib import Path
 import re
 import sys
@@ -30,6 +40,7 @@ PACK_ID = 31650                         # High School Story's pack (presentation
 EPISODE_VERSION = 1
 NAME_KEY = '$HSS_YOU'                   # the player's name in HSS, its own (decision D5), carried between its episodes
 NAME_PROMPT = "What's your name?"
+GAME_TITLE = 'High School Story'
 PLACEHOLDER_BACKGROUND = 1132           # the shared bank's school building by day, until the keyword table (H5)
 PORTRAIT_BASE, HIRES_OFFSET = 26200, 1000
 BUST_CROP = (160, 181)                  # a 160 x 400 HD render's head and torso, scaled to SHS HD's bust
@@ -42,38 +53,75 @@ CONSTANTS = {'D1': '{DATE_CHAR_1}', 'D2': '{DATE_CHAR_2}', 'HJ': 'HEARST_JULIAN'
              'HM': 'HEARST_MIA', 'S': 'SAKURA', 'B': 'BRIGETTE', 'K': 'KATHERINE', 'L': 'LACEY'}
 # Whose look and name a reference stands for (Julian and Mia while they were still at Hearst High).
 ALIASES = {'HEARST_JULIAN': 'JULIAN', 'HEARST_MIA': 'MIA'}
-QUEST_CHAR = re.compile(r'\{QUEST_CHAR_([123])\}')
-QUEST_CHAR_NAME = re.compile(r'\{QUEST_CHAR_([123])_NAME\}')
-# Calls that only drive the game around the story: requirements, checkpoints, telemetry, tutorials, debugging.
-IGNORED = {'hss.checkEnvironment', 'hss.emitPrimaryCheckpoint', 'hss.notifyTelemetryEvent',
-           'hss.markQuestScriptRequirementFinished', 'hss.runOpt', 'hss.runScene', 'require'}
+GENERIC = re.compile(r'_[A-Z0-9_]+_')    # a clique's member ('_JOCK_', '_PROM_'): a classmate of that type
+TOKEN = re.compile(r'\{([A-Z0-9_]+)\}')
+# Calls that only drive the game around the story: requirements, checkpoints, telemetry, tutorials, debugging, the rating
+# prompt, the weekly goals' picture cards.
+IGNORED = {'hss.checkEnvironment', 'hss.emitPrimaryCheckpoint', 'hss.notifyTelemetryEvent', 'pcall',
+           'hss.markQuestScriptRequirementFinished', 'hss.runOpt', 'hss.runScene', 'require', 'hss.showRateGame',
+           'hss.showImage', 'hss.showFullscreenImage', 'hss.changeCharacterReferenceName', 'hss.updateSeason',
+           'hss.showRingEffect', 'hss.setArgument'}
 IGNORED_PREFIXES = ('hss.tutorial', 'hss.debug', 'hss.emit')
 # Narration that tells the player how to play the builder (tap a sign, buy from the Store) rather than the story.
 INSTRUCTION = re.compile(r'\b(tap|click)\b|\bStore\b|\bFor Sale sign', re.IGNORECASE)
 LATIN = str.maketrans({'‘': "'", '’': "'", '“': '"', '”': '"', '…': '...', '–': '-',
                        '—': '--', ' ': ' '})
 
+# -- the game store (owner STORE_OWNER, exp_runtime engine; HSS_HU_PLAN.md H2) -------------------------------------------
+STORE_OWNER = -29999
+KEY_GENDER, KEY_TYPE, KEY_LOOK, KEY_PARTNER = 1, 2, 3, 4
+GENDERS = {'FEMALE': 1, 'MALE': 2}       # (0: not set up yet)
+CODE_NONE, CODE_YOU, CODE_CLASSMATE = 0, 1, 2   # who a reference is, as numbers compare: nobody, the player, a classmate
+KEYS_FILE = Path(__file__).with_name('hss_store_keys.json')
+FLAG_BASE, FINISHED_BASE, CODE_BASE = 1000, 6000, 10
+PLAYER_TYPES = ('JOCK', 'NERD', 'PREP')
+SETUP_GENDER = ('Are you a girl or a guy?', ('Girl', 'Guy'))
+SETUP_TYPE = 'Which one are you?'
+SETUP_PARTNER = 'Who are you dating?'
+NOBODY, MORE = 'Nobody', 'More...'
+WHO_GOES = 'Who should go?'
+SOMEONE_ELSE = 'Someone else'
+DATE_COMPLETE = 'Date complete!'
+
 
 class TranslateError(ValueError):
     pass
 
 
+def prop(key):
+    return f'prop({STORE_OWNER}, {key})'
+
+
 # -- the game's files -------------------------------------------------------------------------------------------------
+# The restorer's edits, read from Pixelberry's own APK beside it (`original_apk`; HIGH_SCHOOL_STORY.md 9.1): the Prom
+# Throne's "forever" lines in these scripts, and chapter 86's quest titles ("Trial by Fire", which the restoration calls
+# "Chemical Reaction" again).
+ORIGINAL_SCRIPTS = {'tert_0052_throne.lua', 'building_trigger_scripts.lua'}
+ORIGINAL_TITLES = {'prim_0086_trial'}
+
+
 @dataclass
 class Game:
-    """A High School Story (or Hollywood U) APK's extracted folder: its config's chains and cast, its scripts and renders."""
+    """A High School Story (or Hollywood U) APK's extracted folder: its config's chains and cast, its scripts and renders;
+    `original`, Pixelberry's own APK's (`original_apk` beside it), for what the restorer changed."""
     apk: Path
     config: dict = field(default_factory=dict)
+    _parsed: dict = field(default_factory=dict)
+    original: 'Game | None' = None
 
     @classmethod
-    def open(cls, apk):
+    def open(cls, apk, original=True):
         apk = Path(apk)
         lib = next((p for p in (apk / 'lib/armeabi-v7a/libHSS.so', apk / 'lib/armeabi/libHSS.so') if p.exists()), None)
         if lib is None:
             raise TranslateError(f'no libHSS.so under {apk}/lib')
         _, messages, enums = hss_proto.load_schema(str(lib))
         config = hss_proto.decode((apk / 'assets' / 'config.protobin').read_bytes(), '.HSS.Proto.Config', messages, enums)
-        return cls(apk, config)
+        game = cls(apk, config)
+        beside = apk.parent / 'original_apk'
+        if original and beside.is_dir() and beside != apk and (beside / 'assets' / 'config.protobin').exists():
+            game.original = cls.open(beside, original=False)
+        return game
 
     @staticmethod
     def _list(value):
@@ -81,14 +129,21 @@ class Game:
             return next((v for v in value.values() if isinstance(v, list)), [])
         return value or []
 
+    def chains(self):
+        return self._list(self.config.get('quest_chain_list'))
+
     def chain(self, chain_id):
-        chain = next((c for c in self._list(self.config.get('quest_chain_list')) if c.get('id') == chain_id), None)
+        chain = next((c for c in self.chains() if c.get('id') == chain_id), None)
         if chain is None:
             raise TranslateError(f'no chain {chain_id!r} in the config')
         return chain
 
     def quests(self, chain):
-        return self._list(chain.get('quest_list'))
+        quests = self._list(chain.get('quest_list'))
+        if chain.get('id') in ORIGINAL_TITLES and self.original is not None:
+            titles = {q.get('id'): q.get('title') for q in self.original.quests(self.original.chain(chain['id']))}
+            quests = [dict(q, title=titles.get(q.get('id')) or q.get('title')) for q in quests]
+        return quests
 
     def cast(self):
         """{reference name: the config's named character (name, gender, type, look parts)}."""
@@ -98,8 +153,17 @@ class Game:
     def names(self, gender):
         return self.config.get('character', {}).get(f'{gender}_starting_names') or []
 
+    def types(self):
+        """hss.lua's CharacterType names in order: a type's code is its place (UNASSIGNED 0, JOCK 1...)."""
+        source = self.script('hss.lua') if (self.apk / 'assets' / 'hss.lua').exists() else ''
+        block = re.search(r'CharacterType\s*=\s*\{(.*?)\}', source, re.S)
+        return re.findall(r'(\w+)\s*=', block.group(1)) if block else ['UNASSIGNED', *PLAYER_TYPES]
+
     def script(self, name):
-        """A script's Lua source: its downloaded `v####_` copy (gzip) if the config's name is one, else the plain file."""
+        """A script's Lua source: its downloaded `v####_` copy (gzip) if the config's name is one, else the plain file
+        (one the restorer changed, from the original APK)."""
+        if name in ORIGINAL_SCRIPTS and self.original is not None and (self.original.apk / 'assets' / name).exists():
+            return self.original.script(name)
         path = self.apk / 'assets' / name
         if not path.exists():
             raise TranslateError(f'no script {name}')
@@ -107,6 +171,23 @@ class Game:
         if data[:2] == b'\x1f\x8b':
             data = gzip.decompress(data)
         return data.decode('utf-8')
+
+    def functions(self, name):
+        """A script's functions, {name: (parameters, body)} (parsed once)."""
+        if name not in self._parsed:
+            found = {}
+            for statement in lua_subset.parse(self.script(name)):
+                if statement[0] == 'function' and statement[1][0] == 'name':
+                    found[statement[1][1]] = (statement[2], statement[3])
+            self._parsed[name] = found
+        return self._parsed[name]
+
+    def chain_functions(self, chain):
+        functions = {}
+        for script in dict.fromkeys(i.get('script_name') for q in self.quests(chain)
+                                    for i in (q.get('start_script'), q.get('end_script')) if i and i.get('script_name')):
+            functions.update(self.functions(script))
+        return functions
 
     def render(self, reference):
         path = self.apk / 'assets' / f'{reference}-full-hd.png'
@@ -127,29 +208,18 @@ def scene_name(invocation, quest_id, kind):
     return None
 
 
+def requirements(quest):
+    return [r for r in Game._list(quest.get('completion_requirements_list') or {}) if isinstance(r, dict)]
+
+
 def request_text(quote):
     """A quest's quote as its giver says it: the how-to-play note in brackets left out."""
     text = re.sub(r'\s*\([^)]*\)\s*', ' ', quote or '').strip()
     return re.sub(r' {2,}', ' ', text)
 
 
-# -- text --------------------------------------------------------------------------------------------------------------
-def story_text(value, quest_names=None):
-    """HSS text as SHS shows it: `~emphasis~` as SHS's own emphasis (backticks), {YOU} as the player's name key, a quest
-    character's name as its default pick's; Latin-1, as the creator compiles story text."""
-    quest_names = quest_names or {}
-    value = value.translate(LATIN).replace('\r', '').replace('\n', ' ').replace('~', '`')
-    value = value.replace('{YOU}', NAME_KEY)
-
-    def named(match):
-        slot = int(match.group(1))
-        if slot not in quest_names:
-            raise TranslateError(f'{match.group(0)} with no pick for quest character {slot}')
-        return quest_names[slot]
-    value = QUEST_CHAR_NAME.sub(named, value)
-    left = re.findall(r'\{[A-Z_0-9]+\}', value)
-    if left:
-        raise TranslateError(f'token {left[0]} (H3)')
+def latin(value):
+    value = value.translate(LATIN).replace('\r', '').replace('\n', ' ')
     value = re.sub(r' {2,}', ' ', value).strip()
     try:
         value.encode('latin-1')
@@ -158,13 +228,159 @@ def story_text(value, quest_names=None):
     return value
 
 
-def quest_pick(quest_id, slot, names_female, names_male):
-    """A quest character's default pick (decision D6, where nothing branches on who): a classmate named from the game's
-    starting-name lists, the same every build (by the quest and slot)."""
-    pool = names_male if slot % 2 else names_female
-    if not pool:
-        return f'Classmate {slot}'
-    return pool[zlib.crc32(f'{quest_id}/{slot}'.encode()) % len(pool)]
+def story_text(value, tokens=None):
+    """HSS text as SHS shows it: `~emphasis~` as SHS's own emphasis (backticks), each `{TOKEN}` as the name key or name
+    `tokens` gives it ({YOU} always the player's name key); Latin-1, as the creator compiles story text."""
+    tokens = dict(tokens or {}, YOU=NAME_KEY)
+
+    def named(match):
+        if match.group(1) not in tokens:
+            raise TranslateError(f'token {{{match.group(1)}}}')
+        return tokens[match.group(1)]
+    return latin(TOKEN.sub(named, value.replace('~', '`')))
+
+
+def classmate_name(seed, gender, game_names):
+    """A generic classmate's name from the game's starting-name lists, the same every build (by `seed`)."""
+    pool = game_names.get(gender) or game_names.get('male') or ['Alex']
+    return pool[zlib.crc32(seed.encode()) % len(pool)]
+
+
+def generic_gender(seed):
+    return 'female' if zlib.crc32(f'gender/{seed}'.encode()) % 2 else 'male'
+
+
+def variable(name):
+    name = re.sub(r'\W', '_', name).lower()
+    if not re.fullmatch(r'[a-z_][a-z0-9_]*', name):
+        raise TranslateError(f'variable {name!r}')
+    return name
+
+
+def string(arg):
+    if arg[0] != 'str':
+        raise TranslateError(f'not a string: {arg}')
+    return arg[1]
+
+
+# -- the store's keys -------------------------------------------------------------------------------------------------------
+class StoreKeys:
+    """hss_store_keys.json: {"flags": {"QUEST|key": n}, "finished": {"QUEST": n}, "codes": {"REFERENCE": n}} -- the
+    store keys of the quest properties another chain reads and the quests another chain checks are finished, and the
+    numbers that stand for named characters. Only ever added to."""
+
+    def __init__(self, data=None):
+        data = data or {}
+        self.flags = dict(data.get('flags', {}))
+        self.finished = dict(data.get('finished', {}))
+        self.codes = dict(data.get('codes', {}))
+        self.partners = list(data.get('partners', []))     # the setup's love interests, in order
+
+    @classmethod
+    def load(cls, path=KEYS_FILE):
+        path = Path(path)
+        return cls(json.loads(path.read_text(encoding='utf-8')) if path.exists() else None)
+
+    def save(self, path=KEYS_FILE):
+        Path(path).write_text(json.dumps(dict(flags=self.flags, finished=self.finished, codes=self.codes,
+                                              partners=self.partners), indent=1, sort_keys=True) + '\n',
+                              encoding='utf-8', newline='\n')
+
+    def add(self, scan):
+        """What a scan found (Scan) added after what's there, in a sorted order; returns how many keys are new."""
+        new = 0
+        for pair in sorted(scan.flags):
+            name = '|'.join(pair)
+            if name not in self.flags:
+                self.flags[name] = FLAG_BASE + len(self.flags); new += 1
+        for quest in sorted(scan.finished):
+            if quest not in self.finished:
+                self.finished[quest] = FINISHED_BASE + len(self.finished); new += 1
+        for reference in sorted(scan.references):
+            if reference not in self.codes:
+                self.codes[reference] = CODE_BASE + len(self.codes); new += 1
+        for partner in scan.partners:
+            if partner not in self.partners:
+                self.partners.append(partner); new += 1
+        if FLAG_BASE + len(self.flags) > FINISHED_BASE or FINISHED_BASE + len(self.finished) > 32767:
+            raise TranslateError('store keys overflow their ranges')
+        return new
+
+    def flag(self, quest, key):
+        return self.flags.get(f'{quest}|{key}')
+
+    def code(self, reference):
+        if reference in ('', None):
+            return CODE_NONE
+        if reference == 'YOU':
+            return CODE_YOU
+        reference = ALIASES.get(reference, reference)
+        if reference not in self.codes:
+            raise TranslateError(f'no code for {reference!r}: run `keys`')
+        return self.codes[reference]
+
+
+@dataclass
+class Scan:
+    """What every chain's scripts need from the store: quest properties read from another chain ((quest, key)), quests
+    checked as finished from another chain, the references compared as people, and the setup's love interests."""
+    flags: set = field(default_factory=set)
+    finished: set = field(default_factory=set)
+    references: set = field(default_factory=set)
+    partners: list = field(default_factory=list)
+
+
+IDENTITY_CALLS = ('hss.getDatingPartnerReferenceName', 'hss.getCharacterReferenceNameByProperty',
+                  'hss.getDatingPartnerReferenceNameByProperty')
+
+
+def scan(game: Game):
+    result = Scan()
+    chain_of = {q.get('id'): c.get('id') for c in game.chains() for q in game.quests(c)}
+    result.references.update(r for r in game.cast() if r)
+    for chain in game.chains():
+        chain_id = chain.get('id')
+        for reference in (chain.get('dating_reference_name'), chain.get('connected_reference_name')):
+            if reference:
+                result.references.add(ALIASES.get(reference, reference))
+
+        def walk(node):
+            if isinstance(node, tuple):
+                if node and node[0] == 'callx':
+                    name = lua_subset.dotted(node[1])
+                    args = node[2]
+                    if name in ('hss.getGameProperty', 'hss.hasGameProperty') and len(args) >= 2 \
+                            and args[0][0] == 'str' and args[1][0] == 'str':
+                        if chain_of.get(args[0][1], chain_id) != chain_id:
+                            result.flags.add((args[0][1], args[1][1]))
+                    elif name == 'hss.tutorialIsQuestFinished' and args and args[0][0] == 'str':
+                        if chain_of.get(args[0][1], chain_id) != chain_id:
+                            result.finished.add(args[0][1])
+                    elif name in IDENTITY_CALLS + ('hss.getCharacterGender', 'hss.getCharacterType') and args \
+                            and args[0][0] == 'str' and not args[0][1].startswith('QUEST_CHAR'):
+                        if args[0][1] != 'YOU':
+                            result.references.add(ALIASES.get(args[0][1], args[0][1]))
+                if node and node[0] == 'binop' and node[1] in ('==', '~='):
+                    for call, other in ((node[2], node[3]), (node[3], node[2])):
+                        if call[0] == 'callx' and lua_subset.dotted(call[1]) in IDENTITY_CALLS and other[0] == 'str' \
+                                and other[1] not in ('', 'YOU'):
+                            result.references.add(ALIASES.get(other[1], other[1]))
+                for child in node:
+                    walk(child)
+            elif isinstance(node, list):
+                for child in node:
+                    walk(child)
+        try:
+            for _, body in game.chain_functions(chain).values():
+                walk(body)
+        except (TranslateError, lua_subset.LuaSyntaxError):
+            continue
+    counts = defaultdict(int)
+    for chain in game.chains():
+        if chain.get('id', '').startswith('date_') and chain.get('dating_reference_name'):
+            counts[ALIASES.get(chain['dating_reference_name'], chain['dating_reference_name'])] += 1
+    result.partners = sorted(counts, key=lambda r: (-counts[r], r))
+    return result
 
 
 # -- Lua -> graph -------------------------------------------------------------------------------------------------------
@@ -172,30 +388,58 @@ class Builder:
     """Walks a chain's scenes in order, appending creator nodes. `pending` holds the open exits, (node id, slot): 'next',
     'otherwise' or ('option', i); the next node takes them all."""
 
-    def __init__(self, speaker_id):
+    def __init__(self, episode, prefix='n'):
         from exp_runtime.creator.model import Node
         self.Node = Node
-        self.speaker_id = speaker_id    # reference name -> (character id, or '' for a named line without a portrait; name)
+        self.episode = episode
+        self.prefix = prefix
         self.nodes, self.pending, self.count = [], [], 0
-        self.quest_names = {}           # slot -> the current quest's default pick
-        self.title = ''
-        self.dropped = []               # narration left out as how-to-play instructions
+        self.returns = []               # the open exits of each inlined function's `return`
+        self.depth = 0
 
     def add(self, kind, **fields):
         self.count += 1
-        node = self.Node(f'n{self.count}', kind, **fields)
+        node = self.Node(f'{self.prefix}{self.count}', kind, **fields)
         self.nodes.append(node)
+        self.link(node.id)
+        self.pending = [] if kind in ('end', 'choice', 'branch', 'text_branch') else [(node.id, 'next')]
+        return node
+
+    def link(self, target):
         by_id = {n.id: n for n in self.nodes}
         for node_id, slot in self.pending:
             source = by_id[node_id]
             if slot == 'next':
-                source.next = node.id
+                source.next = target
             elif slot == 'otherwise':
-                source.otherwise = node.id
+                source.otherwise = target
             else:
-                source.options[slot[1]].target = node.id
-        self.pending = [] if kind in ('end', 'choice', 'branch', 'text_branch') else [(node.id, 'next')]
-        return node
+                source.options[slot[1]].target = target
+        self.pending = []
+
+    def store(self, key, expression, operation='set'):
+        self.add('score', params={'owner': STORE_OWNER, 'key': key, 'operation': operation, 'value': 0,
+                                  'notification': '', 'result': 'stored', 'expression': expression})
+
+    def text(self, kind, key, value):
+        """A name key set (`set_text`), or set only while empty (`text_default`)."""
+        self.add(kind, text=value, params={'key': key})
+
+    def choice(self, title, answers, *, timeout_ms=0, shuffle=False, hidden=False):
+        """A choice; returns the exits of its answers, one list each (the last the timeout's when `hidden`)."""
+        from exp_runtime.creator.model import Choice
+        options = [Choice(a) for a in answers]
+        if hidden:
+            options.append(Choice('...', '', '0'))      # (never shown: where the timer lands, or a one-answer menu's pair)
+        node = self.add('choice', text=title, options=options,
+                        timeout_ms=timeout_ms, timeout_option=len(answers) if timeout_ms else 0,
+                        params={'shuffle': shuffle})
+        return [[(node.id, ('option', i))] for i in range(len(options))]
+
+    def branch(self, expression):
+        """A condition; returns (the exits when true, when false)."""
+        node = self.add('branch', params={'expression': expression})
+        return [(node.id, 'next')], [(node.id, 'otherwise')]
 
     # statements
     def block(self, statements):
@@ -212,147 +456,682 @@ class Builder:
         elif kind == 'assign':
             for target, value in zip(s[1], s[2]):
                 if target[0] != 'name':
-                    raise TranslateError(f'assignment to {target}')
+                    raise TranslateError(f'assignment to {target[0]}')
                 self.assign(target[1], value)
         elif kind == 'if':
-            self.branch(s[1], s[2])
+            self.if_(s[1], s[2])
+        elif kind == 'while':
+            self.while_(s[1], s[2])
         elif kind == 'do':
             self.block(s[1])
+        elif kind == 'function':
+            pass                        # (a helper defined inside a scene: called by name, inlined from the script's)
         elif kind == 'return' and not s[1]:
-            pass
+            if not self.returns:
+                raise TranslateError('return outside a function')
+            self.returns[-1].extend(self.pending)
+            self.pending = []
         else:
-            raise TranslateError(f'statement {kind} (H3)')
+            raise TranslateError(f'statement {kind}')
 
     def assign(self, name, value):
-        if value[0] == 'callx' and lua_subset.dotted(value[1]) == 'hss.showTextMenu':
-            self.text_menu(value[2], name)
+        if value[0] == 'callx' and lua_subset.dotted(value[1]) in ('hss.showTextMenu', 'hss.showPremiumTextMenu'):
+            self.text_menu(value[2], name, premium=lua_subset.dotted(value[1]) == 'hss.showPremiumTextMenu')
             return
-        self.add('set', variable=variable(name), params={'expression': expression(value)})
+        if value[0] == 'str':
+            self.episode.string_locals[name] = value[1]
+        if value[0] == 'callx' and lua_subset.dotted(value[1]) == 'math.random':
+            # math.random(n): 1..n (math.random(a, b): a..b), from the native random (service 27: 0..bound-1)
+            bounds = [self.episode.expression(a) for a in value[2]]
+            if not bounds or not all(b.lstrip('-').isdigit() for b in bounds):
+                raise TranslateError('math.random with no fixed bounds')
+            low, high = (1, int(bounds[0])) if len(bounds) == 1 else (int(bounds[0]), int(bounds[1]))
+            self.add('random', params={'bound': high - low + 1, 'result': variable(name)})
+            self.add('set', variable=variable(name), params={'expression': f'({variable(name)} + {low})'})
+            return
+        self.add('set', variable=variable(name), params={'expression': self.episode.expression(value)})
 
-    def branch(self, arms, otherwise):
+    def if_(self, arms, otherwise):
         (cond, body), rest = arms[0], arms[1:]
-        node = self.add('branch', params={'expression': expression(cond)})
-        self.pending = [(node.id, 'next')]
+        yes, no = self.branch(self.episode.expression(cond))
+        self.pending = yes
         self.block(body)
         ends = self.pending
-        self.pending = [(node.id, 'otherwise')]
+        self.pending = no
         if rest:
-            self.branch(rest, otherwise)
+            self.if_(rest, otherwise)
         elif otherwise:
             self.block(otherwise)
         self.pending = ends + self.pending
 
+    def while_(self, cond, body):
+        yes, no = self.branch(self.episode.expression(cond))
+        test = yes[0][0]
+        self.pending = yes
+        self.block(body)
+        self.link(test)                 # (back to the test)
+        self.pending = no
+
     def call(self, expr):
+        if expr[0] == 'method':
+            return                      # (ScriptManager / object calls: the game's own machinery)
         name = lua_subset.dotted(expr[1]) if expr[0] == 'callx' else None
         args = expr[2] if expr[0] == 'callx' else []
+        episode = self.episode
         if name in IGNORED or (name or '').startswith(IGNORED_PREFIXES):
             return
-        if name in ('hss.dlg', 'hss.dlgA'):
+        if name in ('hss.dlg', 'hss.dlgA', 'hss.showDialog'):
             animation = args[3] if name == 'hss.dlgA' and len(args) > 3 else (args[5] if len(args) > 5 else None)
             self.line(args[1], args[2], animation)
         elif name == 'hss.evt':
-            text = self.text(args[1])
+            text = episode.text(args[1])
             if INSTRUCTION.search(text):
-                self.dropped.append(text)
+                episode.dropped.append(text)
                 return
             self.add('dialogue', text=text)
         elif name == 'hss.showQuestComplete':
-            self.add('notice', text=f'{self.title}: complete!' if self.title else 'Quest complete!')
-        elif name == 'hss.showTextMenu':
-            self.text_menu(args, None)
-        elif name == 'hss.setQuestProperty':
-            self.add('set', variable=variable(string(args[0])), params={'expression': expression(args[1])})
+            title = episode.quest.get('title') if episode.quest else ''
+            self.add('notice', text=latin(f'{title}: complete!') if title else 'Quest complete!')
+        elif name in ('hss.showDateComplete', 'hss.showHwuDateComplete'):
+            self.add('notice', text=DATE_COMPLETE)
+        elif name in ('hss.showDateSalvage', 'hss.showBreakup'):
+            return                      # (the builder's date outcome cards)
+        elif name in ('hss.showTextMenu', 'hss.showPremiumTextMenu'):
+            self.text_menu(args, None, premium=name == 'hss.showPremiumTextMenu')
+        elif name in ('hss.setQuestProperty', 'hss.addToQuestProperty'):
+            self.set_property(episode.quest_id, string(args[0]), args[1], add=name == 'hss.addToQuestProperty')
+        elif name in ('hss.setGameProperty', 'hss.addToGameProperty'):
+            self.set_property(string(args[0]), string(args[1]), args[2], add=name == 'hss.addToGameProperty')
+        elif name in episode.functions:
+            self.inline(name, args)
         else:
-            raise TranslateError(f'call {name or expr} (H3)')
+            raise TranslateError(f'call {name or expr[0]}')
+
+    def set_property(self, quest, key, value, add=False):
+        episode = self.episode
+        local = episode.property_variable(quest, key)
+        expression = episode.expression(value)
+        self.add('set', variable=local, params={'expression': f'({local} + {expression})' if add else expression})
+        flag = episode.keys.flag(quest, key)
+        if flag is not None:
+            self.store(flag, local)
+
+    def inline(self, name, args):
+        parameters, body = self.episode.functions[name]
+        if self.depth > 8:
+            raise TranslateError(f'{name} calls itself')
+        for parameter, arg in zip(parameters, args):
+            if parameter != 'co':
+                if arg[0] == 'str':
+                    self.episode.string_locals[parameter] = arg[1]
+                self.add('set', variable=variable(parameter), params={'expression': self.episode.expression(arg)})
+        self.depth += 1
+        self.returns.append([])
+        self.block(body)
+        self.pending += self.returns.pop()
+        self.depth -= 1
+
+    def line(self, who, text, animation):
+        expression_slot = 0
+        if animation is not None and animation[0] == 'num':
+            expression_slot = EXPRESSION.get(int(animation[1]), 0)
+        character, name = self.episode.speaker(who)
+        if character:
+            self.add('dialogue', text=self.episode.text(text), character=character, expression=expression_slot)
+        else:
+            # (no portrait: a named line, as the creator writes one)
+            self.add('dialogue', text=self.episode.text(text), speaker=name)
+
+    def text_menu(self, args, result, premium=False):
+        """A menu: a choice whose answers each set the result (0-based, as hss.showTextMenu returns) and go on; a timed
+        one's timer lands on a hidden answer that sets -1, the value the scripts' `else` takes as the timeout."""
+        episode = self.episode
+        title = episode.text(args[1]) if len(args) > 1 and args[1][0] == 'str' else ''
+        answers = [episode.text(('str', a)) for a in string(args[2]).split('|')]
+        shuffle = len(args) > 3 and args[3] == ('bool', True)
+        seconds = args[4] if len(args) > 4 and not premium else ('nil',)
+        if seconds[0] not in ('nil', 'num'):
+            raise TranslateError(f'menu time {seconds}')
+        timeout_ms = int(seconds[1] * 1000) if seconds[0] == 'num' else 0
+        if len(answers) > 8:
+            raise TranslateError(f'a menu of {len(answers)} answers')
+        exits = self.choice(title, answers, timeout_ms=timeout_ms, shuffle=shuffle,
+                            hidden=bool(timeout_ms) or len(answers) == 1)
+        ends = []
+        for i, pending in enumerate(exits):
+            self.pending = pending
+            if result is not None:
+                self.add('set', variable=variable(result), params={'expression': str(i if i < len(answers) else -1)})
+            ends += self.pending
+        self.pending = ends
+
+
+# -- an episode: one chain ---------------------------------------------------------------------------------------------
+class Episode:
+    """The chain being translated: its quests, scenes and picks, the store keys, and what an expression or a speaker
+    means in it."""
+
+    def __init__(self, game: Game, keys: StoreKeys, chain, art=True):
+        self.game, self.keys, self.chain, self.art = game, keys, chain, art
+        self.quests = game.quests(chain)
+        self.functions = {name: value for name, value in game.chain_functions(chain).items()}
+        self.chain_quests = {q.get('id'): i for i, q in enumerate(self.quests)}
+        self.cast = game.cast()
+        self.types = game.types()
+        self.game_names = {'female': game.names('female'), 'male': game.names('male')}
+        self.quest, self.quest_id, self.quest_index = None, '', -1
+        self.slots = {}                 # slot -> the current quest's pick: dict(code=expr, name=text, type=expr, gender=expr)
+        self.string_locals = {}         # a Lua local given a reference name (sec_starting's newFirstCharacterName)
+        self.properties = {}            # (quest, key) -> its variable
+        self.generics = {}              # name key -> (its default name: text_default, gender)
+        self.characters, self.assets = {}, []
+        self.dropped = []
+        self.date_refs = {}             # 1, 2 -> the current quest's date's two references
+        connected = chain.get('connected_reference_name')
+        self.connected = ALIASES.get(connected, connected) if connected else None
+
+    # -- references and names
+    def person(self, reference):
+        """(character id or '' for a named line, the name or name key) for a reference name, slot or token."""
+        if reference == 'YOU':
+            return '', NAME_KEY
+        m = re.fullmatch(r'\{QUEST_CHAR_([123])\}', reference)
+        if m:
+            return '', self.slot(int(m.group(1)))['name']
+        m = re.fullmatch(r'\{DATE_CHAR_([12])\}', reference)
+        if m:
+            return self.person(self.date_ref(int(m.group(1))))
+        if reference == '{CONNECTED_CHARACTER}':
+            if not self.connected:
+                raise TranslateError('{CONNECTED_CHARACTER} in a chain that has none')
+            return self.person(self.connected)
+        if reference in ('FIRST_CLASSMATE', 'SECOND_CLASSMATE'):
+            return '', self.generic_key(reference)
+        if GENERIC.fullmatch(reference):
+            return '', self.generic_key(reference)
+        return self.named(reference)
+
+    def named(self, reference):
+        look = ALIASES.get(reference, reference)
+        key = look.lower()
+        if key not in self.characters:
+            from exp_runtime.creator.model import Asset, Character
+            entry = self.cast.get(reference) or self.cast.get(look) or {}
+            name = latin(entry.get('name') or look.replace('_', ' ').title())
+            render = self.game.render(look) if self.art else None
+            base = None
+            if render is not None:
+                base = PORTRAIT_BASE + 5 * sum(1 for c in self.characters.values() if c.portrait is not None)
+                sd, hd = bust(render)
+                for i in range(5):              # (H1's quick crops: one face for every expression, until H4)
+                    self.assets.append(Asset(base + i, f'{name} {i}', sd))
+                    self.assets.append(Asset(base + HIRES_OFFSET + i, f'{name} HD {i}', hd))
+            self.characters[key] = Character(key, name, base, 2, [base + i for i in range(5)] if base is not None else [])
+        character = self.characters[key]
+        return (key if character.portrait is not None else ''), character.name
+
+    def generic_key(self, reference):
+        """A clique's member or a first classmate: a name key the episode sets only while it's empty, so the same
+        classmate keeps one name across the game."""
+        key = '$HSS_' + reference.strip('_')
+        if key not in self.generics:
+            gender = generic_gender(reference)
+            self.generics[key] = (classmate_name(reference, gender, self.game_names), gender)
+        return key
+
+    def generic_gender_code(self, reference):
+        return GENDERS['FEMALE' if generic_gender(reference) == 'female' else 'MALE']
+
+    def date_ref(self, n):
+        if n not in self.date_refs:
+            raise TranslateError(f'{{DATE_CHAR_{n}}} with no date in the quest')
+        return self.date_refs[n]
+
+    def slot(self, n):
+        if n not in self.slots:
+            raise TranslateError(f'quest character {n} with no pick')
+        return self.slots[n]
+
+    def tokens(self):
+        tokens = {f'QUEST_CHAR_{n}_NAME': slot['name'] for n, slot in self.slots.items()}
+        tokens.update({f'QUEST_CHAR_{n}': slot['name'] for n, slot in self.slots.items()})   # (a bare one: the name too)
+        for n in (1, 2):
+            if n in self.date_refs:
+                tokens[f'DATE_CHAR_{n}_NAME'] = self.person(self.date_refs[n])[1]
+        if self.connected:
+            tokens['CONNECTED_CHARACTER_NAME'] = self.person(self.connected)[1]
+        for reference in ('FIRST_CLASSMATE', 'SECOND_CLASSMATE'):
+            tokens[f'{reference}_NAME'] = self.generic_key(reference)
+        return tokens
 
     def text(self, arg):
-        return story_text(string(arg), self.quest_names)
+        if arg[0] == 'str':
+            return story_text(arg[1], self.tokens())
+        if arg[0] == 'binop' and arg[1] == '..':
+            raise TranslateError('text joined at run time')
+        raise TranslateError(f'text {arg[0]}')
 
     def speaker(self, arg):
-        if arg[0] == 'field' and lua_subset.dotted(arg) and lua_subset.dotted(arg).startswith('hss.'):
+        if arg[0] == 'field' and (lua_subset.dotted(arg) or '').startswith('hss.'):
             reference = CONSTANTS.get(arg[2])
             if reference is None:
                 raise TranslateError(f'speaker constant {arg[2]}')
         elif arg[0] == 'str':
             reference = arg[1]
+        elif arg[0] == 'name' and arg[1] in self.string_locals:
+            reference = self.string_locals[arg[1]]
         else:
-            raise TranslateError(f'speaker {arg}')
-        m = QUEST_CHAR.fullmatch(reference)
-        if m:
-            slot = int(m.group(1))
-            if slot not in self.quest_names:
-                raise TranslateError(f'{reference} speaks with no pick')
-            return '', self.quest_names[slot]
-        if reference.startswith('{'):
-            raise TranslateError(f'speaker {reference} (H3)')
-        return self.speaker_id(reference)
+            raise TranslateError(f'speaker {arg[0]}')
+        return self.person(reference)
 
-    def line(self, who, text, animation):
-        expression_slot = 0
-        if animation is not None:
-            if animation[0] != 'num':
-                raise TranslateError(f'animation {animation}')
-            expression_slot = EXPRESSION.get(int(animation[1]), 0)
-        character, name = self.speaker(who)
-        if character:
-            self.add('dialogue', text=self.text(text), character=character, expression=expression_slot)
+    # -- quest properties
+    def property_variable(self, quest, key):
+        if (quest, key) not in self.properties:
+            index = self.chain_quests.get(quest, 0)
+            self.properties[(quest, key)] = variable(f'p{index}_{key}')
+        return self.properties[(quest, key)]
+
+    def game_property(self, quest, key):
+        if quest in self.chain_quests:
+            return self.property_variable(quest, key)
+        flag = self.keys.flag(quest, key)
+        if flag is None:
+            return '0'                  # (a property no chain sets: never set, as the game reads it)
+        return prop(flag)
+
+    # -- expressions
+    def expression(self, expr):
+        """A Lua expression -> creator expression syntax: numbers and the scenes' locals, quest properties, and what the
+        game's queries mean here (the store, the picks, constants)."""
+        kind = expr[0]
+        if kind == 'num':
+            if expr[1] != int(expr[1]):
+                raise TranslateError(f'not an integer: {expr[1]}')
+            return str(int(expr[1]))
+        if kind == 'bool':
+            return '1' if expr[1] else '0'
+        if kind == 'nil':
+            return '0'
+        if kind == 'str':
+            return str(self.keys.code(expr[1]))     # (a reference name, as a person's code)
+        if kind == 'name':
+            return variable(expr[1])
+        if kind == 'field':
+            dotted = lua_subset.dotted(expr) or ''
+            if dotted.startswith('hss.Gender.'):
+                return str(GENDERS.get(dotted.rsplit('.', 1)[1], 0))
+            if dotted.startswith('hss.CharacterType.'):
+                return str(self.type_code(dotted.rsplit('.', 1)[1]))
+            raise TranslateError(f'field {dotted}')
+        if kind == 'unop' and expr[1] in ('not', '-'):
+            return f'{"not " if expr[1] == "not" else "-"}({self.expression(expr[2])})'
+        if kind == 'binop':
+            op = {'~=': '!='}.get(expr[1], expr[1])
+            if op not in ('or', 'and', '<', '>', '<=', '>=', '!=', '==', '+', '-', '*', '%'):
+                raise TranslateError(f'operator {expr[1]}')
+            return f'({self.expression(expr[2])} {op} {self.expression(expr[3])})'
+        if kind == 'callx':
+            return self.query(lua_subset.dotted(expr[1]), expr[2])
+        raise TranslateError(f'expression {kind}')
+
+    def type_code(self, name):
+        if name not in self.types:
+            # (a type a requirement names that hss.lua's list lacks, STREET_ARTIST: the next number, for this episode's
+            # comparisons; only the player's type is kept in the store, and it is one of PLAYER_TYPES)
+            self.types.append(name)
+        return self.types.index(name)
+
+    def query(self, name, args):
+        def text_arg(i=0):
+            return string(args[i]) if len(args) > i else ''
+        if name == 'hss.getQuestProperty':
+            return self.property_variable(self.quest_id, text_arg())
+        if name == 'hss.hasQuestProperty':
+            return f'({self.property_variable(self.quest_id, text_arg())} != 0)'
+        if name == 'hss.getGameProperty':
+            return self.game_property(text_arg(0), text_arg(1))
+        if name == 'hss.hasGameProperty':
+            return f'({self.game_property(text_arg(0), text_arg(1))} != 0)'
+        if name == 'hss.getArgument' and text_arg() == 'QUEST_ID':
+            return '1'
+        if name == 'hss.getBranchingQuestSlot':
+            return 'slot'
+        if name == 'hss.tutorialIsQuestFinished':
+            quest = text_arg()
+            if quest in self.chain_quests:
+                return '1' if self.chain_quests[quest] < self.quest_index else '0'
+            key = self.keys.finished.get(quest)
+            return prop(key) if key is not None else '0'
+        if name in ('hss.isCharacterAdmitted', 'hss.isQuestAvailable'):
+            return '1'                  # (the story's path: everyone it names is at the school)
+        if name == 'hss.isPlatformIOS':
+            return '0'                  # (the Android game's text)
+        if name == 'hss.isPlatformGoogle':
+            return '1'                  # (its Google Play build's)
+        if name == 'hss.getCharacterGender':
+            return self.gender_of(text_arg())
+        if name == 'hss.getCharacterType':
+            return self.type_of(text_arg())
+        if name == 'hss.getCharacterReferenceNameByProperty':
+            return self.slot(self.slot_number(text_arg()))['code']
+        if name == 'hss.getCharacterTypeByProperty':
+            return self.slot(self.slot_number(text_arg()))['type']
+        if name == 'hss.getDatingPartnerReferenceName':
+            return self.partner_of(text_arg())
+        if name in self.functions:
+            return self.function_value(name, args)
+        if name == 'hss.getDatingPartnerReferenceNameByProperty':
+            code = self.slot(self.slot_number(text_arg()))['code']
+            # (the player's partner when the pick is the player; else the player, if the player dates the pick)
+            return (f'((({code}) == {CODE_YOU}) * {prop(KEY_PARTNER)} + (({code}) != {CODE_YOU}) * '
+                    f'({prop(KEY_PARTNER)} == ({code})))')
+        raise TranslateError(f'expression call {name}')
+
+    def function_value(self, name, args):
+        """A script's helper called for its value, of the form `if COND then return A end return B` (tutorial_start's
+        is_missing_type): COND ? A : B as arithmetic, its parameters standing for the call's arguments."""
+        parameters, body = self.functions[name]
+        statements = [s for s in body if s[0] != 'function']
+        if not (len(statements) == 2 and statements[0][0] == 'if' and len(statements[0][1]) == 1
+                and statements[0][2] is None and statements[0][1][0][1] and statements[0][1][0][1][-1][0] == 'return'
+                and len(statements[0][1][0][1]) == 1 and statements[1][0] == 'return'):
+            raise TranslateError(f'{name} called for a value')
+        bound = dict(zip(parameters, args))
+
+        def substitute(node):
+            if isinstance(node, tuple):
+                if node[:1] == ('name',) and node[1] in bound:
+                    return bound[node[1]]
+                return tuple(substitute(child) for child in node)
+            if isinstance(node, list):
+                return [substitute(child) for child in node]
+            return node
+        cond = self.expression(substitute(statements[0][1][0][0]))
+        when, otherwise = (self.expression(substitute(s[1][0])) for s in (statements[0][1][0][1][0], statements[1]))
+        return f'((({cond}) * ({when})) + ((not ({cond})) * ({otherwise})))'
+
+    @staticmethod
+    def slot_number(prop_name):
+        m = re.fullmatch(r'QUEST_CHAR_([123])', prop_name)
+        if not m:
+            raise TranslateError(f'property {prop_name}')
+        return int(m.group(1))
+
+    def gender_of(self, reference):
+        if reference == 'YOU':
+            return prop(KEY_GENDER)
+        if reference == '{CONNECTED_CHARACTER}' and self.connected:
+            reference = self.connected
+        if GENERIC.fullmatch(reference) or reference in ('FIRST_CLASSMATE', 'SECOND_CLASSMATE'):
+            return str(self.generic_gender_code(reference))
+        entry = self.cast.get(reference) or self.cast.get(ALIASES.get(reference, reference))
+        if entry is None:
+            raise TranslateError(f'gender of {reference}')
+        return str(GENDERS.get(entry.get('gender'), 0))
+
+    def type_of(self, reference):
+        you = prop(KEY_TYPE)
+        jock, nerd, prep = (self.type_code(t) for t in PLAYER_TYPES)
+        if reference == 'YOU':
+            return you
+        # The first classmates are the starting types the player isn't (tutorial_start's is_missing_type).
+        if reference == 'FIRST_CLASSMATE':
+            return f'(({you} == {jock}) * {nerd} + ({you} != {jock}) * {jock})'
+        if reference == 'SECOND_CLASSMATE':
+            return f'(({you} == {prep}) * {nerd} + ({you} != {prep}) * {prep})'
+        entry = self.cast.get(reference) or self.cast.get(ALIASES.get(reference, reference))
+        if entry is None:
+            raise TranslateError(f'type of {reference}')
+        return str(self.type_code(entry.get('type') or 'UNASSIGNED'))
+
+    def partner_of(self, reference):
+        """Who a reference dates, as a code (decision D17): the player's partner is in the store; anyone else dates the
+        player when the player dates them, else nobody (no couples among the cast)."""
+        if reference == 'YOU':
+            return prop(KEY_PARTNER)
+        if reference == '{CONNECTED_CHARACTER}' and self.connected:
+            reference = self.connected
+        return f'(({prop(KEY_PARTNER)} == {self.keys.code(reference)}) * {CODE_YOU})'
+
+
+# -- picks (decision D6) ---------------------------------------------------------------------------------------------------
+def tested_names(functions, scenes, slot):
+    """The reference names `scenes` compare quest character `slot` with (getCharacterReferenceNameByProperty), in order."""
+    found = []
+    target = f'QUEST_CHAR_{slot}'
+
+    def walk(node):
+        if isinstance(node, tuple):
+            if node and node[0] == 'binop' and node[1] in ('==', '~='):
+                for call, other in ((node[2], node[3]), (node[3], node[2])):
+                    if call[0] == 'callx' and lua_subset.dotted(call[1]) == 'hss.getCharacterReferenceNameByProperty' \
+                            and call[2] and call[2][0] == ('str', target) and other[0] == 'str' \
+                            and other[1] not in found:
+                        found.append(other[1])
+            for child in node:
+                walk(child)
+        elif isinstance(node, list):
+            for child in node:
+                walk(child)
+    for scene in scenes:
+        if scene in functions:
+            walk(functions[scene][1])
+    return found
+
+
+def sent_specs(quest):
+    """A quest's sent-character requirements, each {kind: named / dating / typed / generic, ...}, by slot. A branching
+    quest's requirements are alternatives (one is chosen); a plain quest's fill the slots in order, min_count each."""
+    specs = []
+    for requirement in requirements(quest):
+        if requirement.get('type') != 'COMPLETION_REQUIREMENT_SENT_CHARACTER':
+            continue
+        sent = requirement.get('sent_character_requirement') or {}
+        kind = sent.get('requirement_type', '')
+        if sent.get('dating_reference_name'):
+            spec = dict(kind='dating', reference=sent['dating_reference_name'])
+        elif 'NAMED' in kind and sent.get('character_reference_name'):
+            spec = dict(kind='named', reference=sent['character_reference_name'])
+        elif sent.get('type'):
+            spec = dict(kind='typed', type=sent['type'])
         else:
-            # (no portrait: a named line, as the creator writes one; a portrait-less character would lose its name)
-            self.add('dialogue', text=self.text(text), speaker=name)
-
-    def text_menu(self, args, result):
-        """A menu: a choice whose answers each set the result (0-based, as hss.showTextMenu returns) and go on."""
-        if len(args) > 4 and args[4][0] != 'nil':
-            raise TranslateError('timed menu (H3)')
-        if len(args) > 3 and args[3] == ('bool', True):
-            raise TranslateError('randomized menu (H3)')
-        from exp_runtime.creator.model import Choice
-        title = self.text(args[1])
-        answers = [story_text(a, self.quest_names) for a in string(args[2]).split('|')]
-        node = self.add('choice', text=title, options=[Choice(a) for a in answers])
-        exits = []
-        for i in range(len(answers)):
-            self.pending = [(node.id, ('option', i))]
-            if result is not None:
-                self.add('set', variable=variable(result), params={'expression': str(i)})
-            exits += self.pending
-        self.pending = exits
+            spec = dict(kind='generic')
+        spec['gender'] = sent.get('gender')
+        spec['except'] = list(Game._list(sent.get('except_character_reference_names')) or
+                              (sent.get('except_character_reference_names') or []))
+        specs.append((spec, max(1, int(sent.get('min_count') or 1))))
+    return specs
 
 
-def string(arg):
-    if arg[0] != 'str':
-        raise TranslateError(f'not a string: {arg}')
-    return arg[1]
+def date_refs(quest, episode):
+    """The two people of a quest's date (COMPLETION_REQUIREMENT_ACTION_COMPLETE_DATE / BREAKUP): named, or classmates."""
+    for requirement in requirements(quest):
+        for field_name in ('complete_date_requirement', 'breakup_requirement'):
+            pair = requirement.get(field_name)
+            if isinstance(pair, dict):
+                refs = {}
+                for n, side in ((1, pair.get('requirement_one') or {}), (2, pair.get('requirement_two') or {})):
+                    reference = side.get('character_reference_name')
+                    refs[n] = reference or f'_DATE{n}_{quest.get("id", "")}_'.upper()
+                return refs
+    chain = episode.chain
+    if chain.get('dating_reference_name'):
+        return {1: 'YOU', 2: chain['dating_reference_name']}
+    return {}
 
 
-def variable(name):
-    name = re.sub(r'\W', '_', name).lower()
-    if not re.fullmatch(r'[a-z_][a-z0-9_]*', name):
-        raise TranslateError(f'variable {name!r}')
-    return name
+def place_picks(builder: Builder, episode: Episode, quest):
+    """The quest's picks set at its start: each slot's code, type and name key (`$HSS_Qn`), from its requirement; a
+    branching quest asks which of its alternatives goes (getBranchingQuestSlot), and a slot the scenes test by name is a
+    choice among those names (D6)."""
+    quest_id = quest.get('id', '')
+    specs = sent_specs(quest)
+    scenes = [scene_name(quest.get(k), quest_id, n) for k, n in (('start_script', 'intro'), ('end_script', 'outro'))]
+    episode.slots = {}
+    if not specs:
+        return
+    if quest.get('branching') and len(specs) > 1:
+        labels = [spec_label(episode, spec) for spec, _ in specs]
+        exits = builder.choice(WHO_GOES, labels)
+        ends = []
+        for i, pending in enumerate(exits):
+            builder.pending = pending
+            builder.add('set', variable='slot', params={'expression': str(i)})
+            fill_slot(builder, episode, quest_id, 1, specs[i][0], scenes)
+            ends += builder.pending
+        builder.pending = ends
+        episode.slots[1] = slot_record(1)
+        return
+    slot = 1
+    for spec, count in specs:
+        for _ in range(count):
+            if slot > 3:
+                break
+            fill_slot(builder, episode, quest_id, slot, spec, scenes)
+            episode.slots[slot] = slot_record(slot)
+            slot += 1
 
 
-def expression(expr):
-    """A Lua expression over the scene's locals and quest properties -> creator expression syntax."""
-    kind = expr[0]
-    if kind == 'num':
-        if expr[1] != int(expr[1]):
-            raise TranslateError(f'not an integer: {expr[1]}')
-        return str(int(expr[1]))
-    if kind == 'bool':
-        return '1' if expr[1] else '0'
-    if kind == 'name':
-        return variable(expr[1])
-    if kind == 'unop' and expr[1] in ('not', '-'):
-        return f'{"not " if expr[1] == "not" else "-"}({expression(expr[2])})'
-    if kind == 'binop':
-        op = {'~=': '!='}.get(expr[1], expr[1])
-        if op not in ('or', 'and', '<', '>', '<=', '>=', '!=', '==', '+', '-', '*', '%'):
-            raise TranslateError(f'operator {expr[1]}')
-        return f'({expression(expr[2])} {op} {expression(expr[3])})'
-    if kind == 'callx' and lua_subset.dotted(expr[1]) == 'hss.getQuestProperty':
-        return variable(string(expr[2][0]))
-    raise TranslateError(f'expression {expr} (H3)')
+def slot_record(n):
+    return dict(code=f'qc{n}', type=f'qt{n}', name=f'$HSS_Q{n}')
+
+
+def spec_label(episode, spec):
+    if spec['kind'] == 'named':
+        return episode.person(spec['reference'])[1]
+    if spec['kind'] == 'typed':
+        return latin(f'A {spec["type"].replace("_", " ").title()}')
+    return SOMEONE_ELSE
+
+
+def fill_slot(builder, episode, quest_id, n, spec, scenes):
+    """Sets qc{n} (who: a code), qt{n} (their type) and $HSS_Q{n} (their name) for one slot."""
+    keys = episode.keys
+
+    def set_pick(code, type_code, name):
+        builder.add('set', variable=f'qc{n}', params={'expression': str(code)})
+        builder.add('set', variable=f'qt{n}', params={'expression': str(type_code)})
+        builder.text('set_text', f'$HSS_Q{n}', name)
+
+    def named(reference):
+        if reference == 'YOU':
+            set_pick(CODE_YOU, 0, NAME_KEY)                      # (the player's type is the store's: rarely asked of a pick)
+        else:
+            entry = episode.cast.get(reference) or {}
+            set_pick(keys.code(reference), episode.type_code(entry.get('type') or 'UNASSIGNED'),
+                     episode.person(reference)[1])
+
+    def classmate():
+        gender = (spec.get('gender') or '').lower() or generic_gender(f'{quest_id}/{n}')
+        type_code = episode.type_code(spec['type']) if spec['kind'] == 'typed' else 0
+        set_pick(CODE_CLASSMATE, type_code, classmate_name(f'{quest_id}/{n}', gender, episode.game_names))
+
+    if spec['kind'] == 'named':
+        named(spec['reference'])
+        return
+    if spec['kind'] == 'dating':
+        reference = spec['reference']
+        if reference == 'YOU':
+            # (whoever the player dates, from the store; nobody: a classmate)
+            ends = []
+            for partner in keys.partners:
+                yes, no = builder.branch(f'({prop(KEY_PARTNER)} == {keys.code(partner)})')
+                builder.pending = yes
+                named(partner)
+                ends += builder.pending
+                builder.pending = no
+            classmate()
+            builder.pending += ends
+        else:
+            yes, no = builder.branch(f'({prop(KEY_PARTNER)} == {keys.code(reference)})')
+            builder.pending = yes
+            named('YOU')
+            ends = builder.pending
+            builder.pending = no
+            classmate()
+            builder.pending += ends
+        return
+    candidates = [name for name in tested_names(episode.functions, scenes, n) if name not in spec['except']]
+    if not candidates:
+        classmate()
+        return
+    labels = [episode.person(c)[1] for c in candidates[:7]] + [SOMEONE_ELSE]
+    exits = builder.choice(WHO_GOES, labels)
+    ends = []
+    for i, pending in enumerate(exits):
+        builder.pending = pending
+        if i < len(candidates[:7]):
+            named(candidates[i])
+        else:
+            classmate()
+        ends += builder.pending
+    builder.pending = ends
+
+
+# -- the setup and the date chains' question (decisions D5, D17) -----------------------------------------------------------
+def setup(builder: Builder, episode: Episode):
+    """The first episode played asks the player's gender, type and partner (the store's gender still 0); every episode
+    then asks the player's name while it's empty."""
+    keys = episode.keys
+    yes, no = builder.branch(f'({prop(KEY_GENDER)} == 0)')
+    builder.pending = yes
+    ends = []
+    for i, pending in enumerate(builder.choice(SETUP_GENDER[0], list(SETUP_GENDER[1]))):
+        builder.pending = pending
+        builder.store(KEY_GENDER, str(GENDERS['FEMALE'] if i == 0 else GENDERS['MALE']))
+        ends += builder.pending
+    builder.pending = ends
+    ends = []
+    for i, pending in enumerate(builder.choice(SETUP_TYPE, [t.title() for t in PLAYER_TYPES])):
+        builder.pending = pending
+        builder.store(KEY_TYPE, str(episode.type_code(PLAYER_TYPES[i])))
+        ends += builder.pending
+    builder.pending = ends
+    partner_choice(builder, episode, keys.partners)
+    builder.pending += no
+    ask = builder.add('text_branch', params={'variable': NAME_KEY, 'equals': ''})
+    builder.pending = [(ask.id, 'next')]
+    builder.add('input', params={'prompt': NAME_PROMPT, 'default': '', 'result': NAME_KEY})
+    builder.pending.append((ask.id, 'otherwise'))
+
+
+def partner_choice(builder, episode, partners, per_page=6):
+    """Who the player dates: Nobody or a love interest, six to a page with More... leading on (the last page back to
+    the first)."""
+    pages = [partners[i:i + per_page] for i in range(0, len(partners), per_page)] or [[]]
+    starts, ends, more = [], [], []
+    for p, page in enumerate(pages):
+        if more:
+            builder.pending = more
+        labels = [episode.person(r)[1] for r in page] + [NOBODY] + ([MORE] if len(pages) > 1 else [])
+        node_exits = builder.choice(SETUP_PARTNER, labels)
+        starts.append(node_exits[0][0][0])
+        for i, reference in enumerate(page):
+            builder.pending = node_exits[i]
+            builder.store(KEY_PARTNER, str(episode.keys.code(reference)))
+            ends += builder.pending
+        builder.pending = node_exits[len(page)]
+        builder.store(KEY_PARTNER, str(CODE_NONE))
+        ends += builder.pending
+        more = node_exits[len(page) + 1] if len(pages) > 1 else []
+    if more:
+        builder.pending = more
+        builder.link(starts[0])
+    builder.pending = ends
+
+
+def date_question(builder: Builder, episode: Episode):
+    """A date chain's end: "Start dating X?" unless the player already does (D17)."""
+    reference = episode.chain.get('dating_reference_name')
+    if not reference or not episode.chain.get('id', '').startswith('date_'):
+        return
+    code = episode.keys.code(reference)
+    yes, no = builder.branch(f'({prop(KEY_PARTNER)} != {code})')
+    builder.pending = yes
+    exits = builder.choice(latin(f'Start dating {episode.person(reference)[1]}?'), ['Yes', 'No'])
+    builder.pending = exits[0]
+    builder.store(KEY_PARTNER, str(code))
+    builder.pending += exits[1] + no
 
 
 # -- art -----------------------------------------------------------------------------------------------------------------
@@ -362,9 +1141,7 @@ def bust(render_png):
     from PIL import Image
     image = Image.open(io.BytesIO(render_png)).convert('RGBA')
     crop = image.crop((0, 0) + BUST_CROP)
-    hd = crop.resize(HD_BUST, Image.LANCZOS)
-    sd = crop.resize(SD_BUST, Image.LANCZOS)
-    return png(sd), png(hd)
+    return png(crop.resize(SD_BUST, Image.LANCZOS)), png(crop.resize(HD_BUST, Image.LANCZOS))
 
 
 def png(image):
@@ -377,105 +1154,207 @@ def png(image):
 def chain_title(quests):
     """The chain's title: its first quest's, its ", Part N" left out ("Footbrawl")."""
     title = (quests[0].get('title') or '') if quests else ''
-    return re.sub(r',?\s*Part \d+$', '', title).strip() or 'High School Story'
+    return latin(re.sub(r',?\s*Part \d+$', '', title).strip() or GAME_TITLE)
 
 
-def translate(game: Game, chain_id, episode_id=1):
-    from exp_runtime.creator.model import Asset, Character, Project
+def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
+    from exp_runtime.creator.model import Asset, Node, Project
+    keys = keys if keys is not None else StoreKeys.load()
     chain = game.chain(chain_id)
-    quests = game.quests(chain)
-    scenes = {}
-    for script in dict.fromkeys(s for q in quests for inv in (q.get('start_script'), q.get('end_script')) if inv
-                                for s in [inv.get('script_name')] if s):
-        for statement in lua_subset.parse(game.script(script)):
-            if statement[0] == 'function' and statement[1][0] == 'name':
-                scenes[statement[1][1]] = statement[3]
-    cast = game.cast()
-    characters, assets = {}, []
-    project = Project(title=chain_title(quests), game='shs', pack_id=PACK_ID, episode_id=episode_id,
+    episode = Episode(game, keys, chain, art)
+    project = Project(title=chain_title(episode.quests), game='shs', pack_id=PACK_ID, episode_id=episode_id,
                       episode_version=EPISODE_VERSION, nodes=[])
-
-    def speaker_id(reference):
-        if reference == 'YOU':
-            return '', NAME_KEY                 # (decision D4's preset looks come with H4: no portrait until then)
-        look = ALIASES.get(reference, reference)
-        key = look.lower()
-        if key not in characters:
-            entry = cast.get(reference) or cast.get(look) or {}
-            name = entry.get('name') or look.replace('_', ' ').title()
-            render = game.render(look)
-            base = None
-            if render is not None:
-                base = PORTRAIT_BASE + 5 * sum(1 for c in characters.values() if c.portrait is not None)
-                sd, hd = bust(render)
-                for i in range(5):              # (H1: one face for every expression)
-                    assets.append(Asset(base + i, f'{name} {i}', sd))
-                    assets.append(Asset(base + HIRES_OFFSET + i, f'{name} HD {i}', hd))
-            characters[key] = Character(key, name, base, 2, [base + i for i in range(5)] if base is not None else [])
-        character = characters[key]
-        return (key if character.portrait is not None else ''), character.name
-
-    builder = Builder(speaker_id)
-    builder.add('background', asset=PLACEHOLDER_BACKGROUND, params={'variant': 0})
-    ask = builder.add('text_branch', params={'variable': NAME_KEY, 'equals': ''})
-    builder.pending = [(ask.id, 'next')]
-    builder.add('input', params={'prompt': NAME_PROMPT, 'default': '', 'result': NAME_KEY})
-    builder.pending.append((ask.id, 'otherwise'))
-    builder.add('title', text=project.title, params={'subtitle': 'High School Story', 'background': PLACEHOLDER_BACKGROUND,
-                                                     'flag': 0})
-    female, male = game.names('female'), game.names('male')
+    body = Builder(episode, 'n')
     missing = []
-    for quest in quests:
+    for index, quest in enumerate(episode.quests):
         quest_id = quest.get('id', '')
-        builder.title = quest.get('title') or ''
-        builder.quest_names = {slot: quest_pick(quest_id, slot, female, male) for slot in (1, 2, 3)}
+        episode.quest, episode.quest_id, episode.quest_index = quest, quest_id, index
+        episode.date_refs = date_refs(quest, episode)
+        place_picks(body, episode, quest)
         request = request_text(quest.get('quote'))
         giver = quest.get('quest_giver_reference_name')
         if request:
-            character, name = speaker_id(giver) if giver else ('', '')
-            builder.add('dialogue', text=story_text(request, builder.quest_names), character=character,
-                        speaker='' if character else name)
+            character, name = episode.person(giver) if giver else ('', '')
+            body.add('dialogue', text=story_text(request, episode.tokens()), character=character,
+                     speaker='' if character else name)
         for invocation, kind in ((quest.get('start_script'), 'intro'), (quest.get('end_script'), 'outro')):
             name = scene_name(invocation, quest_id, kind)
             if name is None:
                 continue
-            if name not in scenes:
+            if name not in episode.functions:
                 missing.append(name)
                 continue
-            builder.block(scenes[name])
-    builder.add('end')
-    # Characters only named in a quest no line speaks in are left out.
-    used = {n.character for n in builder.nodes if n.character}
-    project.characters = [c for key, c in characters.items() if key in used]
+            body.returns.append([])
+            body.block(episode.functions[name][1])
+            body.pending += body.returns.pop()
+        if quest_id in keys.finished:
+            body.store(keys.finished[quest_id], '1')
+    date_question(body, episode)
+    body.add('end')
+
+    # The opening, before the chain: the setup, the name, the episode's classmates' names, the background, the title.
+    opening = Builder(episode, 'o')
+    opening.add('background', asset=PLACEHOLDER_BACKGROUND, params={'variant': 0})
+    setup(opening, episode)
+    for key, (name, _) in sorted(episode.generics.items()):
+        opening.text('text_default', key, name)
+    opening.add('title', text=project.title, params={'subtitle': GAME_TITLE, 'background': PLACEHOLDER_BACKGROUND,
+                                                      'flag': 0})
+    opening.link(body.nodes[0].id)
+
+    used = {n.character for n in body.nodes if n.character}
+    project.characters = [c for key, c in episode.characters.items() if key in used]
     # (the placeholder background: no data, a reference into SHS's shared bank, which HD replaces with its own copy)
-    project.assets = [Asset(PLACEHOLDER_BACKGROUND, 'school building (placeholder)', None)] + assets
+    project.assets = [Asset(PLACEHOLDER_BACKGROUND, 'school building (placeholder)', None)] + episode.assets
     # No SHS relationship badges (owner, 2026-11-30): HSS has no meter that story choices move (its scripts only ask
     # who is dating whom), so each portrait's badge is hidden as the X360's and Surviving Hollywood's are: property
     # 629 = 1, the relationship (407) left as it is. Named lines without a portrait show none anyway.
-    from exp_runtime.creator.model import Node
     hidden = [Node(f'badge_{c.id}', 'relationship', character=c.id,
                    params={'operation': 'add', 'value': 0, 'romantic': False, 'hide': True, 'result': f'badge_{c.id}'})
               for c in project.characters]
-    for node, after in zip(hidden, hidden[1:] + builder.nodes[:1]):
+    for node, after in zip(hidden, hidden[1:] + opening.nodes[:1]):
         node.next = after.id
-    project.nodes = hidden + builder.nodes
+    project.nodes = hidden + opening.nodes + body.nodes
     project.start = project.nodes[0].id
     for i, node in enumerate(project.nodes):
         node.x, node.y = 40 + 320 * (i % 12), 80 + 140 * (i // 12)
-    return project, dict(quests=len(quests), scenes=len(scenes), missing=missing, dropped=builder.dropped,
-                         nodes=len(builder.nodes), characters=len(project.characters))
+    return project, dict(quests=len(episode.quests), scenes=len(episode.functions), missing=missing,
+                         dropped=episode.dropped, nodes=len(project.nodes), characters=len(project.characters))
+
+
+# -- which chains are episodes (decision D1) ------------------------------------------------------------------------------
+RERUN_SHARE = 0.9                       # a chain this much of whose lines an earlier one has is a rerun of it
+# Left out: the restorer's line-for-line copies of chapters 87-105 (prim_0086_trial is real: "Trial by Fire"), and the
+# tutorial's three variants by the first classmate's type (16 builder lines each; one episode choosing by type is an H7 job).
+LEFT_OUT = re.compile(r'prim_\d{4}_(\w+_)?trial$|tutorial_(jock|nerd|prep)$')
+YEAR = re.compile(r'(20\d\d)')            # an event's year in its id (premium_0070_valentines2016): when a run aired
+
+
+def run_order(chain_id, number):
+    """When a run aired, as ids say: its year (none: the first year), then its place in the config."""
+    m = YEAR.search(chain_id)
+    return (int(m.group(1)) if m else 0, number)
+KEPT_TRIAL = 'prim_0086_trial'
+LINE_CALLS = ('hss.dlg', 'hss.dlgA', 'hss.evt', 'hss.showDialog', 'hss.showTextMenu', 'hss.showPremiumTextMenu')
+
+
+def chain_lines(game, chain):
+    """The distinct strings a chain's quest scenes say or offer."""
+    functions = game.chain_functions(chain)
+    lines = set()
+
+    def walk(node):
+        if isinstance(node, tuple):
+            if node and node[0] == 'callx' and lua_subset.dotted(node[1]) in LINE_CALLS:
+                lines.update(a[1] for a in node[2] if a[0] == 'str' and ' ' in a[1])
+            for child in node:
+                walk(child)
+        elif isinstance(node, list):
+            for child in node:
+                walk(child)
+    for quest in game.quests(chain):
+        for invocation, kind in ((quest.get('start_script'), 'intro'), (quest.get('end_script'), 'outro')):
+            name = scene_name(invocation, quest.get('id', ''), kind)
+            if name in functions:
+                walk(functions[name][1])
+    return lines
+
+
+def select(game: Game):
+    """The episodes, in the config's order: [dict(chain, episode, first_run, runs)]. Each chain's episode number is its
+    place in the config (stable); a rerun (RERUN_SHARE of its lines in an earlier chain) joins the chain it repeats,
+    and of a set of runs the last is the episode, dated by the first (D1b); LEFT_OUT's chains are left out."""
+    chains = game.chains()
+    number = {c.get('id'): i + 1 for i, c in enumerate(chains)}
+    lines, root, runs = {}, {}, defaultdict(list)
+    for chain in chains:
+        chain_id = chain.get('id', '')
+        if LEFT_OUT.fullmatch(chain_id) and chain_id != KEPT_TRIAL:
+            continue
+        try:
+            mine = chain_lines(game, chain)
+        except (TranslateError, lua_subset.LuaSyntaxError):
+            mine = set()
+        closest, best = None, 0
+        for earlier, theirs in lines.items():
+            shared = len(mine & theirs)
+            if shared > best:
+                closest, best = earlier, shared
+        lines[chain_id] = mine
+        if mine and closest is not None and best >= RERUN_SHARE * len(mine):
+            root[chain_id] = root[closest]
+        else:
+            root[chain_id] = chain_id
+        runs[root[chain_id]].append(chain_id)
+    episodes = []
+    for first, chain_ids in runs.items():
+        chain_ids = sorted(chain_ids, key=lambda c: run_order(c, number[c]))
+        last = chain_ids[-1]
+        episodes.append(dict(chain=last, episode=number[last], first_run=chain_ids[0], runs=chain_ids))
+    return sorted(episodes, key=lambda e: e['episode'])
+
+
+def census(game: Game, keys=None):
+    """Every chain in the config through translate() (no art): (the chains that translate, {what stops the others: the
+    chains it stops}), the stopping messages with their particulars (names, numbers) taken out so like ones group."""
+    keys = keys if keys is not None else StoreKeys.load()
+    done, stops = [], defaultdict(list)
+    for chain in game.chains():
+        chain_id = chain.get('id')
+        try:
+            translate(game, chain_id, art=False, keys=keys)
+            done.append(chain_id)
+        except (TranslateError, lua_subset.LuaSyntaxError) as error:
+            message = re.sub(r"'[^']*'|\"[^\"]*\"|\d+", '#', str(error))[:110]
+            stops[f'{type(error).__name__}: {message}'].append(chain_id)
+    return done, dict(stops)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('command', choices=('report', 'build'))
-    parser.add_argument('chain')
+    parser.add_argument('command', choices=('report', 'build', 'census', 'keys', 'select', 'build-all'))
+    parser.add_argument('chain', nargs='?')
     parser.add_argument('--apk', required=True, help='the extracted APK folder (assets/, lib/)')
     parser.add_argument('--out', help='build: the episode (.exp)')
     parser.add_argument('--project', help='build: also the creator project (.expproj)')
     parser.add_argument('--episode', type=int, default=1)
     args = parser.parse_args(argv)
     game = Game.open(args.apk)
+    if args.command == 'keys':
+        keys = StoreKeys.load()
+        new = keys.add(scan(game))
+        keys.save()
+        print(f'{KEYS_FILE.name}: {new} new; {len(keys.flags)} flags, {len(keys.finished)} finished, '
+              f'{len(keys.codes)} codes, {len(keys.partners)} partners')
+        return
+    if args.command in ('select', 'build-all'):
+        episodes = select(game)
+        reruns = sum(len(e['runs']) - 1 for e in episodes)
+        print(f'{len(episodes)} episodes of {len(game.chains())} chains ({reruns} reruns joined to their first run)')
+        if args.command == 'select':
+            for e in episodes:
+                if len(e['runs']) > 1:
+                    print(f'  {e["chain"]}: runs {e["runs"]}')
+            return
+        from exp_runtime.creator import compile_project
+        if not args.out:
+            parser.error('build-all needs --out FOLDER')
+        folder = Path(args.out)
+        folder.mkdir(parents=True, exist_ok=True)
+        keys = StoreKeys.load()
+        for e in episodes:
+            project, _ = translate(game, e['chain'], e['episode'], keys=keys)
+            (folder / f'{e["episode"]:03d}_{e["chain"]}.exp').write_bytes(compile_project(project))
+        print(f'wrote {len(episodes)} episodes to {folder}')
+        return
+    if args.command == 'census':
+        done, stops = census(game)
+        print(f'{len(done)} chains translate; {sum(len(c) for c in stops.values())} stop:')
+        for message, chains in sorted(stops.items(), key=lambda item: -len(item[1])):
+            print(f'  {len(chains):4} {message}  e.g. {chains[0]}')
+        return
+    if not args.chain:
+        parser.error(f'{args.command} needs a chain')
     project, report = translate(game, args.chain, args.episode)
     print(f'{args.chain}: "{project.title}", {report}')
     if args.command == 'build':
