@@ -108,6 +108,7 @@ class Game:
     config: dict = field(default_factory=dict)
     _parsed: dict = field(default_factory=dict)
     original: 'Game | None' = None
+    lib: Path | None = None             # libHSS.so, whose embedded schemas read the game's protobin files
 
     @classmethod
     def open(cls, apk, original=True):
@@ -117,7 +118,7 @@ class Game:
             raise TranslateError(f'no libHSS.so under {apk}/lib')
         _, messages, enums = hss_proto.load_schema(str(lib))
         config = hss_proto.decode((apk / 'assets' / 'config.protobin').read_bytes(), '.HSS.Proto.Config', messages, enums)
-        game = cls(apk, config)
+        game = cls(apk, config, lib=lib)
         beside = apk.parent / 'original_apk'
         if original and beside.is_dir() and beside != apk and (beside / 'assets' / 'config.protobin').exists():
             game.original = cls.open(beside, original=False)
