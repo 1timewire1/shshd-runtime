@@ -772,6 +772,17 @@ def game_theme(project, theme):
     return (3 if theme == 3 else 1) if project.game == 'cod' else theme
 
 
+def artless_characters(project):
+    """{id: character} of the characters that never show a portrait: none of their own, no expression images, and no node
+    that gives them art or a new name mid-episode (character art 72, a look picked 73, rename 49). Their lines compile as
+    named lines (service 76), so the name plate says who speaks: the native panel draws a line by a character with no
+    art in the no-portrait layout but leaves the previous line's name on it (engine.dialogue_presentation)."""
+    changed = {n.character for n in project.nodes if n.kind in ('character_art', 'character_name', 'picker')}
+    changed |= {key for n in project.nodes if n.kind == 'picker' for key in n.params.get('characters', ())}
+    return {c.id: c for c in project.characters
+            if c.portrait is None and not any(value is not None for value in c.expressions) and c.id not in changed}
+
+
 def _character_bank(project, resources):
     slots, definitions = {}, []
     assets = {asset.id: asset for asset in project.assets}
@@ -844,6 +855,7 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
                                                                 calendar_context.templates, calendar_context.by_name)
     resources = {asset.id: asset.data for asset in project.assets if asset.data is not None}
     characters, definitions = _character_bank(project, resources)
+    nameless = artless_characters(project)
     locations = {}
 
     def initialize(asm):
@@ -958,7 +970,12 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
             if kind == 'dialogue':
                 marks = presentation_marks(p, characters)
                 for key, value in marks: asm.call(54, key, value)
-                if node.character or node.portrait is not None:
+                if node.character in nameless:
+                    # (a character with no art at all speaks as a named line: through service 13 the native panel
+                    # takes the no-portrait layout but keeps the name the line before left; HSS translation, 2026-11-30)
+                    name = translated(project, f'character.{node.character}.name', nameless[node.character].name)
+                    asm.call(76, formatted(name), text('text'))
+                elif node.character or node.portrait is not None:
                     who = character() if node.character else characters[node.speaker, node.portrait, node.theme]
                     asm.call(13, text('text'), who, node.expression)
                 elif node.speaker:
