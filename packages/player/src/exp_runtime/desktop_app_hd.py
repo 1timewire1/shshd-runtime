@@ -38,6 +38,7 @@ GAME_ROW, GAME_ICON = 132, 84
 # The chooser's grid of games (owner, 2026-11-28; reference/C2_DECISIONS.md P2): SHS and CoD, then the add-on games their
 # libraries hold (game_chooser.py), four a row; Choose a Game shows one row, All Games all of them.
 GRID_COLUMNS, TILE_H, TILE_ICON, TILE_POINTS, TILE_PITCH = 4, 172, 100, 18, 23
+ROW_DRAG_THRESHOLD = 10                 # points a press moves before it slides the chooser's row (the picker's)
 TILE_PRESSED = (212, 226, 248)                  # a tile held down: a light blue behind it
 CHOOSER_FADE_MS = 400                           # the chooser's fade in from black after More Games
 SLIDE_MS = 400                                  # a page change slides, as the HD pause pages do
@@ -1105,6 +1106,11 @@ class AppScreens:
             whole.blit(canvas, (0, round(self.dy * S)))
             canvas = whole
         layer = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
+        self.row_area = None                            # (draw_games sets it while the chooser shows)
+        if screen == 'games' and (self.last is None or self.last[0] != 'games'):
+            # (the chooser opened: its row from the start, where the game played last now is, after SHS and CoD)
+            self.row_x = 0.
+            self._row_fling().stop()
         getattr(self, 'draw_' + screen)(app, layer)
         now = time.monotonic() * 1000
         if self.last is not None and self.last[0] != screen:
@@ -1274,17 +1280,24 @@ class AppScreens:
         self.tile_icons[(key, size)] = (picture, image)
         return image
 
-    def draw_tiles(self, app, layer, tiles, top):
-        """The grid of `tiles` from `top`; returns the y under it."""
+    def draw_tiles(self, app, layer, tiles, top, *, row=None):
+        """The grid of `tiles` from `top`; returns the y under it. With `row` (the chooser's: (column width, scroll x,
+        visible rectangle)), one row of every tile, slid left by the scroll and cut to the rectangle."""
         card = self.card
-        width = (PANEL_W - 2 * BORDER - 40) / GRID_COLUMNS
+        width = (PANEL_W - 2 * BORDER - 40) / GRID_COLUMNS if row is None else row[0]
         for index, (key, title, base) in enumerate(tiles):
-            column, line = index % GRID_COLUMNS, index // GRID_COLUMNS
-            x, y = PANEL_X + BORDER + 20 + column * width, top + line * TILE_H
+            column, line = (index % GRID_COLUMNS, index // GRID_COLUMNS) if row is None else (index, 0)
+            x, y = PANEL_X + BORDER + 20 + column * width - (0 if row is None else row[1]), top + line * TILE_H
             game = None if key == base else next((g for g in app.chooser_games(base) if g['key'] == key), None)
             missing = bool(game and game.get('missing'))
             command = ('missing_game', key) if missing else ('choose_game', key)
             rect = pygame.Rect(round(x), round(y), round(width), TILE_H - 6)
+            if row is not None:
+                # (a tile slid partly out takes taps on what shows of it; one slid wholly out, none)
+                rect = rect.clip(row[2])
+                if rect.width <= 0:
+                    self.buttons.append((rect, command))    # (kept in order, for a controller's focus to reach it)
+                    continue
             if card.pressed == command:
                 card.rect(layer, TILE_PRESSED, rect, 16)
             icon = None if missing else self.tile_icon(app, key, base, TILE_ICON)
@@ -1315,18 +1328,99 @@ class AppScreens:
         body, _ = self.page(layer, 'All Games', 24 + lines * TILE_H)
         self.draw_tiles(app, layer, tiles, body + 18)
 
+    # The chooser's row (owner, 2026-11-30): every game in one row that slides sideways, as the episode grid's rows do,
+    # SHS and CoD first, then the add-on games by when they were played; All Games still shows them all at once. With
+    # more than fit, the next tile peeks in at the right edge so the row reads as one that slides.
+    ROW_PEEK = 0.35                     # how much of a fifth column shows (of a column's width)
+    row_x = 0.0                         # the row's scroll, in points from its start
+    row_max = 0.0                       # how far it can slide
+    row_area = None                     # its visible rectangle (frame points) while the chooser shows, else None
+    row_drag = None                     # a press in it: dict(start, last, sliding, caught)
+    row_fling = None                    # its glide after a drag (momentum.Fling; touch hosts)
+
     def draw_games(self, app, layer):
-        """Choose a Game: one row of the grid (SHS, CoD and the two add-on games played last), All Games when there
-        are more (owner, 2026-11-28; C2_DECISIONS.md P2), then Bulk Import and Options."""
+        """Choose a Game: the row of games (SHS, CoD, then the add-on games, the one played last first), All Games when
+        there are more than fit (owner, 2026-11-28; C2_DECISIONS.md P2), then Bulk Import and Options."""
         tiles = self.chooser_tiles(app)
         more = len(tiles) > GRID_COLUMNS
         height = 70 + TILE_H + 8 + (ROW if more else 0) + 2 * ROW
         body, _ = self.page(layer, 'SHSHD Runtime', height, back=False)
         self.card.text(layer, 'Choose a game', 384, body + 18, HEADING_PT, BLUE, center=True)
-        y = self.draw_tiles(app, layer, tiles[:GRID_COLUMNS], body + 70) + 8
+        inner = PANEL_W - 2 * BORDER - 40
+        width = inner / (GRID_COLUMNS + self.ROW_PEEK) if more else inner / GRID_COLUMNS
+        area = pygame.Rect(PANEL_X + BORDER + 20, round(body + 70), inner, TILE_H)
+        self.row_area, self.row_max = area, max(0., len(tiles) * width - inner)
+        self.glide_row()
+        focus = getattr(app, 'focus_index', 0) % (len(tiles) + len(['all'] * more) + 2) \
+            if getattr(app, 'focus', None) == 'buttons' else None
+        if focus is not None and focus < len(tiles):
+            # (a controller or the keyboard on a tile slid out: the row brings it in)
+            self.row_x = min(max(self.row_x, (focus + 1) * width - inner), focus * width)
+        self.row_x = min(self.row_max, max(0., self.row_x))
+        layer.set_clip(pygame.Rect(area.x * S, area.y * S, area.width * S, area.height * S))
+        try:
+            y = self.draw_tiles(app, layer, tiles, body + 70, row=(width, self.row_x, area)) + 8
+        finally:
+            layer.set_clip(None)
         actions = ([('All Games', ('all_games',))] if more else []) + [('Bulk Import', ('bulk',)), ('Options', ('options',))]
         for index, (label, command) in enumerate(actions):
             y = self.action(layer, y, label, command, index)
+
+    def _row_fling(self):
+        if self.row_fling is None:
+            from . import momentum
+            self.row_fling = momentum.Fling()
+        return self.row_fling
+
+    def glide_row(self):
+        """Each frame: a released drag's glide, ended at either end."""
+        fling = self._row_fling()
+        values = fling.step(self.row_x)
+        if values is None:
+            return
+        self.row_x = min(self.row_max, max(0., values[0]))
+        fling.settled(self.row_x)
+
+    def row_down(self, point):
+        """A press: on the row, it may slide it (a touch that catches a glide only stops it). True if it was on the
+        row while the chooser shows, and the press isn't a tap on what slid under it (False: the caller taps as usual)."""
+        if self.row_area is None or not self.row_area.collidepoint(point):
+            self.row_drag = None
+            return False
+        caught = self._row_fling().stop()
+        self.row_drag = dict(start=point[0], last=point[0], sliding=False, caught=caught)
+        return caught
+
+    def row_move(self, point):
+        """A drag: True once it slides the row (from then on it isn't a tap)."""
+        drag = self.row_drag
+        if drag is None:
+            return False
+        if not drag['sliding'] and abs(point[0] - drag['start']) > ROW_DRAG_THRESHOLD:
+            drag['sliding'] = True
+        if drag['sliding']:
+            self.row_x = min(self.row_max, max(0., self.row_x - (point[0] - drag['last'])))
+            self._row_fling().track(self.row_x)
+        drag['last'] = point[0]
+        return drag['sliding']
+
+    def row_up(self):
+        """The release: True if the press slid the row or caught its glide (no tap)."""
+        drag, self.row_drag = self.row_drag, None
+        if drag is None:
+            return False
+        if drag['sliding']:
+            self._row_fling().release()
+        return drag['sliding'] or drag['caught']
+
+    def row_wheel(self, dx, dy, point):
+        """The wheel (or a trackpad's sideways scroll) over the row slides it. True if it did."""
+        if self.row_area is None or not self.row_area.collidepoint(point) or not self.row_max:
+            return False
+        self._row_fling().stop()
+        # (as the episode grid's rows take a sideways scroll; a plain wheel turned down slides it on)
+        self.row_x = min(self.row_max, max(0., self.row_x - (dx or dy) * 40))
+        return True
 
     def draw_bulk(self, app, layer):
         intro = ('Choose the one ZIP or RAR file that holds your game files: the SHS APK, the SHS HD and Cause of '

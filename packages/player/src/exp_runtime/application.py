@@ -4172,6 +4172,8 @@ class Application:
                 self._scroll(-210 if event.key == pygame.K_PAGEUP else 210)
         elif event.type == pygame.MOUSEWHEEL and self.screen in ('browser', 'episodes'):
             self._scroll(-event.y * 35)
+        elif event.type == pygame.MOUSEWHEEL and self.screen == 'games' and self.app_screens is not None:
+            self.app_screens.row_wheel(event.x, event.y, self.picker_point(pygame.mouse.get_pos()))
         elif event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION):
             self._pointer_event(event)
         return True
@@ -4317,9 +4319,25 @@ class Application:
                if self.viewport.collidepoint(event.pos) else None)
         phase = {pygame.MOUSEBUTTONDOWN: 'down', pygame.MOUSEBUTTONUP: 'up',
                  pygame.MOUSEMOTION: 'move'}[event.type]
+        if self._chooser_row(phase, point):
+            self.press.cancel()                         # (the row slid, or a glide was caught: not a tap)
+            return
         command = self.press.update(phase, hit, self.input_token())
         if command is not None:
             self.command(command)
+
+    def _chooser_row(self, phase, point):
+        """The game chooser's row of games slides sideways under a drag (owner, 2026-11-30; desktop_app_hd.draw_games).
+        True when the pointer went to the row rather than to a tap."""
+        screens = self.app_screens
+        if (self.screen != 'games' or screens is None or not hasattr(screens, 'row_down') or self.busy or self.message
+                or self.update_prompt is not None):
+            return False
+        if phase == 'down':
+            return screens.row_down(point)
+        if phase == 'move':
+            return screens.row_move(point)
+        return screens.row_up()
 
     def close(self):
         self.updates.cancel()

@@ -155,8 +155,9 @@
   are hinted in every game, worked out beside the frames.
 - **The game chooser lists the add-on games** (V120_PLAN.md C2; owner, 2026-11-28): a grid of icons, SHS and CoD
   first, then the games their add-ons hold (SHS '07, '08, '11, Surviving Hollywood, New Rules, the X360 prototype,
-  Claire Hart Classic, Secret in the Shadows, User Test), one row at first with **All Games** for the rest, the one played
-  last first. Opening one opens its library as that game: its title look and tune on the main menu, its episodes alone
+  Claire Hart Classic, Secret in the Shadows, User Test), in one row that slides sideways like the episode grid's (owner,
+  2026-11-30: drag it, or the wheel; the next game peeks in at the edge) with **All Games** showing them all, the one
+  played last first. Opening one opens its library as that game: its title look and tune on the main menu, its episodes alone
   in the episode lists. Start In and Last Played take them too, and the main menu's Switch Game now leads to the chooser.
 - **Now Airing in SHS '08 and both Claire Hart games** (owner, 2026-11-28): '08's episodes by the dates they're set on
   (its weekly releases, November 2007 to December 2008), Claire Hart Classic's by Soul Searcher's original releases

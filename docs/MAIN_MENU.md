@@ -863,8 +863,11 @@ back button and the orange buttons) as shapes. They are drawn in SHS HD's blue o
 above the card. The chooser shows each imported game's own app icon.
 
 **Add-on games** (owner, 2026-11-28; `game_chooser.py`, reference/C2_DECISIONS.md): the chooser is a grid of games, four
-a row. Choose a Game shows one row: SHS and CoD, then the two add-on games played last (never played: their add-on's
-import, newest first); **All Games** shows them all. An add-on game is one an add-on carries a chooser icon for (spec
+a row. Choose a Game shows them in one row: SHS and CoD, then the add-on games, the one played last first (never
+played: their add-on's import, newest first). With more than four, the row slides sideways (owner, 2026-11-30) as the
+episode grid's rows do: a drag (gliding on touch screens), the wheel, or a controller's focus brings the others in, a
+fifth tile peeks in at the right edge, and the row starts over each time the chooser opens. **All Games** shows them all
+at once. An add-on game is one an add-on carries a chooser icon for (spec
 26950, [ADDONS.md](ADDONS.md#picker-icons)) with at least one of its episodes in the library: SHS '07, '08, '11,
 Surviving Hollywood, New Rules and the X360 prototype in SHS's; Claire Hart Classic, Secret in the Shadows and made
 add-ons such as User Test in CoD's. Its episodes are the packs whose Title Screen Look is its key. Opening one opens its
