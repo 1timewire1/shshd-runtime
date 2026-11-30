@@ -35,13 +35,17 @@ class HistoryInTheSession(unittest.TestCase):
             session, texts = played(self.temporary.name)
         self.assertEqual([text for _, _, text in session.history], texts[-3:])
 
-    def test_lines_a_skip_passes_are_left_off(self):
+    def test_lines_a_skip_passes_go_on_it_but_are_not_read(self):
+        # (owner, 2026-11-30: History tells the whole story so far; Read Lines Only still treats them as unread)
         from exp_runtime.runtime import Session
-        session = Session(test_skip_ahead.ReadLinesOnly.story(self.temporary.name), ephemeral=True)
-        session.noting_lines = False
+        from exp_runtime.skip_ahead import skip_ahead
+        _, texts = played(tempfile.mkdtemp(dir=self.temporary.name))
+        session = Session(test_skip_ahead.ReadLinesOnly.story(tempfile.mkdtemp(dir=self.temporary.name)), ephemeral=True)
+        session.read_lines = read = set()
         session.advance()
-        answer_screen(session)
-        self.assertEqual(session.history, [])
+        self.assertTrue(skip_ahead(session))
+        self.assertEqual([text for _, _, text in session.history], texts)
+        self.assertEqual(len(read), 2)                      # (where it started and where it stopped)
 
     def test_the_answer_picked_follows_the_lines(self):
         session = choice_session(lambda refs: host_call(13, refs[3], 0))

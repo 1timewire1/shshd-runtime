@@ -1539,8 +1539,9 @@ class Session:
                 if self.option_key(action, index) in self.read_lines}
 
     def _note_history(self, action):
-        """G1: a line shown goes on the History page (not while a skip passes it, nor twice in a row)."""
-        if not self.noting_lines or action is None or action.name != 'dialogue':
+        """G1: a line shown goes on the History page (not twice in a row). Lines a skip passes go on it too (owner,
+        2026-11-30: the page tells the whole story so far), though they aren't read (`_note_line`)."""
+        if action is None or action.name != 'dialogue':
             return
         details = action.details or {}
         text = str(details.get('text') or '').replace('`', '').strip()
