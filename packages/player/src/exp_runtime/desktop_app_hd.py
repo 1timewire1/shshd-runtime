@@ -1318,7 +1318,7 @@ class AppScreens:
                 card.text(layer, text, x + width / 2, y + TILE_ICON + 14 + TILE_PITCH * line_index, TILE_POINTS, colour,
                           center=True)
             self.buttons.append((rect, command))
-        lines = (len(tiles) + GRID_COLUMNS - 1) // GRID_COLUMNS
+        lines = (len(tiles) + GRID_COLUMNS - 1) // GRID_COLUMNS if row is None else 1
         return top + lines * TILE_H
 
     def draw_allgames(self, app, layer):

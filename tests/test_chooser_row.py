@@ -57,6 +57,9 @@ class ChooserRowTests(unittest.TestCase):
         self.assertLess(shown[-1].width, shown[0].width / 2)
         self.assertGreater(self.screens.row_max, 0)
         self.assertIn(('all_games',), [command for _, command in buttons])
+        # (the buttons under one row, however many games: g54, 2026-11-30, three grid lines' worth lower, off the card)
+        first_action = next(rect for rect, command in buttons if command == ('all_games',))
+        self.assertLess(first_action.top - area.bottom, 20)
 
     def test_four_games_fill_the_row_and_nothing_slides(self):
         buttons = self.draw(app(self.root, games=2))
