@@ -181,9 +181,21 @@ class HdMainMenu(HdUi):
                 pieces.append((image, (x * 2, y * 2, w * 2, h * 2)))
         return pieces
 
+    def scaled_piece(self, image, size):
+        """`image` scaled to `size` pixels, kept: the buttons' and the wedge's pieces were rescaled every frame, about a
+        fifth of an idle main menu's frame on the g54 (2026-11-30)."""
+        cache = self.__dict__.setdefault('_piece_cache', {})
+        key = (id(image), size)
+        found = cache.get(key)
+        if found is None or found[0] is not image:
+            if len(cache) > 96:
+                cache.clear()
+            found = cache[key] = (image, pygame.transform.smoothscale(image, size))
+        return found[1]
+
     def draw_piece(self, layer, pieces, x, y):
         for image, (px, py, pw, ph) in pieces:
-            layer.blit(pygame.transform.smoothscale(image, (max(1, round(pw * S)), max(1, round(ph * S)))),
+            layer.blit(self.scaled_piece(image, (max(1, round(pw * S)), max(1, round(ph * S)))),
                        (round((x + px) * S), round((y + py) * S)))
 
     # ------------------------------------------------------------ animation
@@ -268,6 +280,23 @@ class HdMainMenu(HdUi):
 
     # ------------------------------------------------------------ drawing
 
+    def draw_backdrop(self, layer):
+        """The wood, the photo and the ribbon and title, as this frame of the opening shows them."""
+        wood, (cx, cy) = self.main_layout(self.height)[0]
+        layer.blit(wood, wood.get_rect(center=(round(cx * S), round(cy * S))))
+        self.draw_photo(layer)
+        self.draw_ribbon_title(layer)
+
+    def backdrop_still(self):
+        """Whether the photo and the ribbon have finished their opening (draw_photo, draw_ribbon_title): from then on
+        the backdrop doesn't change."""
+        if not self.intro:
+            return True
+        look = self.title_look()
+        t = self.age - INTRO_PHOTO_START
+        photo = (look is not None and not look.photo_drops) or (t >= INTRO_PHOTO_ZOOM and t >= INTRO_PHOTO_TURN)
+        return photo and self.age - INTRO_STRIP_START >= INTRO_STRIP_TIME
+
     def draw(self, *, buttons=True):
         """Render into the 2x canvas; `self.hits` lists the buttons (points, command) once input is open. With
         `buttons` off (a window is open over the menu) only the backdrop is drawn."""
@@ -277,10 +306,20 @@ class HdMainMenu(HdUi):
         if self.canvas.get_size() != size:
             self.canvas = pygame.Surface(size).convert()
         layer = self.canvas
-        wood, (cx, cy) = self.main_layout(self.height)[0]
-        layer.blit(wood, wood.get_rect(center=(round(cx * S), round(cy * S))))
-        self.draw_photo(layer)
-        self.draw_ribbon_title(layer)
+        if self.backdrop_still():
+            # Once the photo and the ribbon have settled, the wood, photo, ribbon and title are one still picture: made
+            # once and laid down whole (four full-frame blits a frame were most of an idle menu's time on the g54,
+            # 2026-11-30: 20-32 fps).
+            layers = self.main_layout(self.height)
+            key = (size, tuple(id(entry[0]) if entry else None for entry in layers[:4]))
+            kept = self.__dict__.get('_backdrop')
+            if kept is None or kept[0] != key:
+                still = pygame.Surface(size).convert()
+                self.draw_backdrop(still)
+                kept = self._backdrop = (key, still)
+            layer.blit(kept[1], (0, 0))
+        else:
+            self.draw_backdrop(layer)
         self.hits = []
         if not buttons:
             return layer
@@ -290,7 +329,7 @@ class HdMainMenu(HdUi):
         for _, node, visible, (x, y, w, h) in self.layouts.nodes(74):
             if node.kind == 1 and w > 0 and h > 0:
                 image = self.layouts.frame(self.layouts.pack_for(*node.payload), node.payload[1])
-                layer.blit(pygame.transform.smoothscale(image, (round(w * 2 * S), round(h * 2 * S))),
+                layer.blit(self.scaled_piece(image, (round(w * 2 * S), round(h * 2 * S))),
                            (round((wedge_x + x * 2) * S), round((oy + y * 2) * S)))
         strings = self.strings()
         labels = tuple(strings[i] for i in self.LABELS)

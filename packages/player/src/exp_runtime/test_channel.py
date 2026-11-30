@@ -1231,7 +1231,10 @@ class Commands:
         """`press LABEL`: a row of the open Options page, as a tap on it (its label, without case, or its key): a page
         opens, a switch flips, a choice's page opens, a pick is chosen, an action runs (its question shows as `window`)."""
         wanted = rest.strip().lower()
-        window = self._window()
+        try:
+            window = self._window()
+        except AttributeError:
+            window = None                                   # (a stand-in host without windows: a test's)
         if window is not None and (any(word.lower() == wanted for word in window.buttons)
                                    or any(str(key).lower() == wanted for key in window.ids)):
             # (g54 round, 2026-11-30: `press Load` on "Load Saved Game?" fell through to the pause rows under it)

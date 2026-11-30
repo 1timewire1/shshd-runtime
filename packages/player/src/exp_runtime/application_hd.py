@@ -25,7 +25,7 @@ from .desktop_main_hd import HdMainMenu
 from .animation_curves import ease_in_out
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
 from .desktop_pause_hd import (ASPECT_NAMES, current_name, offered_names, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, MAIN_HELP_ORDER, PAGES,
-                               drag_scroll, focus_step, place_controls)
+                               drag_scroll, focus_step, place_controls, scroll_press, scroll_release)
 from .menu_engine import BACK, CUSTOM_MENUS, ENGINE
 from .hd_ui import S, FRAME
 from .languages import TITLE_LANGUAGES
@@ -797,7 +797,9 @@ class HdShell:
                 elif area is not None and area.collidepoint(point):
                     # A scrolling page (a text page, or rows too many for the frame): the press scrolls once it
                     # moves, else it is a tap on what it began on.
-                    self.drag = ('scroll', self.pause.state.scroll, point[1], False)
+                    self.drag = scroll_press(self.pause.state, point[1])[:4]
+                    if self.drag[3]:
+                        self.pressed = None         # (a press that caught a glide taps nothing)
                 return
 
     def pointer_move(self, point):
@@ -812,6 +814,7 @@ class HdShell:
 
     def pointer_up(self, point):
         pressed, self.pressed, drag, self.drag = self.pressed, None, self.drag, None
+        scroll_release(self.pause.state, drag)
         if pressed is None or pressed[0] == 'pause_scroll' or (drag is not None and (drag[0] != 'scroll' or drag[3])):
             return
         for rect, command in reversed(self.hits()):

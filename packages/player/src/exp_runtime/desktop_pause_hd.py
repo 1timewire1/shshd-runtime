@@ -405,6 +405,40 @@ def row_command(kind, key):
     return {'switch': 'pause_toggle', 'cycle': 'pause_cycle', 'page': 'pause_open'}.get(kind, 'pause_action'), key
 
 
+def scroll_fling(state):
+    """The page's glide after a flick (momentum.Fling, touch hosts): every scrolling page of these menus, text pages
+    (History, Help & About, the Quest Journal) and rows alike (owner, 2026-11-30: they never had it)."""
+    fling = state.__dict__.get('fling')
+    if fling is None:
+        from . import momentum
+        fling = state.fling = momentum.Fling()
+    return fling
+
+
+def scroll_press(state, y, hit=None):
+    """A press on a scrolling page at frame point `y`: the drag it begins. A press that catches a glide only stops it
+    (moved already, so lifting taps nothing)."""
+    caught = scroll_fling(state).stop()
+    return ('scroll', state.scroll, y, caught, hit)
+
+
+def scroll_release(state, drag):
+    """The finger lifted: a drag that scrolled glides on."""
+    if drag is not None and drag[0] == 'scroll' and drag[3]:
+        scroll_fling(state).release()
+
+
+def glide_scroll(state):
+    """Each frame: the page moved on by its glide, kept inside the page (an edge ends it)."""
+    fling = state.__dict__.get('fling')
+    if fling is None or not fling.moving:
+        return
+    values = fling.step(state.scroll)
+    if values is not None:
+        state.scroll = min(state.max_scroll, max(0., values[0]))
+        fling.settled(state.scroll)
+
+
 def drag_scroll(state, drag, y):
     """A press on a scrolling page (`HdPauseMenu.scroll_area`) followed to frame point `y`: `drag` is ('scroll', the scroll
     it began at, its y, moved). Returns the drag as it now stands, moved once past DRAG_SLOP, the page scrolled with it."""
@@ -412,6 +446,7 @@ def drag_scroll(state, drag, y):
     if not moved and abs(y - origin) < DRAG_SLOP:
         return drag
     state.scroll = min(state.max_scroll, max(0., start - (y - origin)))
+    scroll_fling(state).track(state.scroll)
     return ('scroll', start, origin, True) + tuple(drag[4:])
 
 
@@ -922,6 +957,7 @@ class HdPauseMenu:
         ('pause_slider', 'music'|'sound', Rect), ('pause_link', url). Options is a list of categories
         ('pause_open', 'options:<category>'), each a page of its switches and sliders. While a page slides in
         (`open` / `back`) the layer holds both cards and there are no buttons."""
+        glide_scroll(self.state)                    # (a flicked page gliding on: scroll_fling)
         layer, buttons = self.screen_layout(settings, host_rows, message=message)
         self.shown, self.drawn = layer, ((settings, host_rows), {'message': message})
         self.shown_controls = self.screen_controls

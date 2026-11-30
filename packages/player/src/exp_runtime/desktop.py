@@ -59,7 +59,7 @@ from .shs11_games import GAME_SOUNDS as SHS11_GAME_SOUNDS, GRID_SOUNDS, PLAY
 from . import desktop_tree_zoom, frame_log, momentum, scene_fade
 from .menu import skip_ahead_mode
 from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHEAD_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, HISTORY_LABEL, KEYS_ACTIVATE, LANGUAGE_NAMES,
-                               drag_scroll, focus_step, place_controls)
+                               drag_scroll, focus_step, place_controls, scroll_press, scroll_release)
 from . import backdrop_fit, frame_shape
 from .desktop_hd_menu import HdMenuWindows
 from .desktop_badge_hd import HdSceneBadge
@@ -4718,6 +4718,7 @@ class Desktop:
         x, y = self._pause_point(event.pos)
         if event.type == pygame.MOUSEBUTTONUP:
             drag, state.drag = state.drag, None
+            scroll_release(state, drag)
             if drag and drag[0] == 'scroll' and not drag[3] and drag[4] is not None:
                 self.command(drag[4])               # a tap on a scrolling page: what it began on
             return True
@@ -4735,7 +4736,7 @@ class Desktop:
         if area is not None and area.collidepoint(x, y) and (hit is None or hit[0] != 'pause_slider'):
             # A scrolling page (a text page, or rows too many for the frame): the press scrolls once it moves, else it
             # is a tap on what it began on, sent as it lifts.
-            state.drag = ('scroll', state.scroll, y, False, hit)
+            state.drag = scroll_press(state, y, hit)
             return True
         for rect, command in self.pause_buttons:
             if not rect.collidepoint(x, y):

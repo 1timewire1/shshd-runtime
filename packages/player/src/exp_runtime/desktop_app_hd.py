@@ -20,7 +20,8 @@ from . import graphics as pygame
 from .app_icon import game_icon_surface, icon_surface
 from .desktop_pause import ease_in_out
 from .desktop_pause_hd import (BACK, BLUE, BORDER, CYCLE_POINTS, FOOT, HEADER, LABEL_BLUE, PANEL_W, PANEL_X, ROW,
-                               ROW_BACKGROUND, SEPARATOR, HdPauseMenu, LANGUAGE_NAMES, drag_scroll)
+                               ROW_BACKGROUND, SEPARATOR, HdPauseMenu, LANGUAGE_NAMES, drag_scroll, scroll_press,
+                               scroll_release)
 from .games import GAMES
 from .hd_scale import S
 
@@ -797,7 +798,9 @@ class AppOptions:
             elif area is not None and area.collidepoint(point):
                 # A scrolling page (a text page, or rows too many for the frame): the press scrolls once it moves,
                 # else it is a tap on what it began on.
-                self.drag = ('scroll', self.menu.state.scroll, point[1], False)
+                self.drag = scroll_press(self.menu.state, point[1])[:4]
+                if self.drag[3]:
+                    self.pressed = None             # (a press that caught a glide taps nothing)
         elif event.type == pygame.MOUSEMOTION and self.drag is not None:
             if self.drag[0] == 'slider':
                 self.set_volume(self.drag[1], (point[0] - SLIDER[0]) / SLIDER[1])
@@ -807,6 +810,7 @@ class AppOptions:
                     self.pressed = None             # (a scroll: nothing it began on is pressed)
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             pressed, drag, self.pressed, self.drag = self.pressed, self.drag, None, None
+            scroll_release(self.menu.state, drag)
             tapped = drag is None or (drag[0] == 'scroll' and not drag[3])
             if (pressed is not None and tapped and pressed[0] != 'pause_scroll'
                     and any(rect.collidepoint(point) and command == pressed for rect, command in self.buttons)):
