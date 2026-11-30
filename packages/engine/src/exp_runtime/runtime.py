@@ -49,6 +49,19 @@ HISTORY_SIZE = 100                               # G1: the History page's entrie
 PICKED_SALT = b'picked:'
 
 
+def _history_entry(entry):
+    """A saved History entry: [kind, speaker, text], an answer's with its choice's point after (Rewind)."""
+    if not isinstance(entry, list) or len(entry) not in (3, 4) or entry[0] not in ('line', 'answer'):
+        return False
+    if not all(isinstance(part, str) for part in entry[:3]):
+        return False
+    if len(entry) == 4:
+        point = entry[3]
+        return (entry[0] == 'answer' and isinstance(point, list) and len(point) == 4 and type(point[0]) is int
+                and isinstance(point[1], str) and type(point[2]) is int and type(point[3]) is int)
+    return True
+
+
 class SaveError(ValueError):
     pass
 
@@ -1208,7 +1221,9 @@ class Session:
                 prompt = str(options.get('text') or '').replace('`', '').strip()
                 if prompt and (not self.history or self.history[-1][2] != prompt):
                     self.history.append(['line', '', prompt])
-                self.history.append(['answer', '', str(options['options'][value]).replace('`', '').strip()])
+                # (and the choice's point in the story, as undo.point gives it: Rewind finds the Undo save taken there)
+                self.history.append(['answer', '', str(options['options'][value]).replace('`', '').strip(),
+                                     [self.scene, 'choice', self.vm.pc, self.vm.steps_executed]])
                 del self.history[:-HISTORY_SIZE]
             self._complete_choice(options['values'][value])
         elif action.name == 'character_picker':
@@ -2827,9 +2842,7 @@ class Session:
             session.scene_loads = _typed_value(state['scene_loads'], int)
             # Version 51 keeps the History page's entries (G1); an older save's page starts empty.
             history = state.get('history', [])
-            if not isinstance(history, list) or any(
-                    not isinstance(entry, list) or len(entry) != 3 or entry[0] not in ('line', 'answer')
-                    or not all(isinstance(part, str) for part in entry) for entry in history):
+            if not isinstance(history, list) or not all(_history_entry(entry) for entry in history):
                 raise SaveError('Invalid history in save')
             session.history = [list(entry) for entry in history[-HISTORY_SIZE:]]
             if session.scene_loads < 0:

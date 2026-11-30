@@ -670,7 +670,7 @@ IPA libraries and survey receipts are upstream's numbering. JSON fields are:
 | `pending` | Null, or `{name, details}` for the suspended screen/service or terminal episode exit |
 | `remaining_ms` | Null for no timer; otherwise the remaining active choice time in milliseconds. Zero is still pending; the next positive active tick expires it. The visible circular timer derives from this value. |
 | `scene_loads` | Nonnegative number of scheduled script loads |
-| `history` | (version 51) The pause menu's History page: up to 100 `[kind, speaker, text]` entries, `kind` `line` or `answer`, all strings; an older save's is empty |
+| `history` | (version 51) The pause menu's History page: up to 100 `[kind, speaker, text]` entries, `kind` `line` or `answer`, all strings, an answer's with its choice's point after (`[scene, "choice", pc, steps]`, as `undo.point` gives it; Rewind from History); an older save's is empty |
 
 The selected game and native `app_version` are derived from the validated
 library, not serialized engine fields. CoD service 70 selector 6 reads

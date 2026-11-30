@@ -44,6 +44,11 @@
 
 ### Added
 
+- **Rewind from History** (owner, 2026-11-29): with Allow Undo on, each "You chose" entry on the History page whose
+  choice still has its Undo save is underlined; tapping it asks "Go Back to This Choice?" (progress since is lost) and
+  goes back to that choice, faded in as Undo is, ready to pick again. The saves after it go, so Undo carries on from
+  there. Each answer entry keeps its choice's point (`[scene, "choice", pc, steps]`), and the Undo chain reads its saves'
+  points from their files' heads (`UndoChain.points`, `rewind`).
 - **Show Picked Choices** (owner, 2026-11-29): an Extras switch under Show Read Lines, off by default: an answer picked
   before, in any playthrough (this one too, so after Undo the answer just taken), has a grey tick at its row's right
   end, where a chapter's trophy sits; every choice, quizzes too (nothing in the scripts tells one apart: a timer running

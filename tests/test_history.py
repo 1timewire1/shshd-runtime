@@ -48,7 +48,8 @@ class HistoryInTheSession(unittest.TestCase):
         self.assertEqual(session.pending.name, 'choice')
         session.tick(250)                                   # (its rows come in before they take a tap)
         session.answer(1)
-        self.assertEqual(session.history[-2:], [['line', '', 'Question'], ['answer', '', 'Right']])
+        self.assertEqual([entry[:3] for entry in session.history[-2:]], [['line', '', 'Question'], ['answer', '', 'Right']])
+        self.assertEqual(session.history[-1][3][1], 'choice')            # (its choice's point: Rewind, test_rewind.py)
 
     def test_the_save_keeps_it_and_an_older_save_starts_empty(self):
         from exp_runtime.runtime import Session

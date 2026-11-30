@@ -100,18 +100,25 @@ from .addon_features import game_table
 
 
 # G3 (owner, 2026-11-29): this player's own questions over a story, in the game's window: their menus and Yes actions
-LOAD_ASK, SAVE_ASK, ASK_ACTIONS = CUSTOM_MENUS + 10, CUSTOM_MENUS + 11, 90000
+LOAD_ASK, SAVE_ASK, REWIND_ASK, ASK_ACTIONS = CUSTOM_MENUS + 10, CUSTOM_MENUS + 11, CUSTOM_MENUS + 12, 90000
+REWIND_WARNING = 'Your game goes back to this choice. Progress since then will be lost.'
 LOAD_WARNING = 'Your game goes back to where you saved it. Progress since then will be lost.'
 HISTORY_ANSWER = 'You chose: "{}"'           # G1: an answer picked, on the History page
 
 
-def history_text(history):
+def history_text(history, rewindable=()):
     """G1: the History page's text: each line with its speaker's name before it (a narrator's alone), each answer
-    picked as HISTORY_ANSWER; oldest first, a blank line between."""
+    picked as HISTORY_ANSWER; oldest first, a blank line between. An answer whose choice is in `rewindable` (points of
+    Undo's saves) is a link, rewind:<its index>, that goes back to it (Rewind from History; owner, 2026-11-29)."""
     entries = []
-    for kind, speaker, text in history or ():
+    points = {tuple(point) for point in rewindable}
+    for index, entry in enumerate(history or ()):
+        kind, speaker, text = entry[:3]
         if kind == 'answer':
-            entries.append(HISTORY_ANSWER.format(text))
+            answer = HISTORY_ANSWER.format(text)
+            if len(entry) > 3 and tuple(entry[3]) in points:
+                answer = '[{}](rewind:{})'.format(answer.replace('[', '(').replace(']', ')'), index)
+            entries.append(answer)
         else:
             entries.append(f'{speaker}: {text}' if speaker else text)
     return '\n\n'.join(entries)
@@ -4780,7 +4787,8 @@ class Desktop:
             # the bottom, opened there (the page clamps the scroll to its end).
             if not self.menu_open:
                 self.open_pause()
-            self.pause_hd.show_text('story:history', HISTORY_LABEL, history_text(getattr(self.session, 'history', ())) or ' ', 'pause')
+            self.pause_hd.show_text('story:history', HISTORY_LABEL,
+                                    history_text(getattr(self.session, 'history', ()), self._rewind_points()) or ' ', 'pause')
             self.pause_hd.state.scroll = 10 ** 9
             self._menu_sound()
             return
@@ -4969,6 +4977,13 @@ class Desktop:
                 pads.confirm = self.controller_confirm
             if self.on_settings:
                 self.on_settings()
+            return
+        if kind == 'pause_link' and str(command[1]).startswith('rewind:'):
+            # Rewind from History (owner, 2026-11-29): an answer on the History page, back to its choice, asked first
+            self._menu_sound()
+            index = int(command[1].split(':', 1)[1])
+            self._ask(REWIND_ASK, 'Go Back to This Choice?', REWIND_WARNING, 'Go Back',
+                      lambda: self._rewind(index))
             return
         if kind == 'pause_link':
             # A link in a help page's text (an About page's override): behind the game's "Exit Game?" prompt, as the
@@ -6433,6 +6448,50 @@ class Desktop:
         self.ui_layers = self.ui_handover = None
         self.fade = dict(kind=6, phase='in', since=pygame.time.get_ticks(), frozen=None)
         self._notice('Progress loaded')
+
+    def _rewind_points(self):
+        """The points of Undo's saves, which the History page's answers can go back to; none with Allow Undo off."""
+        if not self.undo or self.error or self.session.episode_ended:
+            return ()
+        chain = self._undo_for(self.session)
+        try:
+            return list(chain.points().values()) if chain is not None else ()
+        except OSError:
+            return ()
+
+    def _rewind(self, index):
+        """Rewind from History: back to the choice History entry `index` answered (its Undo save), faded in from black
+        as Undo's is; the saves after it go, so Undo carries on from there."""
+        history = getattr(self.session, 'history', ())
+        entry = history[index] if 0 <= index < len(history) else None
+        chain = self._undo_for(self.session) if self.undo else None
+        if entry is None or len(entry) < 4 or chain is None:
+            return
+        try:
+            restored = chain.rewind(self.session, entry[3])
+        except (SaveError, VMError, OSError, ValueError) as error:
+            self._notice(f'Could not go back: {error}')
+            return
+        if restored is None:
+            self._notice('That choice is too far back to go to.')
+            return
+        restored.share_names(self.session.engine.strings)          # the one names table (Session.share_names)
+        if hasattr(self.session, 'process'):
+            self.session.process.attach(restored, restored=True)
+        self.session = restored
+        self._undo_seen = restored.pending                          # (it's the chain's end already)
+        self.error, self.music_token = None, None
+        self.sound_serial = restored.engine.sound_serial
+        self.vibration_serial = restored.engine.vibration_serial
+        self.menu_open = self.pause_closing = False
+        self.host_prompt = None
+        self.minigame_played = None
+        self.autoplay_ms = 0
+        self.side_panels.tree_follow = True
+        self.location_pan = LocationPan()
+        self.location_shown = self.location_changing = None
+        self.ui_layers = self.ui_handover = None
+        self.fade = dict(kind=6, phase='in', since=pygame.time.get_ticks(), frozen=None)
 
     def _undo(self):
         """Undo (undo.py): back to the last stop kept, faded in from black as Skip Ahead's and a warp's are. In a

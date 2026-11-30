@@ -350,7 +350,7 @@ UPSTREAM_VERSION = 'v0.6.1'
 # URL, or `[label](url)` shown as the label (this fork, 2026-10-15: the About page's project links). A page may have
 # any number.
 LINK_PATTERN = re.compile(r'https?://\S+')
-LABELED_LINK = re.compile(r'\[([^\]]+)\]\((https?://[^)\s]+)\)')
+LABELED_LINK = re.compile(r'\[([^\]]+)\]\(((?:https?://|rewind:)[^)\s]+)\)')   # (rewind: the History page's answers)
 
 
 def link_words(paragraph):

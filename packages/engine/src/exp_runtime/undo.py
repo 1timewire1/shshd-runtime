@@ -63,6 +63,7 @@ def point(session):
 class UndoChain:
     folder: Path
     _known: tuple | None = field(default=None, compare=False, repr=False)    # (numbers, the latest's point), as last read
+    _points: dict | None = field(default=None, compare=False, repr=False)    # number -> its point, as last read
 
     def _state(self):
         """The chain's numbers and its latest save's point, read once and kept until the chain changes (the pause menu
@@ -94,6 +95,42 @@ class UndoChain:
     def _latest_point(self):
         return self._state()[1]
 
+    def _point_of(self, number):
+        """A save's point, read from the head of its file alone (it's written first), so a long chain is quick."""
+        with gzip.open(self._path(number), 'rt', encoding='utf-8') as stream:
+            head = stream.read(256)
+        start = head.index('"point":') + len('"point":')
+        return json.loads(head[start:head.index(']', start) + 1])
+
+    def points(self):
+        """Each save's point: {number: point} (Rewind from History: which answers can be gone back to)."""
+        numbers = self.numbers()
+        known = self._points if self._points is not None else {}
+        points = {}
+        for number in numbers:
+            if number in known:
+                points[number] = known[number]
+                continue
+            try:
+                points[number] = self._point_of(number)
+            except (OSError, ValueError, EOFError):
+                continue
+        self._points = points
+        return dict(points)
+
+    def rewind(self, session, where):
+        """Rewind from History (owner, 2026-11-29): the story back at the latest save taken at point `where` (an answered
+        choice), or None. As with Undo, the saves after it go and it stays, as the chain's end."""
+        target = next((number for number, here in sorted(self.points().items(), reverse=True) if here == list(where)),
+                      None)
+        if target is None:
+            return None
+        restored = self._load(session, target)
+        for number in [n for n in self.numbers() if n > target]:
+            self._path(number).unlink(missing_ok=True)
+        self._known = self._points = None
+        return restored
+
     def record(self, session):
         """Keep a save of `session` if it's at a stop the chain doesn't already end on. True if one was written."""
         if (session.episode_exited or not is_stop(session.pending) or session.pending.name in ARENA_INSIDE
@@ -121,6 +158,9 @@ class UndoChain:
         for old in dropped:
             self._path(old).unlink(missing_ok=True)
         self._known = ([n for n in numbers if n not in dropped] + [number], here)
+        if self._points is not None:
+            self._points = {n: p for n, p in self._points.items() if n not in dropped}
+            self._points[number] = here
         return True
 
     def at_latest(self, session):
@@ -161,9 +201,9 @@ class UndoChain:
         restored = self._load(session, target)
         for number in dropped + [n for n in self.numbers() if n > target]:
             self._path(number).unlink(missing_ok=True)
-        self._known = None
+        self._known = self._points = None
         return restored
 
     def clear(self):
         shutil.rmtree(self.folder, ignore_errors=True)
-        self._known = None
+        self._known = self._points = None
