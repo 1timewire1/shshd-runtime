@@ -193,8 +193,9 @@ CREATOR_PICKER_LAYOUTS = {3: THREE_PICKER, 4: FOUR_PICKER, 6: SIX_PICKER, **{n: 
 # (ContentLibrary.hires_portraits): pack -> (first, end, offset), portrait resources in [first, end) moved by offset.
 # New Rules' translations keep the WinMo portraits at 26200 and the X1i jar's redrawn ones, tripled (HD-sized), at
 # 27200 on (tools/translate newrules.PORTRAIT_BASE / HIRES_PORTRAIT_OFFSET).
-# The cancelled Xbox 360 prototype's translations (pack 31400, tools/translate x360.py) store theirs the same way.
-TRANSLATED_PORTRAIT_ART = {31300: (26200, 26980, 1000), 31400: (26200, 26980, 1000)}
+# The cancelled Xbox 360 prototype's translations (pack 31400, tools/translate x360.py) store theirs the same way, and
+# High School Story's (pack 31650, tools/translate hss.py; reference/Other Games/docs/HSS_HU_PLAN.md) too.
+TRANSLATED_PORTRAIT_ART = {31300: (26200, 26980, 1000), 31400: (26200, 26980, 1000), 31650: (26200, 26980, 1000)}
 # Whose two sets the "Hi-Res Portraits" switch chooses between: New Rules' WinMo and X1i art. The X360's are two sizes of
 # one render, so it always shows the larger (owner, 2026-11-01: the switch doesn't belong in its episodes).
 HIRES_SWITCH_PACKS = (31300,)
