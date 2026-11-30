@@ -1525,7 +1525,10 @@ class Commands:
                 known = [game.get('sub') for base in ('shs', 'cod') for game in self.app.chooser_games(base)]
                 return dict(ok=False, error=f'no game {key!r}: shs, cod, chooser or one of {known}')
             key = f'{base}/{key}'
-        if getattr(self.app, 'selected_game', None) != key or self.app.library is None:
+        # (Compared with the game as opened, add-on included: from Claire Hart, `game cod` read as already open, since
+        # both share CoD's library, guide pictures 2026-11-30.)
+        opened = getattr(self.app, 'chooser_key', getattr(self.app, 'selected_game', None))
+        if opened != key or self.app.library is None:
             self.app.choose_game(key)
         return self._settled(0.5)
 

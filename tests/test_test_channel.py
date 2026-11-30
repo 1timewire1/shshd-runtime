@@ -59,6 +59,19 @@ class TestChannelTests(unittest.TestCase):
         self.assertIn('no story is open', replies[3]['error'])
         self.assertTrue(replies[4]['ok'])
 
+    def test_game_leaves_an_add_on_game_for_its_base_game(self):
+        # Guide pictures, 2026-11-30: from Claire Hart (CoD's library as `cod/chc`), `game cod` read as already open.
+        chosen = []
+        app = SimpleNamespace(game=None, screen='main', library=object(), selected_game='cod', chooser_key='cod/chc',
+                              choose_game=chosen.append,
+                              chooser_games=lambda base: [dict(sub='chc')] if base == 'cod' else [dict(sub='nr')])
+        channel = self.module.Commands(None, app)
+        with mock.patch.object(channel, '_settled', return_value=dict(ok=True)):
+            for key in ('cod', 'chc', 'nr'):
+                channel.do_game(key)
+                app.chooser_key = chosen[-1] if chosen else app.chooser_key
+        self.assertEqual(chosen, ['cod', 'cod/chc', 'shs/nr'])
+
     def test_a_window_button_is_found_by_its_label_before_its_position(self):
         # iPad, 2026-11-19: the sound prompt labels its buttons by string id ('25' No, '24' Yes); `window 24` was taken
         # as a position and found nothing.
