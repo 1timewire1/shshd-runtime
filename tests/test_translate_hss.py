@@ -92,7 +92,7 @@ class HssTranslateTests(unittest.TestCase):
         self.assertEqual((report['quests'], report['missing']), (2, []))
         self.assertEqual(report['dropped'], ['Tap the Store to buy more!'])
         kinds = [n.kind for n in project.nodes]
-        self.assertEqual(kinds[:4], ['background', 'text_branch', 'input', 'title'])
+        self.assertEqual(kinds[:4], ['background', 'text_branch', 'input', 'title'])   # (no portraits: no badges)
         lines = [(n.speaker, n.text) for n in project.nodes if n.kind == 'dialogue']
         self.assertEqual(lines[0], ('Autumn', 'Talk to Autumn!'))              # the request, its note left out
         self.assertIn(('$HSS_YOU', 'Tell me.'), lines)                          # the player: a named line
@@ -112,6 +112,9 @@ class HssTranslateTests(unittest.TestCase):
         project, _ = hss.translate(FakeGame(renders={'AUTUMN': render_png()}), 'test')
         self.assertEqual([c.name for c in project.characters], ['Autumn'])
         autumn = project.characters[0]
+        # (her relationship badge hidden first thing, as the X360's and Surviving Hollywood's are)
+        first = project.node(project.start)
+        self.assertEqual((first.kind, first.character, first.params['hide']), ('relationship', autumn.id, True))
         sizes = {a.id: a.data[16:24] for a in project.assets if a.data}
         self.assertIn(autumn.portrait, sizes)
         self.assertIn(autumn.portrait + hss.HIRES_OFFSET, sizes)

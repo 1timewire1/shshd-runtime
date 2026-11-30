@@ -449,8 +449,17 @@ def translate(game: Game, chain_id, episode_id=1):
     project.characters = [c for key, c in characters.items() if key in used]
     # (the placeholder background: no data, a reference into SHS's shared bank, which HD replaces with its own copy)
     project.assets = [Asset(PLACEHOLDER_BACKGROUND, 'school building (placeholder)', None)] + assets
-    project.nodes = builder.nodes
-    project.start = builder.nodes[0].id
+    # No SHS relationship badges (owner, 2026-11-30): HSS has no meter that story choices move (its scripts only ask
+    # who is dating whom), so each portrait's badge is hidden as the X360's and Surviving Hollywood's are: property
+    # 629 = 1, the relationship (407) left as it is. Named lines without a portrait show none anyway.
+    from exp_runtime.creator.model import Node
+    hidden = [Node(f'badge_{c.id}', 'relationship', character=c.id,
+                   params={'operation': 'add', 'value': 0, 'romantic': False, 'hide': True, 'result': f'badge_{c.id}'})
+              for c in project.characters]
+    for node, after in zip(hidden, hidden[1:] + builder.nodes[:1]):
+        node.next = after.id
+    project.nodes = hidden + builder.nodes
+    project.start = project.nodes[0].id
     for i, node in enumerate(project.nodes):
         node.x, node.y = 40 + 320 * (i % 12), 80 + 140 * (i // 12)
     return project, dict(quests=len(quests), scenes=len(scenes), missing=missing, dropped=builder.dropped,
