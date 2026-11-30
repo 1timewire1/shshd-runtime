@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- **An SHS '11 quiz that timed out stopped the story** (found by C3's walks; fixed 2026-11-29): Best Party Ever's
+  translated quizzes ask through service 4 (their answers shuffled) and time out to the native quiz's 1000, "time ran
+  out", which the engine tried to map through the answers and stopped with "Incremental choice timeout index is out of
+  range". SHS now returns a selection past the options unmapped, as CoD does (`TIMEOUT_PAST_OPTIONS_UNMAPPED`), so a
+  timed-out quiz plays the script's own "Too slow! You lose!" branch. All five SHS '11 stories walk through.
 - **A Creator episode's Secret in the Shadows round required Classic's rounds** (found writing the v1.2.0 Creator guide,
   2026-11-29): a Hidden-object round node always declared `chcrounds`, and kept it, whatever its round, and never
   `ch2rounds`; an episode playing only the sequel's rounds asked players for Classic's. A round now declares the add-on its

@@ -114,10 +114,11 @@ class ChoiceTimingTests(unittest.TestCase):
     def test_cod_observed_timeout_sentinels_survive_save_and_resume_once(self):
         # Explicit compatibility policy; the native out-of-bounds read has no
         # defined callback. In-range indices still use the mapped values above.
-        # This fork returns -1's slot as 0 (cod/profile.py TIMEOUT_NO_OPTION_RESULT) and 1000 unmapped.
-        for default, result in ((-1, 0), (1000, 1000)):
-            with self.subTest(default=default):
-                r = timed_resources(2, default=default); r.library.game_id = 'cod'
+        # This fork returns -1's slot as 0 (cod/profile.py TIMEOUT_NO_OPTION_RESULT) and 1000 unmapped; SHS too (its '11
+        # translations' quizzes time out to 1000 through service 4: shs/profile.py TIMEOUT_PAST_OPTIONS_UNMAPPED).
+        for game, default, result in (('cod', -1, 0), ('cod', 1000, 1000), ('shs', 1000, 1000)):
+            with self.subTest(game=game, default=default):
+                r = timed_resources(2, default=default); r.library.game_id = game
                 s = Session(r); s.advance(); held = s.vm.snapshot()
                 s.tick(2000)
                 self.assertEqual(s.vm.snapshot(), held)
@@ -131,8 +132,8 @@ class ChoiceTimingTests(unittest.TestCase):
 
     def test_other_invalid_timeouts_keep_the_pending_call_in_both_games(self):
         for game in ('shs', 'cod'):
-            # CoD returns any selection past its options unmapped in this fork (TIMEOUT_PAST_OPTIONS_UNMAPPED).
-            defaults = (-2,) if game == 'cod' else (-2, 3, 1000, 32767)
+            # Both return a selection past the options unmapped in this fork (TIMEOUT_PAST_OPTIONS_UNMAPPED).
+            defaults = (-2,)
             for default in defaults:
                 with self.subTest(game=game, default=default):
                     r = timed_resources(2, default=default); r.library.game_id = game
@@ -149,9 +150,9 @@ class ChoiceTimingTests(unittest.TestCase):
         from exp_runtime.vm import VMError
         # Both games read the never-written slot before their mapping table (TIMEOUT_NO_OPTION_RESULT in each
         # profile); any other out-of-range selection keeps the explicit error.
-        # A selection past the options returns itself unmapped for CoD (the adaptation for Volume 2's 1000).
-        for game, selection, expected in (('cod', -1, 0), ('shs', -1, 0), ('cod', -2, None), ('cod', 3, 3),
-                                          ('cod', 1000, 1000), ('shs', 1000, None)):
+        # A selection past the options returns itself unmapped (the adaptation for CoD Volume 2's 1000, and SHS '11's quizzes).
+        for game, selection, expected in (('cod', -1, 0), ('shs', -1, 0), ('cod', -2, None), ('shs', -2, None),
+                                          ('cod', 3, 3), ('cod', 1000, 1000), ('shs', 1000, 1000)):
             with self.subTest(game=game, selection=selection):
                 r = timed_resources(2, selection=selection); r.library.game_id = game
                 s = Session(r); s.advance()

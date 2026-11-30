@@ -1319,8 +1319,11 @@ the number puzzle in Volume 2's script 25011 ("Pick the right number!",
 an adaptation the owner chose (`TIMEOUT_PAST_OPTIONS_UNMAPPED`), the runtime
 returns the selection unmapped. It matches no option, so the script's
 wrong-answer branch plays, which is what players would almost always have
-seen. The owner will compare this on device. Other negative selections, and
-SHS, keep the explicit error.
+seen. The owner will compare this on device. Other negative selections keep
+the explicit error. SHS takes the same rule since 2026-11-29: no native SHS
+script has such a selection, but the SHS '11 translations' quizzes ask through
+service 4 and time out to the native quiz's 1000 (Best Party Ever, script
+25011), which the standard episode's service 1 returns as is.
 
 ## Native audit: service 100
 

@@ -373,5 +373,11 @@ DISPLAY_CHARACTERS = {'\x18': "'", '\x19': "'"}
 # returns mapping[-1], the short at +0xa4 before the table at +0xa6. The constructor (00047d94) never writes it and
 # only loadElement (0004649a, a restored menu) does, so a new menu returns its allocation's initial memory: zero.
 TIMEOUT_NO_OPTION_RESULT = 0
+# A timeout selection past the options, as in Cause of Death (cod/profile.py): no native SHS script has one, but the SHS
+# '11 translations' quizzes ask through service 4 (their answers shuffled) with the native quiz's 1000, "time ran out",
+# as the timeout selection (Best Party Ever, script 25011). The standard episode asks the same quiz through service 1,
+# which returns 1000 as is; return it unmapped here too, so the script's own answer check takes it (a timed-out quiz
+# stopped the story with "Incremental choice timeout index is out of range", found by C3's walks, fixed 2026-11-29).
+TIMEOUT_PAST_OPTIONS_UNMAPPED = True
 # Android's typed notice; an HD build (engine.hd_version) uses the letter effect instead.
 LETTER_NOTICE = False
