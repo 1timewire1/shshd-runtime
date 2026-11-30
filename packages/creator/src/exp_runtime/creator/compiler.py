@@ -110,6 +110,8 @@ def _node_expression(node):
         return p['expression'] or str(node.value)
     if node.kind == 'branch':
         return p['expression'] or None
+    if node.kind == 'score':
+        return p['expression'] or None
     return None
 
 
@@ -1032,9 +1034,12 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
             elif kind in ('relationship', 'score'):
                 owner, key = (character(), 407) if kind == 'relationship' else (p['owner'], p['key'])
                 asm.emit(0x1a, owner); asm.emit(0x1a, key)
+                def value():
+                    if kind == 'score' and p['expression']: expression(p['expression'])
+                    else: asm.emit(0x1a, p['value'])
                 if p['operation'] == 'add':
-                    asm.call(53, owner, key); asm.emit(0x21); asm.emit(0x1a, p['value']); asm.emit(0x50)
-                else: asm.emit(0x1a, p['value'])
+                    asm.call(53, owner, key); asm.emit(0x21); value(); asm.emit(0x50)
+                else: value()
                 asm.emit(0x1f, 52 << 8 | 3)
                 if kind == 'relationship':
                     asm.call(52, owner, 629, int(p['hide']))

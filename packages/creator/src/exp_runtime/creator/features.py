@@ -36,7 +36,10 @@ DEFAULTS = {
     'music': {'resource': 8201, 'loop': True, 'then_loop': -1}, 'sound': {'resource': 8001},
     'stop_audio': {'channel': 0},
     'relationship': {'operation': 'add', 'value': 1, 'romantic': False, 'hide': False, 'result': 'relationship'},
-    'score': {'owner': 0, 'key': 400, 'operation': 'add', 'value': 1, 'notification': '', 'result': 'score'},
+    # (expression: when set, the value instead of `value`, worked out as the story runs: a menu's answer kept in the game
+    # store, HSS_HU_PLAN.md H3)
+    'score': {'owner': 0, 'key': 400, 'operation': 'add', 'value': 1, 'notification': '', 'result': 'score',
+              'expression': ''},
     'input': {'prompt': 'Enter an answer.', 'default': '', 'result': 'answer'},
     'text_branch': {'variable': 'answer', 'equals': 'Answer'},
     'title': {'subtitle': '', 'background': -1, 'flag': 0},

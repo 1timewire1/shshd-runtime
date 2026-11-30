@@ -91,6 +91,29 @@ class CreatorStoreTests(unittest.TestCase):
         self.assertEqual((table, said), ({7: 2}, ['Remembered.']))
 
 
+    def test_a_score_node_stores_a_value_worked_out_as_the_story_runs(self):
+        # (a menu's answer kept for the next episode: a value from an expression, not a fixed one)
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'translate'))
+        import playthrough
+        from exp_runtime.creator import compile_project
+        from exp_runtime.creator.model import Choice, Node, Project
+        first = Project(title='one', game='shs', pack_id=30000, episode_id=1, start='c', nodes=[
+            Node('c', 'choice', text='Pick', options=[Choice('A', 'a'), Choice('B', 'b'), Choice('C', 'z')]),
+            Node('a', 'set', variable='pick', params={'expression': '0'}, next='s'),
+            Node('b', 'set', variable='pick', params={'expression': '1'}, next='s'),
+            Node('z', 'set', variable='pick', params={'expression': '2'}, next='s'),
+            Node('s', 'score', params={'owner': STORE_OWNER, 'key': 3, 'operation': 'set', 'value': 0,
+                                       'notification': '', 'result': 'kept', 'expression': 'pick + 10'}, next='e'),
+            Node('e', 'end')])
+        for answer in (0, 2):
+            table = {}
+            session = playthrough.session(compile_project(first))
+            session.share_store(table)
+            playthrough.steps(session, [answer], 'Sam', 200, [])
+            self.assertEqual(table, {3: 10 + answer})
+
+
 class StoreFileTests(unittest.TestCase):
     def library(self, directory, *records):
         return SimpleNamespace(directory=Path(directory), episodes=list(records), game_id='shs',

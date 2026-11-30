@@ -54,7 +54,7 @@ The selected choice connects to two dialogue paths. Its inspector sets a
 | Background, pan | Image selection, automatic speaker tracking or left/center/right alignment |
 | Music, sound, stop audio | Native resource IDs or embedded MP3/WAV, looping flag, immediate runtime stop; listen to a library or embedded track. SHS: a "then loop" track the music runs into (see below) |
 | Relationship | Add/set character property 407, hide indicators, select romance, store the resulting number in a variable |
-| Score/property | Add/set an explicit native owner/key, optional dialogue notification, and a result variable. Owner -29999 is this runtime's game store: kept across the game's episodes ([RUNTIME.md](RUNTIME.md#the-game-store-this-fork)) |
+| Score/property | Add/set an explicit native owner/key (by a fixed value, or by an expression worked out as the story runs), optional dialogue notification, and a result variable. Owner -29999 is this runtime's game store: kept across the game's episodes ([RUNTIME.md](RUNTIME.md#the-game-store-this-fork)) |
 | Set variable, condition | Signed-word arithmetic, comparisons, boolean conditions and increments such as `points + 1`; game-state reads `prop`, `bit` and `art` |
 | Property flag | Set or clear one bit of a numeric property (50); read it with `bit(owner, key, n)` |
 | Random variable | Native service 27 with an exclusive positive upper bound; save result for branches |
