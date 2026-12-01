@@ -254,10 +254,12 @@ EXTRA_CAST = {reference: dict(reference_name=reference, name=name, gender='MALE'
                               hair_style=f'male_hair_{hair}.png', hair_color=colour)
               for reference, name, skin, face, outfit, hair, colour in (
                   ('HARRY', 'Harry', 'pink', 'styles', 'cybersmile_01', 'styles', 'brown'),
-                  ('LIAM', 'Liam', 'pink', 'nose', 'grayblazer_01', 'medspiky', 'brown'),
-                  ('NIALL', 'Niall', 'pink', 'small', 'casual_01', 'spiked', 'blonde'),
-                  ('LOUIS', 'Louis', 'pink', 'nose', 'heartthrob_04', 'swept', 'brown'),
-                  ('ZAYN', 'Zayn', 'goldentan', 'raised', 'heartthrob_07', 'spiked', 'black'))}
+                  # (owner, 2026-11-30, on the first build: Liam and Louis darker, more olive, with the `small` face;
+                  # Niall the `styles` face and Liam's hair in blonde; Zayn darker, with the `styles` face)
+                  ('LIAM', 'Liam', 'goldentan', 'small', 'grayblazer_01', 'medspiky', 'brown'),
+                  ('NIALL', 'Niall', 'pink', 'styles', 'casual_01', 'medspiky', 'blonde'),
+                  ('LOUIS', 'Louis', 'goldentan', 'small', 'heartthrob_04', 'swept', 'brown'),
+                  ('ZAYN', 'Zayn', 'lightbrown', 'styles', 'heartthrob_07', 'spiked', 'black'))}
 PORTRAIT_BASE, PORTRAIT_END, HIRES_OFFSET = 26000, 26950, 1000
 DATE_POOL = 15                          # (15 a gender: with One Direction's five, the 190 banks exactly)
 DATE = re.compile(r'_DATE[12]_\w+_')
