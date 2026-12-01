@@ -494,7 +494,7 @@ under their scenes (the cod profile's `TRANSLATED_FRAME_BACKDROP`), and name the
 the picture its spec at 26998 (`looks`: 185 looks, a face a look lacks given as its Normal) names there
 (`EpisodeResources._look_bank`). An episode's own resource at such an ID wins.
 
-**Story UI** (Add-Ons; owner, 2026-11-19 as Claire Hart Dialogue, Claire Hart UI 2026-11-22, four choices 2026-11-24,
+**Story UI** (Extras, every game's: owner 2026-11-30; it was on an add-on game's Add-Ons; owner, 2026-11-19 as Claire Hart Dialogue, Claire Hart UI 2026-11-22, four choices 2026-11-24,
 Story UI 2026-11-25 when any add-on's manifest could bring a skin): CoD's dialogue and screens in a translated game's dress.
 **Auto** (the default) gives each game's cases its own (Classic's pack 31500 Classic's, the sequel's 31900 the sequel's, an
 add-on's pack its own) and leaves CoD's episodes and menus CoD's; a game by name (**Claire Hart Classic**, **Secret in the
@@ -691,9 +691,10 @@ two add-ons, Use SHW Art in Preview and the X360 Arena Skin (owner, 2026-11-19; 
 
 **Each add-on game's own Add-Ons** (owner, 2026-11-28; it was one Per-Game Settings page for all of them): opened as its
 game from the game chooser, a translated game's Options show its own rows alone on Add-Ons (New Rules: Use Translated
-Mini-Games, Hi-Res Portraits and the X360 Arena Skin; Claire Hart's: Dim Backdrops, 4:3 Layout, Story UI, Power-Ups and Round
-Style; `game_chooser.addon_rows`), as the pause menu shows a story's. SHS's and CoD's own Options have no Add-Ons: HD
-Portraits in CoD and CoD's own Story UI are on its Extras, and SHS's DSi Backgrounds, SD Portraits and '11's Memory for Word
+Mini-Games, Hi-Res Portraits and the X360 Arena Skin; Claire Hart's: Dim Backdrops, 4:3 Layout, Power-Ups and Round
+Style; `game_chooser.addon_rows`), as the pause menu shows a story's. **Story UI is on Extras for every game**, an add-on
+game's too (owner, 2026-11-30: Claire Hart's games had it under Add-Ons, CoD under Extras). SHS's and CoD's own Options
+have no Add-Ons: HD Portraits in CoD is on its Extras, and SHS's DSi Backgrounds, SD Portraits and '11's Memory for Word
 Grid stay on its Extras. Use Translated Mini-Games, Dim Backdrops, 4:3 Layout, Power-Ups, Round Style, Story UI, Title Screen
 Music and Backdrop, and Extras' Choice Hints and Ask to Skip Mini-Games, keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened the first
 time takes the shared value saved before games kept their own. Episodes made in the Creator count for a switch through their
