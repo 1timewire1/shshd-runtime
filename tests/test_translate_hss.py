@@ -281,8 +281,15 @@ class TranslateTests(unittest.TestCase):
         pickers = [n for n in project.nodes if n.kind == 'picker']
         self.assertEqual([len(n.params['characters']) for n in pickers], [5] * 6)
         # the player's portrait follows the stored look: one character_art per preset, each its bank
-        arts = [n for n in project.nodes if n.kind == 'character_art']
+        arts = [n for n in project.nodes if n.kind == 'character_art' and n.character == 'you']
         self.assertEqual([n.asset for n in arts], [hss.PORTRAIT_BASE + 5 * i for i in range(30)])
+        # a pick speaks over a portrait too: each pick turns its slot's character to whoever went (one_2's typed Jock
+        # pick: Autumn, or a classmate of the type, whose clique has no look here: one of the dates' pool)
+        picks = [n for n in project.nodes if n.kind == 'character_art' and n.character == 'q1']
+        self.assertEqual(len(picks), 2)
+        self.assertEqual(picks[0].asset, hss.PORTRAIT_BASE + 5 * 30)                # (Autumn's)
+        line = next(n for n in project.nodes if n.kind == 'dialogue' and n.text == 'On my way!')
+        self.assertEqual((line.character, names['q1']), ('q1', '$HSS_Q1'))
         # every portrait is the HSS add-on's (H4e): named, not carried, and the episode needs the add-on
         self.assertFalse([a for a in project.assets if a.data])
         held = {a.id for a in project.assets if a.addon == hss.ADDON_ID}
@@ -293,7 +300,7 @@ class TranslateTests(unittest.TestCase):
         self.assertEqual(art.made, [])                                               # (no portrait drawn for an episode)
         # badges hidden for the speakers only
         badges = [n.character for n in project.nodes if n.kind == 'relationship']
-        self.assertEqual(sorted(badges), ['autumn', 'you'])
+        self.assertEqual(sorted(badges), ['autumn', 'q1', 'you'])
         store = {}
         record = play(project, [1, 2, 0, 1, 0, 1], store)    # (the picker takes its first look)
         self.assertEqual(record[-1], dict(kind='exit'))

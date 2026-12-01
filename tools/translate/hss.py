@@ -672,6 +672,22 @@ class Episode:
         character = self.characters[key]
         return (key if character.portrait is not None else ''), character.name
 
+    def bank_of(self, reference):
+        """A named character's bank in the add-on, or None."""
+        if self.table is None:
+            return None
+        look = ALIASES.get(reference, reference)
+        return next((self.table.bank(k) for k in (reference, look) if k in self.cast and self.table.bank(k)), None)
+
+    def slot_character(self, n):
+        """Pick `n`'s character: its name key over the portrait slot_art turns to whoever is picked."""
+        from exp_runtime.creator.model import Character
+        key = f'q{n}'
+        if key not in self.characters:
+            base = self.presets[0]
+            self.characters[key] = Character(key, f'$HSS_Q{n}', base, 2, [base + i for i in range(5)])
+        return key
+
     def look_character(self, number):
         """Preset `number` as a character the look picker shows."""
         from exp_runtime.creator.model import Character
@@ -698,7 +714,10 @@ class Episode:
             return self.player()
         m = re.fullmatch(r'\{QUEST_CHAR_([123])\}', reference)
         if m:
-            return '', self.slot(int(m.group(1)))['name']
+            n = int(m.group(1))
+            name = self.slot(n)['name']
+            # (over the portrait its pick turned it to: slot_art; without the add-on's art, a named line)
+            return (f'q{n}', name) if f'q{n}' in self.characters else ('', name)
         m = re.fullmatch(r'\{DATE_CHAR_([12])\}', reference)
         if m:
             return self.person(self.date_ref(int(m.group(1))))
@@ -1067,23 +1086,35 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
     """Sets qc{n} (who: a code), qt{n} (their type) and $HSS_Q{n} (their name) for one slot."""
     keys = episode.keys
 
-    def set_pick(code, type_code, name):
+    def set_pick(code, type_code, name, bank=None):
         builder.add('set', variable=f'qc{n}', params={'expression': str(code)})
         builder.add('set', variable=f'qt{n}', params={'expression': str(type_code)})
         builder.text('set_text', f'$HSS_Q{n}', name)
+        slot_art(builder, episode, n, bank)
 
     def named(reference):
         if reference == 'YOU':
-            set_pick(CODE_YOU, 0, NAME_KEY)                      # (the player's type is the store's: rarely asked of a pick)
+            set_pick(CODE_YOU, 0, NAME_KEY, 'you')              # (the player's type is the store's: rarely asked of a pick)
         else:
             entry = episode.cast.get(reference) or {}
+            bank = episode.bank_of(reference)
+            if bank is None and episode.table is not None:
+                # (one the add-on has no look for: a pooled look, so the pick's portrait never stays the last one's)
+                gender = (entry.get('gender') or '').lower() or generic_gender(reference)
+                bank = episode.table.bank(episode.table.date_key(reference, gender))
             set_pick(keys.code(reference), episode.type_code(entry.get('type') or 'UNASSIGNED'),
-                     episode.person(reference)[1])
+                     episode.person(reference)[1], bank)
 
     def classmate():
-        gender = (spec.get('gender') or '').lower() or generic_gender(f'{quest_id}/{n}')
+        seed = f'{quest_id}/{n}'
+        gender = (spec.get('gender') or '').lower() or generic_gender(seed)
         type_code = episode.type_code(spec['type']) if spec['kind'] == 'typed' else 0
-        set_pick(CODE_CLASSMATE, type_code, classmate_name(f'{quest_id}/{n}', gender, episode.game_names))
+        bank = None
+        if episode.table is not None:
+            # (a classmate of a type: that clique's look; any other: one of the dates' pool, by gender)
+            bank = (episode.table.bank(f'_{spec["type"]}_') if spec['kind'] == 'typed' else None) or \
+                episode.table.bank(episode.table.date_key(seed, gender))
+        set_pick(CODE_CLASSMATE, type_code, classmate_name(seed, gender, episode.game_names), bank)
 
     if spec['kind'] == 'named':
         named(spec['reference'])
@@ -1170,16 +1201,28 @@ def look_choice(builder, episode, gender, type_name):
     builder.store(KEY_LOOK, f'({row} + {LOOK_RESULT})')
 
 
-def player_art(builder, episode):
-    """The player's character turned to the look they picked (KEY_LOOK), as an episode the player speaks in opens."""
+def player_art(builder, episode, character=PLAYER):
+    """`character` (the player's, or a pick who is the player) turned to the look they picked (KEY_LOOK)."""
     ends = []
     for n, base in enumerate(episode.presets):
         yes, no = builder.branch(f'({prop(KEY_LOOK)} == {n})')
         builder.pending = yes
-        builder.add('character_art', character=PLAYER, asset=base)
+        builder.add('character_art', character=character, asset=base)
         ends += builder.pending
         builder.pending = no
     builder.pending += ends
+
+
+def slot_art(builder, episode, n, bank):
+    """Pick `n`'s character (`$HSS_Qn` over a portrait) turned to whoever was picked: `bank`, the add-on's bank for them,
+    or 'you' for the player's own look; none known (no art, or one the add-on lacks) leaves the art as it was."""
+    if episode.table is None or bank is None:
+        return
+    character = episode.slot_character(n)
+    if bank == 'you':
+        player_art(builder, episode, character)
+    else:
+        builder.add('character_art', character=character, asset=bank)
 
 
 def partner_choice(builder, episode, partners, per_page=6):
@@ -1277,11 +1320,13 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
 
     speaking = {n.character for n in body.nodes if n.kind == 'dialogue' and n.character}
     used = speaking | {key for n in opening.nodes if n.kind == 'picker' for key in n.params['characters']}
+    turned = [n for n in body.nodes if n.kind == 'character_art']     # (the picks' portraits: slot_art)
+    used |= {n.character for n in turned}
     project.characters = [c for key, c in episode.characters.items() if key in used]
     # (the placeholder background: no data, a reference into SHS's shared bank, which HD replaces with its own copy)
     # (portraits: the presets', for the picker and the player, and the characters' who are in the episode, all in the
     # HSS add-on, which the episode then needs; a partner only named in the setup's question brings none)
-    banks = ({c.portrait for c in project.characters} | set(episode.presets)) - {None}
+    banks = ({c.portrait for c in project.characters} | set(episode.presets) | {n.asset for n in turned}) - {None}
     project.assets = ([Asset(PLACEHOLDER_BACKGROUND, 'school building (placeholder)', None)] +
                       (episode.portraits(banks) if episode.table is not None else []))
     if episode.table is not None:
