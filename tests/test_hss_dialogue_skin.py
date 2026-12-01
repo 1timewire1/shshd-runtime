@@ -158,21 +158,36 @@ class HssAddonTests(unittest.TestCase):
         import hss_addon
         import hss_backgrounds
         from PIL import Image
-        colours = {'hd': (200, 0, 0), 'sd': (0, 200, 0), 'cod': (0, 0, 200)}
+        # (made-up pictures in each source's colour; Choices' named NAME-vNN.jpg, its latest taken, a panorama's middle)
+        colours = {'hd': (200, 0, 0), 'sd': (0, 200, 0), 'ch': (0, 0, 200)}
         with tempfile.TemporaryDirectory() as root:
             folders = {}
-            for source, colour in colours.items():
+            for source in colours:
                 folders[source] = Path(root) / source
                 folders[source].mkdir()
+            wide = None
             for picture in hss_backgrounds.ADDON_BACKGROUNDS:
-                source, _, number = picture.rpartition(':')
-                Image.new('RGB', (48, 72), colours[source or 'hd']).save(folders[source or 'hd'] / f'{number}.png')
-            out = hss_addon.backgrounds(folders['hd'], folders['sd'], folders['cod'])
+                source, _, number = picture.partition(':') if ':' in picture else ('hd', '', picture)
+                if source == 'ch':
+                    Image.new('RGB', (80, 96), (90, 90, 90)).save(folders['ch'] / f'{number}-v01.jpg')
+                    if wide is None:               # (the first a panorama: red, blue in its middle screen, red)
+                        wide = Image.new('RGB', (2 * 1688, 2048), (200, 0, 0))
+                        wide.paste((0, 0, 200), (844, 0, 844 + 1688, 2048))
+                        wide.save(folders['ch'] / f'{number}-v02.jpg', quality=95)
+                    else:
+                        Image.new('RGB', (1688, 2048), colours['ch']).save(folders['ch'] / f'{number}-v02.jpg')
+                else:
+                    Image.new('RGB', (48, 72), colours[source]).save(folders[source] / f'{number}.png')
+            out = hss_addon.backgrounds(folders['hd'], folders['sd'], folders['ch'])
         self.assertEqual(sorted(out), sorted(hss_backgrounds.addon_backgrounds()))
         for resource, picture in hss_backgrounds.addon_backgrounds().items():
-            r, g, b = Image.open(io.BytesIO(out[resource])).getpixel((24, 36))
-            source = picture.rpartition(':')[0] or 'hd'
-            self.assertEqual(max(range(3), key=lambda i: (r, g, b)[i]), ('hd', 'sd', 'cod').index(source), picture)
+            image = Image.open(io.BytesIO(out[resource]))
+            source = picture.partition(':')[0] if ':' in picture else 'hd'
+            r, g, b = image.convert('RGB').getpixel((image.width // 2, image.height // 2))
+            self.assertEqual(max(range(3), key=lambda i: (r, g, b)[i]), ('hd', 'sd', 'ch').index(source), picture)
+            if source == 'ch':
+                self.assertEqual(image.size, (1688, 2048), picture)               # (the latest; a panorama's middle)
+                self.assertLess(image.convert('RGB').getpixel((4, 1024))[0], 60, picture)
 
 
 if __name__ == '__main__':

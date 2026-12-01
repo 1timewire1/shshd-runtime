@@ -8,12 +8,14 @@ APK folder: what every HSS episode (pack 31650) needs and the game it makes in S
   as a photo over HSS's own campus picture without its logo, `campus`) and title music (26990: the game's
   background.mp3; first_day.mp3 at 26991 for the stories), all keyed `hss`, which the manifest's pack (31650) then
   belongs to (game_chooser.library_games).
-- Backgrounds (revision 2): episode backgrounds for the places SHS's shared bank lacks (hss_backgrounds: 28000 on),
-  JPEG: SHS HD's (960 x 1440) from the SHS background catalogue's bg-hd folder (`--backgrounds`), and where none fits,
-  SHS episodes' SD ones (its bg-sd, `--sd-backgrounds`) and Cause of Death's (`--cod-backgrounds`), 480 x 720.
+- Backgrounds (revision 2): every place's pictures (hss_backgrounds: 28000 on), JPEG: Choices' (1688 x 2048, a
+  panorama's middle screen) from the player's Choices mirror (`--choices-backgrounds`: its assets/backgrounds/large);
+  where Choices has none, SHS HD's from the SHS background catalogue's bg-hd folder (`--backgrounds`) or an SHS
+  episode's SD one (its bg-sd, `--sd-backgrounds`). The campus title backdrop comes from bg-sd too.
 
     python tools/translate/hss_addon.py --apk "<High School Story - extracted>/apk" --out shshss.exp \
-        [--backgrounds <catalogue>/bg-hd] [--sd-backgrounds <catalogue>/bg-sd] [--cod-backgrounds <cod catalogue>/backgrounds]
+        [--choices-backgrounds <mirror>/assets/backgrounds/large] [--backgrounds <catalogue>/bg-hd] \
+        [--sd-backgrounds <catalogue>/bg-sd]
 """
 import argparse
 import io
@@ -38,9 +40,10 @@ MUSIC_FILES = {TITLE_MUSIC: 'background.mp3', STORY_MUSIC: 'first_day.mp3'}
 PHOTO_WIDTH, PHOTO_CENTRE = 640, (384, 420)     # the loading screen as a photo, points (the menu's buttons below it)
 CAMPUS_FOCUS = (0.4, 0.6)       # (a tall phone's cover keeps the tree and the café in view)
 BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-hd')     # (the owner's catalogues: --backgrounds,
-SD_BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-sd')  # --sd-backgrounds, --cod-backgrounds)
-COD_BACKGROUNDS = Path(r'D:\SHSHD\cod-portrait-catalog\backgrounds')
+SD_BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-sd')  # --sd-backgrounds)
+CHOICES_BACKGROUNDS = Path(r'D:\SHSHD\choices-cdn\mirror\assets\backgrounds\large')     # (--choices-backgrounds)
 JPEG_QUALITY = 88
+CHOICES_SCREEN = 1688           # a Choices screen's width at its large size: a panorama (two) gives its middle one
 
 
 def png(image):
@@ -120,13 +123,37 @@ def icon(apk):
     return {ICON_SPEC: json.dumps(spec).encode(), ICON: png(picture)}
 
 
-def backgrounds(folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS, cod_folder=COD_BACKGROUNDS):
-    """{resource: JPEG bytes} of every background the add-on carries (hss_backgrounds.addon_backgrounds: SHS HD's, an
-    SHS episode's SD one with `sd:`, CoD's with `cod:`)."""
-    folders = {'': folder, 'sd': sd_folder, 'cod': cod_folder}
+def choices_file(folder, name):
+    """A Choices background's latest version in the mirror's backgrounds/large (`NAME-vNN.jpg`)."""
+    import re
+    found = [(int(m.group(1)), p) for p in Path(folder).glob(f'{name}-v*.jpg')
+             if (m := re.fullmatch(re.escape(name) + r'-v(\d+)\.jpg', p.name))]
+    if not found:
+        raise FileNotFoundError(f'{name} is not in {folder}')
+    return max(found)[1]
+
+
+def choices_picture(path):
+    """A Choices background's bytes: its JPEG as it is, or a panorama's middle screen (CHOICES_SCREEN wide)."""
+    with Image.open(path) as image:
+        if image.width <= CHOICES_SCREEN + 2:
+            return Path(path).read_bytes()
+        left = (image.width - CHOICES_SCREEN) // 2
+        stream = io.BytesIO()
+        image.convert('RGB').crop((left, 0, left + CHOICES_SCREEN, image.height)).save(stream, 'JPEG', quality=JPEG_QUALITY)
+        return stream.getvalue()
+
+
+def backgrounds(folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS, choices_folder=CHOICES_BACKGROUNDS):
+    """{resource: JPEG bytes} of every background the add-on carries (hss_backgrounds.addon_backgrounds: Choices' with
+    `ch:`, SHS HD's plain, an SHS episode's SD one with `sd:`)."""
+    folders = {'': folder, 'sd': sd_folder}
     out = {}
     for resource, picture in hss_backgrounds.addon_backgrounds().items():
-        source, _, number = picture.rpartition(':')
+        source, _, number = picture.partition(':') if ':' in picture else ('', '', picture)
+        if source == 'ch':
+            out[resource] = choices_picture(choices_file(choices_folder, number))
+            continue
         stream = io.BytesIO()
         Image.open(Path(folders[source]) / f'{number}.png').convert('RGB').save(stream, 'JPEG', quality=JPEG_QUALITY)
         out[resource] = stream.getvalue()
@@ -148,7 +175,7 @@ def portraits(game, keys, progress=None):
 
 
 def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS,
-          cod_folder=COD_BACKGROUNDS):
+          choices_folder=CHOICES_BACKGROUNDS):
     """The add-on's bytes."""
     from exp_runtime.addon_pack import pack_resources
     game = hss.Game.open(apk)
@@ -160,7 +187,7 @@ def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folde
     resources.update(icon(apk))
     for resource, name in MUSIC_FILES.items():
         resources[resource] = (assets / name).read_bytes()
-    pictures = backgrounds(background_folder, sd_folder, cod_folder)
+    pictures = backgrounds(background_folder, sd_folder, choices_folder)
     resources.update(pictures)
     suffix = {hss_dialogue_skin.SPEC: '.json', LOOK: '.json', ICON_SPEC: '.json', hss_dialogue_skin.NAME_FACE: '.ttf',
               TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3', **{n: '.jpg' for n in pictures}}
@@ -176,10 +203,12 @@ def main(argv=None):
     parser.add_argument('--out', required=True)
     parser.add_argument('--backgrounds', default=str(BACKGROUNDS), help="the SHS background catalogue's bg-hd folder")
     parser.add_argument('--sd-backgrounds', default=str(SD_BACKGROUNDS), help='its bg-sd folder')
-    parser.add_argument('--cod-backgrounds', default=str(COD_BACKGROUNDS), help="the CoD catalogue's backgrounds folder")
+    parser.add_argument('--choices-backgrounds', default=str(CHOICES_BACKGROUNDS),
+                        help="the Choices mirror's assets/backgrounds/large folder")
     args = parser.parse_args(argv)
     data = build(args.apk, progress=lambda n, total, key: print(f'\r  portraits {n}/{total}', end='', flush=True),
-                 background_folder=args.backgrounds, sd_folder=args.sd_backgrounds, cod_folder=args.cod_backgrounds)
+                 background_folder=args.backgrounds, sd_folder=args.sd_backgrounds,
+                 choices_folder=args.choices_backgrounds)
     Path(args.out).write_bytes(data)
     print(f'\nwrote {args.out} ({len(data) / 2 ** 20:.1f} MB)')
 

@@ -44,9 +44,10 @@ EPISODE_VERSION = 1
 NAME_KEY = '$HSS_YOU'                   # the player's name in HSS, its own (decision D5), carried between its episodes
 NAME_PROMPT = "What's your name?"
 GAME_TITLE = 'High School Story'
-PLACEHOLDER_BACKGROUND = 1132           # the shared bank's school building by day: the opening's and the title card's
+PLACEHOLDER_BACKGROUND = 1132           # the shared bank's school building by day: the opening's without the add-on
+OPENING_PLACE = 'school_front'          # ...and with it (hss_backgrounds: Choices' HSS school)
 PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 each; HD at +1000): hss_art.LookTable
-# The add-on the episodes need (hss_addon.py). Revisions: 2 SHS HD's episode backgrounds (hss_backgrounds.ADDON_BACKGROUNDS).
+# The add-on the episodes need (hss_addon.py). Revisions: 2 the backgrounds (hss_backgrounds.ADDON_BACKGROUNDS: Choices').
 ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 2
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
@@ -254,17 +255,24 @@ def background_asset(resource, name):
 def scene_background(episode, scene, body, title, previous):
     """(resource id, place) of the background a scene plays over (hss_backgrounds: its words, or its entry in the
     overrides file). A scene that names no place keeps `previous` (its quest's earlier scene's place), else the quad.
-    Without the add-on (no art), its places are left out."""
+    Without the add-on (no art), the shared bank's pictures for the places it has (hss_backgrounds.BANK)."""
+    addon = episode.table is not None
     override = episode.background_overrides.get(f'{episode.chain.get("id", "")}/{scene}')
     narration, lines = scene_texts(body)
-    place, time, how = hss_backgrounds.choose(narration, lines, title, addon=episode.table is not None)
+    place, time, how = hss_backgrounds.choose(narration, lines, title, addon=addon)
     if isinstance(override, int):
         return override, None
-    if override:
+    if override and (addon or override in hss_backgrounds.BANK):
         place = override
     elif how == 'default' and previous:
         place = previous
-    return hss_backgrounds.bank_id(place, time), place
+    return hss_backgrounds.bank_id(place, time, addon), place
+
+
+def opening_background(episode):
+    """The opening's and the title card's background: the school by day (the add-on's), or without the add-on the
+    shared bank's school building."""
+    return hss_backgrounds.bank_id(OPENING_PLACE) if episode.table is not None else PLACEHOLDER_BACKGROUND
 
 
 def requirements(quest):
@@ -1335,7 +1343,8 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
                       episode_version=EPISODE_VERSION, nodes=[])
     body = Builder(episode, 'n')
     missing = []
-    shown, backgrounds = PLACEHOLDER_BACKGROUND, {PLACEHOLDER_BACKGROUND}
+    opening_picture = opening_background(episode)
+    shown, backgrounds = opening_picture, {opening_picture}
     for index, quest in enumerate(episode.quests):
         quest_id = quest.get('id', '')
         episode.quest, episode.quest_id, episode.quest_index = quest, quest_id, index
@@ -1370,14 +1379,13 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
 
     # The opening, before the chain: the setup, the name, the episode's classmates' names, the background, the title.
     opening = Builder(episode, 'o')
-    opening.add('background', asset=PLACEHOLDER_BACKGROUND, params={'variant': 0})
+    opening.add('background', asset=opening_picture, params={'variant': 0})
     setup(opening, episode)
     if PLAYER in episode.characters:
         player_art(opening, episode)
     for key, (name, _) in sorted(episode.generics.items()):
         opening.text('text_default', key, name)
-    opening.add('title', text=project.title, params={'subtitle': GAME_TITLE, 'background': PLACEHOLDER_BACKGROUND,
-                                                      'flag': 0})
+    opening.add('title', text=project.title, params={'subtitle': GAME_TITLE, 'background': opening_picture, 'flag': 0})
     opening.link(body.nodes[0].id)
 
     speaking = {n.character for n in body.nodes if n.kind == 'dialogue' and n.character}
@@ -1390,7 +1398,9 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
     # (portraits: the presets', for the picker and the player, and the characters' who are in the episode, all in the
     # HSS add-on, which the episode then needs; a partner only named in the setup's question brings none)
     banks = ({c.portrait for c in project.characters} | set(episode.presets) | {n.asset for n in turned}) - {None}
-    places = {hss_backgrounds.bank_id(p, t): p for p in hss_backgrounds.PLACES for t in ('day', 'night', 'sunset')}
+    places = {hss_backgrounds.bank_id(p, t, addon): p for addon, table in ((False, hss_backgrounds.BANK),
+                                                                         (True, hss_backgrounds.PLACES))
+              for p in table for t in ('day', 'night', 'sunset')}
     project.assets = ([background_asset(i, places.get(i, 'school building')) for i in sorted(backgrounds)] +
                       (episode.portraits(banks) if episode.table is not None else []))
     if episode.table is not None:

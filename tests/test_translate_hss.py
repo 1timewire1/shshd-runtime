@@ -310,16 +310,16 @@ class TranslateTests(unittest.TestCase):
 
 
 class BackgroundTests(unittest.TestCase):
-    """H5: each scene over the background its words name, the shared bank's or (for a place the bank lacks) the add-on's."""
+    """H5: each scene over the background its words name: the add-on's (Choices'), or without it the shared bank's."""
 
-    def test_the_narration_sets_the_place_and_lines_only_name_bank_places(self):
+    def test_the_narration_sets_the_place_and_lines_never_name_a_narration_only_one(self):
         import hss_backgrounds as bg
         self.assertEqual(bg.choose(['You step onto the fairgrounds at night.'], []), ('fair', 'night', 'narration'))
-        # (a line naming an add-on place is talk: the bank place the lines name wins, else the quad)
+        # (a line naming a narration-only place is talk: the place the lines name wins, else the quad)
         self.assertEqual(bg.choose(['Later...'], ['The county fair was fun.', 'See you in the cafeteria!'])[:2],
                          ('cafeteria', 'day'))
         self.assertEqual(bg.choose([], ['Meet me at the county fair.'])[0], bg.DEFAULT_PLACE)
-        # (without the add-on, its places are never chosen)
+        # (without the add-on, only the places the shared bank has)
         self.assertEqual(bg.choose(['You step onto the fairgrounds.'], [], addon=False)[0], bg.DEFAULT_PLACE)
 
     def test_the_add_on_backgrounds_are_numbered_in_order_and_each_place_has_its_pictures(self):
@@ -333,8 +333,14 @@ class BackgroundTests(unittest.TestCase):
         for place, (pictures, _) in bg.PLACES.items():
             self.assertEqual(len(pictures), 3, place)
             for picture in pictures:
-                self.assertIn(bg.resource_id(picture), ids if isinstance(picture, str) else range(1000, 1139), place)
-        self.assertEqual(bg.bank_id('fair', 'night'), bg.ADDON_BG_BASE + bg.ADDON_BACKGROUNDS.index('0147'))
+                self.assertIn(bg.resource_id(picture), ids, place)
+        for place, pictures in bg.BANK.items():
+            self.assertIn(place, bg.PLACES)
+            self.assertTrue(all(1000 <= p <= 1138 for p in pictures), place)
+        self.assertTrue(bg.NARRATION_ONLY <= set(bg.PLACES))
+        night = bg.PLACES['fair'][0][1]
+        self.assertEqual(bg.bank_id('fair', 'night'), bg.ADDON_BG_BASE + bg.ADDON_BACKGROUNDS.index(night))
+        self.assertEqual(bg.bank_id('cafeteria', addon=False), bg.BANK['cafeteria'][0])
 
     def game(self):
         SCRIPTS['bg.lua'] = '''require "hss"
@@ -372,15 +378,17 @@ end
         shown = [n.asset for n in project.nodes if n.kind == 'background']
         fair, cafeteria, quad = bg.bank_id('fair', 'sunset'), bg.bank_id('cafeteria'), bg.bank_id('quad')
         # the opening's school, the fair (outro_bg_2 names no place: a new quest, the quad), the cafeteria (its outro
-        # names none: it stays)
-        self.assertEqual(shown, [hss.PLACEHOLDER_BACKGROUND, fair, quad, cafeteria])
+        # names none: it stays); all the add-on's
+        self.assertEqual(shown, [bg.bank_id(hss.OPENING_PLACE), fair, quad, cafeteria])
         assets = {a.id: a for a in project.assets}
-        self.assertEqual(assets[fair].addon, hss.ADDON_ID)
-        self.assertFalse(assets[cafeteria].addon)
+        self.assertTrue(all(assets[i].addon == hss.ADDON_ID for i in shown))
         self.assertFalse(any(a.data for a in assets.values()))
         # without the add-on, the bank's places only
         plain, _ = hss.translate(game, 'bg', keys=keys, art=False)
-        self.assertNotIn(fair, [n.asset for n in plain.nodes if n.kind == 'background'])
+        plain_shown = [n.asset for n in plain.nodes if n.kind == 'background']
+        # (the fair isn't the bank's: its scene falls back to the quad, at its sunset)
+        self.assertEqual(plain_shown, [hss.PLACEHOLDER_BACKGROUND, bg.BANK['quad'][2], bg.BANK['quad'][0],
+                                       bg.BANK['cafeteria'][0]])
         self.assertFalse(any(a.addon for a in plain.assets))
 
     def test_an_override_puts_a_scene_where_the_file_says(self):
@@ -394,7 +402,7 @@ end
         finally:
             bg.overrides = original
         shown = [n.asset for n in project.nodes if n.kind == 'background']
-        self.assertEqual(shown[1], bg.bank_id('beach', 'sunset'))
+        self.assertEqual(shown[1], bg.bank_id('beach', 'sunset', addon=False))
         self.assertIn(1123, shown)
 
 
