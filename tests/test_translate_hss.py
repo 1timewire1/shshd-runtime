@@ -322,7 +322,8 @@ class QuestPickTests(unittest.TestCase):
             skins=['male_skin_a.png'], faces=['male_face_x.png'], hair_styles=['male_hair_y.png']),
             female_customization_config=dict(skins=['female_skin_a.png'], faces=['female_face_x.png'],
                                              hair_styles=['female_hair_y.png']),
-            female_starting_names=[f'Ann{n}' for n in range(30)], male_starting_names=[f'Cal{n}' for n in range(30)])
+            female_starting_names=[f'Ann{n}' for n in range(30)],
+            male_starting_names=['Hal'] + [f'Cal{n}' for n in range(30)])
         game.cast()['AUTUMN'].update(skin='female_skin_a.png', face='female_face_x.png',
                                      outfit='female_outfit_autumn.png', hair_style='female_hair_y.png', hair_color='red')
         keys = keys_for(game)
@@ -339,6 +340,22 @@ class QuestPickTests(unittest.TestCase):
         pooled = [names[k] for k, _, _ in episode.table.entries if k.startswith(('date/', 'pick/'))]
         self.assertEqual(len(set(pooled[:3])), 3)
         self.assertNotIn(jock, pooled[:3])
+        # (nobody takes a word of a cast member's name: Coach Hal, though he has no look)
+        self.assertNotIn('Hal', names.values())
+
+    def test_past_the_starting_names_the_looks_take_more_names_then_share(self):
+        game = FakeGame()
+        game.config['character'].update(male_customization_config=dict(
+            skins=['male_skin_a.png'], faces=['male_face_x.png'], hair_styles=['male_hair_y.png']),
+            female_starting_names=['Ann'], male_starting_names=['Cal', 'Dov'])
+        keys = keys_for(game)
+        episode = hss.Episode(game, keys, game.chain('one'), FakeArt(game.config))
+        male = [episode.look_names[k] for k, _, _ in episode.table.entries if k.startswith('date/male/')]
+        more = list(hss.MORE_NAMES['male'])
+        # (the game's two first, then the owner's names in order, then the fewest-used again)
+        self.assertEqual(sorted(male[:2]), ['Cal', 'Dov'])
+        self.assertEqual(male[2:2 + len(more)], more)
+        self.assertEqual(len(set(male)), 2 + len(more))
 
     def test_a_quests_picks_take_different_looks_and_the_names_they_go_by(self):
         own = hss.generic_gender('_JOCK_')

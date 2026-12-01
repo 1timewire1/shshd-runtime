@@ -351,23 +351,32 @@ def generic_gender(seed):
     return 'female' if zlib.crc32(f'gender/{seed}'.encode()) % 2 else 'male'
 
 
-def look_names(table, game_names):
+# Names past the game's starting names (owner, 2026-12-01): 92 guys' looks, and 85 of HSS's 97 guys' names aren't a cast
+# member's. Only ever added to, at the end (the looks that take them are the last to run out).
+MORE_NAMES = {'male': ('Adam', 'Bryce', 'Garrett', 'Gilberto', 'Tony', 'Walter', 'Stan')}
+
+
+def look_names(table, game_names, cast_names=()):
     """{look key: name}: one name a look, so a face always goes by it (owner, 2026-12-01). The cast's are their own; the
     generic classmates (`_JOCK_`: their name keys' defaults, Episode.generic_key), then the dates' pool and the typed
-    picks' looks, each take one of the game's starting names, seeded by the key, that no cast member or earlier look has
-    (while the names last: past the guys' 97, six names go with two faces, never in one quest's picks)."""
-    names, cast, used = {}, set(), defaultdict(int)
+    picks' looks, each take one of the game's starting names, seeded by the key, that no cast member or earlier look has;
+    once a gender's run out, the next of its MORE_NAMES (so the earlier looks keep theirs); past those too, the name the
+    fewest looks have (never two in one quest's picks: quest_classmate)."""
+    names, used = {}, defaultdict(int)
     generics = set(table.generics)
     for key, name, _ in table.entries:
         if not key.startswith(('preset/', 'date/', 'pick/')) and key not in generics:
             names[key] = name
-            cast.add(name)
+    # (no word of any cast member's name, looks or not: "Chris" for Chris Winters, "Edwin" for Prof. Edwin)
+    cast = {word for name in list(cast_names) + list(names.values()) for word in name.split()}
 
     def unused(key, gender, start):
-        # (the guys' 97 run out: then the name the fewest looks have, never a cast member's)
         pool = game_names.get(gender) or game_names.get('male') or ['Alex']
         order = [pool[(start + i) % len(pool)] for i in range(len(pool))]
         free = [name for name in order if name not in cast] or order
+        if all(used[name] for name in free):
+            more = [name for name in MORE_NAMES.get(gender, ()) if name not in cast and not used[name]]
+            free = more[:1] or free
         names[key] = min(free, key=lambda name: used[name])
         used[names[key]] += 1
     for key, _, _ in table.entries:
@@ -806,7 +815,8 @@ class Episode:
         if self.art is not None:
             self.table = hss_art.LookTable(self.art.looks, self.cast, keys.generics, generic_gender, keys.pick_looks)
             self.presets = [self.table.bank(f'preset/{n}') for n in range(len(hss_art.PRESETS) * hss_art.PRESETS_PER_ROW)]
-            self.look_names = look_names(self.table, self.game_names)
+            self.look_names = look_names(self.table, self.game_names,
+                                         [entry.get('name') or '' for entry in self.cast.values()])
         self.date_refs = {}             # 1, 2 -> the current quest's date's two references
         self.background_overrides = hss_backgrounds.overrides()
         connected = chain.get('connected_reference_name')
