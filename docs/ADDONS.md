@@ -888,7 +888,11 @@ These parts let a skin of your own differ further:
   them all.
 - **A stopwatch for a timer:** `ui.clock`, `{"dial": picture, "hand": picture, "size": [w, h], "pivot": [x, y]}`: the dial
   and the hand, one frame size, the hand turning once round its pivot as the time runs out, at the panel's lower left.
-  Without it a timer is the `ui.timer` bar. SHS HD's choices take the skin's pieces as CoD's do.
+  Without it a timer is the `ui.timer` bar.
+- **SHS HD's screens:** an SHS add-on's skin dresses SHS HD's choices, name entry, character picker, message panel and
+  in-story pause menu with its `ui` pieces, as Claire Hart's do CoD's (the chapter title card and the bottom bar stay the
+  game's). More `ui.colours` for them: `field_text` and `caret` (the name entry's field), `page` and `rule` (the pause
+  menu's text pages and rules; Classic's dark teal by default).
 - **A square frame:** `portrait_window`, the side (in the ring's 128 units) of the square the ring leaves open. The
   portrait then fills that window: scaled to its width, its top kept, cut to the square. Without it, the portrait
   stands on the disc and rises out of the ring, as CoD's do. The dialogue, choices and the character picker all draw

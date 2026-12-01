@@ -38,6 +38,10 @@ class ChUi:
         self.POPUP_TEXT_COLOUR = tuple(colours.get('popup_text', self.TEXT))
         # (High School Story's: titles with a white edge, as its Freshman labels have, and no drop shadow under light text)
         self.TITLE_EDGE = tuple(colours['title_edge']) if colours.get('title_edge') else None
+        # (the name entry's field text and caret: on Classic's teal capsule its text colour and gold; High School Story's
+        # white on its green)
+        self.FIELD_TEXT = tuple(colours.get('field_text', self.TEXT))
+        self.CARET = tuple(colours.get('caret', self.GOLD))
         self.SHADOW = self.ui.get('text_shadow', True)
 
     @classmethod

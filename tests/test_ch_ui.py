@@ -171,7 +171,7 @@ class ChUiTests(unittest.TestCase):
             resources, _ = a_chc(ui=ui)
             renderer = CodMessageRenderer(resources, SimpleNamespace())
             with mock.patch.object(CodMessageRenderer, 'strings', lambda self: strings), \
-                    mock.patch('exp_runtime.desktop_message_hd.HdMessageRenderer.draw', return_value='CoD') as plain:
+                    mock.patch('exp_runtime.desktop_message_hd.HdMessageRenderer.draw_own', return_value='CoD') as plain:
                 buttons = renderer.draw(None, session)
             if ui:
                 plain.assert_not_called()
@@ -181,6 +181,51 @@ class ChUiTests(unittest.TestCase):
                 self.assertGreater(middle.a, 200)                        # (the panel drawn mid-frame)
             else:
                 self.assertEqual(buttons, 'CoD')                          # (revision 1: CoD's own panel)
+
+
+class ShsHdScreenTests(unittest.TestCase):
+    """SHS HD's own screens in an SHS add-on's skin (High School Story's; owner, 2026-11-30): the message panel and the
+    in-story pause menu take the skin as CoD's do."""
+
+    @classmethod
+    def setUpClass(cls):
+        pygame.init()
+        pygame.display.set_mode((1, 1))
+
+    def test_shs_hds_message_panel_draws_in_the_skin(self):
+        from exp_runtime.desktop_message_hd import HdMessageRenderer
+        from exp_runtime.message_panel import MessagePanel
+        strings = {26: 'Continue', 27: 'Wait', 33: 'Tap to go on', 36: 'Please wait'}
+        session = SimpleNamespace(engine=SimpleNamespace(message_panel=MessagePanel('Hearst High', 'Welcome!', 0, 1000),
+                                                         panel=SimpleNamespace(background_id=-1)))
+        for ui in (True, False):
+            resources, _ = a_chc(ui=ui)
+            art = SimpleNamespace(image=lambda resource: None)
+            renderer = HdMessageRenderer(resources, art)
+            with mock.patch.object(HdMessageRenderer, 'strings', lambda self: strings), \
+                    mock.patch.object(HdMessageRenderer, 'draw_own', return_value='SHS') as own:
+                buttons = renderer.draw(None, session)
+            if ui:
+                own.assert_not_called()
+                self.assertEqual((buttons[-1][1], renderer.footer_text), (('continue',), 'Tap to go on'))
+                middle = renderer.canvas.get_at((renderer.canvas.get_width() // 2, renderer.canvas.get_height() // 2))
+                self.assertGreater(middle.a, 200)
+            else:
+                self.assertEqual(buttons, 'SHS')
+
+    def test_shs_hds_pause_menu_takes_the_skin_and_its_page_colours(self):
+        from exp_runtime.desktop_pause_skin import SkinnedPauseMenu
+        from exp_runtime.desktop_cod_pause import CodPauseMenu
+        resources, spec = a_chc()
+        spec['ui']['colours'] = dict(spec['ui']['colours'], page=[247, 243, 226], rule=[200, 191, 157])
+        menu = SkinnedPauseMenu(resources)
+        ui = menu.skin()
+        self.assertIsNotNone(ui)
+        self.assertEqual((menu.PAGE_BACKGROUND, menu.SEPARATOR_COLOR), ((247, 243, 226), (200, 191, 157)))
+        self.assertEqual(menu.see_through((255, 255, 255)), (247, 243, 226, 255))     # (a light page: the skin's)
+        plain = SkinnedPauseMenu(a_chc(ui=False)[0])
+        self.assertIsNone(plain.skin())                                  # (no `ui`: SHS HD's own menu)
+        self.assertIn('StorySkinPause', [c.__name__ for c in CodPauseMenu.__mro__])  # (CoD's shares it)
 
 
 class SkinOptionTests(unittest.TestCase):

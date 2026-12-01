@@ -145,6 +145,34 @@ class HdCharacterPickerRenderer:
             layer.blit(piece, rect.move(-bounds.x, -bounds.y))
         return layer, bounds.topleft
 
+    # A Story UI skin (desktop_ch_ui.ChUi; an SHS add-on's, High School Story's; owner 2026-11-30): its panel with the
+    # title in it, the dialogue skin's ring and disc round each portrait, the check a pill with a tick. The portraits'
+    # places, motion and taps stay. The art scale, title size and pill size in units; the panel's side margin in points.
+    SKIN_ART, SKIN_TITLE, SKIN_CHECK, SKIN_MARGIN = .3, 17, (66, 32), 24
+
+    def ch_ui(self):
+        from .desktop_ch_ui import ChUi
+        return ChUi.of(self.resources)
+
+    @lru_cache(maxsize=32)
+    def skinned_portrait(self, asset, ui):
+        """The skin's ring and disc with the cropped portrait over them, as `portrait` lays SHS HD's ring."""
+        ring = self.art._hd_frame(46, self.U)
+        size = ring.get_size()
+        layer = ui.sized(ui.spec['ring'], size).copy()
+        disc = ui.sized(ui.spec['disc'], [round(v * self.art.DISC_UNITS / 128) for v in size])
+        layer.blit(disc, disc.get_rect(center=layer.get_rect().center))
+        pieces = [(layer, layer.get_rect(center=(0, 0)))]
+        image = self.art.portrait(asset, False, self.U, crop=True)
+        if image is not None:
+            pieces.append((image, self.art.portrait_rect(image, density=self.U)))
+        bounds = pieces[0][1].unionall([rect for _, rect in pieces[1:]])
+        out = pygame.Surface(bounds.size, pygame.SRCALPHA).convert_alpha()
+        out.fill((0, 0, 0, 0))
+        for piece, rect in pieces:
+            out.blit(piece, rect.move(-bounds.x, -bounds.y))
+        return out, bounds.topleft
+
     def draw(self, target, session):
         picker, engine = session.engine.character_picker, session.engine
         canvas, U = self.canvas, self.U
@@ -152,25 +180,51 @@ class HdCharacterPickerRenderer:
         self.pending_background = self.art.image(engine.panel.background_id)
         theme = panel_theme(session)
         x, y, width, height = self.PANEL
-        self.art.box(canvas, Rect(x, y, width, height), theme, alpha=243, scale=U)
+        ui = self.ch_ui()
+        if ui is not None and not ('ring' in ui.spec and 'disc' in ui.spec):
+            ui = None
+        if ui is not None:
+            # (the skin's panel over the box's place, raised so its title band is where HD's title is)
+            s = self.SKIN_ART * U
+            top = self.TITLE_CENTER[1] - ui.title_centre(s)
+            title = session.pending.details['text'] or ''
+            title_px = self.SKIN_TITLE * U
+            while title_px > 10 * U and ui.font(title_px, 'title').size(title)[0] > (width - 40) * U:
+                title_px -= U / 2
+            m = self.SKIN_MARGIN
+            ui.draw_panel(canvas, pygame.Rect(m, round(top), width * U - 2 * m, round((y + height) * U - top)), s,
+                          title, title_px)
+        else:
+            self.art.box(canvas, Rect(x, y, width, height), theme, alpha=243, scale=U)
         for index, character in enumerate(picker.characters):
             variants = engine.character_art_variants.get(character, [-1])
             color = engine.numbers.get(engine.number_key(character, 651), 0)
-            layer, (ox, oy) = self.portrait(variants[0], color)
+            layer, (ox, oy) = (self.skinned_portrait(variants[0], ui) if ui is not None
+                               else self.portrait(variants[0], color))
             motion = picker.portraits[index]
             px, py, scale = motion.pose
             layer = pygame.transform.smoothscale(layer, (max(1, round(layer.get_width() * scale)),
                                                         max(1, round(layer.get_height() * scale))))
             layer = faded(layer, motion.opacity)
             canvas.blit(layer, (round((px + 32) * U + ox * scale), round(py * U + 3 + oy * scale)))
-        title = self.text.layout('PajamaHip26', session.pending.details['text'], 300,
-                                 TextStyle(16, -16, (255, 255, 255)))
-        left, top, right, bottom = title.ink_bounds
-        self.text.draw_layout(canvas, 'PajamaHip26', title,
-                              round(self.TITLE_CENTER[0] - (left + right) * U / 2),
-                              round(self.TITLE_CENTER[1] - (top + bottom) * U / 2), scale=U)
-        button = self.button(1 if self.pressed else 0)
-        canvas.blit(button, button.get_rect(center=self.BUTTON_CENTER))
+        if ui is not None:
+            # (the check as the skin's pill with a tick, over HD's button: confirm_hit's place)
+            pill = ui.pill((self.SKIN_CHECK[0] * U, self.SKIN_CHECK[1] * U), self.SKIN_CHECK[1] * U / 57,
+                           'pressed' if self.pressed else 'idle')
+            at = pill.get_rect(center=self.BUTTON_CENTER)
+            canvas.blit(pill, at)
+            tick = [(at.centerx - 9 * U, at.centery), (at.centerx - 3 * U, at.centery + 6 * U),
+                    (at.centerx + 9 * U, at.centery - 7 * U)]
+            pygame.draw.lines(canvas, ui.PILL_TEXT + (255,), False, tick, round(3.2 * U))
+        else:
+            title = self.text.layout('PajamaHip26', session.pending.details['text'], 300,
+                                     TextStyle(16, -16, (255, 255, 255)))
+            left, top, right, bottom = title.ink_bounds
+            self.text.draw_layout(canvas, 'PajamaHip26', title,
+                                  round(self.TITLE_CENTER[0] - (left + right) * U / 2),
+                                  round(self.TITLE_CENTER[1] - (top + bottom) * U / 2), scale=U)
+            button = self.button(1 if self.pressed else 0)
+            canvas.blit(button, button.get_rect(center=self.BUTTON_CENTER))
         self.footer_text = self.strings()[34]
         return [(pygame.Rect(-32, 422, 92, 58), ('menu',))]
 

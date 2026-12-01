@@ -780,7 +780,8 @@ class Desktop:
         self.puzzle_pad = False         # OK came from a controller's confirm, and is held
         self.leash_anchor = None        # where a drag last turned, in frame units, while one is shaking the leash
         self._x360_arena = None             # whether the X360 addon's arena skin is there (x360_arena_switch)
-        self.pause_hd = HdPauseMenu(session.resources)
+        from .desktop_pause_skin import SkinnedPauseMenu
+        self.pause_hd = SkinnedPauseMenu(session.resources)     # (an SHS add-on's Story UI skin where an episode wears one)
         # Released drags gliding on: the tree slows as HD's does (UIScrollView's fast rate), the wall at the normal one.
         self.tree_fling, self.wall_fling = momentum.Fling(momentum.RATE_FAST), momentum.Fling()
         self.choice_fling = momentum.Fling()        # a long choice's rows gliding on after a flick (touch hosts)

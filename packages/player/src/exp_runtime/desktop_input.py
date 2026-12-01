@@ -283,13 +283,15 @@ class InputRenderer:
         self.edge_bar = None
         self.pending_background = self.art.image(session.engine.panel.background_id)
         self.pending_background_origin = self.art.background_origin(self.pending_background, session.engine)
-        ui = self.ch_ui() if self.cod_available() else None
+        ui = self.ch_ui() if self.cod_available() or self.hd_available() else None
         if error and ui is not None:
             buttons = self.alert_skinned(ui)
         elif error:
             buttons = self.alert()
         elif ui is not None:
-            return self._draw_cod_skinned(ui, target, session, cursor_visible)
+            if self.cod_available():
+                return self._draw_cod_skinned(ui, target, session, cursor_visible)
+            return self._draw_hd_skinned(ui, target, session, cursor_visible)
         elif self.cod_available():
             return self._draw_cod(target, session, cursor_visible)
         elif getattr(self.resources.library, 'kind', 'apk') == 'ipa':
@@ -436,9 +438,42 @@ class InputRenderer:
         top = prompt[1] * k - ui.header_height(s) - 6 * k
         bottom = (field[1] + field[3]) * k + 4 * k + ui.footer_height(s)
         rect = pygame.Rect(round(ox * k), round(top), round(COD_BOX_WIDTH * k), round(bottom - top))
+        return self._draw_entry_skinned(ui, target, details, cursor_visible, rect, prompt, lines, px, field, name)
+
+    def _draw_hd_skinned(self, ui, target, session, cursor_visible):
+        """SHS HD's name entry in a Story UI skin (an SHS add-on's, High School Story's): _draw_hd's places (layout 46's
+        prompt, field and name), the panel round them in the skin, as _draw_cod_skinned does CoD's."""
+        k = self.scale
+        details = session.pending.details
+        px = self.SKIN_PROMPT * k
+        frame_x = (HD_FRAME_WIDTH - HD_BOX_WIDTH) / 2
+        rect = self.hd.rectangle
+        width = rect(46, 23, (0, 0))[2]
+        lines = ui.wrap(details['prompt'], px, width * k) if details['prompt'] else []
+        # (as _draw_hd's: the panel grows up by the prompt's extra lines, here by the skin face's pitch)
+        frame_y = (HD_CENTER_Y - HD_CAP_HEIGHT * 32) / 2 - max(0, len(lines) - 1) * ui.pitch(px) / k
+        ox, oy = frame_x + FRAME_TO_COLUMN[0], frame_y + FRAME_TO_COLUMN[1]
+        prompt, field, name = (rect(46, node, (ox, oy)) for node in (23, 34, 44))
+        s = self.SKIN_ART * k
+        top = prompt[1] * k - ui.header_height(s) - 6 * k
+        bottom = (field[1] + field[3]) * k + 4 * k + ui.footer_height(s)
+        left = min(prompt[0], field[0]) * k - 18 * k
+        right = max(prompt[0] + prompt[2], field[0] + field[2]) * k + 18 * k
+        panel = pygame.Rect(round(left), round(top), round(right - left), round(bottom - top))
+        self.pending_background_origin = HD_BACKGROUND_ORIGIN
+        return self._draw_entry_skinned(ui, target, details, cursor_visible, panel, prompt, lines, px, field, name)
+
+    def _draw_entry_skinned(self, ui, target, details, cursor_visible, rect, prompt, lines, px, field, name):
+        """The skinned panel at `rect` (canvas pixels) with the title, the prompt's `lines` from `prompt`'s top, the field
+        (the skin's capsule) at `field` and the name in it from `name`'s left (layout units)."""
+        k = self.scale
+        s = self.SKIN_ART * k
         title = details['title'] or ''
+        if not title and lines and ui.ui.get('panel', {}).get('text_as_title'):
+            # (a skin whose panels ask in their title, as the choices do: High School Story's "WHAT'S YOUR NAME?")
+            title, lines = details['prompt'], []
         title_px = self.SKIN_TITLE * k
-        while title_px > 10 * k and ui.font(title_px).size(title)[0] > rect.width - 40 * k:
+        while title_px > 10 * k and ui.font(title_px, 'title').size(title)[0] > rect.width - 40 * k:
             title_px -= k / 2
         ui.draw_panel(self.canvas, rect, s, title, title_px)
         y = prompt[1] * k
@@ -456,16 +491,16 @@ class InputRenderer:
             while hint_px > 8 * k and ui.font(hint_px).size(self.answer)[0] > box.right - box.height * .55 - nx:
                 hint_px -= k / 2
             height = ui.font(hint_px).get_height()
-            ui.text(self.canvas, self.answer, hint_px, ui.TEXT, topleft=(round(nx), round(box.centery - height / 2)),
+            ui.text(self.canvas, self.answer, hint_px, ui.FIELD_TEXT, topleft=(round(nx), round(box.centery - height / 2)),
                     alpha=96, shadow=False)
         end = nx
         if draft:
             height = ui.font(self.SKIN_NAME * k).get_height()
-            end = ui.text(self.canvas, draft, self.SKIN_NAME * k, ui.TEXT,
+            end = ui.text(self.canvas, draft, self.SKIN_NAME * k, ui.FIELD_TEXT,
                           topleft=(round(nx), round(box.centery - height / 2))).right
         if cursor_visible:
             height = round(box.height * .62)
-            pygame.draw.rect(self.canvas, ui.GOLD, pygame.Rect(round(end + COD_CURSOR_GAP * k / 2),
+            pygame.draw.rect(self.canvas, ui.CARET, pygame.Rect(round(end + COD_CURSOR_GAP * k / 2),
                                                                round(box.centery - height / 2), max(2, round(1.5 * k)),
                                                                height))
         self.edge_bar = 'bar'
