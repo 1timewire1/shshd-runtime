@@ -51,7 +51,9 @@ def built():
                  'button_close.png': Image.new('RGBA', (74, 75), (200, 40, 40, 255))}
         for piece in ('body', 'face', 'hand'):
             atlas[f'dialogue_timer_{piece}.png'] = Image.new('RGBA', (174, 214), (220, 220, 220, 255))
-        with patch.object(hss_dialogue_skin, 'interface', return_value=atlas):
+        label = Image.new('RGBA', (90, 30), (255, 255, 255, 255))               # (HSS's bitmap NEXT)
+        with patch.object(hss_dialogue_skin, 'interface', return_value=atlas), \
+                patch.object(hss_dialogue_skin, 'bitmap_text', return_value=label):
             return hss_dialogue_skin.build(folder)
 
 
@@ -69,8 +71,10 @@ class HssSkinTests(unittest.TestCase):
         from exp_runtime.creator.addon_skin import problems
         self.assertEqual(problems(self.spec, set(self.resources), hss_dialogue_skin.FONT_PREFIX), [])
         self.assertEqual(self.spec['font_names']['body'], 'ArialRoundedMTBold16')       # (SHS's own text face)
-        self.assertEqual((self.spec['tab']['align'], self.spec['pill_label']), ('start', 'CONTINUE'))
+        # (NEXT is baked into the dialogue's button, in HSS's bitmap Arial Black; the screens' buttons are plain)
+        self.assertEqual((self.spec['tab']['align'], self.spec['pill_label']), ('start', ''))
         ui = self.spec['ui']                    # (the other screens: HSS's story menu)
+        self.assertNotEqual(ui['pill'], self.spec['pill'])
         self.assertEqual((ui['panel']['title_face'], ui['panel']['text_as_title'], ui['text_shadow']), ('bold', True, False))
         self.assertEqual(ui['clock']['pivot'], list(hss_dialogue_skin.DIAL_PIVOT))
         from exp_runtime.creator.addon_skin import pictures_of

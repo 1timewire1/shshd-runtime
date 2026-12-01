@@ -28,7 +28,45 @@ NAME = (122, 26, 34)                    # Freshman's maroon (freshman_title_18_f
 EMPHASIS = NAME
 NAME_STROKE = 0.16                      # the white edge, of the face's size (SHS HD's Pajama Hip: 8 at 52)
 BOX_EDGE, BOX_FILL, DISC_FILL = (200, 191, 157), (238, 232, 203), (236, 224, 196)
-PILL_SIZE = (64, 28)                    # units: button_generic03's 77 x 34 points, as HSS's box is to SHS's
+# Units: HSS's NEXT button as it shows (owner's photo, 2026-11-30: about 97 x 36 points), as HSS's box is to SHS's. Its
+# label is baked into the art (`next_label`): HSS's own bitmap Arial Black (arial_black_study_12_font), white with a thin
+# dark edge, which no face the player has draws.
+PILL_SIZE = (78, 30)
+PILL_LABEL, PILL_LABEL_HEIGHT, PILL_LABEL_WIDTH = 'NEXT', 0.4, 0.9     # (its caps a share of the button's height; x scale)
+
+
+def bitmap_text(assets, name, text):
+    """`text` in one of the game's BMFont pictures (white with its baked edge), at the font's own size."""
+    fields = lambda line: dict(p.split('=', 1) for p in line.split()[1:] if '=' in p)     # noqa: E731
+    chars, page, height = {}, None, 0
+    for line in (assets / name).read_text(encoding='utf-8').splitlines():
+        if line.startswith('common '):
+            height = int(fields(line)['lineHeight'])
+        elif line.startswith('page '):
+            page = Image.open(assets / fields(line)['file'].strip('"')).convert('RGBA')
+        elif line.startswith('char '):
+            f = {k: int(v) for k, v in fields(line).items() if v.lstrip('-').isdigit()}
+            chars[f['id']] = f
+    width = sum(chars[ord(c)]['xadvance'] for c in text if ord(c) in chars)
+    out = Image.new('RGBA', (width + 16, height + 16))
+    x = 8
+    for c in text:
+        g = chars.get(ord(c))
+        if g is None:
+            continue
+        out.alpha_composite(page.crop((g['x'], g['y'], g['x'] + g['width'], g['y'] + g['height'])),
+                            (x + g['xoffset'], 8 + g['yoffset']))
+        x += g['xadvance']
+    return out.crop(out.getbbox())
+
+
+def next_label(button, label):
+    """`button` with `label` centred on it, its letters PILL_LABEL_HEIGHT of its height, PILL_LABEL_WIDTH as wide."""
+    height = round(button.height * PILL_LABEL_HEIGHT)
+    label = label.resize((max(1, round(label.width * height / label.height * PILL_LABEL_WIDTH)), height), Image.LANCZOS)
+    out = button.copy()
+    out.alpha_composite(label, ((button.width - label.width) // 2, (button.height - label.height) // 2))
+    return out
 TAB_SIZE = (64, 112)                    # stored pixels: an empty tab 28 units tall, the box's edge through its middle
 
 
@@ -73,7 +111,7 @@ def interface(apk):
 # Freshman title (no tab: the header is plain cream), a navy button_generic07 bar an answer with white text, and for a
 # timed menu the stopwatch (dialogue_timer_body / face / hand, three frames of one size, the hand turning about its pivot).
 (UI_PANEL, UI_POPUP, UI_ROW, UI_ROW_LIT, UI_CAPSULE, UI_CLOSE, UI_CLOSE_PRESSED, UI_PILL_LIT, UI_DIAL,
- UI_HAND) = range(29109, 29119)
+ UI_HAND, UI_PILL, UI_PILL_PRESSED) = range(29109, 29121)
 UI_ART = 0.41 / 0.3                     # HSS -hd pixels -> ChUi art pixels (drawn at 0.3 units each: SKIN_ART)
 PANEL_SIZE = (718, 498)                 # (as Classic's: the panel the choices stretch)
 PANEL_HEADER, PANEL_FOOTER = 84, 30     # art pixels: the title band, the bottom margin
@@ -111,7 +149,8 @@ def ui_pieces(assets, atlas):
               UI_ROW: bar, UI_ROW_LIT: ImageEnhance.Brightness(bar).enhance(1.35), UI_CAPSULE: button,
               UI_CLOSE: close, UI_CLOSE_PRESSED: ImageEnhance.Brightness(close).enhance(0.82),
               UI_PILL_LIT: ImageEnhance.Brightness(button).enhance(1.15), UI_DIAL: dial,
-              UI_HAND: atlas['dialogue_timer_hand.png']}
+              UI_HAND: atlas['dialogue_timer_hand.png'], UI_PILL: button,
+              UI_PILL_PRESSED: ImageEnhance.Brightness(button).enhance(0.82)}
     w, h = PANEL_SIZE
     end = round(20 * UI_ART)
     spec = {
@@ -123,7 +162,8 @@ def ui_pieces(assets, atlas):
         'row': {'picture': UI_ROW, 'slice': [end, 0, end, 0]}, 'row_lit': {'picture': UI_ROW_LIT, 'slice': [end, 0, end, 0]},
         'capsule': {'picture': UI_CAPSULE, 'slice': [end, 0, end, 0]},
         'clock': {'dial': UI_DIAL, 'hand': UI_HAND, 'size': list(dial.size), 'pivot': list(DIAL_PIVOT)},
-        'close': [UI_CLOSE, UI_CLOSE_PRESSED], 'pill_lit': UI_PILL_LIT, 'colours': UI_COLOURS, 'text_shadow': False,
+        'close': [UI_CLOSE, UI_CLOSE_PRESSED], 'pill_lit': UI_PILL_LIT, 'pill': [UI_PILL, UI_PILL_PRESSED],
+        'colours': UI_COLOURS, 'text_shadow': False,
     }
     return pieces, spec
 
@@ -138,6 +178,8 @@ def build(apk):
     button = atlas['button_generic03.png']
     button = button.crop(button.getbbox())
     pressed = ImageEnhance.Brightness(button).enhance(0.82)
+    label = bitmap_text(assets, 'arial_black_study_12_font-hd.fnt', PILL_LABEL)
+    button, pressed = next_label(button, label), next_label(pressed, label)
     ring, disc = ring_pictures()
     pieces, ui = ui_pieces(assets, atlas)
     spec = {
@@ -150,12 +192,13 @@ def build(apk):
                        'name': f'{FONT_PREFIX}Bold18', 'pill': 'ArialRoundedMTBold11'},
         # (room under the text for the button, which sits on the box's bottom edge)
         'speaker': {'picture': SPEAKER, 'slice': [cut] * 4, 'outset': [10, 10, 10, 16]},
-        'narrator': {'picture': NARRATOR, 'slice': [cut] * 4, 'outset': [10, 10, 10, 20]},
+        'narrator': {'picture': NARRATOR, 'slice': [cut] * 4, 'outset': [10, 10, 10, 24]},
         # (the name's band a little below the edge: its ink's middle on the box's visible top)
         'tab': {'picture': TAB, 'size': list(TAB_SIZE), 'caps': [16, 16], 'base': TAB_SIZE[1] // 2,
                 'name': [24, TAB_SIZE[1]], 'inset': 8, 'align': 'start'},
         'ring': RING, 'disc': DISC, 'pill': [PILL, PILL_PRESSED], 'slot': SLOT,
-        'pill_label': 'CONTINUE', 'pill_text': [255, 255, 255], 'pill_size': list(PILL_SIZE), 'ui': ui,
+        # (the label is the art's: nothing drawn over it)
+        'pill_label': '', 'pill_text': [255, 255, 255], 'pill_size': list(PILL_SIZE), 'ui': ui,
     }
     out = {SPEC: json.dumps(spec, separators=(',', ':')).encode(), SPEAKER: png(box), NARRATOR: png(box),
            TAB: png(Image.new('RGBA', TAB_SIZE)), RING: png(ring), DISC: png(disc), PILL: png(button),
