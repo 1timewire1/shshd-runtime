@@ -244,8 +244,22 @@ class Looks:
 # 190 banks: the 30 presets, the 68 dressed cast, the clique classmates (hss_store_keys.json `generics`, only ever added
 # to) and a pool for the dates' companions (`_DATE1_..._N_`: 78 one-quest placeholders), DATE_POOL looks a gender in
 # turn in each player type's outfit.
+# One Direction (tert_hope_4_android's guests, `HARRY`... speakers no config defines): rebuilt from the game's own parts,
+# matched to the Cybersmile promo and the HSS wiki's pictures (owner, 2026-11-30). Harry's hair, face and smiley shirt are
+# his own in the game (`styles`, `cybersmile_01`); the others' outfits are the closest of the 691 (heartthrob_04 is
+# Louis's waistcoat and pink tie, heartthrob_07 Zayn's maroon blazer, grayblazer_01 Liam's plaid and scarf, casual_01
+# Niall's red overshirt). Entries as the config's, joined to the cast (Game.cast).
+EXTRA_CAST = {reference: dict(reference_name=reference, name=name, gender='MALE', skin=f'male_skin_{skin}.png',
+                              face=f'male_face_{face}.png', outfit=f'male_outfit_{outfit}.png',
+                              hair_style=f'male_hair_{hair}.png', hair_color=colour)
+              for reference, name, skin, face, outfit, hair, colour in (
+                  ('HARRY', 'Harry', 'pink', 'styles', 'cybersmile_01', 'styles', 'brown'),
+                  ('LIAM', 'Liam', 'pink', 'nose', 'grayblazer_01', 'medspiky', 'brown'),
+                  ('NIALL', 'Niall', 'pink', 'small', 'casual_01', 'spiked', 'blonde'),
+                  ('LOUIS', 'Louis', 'pink', 'nose', 'heartthrob_04', 'swept', 'brown'),
+                  ('ZAYN', 'Zayn', 'goldentan', 'raised', 'heartthrob_07', 'spiked', 'black'))}
 PORTRAIT_BASE, PORTRAIT_END, HIRES_OFFSET = 26000, 26950, 1000
-DATE_POOL = 16
+DATE_POOL = 15                          # (15 a gender: with One Direction's five, the 190 banks exactly)
 DATE = re.compile(r'_DATE[12]_\w+_')
 
 

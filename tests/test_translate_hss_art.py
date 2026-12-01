@@ -99,6 +99,17 @@ class HssLookTableTests(unittest.TestCase):
         self.assertTrue(hss_art.DATE.fullmatch('_DATE2_SEC_EMO_2_'))
         self.assertFalse(hss_art.DATE.fullmatch('_JOCK_'))
 
+    def test_one_direction_joins_the_cast_dressed(self):
+        # (owner, 2026-11-30: no config defines them; rebuilt from the game's own parts after the promo and the wiki)
+        import hss
+        import hss_art
+        self.assertEqual(sorted(hss_art.EXTRA_CAST), ['HARRY', 'LIAM', 'LOUIS', 'NIALL', 'ZAYN'])
+        self.assertTrue(all(all(hss_art.look_of(entry)) for entry in hss_art.EXTRA_CAST.values()))
+        self.assertEqual(hss_art.look_of(hss_art.EXTRA_CAST['HARRY'])[1:4],
+                         ('male_face_styles.png', 'male_outfit_cybersmile_01.png', 'male_hair_styles.png'))
+        game = hss.Game(Path('.'), dict(game_maker_character_list=[dict(reference_name='AUTUMN', name='Autumn')]))
+        self.assertEqual(list(game.cast())[:2], ['AUTUMN', 'HARRY'])          # (after the config's own)
+
     def test_the_banks_fit_pack_31650s_span(self):
         import hss_art
         from exp_runtime.shs.profile import TRANSLATED_PORTRAIT_ART

@@ -151,9 +151,12 @@ class Game:
         return quests
 
     def cast(self):
-        """{reference name: the config's named character (name, gender, type, look parts)}."""
-        return {c.get('reference_name'): c for c in self._list(self.config.get('game_maker_character_list'))
-                if isinstance(c, dict)}
+        """{reference name: the config's named character (name, gender, type, look parts)}, and after them the guests no
+        config defines, rebuilt from the game's parts (hss_art.EXTRA_CAST: One Direction)."""
+        import hss_art
+        found = {c.get('reference_name'): c for c in self._list(self.config.get('game_maker_character_list'))
+                 if isinstance(c, dict)}
+        return {**found, **{k: v for k, v in hss_art.EXTRA_CAST.items() if k not in found}}
 
     def names(self, gender):
         return self.config.get('character', {}).get(f'{gender}_starting_names') or []
