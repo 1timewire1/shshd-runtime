@@ -597,6 +597,18 @@ class CodPauseTests(unittest.TestCase):
         self.assertEqual([(kind, label, key) for kind, label, key in rows],
                          [('switch', 'Use Translated Mini-Games', 'arena_minigames'), ('switch', 'MS3 Characters', 'ms3_characters')])
 
+    def test_story_ui_is_in_extras_for_every_game(self):
+        # Owner, 2026-11-30: CoD had Story UI in Extras, Claire Hart's games (add-on games) under Add-Ons; it's in Extras
+        # for both, and an add-on game's Add-Ons keep only their own switches and choices.
+        self.settings.update(ch_dialogue='Off', claire_powerups='Once')
+        for addon_game in (False, True):
+            self.settings['addon_game'] = addon_game
+            extras = [key for _, _, key in self.menu.option_rows('extras', self.settings, self.menu.strings())]
+            addons = [key for _, _, key in self.menu.option_rows('addons', self.settings, self.menu.strings())]
+            self.assertIn('ch_dialogue', extras, addon_game)
+            self.assertNotIn('ch_dialogue', addons, addon_game)
+        self.assertEqual(addons, ['claire_powerups'])
+
     def test_the_x360_skin_names_the_x360_in_its_colour(self):
         from exp_runtime import desktop_pause_hd
         from exp_runtime.shs.profile import LEGACY_GAMES

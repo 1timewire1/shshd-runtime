@@ -1254,12 +1254,13 @@ class HdPauseMenu:
             if 'bonus_scenes' in settings:
                 rows.append(('choice', BONUS_SCENES_LABEL, 'bonus_scenes'))
             if not settings.get('addon_game'):
-                # SHS's and CoD's own add-on rows (owner, 2026-11-28): Creator stories' mini-games, CoD's HD Portraits and
-                # its own Story UI
+                # SHS's and CoD's own add-on rows (owner, 2026-11-28): Creator stories' mini-games, CoD's HD Portraits
                 rows += [('switch', self.SWITCH_LABELS[key], key) for key in ('arena_minigames', 'ch_portraits')
                          if key in settings]
-                if 'ch_dialogue' in settings:
-                    rows.append(('choice', CHOICE_LABELS['ch_dialogue'], 'ch_dialogue'))
+            if 'ch_dialogue' in settings:
+                # Story UI in Extras for every game, an add-on game's too (owner, 2026-11-30: Claire Hart's games had it
+                # under Add-Ons, CoD under Extras)
+                rows.append(('choice', CHOICE_LABELS['ch_dialogue'], 'ch_dialogue'))
             if 'title_music' in settings:
                 rows.append(('choice', TITLE_MUSIC_LABEL, 'title_music'))      # (each game its own, main menu only)
             if 'unlock_warp' in settings:
@@ -1293,8 +1294,9 @@ class HdPauseMenu:
 
     @staticmethod
     def addon_choices(settings):
-        """The add-on options that are one of a few values, after the switches (Claire Hart Dialogue)."""
-        return [('choice', CHOICE_LABELS[key], key) for key in ADDON_CHOICES if key in settings]
+        """The add-on options that are one of a few values, after the switches (Claire Hart's Power-Ups and Round Style;
+        Story UI is in Extras)."""
+        return [('choice', CHOICE_LABELS[key], key) for key in ADDON_CHOICES if key in settings and key != 'ch_dialogue']
 
     def check(self, layer, right, middle):
         """The tick on a choice page's current row, ending `right`, centred on `middle`."""
