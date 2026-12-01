@@ -68,20 +68,83 @@ def interface(apk):
     return hss_art.Rig(Path(apk) / 'assets', lib).atlas('interface.png')
 
 
+# The other screens (the `ui` pieces desktop_ch_ui.ChUi draws; owner, 2026-11-30: choices, name entry, the look picker,
+# panels, the pause menu and story windows in HSS's dress), from HSS's story menu (script_menu.ccb): the cream box with its
+# Freshman title (no tab: the header is plain cream), a navy button_generic07 bar an answer with white text, and for a
+# timed menu the stopwatch (dialogue_timer_body / face / hand, three frames of one size, the hand turning about its pivot).
+(UI_PANEL, UI_POPUP, UI_ROW, UI_ROW_LIT, UI_CAPSULE, UI_CLOSE, UI_CLOSE_PRESSED, UI_PILL_LIT, UI_DIAL,
+ UI_HAND) = range(29109, 29119)
+UI_ART = 0.41 / 0.3                     # HSS -hd pixels -> ChUi art pixels (drawn at 0.3 units each: SKIN_ART)
+PANEL_SIZE = (718, 498)                 # (as Classic's: the panel the choices stretch)
+PANEL_HEADER, PANEL_FOOTER = 84, 30     # art pixels: the title band, the bottom margin
+POPUP_SIZE = (328, 244)
+DIAL_PIVOT = (85, 123)                  # the hand's pivot in the 174 x 214 frames (script_menu.ccb's anchors)
+UI_COLOURS = {'title': list(NAME), 'title_edge': [255, 255, 255], 'text': list(TEXT), 'gold': list(NAME),
+              'lit': [255, 255, 255], 'row_text': [255, 255, 255], 'row_lit_text': [255, 255, 255],
+              'pill_text': [255, 255, 255], 'popup_title': list(NAME), 'popup_text': list(TEXT),
+              'teal': [40, 150, 60], 'wrong': [200, 40, 40]}
+
+
+def nine(picture, size, corner, scale):
+    """`picture` cut `corner` pixels in from each side, its corners at `scale`, laid out at `size`."""
+    w, h = picture.size
+    c = round(corner * scale)
+    out = Image.new('RGBA', size)
+    for sx0, sx1, dx0, dx1 in ((0, corner, 0, c), (corner, w - corner, c, size[0] - c), (w - corner, w, size[0] - c, size[0])):
+        for sy0, sy1, dy0, dy1 in ((0, corner, 0, c), (corner, h - corner, c, size[1] - c),
+                                   (h - corner, h, size[1] - c, size[1])):
+            out.alpha_composite(picture.crop((sx0, sy0, sx1, sy1)).resize((dx1 - dx0, dy1 - dy0), Image.LANCZOS), (dx0, dy0))
+    return out
+
+
+def ui_pieces(assets, atlas):
+    """{resource: picture} of the other screens' pieces, and their spec."""
+    box = Image.open(assets / 'dialog_background-hd.png').convert('RGBA')
+    corner = round(BOX_SLICE * UI_ART)
+    bar = scaled(atlas['button_generic07.png'].crop(atlas['button_generic07.png'].getbbox()), UI_ART)
+    button = atlas['button_generic03.png']
+    button = scaled(button.crop(button.getbbox()), UI_ART)
+    close = atlas['button_close.png']
+    dial = atlas['dialogue_timer_body.png'].copy()
+    dial.alpha_composite(atlas['dialogue_timer_face.png'])
+    pieces = {UI_PANEL: nine(box, PANEL_SIZE, BOX_SLICE, UI_ART), UI_POPUP: nine(box, POPUP_SIZE, BOX_SLICE, UI_ART),
+              UI_ROW: bar, UI_ROW_LIT: ImageEnhance.Brightness(bar).enhance(1.35), UI_CAPSULE: button,
+              UI_CLOSE: close, UI_CLOSE_PRESSED: ImageEnhance.Brightness(close).enhance(0.82),
+              UI_PILL_LIT: ImageEnhance.Brightness(button).enhance(1.15), UI_DIAL: dial,
+              UI_HAND: atlas['dialogue_timer_hand.png']}
+    w, h = PANEL_SIZE
+    end = round(20 * UI_ART)
+    spec = {
+        'panel': {'picture': UI_PANEL, 'size': [w, h], 'caps': [corner, corner],
+                  'rows': [PANEL_HEADER, h - PANEL_FOOTER], 'tab': [w // 2 - 60, w // 2 - 40, w // 2 + 40, w // 2 + 60],
+                  'title': [18, PANEL_HEADER - 6], 'tab_clear': 0, 'title_face': 'bold', 'text_as_title': True},
+        'popup': {'picture': UI_POPUP, 'size': list(POPUP_SIZE), 'title': 46, 'text': [78, 176], 'buttons': 206},
+        # (the lit row lies whole over the row: the brighter bar)
+        'row': {'picture': UI_ROW, 'slice': [end, 0, end, 0]}, 'row_lit': {'picture': UI_ROW_LIT, 'slice': [end, 0, end, 0]},
+        'capsule': {'picture': UI_CAPSULE, 'slice': [end, 0, end, 0]},
+        'clock': {'dial': UI_DIAL, 'hand': UI_HAND, 'size': list(dial.size), 'pivot': list(DIAL_PIVOT)},
+        'close': [UI_CLOSE, UI_CLOSE_PRESSED], 'pill_lit': UI_PILL_LIT, 'colours': UI_COLOURS, 'text_shadow': False,
+    }
+    return pieces, spec
+
+
 def build(apk):
     """The skin's resources from the game's extracted APK folder."""
     assets = Path(apk) / 'assets'
     factor = UNITS_PER_ART_PIXEL * DENSITY
     box = scaled(Image.open(assets / 'dialog_background-hd.png').convert('RGBA'), factor)
     cut = round(BOX_SLICE * factor)
-    button = interface(apk)['button_generic03.png']
+    atlas = interface(apk)
+    button = atlas['button_generic03.png']
     button = button.crop(button.getbbox())
     pressed = ImageEnhance.Brightness(button).enhance(0.82)
     ring, disc = ring_pictures()
+    pieces, ui = ui_pieces(assets, atlas)
     spec = {
         # (the name's face draws its own maroon and edge: the colour the layout tints it by stays white)
         'version': 1, 'density': DENSITY, 'text': list(TEXT), 'emphasis': list(EMPHASIS), 'name_colour': [255, 255, 255],
-        'name_upper': True, 'fonts': {'bold': NAME_FACE},
+        # (the other screens' text in SHS's own Arial Rounded, a face the player supplies: `ui` names its role)
+        'name_upper': True, 'fonts': {'bold': NAME_FACE, 'ui': 'arial-rounded'},
         'outlines': {'bold': {'fill': list(NAME), 'stroke': NAME_STROKE}},
         'font_names': {'body': 'ArialRoundedMTBold16', 'narration': 'ArialRoundedMTBold16',
                        'name': f'{FONT_PREFIX}Bold18', 'pill': 'ArialRoundedMTBold11'},
@@ -92,11 +155,13 @@ def build(apk):
         'tab': {'picture': TAB, 'size': list(TAB_SIZE), 'caps': [16, 16], 'base': TAB_SIZE[1] // 2,
                 'name': [24, TAB_SIZE[1]], 'inset': 8, 'align': 'start'},
         'ring': RING, 'disc': DISC, 'pill': [PILL, PILL_PRESSED], 'slot': SLOT,
-        'pill_label': 'CONTINUE', 'pill_text': [255, 255, 255], 'pill_size': list(PILL_SIZE),
+        'pill_label': 'CONTINUE', 'pill_text': [255, 255, 255], 'pill_size': list(PILL_SIZE), 'ui': ui,
     }
-    return {SPEC: json.dumps(spec, separators=(',', ':')).encode(), SPEAKER: png(box), NARRATOR: png(box),
-            TAB: png(Image.new('RGBA', TAB_SIZE)), RING: png(ring), DISC: png(disc), PILL: png(button),
-            PILL_PRESSED: png(pressed), SLOT: png(box), NAME_FACE: (assets / 'Freshman.ttf').read_bytes()}
+    out = {SPEC: json.dumps(spec, separators=(',', ':')).encode(), SPEAKER: png(box), NARRATOR: png(box),
+           TAB: png(Image.new('RGBA', TAB_SIZE)), RING: png(ring), DISC: png(disc), PILL: png(button),
+           PILL_PRESSED: png(pressed), SLOT: png(box), NAME_FACE: (assets / 'Freshman.ttf').read_bytes()}
+    out.update({resource: png(picture) for resource, picture in pieces.items()})
+    return out
 
 
 MANIFEST_SKIN = {'key': 'hss', 'name': 'High School Story', 'spec': SPEC, 'font_prefix': FONT_PREFIX}

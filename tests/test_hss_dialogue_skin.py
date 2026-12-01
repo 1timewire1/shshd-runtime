@@ -46,8 +46,12 @@ def built():
         assets.mkdir()
         (assets / 'dialog_background-hd.png').write_bytes(png((48, 48)))
         (assets / 'Freshman.ttf').write_bytes(b'a face')
-        button = Image.new('RGBA', (154, 68), (40, 170, 60, 255))
-        with patch.object(hss_dialogue_skin, 'interface', return_value={'button_generic03.png': button}):
+        atlas = {'button_generic03.png': Image.new('RGBA', (154, 68), (40, 170, 60, 255)),
+                 'button_generic07.png': Image.new('RGBA', (574, 87), (40, 50, 140, 255)),
+                 'button_close.png': Image.new('RGBA', (74, 75), (200, 40, 40, 255))}
+        for piece in ('body', 'face', 'hand'):
+            atlas[f'dialogue_timer_{piece}.png'] = Image.new('RGBA', (174, 214), (220, 220, 220, 255))
+        with patch.object(hss_dialogue_skin, 'interface', return_value=atlas):
             return hss_dialogue_skin.build(folder)
 
 
@@ -66,6 +70,11 @@ class HssSkinTests(unittest.TestCase):
         self.assertEqual(problems(self.spec, set(self.resources), hss_dialogue_skin.FONT_PREFIX), [])
         self.assertEqual(self.spec['font_names']['body'], 'ArialRoundedMTBold16')       # (SHS's own text face)
         self.assertEqual((self.spec['tab']['align'], self.spec['pill_label']), ('start', 'CONTINUE'))
+        ui = self.spec['ui']                    # (the other screens: HSS's story menu)
+        self.assertEqual((ui['panel']['title_face'], ui['panel']['text_as_title'], ui['text_shadow']), ('bold', True, False))
+        self.assertEqual(ui['clock']['pivot'], list(hss_dialogue_skin.DIAL_PIVOT))
+        from exp_runtime.creator.addon_skin import pictures_of
+        self.assertLessEqual({resource for _, resource in pictures_of(self.spec)}, set(self.resources))
 
     def test_an_shs_add_ons_skin_dresses_its_episodes_on_auto(self):
         from exp_runtime.content import skin_entry
