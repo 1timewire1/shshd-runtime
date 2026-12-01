@@ -232,7 +232,11 @@ class TranslateTests(unittest.TestCase):
     def test_a_typed_pick_the_scene_tests_by_name_is_a_choice(self):
         project, _ = self.translate('one')
         who = next(n for n in project.nodes if n.kind == 'choice' and n.text == hss.WHO_GOES)
-        self.assertEqual([o.text for o in who.options], ['Autumn', hss.SOMEONE_ELSE])
+        # (the other option names the classmate it sends, and what they are: owner, 2026-12-01)
+        self.assertEqual([o.text for o in who.options], ['Autumn', 'Cal (a Jock)'])
+        name = next(n.text for n in project.nodes if n.kind == 'set_text' and n.params.get('key') == '$HSS_Q1'
+                    and n.text != 'Autumn')
+        self.assertEqual(name, 'Cal')                                           # (the one the option named)
 
     def test_a_date_chain_ends_asking_to_start_dating(self):
         project, _ = self.translate('date_0001_walk')
@@ -307,6 +311,47 @@ class TranslateTests(unittest.TestCase):
         self.assertEqual(store[hss.KEY_LOOK], 25)
         you = next(e for e in record if e['kind'] == 'line' and e['text'] == 'Tell me.')
         self.assertEqual((you['speaker'], you['expression']), ('Sam', 4))
+
+
+class QuestPickTests(unittest.TestCase):
+    """The owner's quest-pick review (2026-12-01): one name a look, and a quest's picks each a different face."""
+
+    def episode(self, pick_looks):
+        game = FakeGame()
+        game.config['character'].update(male_customization_config=dict(
+            skins=['male_skin_a.png'], faces=['male_face_x.png'], hair_styles=['male_hair_y.png']),
+            female_customization_config=dict(skins=['female_skin_a.png'], faces=['female_face_x.png'],
+                                             hair_styles=['female_hair_y.png']),
+            female_starting_names=[f'Ann{n}' for n in range(30)], male_starting_names=[f'Cal{n}' for n in range(30)])
+        game.cast()['AUTUMN'].update(skin='female_skin_a.png', face='female_face_x.png',
+                                     outfit='female_outfit_autumn.png', hair_style='female_hair_y.png', hair_color='red')
+        keys = keys_for(game)
+        keys.generics, keys.pick_looks = ['_JOCK_'], list(pick_looks)
+        return hss.Episode(game, keys, game.chain('one'), FakeArt(game.config))
+
+    def test_each_look_goes_by_one_name(self):
+        episode = self.episode(['JOCK/male/0', 'JOCK/female/0'])
+        names = episode.look_names
+        self.assertEqual(names['AUTUMN'], 'Autumn')
+        jock = hss.classmate_name('_JOCK_', hss.generic_gender('_JOCK_'), episode.game_names)
+        self.assertEqual(names['_JOCK_'], jock)                     # (the clique classmate's own name)
+        # (the pool's and the picks' looks: names nobody else has, while the two a gender last)
+        pooled = [names[k] for k, _, _ in episode.table.entries if k.startswith(('date/', 'pick/'))]
+        self.assertEqual(len(set(pooled[:3])), 3)
+        self.assertNotIn(jock, pooled[:3])
+
+    def test_a_quests_picks_take_different_looks_and_the_names_they_go_by(self):
+        own = hss.generic_gender('_JOCK_')
+        episode = self.episode([f'JOCK/{own}/0', f'JOCK/{own}/1'])
+        spec = dict(kind='typed', type='JOCK', gender=own.upper())
+        episode.quest_looks, episode.quest_picks = set(), {}
+        picks = [hss.quest_classmate(episode, 'q_1', n, spec) for n in (1, 2, 3, 4)]
+        self.assertEqual(len({p['key'] for p in picks}), 4)
+        self.assertEqual(sorted(p['key'] for p in picks[:3]), ['_JOCK_', f'pick/JOCK/{own}/0', f'pick/JOCK/{own}/1'])
+        self.assertTrue(picks[3]['key'].startswith(f'date/{own}/'))  # (the clique's looks used up: the pool's)
+        self.assertEqual([p['name'] for p in picks], [episode.look_name(p['key']) for p in picks])
+        self.assertIs(hss.quest_classmate(episode, 'q_1', 1, spec), picks[0])          # (once a quest)
+        self.assertEqual(episode.typed_picks, [('q_1', 'JOCK', own)] * 4)
 
 
 class BackgroundTests(unittest.TestCase):

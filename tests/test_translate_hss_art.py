@@ -144,12 +144,25 @@ class HssLookTableTests(unittest.TestCase):
         keys = hss.StoreKeys(dict(generics=['_JOCK_']))
         own = hss.generic_gender('_JOCK_')
         other = 'male' if own == 'female' else 'female'
-        many = [('JOCK', own)] * hss_art.PICK_VARIETY_AT + [('JOCK', other), ('EMO', 'male')]
+        many = [(f'q{n}', 'JOCK', own) for n in range(hss_art.PICK_VARIETY_AT)] + [('q0', 'JOCK', other),
+                                                                                   ('q0', 'EMO', 'male')]
         self.assertEqual(keys.add_pick_looks(many), 4)
         # (Jock, picked often: two looks a gender, its classmate's one of its own gender's; Emo: one)
         jock = {own: [f'JOCK/{own}/0'], other: [f'JOCK/{other}/0', f'JOCK/{other}/1']}
         self.assertEqual(keys.pick_looks, ['EMO/male/0'] + jock['female'] + jock['male'])    # (sorted: clique, gender)
         self.assertEqual(keys.add_pick_looks(many), 0)                   # (kept: nothing new)
+        # (a quest picking three Emo guys: as many looks, the new ones after the others)
+        self.assertEqual(keys.add_pick_looks(many + [('q9', 'EMO', 'male')] * 3), 2)
+        self.assertEqual(keys.pick_looks[-2:], ['EMO/male/1', 'EMO/male/2'])
+
+    def test_a_cliques_pick_looks_mix_their_skin_tones(self):
+        import hss_art
+        looks = hss_art.Looks(dict(character=dict(male_customization_config=dict(
+            skins=['male_skin_a.png', 'male_skin_b.png', 'male_skin_c.png'], faces=['male_face_x.png'],
+            hair_styles=['male_hair_y.png']))))
+        table = hss_art.LookTable(looks, {}, [], lambda _: 'male', [f'JOCK/male/{n}' for n in range(3)])
+        skins = [look[0] for key, _, look in table.entries if key.startswith('pick/')]
+        self.assertEqual(sorted(skins), ['male_skin_a.png', 'male_skin_b.png', 'male_skin_c.png'])
 
 
 class HssLooksTests(unittest.TestCase):

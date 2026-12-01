@@ -48,8 +48,9 @@ GAME_TITLE = 'High School Story'
 PLACEHOLDER_BACKGROUND = 1132           # the shared bank's school building by day: the opening's without the add-on
 OPENING_PLACE = 'school_front'          # ...and with it (hss_backgrounds: Choices' HSS school)
 PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 each; HD at +1000): hss_art.LookTable
-# The add-on the episodes need (hss_addon.py). Revisions: 2 the backgrounds (hss_backgrounds.ADDON_BACKGROUNDS: Choices').
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 2
+# The add-on the episodes need (hss_addon.py). Revisions: 2 the backgrounds (hss_backgrounds.ADDON_BACKGROUNDS: Choices');
+# 3 the typed picks' looks (the second portrait range: 102, skin tones mixed by clique) and the in-episode music.
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 3
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -96,6 +97,18 @@ SETUP_PARTNER = 'Who are you dating?'
 NOBODY, MORE = 'Nobody', 'More...'
 WHO_GOES = 'Who should go?'
 SOMEONE_ELSE = 'Someone else'
+# A clique as one of its members, where its id doesn't read as one ("Kendra (a Fry Cook)"), short enough that a
+# "Who should go?" option stays on its button's one line (LABEL_FIT); from the game's own blurbs (type_configs
+# profile_text) where they name one. The others: the id in title case ("a Jock", "an Emo").
+TYPE_WORDS = {'FAST_FOOD': 'Fry Cook', 'MARCHING_BAND': 'Band Member', 'GLEE': 'Glee Singer', 'HIP_HOP': 'Hip Hop Fan',
+              'PARKOUR': 'Free Runner', 'CLUB': 'Clubber', 'OUTDOOR': 'Outdoor Type', 'VARSITY': 'Varsity Star',
+              'ANIME_CLUB': 'Anime Fan', 'YACHT_CLUB': 'Yachter', 'EARTH_CLUB': 'Eco Activist', 'JAZZ_CLUB': 'Jazz Fan',
+              'AUTO_CLUB': 'Gearhead', 'YEARBOOK': 'Yearbooker', 'STREETARTIST': 'Street Artist',
+              'PUNKROCK': 'Punk Rocker', 'MUSIC_FESTIVAL': 'Festival Fan', 'MOVIESTAR': 'Movie Star',
+              'CLASS_PREZ': 'Class Prez', 'STUDENT_GOV': 'Student Rep', 'ELF_TYPE': 'Elf', 'COUNTRY_TYPE': 'Country Kid',
+              'PROM': 'Prom-Goer', 'HOMECOMING': 'Homecoming Fan', 'CELEBRITY_HSS': 'Celebrity',
+              'MONSTER_HIGH': 'Monster', 'SKATEBOARDER': 'Skater', 'DJ': 'DJ'}
+LABEL_FIT = 28                          # (characters: "Elizabeth (a Homecoming Fan)" keeps to the line, HD and SD)
 DATE_COMPLETE = 'Date complete!'
 
 
@@ -338,6 +351,34 @@ def generic_gender(seed):
     return 'female' if zlib.crc32(f'gender/{seed}'.encode()) % 2 else 'male'
 
 
+def look_names(table, game_names):
+    """{look key: name}: one name a look, so a face always goes by it (owner, 2026-12-01). The cast's are their own; the
+    generic classmates (`_JOCK_`: their name keys' defaults, Episode.generic_key), then the dates' pool and the typed
+    picks' looks, each take one of the game's starting names, seeded by the key, that no cast member or earlier look has
+    (while the names last: past the guys' 97, six names go with two faces, never in one quest's picks)."""
+    names, cast, used = {}, set(), defaultdict(int)
+    generics = set(table.generics)
+    for key, name, _ in table.entries:
+        if not key.startswith(('preset/', 'date/', 'pick/')) and key not in generics:
+            names[key] = name
+            cast.add(name)
+
+    def unused(key, gender, start):
+        # (the guys' 97 run out: then the name the fewest looks have, never a cast member's)
+        pool = game_names.get(gender) or game_names.get('male') or ['Alex']
+        order = [pool[(start + i) % len(pool)] for i in range(len(pool))]
+        free = [name for name in order if name not in cast] or order
+        names[key] = min(free, key=lambda name: used[name])
+        used[names[key]] += 1
+    for key, _, _ in table.entries:
+        if key in generics:
+            unused(key, generic_gender(key), zlib.crc32(key.encode()))         # (classmate_name's, while it's free)
+    for key, _, _ in table.entries:
+        if key.startswith(('date/', 'pick/')):
+            unused(key, key.split('/')[-2], zlib.crc32(f'name/{key}'.encode()))
+    return names
+
+
 def variable(name):
     name = re.sub(r'\W', '_', name).lower()
     if not re.fullmatch(r'[a-z_][a-z0-9_]*', name):
@@ -387,16 +428,21 @@ class StoreKeys:
         return len(new)
 
     def add_pick_looks(self, picks):
-        """The looks the typed picks `picks` ([(type, gender)], one a pick) need and don't have, added after the others
-        (sorted): per clique and gender one, two for a clique picked PICK_VARIETY_AT times or more; the clique
-        classmate's own look counts where it's that gender. Returns how many."""
+        """The looks the typed picks `picks` ([(quest, type, gender)], one a pick) need and don't have, added after the
+        others (sorted): per clique and gender one, two for a clique picked PICK_VARIETY_AT times or more, and as many
+        as one quest picks of that clique and gender (owner, 2026-12-01: a quest's picks show different faces); the
+        clique classmate's own look counts where it's that gender. Returns how many."""
         import hss_art
-        uses = defaultdict(int)
-        for type_name, _ in picks:
+        uses, in_quest = defaultdict(int), defaultdict(int)
+        for quest, type_name, gender in picks:
             uses[type_name] += 1
+            in_quest[quest, type_name, gender] += 1
+        most = defaultdict(int)
+        for (_, type_name, gender), count in in_quest.items():
+            most[type_name, gender] = max(most[type_name, gender], count)
         wanted = []
-        for type_name, gender in sorted(set(picks)):
-            variants = 2 if uses[type_name] >= hss_art.PICK_VARIETY_AT else 1
+        for type_name, gender in sorted(most):
+            variants = max(2 if uses[type_name] >= hss_art.PICK_VARIETY_AT else 1, most[type_name, gender])
             own = f'_{type_name}_'
             have = 1 if own in self.generics and generic_gender(own) == gender else 0
             wanted += [f'{type_name}/{gender}/{n}' for n in range(variants - have)]
@@ -750,13 +796,17 @@ class Episode:
         self.generics = {}              # name key -> (its default name: text_default, gender)
         self.characters = {}
         self.generic_refs = set()       # the generic classmates this chain names (`keys` keeps them: StoreKeys.generics)
-        self.typed_picks = []           # (type, gender) of each typed pick (`keys`: StoreKeys.add_pick_looks)
+        self.typed_picks = []           # (quest, type, gender) of each typed pick (`keys`: StoreKeys.add_pick_looks)
+        self.quest_looks = set()        # the looks the current quest's picks took (one face a pick)
+        self.quest_picks = {}           # its classmates (quest_classmate)
         self.asks_couples = calls_any(self.functions, DATING_CALLS)      # (its quests ask the Cast Couples switch)
         self.dropped = []
         self.table, self.presets = None, []     # the add-on's banks; the player's 30 presets' among them
+        self.look_names = {}
         if self.art is not None:
             self.table = hss_art.LookTable(self.art.looks, self.cast, keys.generics, generic_gender, keys.pick_looks)
             self.presets = [self.table.bank(f'preset/{n}') for n in range(len(hss_art.PRESETS) * hss_art.PRESETS_PER_ROW)]
+            self.look_names = look_names(self.table, self.game_names)
         self.date_refs = {}             # 1, 2 -> the current quest's date's two references
         self.background_overrides = hss_backgrounds.overrides()
         connected = chain.get('connected_reference_name')
@@ -857,11 +907,21 @@ class Episode:
     def generic_key(self, reference):
         """A clique's member or a first classmate: a name key the episode sets only while it's empty, so the same
         classmate keeps one name across the game."""
+        import hss_art
         key = '$HSS_' + reference.strip('_')
         if key not in self.generics:
             gender = generic_gender(reference)
-            self.generics[key] = (classmate_name(reference, gender, self.game_names), gender)
+            name = classmate_name(reference, gender, self.game_names)
+            if hss_art.DATE.fullmatch(reference) and self.table is not None:
+                name = self.look_name(self.table.date_key(reference, gender))    # (a date's companion: their look's)
+            elif reference in self.look_names:
+                name = self.look_name(reference)                                # (one name a look)
+            self.generics[key] = (name, gender)
         return key
+
+    def look_name(self, key):
+        """The one name a look (`look_names`) goes by."""
+        return self.look_names[key]
 
     def generic_gender_code(self, reference):
         return GENDERS['FEMALE' if generic_gender(reference) == 'female' else 'MALE']
@@ -1170,10 +1230,11 @@ def place_picks(builder: Builder, episode: Episode, quest):
     specs = sent_specs(quest)
     scenes = [scene_name(quest.get(k), quest_id, n) for k, n in (('start_script', 'intro'), ('end_script', 'outro'))]
     episode.slots = {}
+    episode.quest_looks, episode.quest_picks = set(), {}
     if not specs:
         return
     if quest.get('branching') and len(specs) > 1:
-        labels = [spec_label(episode, spec) for spec, _ in specs]
+        labels = [spec_label(episode, quest_id, 1, spec) for spec, _ in specs]
         exits = builder.choice(WHO_GOES, labels)
         ends = []
         for i, pending in enumerate(exits):
@@ -1198,12 +1259,66 @@ def slot_record(n):
     return dict(code=f'qc{n}', type=f'qt{n}', name=f'$HSS_Q{n}')
 
 
-def spec_label(episode, spec):
+def spec_label(episode, quest_id, n, spec):
     if spec['kind'] == 'named':
         return episode.person(spec['reference'])[1]
-    if spec['kind'] == 'typed':
-        return latin(f'A {spec["type"].replace("_", " ").title()}')
+    if spec['kind'] in ('typed', 'generic'):
+        return classmate_label(episode, quest_id, n, spec)
     return SOMEONE_ELSE
+
+
+def classmate_label(episode, quest_id, n, spec):
+    """The option that sends the quest's classmate: their name and what they are ("Kendra (a Gamer)"; owner, 2026-12-01,
+    for "Someone else")."""
+    if spec['kind'] == 'typed':
+        what = TYPE_WORDS.get(spec['type']) or spec['type'].replace('_', ' ').title()
+        what = f'{"an" if what[0] in "AEIOU" else "a"} {what}'
+    else:
+        what = 'a classmate'
+    name = quest_classmate(episode, quest_id, n, spec)['name']
+    label = f'{name} ({what})'
+    return latin(label if len(label) <= LABEL_FIT else name)       # (too long for the button's line: the name)
+
+
+def first_unused(options, start, used):
+    """The first of `options` from `start` on (round) not in `used`, or None."""
+    for i in range(len(options)):
+        option = options[(start + i) % len(options)]
+        if option not in used:
+            return option
+    return None
+
+
+def quest_classmate(episode, quest_id, n, spec):
+    """The classmate slot `n` of a quest sends for `spec` (generic or typed): {key, name, bank, type_code}, chosen once a
+    quest. A classmate of a type takes one of that clique's looks in the pick's gender, by the pick; any other, or a clique
+    with none left, one of the dates' pool, by gender: each a look the quest's other picks haven't taken, under the look's
+    own name (owner, 2026-12-01)."""
+    memo = (n, spec['kind'], spec.get('type'), spec.get('gender'))
+    if memo in episode.quest_picks:
+        return episode.quest_picks[memo]
+    seed = f'{quest_id}/{n}'
+    gender = (spec.get('gender') or '').lower() or generic_gender(seed)
+    type_code = episode.type_code(spec['type']) if spec['kind'] == 'typed' else 0
+    if spec['kind'] == 'typed':
+        episode.typed_picks.append((quest_id, spec['type'], gender))
+    if episode.table is None:
+        pick = dict(key=None, name=classmate_name(seed, gender, episode.game_names), bank=None, type_code=type_code)
+    else:
+        table = episode.table
+        options = table.pick_options(spec['type'], gender) if spec['kind'] == 'typed' else []
+        pool = table.date_options(gender)
+        start = zlib.crc32(f'pick/{seed}'.encode())
+        # (nor a name the quest's picks have: a few guys' looks share one, look_names)
+        names = {episode.look_name(k) for k in episode.quest_looks}
+        taken = episode.quest_looks | {k for k in options + pool if episode.look_name(k) in names}
+        key = first_unused(options, start, taken) or \
+            first_unused(pool, pool.index(table.date_key(seed, gender)), taken) or \
+            (options[start % len(options)] if options else table.date_key(seed, gender))
+        episode.quest_looks.add(key)
+        pick = dict(key=key, name=episode.look_name(key), bank=table.bank(key), type_code=type_code)
+    episode.quest_picks[memo] = pick
+    return pick
 
 
 def fill_slot(builder, episode, quest_id, n, spec, scenes):
@@ -1230,20 +1345,8 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
                      episode.person(reference)[1], bank)
 
     def classmate():
-        seed = f'{quest_id}/{n}'
-        gender = (spec.get('gender') or '').lower() or generic_gender(seed)
-        type_code = episode.type_code(spec['type']) if spec['kind'] == 'typed' else 0
-        if spec['kind'] == 'typed':
-            episode.typed_picks.append((spec['type'], gender))
-        bank = None
-        if episode.table is not None:
-            # (a classmate of a type: one of that clique's looks in the pick's gender, by the pick; any other, or a
-            # clique with none yet: one of the dates' pool, by gender)
-            options = episode.table.pick_options(spec['type'], gender) if spec['kind'] == 'typed' else []
-            key = options[zlib.crc32(f'pick/{seed}'.encode()) % len(options)] if options else \
-                episode.table.date_key(seed, gender)
-            bank = episode.table.bank(key)
-        set_pick(CODE_CLASSMATE, type_code, classmate_name(seed, gender, episode.game_names), bank)
+        pick = quest_classmate(episode, quest_id, n, spec)
+        set_pick(CODE_CLASSMATE, pick['type_code'], pick['name'], pick['bank'])
 
     if spec['kind'] == 'named':
         named(spec['reference'])
@@ -1274,7 +1377,7 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
     if not candidates:
         classmate()
         return
-    labels = [episode.person(c)[1] for c in candidates[:7]] + [SOMEONE_ELSE]
+    labels = [episode.person(c)[1] for c in candidates[:7]] + [classmate_label(episode, quest_id, n, spec)]
     exits = builder.choice(WHO_GOES, labels)
     ends = []
     for i, pending in enumerate(exits):

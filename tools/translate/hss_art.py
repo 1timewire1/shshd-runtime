@@ -14,6 +14,7 @@ plain one; the face is `<face atlas>/<skin>/Front_FaceNN.png` (one of 14 frames)
 A bust is the stand's head and shoulders, BUST_WIDTH symbol units across, at SHS HD's 226 x 256 (SD halves it), mirrored to
 face the dialogue box's text (owner, 2026-11-30). Each of SHS's five expressions takes one of the face frames (FACES).
 """
+from collections import defaultdict
 import io
 from pathlib import Path
 import re
@@ -273,6 +274,11 @@ PICK_VARIETY_AT = 50                    # picks of a clique (both genders) that 
 DATE = re.compile(r'_DATE[12]_\w+_')
 
 
+def skin_tone(skin):
+    """A skin part's tone, either gender's ('female_skin_pink.png' -> 'pink')."""
+    return re.sub(r'^(fe)?male_skin_|\.png$', '', skin)
+
+
 def date_slot(reference):
     """The pool look a date's companion (`_DATE1_..._N_`) takes, the same every build."""
     return zlib.crc32(f'date/{reference}'.encode()) % DATE_POOL
@@ -298,9 +304,12 @@ class LookTable:
             look = look_of(entry)
             if reference and all(look):
                 entries.append((reference, entry.get('name') or reference, look))
+        tones = defaultdict(lambda: defaultdict(int))       # clique -> skin tone -> its looks wearing it
         for reference in generics:
-            entries.append((reference, reference.strip('_').replace('_', ' ').title(),
-                            looks.generic(reference, gender_of(reference), reference.strip('_'))))
+            look = looks.generic(reference, gender_of(reference), reference.strip('_'))
+            entries.append((reference, reference.strip('_').replace('_', ' ').title(), look))
+            if look:
+                tones[reference.strip('_')][skin_tone(look[0])] += 1
         for gender in GENDERS:
             for n in range(DATE_POOL):
                 key = f'date/{gender}/{n}'
@@ -308,12 +317,22 @@ class LookTable:
                                 looks.generic(key, gender, PLAYER_TYPES[n % len(PLAYER_TYPES)])))
         for pick in pick_looks:
             type_name, gender, n = pick.split('/')
-            entries.append((f'pick/{pick}', f'{type_name.replace("_", " ").title()} {gender} {int(n) + 1}',
-                            looks.generic(f'pick/{pick}', gender, type_name)))
+            look = looks.generic(f'pick/{pick}', gender, type_name)
+            if look:
+                # (a clique's looks mix their skin tones, both genders: the seeded tone, else the next one the clique
+                # wears least; owner, 2026-12-01)
+                skins = looks.pools(gender)[0]
+                start = skins.index(look[0])
+                order = [skins[(start + i) % len(skins)] for i in range(len(skins))]
+                skin = min(order, key=lambda s: tones[type_name][skin_tone(s)])
+                look = (skin,) + look[1:]
+                tones[type_name][skin_tone(skin)] += 1
+            entries.append((f'pick/{pick}', f'{type_name.replace("_", " ").title()} {gender} {int(n) + 1}', look))
         bank_number(len(entries) - 1)                       # (raises when they don't fit)
         self.entries = entries
         self.index = {key: n for n, (key, _, _) in enumerate(entries)}
         self.gender_of = gender_of
+        self.generics = list(generics)
 
     def bank(self, key):
         """A key's bank (its first SD number), or None for one without a look."""
@@ -330,6 +349,10 @@ class LookTable:
 
     def date_key(self, reference, gender):
         return f'date/{gender}/{date_slot(reference)}'
+
+    def date_options(self, gender):
+        """The dates' pool looks of `gender`, in order (keys)."""
+        return [f'date/{gender}/{n}' for n in range(DATE_POOL)]
 
 
 class Art:
