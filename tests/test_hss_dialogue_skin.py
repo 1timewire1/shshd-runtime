@@ -1,0 +1,106 @@
+"""High School Story's Story UI skin (HSS_HU_PLAN.md H4d; owner, 2026-11-30: look B, the ring for every portrait): an SHS
+add-on's manifest skin dresses its episodes on Auto as Claire Hart's does CoD's; its names sit at the box's left end
+(`tab.align`), in a face with its own fill and white edge (`outlines`); its Continue has its own size (`pill_size`).
+On made-up art (no High School Story content)."""
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from exp_runtime import addon_features as features
+from exp_runtime.dialogue import DialogueLayout
+from exp_runtime.ui_assets import Rect
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'translate'))
+import hss_dialogue_skin  # noqa: E402
+
+MANIFEST = {'version': 1, 'game': 'shs', 'pack': 31650, 'skin': hss_dialogue_skin.MANIFEST_SKIN}
+
+
+class Library:
+    def __init__(self, resources, game='shs'):
+        self.game_id, self.kind = game, 'apk'
+        self.resources = resources
+        self.addons = [dict(addon=addon) for addon in resources]
+
+    def addon_resource(self, addon, resource):
+        return self.resources[addon].get(resource)
+
+
+def png(size):
+    from PIL import Image
+    out = io.BytesIO()
+    Image.new('RGBA', size, (238, 232, 203, 255)).save(out, 'PNG')
+    return out.getvalue()
+
+
+def built():
+    """The skin's resources from a made-up APK folder (a box picture, a font file, a button)."""
+    from PIL import Image
+    with tempfile.TemporaryDirectory() as folder:
+        assets = Path(folder) / 'assets'
+        assets.mkdir()
+        (assets / 'dialog_background-hd.png').write_bytes(png((48, 48)))
+        (assets / 'Freshman.ttf').write_bytes(b'a face')
+        button = Image.new('RGBA', (154, 68), (40, 170, 60, 255))
+        with patch.object(hss_dialogue_skin, 'interface', return_value={'button_generic03.png': button}):
+            return hss_dialogue_skin.build(folder)
+
+
+class HssSkinTests(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(features._active.clear)
+        self.addCleanup(features._merged.clear)
+        self.resources = built()
+        held = {**self.resources, features.FEATURES: json.dumps(MANIFEST).encode()}
+        self.library = Library({'shshss': held})
+        features.activate(self.library)
+        self.spec = json.loads(self.resources[hss_dialogue_skin.SPEC])
+
+    def test_the_spec_is_whole_and_names_only_what_the_add_on_holds(self):
+        from exp_runtime.creator.addon_skin import problems
+        self.assertEqual(problems(self.spec, set(self.resources), hss_dialogue_skin.FONT_PREFIX), [])
+        self.assertEqual(self.spec['font_names']['body'], 'ArialRoundedMTBold16')       # (SHS's own text face)
+        self.assertEqual((self.spec['tab']['align'], self.spec['pill_label']), ('start', 'CONTINUE'))
+
+    def test_an_shs_add_ons_skin_dresses_its_episodes_on_auto(self):
+        from exp_runtime.content import skin_entry
+        self.assertEqual(features.game_table('shs', 'DIALOGUE_SKINS')['hss'],
+                         ('shshss', 29100, (31650,), 'HSSFreshman'))
+        self.assertEqual(skin_entry('shs', 'auto', 31650)[0], 'shshss')
+        self.assertIsNone(skin_entry('shs', 'auto', 1))                     # SHS's own episodes: only by name
+        self.assertEqual(skin_entry('shs', 'hss', 1)[0], 'shshss')
+        self.assertIsNone(skin_entry('shs', 'off', 31650))
+
+    def test_the_name_sits_at_the_box_left_whatever_the_rings_side(self):
+        box, ring = Rect(60, 320, 250, 80), Rect(230, 250, 128, 128)
+        name = SimpleNamespace(width=60, ink_bounds=(0, 2, 60, 14))
+        k, outset = self.spec['density'], self.spec['speaker']['outset']
+        for mode, portrait in ((2, ring), (1, Rect(-10, 250, 128, 128)), (3, None)):
+            tab, origin, scale = DialogueLayout.skin_tab(self.spec, box, portrait, mode, name)
+            self.assertEqual((tab.x, scale), (box.x - outset[0] + 12, 1), mode)
+            self.assertAlmostEqual(tab.y + self.spec['tab']['base'] / k, box.y - outset[1])   # (on the box's top edge)
+        long = SimpleNamespace(width=260, ink_bounds=(0, 2, 260, 14))      # (within NAME_FIT's floor)
+        tab, _, scale = DialogueLayout.skin_tab(self.spec, box, ring, 2, long)
+        self.assertLess(scale, 1)
+        self.assertLessEqual(tab.x + tab.width, ring.x + 6 + 1e-9)          # (shrunk to keep off the ring)
+
+    def test_the_name_face_takes_its_fill_and_white_edge(self):
+        try:
+            from exp_runtime import vector_text
+        except ImportError as error:                    # (the player's pygame)
+            self.skipTest(str(error))
+        with patch.object(vector_text, 'load_font', return_value='base'), \
+                patch.object(vector_text, 'vector_font', return_value='face') as made:
+            self.assertEqual(vector_text.skin_font(self.library, 'HSSFreshmanBold18'), 'face')
+        kwargs = made.call_args.kwargs
+        self.assertEqual((kwargs['fill'], kwargs['stroke']), (hss_dialogue_skin.NAME, hss_dialogue_skin.NAME_STROKE))
+        self.assertEqual(made.call_args.args[2], 18.0)
+
+
+if __name__ == '__main__':
+    unittest.main()
