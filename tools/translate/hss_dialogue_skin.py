@@ -120,7 +120,8 @@ DIAL_PIVOT = (85, 123)                  # the hand's pivot in the 174 x 214 fram
 UI_COLOURS = {'title': list(NAME), 'title_edge': [255, 255, 255], 'text': list(TEXT), 'gold': list(NAME),
               'lit': [255, 255, 255], 'row_text': [255, 255, 255], 'row_lit_text': [255, 255, 255],
               'pill_text': [255, 255, 255], 'popup_title': list(NAME), 'popup_text': list(TEXT),
-              'teal': [40, 150, 60], 'wrong': [200, 40, 40]}
+              'teal': [40, 150, 60], 'wrong': [200, 40, 40], 'field_text': [255, 255, 255], 'caret': [255, 255, 255],
+              'page': [247, 243, 226], 'rule': list(BOX_EDGE)}     # (the pause menu's text pages and rules)
 
 
 def nine(picture, size, corner, scale):
