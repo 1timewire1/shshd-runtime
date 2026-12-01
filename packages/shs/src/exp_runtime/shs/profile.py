@@ -105,6 +105,10 @@ TRANSLATED_SHARED_COSTS = (31700,)
 # shshd-runtime: packs whose right/wrong tones can be a scene's beat that every answer plays (choice_hints._shared_tones):
 # the X360 prototype, whose fail sting is also its record scratch (owner, 2026-11-28).
 TRANSLATED_SHARED_TONES = (31400,)
+# shshd-runtime: notices a translated pack shows that are no consequence of a choice (choice_hints.observe_effects, as a
+# full-match pattern): High School Story's quest-complete notices ("The Heist: complete!", tools/translate hss.py), which
+# made whichever answer reached its quest's end before the next question look like a track (H6, 2026-12-01).
+TRANSLATED_QUIET_NOTICES = {31650: r'.+: complete!|Quest complete!|Date complete!'}
 # shshd-runtime (P1): a translated pack's own relationship key, read by Choice Hints in place of 407: BREW's 0-100 value
 # (tools/translate brew.RELATIONSHIP_BREW), whose 407 only moves across the icons' bands (20, 30, 40, 66, 76).
 TRANSLATED_RELATIONSHIP_KEYS = {pack: 30407 for pack in (31000, 31100, 31200)}

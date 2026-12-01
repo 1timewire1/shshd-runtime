@@ -530,12 +530,23 @@ else
 hss.evt(co,"Autumn is single.", "")
 end
 end
+function outro_cp_2(co)
+if (hss.getDatingPartnerReferenceNameByProperty("QUEST_CHAR_1") == "JULIAN") then
+hss.evt(co,"The one sent dates Julian.", "")
+else
+hss.evt(co,"The one sent is single.", "")
+end
+end
 '''
         self.game = FakeGame()
         self.game.config['game_maker_character_list'].append(dict(reference_name='JULIAN', name='Julian', gender='MALE',
                                                                   type='NERD'))
         self.game.config['quest_chain_list'].append(dict(id='cp', quest_list=[
-            dict(id='cp_1', title='Couple', quote='', end_script=dict(script_name='cp.lua', scene_name='outro_cp_1'))]))
+            dict(id='cp_1', title='Couple', quote='', end_script=dict(script_name='cp.lua', scene_name='outro_cp_1')),
+            # (a pick's partner: Autumn sent, by name)
+            dict(id='cp_2', title='Sent', quote='Send Autumn!', end_script=dict(script_name='cp.lua', scene_name='outro_cp_2'),
+                 completion_requirements_list=dict(requirements=[
+                     sent(requirement_type='CHAR_REQUIREMENT_TYPE_SEND_ON_QUEST_NAMED', character_reference_name='AUTUMN')]))]))
         self.keys = keys_for(self.game)
         self.keys.codes.setdefault('JULIAN', max(self.keys.codes.values()) + 1)
 
@@ -561,6 +572,12 @@ end
         self.assertIn('Autumn is single.', self.lines(False, hss.CODE_NONE))
         # (the player dating one of them: that one dates the player)
         self.assertIn('Autumn is single.', self.lines(True, self.keys.code('JULIAN')))
+
+    def test_a_picks_couple_is_known_from_its_pick(self):
+        # (getDatingPartnerReferenceNameByProperty: the pick's other half, set with the pick, keeps the expression small)
+        self.assertIn('The one sent dates Julian.', self.lines(True, hss.CODE_NONE))
+        self.assertIn('The one sent is single.', self.lines(False, hss.CODE_NONE))
+        self.assertIn('The one sent is single.', self.lines(True, self.keys.code('JULIAN')))
 
 
 class SelectTests(unittest.TestCase):

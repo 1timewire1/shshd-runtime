@@ -320,12 +320,15 @@ def request_text(quote):
 
 
 def latin(value):
+    """Text as SHS's fonts can draw it: typographic punctuation as ASCII (LATIN) and an accented letter as its plain one
+    ("café" -> "cafe"): the APK's bitmap fonts have no glyph above ASCII, and the dialogue's layout measures with them in
+    HD too (H6: a FontError stopped three main-story episodes at their "é")."""
+    import unicodedata
     value = value.translate(LATIN).replace('\r', '').replace('\n', ' ')
+    value = ''.join(c for c in unicodedata.normalize('NFKD', value) if not unicodedata.combining(c))
     value = re.sub(r' {2,}', ' ', value).strip()
-    try:
-        value.encode('latin-1')
-    except UnicodeEncodeError as error:
-        raise TranslateError(f'text outside Latin-1: {value!r}') from error
+    if not value.isascii():
+        raise TranslateError(f'text SHS fonts cannot draw: {value!r}')
     return value
 
 
@@ -1082,12 +1085,14 @@ class Episode:
         if name in self.functions:
             return self.function_value(name, args)
         if name == 'hss.getDatingPartnerReferenceNameByProperty':
-            code = self.slot(self.slot_number(text_arg()))['code']
+            slot = self.slot(self.slot_number(text_arg()))
+            code, other = slot['code'], slot['other']
             # (the player's partner when the pick is the player; else the player, if the player dates the pick; else
-            # their cast couple's other half, with the switch on)
+            # their cast couple's other half (`qo{n}`, set with the pick: fill_slot), with the switch on, when the player
+            # dates neither)
             return (f'((({code}) == {CODE_YOU}) * {prop(KEY_PARTNER)} + (({code}) != {CODE_YOU}) * '
                     f'(({prop(KEY_PARTNER)} == ({code})) * {CODE_YOU} + ({prop(KEY_PARTNER)} != ({code})) * '
-                    f'{self.couple_of(code)}))')
+                    f'({COUPLES_VAR} * ({prop(KEY_PARTNER)} != {other}) * {other})))')
         raise TranslateError(f'expression call {name}')
 
     def function_value(self, name, args):
@@ -1160,16 +1165,31 @@ class Episode:
             return f'(({partner} == {code}) * {CODE_YOU})'
         return f'((({partner} == {code}) * {CODE_YOU}) + ({partner} != {code}) * {self.couple_of(str(code))})'
 
+    def other_half(self, code):
+        """The code of a cast couple's other half for a known code (an int), else 0 (CODE_NONE)."""
+        for a, b in COUPLES:
+            if all(ALIASES.get(r, r) in self.keys.codes for r in (a, b)):
+                ca, cb = self.keys.code(a), self.keys.code(b)
+                if code in (ca, cb):
+                    return cb if code == ca else ca
+        return CODE_NONE
+
     def couple_of(self, code):
         """The code of `code`'s (an expression's) cast couple when the switch is on and the player dates neither, else 0
         (CODE_NONE): a sum over COUPLES, each term 0 unless `code` is one of its two."""
+        known = int(code) if re.fullmatch(r'-?\d+', code.strip()) else None
         terms = []
         for a, b in COUPLES:
             if not all(ALIASES.get(r, r) in self.keys.codes for r in (a, b)):
                 continue                # (a game whose store doesn't know them: a made-up test chain)
             ca, cb = self.keys.code(a), self.keys.code(b)
-            terms.append(f'(({code}) == {ca}) * ({prop(KEY_PARTNER)} != {cb}) * {cb}')
-            terms.append(f'(({code}) == {cb}) * ({prop(KEY_PARTNER)} != {ca}) * {ca}')
+            for mine, other in ((ca, cb), (cb, ca)):
+                if known is None:
+                    terms.append(f'(({code}) == {mine}) * ({prop(KEY_PARTNER)} != {other}) * {other}')
+                elif known == mine:
+                    # (a named character: only their own couple's term, so the expression stays within the Creator's
+                    # 256-node limit; prim_0014_heist's twelve terms didn't)
+                    terms.append(f'({prop(KEY_PARTNER)} != {other}) * {other}')
         return f'({COUPLES_VAR} * ({" + ".join(terms)}))' if terms else str(CODE_NONE)
 
 
@@ -1273,7 +1293,7 @@ def place_picks(builder: Builder, episode: Episode, quest):
 
 
 def slot_record(n):
-    return dict(code=f'qc{n}', type=f'qt{n}', name=f'$HSS_Q{n}')
+    return dict(code=f'qc{n}', type=f'qt{n}', name=f'$HSS_Q{n}', other=f'qo{n}')
 
 
 def spec_label(episode, quest_id, n, spec):
@@ -1344,6 +1364,9 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
 
     def set_pick(code, type_code, name, bank=None):
         builder.add('set', variable=f'qc{n}', params={'expression': str(code)})
+        if episode.asks_couples:
+            # (their cast couple's other half, for who they date: getDatingPartnerReferenceNameByProperty)
+            builder.add('set', variable=f'qo{n}', params={'expression': str(episode.other_half(code))})
         builder.add('set', variable=f'qt{n}', params={'expression': str(type_code)})
         builder.text('set_text', f'$HSS_Q{n}', name)
         slot_art(builder, episode, n, bank)

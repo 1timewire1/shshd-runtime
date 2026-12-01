@@ -83,6 +83,17 @@ class KeptEvidenceAndTrackTests(unittest.TestCase):
                                           [Node('o3', 'notice', text='Chaos Up!', next='end')]))
         self.assertEqual(kinds(beside), ['gain', 'track'])
 
+    def test_high_school_storys_quest_complete_notice_is_no_track(self):
+        # (TRANSLATED_QUIET_NOTICES: the answer that ends its quest sooner is no different; H6, 2026-12-01)
+        first = [Node('done', 'notice', text='The Heist: complete!', next='end')]
+        session = session_for(self.project(first, [line('b', 'Hm.', 'end')]))
+        self.assertEqual(kinds(session), ['track', 'unknown'])          # (in another pack, a notice like any)
+        session.resources.record['pack_id'] = 31650
+        self.assertEqual(kinds(session), ['unknown', 'unknown'])
+        order = session_for(self.project([Node('o', 'notice', text='Order Up!', next='end')], [line('c', 'Hm.', 'end')]))
+        order.resources.record['pack_id'] = 31650
+        self.assertEqual(kinds(order), ['track', 'unknown'])            # (its other notices still count)
+
 
 class AuthoredMarkTests(unittest.TestCase):
     def test_right_wrong_better_worse_are_silent_marks_the_preview_reads(self):

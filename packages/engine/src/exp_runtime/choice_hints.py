@@ -78,7 +78,7 @@ def observe_effects(session, preview, action, effects):
         if text in SCORE_NOTICE_VALUES:
             # This fork also counts "Score Way Up!" and CoD's "Detective Score Down!" (-1).
             effects['score_notice'] = effects.get('score_notice', 0) + SCORE_NOTICE_VALUES[text]
-        elif isinstance(text, str) and text.strip():
+        elif isinstance(text, str) and text.strip() and not _quiet_notice(session, text):
             effects[(TRACK, text)] = effects.get((TRACK, text), 0) + 1
     elif action.name == 'request_audio' and action.request.yield_id in (79, 80):
         profile = GAMES[session.engine.game_key]
@@ -129,6 +129,16 @@ def _relationship_key(session):
     from .content import pack_setting
     resources = getattr(session, 'resources', None)
     return pack_setting(resources, 'TRANSLATED_RELATIONSHIP_KEYS', None) if resources is not None else None
+
+
+def _quiet_notice(session, text):
+    """Whether a notice is one this pack shows whatever was chosen (TRANSLATED_QUIET_NOTICES: High School Story's
+    quest-complete notices), so it is no track."""
+    import re
+    from .content import pack_setting
+    resources = getattr(session, 'resources', None)
+    pattern = pack_setting(resources, 'TRANSLATED_QUIET_NOTICES', None) if resources is not None else None
+    return bool(pattern) and re.fullmatch(pattern, text) is not None
 
 
 def _shared_costs(session):
