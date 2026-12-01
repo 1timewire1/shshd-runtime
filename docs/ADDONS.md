@@ -878,7 +878,9 @@ These parts let a skin of your own differ further:
 - **The name at the box's left:** `tab.align: "start"` puts the tab at the box's left end whatever the ring's side (as SHS's
   own names sit), set smaller as a long name nears the ring. A tab picture with nothing in it leaves the name alone on the
   box's top edge.
-- **A Continue of another size:** `pill_size`, `[w, h]` in units (default Classic's 72 x 20).
+- **A Continue of another size:** `pill_size`, `[w, h]` in units (default Classic's 72 x 20). A Continue whose label is
+  in its art (High School Story's NEXT, in its own bitmap font) has `pill_label: ""`, and the screens' buttons then need
+  plain pictures of their own: `ui.pill`, `[idle, pressed]`.
 - **Menus that ask in their title:** `ui.panel.title_face` (a `fonts` key: the title in a face of its own),
   `ui.colours.title_edge` (a white edge round the title), `ui.panel.text_as_title` (a choice with no title of its own
   shows its question there), `ui.text_shadow: false` (no drop shadow under light text), and `fonts.ui` given as a role,

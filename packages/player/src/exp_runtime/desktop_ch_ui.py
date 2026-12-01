@@ -294,8 +294,9 @@ class ChUi:
 
     def pill(self, size, s, state='idle'):
         """The Play Now pill (chc's Continue: idle and pressed; the hover one lit) at `size`, its caps at scale `s`."""
-        resource = {'pressed': self.spec['pill'][1], 'lit': self.ui.get('pill_lit', self.spec['pill'][0])}.get(
-            state, self.spec['pill'][0])
+        # (a skin whose Continue has its label in the art, High School Story's NEXT, gives the screens plain ones: `ui.pill`)
+        pills = self.ui.get('pill', self.spec['pill'])
+        resource = {'pressed': pills[1], 'lit': self.ui.get('pill_lit', pills[0])}.get(state, pills[0])
         key = ('pill', resource, round(size[0]), round(size[1]), round(s, 3))
         found = self._made.get(key)
         if found is None:

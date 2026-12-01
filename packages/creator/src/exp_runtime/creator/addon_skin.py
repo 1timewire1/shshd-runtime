@@ -91,7 +91,7 @@ def pictures_of(spec):
                     if type(inner) is int:
                         out.append((f'{where}.{key}'.strip('.'), inner))
                         continue
-                if key in ('pill', 'close') and isinstance(inner, list):
+                if key in ('pill', 'close') and isinstance(inner, list):      # (the dialogue's pill, and `ui`'s own)
                     out.extend((f'{where}.{key}[{n}]'.strip('.'), v) for n, v in enumerate(inner) if type(v) is int)
                     continue
                 if key in ('fonts',) and isinstance(inner, dict):
