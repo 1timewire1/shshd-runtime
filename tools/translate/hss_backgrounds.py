@@ -7,7 +7,9 @@ gets an entry in hss_background_overrides.json (`chain/scene` -> place or bank i
 SHS's shared bank (ids 1000-1138) is the app's own: an episode names a picture by id, and SHS HD shows its own HD copy
 (ContentLibrary.hd_asset). Places the bank lacks (a pool, a hotel, a fair, a stable, snow...: about 450 scenes; owner,
 2026-11-30) take SHS HD's episode backgrounds, which the HSS add-on carries as JPEG (ADDON_BACKGROUNDS, from the
-background catalogue the player's SHS library gives: reference/Other Games/docs/HSS_HU_PLAN.md H5).
+background catalogue the player's SHS library gives: reference/Other Games/docs/HSS_HU_PLAN.md H5). Where no HD picture
+fits (an airplane, a hospital, a farm, a limo...: owner, 2026-12-01), SD ones: SHS episodes' pictures with no HD copy,
+and Cause of Death's (480 x 720, half the HD ones' size).
 """
 import json
 from pathlib import Path
@@ -15,32 +17,66 @@ import re
 
 OVERRIDES_FILE = Path(__file__).with_name('hss_background_overrides.json')
 DEFAULT_PLACE = 'quad'
-# The SHS HD episode backgrounds the add-on carries, by their number in the background catalogue (2026-11 audit's
-# bg-hd/), each at ADDON_BG_BASE + its place here: only ever added to.
+# The episode backgrounds the add-on carries, each at ADDON_BG_BASE + its place here (only ever added to), by catalogue
+# number: plain, SHS HD's (2026-11 audit's bg-hd/); `sd:`, an SHS episode's with no HD copy (its bg-sd/); `cod:`, Cause
+# of Death's (cod-portrait-catalog's backgrounds/).
 ADDON_BACKGROUNDS = ('0002', '0020', '0004', '0005', '0050', '0006', '0059', '0007', '0012', '0021', '0165', '0035', '0037',
-                     '0038', '0127', '0067', '0057', '0058', '0135', '0136', '0137', '0065', '0102',
+                     '0038', '0127', '0057', '0058', '0135', '0136', '0137', '0065', '0102',
                      '0103', '0109', '0107', '0162', '0111', '0124', '0125', '0158', '0160', '0159', '0131', '0139',
-                     '0142', '0146', '0147', '0151', '0152', '0164', '0166', '0051', '0013', '0126', '0106')
+                     '0142', '0146', '0147', '0151', '0152', '0164', '0166', '0051', '0013', '0126', '0106',
+                     'sd:0127', 'sd:0265', 'sd:0084', 'sd:0083', 'sd:0099', 'sd:0122', 'sd:0161', 'sd:0128', 'sd:0072',
+                     'sd:0136', 'sd:0433', 'sd:0073', 'sd:0074', 'sd:0224', 'sd:0262', 'sd:0259', 'sd:0260',
+                     'cod:0027', 'cod:0028', 'cod:0038', 'cod:0146', 'cod:0069', 'cod:0079', 'cod:0099', 'cod:0116',
+                     'cod:0117', 'cod:0159', 'cod:0283', 'cod:0453', 'cod:0329', 'cod:0347', 'cod:0381', 'cod:0389',
+                     'cod:0402', 'cod:0365')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures: a bank id, or an add-on background's catalogue number; the words that name
 # it). The first place whose words a line has wins on that line; the order puts the more particular places (locker room,
 # ballroom) before the general ones (school, restaurant).
 PLACES = {
+    # -- from the add-on (SD: SHS episodes' and CoD's)
+    'plane': (('sd:0127', 'sd:0127', 'sd:0127'), r'airplane|\bplane\b|\bflight\b|first class|cockpit'),
+    'airport': (('cod:0079', 'cod:0079', 'cod:0079'), r'airport|baggage claim|boarding gate'),
+    'police': (('sd:0265', 'sd:0265', 'sd:0265'), r'police station|precinct|interrogation|sheriff'),
+    'hospital': (('cod:0027', 'cod:0028', 'cod:0027'), r'hospital|emergency room|hospital bed'),
+    'cemetery': (('cod:0038', 'cod:0146', 'cod:0038'), r'cemetery|graveyard|tombstone|gravestone'),
+    'farm': (('sd:0084', 'sd:0099', 'sd:0084'), r'\bfarm|pumpkin patch|corn maze|cornfield|scarecrow|orchard|apple picking|'
+                                                r'hay ?ride'),
+    'barn': (('sd:0083', 'sd:0083', 'sd:0083'), r'hay ?bales?|hayloft|outside the barn'),
+    'club_stage': (('sd:0122', 'sd:0122', 'sd:0122'), r'comedy club|open mic|jazz club|karaoke|\bvenue\b|\bgig\b'),
+    'island': (('cod:0159', 'sd:0161', 'sd:0161'), r'island|luau|tiki|tropical|hawaii'),
+    'bridal': (('sd:0072', 'sd:0072', 'sd:0072'), r'bridal|wedding dress'),
+    'boutique': (('sd:0128', 'sd:0128', 'sd:0128'), r'boutique|dress shop|dress(es)? shopping|fitting room|'
+                                                    r'try(ing)? on dresses'),
+    'wedding': (('sd:0136', 'sd:0136', 'sd:0136'), r'wedding|chapel|\baltar\b|church'),
+    'nightclub': (('sd:0433', 'sd:0433', 'sd:0433'), r'nightclub|night club|dance club|\bthe club\b'),
+    'castle': (('sd:0073', 'sd:0074', 'sd:0073'), r'castle|palace|kingdom|throne room'),
+    'mountain': (('sd:0224', 'sd:0224', 'sd:0224'), r'mountain|\bhik(e|ing)\b|summit|cliff'),
+    'treehouse': (('sd:0262', 'sd:0262', 'sd:0262'), r'tree ?house'),
+    'santa': (('sd:0259', 'sd:0260', 'sd:0259'), r"santa's workshop|christmas (shop|store)|mall santa|\bsanta\b|\belves\b"),
+    'limo': (('cod:0116', 'cod:0116', 'cod:0116'), r'\blimo|limousine'),
+    'cabin': (('cod:0117', 'cod:0117', 'cod:0117'), r'(?<!train )\bcabins?\b|\blodge\b|chalet'),
+    'jungle': (('cod:0099', 'cod:0099', 'cod:0099'), r'jungle|rainforest|rain forest|waterfall'),
+    'zoo': (('cod:0389', 'cod:0389', 'cod:0389'), r'\bzoo\b|safari|animal shelter'),
+    'maze': (('cod:0402', 'cod:0402', 'cod:0402'), r'hedge maze|\bmaze\b'),
+    'boardwalk': (('cod:0347', 'cod:0347', 'cod:0347'), r'boardwalk(?! rides)|seaside|ice cream (stand|shop|truck)'),
+    'diner': (('cod:0329', 'cod:0329', 'cod:0329'), r'\bdiner\b|milkshake|burger joint'),
+    'pool_outdoor': (('cod:0283', 'cod:0453', 'cod:0283'), r'pool party|poolside|by the pool|hot tub|jacuzzi'),
+    'opera': (('cod:0365', 'cod:0365', 'cod:0365'), r'broadway|opera|playhouse'),
     # -- from the add-on (SHS HD's episode backgrounds)
     'pool': (('0002', '0020', '0002'), r'swimming pool|indoor pool|swim meet|diving board|\bpool\b(?! table| party| hall)'),
     'old_west': (('0004', '0004', '0004'), r'old west|wild west|saloon|cowboy town|ghost town|high noon'),
     'stable': (('0005', '0050', '0005'), r'stables?\b|\bbarn\b|horse(back)?\b|ranch|riding lesson|pumpkin patch|hay ?ride'),
-    'vineyard': (('0006', '0006', '0059'), r'vineyard|winery|countryside'),
+    'vineyard': (('0006', 'sd:0099', '0059'), r'vineyard|winery|countryside'),
     'lab': (('0007', '0007', '0007'), r'\blab\b|laboratory|bunsen|experiment|test tube'),
-    'mall_inside': (('0012', '0012', '0012'), r'\bmall\b|shopping|boutique|food court'),
+    'mall_inside': (('0012', '0012', '0012'), r'\bmall\b|shopping|food court'),
     'marina': (('0021', '0021', '0021'), r'marina|\bdock\b|\bpier\b|harbor|yacht club'),
     'boat': (('0165', '0165', '0165'), r'sailboat|sailing|\byacht\b|on the boat|aboard|cruise ship|on deck'),
     'executive_office': (('0035', '0035', '0035'), r'\bceo\b|boardroom|headquarters|corporate office'),
-    'train_station': (('0037', '0037', '0037'), r'train station|subway|airport|on (a|the) train\b|train car\b'),
+    'train_station': (('0037', '0037', '0037'), r'train station|subway|on (a|the) train\b|train car\b'),
     'hotel_room': (('0038', '0038', '0038'), r'hotel room|hotel suite'),
     'hotel': (('0127', '0127', '0127'), r'hotel|resort|check-in desk'),
-    'castle': (('0067', '0067', '0067'), r'castle|kingdom|throne room'),
-    'forest': (('0057', '0058', '0057'), r'\bwoods\b|forest|hiking trail|wilderness|(?<!train )\bcabins?\b|\blodge\b|campsite|\btent\b|camping|campfire|'
+    'forest': (('0057', '0058', '0057'), r'\bwoods\b|forest|hiking trail|wilderness|campsite|\btent\b|camping|campfire|'
                                        r'summer camp'),
     'snow': (('0135', '0136', '0137'), r'\bsnow|\bski(ing|s)?\b|slopes|sled|winter wonderland|igloo'),
     'cave': (('0065', '0065', '0065'), r'\bcave|cavern|mine shaft'),
@@ -52,14 +88,14 @@ PLACES = {
     'gallery': (('0111', '0111', '0111'), r'gallery|museum|exhibit|art show|art studio'),
     'dressing_room': (('0124', '0124', '0124'), r'dressing room|backstage|green room|makeup chair'),
     'film_set': (('0125', '0125', '0125'), r'film set|movie set|film(ing)? studio|tv studio|soundstage|on set\b'),
-    'holiday': (('0158', '0160', '0159'), r'christmas|holiday party|santa|mistletoe|winter break'),
+    'holiday': (('0158', '0160', '0159'), r'christmas|holiday party|mistletoe|winter break'),
     'rooftop': (('0131', '0131', '0131'), r'rooftop|\broof\b'),
     'garden': (('0139', '0139', '0139'), r'garden|greenhouse|botanical'),
-    'golf': (('0142', '0142', '0142'), r'\bgolf|country club'),
+    'golf': (('cod:0069', '0142', 'cod:0069'), r'\bgolf|country club'),
     'fair': (('0146', '0147', '0146'), r'amusement park|carnival|county fair|state fair|street fair|\bthe fair\b|fairground|ferris wheel|roller coaster|theme park|'
                                        r'boardwalk rides|frightland'),
     'haunted': (('0151', '0152', '0151'), r'haunted|spooky house|creepy house'),
-    'college': (('0164', '0164', '0164'), r'university|campus tour|college campus|college tour|\bdorms?\b'),
+    'college': (('0164', 'cod:0381', '0164'), r'university|campus tour|college campus|college tour|\bdorms?\b'),
     'prison': (('0166', '0166', '0166'), r'\bjail|prison|behind bars|jail cell'),
     'aquarium': (('0051', '0051', '0051'), r'aquarium|fish tank'),
     'security': (('0013', '0126', '0013'), r'security (room|office|cameras?)|surveillance|control room'),
@@ -81,16 +117,16 @@ PLACES = {
     'school_front': ((1108, 1109, 1110), r'school (entrance|steps|gate)|front of (the )?school|bus\b|drop-off'),
     'parking_lot': ((1090, 1091, 1092), r'parking lot|parking'),
     'party': ((1036, 1039, 1036), r'\bthe party\b|party room|\bdance floor|\bthe dance\b|\bprom\b|homecoming dance|\bformal\b|'
-                                  r'nightclub|\bdj\b'),
+                                  r'\bdj\b'),
     'restaurant': ((1096, 1097, 1098), r'restaurant|dinner|fancy|candlelit'),
-    'pizza': ((1093, 1094, 1095), r'pizza|diner|burger|milkshake|fast food|snack'),
+    'pizza': ((1093, 1094, 1095), r'pizza|burger|fast food|snack'),
     'cafe': ((1093, 1094, 1095), r'coffee|caf[eé]\b|latte|smoothie'),
     'movies': ((1126, 1126, 1126), r'movie theater|cinema|the movies\b|a movie\b|film screening'),
     'mall': ((1072, 1073, 1074), r'mall entrance|outside the mall|mall parking'),
     'store': ((1123, 1123, 1123), r'\bstore\b|\bshop\b|counter\b|cashier'),
     'beach': ((1012, 1013, 1014), r'beach|ocean|surf|waves\b|sand\b|boardwalk'),
     'park': ((1069, 1070, 1071), r'\bpark\b|picnic|fountain'),
-    'lake': ((1060, 1061, 1062), r'\blake\b|\briver|hike|hiking|mountain'),
+    'lake': ((1060, 1061, 1062), r'\blake\b|\briver'),
     'skate_park': ((1114, 1115, 1116), r'skate ?park|skateboard|half-?pipe'),
     'city': ((1135, 1136, 1137), r'\bcity\b|downtown|skyscraper|new york|hollywood'),
     'street': ((1078, 1079, 1080), r'\bstreet\b|sidewalk|neighborhood|walk home|walking home'),
@@ -98,7 +134,7 @@ PLACES = {
                                 r'behind the wheel|in the car\b'),
     'bedroom': ((1018, 1019, 1020), r'bedroom|your room\b|her room\b|his room\b|sleepover|slumber party'),
     'house': ((1057, 1058, 1059), r"\bhouse\b|\bhome\b|front door|porch|'s place\b"),
-    'backyard': ((1009, 1010, 1011), r'backyard|back yard|barbecue|bbq|pool party'),
+    'backyard': ((1009, 1010, 1011), r'backyard|back yard|barbecue|bbq'),
     'kitchen': ((1048, 1049, 1050), r'kitchen|dining room|family dinner|thanksgiving'),
     'rec_room': ((1045, 1045, 1045), r'game room|rec room|ping[- ]pong|pool table|living room|basement|couch|sofa'),
     'arcade': ((1000, 1003, 1003), r'arcade|video game'),

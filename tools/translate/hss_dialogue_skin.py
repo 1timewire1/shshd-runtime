@@ -114,6 +114,7 @@ def interface(apk):
  UI_HAND, UI_PILL, UI_PILL_PRESSED) = range(29109, 29121)
 UI_ART = 0.41 / 0.3                     # HSS -hd pixels -> ChUi art pixels (drawn at 0.3 units each: SKIN_ART)
 PANEL_SIZE = (718, 498)                 # (as Classic's: the panel the choices stretch)
+PILL_EDGE = (28, 52, 24)                # the main menu's button labels' edge: the green button's darkest
 PANEL_HEADER, PANEL_FOOTER = 84, 30     # art pixels: the title band, the bottom margin
 POPUP_SIZE = (328, 244)
 DIAL_PIVOT = (85, 123)                  # the hand's pivot in the 174 x 214 frames (script_menu.ccb's anchors)
@@ -165,6 +166,9 @@ def ui_pieces(assets, atlas):
         'clock': {'dial': UI_DIAL, 'hand': UI_HAND, 'size': list(dial.size), 'pivot': list(DIAL_PIVOT)},
         'close': [UI_CLOSE, UI_CLOSE_PRESSED], 'pill_lit': UI_PILL_LIT, 'pill': [UI_PILL, UI_PILL_PRESSED],
         'colours': UI_COLOURS, 'text_shadow': False,
+        # (the title screen's button labels: white with a thin dark edge, as the game's bitmap Arial Black draws its
+        # buttons' words; desktop_main_hd.HdMainMenu.skin_label)
+        'pill_edge': list(PILL_EDGE),
     }
     return pieces, spec
 

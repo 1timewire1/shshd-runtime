@@ -139,6 +139,41 @@ class HssAddonTests(unittest.TestCase):
         games = read_icon_spec(resources[hss_addon.ICON_SPEC])
         self.assertEqual([(g['key'], g['icon']) for g in games], [('hss', hss_addon.ICON)])
 
+    def test_the_campus_loses_both_logos(self):
+        # two copies of a made-up campus, the same outside the band, each with a red "logo" on its own side
+        import hss_addon
+        from PIL import Image, ImageDraw
+        with tempfile.TemporaryDirectory() as folder:
+            for name, box in (('0139.png', (20, 250, 300, 390)), ('0140.png', (180, 250, 470, 390))):
+                image = Image.new('RGB', (480, 720), (50, 110, 200))
+                ImageDraw.Draw(image).rectangle((0, 500, 479, 719), fill=(60, 160, 60))      # (the grass)
+                ImageDraw.Draw(image).rectangle(box, fill=(180, 20, 30))
+                image.save(Path(folder) / name)
+            campus = hss_addon.campus(folder)
+        pixels = [campus.getpixel((x, y)) for x in range(0, 480, 4) for y in range(215, 440, 4)]
+        self.assertFalse([p for p in pixels if p[0] > 150 and p[1] < 60])                  # (no logo red left)
+        self.assertEqual(campus.getpixel((240, 600)), (60, 160, 60))                         # (the rest as it was)
+
+    def test_each_background_comes_from_its_own_catalogue(self):
+        import hss_addon
+        import hss_backgrounds
+        from PIL import Image
+        colours = {'hd': (200, 0, 0), 'sd': (0, 200, 0), 'cod': (0, 0, 200)}
+        with tempfile.TemporaryDirectory() as root:
+            folders = {}
+            for source, colour in colours.items():
+                folders[source] = Path(root) / source
+                folders[source].mkdir()
+            for picture in hss_backgrounds.ADDON_BACKGROUNDS:
+                source, _, number = picture.rpartition(':')
+                Image.new('RGB', (48, 72), colours[source or 'hd']).save(folders[source or 'hd'] / f'{number}.png')
+            out = hss_addon.backgrounds(folders['hd'], folders['sd'], folders['cod'])
+        self.assertEqual(sorted(out), sorted(hss_backgrounds.addon_backgrounds()))
+        for resource, picture in hss_backgrounds.addon_backgrounds().items():
+            r, g, b = Image.open(io.BytesIO(out[resource])).getpixel((24, 36))
+            source = picture.rpartition(':')[0] or 'hd'
+            self.assertEqual(max(range(3), key=lambda i: (r, g, b)[i]), ('hd', 'sd', 'cod').index(source), picture)
+
 
 if __name__ == '__main__':
     unittest.main()

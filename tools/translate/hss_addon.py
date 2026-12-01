@@ -5,14 +5,15 @@ APK folder: what every HSS episode (pack 31650) needs and the game it makes in S
   each look's five expressions composited from the game's rig, SD at 26000 + 5n and HD 1000 above.
 - The Story UI skin (hss_dialogue_skin.py: 29100 on, Freshman at 29190).
 - The game in the chooser: its icon (26950, the app's launcher icon at 26951), its title look (26960: the loading screen
-  as a photo over a soft copy of itself) and title music (26990: the game's background.mp3; first_day.mp3 at 26991 for
-  the stories), all keyed `hss`, which the manifest's pack (31650) then belongs to (game_chooser.library_games).
-- Backgrounds (revision 2): SHS HD's episode backgrounds for the places SHS's shared bank lacks (hss_backgrounds:
-  28000 on), JPEG, from the background catalogue's bg-hd folder (`--backgrounds`; the SHS HD episodes' own 960 x 1440
-  pictures).
+  as a photo over HSS's own campus picture without its logo, `campus`) and title music (26990: the game's
+  background.mp3; first_day.mp3 at 26991 for the stories), all keyed `hss`, which the manifest's pack (31650) then
+  belongs to (game_chooser.library_games).
+- Backgrounds (revision 2): episode backgrounds for the places SHS's shared bank lacks (hss_backgrounds: 28000 on),
+  JPEG: SHS HD's (960 x 1440) from the SHS background catalogue's bg-hd folder (`--backgrounds`), and where none fits,
+  SHS episodes' SD ones (its bg-sd, `--sd-backgrounds`) and Cause of Death's (`--cod-backgrounds`), 480 x 720.
 
     python tools/translate/hss_addon.py --apk "<High School Story - extracted>/apk" --out shshss.exp \
-        [--backgrounds <catalogue>/bg-hd]
+        [--backgrounds <catalogue>/bg-hd] [--sd-backgrounds <catalogue>/bg-sd] [--cod-backgrounds <cod catalogue>/backgrounds]
 """
 import argparse
 import io
@@ -20,7 +21,7 @@ import json
 from pathlib import Path
 import sys
 
-from PIL import Image, ImageEnhance, ImageFilter
+from PIL import Image, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hss  # noqa: E402
@@ -35,7 +36,10 @@ LOOK = 26960
 TITLE_MUSIC, STORY_MUSIC = 26990, 26991
 MUSIC_FILES = {TITLE_MUSIC: 'background.mp3', STORY_MUSIC: 'first_day.mp3'}
 PHOTO_WIDTH, PHOTO_CENTRE = 640, (384, 420)     # the loading screen as a photo, points (the menu's buttons below it)
-BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-hd')     # (the owner's catalogue; --backgrounds)
+CAMPUS_FOCUS = (0.4, 0.6)       # (a tall phone's cover keeps the tree and the café in view)
+BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-hd')     # (the owner's catalogues: --backgrounds,
+SD_BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-sd')  # --sd-backgrounds, --cod-backgrounds)
+COD_BACKGROUNDS = Path(r'D:\SHSHD\cod-portrait-catalog\backgrounds')
 JPEG_QUALITY = 88
 
 
@@ -52,17 +56,60 @@ def manifest():
             'skin': hss_dialogue_skin.MANIFEST_SKIN}
 
 
-def title_look(assets):
-    """{resource: bytes}: the spec, the backdrop (the loading screen blurred and dimmed, covering the frame) and the photo."""
+def campus(sd_folder=SD_BACKGROUNDS):
+    """HSS's own campus picture without its logo (owner, 2026-12-01): an SHS episode's two copies of High School Story's
+    "Exciting News!" promotion (backgrounds 0139 and 0140 of the SD catalogue, 480 x 720) are the same picture outside
+    rows 215-440, each with the logo on its own side. The band takes 0140's hearts, tree and cloud on the left, 0139's
+    clean sky on the right and plain sky between; the cloud's right half, which both logos cover, is drawn as puffs
+    continuing it. RGB."""
+    import numpy as np
+    from PIL import ImageDraw
+    a = np.asarray(Image.open(Path(sd_folder) / '0139.png').convert('RGB')).astype(float)
+    b = np.asarray(Image.open(Path(sd_folder) / '0140.png').convert('RGB')).astype(float)
+    top, bottom, full, cut, clean = 215, 440, 110, 162, 330   # (the band; 0140 whole left of `full`; its logo from
+    sky = np.repeat(a[top:bottom, 470:478].mean(axis=1)[:, None, :], 480, axis=1)    # `cut`; 0139 clean from `clean`)
+    left = b[top:bottom]
+    ys, xs = np.mgrid[top:bottom, 0:480]
+    light = left.min(axis=2) > 150
+    strong = np.abs(left - sky).max(axis=2) > 60
+    hearts = left.max(axis=2) - left.min(axis=2) > 110          # (saturated: the hearts, not the cloud's rim)
+    cloud = light & (xs >= 96) & (xs < cut) & (ys >= 236) & (ys < 340)
+    keep = ((xs < full) | (strong & ~light & ((xs < cut - 40) | hearts) & (xs < cut - 4)) | cloud) & (xs < cut)
+    m = np.asarray(Image.fromarray((keep * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.2)))
+    m = m.astype(float)[..., None] / 255
+    band = left * m + sky * (1 - m)
+    # the cloud's right half: puffs, white over the original's blue-grey underside, eased in over the cut
+    mask = Image.new('L', (480, bottom - top), 0)
+    draw = ImageDraw.Draw(mask)
+    for cx, cy, r in ((150, 268, 26), (176, 258, 30), (204, 272, 26), (226, 292, 20), (196, 300, 30), (160, 304, 32),
+                      (130, 300, 26), (234, 313, 12)):
+        draw.ellipse((cx - r, cy - top - r, cx + r, cy - top + r), fill=255)
+    draw.rectangle((110, 300 - top, 236, 326 - top), fill=255)
+    k = np.asarray(mask.filter(ImageFilter.GaussianBlur(1.4))).astype(float)[..., None] / 255
+    k[:, :cut - 44] = 0
+    k[:, cut - 44:cut] *= np.linspace(0, 1, 44)[None, :, None]
+    shade = np.clip((ys - 290) / 34.0, 0, 1)[..., None]
+    colour = np.array([248.0, 250.0, 254.0]) * (1 - shade) + np.array([206.0, 222.0, 242.0]) * shade
+    band = band * (1 - k) + colour * k
+    held = keep & hearts & (xs >= cut - 44)                     # (the hearts stay in front of it)
+    band[held] = left[held]
+    # between the logos, above and below them, what both copies agree on (the roofs); 0139 right of its logo
+    agree = (np.abs(a[top:bottom] - left).max(axis=2) <= 6) & (xs >= cut) & (xs < clean) & ((ys >= 416) | (ys < 228))
+    band[agree] = a[top:bottom][agree]
+    band[:, clean:] = a[top:bottom, clean:]
+    out = a.copy()
+    out[top:bottom] = band
+    return Image.fromarray(out.clip(0, 255).astype('uint8'))
+
+
+def title_look(assets, sd_folder=SD_BACKGROUNDS):
+    """{resource: bytes}: the spec, the backdrop (HSS's campus without its logo, covering the frame; owner, 2026-12-01)
+    and the photo (the loading screen)."""
     art = Image.open(assets / 'loading_screen-hd.png').convert('RGB')
-    w, h = title_looks.FRAME[0] // 2, title_looks.TALLEST // 2          # (half the points, shown at 2: it's blurred)
-    scale = max(w / art.width, h / art.height)
-    cover = art.resize((round(art.width * scale), round(art.height * scale)), Image.LANCZOS)
-    left, top = (cover.width - w) // 2, (cover.height - h) // 2
-    cover = cover.crop((left, top, left + w, top + h)).filter(ImageFilter.GaussianBlur(10))
-    cover = ImageEnhance.Brightness(cover).enhance(0.8)
+    cover = campus(sd_folder)
     photo = title_looks.framed_photo(art.resize((PHOTO_WIDTH, round(art.height * PHOTO_WIDTH / art.width)), Image.LANCZOS))
-    spec = {'background': {'cover': title_looks.picture(LOOK + 1, 2)},
+    spec = {'background': {'cover': title_looks.picture(LOOK + 1, title_looks.FRAME[0] / cover.width),
+                           'focus': list(CAMPUS_FOCUS)},
             'photo': {'picture': title_looks.picture(LOOK + 2), 'centre': list(PHOTO_CENTRE)}}
     return {LOOK: title_looks.spec_bytes(spec), LOOK + 1: png(cover), LOOK + 2: png(photo)}
 
@@ -73,12 +120,15 @@ def icon(apk):
     return {ICON_SPEC: json.dumps(spec).encode(), ICON: png(picture)}
 
 
-def backgrounds(folder=BACKGROUNDS):
-    """{resource: JPEG bytes} of every background the add-on carries (hss_backgrounds.addon_backgrounds)."""
+def backgrounds(folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS, cod_folder=COD_BACKGROUNDS):
+    """{resource: JPEG bytes} of every background the add-on carries (hss_backgrounds.addon_backgrounds: SHS HD's, an
+    SHS episode's SD one with `sd:`, CoD's with `cod:`)."""
+    folders = {'': folder, 'sd': sd_folder, 'cod': cod_folder}
     out = {}
-    for resource, number in hss_backgrounds.addon_backgrounds().items():
+    for resource, picture in hss_backgrounds.addon_backgrounds().items():
+        source, _, number = picture.rpartition(':')
         stream = io.BytesIO()
-        Image.open(Path(folder) / f'{number}.png').convert('RGB').save(stream, 'JPEG', quality=JPEG_QUALITY)
+        Image.open(Path(folders[source]) / f'{number}.png').convert('RGB').save(stream, 'JPEG', quality=JPEG_QUALITY)
         out[resource] = stream.getvalue()
     return out
 
@@ -97,7 +147,8 @@ def portraits(game, keys, progress=None):
     return out
 
 
-def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS):
+def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS,
+          cod_folder=COD_BACKGROUNDS):
     """The add-on's bytes."""
     from exp_runtime.addon_pack import pack_resources
     game = hss.Game.open(apk)
@@ -105,11 +156,11 @@ def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS):
     assets = Path(apk) / 'assets'
     resources = portraits(game, keys, progress)
     resources.update(hss_dialogue_skin.build(apk))
-    resources.update(title_look(assets))
+    resources.update(title_look(assets, sd_folder))
     resources.update(icon(apk))
     for resource, name in MUSIC_FILES.items():
         resources[resource] = (assets / name).read_bytes()
-    pictures = backgrounds(background_folder)
+    pictures = backgrounds(background_folder, sd_folder, cod_folder)
     resources.update(pictures)
     suffix = {hss_dialogue_skin.SPEC: '.json', LOOK: '.json', ICON_SPEC: '.json', hss_dialogue_skin.NAME_FACE: '.ttf',
               TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3', **{n: '.jpg' for n in pictures}}
@@ -123,10 +174,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--apk', required=True)
     parser.add_argument('--out', required=True)
-    parser.add_argument('--backgrounds', default=str(BACKGROUNDS), help="the background catalogue's bg-hd folder")
+    parser.add_argument('--backgrounds', default=str(BACKGROUNDS), help="the SHS background catalogue's bg-hd folder")
+    parser.add_argument('--sd-backgrounds', default=str(SD_BACKGROUNDS), help='its bg-sd folder')
+    parser.add_argument('--cod-backgrounds', default=str(COD_BACKGROUNDS), help="the CoD catalogue's backgrounds folder")
     args = parser.parse_args(argv)
     data = build(args.apk, progress=lambda n, total, key: print(f'\r  portraits {n}/{total}', end='', flush=True),
-                 background_folder=args.backgrounds)
+                 background_folder=args.backgrounds, sd_folder=args.sd_backgrounds, cod_folder=args.cod_backgrounds)
     Path(args.out).write_bytes(data)
     print(f'\nwrote {args.out} ({len(data) / 2 ** 20:.1f} MB)')
 
