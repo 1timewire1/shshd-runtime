@@ -894,6 +894,12 @@ These parts let a skin of your own differ further:
   in-story pause menu with its `ui` pieces, as Claire Hart's do CoD's (the chapter title card and the bottom bar stay the
   game's). More `ui.colours` for them: `field_text` and `caret` (the name entry's field), `page` and `rule` (the pause
   menu's text pages and rules; Classic's dark teal by default).
+- **The title screen's buttons:** where a skin dresses the menus (Story UI set to it by name, or an add-on game, which
+  starts on its own skin), SHS HD's main menu draws its buttons and the gear as the skin's `ui.pill` with their labels in
+  `fonts.ui` and `colours.pill_text`, and its busy card and windows as the skin's popup, as CoD's does for Claire Hart's
+  (`desktop_main_hd.HdMainMenu.skin`; owner, 2026-12-01). The backdrop, the photo and the buttons' places stay. A light
+  label on a busy pill may take an edge, `ui.pill_edge` `[r, g, b]` (High School Story's dark green round its white),
+  instead of the drop shadow.
 - **A square frame:** `portrait_window`, the side (in the ring's 128 units) of the square the ring leaves open. The
   portrait then fills that window: scaled to its width, its top kept, cut to the square. Without it, the portrait
   stands on the disc and rises out of the ring, as CoD's do. The dialogue, choices and the character picker all draw

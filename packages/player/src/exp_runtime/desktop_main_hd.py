@@ -157,8 +157,14 @@ class HdMainMenu(HdUi):
             return self.switch_title
         return SHORT_TITLES.get(self.switch_title, self.switch_title)
 
-    @lru_cache(maxsize=16)
     def label(self, text, variant):
+        ui = self.skin()
+        if ui is not None:
+            return self.skin_label(ui, text, variant)
+        return self.glyph_label(text, variant)
+
+    @lru_cache(maxsize=16)
+    def glyph_label(self, text, variant):
         font = self.glyph_fonts()[variant]
         widths = [font.space if c == ' ' else (font.glyph(c).width + font.tracking if font.glyph(c) else font.space) for c in text]
         surface = pygame.Surface((max(1, sum(widths) - font.tracking), font.height), pygame.SRCALPHA).convert_alpha()
@@ -170,8 +176,55 @@ class HdMainMenu(HdUi):
             x += width
         return pygame.transform.smoothscale(surface, (surface.get_width() * S, surface.get_height() * S))
 
+    # -- a Story UI skin's buttons (desktop_ch_ui.ChUi.of(library): the skin Story UI names, or an add-on game's own;
+    # owner, 2026-11-22 for Claire Hart's in CoD, 2026-12-01 for High School Story's in SHS) ----------------------------
+    # The title screen's buttons as the skin's pill (the gear's too), their labels in its face and pill colour; the
+    # backdrop, the info button, the buttons' places, motion and taps stay the game's. A busy card (an import, a Data
+    # Management job) is the skin's popup with the dots running.
+    SKIN_LABEL = (25, 21)                       # a label's points: Play/Resume and the rest, the game switch's
+
+    def skin(self):
+        from .desktop_ch_ui import ChUi
+        return ChUi.of(self.library)
+
+    @lru_cache(maxsize=16)
+    def skin_label(self, ui, text, variant):
+        font = ui.font(self.SKIN_LABEL[1 if variant else 0] * S)
+        surface = font.render(text, True, ui.PILL_TEXT)
+        plate = pygame.Surface((surface.get_width() + 3 * S, surface.get_height() + 3 * S), pygame.SRCALPHA)
+        edge = ui.ui.get('pill_edge')
+        if edge:
+            # (High School Story's: a thin dark edge round the white, as its buttons' bitmap Arial Black has)
+            shade = font.render(text, True, tuple(edge))
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+                plate.blit(shade, (round(1.5 * S + dx * S * .7), round(1.5 * S + dy * S * .7)))
+            plate.blit(surface, (round(1.5 * S), round(1.5 * S)))
+            return plate
+        if sum(ui.PILL_TEXT) >= 300:                    # (no shadow under dark text: a light pill's)
+            shade = font.render(text, True, (0, 0, 0))
+            shade.set_alpha(150)
+            plate.blit(shade, (S, 2 * S))
+        plate.blit(surface, (0, 0))
+        return plate
+
+    def draw_busy(self, canvas, title, text):
+        ui = self.skin()
+        if ui is None:
+            return super().draw_busy(canvas, title, text)
+        import time
+        shade = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
+        shade.fill((0, 0, 0, 110))
+        canvas.blit(shade, (0, 0))
+        ui.window(canvas, S, FRAME[0], title, text, (), spinner=time.monotonic() * 2.5, dense=True)
+
     def piece(self, size_units, pressed=False):
-        """A three-piece button drawn from layout 75 / 77 at a width of `size_units` (units, half points)."""
+        """A three-piece button drawn from layout 75 / 77 at a width of `size_units` (units, half points); with a skin,
+        its pill."""
+        ui = self.skin()
+        if ui is not None:
+            w, h = size_units[0] * 2, size_units[1] * 2            # (points: the layout's units are half points)
+            pill = ui.pill((round(w * S), round(h * S)), h * S / 57 * .9, 'pressed' if pressed else 'idle')
+            return [(pill, (0, 0, w, h))]
         pieces = []
         for _, node, visible, (x, y, w, h) in self.layouts.nodes(77 if pressed else 75, size=size_units):
             if node.kind != 1 or w <= 0 or h <= 0:
