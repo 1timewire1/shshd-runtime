@@ -85,7 +85,7 @@ def sent(**fields):
 
 
 class FakeGame(hss.Game):
-    def __init__(self, renders=None):
+    def __init__(self):
         one = [dict(id='one_1', title='Big News, Part 1', quote='Talk to Autumn! (Tap her to talk.)',
                     quest_giver_reference_name='AUTUMN', end_script=dict(script_name='one.lua', scene_name='outro_one_1')),
                dict(id='one_2', title='Big News, Part 2', quote='Send someone!', quest_giver_reference_name='COACH',
@@ -102,7 +102,6 @@ class FakeGame(hss.Game):
                                                  dict(reference_name='COACH', name='Coach Hal', gender='MALE', type='JOCK')],
                       character=dict(female_starting_names=['Ann', 'Bea'], male_starting_names=['Cal', 'Dov']))
         super().__init__(Path('.'), config)
-        self.renders = renders or {}
 
     def script(self, name):
         if name not in SCRIPTS:
@@ -112,9 +111,6 @@ class FakeGame(hss.Game):
     def types(self):
         return ['UNASSIGNED', 'JOCK', 'NERD', 'PREP', 'ARTIST']
 
-    def render(self, reference):
-        return self.renders.get(reference)
-
 
 def keys_for(game):
     keys = hss.StoreKeys()
@@ -122,11 +118,23 @@ def keys_for(game):
     return keys
 
 
-def render_png():
+def bust_png(size):
     from PIL import Image
     out = io.BytesIO()
-    Image.new('RGBA', (160, 400), (200, 120, 90, 255)).save(out, 'PNG')
+    Image.new('RGBA', size, (200, 120, 90, 255)).save(out, 'PNG')
     return out.getvalue()
+
+
+class FakeArt:
+    """hss_art.Art's place: the config's looks, and plain busts for each (what was asked for kept)."""
+
+    def __init__(self, config):
+        import hss_art
+        self.looks, self.made = hss_art.Looks(config), []
+
+    def busts(self, look):
+        self.made.append(look)
+        return [(bust_png((113, 128)), bust_png((226, 256)))] * 5
 
 
 def play(project, answers, store=None):
@@ -185,19 +193,22 @@ class TranslateTests(unittest.TestCase):
         self.keys = keys_for(self.game)
 
     def translate(self, chain):
-        return hss.translate(self.game, chain, keys=self.keys)
+        return hss.translate(self.game, chain, keys=self.keys, art=False)
 
     def test_a_chain_opens_with_the_setup_and_plays_its_quests_in_order(self):
         project, report = self.translate('one')
         self.assertEqual(project.title, 'Big News')
         self.assertEqual((report['quests'], report['missing'], report['dropped']), (2, [], ['Tap the Store to buy more!']))
         choices = [n.text for n in project.nodes if n.kind == 'choice']
-        self.assertEqual(choices[:3], [hss.SETUP_GENDER[0], hss.SETUP_TYPE, hss.SETUP_PARTNER])
+        # gender, then each gender's type and each type's look (no art: a choice of five), then the partner
+        self.assertEqual(choices[:3], [hss.SETUP_GENDER[0], hss.SETUP_TYPE, hss.SETUP_LOOK])
+        self.assertEqual((choices.count(hss.SETUP_TYPE), choices.count(hss.SETUP_LOOK)), (2, 6))
+        self.assertEqual(choices[1 + 2 + 6], hss.SETUP_PARTNER)
         lines = [(n.speaker, n.text) for n in project.nodes if n.kind == 'dialogue']
         self.assertEqual(lines[0], ('Autumn', 'Talk to Autumn!'))              # the request, its note left out
         self.assertIn(('$HSS_YOU', 'Tell me.'), lines)                          # the player: a named line
         self.assertIn(('$HSS_Q1', 'On my way!'), lines)                         # a pick: its name key
-        self.assertEqual(project.characters, [])                                # (no renders: named lines only)
+        self.assertEqual(project.characters, [])                                # (no art: named lines only)
 
     def test_a_property_another_chain_reads_is_stored_and_read_back(self):
         flag = self.keys.flag('one_1', 'ran')
@@ -229,8 +240,8 @@ class TranslateTests(unittest.TestCase):
 
     def test_episodes_play_to_the_end_and_carry_the_store(self):
         store = {}
-        # setup: Guy, Prep, Autumn; then Stay; the pick: Autumn; the quick menu: Jump
-        record = play(self.translate('one')[0], [1, 2, 0, 1, 0, 1], store)
+        # setup: Guy, Prep, the fourth look, Autumn; then Stay; the pick: Autumn; the quick menu: Jump
+        record = play(self.translate('one')[0], [1, 2, 3, 0, 1, 0, 1], store)
         self.assertEqual(record[-1], dict(kind='exit'))
         lines = [(e['speaker'], e['text']) for e in record if e['kind'] == 'line']
         self.assertIn(('Coach Hal', 'Stay, then.'), lines)
@@ -239,6 +250,7 @@ class TranslateTests(unittest.TestCase):
         self.assertIn(('', 'You jump.'), lines)
         self.assertEqual((store[hss.KEY_GENDER], store[hss.KEY_PARTNER]), (2, self.keys.code('AUTUMN')))
         self.assertEqual(store[hss.KEY_TYPE], self.game.types().index('PREP'))
+        self.assertEqual(store[hss.KEY_LOOK], 28)                               # (the guys' Prep row: 25-29)
         record = play(self.translate('two')[0], [], store)               # (no setup the second time)
         lines = [(e['speaker'], e['text']) for e in record if e['kind'] == 'line']
         self.assertEqual(lines[:3], [('', 'You stayed, back then.'), ('', 'One is done.'), ('Autumn', 'Hi, sweetie.')])
@@ -251,19 +263,38 @@ class TranslateTests(unittest.TestCase):
             game.config['quest_chain_list'][0]['quest_list'][0]['end_script'] = dict(script_name='bad.lua',
                                                                                      scene_name='outro_bad')
             with self.assertRaises(hss.TranslateError):
-                hss.translate(game, 'one', keys=self.keys)
+                hss.translate(game, 'one', keys=self.keys, art=False)
         finally:
             del SCRIPTS['bad.lua']
 
     @unittest.skipUnless(HAS_PIL, 'Pillow')
-    def test_a_render_gives_a_portrait_whose_badge_is_hidden(self):
-        project, _ = hss.translate(FakeGame(renders={'AUTUMN': render_png()}), 'one', keys=self.keys)
-        self.assertEqual([c.name for c in project.characters], ['Autumn'])
-        autumn = project.characters[0]
-        sizes = {a.id for a in project.assets if a.data}
-        self.assertTrue({autumn.portrait, autumn.portrait + hss.HIRES_OFFSET} <= sizes)
-        first = project.node(project.start)
-        self.assertEqual((first.kind, first.character, first.params['hide']), ('relationship', autumn.id, True))
+    def test_with_art_the_player_picks_a_look_and_speaks_over_it(self):
+        game = FakeGame()
+        game.cast()['AUTUMN'].update(skin='female_skin_pink.png', face='female_face_cute.png',
+                                     outfit='female_outfit_autumn.png', hair_style='female_hair_x.png', hair_color='red')
+        art = FakeArt(game.config)
+        project, _ = hss.translate(game, 'one', keys=self.keys, art=art)
+        names = {c.id: c.name for c in project.characters}
+        self.assertEqual((names['you'], names['autumn']), ('$HSS_YOU', 'Autumn'))
+        self.assertEqual(sum(1 for key in names if key.startswith('look')), 30)     # (the six pickers' looks)
+        self.assertNotIn('coach', names)                    # (no look in the config: a named line)
+        pickers = [n for n in project.nodes if n.kind == 'picker']
+        self.assertEqual([len(n.params['characters']) for n in pickers], [5] * 6)
+        # the player's portrait follows the stored look: one character_art per preset, each its bank
+        arts = [n for n in project.nodes if n.kind == 'character_art']
+        self.assertEqual([n.asset for n in arts], [hss.PORTRAIT_BASE + 5 * i for i in range(30)])
+        ids = {a.id for a in project.assets if a.data}
+        autumn = next(c for c in project.characters if c.id == 'autumn')
+        self.assertTrue({autumn.portrait, autumn.portrait + hss.HIRES_OFFSET + 4} <= ids)
+        # badges hidden for the speakers only
+        badges = [n.character for n in project.nodes if n.kind == 'relationship']
+        self.assertEqual(sorted(badges), ['autumn', 'you'])
+        store = {}
+        record = play(project, [1, 2, 0, 1, 0, 1], store)    # (the picker takes its first look)
+        self.assertEqual(record[-1], dict(kind='exit'))
+        self.assertEqual(store[hss.KEY_LOOK], 25)
+        you = next(e for e in record if e['kind'] == 'line' and e['text'] == 'Tell me.')
+        self.assertEqual((you['speaker'], you['expression']), ('Sam', 4))
 
 
 class SelectTests(unittest.TestCase):

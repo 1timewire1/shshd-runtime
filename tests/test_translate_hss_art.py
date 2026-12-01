@@ -67,5 +67,43 @@ class HssArtTests(unittest.TestCase):
                                               hair_color='red')), ('s.png', 'f.png', 'o.png', 'h.png', 'red'))
 
 
+class HssLooksTests(unittest.TestCase):
+    """The presets and a generic classmate's look, from a made-up customisation config."""
+    CONFIG = dict(character=dict(
+        female_customization_config=dict(skins=['female_skin_a.png'], faces=['female_face_lea.png', 'female_face_b.png'],
+                                         hair_styles=['female_hair_bald.png', 'female_hair_costume_wolf.png',
+                                                      'female_hair_long.png', 'female_hair_dipdye.png']),
+        male_customization_config=dict(skins=[], faces=[], hair_styles=[]),
+        type_configs=dict(types=[dict(type='JOCK', female_config=dict(outfit='female_outfit_jock.png')),
+                                 dict(type='NERD', female_config=dict(outfit='female_outfit_nerd.png'))])))
+
+    def test_thirty_presets_each_row_all_different(self):
+        import hss_art
+        self.assertEqual(sorted(hss_art.PRESETS), sorted((g, t) for g in hss_art.GENDERS for t in hss_art.PLAYER_TYPES))
+        for (gender, _), row in hss_art.PRESETS.items():
+            self.assertEqual(len(row), 5)
+            for part in range(3):                       # (skin, face, hair: never twice in a row; a guys' colour may be)
+                self.assertEqual(len({look[part] for look in row}), 5)
+            self.assertFalse(gender == 'male' and any(look[3] == 'pink' for look in row))
+        for gender in hss_art.GENDERS:                  # (no hair style twice in a gender's fifteen)
+            hairs = [look[2] for (g, _), row in hss_art.PRESETS.items() if g == gender for look in row]
+            self.assertEqual(len(set(hairs)), 15)
+        looks = hss_art.Looks(self.CONFIG)
+        self.assertEqual(hss_art.preset_index('female', 'NERD', 2), 7)
+        self.assertEqual(looks.preset(7), ('female_skin_darktan.png', 'female_face_asian_blue.png', 'female_outfit_nerd.png',
+                                           'female_hair_pinkstreaks.png', 'black'))
+        self.assertEqual(hss_art.preset_index('male', 'PREP', 4), 29)
+
+    def test_a_generic_classmate_leaves_the_oddities_out(self):
+        import hss_art
+        looks = hss_art.Looks(self.CONFIG)
+        for reference in ('_JOCK_', '_PROM_', 'FIRST_CLASSMATE'):
+            skin, face, outfit, hair, colour = looks.generic(reference, 'female', reference.strip('_'))
+            self.assertEqual((face, hair), ('female_face_b.png', 'female_hair_long.png'))
+            self.assertIn(colour, hss_art.NATURAL)
+        self.assertEqual(looks.generic('_PROM_', 'female', 'PROM')[2], 'female_outfit_jock.png')     # (no outfit: Jock's)
+        self.assertIsNone(looks.generic('_JOCK_', 'male', 'JOCK'))         # (nothing to wear: no look)
+
+
 if __name__ == '__main__':
     unittest.main()

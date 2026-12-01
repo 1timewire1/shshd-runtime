@@ -16,6 +16,7 @@ face the dialogue box's text (owner, 2026-11-30). Each of SHS's five expressions
 """
 import io
 from pathlib import Path
+import zlib
 
 STAND = 'avatar_front_stand'
 BUST = (226, 256)                       # SHS HD's bust (SD: 113 x 128)
@@ -148,6 +149,108 @@ def busts(rig, look):
         hd = rig.bust(look, face)
         result.append((png(hd.resize(SD_BUST, Image.LANCZOS)), png(hd)))
     return result
+
+
+# -- the player's preset looks and the generic classmates' (H4c) -----------------------------------------------------------
+GENDERS = ('female', 'male')
+PLAYER_TYPES = ('JOCK', 'NERD', 'PREP')
+# The owner's 30 (2026-11-30, h4c_presets_v5.png): five per gender and type, one per skin tone (pink, golden tan, dark tan,
+# light brown, brown), each row's hair styles and faces all different; no hair style twice in a gender's fifteen. The
+# guys never have pink hair, so with four natural colours a guys' row repeats one (black, the owner's picks); the girls'
+# colours all differ. Three girls wear a dyed style (dipdye, pinkstreaks, punk) and one guy the goth style. (skin, face,
+# hair style, hair colour) as the parts' short names; the outfit is the type's starter one.
+PRESETS = {
+    ('female', 'JOCK'): (('pink', 'cute', 'longstraight', 'black'), ('goldentan', 'makeup_blue', 'curlyupdo', 'red'),
+                         ('darktan', 'gabrielle_blue', 'pixie', 'brown'), ('lightbrown', 'darkmakeup_purple', 'dipdye', 'pink'),
+                         ('brown', 'cute_blue', 'sidebangs', 'blonde')),
+    ('female', 'NERD'): (('pink', 'cute_blue', 'fingerwaves', 'pink'), ('goldentan', 'gabrielle', 'medcurly', 'brown'),
+                         ('darktan', 'asian_blue', 'pinkstreaks', 'black'), ('lightbrown', 'asian3_blue', 'halfuphalfdown', 'blonde'),
+                         ('brown', 'gabrielle_blue', 'longcurly', 'red')),
+    ('female', 'PREP'): (('pink', 'asian3', 'fancy_updo', 'pink'), ('goldentan', 'gabrielle', 'medstraight', 'blonde'),
+                         ('darktan', 'asian2', 'boxbraids', 'black'), ('lightbrown', 'asian', 'punk', 'brown'),
+                         ('brown', 'makeup', 'pulledboxbraids', 'red')),
+    ('male', 'JOCK'): (('pink', 'asian', 'spiked', 'black'), ('goldentan', 'wide_blue', 'long', 'blonde'),
+                       ('darktan', 'small_blue', 'gelled', 'red'), ('lightbrown', 'nose_blue', 'longspiky', 'brown'),
+                       ('brown', 'asian_blue', 'curly', 'black')),
+    ('male', 'NERD'): (('pink', 'styles', 'straight', 'blonde'), ('goldentan', 'small', 'goth', 'black'),
+                       ('darktan', 'asian_blue', 'shortcurly', 'red'), ('lightbrown', 'nose', 'cropped', 'black'),
+                       ('brown', 'asian', 'caleb', 'brown')),
+    ('male', 'PREP'): (('pink', 'small_blue', 'medspiky', 'red'), ('goldentan', 'small', 'styles', 'brown'),
+                       ('darktan', 'asian', 'manbun', 'black'), ('lightbrown', 'wide', 'shaggypixie', 'blonde'),
+                       ('brown', 'asian_blue', 'slickback', 'black')),
+}
+PRESETS_PER_ROW = 5
+# A generic classmate's look comes from the customisation lists without the oddities (owner, 2026-11-30): bald, hat
+# hair, the beanie, `shaved`, every costume wig, the dyed styles, and the named cast's signature hair and faces.
+LEFT_OUT_HAIR = {'bald', 'hathair01', 'beanie', 'dipdye', 'pinkstreaks', 'punk', 'goth', 'shaved', 'lea', 'north',
+                 'addison', 'lisa', 'angela', 'ethan', 'thomas', 'chris'}
+LEFT_OUT_FACES = {'lea', 'exec', 'ethan', 'cross_ethan', 'cross_lea'}
+NATURAL = ('black', 'blonde', 'brown', 'red')
+
+
+def preset_index(gender, type_name, pick):
+    """A preset's number, 0-29: girls' Jock, Nerd, Prep rows, then the guys', five each."""
+    return (GENDERS.index(gender) * len(PLAYER_TYPES) + PLAYER_TYPES.index(type_name)) * PRESETS_PER_ROW + pick
+
+
+class Looks:
+    """The looks a game's config dresses people in: the named cast's, the player's presets, and a generic classmate's
+    (seeded by its reference, so the same every build)."""
+
+    def __init__(self, config):
+        character = config.get('character') or {}
+        self.customization = {g: character.get(f'{g}_customization_config') or {} for g in GENDERS}
+        types = character.get('type_configs') or {}
+        types = next((v for v in types.values() if isinstance(v, list)), []) if isinstance(types, dict) else types
+        self.types = {t.get('type'): t for t in types if isinstance(t, dict)}
+
+    def outfit(self, gender, type_name):
+        """A type's starter outfit for a gender (a type without one: the Jock's)."""
+        for name in (type_name, 'JOCK'):
+            outfit = ((self.types.get(name) or {}).get(f'{gender}_config') or {}).get('outfit')
+            if outfit:
+                return outfit
+        return None
+
+    def preset(self, number):
+        gender = GENDERS[number // (len(PLAYER_TYPES) * PRESETS_PER_ROW)]
+        type_name = PLAYER_TYPES[number // PRESETS_PER_ROW % len(PLAYER_TYPES)]
+        skin, face, hair, colour = PRESETS[gender, type_name][number % PRESETS_PER_ROW]
+        return (f'{gender}_skin_{skin}.png', f'{gender}_face_{face}.png', self.outfit(gender, type_name),
+                f'{gender}_hair_{hair}.png', colour)
+
+    def pools(self, gender):
+        """(skins, faces, hair styles) a generic classmate may wear."""
+        c = self.customization[gender]
+        short = lambda name, kind: name.replace(f'{gender}_{kind}_', '').replace('.png', '')
+        hairs = [h for h in c.get('hair_styles', []) if short(h, 'hair') not in LEFT_OUT_HAIR
+                 and not short(h, 'hair').startswith('costume')]
+        faces = [f for f in c.get('faces', []) if short(f, 'face') not in LEFT_OUT_FACES]
+        return c.get('skins', []), faces, hairs
+
+    def generic(self, reference, gender, type_name):
+        skins, faces, hairs = self.pools(gender)
+        if not (skins and faces and hairs):
+            return None
+        seed = zlib.crc32(f'look/{reference}'.encode())
+        return (skins[seed % len(skins)], faces[(seed >> 4) % len(faces)], self.outfit(gender, type_name),
+                hairs[(seed >> 8) % len(hairs)], NATURAL[(seed >> 12) % len(NATURAL)])
+
+
+class Art:
+    """Portraits for a translation: a look's five expression busts (SD and HD PNGs), made once a run."""
+
+    def __init__(self, rig, looks):
+        self.rig, self.looks, self._busts = rig, looks, {}
+
+    @classmethod
+    def of(cls, game):
+        return cls(Rig.of(game), Looks(game.config))
+
+    def busts(self, look):
+        if look not in self._busts:
+            self._busts[look] = busts(self.rig, look)
+        return self._busts[look]
 
 
 def png(picture):
