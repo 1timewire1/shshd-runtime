@@ -255,11 +255,11 @@ EXTRA_CAST = {reference: dict(reference_name=reference, name=name, gender='MALE'
               for reference, name, skin, face, outfit, hair, colour in (
                   ('HARRY', 'Harry', 'pink', 'styles', 'cybersmile_01', 'styles', 'brown'),
                   # (owner, 2026-11-30, on the first build: Liam and Louis darker, more olive, with the `small` face;
-                  # Niall the `styles` face and Liam's hair in blonde; Zayn darker, with the `styles` face)
+                  # Niall the `styles` face and Liam's hair in blonde; Zayn darker, dark tan, with the `styles` face)
                   ('LIAM', 'Liam', 'goldentan', 'small', 'grayblazer_01', 'medspiky', 'brown'),
                   ('NIALL', 'Niall', 'pink', 'styles', 'casual_01', 'medspiky', 'blonde'),
                   ('LOUIS', 'Louis', 'goldentan', 'small', 'heartthrob_04', 'swept', 'brown'),
-                  ('ZAYN', 'Zayn', 'lightbrown', 'styles', 'heartthrob_07', 'spiked', 'black'))}
+                  ('ZAYN', 'Zayn', 'darktan', 'styles', 'heartthrob_07', 'spiked', 'black'))}
 PORTRAIT_BASE, PORTRAIT_END, HIRES_OFFSET = 26000, 26950, 1000
 DATE_POOL = 15                          # (15 a gender: with One Direction's five, the 190 banks exactly)
 DATE = re.compile(r'_DATE[12]_\w+_')
