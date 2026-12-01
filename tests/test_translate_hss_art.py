@@ -67,6 +67,46 @@ class HssArtTests(unittest.TestCase):
                                               hair_color='red')), ('s.png', 'f.png', 'o.png', 'h.png', 'red'))
 
 
+class HssLookTableTests(unittest.TestCase):
+    """The add-on's banks (H4e): a fixed order, the dates' companions sharing a pool, every bank inside pack 31650's span."""
+
+    def table(self, generics=('_JOCK_', 'FIRST_CLASSMATE')):
+        import hss_art
+        looks = hss_art.Looks(HssLooksTests.CONFIG)
+        cast = {'AUTUMN': dict(skin='s.png', face='f.png', outfit='o.png', hair_style='h.png', hair_color='red'),
+                'NOBODY': dict(name='Nobody')}                     # (not dressed: no bank)
+        return hss_art.LookTable(looks, cast, list(generics), lambda reference: 'female')
+
+    def test_the_banks_keep_their_order(self):
+        import hss_art
+        table = self.table()
+        base = hss_art.PORTRAIT_BASE
+        self.assertEqual((table.bank('preset/0'), table.bank('preset/29')), (base, base + 5 * 29))
+        self.assertEqual((table.bank('AUTUMN'), table.bank('_JOCK_'), table.bank('FIRST_CLASSMATE')),
+                         (base + 150, base + 155, base + 160))
+        self.assertIsNone(table.bank('NOBODY'))
+        self.assertEqual(table.bank('date/female/0'), base + 165)
+        self.assertEqual(len(table.entries), 30 + 1 + 2 + 2 * hss_art.DATE_POOL)
+        # a later generic goes after the others: those before keep their banks
+        self.assertEqual(self.table(('_JOCK_', 'FIRST_CLASSMATE', '_ZEBRA_')).bank('_JOCK_'), base + 155)
+
+    def test_a_dates_companion_takes_a_pool_look_the_same_every_build(self):
+        import hss_art
+        table = self.table()
+        key = table.date_key('_DATE1_PRIM_0005_NISHAN_5_', 'male')
+        self.assertEqual(key, table.date_key('_DATE1_PRIM_0005_NISHAN_5_', 'male'))
+        self.assertIsNotNone(table.bank(key))
+        self.assertTrue(hss_art.DATE.fullmatch('_DATE2_SEC_EMO_2_'))
+        self.assertFalse(hss_art.DATE.fullmatch('_JOCK_'))
+
+    def test_the_banks_fit_pack_31650s_span(self):
+        import hss_art
+        from exp_runtime.shs.profile import TRANSLATED_PORTRAIT_ART
+        self.assertEqual(TRANSLATED_PORTRAIT_ART[31650], (hss_art.PORTRAIT_BASE, hss_art.PORTRAIT_END, hss_art.HIRES_OFFSET))
+        with self.assertRaises(ValueError):
+            self.table([f'_TYPE{n}_' for n in range(200)])
+
+
 class HssLooksTests(unittest.TestCase):
     """The presets and a generic classmate's look, from a made-up customisation config."""
     CONFIG = dict(character=dict(

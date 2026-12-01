@@ -115,5 +115,30 @@ class HssSkinTests(unittest.TestCase):
         self.assertEqual(made.call_args.args[2], 18.0)
 
 
+class HssAddonTests(unittest.TestCase):
+    """The HSS add-on's manifest (hss_addon.py, H4e): its title look, music and skin keyed `hss`, its pack 31650 the game's."""
+
+    def test_the_manifest_makes_pack_31650_a_game_of_its_own(self):
+        import hss_addon
+        data = json.dumps(hss_addon.manifest()).encode()
+        parsed = features.parse(data, 'shs')
+        out = features.contributions('shshss', parsed)
+        self.assertEqual(out['TITLE_LOOK_PACKS'], {31650: 'hss'})
+        self.assertEqual(out['TITLE_MUSIC']['hss'][:2], ('shshss', hss_addon.TITLE_MUSIC))
+        self.assertEqual(out['DIALOGUE_SKINS']['hss'][0], 'shshss')
+
+    def test_the_icon_is_keyed_as_the_title_look(self):
+        import hss_addon
+        from exp_runtime.addon_pack import read_icon_spec
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as folder:
+            icon = Path(folder) / 'res' / 'drawable-xxxhdpi'
+            icon.mkdir(parents=True)
+            Image.new('RGBA', (192, 192), (200, 80, 120, 255)).save(icon / 'ic_launcher.png')
+            resources = hss_addon.icon(folder)
+        games = read_icon_spec(resources[hss_addon.ICON_SPEC])
+        self.assertEqual([(g['key'], g['icon']) for g in games], [('hss', hss_addon.ICON)])
+
+
 if __name__ == '__main__':
     unittest.main()

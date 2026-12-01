@@ -283,9 +283,14 @@ class TranslateTests(unittest.TestCase):
         # the player's portrait follows the stored look: one character_art per preset, each its bank
         arts = [n for n in project.nodes if n.kind == 'character_art']
         self.assertEqual([n.asset for n in arts], [hss.PORTRAIT_BASE + 5 * i for i in range(30)])
-        ids = {a.id for a in project.assets if a.data}
+        # every portrait is the HSS add-on's (H4e): named, not carried, and the episode needs the add-on
+        self.assertFalse([a for a in project.assets if a.data])
+        held = {a.id for a in project.assets if a.addon == hss.ADDON_ID}
         autumn = next(c for c in project.characters if c.id == 'autumn')
-        self.assertTrue({autumn.portrait, autumn.portrait + hss.HIRES_OFFSET + 4} <= ids)
+        self.assertEqual(autumn.portrait, hss.PORTRAIT_BASE + 5 * 30)                # (the first dressed cast after the presets)
+        self.assertTrue({autumn.portrait + i for i in range(5)} <= held)
+        self.assertEqual(project.addons, [{'id': hss.ADDON_ID, 'revision': hss.ADDON_REVISION}])
+        self.assertEqual(art.made, [])                                               # (no portrait drawn for an episode)
         # badges hidden for the speakers only
         badges = [n.character for n in project.nodes if n.kind == 'relationship']
         self.assertEqual(sorted(badges), ['autumn', 'you'])

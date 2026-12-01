@@ -11,9 +11,10 @@ player's gender, type and partner (asked in the setup the first episode played o
 finished. Their keys are in hss_store_keys.json, only ever added to (`keys` adds what a new scan finds), so a stored
 value keeps its meaning across builds.
 
-Portraits are composited from the game's own parts (hss_art, H4): the named cast in their config looks, the player in
-the preset look the setup's picker gave them (KEY_LOOK, set on the player's character as each episode opens), and a
-clique's member or first classmate in a look seeded by its reference. Classmates go under `$HSS_...` name keys (HSS's
+Portraits are the HSS add-on's (`shshss`, hss_addon.py: composited from the game's own parts by hss_art, H4), at fixed
+banks (hss_art.LookTable) the episodes name and need the add-on for: the named cast in their config looks, the player in
+the preset look the setup's picker gave them (KEY_LOOK, set on the player's character as each episode opens), a
+clique's member or first classmate in a look seeded by its reference, a date's companion in one of a pool. Classmates go under `$HSS_...` name keys (HSS's
 own names table, set `hss`): a quest's picks (`$HSS_Q1`.., named lines), the chain's connected character, a date's two
 people, the first classmates and each clique's member. Where a scene branches on who was sent, the player chooses among
 those it tests (D6); elsewhere the pick is a fixed classmate named from the game's starting-name lists.
@@ -43,7 +44,8 @@ NAME_KEY = '$HSS_YOU'                   # the player's name in HSS, its own (dec
 NAME_PROMPT = "What's your name?"
 GAME_TITLE = 'High School Story'
 PLACEHOLDER_BACKGROUND = 1132           # the shared bank's school building by day, until the keyword table (H5)
-PORTRAIT_BASE, HIRES_OFFSET = 26200, 1000     # an episode's portrait banks (5 each; HD at +1000), hss_art's busts
+PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 each; HD at +1000): hss_art.LookTable
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 1     # the add-on the episodes need (hss_addon.py)
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -278,6 +280,9 @@ class StoreKeys:
         self.finished = dict(data.get('finished', {}))
         self.codes = dict(data.get('codes', {}))
         self.partners = list(data.get('partners', []))     # the setup's love interests, in order
+        # the generic classmates the chains name ('_JOCK_', 'FIRST_CLASSMATE'; not the dates' one-quest companions), in
+        # the order their portrait banks are numbered in the add-on (hss_art.LookTable): only ever added to
+        self.generics = list(data.get('generics', []))
 
     @classmethod
     def load(cls, path=KEYS_FILE):
@@ -286,8 +291,15 @@ class StoreKeys:
 
     def save(self, path=KEYS_FILE):
         Path(path).write_text(json.dumps(dict(flags=self.flags, finished=self.finished, codes=self.codes,
-                                              partners=self.partners), indent=1, sort_keys=True) + '\n',
+                                              partners=self.partners, generics=self.generics), indent=1,
+                                         sort_keys=True) + '\n',
                               encoding='utf-8', newline='\n')
+
+    def add_generics(self, references):
+        """The generic classmates `references` not yet kept, added after the others (sorted); returns how many."""
+        new = [r for r in sorted(references) if r not in self.generics]
+        self.generics += new
+        return len(new)
 
     def add(self, scan):
         """What a scan found (Scan) added after what's there, in a sorted order; returns how many keys are new."""
@@ -615,11 +627,12 @@ class Episode:
     means in it."""
 
     def __init__(self, game: Game, keys: StoreKeys, chain, art=True):
-        """`art`: True composites portraits from the game's rig (hss_art.Art), False leaves every speaker a named line,
-        or an Art-like object (busts(look), looks: hss_art.Looks)."""
+        """`art`: True gives speakers their portraits in the HSS add-on (hss_art.LookTable's banks, by the config's
+        looks), False leaves every speaker a named line; or an object with `looks` (hss_art.Looks)."""
+        import hss_art
         if art is True:
-            import hss_art
-            art = hss_art.Art.of(game)
+            from types import SimpleNamespace
+            art = SimpleNamespace(looks=hss_art.Looks(game.config))
         self.game, self.keys, self.chain, self.art = game, keys, chain, art or None
         self.quests = game.quests(chain)
         self.functions = {name: value for name, value in game.chain_functions(chain).items()}
@@ -633,41 +646,28 @@ class Episode:
         self.properties = {}            # (quest, key) -> its variable
         self.generics = {}              # name key -> (its default name: text_default, gender)
         self.characters = {}
-        self.banks = {}                 # portrait bank base -> (name, look) (5 expressions each)
-        self.presets = []               # the player's 30 preset looks' banks (art only; given out first, fixed)
+        self.generic_refs = set()       # the generic classmates this chain names (`keys` keeps them: StoreKeys.generics)
         self.dropped = []
+        self.table, self.presets = None, []     # the add-on's banks; the player's 30 presets' among them
         if self.art is not None:
-            import hss_art
-            self.presets = [self.bank(f'Look {n + 1}', self.art.looks.preset(n)) for n in range(len(hss_art.PRESETS) * 5)]
+            self.table = hss_art.LookTable(self.art.looks, self.cast, keys.generics, generic_gender)
+            self.presets = [self.table.bank(f'preset/{n}') for n in range(len(hss_art.PRESETS) * hss_art.PRESETS_PER_ROW)]
         self.date_refs = {}             # 1, 2 -> the current quest's date's two references
         connected = chain.get('connected_reference_name')
         self.connected = ALIASES.get(connected, connected) if connected else None
 
     # -- portraits
-    def bank(self, name, look):
-        """The episode's next portrait bank for a look's five expressions (SD, and HD at +HIRES_OFFSET); composited
-        only if the episode keeps it (portraits)."""
-        base = PORTRAIT_BASE + 5 * len(self.banks)
-        if base + 5 > PORTRAIT_BASE + HIRES_OFFSET:
-            raise TranslateError(f'more than {HIRES_OFFSET // 5} portrait banks')
-        self.banks[base] = (name, look)
-        return base
-
     def portraits(self, bases):
-        """The assets of the banks `bases`: each expression's SD and HD bust."""
+        """The banks `bases` as the add-on's assets (no data: the add-on holds each expression, SD and HD)."""
         from exp_runtime.creator.model import Asset
-        assets = []
-        for base in sorted(bases):
-            name, look = self.banks[base]
-            for i, (sd, hd) in enumerate(self.art.busts(look)):
-                assets.append(Asset(base + i, f'{name} {i}', sd))
-                assets.append(Asset(base + HIRES_OFFSET + i, f'{name} HD {i}', hd))
-        return assets
+        names = {self.table.bank(key): name for key, name, _ in self.table.entries}
+        return [Asset(base + i, f'{names.get(base, base)} {i}', None, ADDON_ID) for base in sorted(bases) for i in range(5)]
 
-    def portrait_character(self, key, name, look):
+    def portrait_character(self, key, name, bank_key):
+        """A character over the add-on's bank `bank_key` (None, or one the table lacks: a named line)."""
         from exp_runtime.creator.model import Character
         if key not in self.characters:
-            base = self.bank(name, look) if self.art is not None and look and all(look) else None
+            base = self.table.bank(bank_key) if self.table is not None and bank_key else None
             self.characters[key] = Character(key, name, base, 2, [base + i for i in range(5)] if base is not None else [])
         character = self.characters[key]
         return (key if character.portrait is not None else ''), character.name
@@ -715,19 +715,19 @@ class Episode:
         look = ALIASES.get(reference, reference)
         entry = self.cast.get(reference) or self.cast.get(look) or {}
         name = latin(entry.get('name') or look.replace('_', ' ').title())
-        if self.art is None or not entry:
-            return self.portrait_character(look.lower(), name, None)
-        import hss_art
-        return self.portrait_character(look.lower(), name, hss_art.look_of(entry))
+        return self.portrait_character(look.lower(), name, next((k for k in (reference, look) if k in self.cast), None))
 
     def generic(self, reference):
-        """A clique's member or a first classmate: their name key over a look seeded by the reference, in their type's
-        starter outfit (H4c)."""
+        """A clique's member or a first classmate: their name key over the add-on's look for them (seeded by the
+        reference, in their type's starter outfit: H4c); a date's companion over one of the dates' pool."""
+        import hss_art
         key = self.generic_key(reference)
-        look = None
-        if self.art is not None:
-            look = self.art.looks.generic(reference, generic_gender(reference), reference.strip('_'))
-        return self.portrait_character('g_' + key[1:].lower(), key, look)
+        if hss_art.DATE.fullmatch(reference):
+            bank_key = self.table.date_key(reference, generic_gender(reference)) if self.table is not None else None
+        else:
+            self.generic_refs.add(reference)
+            bank_key = reference
+        return self.portrait_character('g_' + key[1:].lower(), key, bank_key)
 
     def generic_key(self, reference):
         """A clique's member or a first classmate: a name key the episode sets only while it's empty, so the same
@@ -1279,11 +1279,13 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
     used = speaking | {key for n in opening.nodes if n.kind == 'picker' for key in n.params['characters']}
     project.characters = [c for key, c in episode.characters.items() if key in used]
     # (the placeholder background: no data, a reference into SHS's shared bank, which HD replaces with its own copy)
-    # (portraits: the presets', for the picker and the player, and the characters' who are in the episode; a partner
-    # only named in the setup's question brings none)
+    # (portraits: the presets', for the picker and the player, and the characters' who are in the episode, all in the
+    # HSS add-on, which the episode then needs; a partner only named in the setup's question brings none)
     banks = ({c.portrait for c in project.characters} | set(episode.presets)) - {None}
     project.assets = ([Asset(PLACEHOLDER_BACKGROUND, 'school building (placeholder)', None)] +
-                      (episode.portraits(banks) if episode.art is not None else []))
+                      (episode.portraits(banks) if episode.table is not None else []))
+    if episode.table is not None:
+        project.addons = [{'id': ADDON_ID, 'revision': ADDON_REVISION}]
     # No SHS relationship badges (owner, 2026-11-30): HSS has no meter that story choices move (its scripts only ask
     # who is dating whom), so each portrait's badge is hidden as the X360's and Surviving Hollywood's are: property
     # 629 = 1, the relationship (407) left as it is. Named lines without a portrait show none anyway.
@@ -1297,7 +1299,19 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
     for i, node in enumerate(project.nodes):
         node.x, node.y = 40 + 320 * (i % 12), 80 + 140 * (i // 12)
     return project, dict(quests=len(episode.quests), scenes=len(episode.functions), missing=missing,
-                         dropped=episode.dropped, nodes=len(project.nodes), characters=len(project.characters))
+                         dropped=episode.dropped, nodes=len(project.nodes), characters=len(project.characters),
+                         generics=sorted(episode.generic_refs))
+
+
+def generics_named(game, keys):
+    """Every generic classmate the chains name (Episode.generic_refs), for StoreKeys.generics."""
+    found = set()
+    for chain in game.chains():
+        try:
+            found.update(translate(game, chain['id'], art=False, keys=keys)[1]['generics'])
+        except (TranslateError, lua_subset.LuaSyntaxError):
+            continue
+    return found
 
 
 # -- which chains are episodes (decision D1) ------------------------------------------------------------------------------
@@ -1401,9 +1415,10 @@ def main(argv=None):
     if args.command == 'keys':
         keys = StoreKeys.load()
         new = keys.add(scan(game))
+        new += keys.add_generics(generics_named(game, keys))
         keys.save()
         print(f'{KEYS_FILE.name}: {new} new; {len(keys.flags)} flags, {len(keys.finished)} finished, '
-              f'{len(keys.codes)} codes, {len(keys.partners)} partners')
+              f'{len(keys.codes)} codes, {len(keys.partners)} partners, {len(keys.generics)} generic classmates')
         return
     if args.command in ('select', 'build-all'):
         episodes = select(game)

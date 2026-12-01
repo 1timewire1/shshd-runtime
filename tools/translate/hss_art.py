@@ -16,6 +16,7 @@ face the dialogue box's text (owner, 2026-11-30). Each of SHS's five expressions
 """
 import io
 from pathlib import Path
+import re
 import zlib
 
 STAND = 'avatar_front_stand'
@@ -235,6 +236,54 @@ class Looks:
         seed = zlib.crc32(f'look/{reference}'.encode())
         return (skins[seed % len(skins)], faces[(seed >> 4) % len(faces)], self.outfit(gender, type_name),
                 hairs[(seed >> 8) % len(hairs)], NATURAL[(seed >> 12) % len(NATURAL)])
+
+
+# -- the add-on's portrait banks (H4e) -------------------------------------------------------------------------------------
+# Every portrait lives in the HSS add-on (shshss), five expressions a bank, at fixed numbers the episodes name: SD from
+# PORTRAIT_BASE, HD HIRES_OFFSET above (shs/profile.py TRANSLATED_PORTRAIT_ART 31650: the player takes the HD copy).
+# 190 banks: the 30 presets, the 68 dressed cast, the clique classmates (hss_store_keys.json `generics`, only ever added
+# to) and a pool for the dates' companions (`_DATE1_..._N_`: 78 one-quest placeholders), DATE_POOL looks a gender in
+# turn in each player type's outfit.
+PORTRAIT_BASE, PORTRAIT_END, HIRES_OFFSET = 26000, 26950, 1000
+DATE_POOL = 16
+DATE = re.compile(r'_DATE[12]_\w+_')
+
+
+def date_slot(reference):
+    """The pool look a date's companion (`_DATE1_..._N_`) takes, the same every build."""
+    return zlib.crc32(f'date/{reference}'.encode()) % DATE_POOL
+
+
+class LookTable:
+    """The add-on's banks in their fixed order: (key, name, look) each, a bank's number its place. Keys: 'preset/N', a
+    cast reference, a generic reference ('_JOCK_', 'FIRST_CLASSMATE'), 'date/<gender>/N'."""
+
+    def __init__(self, looks, cast, generics, gender_of):
+        entries = [(f'preset/{n}', f'Look {n + 1}', looks.preset(n)) for n in range(len(PRESETS) * PRESETS_PER_ROW)]
+        for reference, entry in cast.items():
+            look = look_of(entry)
+            if reference and all(look):
+                entries.append((reference, entry.get('name') or reference, look))
+        for reference in generics:
+            entries.append((reference, reference.strip('_').replace('_', ' ').title(),
+                            looks.generic(reference, gender_of(reference), reference.strip('_'))))
+        for gender in GENDERS:
+            for n in range(DATE_POOL):
+                key = f'date/{gender}/{n}'
+                entries.append((key, f'Date {gender} {n + 1}',
+                                looks.generic(key, gender, PLAYER_TYPES[n % len(PLAYER_TYPES)])))
+        if PORTRAIT_BASE + 5 * len(entries) > PORTRAIT_END:
+            raise ValueError(f'{len(entries)} portrait banks: more than {(PORTRAIT_END - PORTRAIT_BASE) // 5}')
+        self.entries = entries
+        self.index = {key: n for n, (key, _, _) in enumerate(entries)}
+
+    def bank(self, key):
+        """A key's bank (its first SD number), or None for one without a look."""
+        n = self.index.get(key)
+        return None if n is None else PORTRAIT_BASE + 5 * n
+
+    def date_key(self, reference, gender):
+        return f'date/{gender}/{date_slot(reference)}'
 
 
 class Art:
