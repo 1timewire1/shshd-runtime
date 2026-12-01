@@ -112,6 +112,8 @@ class HssLookTableTests(unittest.TestCase):
 
     def test_the_banks_fit_pack_31650s_span(self):
         import hss_art
+        from exp_runtime.addon_features import FEATURES
+        self.assertLessEqual(hss_art.PORTRAIT_END, FEATURES)            # (no bank reaches the add-on's manifest)
         from exp_runtime.shs.profile import TRANSLATED_PORTRAIT_ART
         self.assertEqual(TRANSLATED_PORTRAIT_ART[31650], (hss_art.PORTRAIT_BASE, hss_art.PORTRAIT_END, hss_art.HIRES_OFFSET))
         with self.assertRaises(ValueError):

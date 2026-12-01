@@ -260,8 +260,9 @@ EXTRA_CAST = {reference: dict(reference_name=reference, name=name, gender='MALE'
                   ('NIALL', 'Niall', 'pink', 'styles', 'casual_01', 'medspiky', 'blonde'),
                   ('LOUIS', 'Louis', 'goldentan', 'small', 'heartthrob_04', 'swept', 'brown'),
                   ('ZAYN', 'Zayn', 'darktan', 'styles', 'heartthrob_07', 'spiked', 'black'))}
-PORTRAIT_BASE, PORTRAIT_END, HIRES_OFFSET = 26000, 26950, 1000
-DATE_POOL = 15                          # (15 a gender: with One Direction's five, the 190 banks exactly)
+# (26945 on is the add-on's own: its manifest at 26948, addon_features.FEATURES; then its icon, title look and music)
+PORTRAIT_BASE, PORTRAIT_END, HIRES_OFFSET = 26000, 26945, 1000
+DATE_POOL = 14                          # (14 a gender: with One Direction's five, 188 of the 189 banks)
 DATE = re.compile(r'_DATE[12]_\w+_')
 
 
