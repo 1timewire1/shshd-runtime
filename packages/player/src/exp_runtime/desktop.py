@@ -475,6 +475,7 @@ class Desktop:
     _claire_powerups = 'once'       # Claire Hart's rounds' Power-Ups: Once Each Round, Unlimited or Off
     _claire_round_style = 'own'     # ...and their Round Style: each game's own, Classic's or the sequel's
     _arena_minigames = True         # translated episodes: the "Use Translated Mini-Games" switch (arena_minigames)
+    _cast_couples = False           # High School Story's translations: the "Cast Couples" switch (cast_couples)
     x360_tutorial = None            # a tutorial taken in the X360 look: the game's music request it began under
     arena_skin = False              # ...drawn in the X360 prototype's look: the "Use X360 Arena Skin" switch (x360_arena_switch)
     host_prompt = None
@@ -553,6 +554,7 @@ class Desktop:
         session.choice_click = False        # the tap plays it (`_menu_sound`), not the later answer
         session.choice_timer = not self._disable_choice_timer
         session.nr_arena = self._arena_minigames
+        session.cast_couples = self._cast_couples
         session.grids_as_memory = self._grids_as_memory
         session.shs11_hd_sounds = self._skin_has_its_sounds()
         session.shs11_seen_this_run = self._shs11_seen_this_run
@@ -686,6 +688,19 @@ class Desktop:
         self._arena_minigames = bool(value)
         if getattr(self, '_session', None) is not None:
             self._session.nr_arena = self._arena_minigames
+
+    @property
+    def cast_couples(self):
+        """High School Story's "Cast Couples" (owner, 2026-12-01; HSS_HU_PLAN.md D17): its cast couples (Nishan and
+        Sakura...) date where the player dates neither; off, the stories' general lines. A story asks at each quest
+        (hss_services.CAST_COUPLES_QUERY)."""
+        return self._cast_couples
+
+    @cast_couples.setter
+    def cast_couples(self, value):
+        self._cast_couples = bool(value)
+        if getattr(self, '_session', None) is not None:
+            self._session.cast_couples = self._cast_couples
 
     @property
     def disable_choice_timer(self):
@@ -3049,6 +3064,11 @@ class Desktop:
         TRANSLATED_BACKDROP_DIM: Claire Hart's translations)."""
         return pack_setting(self.session.resources, 'TRANSLATED_BACKDROP_DIM') is not None
 
+    def cast_couples_switch(self):
+        """Whether this episode asks the "Cast Couples" switch (the game profile's TRANSLATED_CAST_COUPLES: High School
+        Story's translations)."""
+        return pack_setting(self.session.resources, 'TRANSLATED_CAST_COUPLES', False) is not False
+
     def ch_43_switch(self):
         """Whether this episode's scenes are 4:3 ones cut to a 3:4 slice (the profile's BACKDROP_SLICES: Claire Hart's
         cases), which "4:3 Layout" shows whole in a 4:3 frame."""
@@ -4620,6 +4640,8 @@ class Desktop:
                     **({'grids_as_memory': self.grids_as_memory} if self.memory_grid_switch() else {}),
                     **({'ch_portraits': self.ch_portraits} if self.ch_switch() else {}),
                     **({'dim_backdrops': self.dim_backdrops} if self.dim_switch() else {}),
+                    **({'cast_couples': self.cast_couples}
+                       if getattr(self, 'cast_couples_switch', None) and self.cast_couples_switch() else {}),
                     **({'ch_43': self.ch_43} if getattr(self, 'ch_43_switch', None) and self.ch_43_switch() else {}),
                     **(self.ch_dialogue_settings() if self.ch_dialogue_switch() else {}),
                     **({'claire_powerups': CLAIRE_POWERUPS_NAMES[self.claire_powerups]}
@@ -5056,6 +5078,8 @@ class Desktop:
                 self.ch_43 = not self.ch_43
             elif command[1] == 'dim_backdrops':
                 self.dim_backdrops = not self.dim_backdrops
+            elif command[1] == 'cast_couples':
+                self.cast_couples = not self.cast_couples
             elif command[1] == 'arena_minigames':
                 self.arena_minigames = not self.arena_minigames
             elif command[1] == 'arena_skin':

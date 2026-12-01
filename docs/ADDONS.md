@@ -683,6 +683,7 @@ the X360 Arena Skin's X360).
 | HD Portraits in CoD | CoD with `chslim` imported |
 | Dim Backdrops | Claire Hart's translated cases (pack 31500); on by default |
 | 4:3 Layout | Claire Hart's translated cases and any add-on's sliced scenes (`backdrop_slices`); on by default |
+| Cast Couples | High School Story's episodes (`TRANSLATED_CAST_COUPLES`): its cast couples (Nishan and Sakura, Julian and Autumn, Mia and Katherine, Kallie and Koh, Ezra and Payton, Calvin and Ryan) date where the player dates neither; off by default, each game its own (owner, 2026-12-01) |
 | Use SHW Art in Preview | The Surviving Hollywood Preview, with `shshw` imported |
 | Use X360 Arena Skin | New Rules episodes with `shsx360` imported; in play, also Use Translated Mini-Games on |
 
@@ -695,7 +696,7 @@ Mini-Games, Hi-Res Portraits and the X360 Arena Skin; Claire Hart's: Dim Backdro
 Style; `game_chooser.addon_rows`), as the pause menu shows a story's. **Story UI is on Extras for every game**, an add-on
 game's too (owner, 2026-11-30: Claire Hart's games had it under Add-Ons, CoD under Extras). SHS's and CoD's own Options
 have no Add-Ons: HD Portraits in CoD is on its Extras, and SHS's DSi Backgrounds, SD Portraits and '11's Memory for Word
-Grid stay on its Extras. Use Translated Mini-Games, Dim Backdrops, 4:3 Layout, Power-Ups, Round Style, Story UI, Title Screen
+Grid stay on its Extras. Use Translated Mini-Games, Dim Backdrops, 4:3 Layout, Cast Couples, Power-Ups, Round Style, Story UI, Title Screen
 Music and Backdrop, and Extras' Choice Hints and Ask to Skip Mini-Games, keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened the first
 time takes the shared value saved before games kept their own. Episodes made in the Creator count for a switch through their
 primary add-on.

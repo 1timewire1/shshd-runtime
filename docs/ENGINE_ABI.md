@@ -736,6 +736,11 @@ takes its other path (the translated cases' stand-in line naming the place searc
 **70 selector 208** (`CLAIRE2_ROUNDS_QUERY`), answered 1 where `ch2rounds` is in the library and Use Translated Mini-Games is
 on.
 
+High School Story's translations ask **70 selector 210** (`hss_services.CAST_COUPLES_QUERY`) at each quest whose scenes ask
+who dates whom: 1 where the episode's pack is in the SHS profile's `TRANSLATED_CAST_COUPLES` and the player's Cast Couples
+switch is on (`Session.cast_couples`), else 0, as every other player answers. The story then lets its cast couples date
+where the player dates neither (`tools/translate/hss.py` `COUPLES`; owner, 2026-12-01).
+
 An add-on's rounds (its manifest's `rounds`: `addon_features`; owner, 2026-11-25) take service 226 keys from its declared range,
 30800 up to 32767 (after the sequel's, which end at 30799), in the sequel's spec format under the rule set it declares
 (`shadows` or `classic`; Round Style still chooses). A story asks **70 selector 209** (`ADDON_ROUNDS_QUERY`), answered 1 where

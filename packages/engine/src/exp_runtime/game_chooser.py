@@ -245,7 +245,7 @@ GAME_ROWS = {'nr': ('hires_portraits', 'arena_skin'), 'x360': ('ms3_characters',
              'shs11': ('smartphone_music', 'word_grid_skin'), 'chc': ('claire_powerups', 'claire_round_style'),
              'ch2': ('claire_powerups', 'claire_round_style')}
 ADDON_ROWS = frozenset({key for rows in (*BASE_ROWS.values(), *GAME_ROWS.values()) for key in rows}
-                       | {'arena_minigames', 'dim_backdrops', 'ch_43', 'ch_dialogue', 'title_look'})
+                       | {'arena_minigames', 'dim_backdrops', 'ch_43', 'ch_dialogue', 'title_look', 'cast_couples'})
 
 
 def game_packs(game, sub):
@@ -274,7 +274,7 @@ def addon_rows(game, sub, creator_minigames=False):
     if skins:
         rows.add('ch_dialogue')
     for row, table in (('arena_minigames', 'TRANSLATED_MINIGAMES'), ('dim_backdrops', 'TRANSLATED_BACKDROP_DIM'),
-                       ('ch_43', 'BACKDROP_SLICES')):
+                       ('ch_43', 'BACKDROP_SLICES'), ('cast_couples', 'TRANSLATED_CAST_COUPLES')):
         if packs & frozenset(game_table(game, table, {}) or {}):
             rows.add(row)
     return rows

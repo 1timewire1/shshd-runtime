@@ -194,6 +194,7 @@ class EngineState:
     shs11_seen_this_run = None      # Not saved: the SHS '11 tutorials finished since the app started (Session.shs11_seen_this_run sets it)
     grids_as_memory = False         # Not saved: shshd-runtime's "Use '11's Memory for Word Grid" (Session.grids_as_memory sets it)
     cutscenes_enabled = False       # shshd-runtime: service 70 selector CUTSCENE_QUERY (Session.cutscenes)
+    cast_couples_enabled = False    # shshd-runtime: service 70 selector CAST_COUPLES_QUERY (Session.cast_couples)
     # Not saved: whether service 213 asks before an arena game (Session.skip_arena sets it); else it plays at once.
     nr_arena_skip = False
     # Not saved: the last link a script asked service 100 to open (a no-op in HD; see dispatch), for the host.

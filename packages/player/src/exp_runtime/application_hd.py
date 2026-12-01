@@ -367,6 +367,8 @@ class HdShell:
             settings['dim_backdrops'] = state.dim_backdrops
         if self.app.ch_43_offered():
             settings['ch_43'] = state.ch_43
+        if self.app.cast_couples_offered():
+            settings['cast_couples'] = state.cast_couples
         if self.app.ch_dialogue_offered():
             names = offered_names('ch_dialogue', game, self.app.ch_dialogue_choices())
             settings['ch_dialogue'], settings['ch_dialogue_names'] = current_name(names, state.ch_dialogue), names

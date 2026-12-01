@@ -95,6 +95,10 @@ def dispatch(self, vm, *, resource_exists=None):
         if selector == BREW_MINIGAMES_QUERY:
             # shshd-runtime: whether the BREW games' catch game plays here (the same switch); others take timed word choices.
             return complete('query_build', int(getattr(self, 'nr_arena_enabled', False)), selector=selector)
+        from ..hss_services import CAST_COUPLES_QUERY
+        if selector == CAST_COUPLES_QUERY:
+            # shshd-runtime: whether High School Story's cast couples date (the Cast Couples switch); others 0.
+            return complete('query_build', int(getattr(self, 'cast_couples_enabled', False)), selector=selector)
         from ..cutscene import CUTSCENE_QUERY
         if selector == CUTSCENE_QUERY:
             # shshd-runtime: whether storyboard cutscenes play here (a player that draws them); others go straight on.

@@ -195,9 +195,10 @@ CREATOR_PICKER_LAYOUTS = {3: THREE_PICKER, 4: FOUR_PICKER, 6: SIX_PICKER, **{n: 
 # 27200 on (tools/translate newrules.PORTRAIT_BASE / HIRES_PORTRAIT_OFFSET).
 # The cancelled Xbox 360 prototype's translations (pack 31400, tools/translate x360.py) store theirs the same way, and
 # High School Story's (pack 31650, tools/translate hss.py; reference/Other Games/docs/HSS_HU_PLAN.md) too.
-# (HSS's banks start lower, 26000-26944, HD 27000-27944: its add-on holds 188, hss_art.LookTable; 26945 on are the
-# add-on's own records)
-TRANSLATED_PORTRAIT_ART = {31300: (26200, 26980, 1000), 31400: (26200, 26980, 1000), 31650: (26000, 26945, 1000)}
+# (HSS's banks start lower, 26000-26944, HD 27000-27944, and go on at 30000-30994, HD 31000-31994: hss_art.LookTable,
+# PORTRAIT_SPANS; 26945 on are the add-on's own records. A pack with more than one range lists them.)
+TRANSLATED_PORTRAIT_ART = {31300: (26200, 26980, 1000), 31400: (26200, 26980, 1000),
+                           31650: ((26000, 26945, 1000), (30000, 30995, 1000))}
 # Whose two sets the "Hi-Res Portraits" switch chooses between: New Rules' WinMo and X1i art. The X360's are two sizes of
 # one render, so it always shows the larger (owner, 2026-11-01: the switch doesn't belong in its episodes).
 HIRES_SWITCH_PACKS = (31300,)
@@ -248,6 +249,10 @@ TRANSLATED_AIR_DATES = {
     # The Hollywood Reporter / AP, Variety); the Lite chapter (2), the low-end edition's, has no known date.
     31700: {1: '2007-08-06'}}
 TRANSLATED_MINIGAMES = {31300: None, 31400: (2, 3, 4), 31600: None, 31000: None, 31100: None, 31200: None, 31700: None}
+# shshd-runtime: the translated packs whose stories ask whether their cast couples date (the "Cast Couples" switch,
+# hss_services.CAST_COUPLES_QUERY; off by default, each game its own; owner, 2026-12-01): High School Story's
+# (HSS_HU_PLAN.md D17: Nishan and Sakura, Julian and Autumn...).
+TRANSLATED_CAST_COUPLES = {31650: None}
 # shshd-runtime: a translated game's own name-replacement table (MenuState.names_for): pack -> its set's key in
 # player.json `name_sets`. New Rules' stories share theirs, never the smartphone stories' (`$Emily`, `$Kenji` and
 # `$Date` are in both Dancing Queen and Homecoming Queen).

@@ -285,6 +285,7 @@ class Session:
     read_lines = None
     noting_lines = True
     cutscenes = False           # shshd-runtime: whether a player draws storyboard cutscenes (desktop_cutscene)
+    cast_couples = False        # shshd-runtime: High School Story's Cast Couples switch (hss_services)
     # shshd-runtime: Ask to Skip Mini-Games for New Rules' arena: service 213 waits (an 'arena_skip' screen) for the
     # result to give the story instead, or -1 to play. Off, it plays at once. Not saved: read at each call.
     skip_arena = False
@@ -1040,6 +1041,7 @@ class Session:
                 self.engine.brew_menus = (getattr(self.resources, 'record', None) or {}).get('pack_id') in getattr(
                     GAMES[game_id(self.resources)], 'TRANSLATED_BREW_MENU_PACKS', ())
                 self.engine.cutscenes_enabled = self.cutscenes
+                self.engine.cast_couples_enabled = self.cast_couples
                 self.engine.name_keys = self.name_keys()
                 self.engine.object_portraits = self.object_portraits()
                 self.engine.narration_portrait = bool(presentation_feature(self.resources, 'narration_portrait'))

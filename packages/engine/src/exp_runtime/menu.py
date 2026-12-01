@@ -135,7 +135,7 @@ def skip_ahead_mode(value):
 SHARED_PREFERENCES = dict(
     music=bool, sound=bool, vibration=bool, device_vibration=bool, logging_disabled=bool, choice_hints=bool,
     skip_minigames=bool, skip_promos=list, autoplay=bool, disable_choice_timer=bool,
-    side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, show_read_lines=bool, show_picked_choices=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
+    side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, show_read_lines=bool, show_picked_choices=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, cast_couples=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
     controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     show_trophies=('off', 'earned', 'all'), bonus_scenes=('off', 'ask', 'always'),
     text_animation=TEXT_ANIMATIONS,
@@ -149,7 +149,7 @@ SHARED_PREFERENCES = dict(
 # of, SHS, CoD and each add-on game alike (AppSettings.per_game, by chooser key). A game opened for the first time takes
 # today's shared values; Story UI's Auto is retired (a game with a skin of its own starts on it, the others Off) and
 # Title Screen Music's Default is the game's own tune.
-PER_GAME_PREFERENCES = ('bonus_scenes', 'arena_minigames', 'dim_backdrops', 'ch_43', 'claire_powerups', 'claire_round_style', 'ch_dialogue',
+PER_GAME_PREFERENCES = ('bonus_scenes', 'arena_minigames', 'dim_backdrops', 'ch_43', 'cast_couples', 'claire_powerups', 'claire_round_style', 'ch_dialogue',
                         'title_music', 'hd_backdrop', 'ch_backdrop',
                         # (and two play aids, owner 2026-11-28's settings survey: hints help most in a game you don't know,
                         # and the mini-games differ from game to game)
@@ -389,6 +389,8 @@ class MenuState:
                     self.ch_backdrop = ch_backdrop_choice(data['ch_backdrop'])     # (the switch's On / Off carry over)
                 if type(data.get('dim_backdrops')) is bool:
                     self.dim_backdrops = data['dim_backdrops']
+                if type(data.get('cast_couples')) is bool:
+                    self.cast_couples = data['cast_couples']
                 if type(data.get('ch_43')) is bool:
                     self.ch_43 = data['ch_43']
                 if isinstance(data.get('ch_dialogue'), str):
@@ -531,6 +533,7 @@ class MenuState:
         self.ch_backdrop = 'classic'
         self.dim_backdrops = True      # Claire Hart's translations: their backdrops darkened as the game drew them
         self.ch_43 = True              # Claire Hart's cases in their own 4:3 where the window has room (CLAIRE_HART_43_PLAN.md)
+        self.cast_couples = False      # High School Story's cast couples date (hss_services; owner, 2026-12-01)
         # Story UI: each game's own skin ('auto'), none ('off'), or one by name everywhere ('classic', 'shadows')
         self.ch_dialogue = 'auto'
         # SD Portraits (Extras; owner, 2026-11-25): SHS's portraits in their standard originals: 'off', 'all' or only the
@@ -701,7 +704,7 @@ class MenuState:
                     skip_minigames=self.skip_minigames, skip_promos=list(self.skip_promos),
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
                     side_panels=self.side_panels, hd_backdrop=self.hd_backdrop, hires_portraits=self.hires_portraits,
-                    ms3_characters=self.ms3_characters, java_look=self.java_look, brew_08_backgrounds=self.brew_08_backgrounds, hollywood_art=self.hollywood_art, dsi_backgrounds=self.dsi_backgrounds, dsi_pixels=self.dsi_pixels, smartphone_music=self.smartphone_music, word_grid_skin=self.word_grid_skin, grids_as_memory=self.grids_as_memory, skip_ahead=self.skip_ahead, show_read_lines=self.show_read_lines, show_picked_choices=self.show_picked_choices, undo=self.undo, ch_portraits=self.ch_portraits, ch_backdrop=self.ch_backdrop, dim_backdrops=self.dim_backdrops, ch_43=self.ch_43, ch_dialogue=self.ch_dialogue, sd_portraits=self.sd_portraits, sd_tints=self.sd_tints, claire_powerups=self.claire_powerups, claire_round_style=self.claire_round_style,
+                    ms3_characters=self.ms3_characters, java_look=self.java_look, brew_08_backgrounds=self.brew_08_backgrounds, hollywood_art=self.hollywood_art, dsi_backgrounds=self.dsi_backgrounds, dsi_pixels=self.dsi_pixels, smartphone_music=self.smartphone_music, word_grid_skin=self.word_grid_skin, grids_as_memory=self.grids_as_memory, skip_ahead=self.skip_ahead, show_read_lines=self.show_read_lines, show_picked_choices=self.show_picked_choices, undo=self.undo, ch_portraits=self.ch_portraits, ch_backdrop=self.ch_backdrop, dim_backdrops=self.dim_backdrops, ch_43=self.ch_43, cast_couples=self.cast_couples, ch_dialogue=self.ch_dialogue, sd_portraits=self.sd_portraits, sd_tints=self.sd_tints, claire_powerups=self.claire_powerups, claire_round_style=self.claire_round_style,
                     arena_minigames=self.arena_minigames, arena_skin=self.arena_skin,
                     skip_sound_prompt=self.skip_sound_prompt, controller_confirm=self.controller_confirm,
                     grid_controls=self.grid_controls, text_animation=self.text_animation,
@@ -781,6 +784,7 @@ class MenuState:
         # its no-cutscene branch for good (owner, 2026-11-11). The player sets them again as it takes the session.
         session.cutscenes = self.cutscenes
         session.nr_arena = self.arena_minigames
+        session.cast_couples = self.cast_couples
         session.grids_as_memory = self.grids_as_memory
         session.skip_arena = self.skip_minigames
         session.skip_promos = tuple(self.skip_promos)        # (the line-level skip: Session.advance)

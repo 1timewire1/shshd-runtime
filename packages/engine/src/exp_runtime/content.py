@@ -2673,13 +2673,17 @@ class EpisodeResources:
         """shshd-runtime: the resource holding the hi-res copy of a translated episode's portrait, when the player
         wants them (library.hires_portraits, for the packs the switch concerns: HIRES_SWITCH_PACKS) and the episode has
         one: the game profile's TRANSLATED_PORTRAIT_ART, pack -> (first, end, offset), moves portraits in [first, end)
-        by offset. Else None."""
+        by offset; a pack whose portraits fill more than one range lists them, ((first, end, offset), ...). Else
+        None."""
         profile = GAMES.get(getattr(self.library, 'game_id', None))
         pack = feature_pack(self)
         if not getattr(self.library, 'hires_portraits', False) and pack in getattr(profile, 'HIRES_SWITCH_PACKS', ()):
             return None
-        span = getattr(profile, 'TRANSLATED_PORTRAIT_ART', {}).get(pack)
-        if span is None or not span[0] <= resource_id < span[1] or self._own_picture(resource_id):
+        spans = getattr(profile, 'TRANSLATED_PORTRAIT_ART', {}).get(pack)
+        if spans is not None and isinstance(spans[0], int):
+            spans = (spans,)
+        span = next((s for s in spans or () if s[0] <= resource_id < s[1]), None)
+        if span is None or self._own_picture(resource_id):
             return None
         offset = getattr(profile, 'MS3_CHARACTER_ART', {}).get(pack)
         if offset is not None and getattr(self.library, 'ms3_characters', False):
