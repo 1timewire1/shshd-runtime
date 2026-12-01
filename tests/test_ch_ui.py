@@ -183,6 +183,63 @@ class ChUiTests(unittest.TestCase):
                 self.assertEqual(buttons, 'CoD')                          # (revision 1: CoD's own panel)
 
 
+class SkinOptionTests(unittest.TestCase):
+    """The `ui` options High School Story's skin brought (docs/ADDONS.md "Skins"; owner, 2026-11-30): a title face of its
+    own with a white edge, text in a face the player supplies, no drop shadow, and a stopwatch for a timer."""
+
+    @classmethod
+    def setUpClass(cls):
+        pygame.init()
+        pygame.display.set_mode((1, 1))
+
+    def skin(self, **ui):
+        from exp_runtime.desktop_ch_ui import ChUi
+        resources, spec = a_chc()
+        spec['ui'].update(ui)
+        return ChUi(resources.library, spec), spec
+
+    def test_a_title_face_with_a_white_edge(self):
+        ui, spec = self.skin(colours={'title': [122, 26, 34], 'title_edge': [255, 255, 255]})
+        spec['ui']['panel']['title_face'] = 'bold'
+        plain = ui.font(20).render('TITLE', True, (0, 0, 0))
+        edged = ui.titled('TITLE', 20, ui.TITLE)
+        self.assertGreater(edged.get_width(), plain.get_width())                # (the edge round it)
+        colours = {edged.get_at((x, y))[:3] for x in range(edged.get_width()) for y in range(edged.get_height())
+                   if edged.get_at((x, y))[3] == 255}
+        self.assertIn((255, 255, 255), colours)
+        self.assertIn((122, 26, 34), colours)
+
+    def test_a_face_by_role_and_no_shadow(self):
+        ui, spec = self.skin(text_shadow=False)
+        spec['fonts']['ui'] = 'arial-rounded'
+        with mock.patch('exp_runtime.vector_text.system_font_path', return_value=None) as found:
+            self.assertIsNotNone(ui.font(18))
+        found.assert_called_once_with('arial-rounded', ui.library)
+        target = pygame.Surface((200, 60), pygame.SRCALPHA)
+        ui.text(target, 'Hi', 18, (255, 255, 255), (100, 30))
+        self.assertFalse(any(target.get_at((x, y))[:3] == (0, 0, 0) and target.get_at((x, y))[3]
+                             for x in range(200) for y in range(60)))             # (white only: no shadow)
+
+    def test_a_stopwatch_hand_turns_as_the_time_runs_out(self):
+        from exp_runtime.desktop_ch_ui import ChUi
+        resources, spec = a_chc()
+        held = resources.library.addon_resource
+        dial = png((174, 214), (230, 230, 230, 255))
+        hand = pygame.Surface((174, 214), pygame.SRCALPHA)
+        pygame.draw.line(hand, (200, 0, 0, 255), (85, 123), (85, 60), 6)      # (up from the pivot)
+        out = io.BytesIO()
+        pygame.image.save(hand, out, 'hand.png')
+        pieces = {40001: dial, 40002: out.getvalue()}
+        library = SimpleNamespace(addon_resource=lambda addon, resource: pieces.get(resource) or held(addon, resource))
+        spec['ui']['clock'] = {'dial': 40001, 'hand': 40002, 'size': [174, 214], 'pivot': [85, 123]}
+        ui = ChUi(library, spec)
+        full, half = ui.clock(214, 1), ui.clock(214, .5)
+        red = lambda s, x, y: s.get_at((x, y))[0] > 150 and s.get_at((x, y))[1] < 80     # noqa: E731
+        self.assertTrue(red(full, 85, 75))                                     # at the top while it's all left
+        self.assertTrue(red(half, 85, 170))                                    # half gone: pointing down
+        self.assertIsNone(self.skin()[0].clock(100, 1))                        # (Classic's: its bar)
+
+
 class ChWindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -346,12 +403,12 @@ class ChScreenTests(unittest.TestCase):
         self.assertGreater(ui.font(40).size(title)[0], room)            # (this title at 40 would not fit)
         drawn = []
         real = ui.font
-        with mock.patch.object(ChUi, 'font', lambda self, px: (drawn.append(px), real(px))[1]):
+        with mock.patch.object(ChUi, 'font', lambda self, px, face='ui': (drawn.append(px), real(px, face))[1]):
             ui.draw_panel(pygame.Surface((width, 400), pygame.SRCALPHA), pygame.Rect(0, 0, width, 400), s, title, 40)
         self.assertLess(drawn[-1], 40)
         self.assertLessEqual(real(drawn[-1]).size(title)[0], room)
         drawn.clear()
-        with mock.patch.object(ChUi, 'font', lambda self, px: (drawn.append(px), real(px))[1]):
+        with mock.patch.object(ChUi, 'font', lambda self, px, face='ui': (drawn.append(px), real(px, face))[1]):
             ui.draw_panel(pygame.Surface((width, 400), pygame.SRCALPHA), pygame.Rect(0, 0, width, 400), s, 'Help', 40)
         self.assertEqual(set(drawn), {40})                               # (a short title keeps its size)
 

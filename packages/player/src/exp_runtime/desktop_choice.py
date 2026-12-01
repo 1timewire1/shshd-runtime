@@ -842,13 +842,17 @@ class ChoiceRenderer:
     SKIN_ART, SKIN_TITLE, SKIN_TEXT, SKIN_OPTION = .3, 17, 14, 14
     SKIN_BAR, SKIN_BAR_MARGIN, SKIN_CAPSULE, SKIN_ROW_GAP = 12, 30, (58, 20), 2
     SKIN_TEAL = (14, 56, 50)                        # the panel's middle (the "more" fade)
+    SKIN_CLOCK = 64                                 # a skin's stopwatch timer's height (High School Story's), units
 
     def ch_ui(self, page):
-        """The Claire Hart skin's pieces for this choice (CoD's panel only), or None: CoD's own look."""
-        if page.geometry.density != 1 or not self.cod():
-            return None
+        """The Story UI skin's pieces for this choice (CoD's panel, or SHS HD's: an SHS add-on's skin, High School
+        Story's), or None: the game's own look."""
         from .desktop_ch_ui import ChUi
         return ChUi.of(self.resources)
+
+    def skin_y(self, page, y):
+        """A height in the panel's own points (`page.top`, `footer_top`...) as units: CoD's are units, SHS HD's twice."""
+        return page.geometry.units(0, y)[1]
 
     def skin_rect(self, ui, page):
         """The panel in canvas pixels: CoD's, but its top Classic's header above the description (CoD's header is sized
@@ -856,9 +860,11 @@ class ChoiceRenderer:
         where Classic's footer band is taller than CoD's footer."""
         k, g = self.scale, page.geometry
         s = self.SKIN_ART * k
-        top = (page.top + page.header_height) * k - ui.header_height(s)
-        bottom = max((page.footer_top + page.footer_height) * k, page.footer_top * k + ui.footer_height(s))
-        return pygame.Rect(round(g.panel_x * k), round(top), round(g.panel_width * k), round(bottom - top))
+        top = self.skin_y(page, page.top + page.header_height) * k - ui.header_height(s)
+        footer = self.skin_y(page, page.footer_top) * k
+        bottom = max(self.skin_y(page, page.footer_top + page.footer_height) * k, footer + ui.footer_height(s))
+        x, _ = g.units(g.panel_x, 0)
+        return pygame.Rect(round(x * k), round(top), round(g.panel_width / g.density * k), round(bottom - top))
 
     def skin_footer(self, ui, page, quiz):
         """(bar, capsule) in canvas pixels: the combo bar across the footer (above Classic's footer band where CoD's
@@ -867,8 +873,9 @@ class ChoiceRenderer:
         rect = self.skin_rect(ui, page)
         band = rect.bottom - ui.footer_height(self.SKIN_ART * k)
         height = self.SKIN_BAR * k
-        room = band - page.footer_top * k
-        centre = (page.footer_top * k + band) / 2 if room >= height + 4 * k else (band + rect.bottom) / 2
+        footer = self.skin_y(page, page.footer_top) * k
+        room = band - footer
+        centre = (footer + band) / 2 if room >= height + 4 * k else (band + rect.bottom) / 2
         margin = self.SKIN_BAR_MARGIN * k
         cw, ch = (v * k for v in self.SKIN_CAPSULE)
         width = rect.width - 2 * margin - (cw + 8 * k if quiz else 0)
@@ -883,25 +890,29 @@ class ChoiceRenderer:
         details = getattr(self, 'cached_details', None) or session.pending.details
         rect = self.skin_rect(ui, page)
         title = details.get('title') or ''
+        text = details.get('text') or ''
+        if not title and text and ui.ui.get('panel', {}).get('text_as_title'):
+            # (a skin whose menus ask in their title, High School Story's "What do you say?" in Freshman: the question,
+            # SHS's text, goes up there when the choice has no title of its own)
+            title, text = text, ''
         title_px = self.SKIN_TITLE * k
         # The description (and, beside a portrait, the tab): CoD's region below the header, clear of the housing.
         left, right = rect.x + 14 * k, rect.right - 14 * k
         tab_centre = None
         if page.portrait is not None:
             housing = page.portrait
-            if housing.center[0] < g.panel_x + g.panel_width / 2:
+            if housing.center[0] < g.units(g.panel_x + g.panel_width / 2, 0)[0]:
                 left = max(left, (housing.x + housing.width) * k - 8 * k)
                 tab_centre = (left + rect.right) / 2 - rect.x
             else:
                 right = min(right, housing.x * k + 8 * k)
                 tab_centre = (rect.x + right) / 2 - rect.x
         room = rect.width - 40 * k if tab_centre is None else min(tab_centre, rect.width - tab_centre) * 2 - 40 * k
-        while title_px > 10 * k and ui.font(title_px).size(title)[0] > room:
+        while title_px > 10 * k and ui.font(title_px, 'title').size(title)[0] > room:
             title_px -= k / 2
         ui.draw_panel(self.canvas, rect, s, title, title_px, tab_centre=tab_centre)
-        top = (page.top + page.header_height) * k
-        height = page.description_height * k
-        text = details.get('text') or ''
+        top = self.skin_y(page, page.top + page.header_height) * k
+        height = page.description_height / g.density * k
         if text:
             px, lines = ui.fit(text, self.SKIN_TEXT * k, right - left, height - 6 * k)
             pitch = ui.pitch(px)
@@ -1152,9 +1163,16 @@ class ChoiceRenderer:
                 fraction = max(0, session.remaining_ms) / total if total else 0
             else:
                 return
-            bar, _ = self.skin_footer(ui, page, game is not None)
-            back = ui.picture(ui.ui['timer']['back']).get_height()
-            self.overlay.blit(ui.timer(bar.size, bar.height / back, fraction), bar.topleft)
+            clock = ui.clock(round(self.SKIN_CLOCK * self.scale), fraction)
+            if clock is not None:
+                # (High School Story's stopwatch at the panel's left, over its lower corner, as its menu has it)
+                rect = self.skin_rect(ui, page)
+                k = self.scale
+                self.overlay.blit(clock, clock.get_rect(midbottom=(round(rect.x + 6 * k), round(rect.bottom + 14 * k))))
+            else:
+                bar, _ = self.skin_footer(ui, page, game is not None)
+                back = ui.picture(ui.ui['timer']['back']).get_height()
+                self.overlay.blit(ui.timer(bar.size, bar.height / back, fraction), bar.topleft)
             if game is not None:
                 self._draw_skin_effect(ui, page, game)
             return

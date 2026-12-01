@@ -36,6 +36,9 @@ class ChUi:
         self.PILL_TEXT = tuple(colours.get('pill_text', self.TEXT))
         self.POPUP_TITLE_COLOUR = tuple(colours.get('popup_title', self.GOLD))
         self.POPUP_TEXT_COLOUR = tuple(colours.get('popup_text', self.TEXT))
+        # (High School Story's: titles with a white edge, as its Freshman labels have, and no drop shadow under light text)
+        self.TITLE_EDGE = tuple(colours['title_edge']) if colours.get('title_edge') else None
+        self.SHADOW = self.ui.get('text_shadow', True)
 
     @classmethod
     def of(cls, resources):
@@ -70,13 +73,25 @@ class ChUi:
             found = self._pictures[resource] = pygame.image.load(BytesIO(data), 'piece.png').convert_alpha()
         return found
 
-    def font(self, px):
-        """Romic Bold at `px` pixels (regular Romic lacks "&", "/" and more: the dialogue skin's choice)."""
+    def font(self, px, face='ui'):
+        """Romic Bold at `px` pixels (regular Romic lacks "&", "/" and more: the dialogue skin's choice). `face` 'title':
+        the panel's own title face where the spec names one (`panel.title_face`: High School Story's Freshman). A face
+        given by role, not resource ("arial-rounded": a face the player supplies, SHS's own Arial Rounded), is found as
+        the dialogue's are (vector_text.system_font_path)."""
         px = max(6, round(px))
-        found = self._fonts.get(px)
+        fonts = self.spec['fonts']
+        key = fonts.get(self.ui.get('panel', {}).get('title_face')) if face == 'title' else None
+        if key is None:
+            key = fonts.get('ui', fonts.get('bold'))
+        found = self._fonts.get((key, px))
         if found is None:
-            found = self._fonts[px] = pygame.font.Font(
-                BytesIO(self.library.addon_resource(self.addon, self.spec['fonts'].get('ui', self.spec['fonts']['bold']))), px)
+            if isinstance(key, str):
+                from .vector_text import system_font_path
+                path = system_font_path(key, self.library)
+                found = pygame.font.Font(path, px) if path else pygame.font.Font(None, px)
+            else:
+                found = pygame.font.Font(BytesIO(self.library.addon_resource(self.addon, key)), px)
+            self._fonts[(key, px)] = found
         return found
 
     def _sliced(self, picture, size, cols, rows, s):
@@ -196,10 +211,9 @@ class ChUi:
         (pixels from the panel's left, beside a portrait) or the panel's middle. A title too wide for the tab to fit
         is set smaller until it does."""
         room = self.title_room(rect.width, s)
-        while title and title_px > 8 and self.font(title_px).size(title)[0] > room:
+        while title and title_px > 8 and self.font(title_px, 'title').size(title)[0] > room:
             title_px -= 1
-        font = self.font(title_px)
-        words = font.render(title, True, self.TITLE) if title else None
+        words = self.titled(title, title_px, self.TITLE) if title else None
         width = words.get_width() if words else 0
         piece = self.panel(rect.size, s, width, tab_centre)
         if alpha < 255:
@@ -214,6 +228,53 @@ class ChUi:
             middle, before = self.tab_bounds(rect.width, s, width, tab_centre)
             centre = rect.x + (p['caps'][0] + (t1 - t0)) * s + before + middle / 2
             target.blit(words, words.get_rect(center=(round(centre), round(rect.y + self.title_centre(s)))))
+
+    def titled(self, words, px, colour):
+        """`words` in the title face, with the spec's white edge round them where it has one (TITLE_EDGE: the face drawn
+        in the edge's colour a step off every way, then over it in `colour`)."""
+        font = self.font(px, 'title')
+        fill = font.render(words, True, colour)
+        if self.TITLE_EDGE is None:
+            return fill
+        edge = font.render(words, True, self.TITLE_EDGE)
+        step = max(1, round(px / 12))
+        out = pygame.Surface((fill.get_width() + 2 * step, fill.get_height() + 2 * step), pygame.SRCALPHA).convert_alpha()
+        out.fill((0, 0, 0, 0))
+        for dx in range(-step, step + 1):
+            for dy in range(-step, step + 1):
+                if dx * dx + dy * dy <= step * step + step:
+                    out.blit(edge, (step + dx, step + dy))
+        out.blit(fill, (step, step))
+        return out
+
+    def clock(self, height, fraction):
+        """The spec's `clock` (High School Story's stopwatch: its dial and the hand turning about `pivot`, art pixels in
+        their one frame size) `height` pixels high, the hand a turn round as `fraction` runs from 1 to 0; None for a
+        skin without one (its `timer` bar)."""
+        spec = self.ui.get('clock')
+        if not spec:
+            return None
+        w, h = spec['size']
+        scale = height / h
+        key = ('dial', round(height))
+        dial = self._made.get(key)
+        if dial is None:
+            dial = self._made[key] = pygame.transform.smoothscale(self.picture(spec['dial']),
+                                                                  (max(1, round(w * scale)), max(1, round(height))))
+        out = dial.copy()
+        hand = self._made.get(('hand', round(height)))
+        if hand is None:
+            hand = self._made[('hand', round(height))] = pygame.transform.smoothscale(
+                self.picture(spec['hand']), (max(1, round(w * scale)), max(1, round(height))))
+        px, py = (v * scale for v in spec['pivot'])
+        # (turned about the pivot: the frame padded so the pivot is its middle, rotated, set back on the pivot)
+        pad = round(2 * max(px, out.get_width() - px, py, out.get_height() - py))
+        square = pygame.Surface((pad, pad), pygame.SRCALPHA).convert_alpha()
+        square.fill((0, 0, 0, 0))
+        square.blit(hand, (round(pad / 2 - px), round(pad / 2 - py)))
+        turned = pygame.transform.rotate(square, -360 * (1 - max(0., min(1., fraction))))
+        out.blit(turned, turned.get_rect(center=(round(px), round(py))))
+        return out
 
     def row(self, size, s, lit=False):
         """A dark option row; `lit` the gold-edged highlight over it (the picked or focused row)."""
@@ -374,7 +435,7 @@ class ChUi:
         font = self.font(px)
         surface = font.render(words, True, colour)
         rect = surface.get_rect(center=centre) if centre is not None else surface.get_rect(topleft=topleft)
-        if shadow and sum(colour[:3]) >= 300:
+        if shadow and self.SHADOW and sum(colour[:3]) >= 300:
             shade = font.render(words, True, (0, 0, 0))
             shade.set_alpha(round(150 * alpha / 255))
             target.blit(shade, rect.move(max(1, px // 22), max(1, px // 14)))

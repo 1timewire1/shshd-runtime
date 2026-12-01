@@ -879,6 +879,14 @@ These parts let a skin of your own differ further:
   own names sit), set smaller as a long name nears the ring. A tab picture with nothing in it leaves the name alone on the
   box's top edge.
 - **A Continue of another size:** `pill_size`, `[w, h]` in units (default Classic's 72 x 20).
+- **Menus that ask in their title:** `ui.panel.title_face` (a `fonts` key: the title in a face of its own),
+  `ui.colours.title_edge` (a white edge round the title), `ui.panel.text_as_title` (a choice with no title of its own
+  shows its question there), `ui.text_shadow: false` (no drop shadow under light text), and `fonts.ui` given as a role,
+  `"arial-rounded"`, for text in a face the player supplies rather than one of the addon's. High School Story's skin uses
+  them all.
+- **A stopwatch for a timer:** `ui.clock`, `{"dial": picture, "hand": picture, "size": [w, h], "pivot": [x, y]}`: the dial
+  and the hand, one frame size, the hand turning once round its pivot as the time runs out, at the panel's lower left.
+  Without it a timer is the `ui.timer` bar. SHS HD's choices take the skin's pieces as CoD's do.
 - **A square frame:** `portrait_window`, the side (in the ring's 128 units) of the square the ring leaves open. The
   portrait then fills that window: scaled to its width, its top kept, cut to the square. Without it, the portrait
   stands on the disc and rises out of the ring, as CoD's do. The dialogue, choices and the character picker all draw

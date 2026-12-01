@@ -87,7 +87,7 @@ def pictures_of(spec):
     def walk(value, where):
         if isinstance(value, dict):
             for key, inner in value.items():
-                if key in ('picture', 'ring', 'disc', 'slot', 'back', 'fill', 'on', 'off', 'pill_lit'):
+                if key in ('picture', 'ring', 'disc', 'slot', 'back', 'fill', 'on', 'off', 'pill_lit', 'dial', 'hand'):
                     if type(inner) is int:
                         out.append((f'{where}.{key}'.strip('.'), inner))
                         continue
