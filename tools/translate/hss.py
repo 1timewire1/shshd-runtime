@@ -36,6 +36,7 @@ import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hss_backgrounds  # noqa: E402
+import hss_music  # noqa: E402
 import hss_proto  # noqa: E402
 import lua_subset  # noqa: E402
 
@@ -74,6 +75,13 @@ LATIN = str.maketrans({'‘': "'", '’': "'", '“': '"', '”': '"', '…': '.
 # -- the game store (owner STORE_OWNER, exp_runtime engine; HSS_HU_PLAN.md H2) -------------------------------------------
 STORE_OWNER = -29999
 KEY_GENDER, KEY_TYPE, KEY_LOOK, KEY_PARTNER = 1, 2, 3, 4
+# The cast couples the stories ask about (D17; owner, 2026-12-01: a "Cast Couples" switch, off by default): they date
+# while it's on and the player dates neither. Each quest of a story that asks who dates whom asks the switch first
+# (hss_services.CAST_COUPLES_QUERY) into COUPLES_VAR.
+COUPLES = (('NISHAN', 'SAKURA'), ('JULIAN', 'AUTUMN'), ('MIA', 'KATHERINE'), ('KALLIE', 'KOH'), ('EZRA', 'PAYTON'),
+           ('CALVIN', 'RYAN'))
+COUPLES_VAR = 'couples'
+DATING_CALLS = ('hss.getDatingPartnerReferenceName', 'hss.getDatingPartnerReferenceNameByProperty')
 PLAYER = 'you'                          # the player's character (their name key, the look they picked)
 GENDERS = {'FEMALE': 1, 'MALE': 2}       # (0: not set up yet)
 CODE_NONE, CODE_YOU, CODE_CLASSMATE = 0, 1, 2   # who a reference is, as numbers compare: nobody, the player, a classmate
@@ -219,6 +227,19 @@ def scene_name(invocation, quest_id, kind):
     return None
 
 
+def calls_any(functions, names):
+    """Whether any of a chain's scenes (`functions`: name -> (parameters, body)) calls one of `names`."""
+    def walk(node):
+        if isinstance(node, tuple):
+            if node and node[0] == 'callx' and lua_subset.dotted(node[1]) in names:
+                return True
+            return any(walk(child) for child in node)
+        if isinstance(node, list):
+            return any(walk(child) for child in node)
+        return False
+    return any(walk(body) for _, body in functions.values())
+
+
 def scene_texts(body):
     """A scene's narration (hss.evt) and its other lines (what people say, the options it offers), in order: what
     hss_backgrounds.choose reads for its place."""
@@ -253,7 +274,7 @@ def background_asset(resource, name):
 
 
 def scene_background(episode, scene, body, title, previous):
-    """(resource id, place) of the background a scene plays over (hss_backgrounds: its words, or its entry in the
+    """(resource id, place, how) of the background a scene plays over (hss_backgrounds: its words, or its entry in the
     overrides file). A scene that names no place keeps `previous` (its quest's earlier scene's place), else the quad.
     Without the add-on (no art), the shared bank's pictures for the places it has (hss_backgrounds.BANK)."""
     addon = episode.table is not None
@@ -261,12 +282,12 @@ def scene_background(episode, scene, body, title, previous):
     narration, lines = scene_texts(body)
     place, time, how = hss_backgrounds.choose(narration, lines, title, addon=addon)
     if isinstance(override, int):
-        return override, None
+        return override, None, 'override'
     if override and (addon or override in hss_backgrounds.BANK):
-        place = override
+        place, how = override, 'narration'                # (a reviewed place counts as the narration's)
     elif how == 'default' and previous:
         place = previous
-    return hss_backgrounds.bank_id(place, time, addon), place
+    return hss_backgrounds.bank_id(place, time, addon), place, how
 
 
 def opening_background(episode):
@@ -345,6 +366,8 @@ class StoreKeys:
         # the generic classmates the chains name ('_JOCK_', 'FIRST_CLASSMATE'; not the dates' one-quest companions), in
         # the order their portrait banks are numbered in the add-on (hss_art.LookTable): only ever added to
         self.generics = list(data.get('generics', []))
+        # the typed picks' own looks ('JOCK/female/0': hss_art.LookTable, after the dates' pool), likewise
+        self.pick_looks = list(data.get('pick_looks', []))
 
     @classmethod
     def load(cls, path=KEYS_FILE):
@@ -353,14 +376,32 @@ class StoreKeys:
 
     def save(self, path=KEYS_FILE):
         Path(path).write_text(json.dumps(dict(flags=self.flags, finished=self.finished, codes=self.codes,
-                                              partners=self.partners, generics=self.generics), indent=1,
-                                         sort_keys=True) + '\n',
+                                              partners=self.partners, generics=self.generics,
+                                              pick_looks=self.pick_looks), indent=1, sort_keys=True) + '\n',
                               encoding='utf-8', newline='\n')
 
     def add_generics(self, references):
         """The generic classmates `references` not yet kept, added after the others (sorted); returns how many."""
         new = [r for r in sorted(references) if r not in self.generics]
         self.generics += new
+        return len(new)
+
+    def add_pick_looks(self, picks):
+        """The looks the typed picks `picks` ([(type, gender)], one a pick) need and don't have, added after the others
+        (sorted): per clique and gender one, two for a clique picked PICK_VARIETY_AT times or more; the clique
+        classmate's own look counts where it's that gender. Returns how many."""
+        import hss_art
+        uses = defaultdict(int)
+        for type_name, _ in picks:
+            uses[type_name] += 1
+        wanted = []
+        for type_name, gender in sorted(set(picks)):
+            variants = 2 if uses[type_name] >= hss_art.PICK_VARIETY_AT else 1
+            own = f'_{type_name}_'
+            have = 1 if own in self.generics and generic_gender(own) == gender else 0
+            wanted += [f'{type_name}/{gender}/{n}' for n in range(variants - have)]
+        new = [w for w in wanted if w not in self.pick_looks]
+        self.pick_looks += new
         return len(new)
 
     def add(self, scan):
@@ -709,10 +750,12 @@ class Episode:
         self.generics = {}              # name key -> (its default name: text_default, gender)
         self.characters = {}
         self.generic_refs = set()       # the generic classmates this chain names (`keys` keeps them: StoreKeys.generics)
+        self.typed_picks = []           # (type, gender) of each typed pick (`keys`: StoreKeys.add_pick_looks)
+        self.asks_couples = calls_any(self.functions, DATING_CALLS)      # (its quests ask the Cast Couples switch)
         self.dropped = []
         self.table, self.presets = None, []     # the add-on's banks; the player's 30 presets' among them
         if self.art is not None:
-            self.table = hss_art.LookTable(self.art.looks, self.cast, keys.generics, generic_gender)
+            self.table = hss_art.LookTable(self.art.looks, self.cast, keys.generics, generic_gender, keys.pick_looks)
             self.presets = [self.table.bank(f'preset/{n}') for n in range(len(hss_art.PRESETS) * hss_art.PRESETS_PER_ROW)]
         self.date_refs = {}             # 1, 2 -> the current quest's date's two references
         self.background_overrides = hss_backgrounds.overrides()
@@ -963,9 +1006,11 @@ class Episode:
             return self.function_value(name, args)
         if name == 'hss.getDatingPartnerReferenceNameByProperty':
             code = self.slot(self.slot_number(text_arg()))['code']
-            # (the player's partner when the pick is the player; else the player, if the player dates the pick)
+            # (the player's partner when the pick is the player; else the player, if the player dates the pick; else
+            # their cast couple's other half, with the switch on)
             return (f'((({code}) == {CODE_YOU}) * {prop(KEY_PARTNER)} + (({code}) != {CODE_YOU}) * '
-                    f'({prop(KEY_PARTNER)} == ({code})))')
+                    f'(({prop(KEY_PARTNER)} == ({code})) * {CODE_YOU} + ({prop(KEY_PARTNER)} != ({code})) * '
+                    f'{self.couple_of(code)}))')
         raise TranslateError(f'expression call {name}')
 
     def function_value(self, name, args):
@@ -1027,12 +1072,28 @@ class Episode:
 
     def partner_of(self, reference):
         """Who a reference dates, as a code (decision D17): the player's partner is in the store; anyone else dates the
-        player when the player dates them, else nobody (no couples among the cast)."""
+        player when the player dates them, else, with the Cast Couples switch on (COUPLES_VAR, asked at each quest),
+        their cast couple's other half when the player dates neither of them, else nobody."""
         if reference == 'YOU':
             return prop(KEY_PARTNER)
         if reference == '{CONNECTED_CHARACTER}' and self.connected:
             reference = self.connected
-        return f'(({prop(KEY_PARTNER)} == {self.keys.code(reference)}) * {CODE_YOU})'
+        code, partner = self.keys.code(reference), prop(KEY_PARTNER)
+        if not any(ALIASES.get(reference, reference) in pair for pair in COUPLES):
+            return f'(({partner} == {code}) * {CODE_YOU})'
+        return f'((({partner} == {code}) * {CODE_YOU}) + ({partner} != {code}) * {self.couple_of(str(code))})'
+
+    def couple_of(self, code):
+        """The code of `code`'s (an expression's) cast couple when the switch is on and the player dates neither, else 0
+        (CODE_NONE): a sum over COUPLES, each term 0 unless `code` is one of its two."""
+        terms = []
+        for a, b in COUPLES:
+            if not all(ALIASES.get(r, r) in self.keys.codes for r in (a, b)):
+                continue                # (a game whose store doesn't know them: a made-up test chain)
+            ca, cb = self.keys.code(a), self.keys.code(b)
+            terms.append(f'(({code}) == {ca}) * ({prop(KEY_PARTNER)} != {cb}) * {cb}')
+            terms.append(f'(({code}) == {cb}) * ({prop(KEY_PARTNER)} != {ca}) * {ca}')
+        return f'({COUPLES_VAR} * ({" + ".join(terms)}))' if terms else str(CODE_NONE)
 
 
 # -- picks (decision D6) ---------------------------------------------------------------------------------------------------
@@ -1172,11 +1233,16 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
         seed = f'{quest_id}/{n}'
         gender = (spec.get('gender') or '').lower() or generic_gender(seed)
         type_code = episode.type_code(spec['type']) if spec['kind'] == 'typed' else 0
+        if spec['kind'] == 'typed':
+            episode.typed_picks.append((spec['type'], gender))
         bank = None
         if episode.table is not None:
-            # (a classmate of a type: that clique's look; any other: one of the dates' pool, by gender)
-            bank = (episode.table.bank(f'_{spec["type"]}_') if spec['kind'] == 'typed' else None) or \
-                episode.table.bank(episode.table.date_key(seed, gender))
+            # (a classmate of a type: one of that clique's looks in the pick's gender, by the pick; any other, or a
+            # clique with none yet: one of the dates' pool, by gender)
+            options = episode.table.pick_options(spec['type'], gender) if spec['kind'] == 'typed' else []
+            key = options[zlib.crc32(f'pick/{seed}'.encode()) % len(options)] if options else \
+                episode.table.date_key(seed, gender)
+            bank = episode.table.bank(key)
         set_pick(CODE_CLASSMATE, type_code, classmate_name(seed, gender, episode.game_names), bank)
 
     if spec['kind'] == 'named':
@@ -1345,10 +1411,16 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
     missing = []
     opening_picture = opening_background(episode)
     shown, backgrounds = opening_picture, {opening_picture}
+    # (music, with the add-on: the episode's own track from the opening, a mood's where a scene asks: hss_music)
+    own = hss_music.resource(hss_music.own_track(chain_id)) if episode.table is not None else None
+    playing, tracks = own, ({own} if own else set())
     for index, quest in enumerate(episode.quests):
         quest_id = quest.get('id', '')
         episode.quest, episode.quest_id, episode.quest_index = quest, quest_id, index
         episode.date_refs = date_refs(quest, episode)
+        if episode.asks_couples:
+            # (asked again each quest: the switch, turned in the pause menu, counts from the next one)
+            body.add('minigames_available', params={'for': 'cast_couples', 'result': COUPLES_VAR})
         place_picks(body, episode, quest)
         request = request_text(quest.get('quote'))
         giver = quest.get('quest_giver_reference_name')
@@ -1356,7 +1428,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
             character, name = episode.person(giver) if giver else ('', '')
             body.add('dialogue', text=story_text(request, episode.tokens()), character=character,
                      speaker='' if character else name)
-        place = None
+        place, quest_track = None, own
         for invocation, kind in ((quest.get('start_script'), 'intro'), (quest.get('end_script'), 'outro')):
             name = scene_name(invocation, quest_id, kind)
             if name is None:
@@ -1364,11 +1436,19 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
             if name not in episode.functions:
                 missing.append(name)
                 continue
-            picture, place = scene_background(episode, name, episode.functions[name][1], quest.get('title') or '', place)
+            picture, place, how = scene_background(episode, name, episode.functions[name][1], quest.get('title') or '',
+                                                   place)
             if picture != shown:
                 body.add('background', asset=picture, params={'variant': 0})
                 shown = picture
                 backgrounds.add(picture)
+            if own is not None:
+                mood = hss_music.mood_of(*scene_texts(episode.functions[name][1]), place, how)
+                quest_track = hss_music.resource(hss_music.track_of(mood)) if mood else quest_track
+                if quest_track != playing:
+                    body.add('music', params={'resource': quest_track, 'loop': True})
+                    playing = quest_track
+                    tracks.add(quest_track)
             body.returns.append([])
             body.block(episode.functions[name][1])
             body.pending += body.returns.pop()
@@ -1379,6 +1459,8 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
 
     # The opening, before the chain: the setup, the name, the episode's classmates' names, the background, the title.
     opening = Builder(episode, 'o')
+    if own is not None:
+        opening.add('music', params={'resource': own, 'loop': True})
     opening.add('background', asset=opening_picture, params={'variant': 0})
     setup(opening, episode)
     if PLAYER in episode.characters:
@@ -1401,7 +1483,9 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
     places = {hss_backgrounds.bank_id(p, t, addon): p for addon, table in ((False, hss_backgrounds.BANK),
                                                                          (True, hss_backgrounds.PLACES))
               for p in table for t in ('day', 'night', 'sunset')}
+    music = hss_music.addon_music()
     project.assets = ([background_asset(i, places.get(i, 'school building')) for i in sorted(backgrounds)] +
+                      [Asset(i, music[i].replace('_', ' '), None, ADDON_ID) for i in sorted(tracks)] +
                       (episode.portraits(banks) if episode.table is not None else []))
     if episode.table is not None:
         project.addons = [{'id': ADDON_ID, 'revision': ADDON_REVISION}]
@@ -1419,7 +1503,15 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
         node.x, node.y = 40 + 320 * (i % 12), 80 + 140 * (i // 12)
     return project, dict(quests=len(episode.quests), scenes=len(episode.functions), missing=missing,
                          dropped=episode.dropped, nodes=len(project.nodes), characters=len(project.characters),
-                         generics=sorted(episode.generic_refs))
+                         generics=sorted(episode.generic_refs), typed_picks=list(episode.typed_picks))
+
+
+def typed_picks_made(game, keys):
+    """[(type, gender)] of every typed pick the episodes (select) make, for StoreKeys.add_pick_looks."""
+    found = []
+    for e in select(game):
+        found += translate(game, e['chain'], e['episode'], art=False, keys=keys)[1]['typed_picks']
+    return found
 
 
 def generics_named(game, keys):
@@ -1535,9 +1627,11 @@ def main(argv=None):
         keys = StoreKeys.load()
         new = keys.add(scan(game))
         new += keys.add_generics(generics_named(game, keys))
+        new += keys.add_pick_looks(typed_picks_made(game, keys))
         keys.save()
         print(f'{KEYS_FILE.name}: {new} new; {len(keys.flags)} flags, {len(keys.finished)} finished, '
-              f'{len(keys.codes)} codes, {len(keys.partners)} partners, {len(keys.generics)} generic classmates')
+              f'{len(keys.codes)} codes, {len(keys.partners)} partners, {len(keys.generics)} generic classmates, '
+              f'{len(keys.pick_looks)} pick looks')
         return
     if args.command in ('select', 'build-all'):
         episodes = select(game)

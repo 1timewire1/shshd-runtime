@@ -110,14 +110,46 @@ class HssLookTableTests(unittest.TestCase):
         game = hss.Game(Path('.'), dict(game_maker_character_list=[dict(reference_name='AUTUMN', name='Autumn')]))
         self.assertEqual(list(game.cast())[:2], ['AUTUMN', 'HARRY'])          # (after the config's own)
 
-    def test_the_banks_fit_pack_31650s_span(self):
+    def test_the_banks_fit_pack_31650s_spans(self):
         import hss_art
         from exp_runtime.addon_features import FEATURES
         self.assertLessEqual(hss_art.PORTRAIT_END, FEATURES)            # (no bank reaches the add-on's manifest)
         from exp_runtime.shs.profile import TRANSLATED_PORTRAIT_ART
-        self.assertEqual(TRANSLATED_PORTRAIT_ART[31650], (hss_art.PORTRAIT_BASE, hss_art.PORTRAIT_END, hss_art.HIRES_OFFSET))
+        self.assertEqual(TRANSLATED_PORTRAIT_ART[31650],
+                         tuple((first, end, hss_art.HIRES_OFFSET) for first, end in hss_art.PORTRAIT_SPANS))
+        # (past the first range's 189 banks, the second's; past both, too many)
+        self.assertEqual((hss_art.bank_number(188), hss_art.bank_number(189), hss_art.bank_number(190)),
+                         (26940, 30000, 30005))
+        self.assertLess(hss_art.PORTRAIT_SPANS[1][1] + hss_art.HIRES_OFFSET, 32768)
+        self.table([f'_TYPE{n}_' for n in range(200)])
         with self.assertRaises(ValueError):
-            self.table([f'_TYPE{n}_' for n in range(200)])
+            self.table([f'_TYPE{n}_' for n in range(400)])
+
+    def test_a_typed_pick_takes_a_look_of_its_own_gender(self):
+        import hss_art
+        looks = hss_art.Looks(HssLooksTests.CONFIG)
+        genders = {'_JOCK_': 'female', '_NERD_': 'male'}
+        table = hss_art.LookTable(looks, {}, ['_JOCK_', '_NERD_'], genders.get,
+                                  ['JOCK/male/0', 'JOCK/female/0', 'NERD/female/0'])
+        # (the clique classmate's own look where it's the pick's gender, then the pick looks)
+        self.assertEqual(table.pick_options('JOCK', 'female'), ['_JOCK_', 'pick/JOCK/female/0'])
+        self.assertEqual(table.pick_options('JOCK', 'male'), ['pick/JOCK/male/0'])
+        self.assertEqual(table.pick_options('NERD', 'female'), ['pick/NERD/female/0'])
+        self.assertEqual(table.pick_options('EMO', 'male'), [])
+        self.assertIsNotNone(table.bank('pick/NERD/female/0'))
+
+    def test_the_store_keys_add_the_pick_looks_the_picks_need(self):
+        import hss
+        import hss_art
+        keys = hss.StoreKeys(dict(generics=['_JOCK_']))
+        own = hss.generic_gender('_JOCK_')
+        other = 'male' if own == 'female' else 'female'
+        many = [('JOCK', own)] * hss_art.PICK_VARIETY_AT + [('JOCK', other), ('EMO', 'male')]
+        self.assertEqual(keys.add_pick_looks(many), 4)
+        # (Jock, picked often: two looks a gender, its classmate's one of its own gender's; Emo: one)
+        jock = {own: [f'JOCK/{own}/0'], other: [f'JOCK/{other}/0', f'JOCK/{other}/1']}
+        self.assertEqual(keys.pick_looks, ['EMO/male/0'] + jock['female'] + jock['male'])    # (sorted: clique, gender)
+        self.assertEqual(keys.add_pick_looks(many), 0)                   # (kept: nothing new)
 
 
 class HssLooksTests(unittest.TestCase):

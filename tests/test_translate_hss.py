@@ -406,6 +406,90 @@ end
         self.assertIn(1123, shown)
 
 
+class MusicTests(unittest.TestCase):
+    """H5 (D15): the episode's own track, a mood's where a scene calls for one (hss_music), with the add-on only."""
+
+    def test_a_scene_takes_its_places_mood_else_its_words(self):
+        import hss_music as hm
+        self.assertEqual(hm.mood_of(['Music thumps.'], [], 'party'), 'party')
+        self.assertEqual(hm.mood_of(['Autumn is in tears.'], [], 'cafeteria'), 'sad')
+        # (talk alone is weak: three lines, or narration and a line, make the scene's mood)
+        self.assertIsNone(hm.mood_of(['Later...'], ['Did he kiss you?', 'He kissed me!'], 'quad'))
+        self.assertEqual(hm.mood_of(['Later...', 'Then he kisses you.'], ['He kissed me!'], 'quad'), 'romantic')
+        # (a place its lines guessed doesn't set the music)
+        self.assertIsNone(hm.mood_of(['Later...'], [], 'party', how='lines'))
+        self.assertEqual(hm.own_track('prim_0001_julian'), 'music_hss_firstday')
+        self.assertEqual(hm.own_track('date_0001_walk'), 'music_hss_bgm')
+        self.assertEqual(len(set(hm.MUSIC_TRACKS)), len(hm.MUSIC_TRACKS))
+        self.assertTrue(all(track in hm.MUSIC_TRACKS for track, _, _ in hm.MOODS.values()))
+        import hss_backgrounds as bg
+        self.assertGreater(hm.MUSIC_BASE, max(bg.addon_backgrounds()))         # (past the backgrounds)
+        self.assertTrue(all(place in bg.PLACES for _, places, _ in hm.MOODS.values() for place in places))
+
+    @unittest.skipUnless(HAS_PIL, 'Pillow')
+    def test_the_music_changes_with_the_mood_and_a_quest_starts_on_the_episodes_own(self):
+        import hss_music as hm
+        try:
+            game = BackgroundTests.game(self)          # (its chain: the fair at sunset, then the cafeteria)
+            keys = keys_for(game)
+            project, _ = hss.translate(game, 'bg', keys=keys, art=FakeArt(game.config))
+            played = [n.params['resource'] for n in project.nodes if n.kind == 'music']
+            own, fun = hm.resource('music_hss_bgm'), hm.resource(hm.track_of('fun'))
+            # the opening on the episode's own; the fair's quest its fun; the next quest back to the own
+            self.assertEqual(played, [own, fun, own])
+            assets = {a.id: a for a in project.assets}
+            self.assertTrue(all(assets[i].addon == hss.ADDON_ID for i in played))
+            plain, _ = hss.translate(game, 'bg', keys=keys, art=False)
+            self.assertFalse([n for n in plain.nodes if n.kind == 'music'])
+        finally:
+            SCRIPTS.pop('bg.lua', None)
+
+
+class CastCouplesTests(unittest.TestCase):
+    """D17 (owner, 2026-12-01): the cast couples date where Cast Couples is on and the player dates neither."""
+
+    def setUp(self):
+        SCRIPTS['cp.lua'] = '''require "hss"
+function outro_cp_1(co)
+if (hss.getDatingPartnerReferenceName("AUTUMN") == "JULIAN") then
+hss.evt(co,"Autumn and Julian hold hands.", "")
+else
+hss.evt(co,"Autumn is single.", "")
+end
+end
+'''
+        self.game = FakeGame()
+        self.game.config['game_maker_character_list'].append(dict(reference_name='JULIAN', name='Julian', gender='MALE',
+                                                                  type='NERD'))
+        self.game.config['quest_chain_list'].append(dict(id='cp', quest_list=[
+            dict(id='cp_1', title='Couple', quote='', end_script=dict(script_name='cp.lua', scene_name='outro_cp_1'))]))
+        self.keys = keys_for(self.game)
+        self.keys.codes.setdefault('JULIAN', max(self.keys.codes.values()) + 1)
+
+    def tearDown(self):
+        SCRIPTS.pop('cp.lua', None)
+
+    def lines(self, couples, partner):
+        import playthrough
+        from exp_runtime.creator import compile_project
+        project, _ = hss.translate(self.game, 'cp', keys=self.keys, art=False)
+        self.assertTrue([n for n in project.nodes if n.kind == 'minigames_available'
+                         and n.params['for'] == 'cast_couples'])
+        session = playthrough.session(compile_project(project))
+        session.cast_couples = couples
+        # (set up already: a guy, his partner as given)
+        session.share_store({hss.KEY_GENDER: 2, hss.KEY_TYPE: 1, hss.KEY_LOOK: 25, hss.KEY_PARTNER: partner})
+        record = []
+        playthrough.steps(session, [], 'Sam', 5000, record)
+        return [e['text'] for e in record if e['kind'] == 'line']
+
+    def test_a_couple_dates_with_the_switch_on_and_the_player_dating_neither(self):
+        self.assertIn('Autumn and Julian hold hands.', self.lines(True, hss.CODE_NONE))
+        self.assertIn('Autumn is single.', self.lines(False, hss.CODE_NONE))
+        # (the player dating one of them: that one dates the player)
+        self.assertIn('Autumn is single.', self.lines(True, self.keys.code('JULIAN')))
+
+
 class SelectTests(unittest.TestCase):
     def test_reruns_join_their_first_run_and_the_last_run_is_the_episode(self):
         game = FakeGame()

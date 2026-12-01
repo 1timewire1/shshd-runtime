@@ -262,7 +262,14 @@ EXTRA_CAST = {reference: dict(reference_name=reference, name=name, gender='MALE'
                   ('ZAYN', 'Zayn', 'darktan', 'styles', 'heartthrob_07', 'spiked', 'black'))}
 # (26945 on is the add-on's own: its manifest at 26948, addon_features.FEATURES; then its icon, title look and music)
 PORTRAIT_BASE, PORTRAIT_END, HIRES_OFFSET = 26000, 26945, 1000
-DATE_POOL = 14                          # (14 a gender: with One Direction's five, 188 of the 189 banks)
+# The banks past the first range's 189 (the typed picks' looks, 2026-12-01) go on in a second, 30000-30994, HD 1000
+# above as in the first: both are TRANSLATED_PORTRAIT_ART 31650's.
+PORTRAIT_SPANS = ((PORTRAIT_BASE, PORTRAIT_END), (30000, 30995))
+DATE_POOL = 14                          # (14 a gender: with One Direction's five, 188 of the first range's 189 banks)
+# A typed pick ("a Jock") takes one of its clique's looks in its own gender (owner, 2026-12-01: the cliques' single look
+# showed half the picks in the other gender's): the clique classmate's (`_JOCK_`) where that is its gender, else and
+# besides those hss_store_keys.json `pick_looks` lists ('JOCK/female/0'...), a second for the cliques picked most.
+PICK_VARIETY_AT = 50                    # picks of a clique (both genders) that give it a second look a gender
 DATE = re.compile(r'_DATE[12]_\w+_')
 
 
@@ -271,11 +278,21 @@ def date_slot(reference):
     return zlib.crc32(f'date/{reference}'.encode()) % DATE_POOL
 
 
+def bank_number(n):
+    """The nth bank's first SD number, through PORTRAIT_SPANS."""
+    for first, end in PORTRAIT_SPANS:
+        room = (end - first) // 5
+        if n < room:
+            return first + 5 * n
+        n -= room
+    raise ValueError('more portrait banks than PORTRAIT_SPANS hold')
+
+
 class LookTable:
     """The add-on's banks in their fixed order: (key, name, look) each, a bank's number its place. Keys: 'preset/N', a
-    cast reference, a generic reference ('_JOCK_', 'FIRST_CLASSMATE'), 'date/<gender>/N'."""
+    cast reference, a generic reference ('_JOCK_', 'FIRST_CLASSMATE'), 'date/<gender>/N', 'pick/<TYPE>/<gender>/N'."""
 
-    def __init__(self, looks, cast, generics, gender_of):
+    def __init__(self, looks, cast, generics, gender_of, pick_looks=()):
         entries = [(f'preset/{n}', f'Look {n + 1}', looks.preset(n)) for n in range(len(PRESETS) * PRESETS_PER_ROW)]
         for reference, entry in cast.items():
             look = look_of(entry)
@@ -289,15 +306,27 @@ class LookTable:
                 key = f'date/{gender}/{n}'
                 entries.append((key, f'Date {gender} {n + 1}',
                                 looks.generic(key, gender, PLAYER_TYPES[n % len(PLAYER_TYPES)])))
-        if PORTRAIT_BASE + 5 * len(entries) > PORTRAIT_END:
-            raise ValueError(f'{len(entries)} portrait banks: more than {(PORTRAIT_END - PORTRAIT_BASE) // 5}')
+        for pick in pick_looks:
+            type_name, gender, n = pick.split('/')
+            entries.append((f'pick/{pick}', f'{type_name.replace("_", " ").title()} {gender} {int(n) + 1}',
+                            looks.generic(f'pick/{pick}', gender, type_name)))
+        bank_number(len(entries) - 1)                       # (raises when they don't fit)
         self.entries = entries
         self.index = {key: n for n, (key, _, _) in enumerate(entries)}
+        self.gender_of = gender_of
 
     def bank(self, key):
         """A key's bank (its first SD number), or None for one without a look."""
         n = self.index.get(key)
-        return None if n is None else PORTRAIT_BASE + 5 * n
+        return None if n is None else bank_number(n)
+
+    def pick_options(self, type_name, gender):
+        """The looks a typed pick of `type_name` and `gender` may take (keys): the clique classmate's where it's that
+        gender, then its pick looks."""
+        own = f'_{type_name}_'
+        options = [own] if own in self.index and self.gender_of(own) == gender else []
+        prefix = f'pick/{type_name}/{gender}/'
+        return options + [key for key, _, _ in self.entries if key.startswith(prefix)]
 
     def date_key(self, reference, gender):
         return f'date/{gender}/{date_slot(reference)}'

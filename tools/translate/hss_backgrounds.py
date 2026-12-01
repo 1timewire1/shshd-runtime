@@ -156,7 +156,7 @@ PLACES = {
     'wedding': (('ch:bgz_romance_ext_cliffs_wedding_blue_day',
                  'ch:bgz_romance_ext_cliffs_wedding_blue_night',
                  'ch:bgz_romance_ext_cliffs_wedding_blue_day'),
-        r'wedding|chapel|\baltar\b|church'),
+        r'wedding|\bchapel\b|\baltar\b|\bchurch\b'),
     'nightclub': (('ch:bgz_romance_int_nightclub_bar_neutral',
                    'ch:bgz_romance_int_nightclub_bar_neutral',
                    'ch:bgz_romance_int_nightclub_bar_neutral'),

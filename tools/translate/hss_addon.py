@@ -1,8 +1,9 @@
 """High School Story's add-on, `shshss` (reference/Other Games/docs/HSS_HU_PLAN.md H4e), built from the game's extracted
 APK folder: what every HSS episode (pack 31650) needs and the game it makes in SHS's library.
 
-- Portraits: every bank of hss_art.LookTable (the 30 presets, the dressed cast, the clique classmates, the dates' pool),
-  each look's five expressions composited from the game's rig, SD at 26000 + 5n and HD 1000 above.
+- Portraits: every bank of hss_art.LookTable (the 30 presets, the dressed cast, the clique classmates, the dates' pool,
+  the typed picks' looks), each look's five expressions composited from the game's rig, SD at 26000 + 5n (past 26944,
+  from 30000: hss_art.PORTRAIT_SPANS) and HD 1000 above.
 - The Story UI skin (hss_dialogue_skin.py: 29100 on, Freshman at 29190).
 - The game in the chooser: its icon (26950, the app's launcher icon at 26951), its title look (26960: the loading screen
   as a photo over HSS's own campus picture without its logo, `campus`) and title music (26990: the game's
@@ -12,10 +13,12 @@ APK folder: what every HSS episode (pack 31650) needs and the game it makes in S
   panorama's middle screen) from the player's Choices mirror (`--choices-backgrounds`: its assets/backgrounds/large);
   where Choices has none, SHS HD's from the SHS background catalogue's bg-hd folder (`--backgrounds`) or an SHS
   episode's SD one (its bg-sd, `--sd-backgrounds`). The campus title backdrop comes from bg-sd too.
+- In-episode music (revision 2): HSS's two tracks in Choices' longer cuts and Choices' mood tracks (hss_music: 28400
+  on), MP3 as published, from the mirror's assets/music (`--choices-music`).
 
     python tools/translate/hss_addon.py --apk "<High School Story - extracted>/apk" --out shshss.exp \
-        [--choices-backgrounds <mirror>/assets/backgrounds/large] [--backgrounds <catalogue>/bg-hd] \
-        [--sd-backgrounds <catalogue>/bg-sd]
+        [--choices-backgrounds <mirror>/assets/backgrounds/large] [--choices-music <mirror>/assets/music] \
+        [--backgrounds <catalogue>/bg-hd] [--sd-backgrounds <catalogue>/bg-sd]
 """
 import argparse
 import io
@@ -42,6 +45,7 @@ CAMPUS_FOCUS = (0.4, 0.6)       # (a tall phone's cover keeps the tree and the c
 BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-hd')     # (the owner's catalogues: --backgrounds,
 SD_BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-sd')  # --sd-backgrounds)
 CHOICES_BACKGROUNDS = Path(r'D:\SHSHD\choices-cdn\mirror\assets\backgrounds\large')     # (--choices-backgrounds)
+CHOICES_MUSIC = Path(r'D:\SHSHD\choices-cdn\mirror\assets\music')                       # (--choices-music)
 JPEG_QUALITY = 88
 CHOICES_SCREEN = 1688           # a Choices screen's width at its large size: a panorama (two) gives its middle one
 
@@ -123,11 +127,11 @@ def icon(apk):
     return {ICON_SPEC: json.dumps(spec).encode(), ICON: png(picture)}
 
 
-def choices_file(folder, name):
-    """A Choices background's latest version in the mirror's backgrounds/large (`NAME-vNN.jpg`)."""
+def choices_file(folder, name, suffix='.jpg'):
+    """A Choices file's latest version in a mirror folder (`NAME-vNN.jpg`: a background; `.mp3`: a track)."""
     import re
-    found = [(int(m.group(1)), p) for p in Path(folder).glob(f'{name}-v*.jpg')
-             if (m := re.fullmatch(re.escape(name) + r'-v(\d+)\.jpg', p.name))]
+    found = [(int(m.group(1)), p) for p in Path(folder).glob(f'{name}-v*{suffix}')
+             if (m := re.fullmatch(re.escape(name) + r'-v(\d+)' + re.escape(suffix), p.name))]
     if not found:
         raise FileNotFoundError(f'{name} is not in {folder}')
     return max(found)[1]
@@ -163,10 +167,10 @@ def backgrounds(folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS, choices_folder=CHO
 def portraits(game, keys, progress=None):
     """{resource: PNG bytes} of every bank, SD and HD."""
     art = hss_art.Art.of(game)
-    table = hss_art.LookTable(art.looks, game.cast(), keys.generics, hss.generic_gender)
+    table = hss_art.LookTable(art.looks, game.cast(), keys.generics, hss.generic_gender, keys.pick_looks)
     out = {}
     for n, (key, _, look) in enumerate(table.entries):
-        base = hss_art.PORTRAIT_BASE + 5 * n
+        base = table.bank(key)
         for i, (sd, hd) in enumerate(art.busts(look)):
             out[base + i], out[base + hss_art.HIRES_OFFSET + i] = sd, hd
         if progress:
@@ -174,8 +178,15 @@ def portraits(game, keys, progress=None):
     return out
 
 
+def music(folder=CHOICES_MUSIC):
+    """{resource: MP3 bytes} of the in-episode tracks (hss_music.MUSIC_TRACKS: Choices')."""
+    import hss_music
+    return {resource: choices_file(folder, name, '.mp3').read_bytes()
+            for resource, name in hss_music.addon_music().items()}
+
+
 def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS,
-          choices_folder=CHOICES_BACKGROUNDS):
+          choices_folder=CHOICES_BACKGROUNDS, music_folder=CHOICES_MUSIC):
     """The add-on's bytes."""
     from exp_runtime.addon_pack import pack_resources
     game = hss.Game.open(apk)
@@ -189,8 +200,10 @@ def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folde
         resources[resource] = (assets / name).read_bytes()
     pictures = backgrounds(background_folder, sd_folder, choices_folder)
     resources.update(pictures)
+    tracks = music(music_folder)
+    resources.update(tracks)
     suffix = {hss_dialogue_skin.SPEC: '.json', LOOK: '.json', ICON_SPEC: '.json', hss_dialogue_skin.NAME_FACE: '.ttf',
-              TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3', **{n: '.jpg' for n in pictures}}
+              TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3', **{n: '.jpg' for n in pictures}, **{n: '.mp3' for n in tracks}}
     files = {n: (f'{n}{suffix.get(n, ".png")}', data) for n, data in resources.items()}
     about = {'id': hss.ADDON_ID, 'title': hss.ADDON_TITLE, 'revision': hss.ADDON_REVISION, 'pack': hss.PACK_ID}
     data, _, _ = pack_resources(json.dumps(about).encode(), files, json.dumps(manifest()).encode())
@@ -205,10 +218,11 @@ def main(argv=None):
     parser.add_argument('--sd-backgrounds', default=str(SD_BACKGROUNDS), help='its bg-sd folder')
     parser.add_argument('--choices-backgrounds', default=str(CHOICES_BACKGROUNDS),
                         help="the Choices mirror's assets/backgrounds/large folder")
+    parser.add_argument('--choices-music', default=str(CHOICES_MUSIC), help="the Choices mirror's assets/music folder")
     args = parser.parse_args(argv)
     data = build(args.apk, progress=lambda n, total, key: print(f'\r  portraits {n}/{total}', end='', flush=True),
                  background_folder=args.backgrounds, sd_folder=args.sd_backgrounds,
-                 choices_folder=args.choices_backgrounds)
+                 choices_folder=args.choices_backgrounds, music_folder=args.choices_music)
     Path(args.out).write_bytes(data)
     print(f'\nwrote {args.out} ({len(data) / 2 ** 20:.1f} MB)')
 
