@@ -1426,7 +1426,7 @@ class DialogueRenderer:
         if progress <= 0:
             return
         k = self.scale
-        width, height = self.SKIN_PILL
+        width, height = self.skin.get('pill_size') or self.SKIN_PILL       # (High School Story's is shorter)
         key = 'pill', round(width * k), round(height * k)
         piece = self._skin_art.get(key)
         if piece is None:

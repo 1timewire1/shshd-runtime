@@ -581,7 +581,7 @@ def skin_font(library, name: str) -> BitmapFont:
         italic = name[len(style):].startswith('Italic')
         size = float(name[len(style) + (6 if italic else 0):])
         base = load_font(library, 'ArialRoundedMTBold16')
-        data, slant = None, False
+        data, slant, outline = None, False, {}
         from .games import GAMES
         skins = game_table(getattr(library, 'game_id', None), 'DIALOGUE_SKINS', None) or {}
         entry = next((e for e in skins.values() if e[3] == prefix), None)
@@ -589,16 +589,23 @@ def skin_font(library, name: str) -> BitmapFont:
             import json
             spec = library.addon_resource(entry[0], entry[1])
             try:
-                fonts = json.loads(spec).get('fonts', {}) if spec else {}
+                parsed = json.loads(spec) if spec else {}
             except ValueError:
-                fonts = {}
+                parsed = {}
+            fonts = parsed.get('fonts', {})
             # (a skin with an italic face of its own uses it; Romic has none and is slanted)
             key = 'italic' if italic and not bold and 'italic' in fonts else 'bold' if bold else 'body'
             slant = italic and key != 'italic'
             resource = fonts.get(key)
             data = library.addon_resource(entry[0], resource) if resource is not None else None
+            # shshd-runtime: a face drawn in its own colour with a white edge under it (`outlines`: {face: {fill,
+            # stroke}}, the stroke a share of its size), as SHS HD's Pajama Hip names are: High School Story's maroon
+            # Freshman names (hss_dialogue_skin.py; owner, 2026-11-30).
+            outline = (parsed.get('outlines') or {}).get(key) or {}
         try:
-            cache[name] = (vector_font(base, FaceSource(data=data, label=prefix), size, covered=ttf_covered(data))
+            fill = tuple(outline['fill']) if outline.get('fill') else None
+            cache[name] = (vector_font(base, FaceSource(data=data, label=prefix), size, covered=ttf_covered(data),
+                                       fill=fill, stroke=float(outline.get('stroke', 0)))
                            if data else base)
             if slant and data:
                 cache[name] = replace(cache[name], slant=SKIN_SLANT)

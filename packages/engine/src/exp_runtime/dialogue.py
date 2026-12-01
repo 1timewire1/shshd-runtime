@@ -732,7 +732,14 @@ class DialogueLayout:
             scale = max(NAME_FIT, (room - 2 * inset) / name.width)
         width = max((tab['caps'][0] + tab['caps'][1]) / k, name.width * scale + 2 * inset)
         height = tab['size'][1] / k
-        if portrait is not None and mode == 1:
+        if tab.get('align') == 'start':
+            # shshd-runtime: at the box's left end whatever the ring's side, as SHS's own name and High School Story's
+            # sit (hss_dialogue_skin.py; owner, 2026-11-30)
+            x = left + 12
+            if portrait is not None and mode == 2 and x + width > portrait.x + 6:
+                scale = max(NAME_FIT, (portrait.x + 6 - x - 2 * inset) / max(1, name.width))
+                width = max((tab['caps'][0] + tab['caps'][1]) / k, name.width * scale + 2 * inset)
+        elif portrait is not None and mode == 1:
             x = portrait.x + portrait.width - 6
         elif portrait is not None and mode == 2:
             x = portrait.x + 6 - width

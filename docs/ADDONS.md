@@ -865,12 +865,20 @@ The spec may also set, under the sequel's rules ([ENGINE_ABI.md](ENGINE_ABI.md) 
 
 A skin's spec is the Claire Hart skins' (`ch_dialogue_skin.py`, `ch2_dialogue_skin.py`): its boxes, name tab, ring and
 disc, the Continue pill, colours and fonts, and optionally `ui` for CoD's other screens (without it they keep CoD's art).
-Two parts let a skin of your own differ further:
+A manifest of either game may bring one: an SHS add-on's dresses SHS's dialogue the same way (High School Story's).
+These parts let a skin of your own differ further:
 
 - **Fonts:** name your faces with the manifest's `font_prefix`, as Classic's are CHRomic: `font_names` like
   `{"body": "MADE15", "narration": "MADEItalic15", "name": "MADE17", "pill": "MADE12"}`, a size after the prefix and an
   optional `Bold` and `Italic`. The faces are TrueType files of the addon, named in the spec's `fonts` (`body`, `bold`,
   `italic`, `ui`); a skin without an italic has its narration slanted. Include a font's licence with it where it asks.
+- **A face with an edge:** `outlines`, `{"bold": {"fill": [r, g, b], "stroke": 0.16}}`: that face drawn in its own
+  colour with a white edge under it, the stroke a share of its size, as SHS HD's names are (High School Story's maroon
+  Freshman names: `tools/translate/hss_dialogue_skin.py`). Give `name_colour` white then, so nothing tints the fill.
+- **The name at the box's left:** `tab.align: "start"` puts the tab at the box's left end whatever the ring's side (as SHS's
+  own names sit), set smaller as a long name nears the ring. A tab picture with nothing in it leaves the name alone on the
+  box's top edge.
+- **A Continue of another size:** `pill_size`, `[w, h]` in units (default Classic's 72 x 20).
 - **A square frame:** `portrait_window`, the side (in the ring's 128 units) of the square the ring leaves open. The
   portrait then fills that window: scaled to its width, its top kept, cut to the square. Without it, the portrait
   stands on the disc and rises out of the ring, as CoD's do. The dialogue, choices and the character picker all draw

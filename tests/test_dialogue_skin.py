@@ -144,6 +144,50 @@ class SkinTabTests(unittest.TestCase):
         self.assertEqual((SKIN_BODY, SKIN_NAME, SKIN_NARRATION), ('CHRomicBold16', 'CHRomicBold18', 'CHRomicBoldItalic16'))
 
 
+class SkinOptionTests(unittest.TestCase):
+    """Optional spec parts (docs/ADDONS.md "Skins"; High School Story's skin, owner 2026-11-30): `tab.align: start` puts the
+    name at the box's left whatever the ring's side; `outlines` gives a face its own fill and a white edge."""
+
+    def test_a_start_aligned_tab_sits_at_the_box_left(self):
+        spec = dict(SPEC, tab=dict(SPEC['tab'], align='start'))
+        box = Rect(30, 300, 260, 70)
+        name = SimpleNamespace(width=80, ink_bounds=(0, 2, 80, 14))
+        for mode, ring in ((1, Rect(0, 230, 128, 128)), (2, Rect(200, 230, 128, 128)), (3, None)):
+            tab, _, scale = DialogueLayout.skin_tab(spec, box, ring, mode, name)
+            self.assertEqual((tab.x, scale), (box.x - 10 + 12, 1), mode)
+        long = SimpleNamespace(width=200, ink_bounds=(0, 2, 200, 14))
+        tab, _, scale = DialogueLayout.skin_tab(spec, box, Rect(200, 230, 128, 128), 2, long)
+        self.assertLess(scale, 1)
+        self.assertLessEqual(tab.x + tab.width, 206 + 1e-9)                  # (kept off the ring)
+
+    def test_an_outlined_face_takes_its_fill_and_edge(self):
+        try:
+            from exp_runtime import vector_text
+        except ImportError as error:                    # (the player's pygame)
+            self.skipTest(str(error))
+        from exp_runtime import addon_features as features
+        self.addCleanup(features._active.clear)
+        self.addCleanup(features._merged.clear)
+        spec = dict(SPEC, fonts={'bold': 29190}, outlines={'bold': {'fill': [122, 26, 34], 'stroke': 0.16}})
+        manifest = {'version': 1, 'game': 'shs', 'pack': 31650,
+                    'skin': {'key': 'made', 'name': 'Made', 'spec': 29100, 'font_prefix': 'MADE'}}
+        held = {features.FEATURES: json.dumps(manifest).encode(), 29100: json.dumps(spec).encode(), 29190: b'a face'}
+        class Library:                                  # (the registry holds a library weakly)
+            game_id, kind, addons = 'shs', 'apk', [dict(addon='made')]
+
+            def addon_resource(self, addon, resource):
+                return held.get(resource)
+        library = Library()
+        features.activate(library)
+        from unittest.mock import patch
+        with patch.object(vector_text, 'load_font', return_value='base'), \
+                patch.object(vector_text, 'vector_font', return_value='face') as made:
+            self.assertEqual(vector_text.skin_font(library, 'MADEBold18'), 'face')
+            vector_text.skin_font(library, 'MADE16')                       # (a face without an outline: plain)
+        self.assertEqual([(c.kwargs['fill'], c.kwargs['stroke']) for c in made.call_args_list],
+                         [((122, 26, 34), 0.16)])                          # (no body face: the base font as it is)
+
+
 class SlantTests(unittest.TestCase):
     def test_a_slanted_glyph_leans_right_above_its_baseline(self):
         import pygame
