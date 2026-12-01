@@ -343,6 +343,17 @@ class QuestPickTests(unittest.TestCase):
         # (nobody takes a word of a cast member's name: Coach Hal, though he has no look)
         self.assertNotIn('Hal', names.values())
 
+    def test_the_owners_swaps_trade_two_looks_names(self):
+        episode = self.episode([])
+        a, b = (episode.look_names[f'date/female/{n}'] for n in (0, 1))
+        swaps = hss.NAME_SWAPS
+        try:
+            hss.NAME_SWAPS = ((a, b),)
+            names = hss.look_names(episode.table, episode.game_names)
+        finally:
+            hss.NAME_SWAPS = swaps
+        self.assertEqual((names['date/female/0'], names['date/female/1']), (b, a))
+
     def test_past_the_starting_names_the_looks_take_more_names_then_share(self):
         game = FakeGame()
         game.config['character'].update(male_customization_config=dict(

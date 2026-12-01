@@ -354,6 +354,9 @@ def generic_gender(seed):
 # Names past the game's starting names (owner, 2026-12-01): 92 guys' looks, and 85 of HSS's 97 guys' names aren't a cast
 # member's. Only ever added to, at the end (the looks that take them are the last to run out).
 MORE_NAMES = {'male': ('Adam', 'Bryce', 'Garrett', 'Gilberto', 'Tony', 'Walter', 'Stan')}
+# The owner's swaps after the labelled sheet (2026-12-01): the two looks going by these names trade them.
+NAME_SWAPS = (('Gilberto', 'Chuck'), ('Garrett', 'Horace'), ('Austin', 'Royal'), ('Walter', 'Howard'),
+              ('Bryce', 'Kanoro'), ('Edward', 'Zander'), ('Emilio', 'Hiroto'), ('Caitlin', 'Zoe'), ('Alex', 'Tsering'))
 
 
 def look_names(table, game_names, cast_names=()):
@@ -385,6 +388,10 @@ def look_names(table, game_names, cast_names=()):
     for key, _, _ in table.entries:
         if key.startswith(('date/', 'pick/')):
             unused(key, key.split('/')[-2], zlib.crc32(f'name/{key}'.encode()))
+    named = {name: key for key, name in names.items() if key in generics or key.startswith(('date/', 'pick/'))}
+    for a, b in NAME_SWAPS:
+        if a in named and b in named:
+            names[named[a]], names[named[b]] = b, a
     return names
 
 
