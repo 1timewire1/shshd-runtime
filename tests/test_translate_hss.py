@@ -309,6 +309,95 @@ class TranslateTests(unittest.TestCase):
         self.assertEqual((you['speaker'], you['expression']), ('Sam', 4))
 
 
+class BackgroundTests(unittest.TestCase):
+    """H5: each scene over the background its words name, the shared bank's or (for a place the bank lacks) the add-on's."""
+
+    def test_the_narration_sets_the_place_and_lines_only_name_bank_places(self):
+        import hss_backgrounds as bg
+        self.assertEqual(bg.choose(['You step onto the fairgrounds at night.'], []), ('fair', 'night', 'narration'))
+        # (a line naming an add-on place is talk: the bank place the lines name wins, else the quad)
+        self.assertEqual(bg.choose(['Later...'], ['The county fair was fun.', 'See you in the cafeteria!'])[:2],
+                         ('cafeteria', 'day'))
+        self.assertEqual(bg.choose([], ['Meet me at the county fair.'])[0], bg.DEFAULT_PLACE)
+        # (without the add-on, its places are never chosen)
+        self.assertEqual(bg.choose(['You step onto the fairgrounds.'], [], addon=False)[0], bg.DEFAULT_PLACE)
+
+    def test_the_add_on_backgrounds_are_numbered_in_order_and_each_place_has_its_pictures(self):
+        import hss_backgrounds as bg
+        import hss_art
+        self.assertEqual(len(set(bg.ADDON_BACKGROUNDS)), len(bg.ADDON_BACKGROUNDS))
+        ids = bg.addon_backgrounds()
+        self.assertEqual(min(ids), bg.ADDON_BG_BASE)
+        self.assertGreater(bg.ADDON_BG_BASE, hss_art.PORTRAIT_END + hss_art.HIRES_OFFSET)    # (past the HD portraits)
+        self.assertLess(max(ids), 29100)                                 # (below the Story UI skin, hss_dialogue_skin)
+        for place, (pictures, _) in bg.PLACES.items():
+            self.assertEqual(len(pictures), 3, place)
+            for picture in pictures:
+                self.assertIn(bg.resource_id(picture), ids if isinstance(picture, str) else range(1000, 1139), place)
+        self.assertEqual(bg.bank_id('fair', 'night'), bg.ADDON_BG_BASE + bg.ADDON_BACKGROUNDS.index('0147'))
+
+    def game(self):
+        SCRIPTS['bg.lua'] = '''require "hss"
+function outro_bg_1(co)
+hss.evt(co,"You and Autumn walk into the fairgrounds as the sun sets.", "")
+hss.dlg(co,hss.A,"Look!")
+end
+function outro_bg_2(co)
+hss.evt(co,"Autumn wins a prize.", "")
+end
+function intro_bg_3(co)
+hss.evt(co,"The next day, you find Autumn in the cafeteria.", "")
+end
+function outro_bg_3(co)
+hss.evt(co,"Autumn nods.", "")
+end
+'''
+        game = FakeGame()
+        game.config['quest_chain_list'].append(dict(id='bg', quest_list=[
+            dict(id='bg_1', title='Fair', quote='', end_script=dict(script_name='bg.lua', scene_name='outro_bg_1')),
+            dict(id='bg_2', title='Fair', quote='', end_script=dict(script_name='bg.lua', scene_name='outro_bg_2')),
+            dict(id='bg_3', title='Lunch', quote='', start_script=dict(script_name='bg.lua', quest_autoname=True),
+                 end_script=dict(script_name='bg.lua', quest_autoname=True))]))
+        return game
+
+    def tearDown(self):
+        SCRIPTS.pop('bg.lua', None)
+
+    @unittest.skipUnless(HAS_PIL, 'Pillow')
+    def test_a_scene_changes_the_background_only_when_its_place_does(self):
+        import hss_backgrounds as bg
+        game = self.game()
+        keys = keys_for(game)
+        project, _ = hss.translate(game, 'bg', keys=keys, art=FakeArt(game.config))
+        shown = [n.asset for n in project.nodes if n.kind == 'background']
+        fair, cafeteria, quad = bg.bank_id('fair', 'sunset'), bg.bank_id('cafeteria'), bg.bank_id('quad')
+        # the opening's school, the fair (outro_bg_2 names no place: a new quest, the quad), the cafeteria (its outro
+        # names none: it stays)
+        self.assertEqual(shown, [hss.PLACEHOLDER_BACKGROUND, fair, quad, cafeteria])
+        assets = {a.id: a for a in project.assets}
+        self.assertEqual(assets[fair].addon, hss.ADDON_ID)
+        self.assertFalse(assets[cafeteria].addon)
+        self.assertFalse(any(a.data for a in assets.values()))
+        # without the add-on, the bank's places only
+        plain, _ = hss.translate(game, 'bg', keys=keys, art=False)
+        self.assertNotIn(fair, [n.asset for n in plain.nodes if n.kind == 'background'])
+        self.assertFalse(any(a.addon for a in plain.assets))
+
+    def test_an_override_puts_a_scene_where_the_file_says(self):
+        import hss_backgrounds as bg
+        game = self.game()
+        episode_overrides = {'bg/outro_bg_1': 'beach', 'bg/intro_bg_3': 1123}
+        original = bg.overrides
+        bg.overrides = lambda path=None: episode_overrides
+        try:
+            project, _ = hss.translate(game, 'bg', keys=keys_for(game), art=False)
+        finally:
+            bg.overrides = original
+        shown = [n.asset for n in project.nodes if n.kind == 'background']
+        self.assertEqual(shown[1], bg.bank_id('beach', 'sunset'))
+        self.assertIn(1123, shown)
+
+
 class SelectTests(unittest.TestCase):
     def test_reruns_join_their_first_run_and_the_last_run_is_the_episode(self):
         game = FakeGame()

@@ -35,6 +35,7 @@ import sys
 import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hss_backgrounds  # noqa: E402
 import hss_proto  # noqa: E402
 import lua_subset  # noqa: E402
 
@@ -43,9 +44,10 @@ EPISODE_VERSION = 1
 NAME_KEY = '$HSS_YOU'                   # the player's name in HSS, its own (decision D5), carried between its episodes
 NAME_PROMPT = "What's your name?"
 GAME_TITLE = 'High School Story'
-PLACEHOLDER_BACKGROUND = 1132           # the shared bank's school building by day, until the keyword table (H5)
+PLACEHOLDER_BACKGROUND = 1132           # the shared bank's school building by day: the opening's and the title card's
 PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 each; HD at +1000): hss_art.LookTable
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 1     # the add-on the episodes need (hss_addon.py)
+# The add-on the episodes need (hss_addon.py). Revisions: 2 SHS HD's episode backgrounds (hss_backgrounds.ADDON_BACKGROUNDS).
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 2
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -214,6 +216,55 @@ def scene_name(invocation, quest_id, kind):
     if invocation.get('quest_autoname'):
         return f'{kind}_{quest_id}'
     return None
+
+
+def scene_texts(body):
+    """A scene's narration (hss.evt) and its other lines (what people say, the options it offers), in order: what
+    hss_backgrounds.choose reads for its place."""
+    narration, lines = [], []
+
+    def walk(node):
+        if isinstance(node, tuple):
+            if node and node[0] == 'callx':
+                name = lua_subset.dotted(node[1])
+                strings = [a[1] for a in node[2] if a[0] == 'str']
+                if name == 'hss.evt' and strings:
+                    narration.append(strings[0])
+                elif name in ('hss.dlg', 'hss.dlgA') and strings:
+                    lines.append(strings[-1])
+                elif name in ('hss.showTextMenu', 'hss.showPremiumTextMenu'):
+                    lines.extend(strings)
+            for child in node:
+                walk(child)
+        elif isinstance(node, list):
+            for child in node:
+                walk(child)
+    walk(body)
+    return narration, lines
+
+
+def background_asset(resource, name):
+    """A background's asset: no data, the bank's own or the add-on's."""
+    from exp_runtime.creator.model import Asset
+    if resource >= hss_backgrounds.ADDON_BG_BASE:
+        return Asset(resource, name.replace('_', ' '), None, ADDON_ID)
+    return Asset(resource, name.replace('_', ' '), None)
+
+
+def scene_background(episode, scene, body, title, previous):
+    """(resource id, place) of the background a scene plays over (hss_backgrounds: its words, or its entry in the
+    overrides file). A scene that names no place keeps `previous` (its quest's earlier scene's place), else the quad.
+    Without the add-on (no art), its places are left out."""
+    override = episode.background_overrides.get(f'{episode.chain.get("id", "")}/{scene}')
+    narration, lines = scene_texts(body)
+    place, time, how = hss_backgrounds.choose(narration, lines, title, addon=episode.table is not None)
+    if isinstance(override, int):
+        return override, None
+    if override:
+        place = override
+    elif how == 'default' and previous:
+        place = previous
+    return hss_backgrounds.bank_id(place, time), place
 
 
 def requirements(quest):
@@ -656,6 +707,7 @@ class Episode:
             self.table = hss_art.LookTable(self.art.looks, self.cast, keys.generics, generic_gender)
             self.presets = [self.table.bank(f'preset/{n}') for n in range(len(hss_art.PRESETS) * hss_art.PRESETS_PER_ROW)]
         self.date_refs = {}             # 1, 2 -> the current quest's date's two references
+        self.background_overrides = hss_backgrounds.overrides()
         connected = chain.get('connected_reference_name')
         self.connected = ALIASES.get(connected, connected) if connected else None
 
@@ -1283,6 +1335,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
                       episode_version=EPISODE_VERSION, nodes=[])
     body = Builder(episode, 'n')
     missing = []
+    shown, backgrounds = PLACEHOLDER_BACKGROUND, {PLACEHOLDER_BACKGROUND}
     for index, quest in enumerate(episode.quests):
         quest_id = quest.get('id', '')
         episode.quest, episode.quest_id, episode.quest_index = quest, quest_id, index
@@ -1294,6 +1347,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
             character, name = episode.person(giver) if giver else ('', '')
             body.add('dialogue', text=story_text(request, episode.tokens()), character=character,
                      speaker='' if character else name)
+        place = None
         for invocation, kind in ((quest.get('start_script'), 'intro'), (quest.get('end_script'), 'outro')):
             name = scene_name(invocation, quest_id, kind)
             if name is None:
@@ -1301,6 +1355,11 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
             if name not in episode.functions:
                 missing.append(name)
                 continue
+            picture, place = scene_background(episode, name, episode.functions[name][1], quest.get('title') or '', place)
+            if picture != shown:
+                body.add('background', asset=picture, params={'variant': 0})
+                shown = picture
+                backgrounds.add(picture)
             body.returns.append([])
             body.block(episode.functions[name][1])
             body.pending += body.returns.pop()
@@ -1326,11 +1385,13 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
     turned = [n for n in body.nodes if n.kind == 'character_art']     # (the picks' portraits: slot_art)
     used |= {n.character for n in turned}
     project.characters = [c for key, c in episode.characters.items() if key in used]
-    # (the placeholder background: no data, a reference into SHS's shared bank, which HD replaces with its own copy)
+    # (backgrounds: no data; a bank id is a reference into SHS's shared bank, which HD replaces with its own copy, and an
+    # add-on id one into the HSS add-on)
     # (portraits: the presets', for the picker and the player, and the characters' who are in the episode, all in the
     # HSS add-on, which the episode then needs; a partner only named in the setup's question brings none)
     banks = ({c.portrait for c in project.characters} | set(episode.presets) | {n.asset for n in turned}) - {None}
-    project.assets = ([Asset(PLACEHOLDER_BACKGROUND, 'school building (placeholder)', None)] +
+    places = {hss_backgrounds.bank_id(p, t): p for p in hss_backgrounds.PLACES for t in ('day', 'night', 'sunset')}
+    project.assets = ([background_asset(i, places.get(i, 'school building')) for i in sorted(backgrounds)] +
                       (episode.portraits(banks) if episode.table is not None else []))
     if episode.table is not None:
         project.addons = [{'id': ADDON_ID, 'revision': ADDON_REVISION}]

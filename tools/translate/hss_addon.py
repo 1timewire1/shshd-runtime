@@ -7,8 +7,12 @@ APK folder: what every HSS episode (pack 31650) needs and the game it makes in S
 - The game in the chooser: its icon (26950, the app's launcher icon at 26951), its title look (26960: the loading screen
   as a photo over a soft copy of itself) and title music (26990: the game's background.mp3; first_day.mp3 at 26991 for
   the stories), all keyed `hss`, which the manifest's pack (31650) then belongs to (game_chooser.library_games).
+- Backgrounds (revision 2): SHS HD's episode backgrounds for the places SHS's shared bank lacks (hss_backgrounds:
+  28000 on), JPEG, from the background catalogue's bg-hd folder (`--backgrounds`; the SHS HD episodes' own 960 x 1440
+  pictures).
 
-    python tools/translate/hss_addon.py --apk "<High School Story - extracted>/apk" --out shshss.exp
+    python tools/translate/hss_addon.py --apk "<High School Story - extracted>/apk" --out shshss.exp \
+        [--backgrounds <catalogue>/bg-hd]
 """
 import argparse
 import io
@@ -21,6 +25,7 @@ from PIL import Image, ImageEnhance, ImageFilter
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hss  # noqa: E402
 import hss_art  # noqa: E402
+import hss_backgrounds  # noqa: E402
 import hss_dialogue_skin  # noqa: E402
 import title_looks  # noqa: E402
 
@@ -30,6 +35,8 @@ LOOK = 26960
 TITLE_MUSIC, STORY_MUSIC = 26990, 26991
 MUSIC_FILES = {TITLE_MUSIC: 'background.mp3', STORY_MUSIC: 'first_day.mp3'}
 PHOTO_WIDTH, PHOTO_CENTRE = 640, (384, 420)     # the loading screen as a photo, points (the menu's buttons below it)
+BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-hd')     # (the owner's catalogue; --backgrounds)
+JPEG_QUALITY = 88
 
 
 def png(image):
@@ -66,6 +73,16 @@ def icon(apk):
     return {ICON_SPEC: json.dumps(spec).encode(), ICON: png(picture)}
 
 
+def backgrounds(folder=BACKGROUNDS):
+    """{resource: JPEG bytes} of every background the add-on carries (hss_backgrounds.addon_backgrounds)."""
+    out = {}
+    for resource, number in hss_backgrounds.addon_backgrounds().items():
+        stream = io.BytesIO()
+        Image.open(Path(folder) / f'{number}.png').convert('RGB').save(stream, 'JPEG', quality=JPEG_QUALITY)
+        out[resource] = stream.getvalue()
+    return out
+
+
 def portraits(game, keys, progress=None):
     """{resource: PNG bytes} of every bank, SD and HD."""
     art = hss_art.Art.of(game)
@@ -80,7 +97,7 @@ def portraits(game, keys, progress=None):
     return out
 
 
-def build(apk, keys=None, progress=None):
+def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS):
     """The add-on's bytes."""
     from exp_runtime.addon_pack import pack_resources
     game = hss.Game.open(apk)
@@ -92,8 +109,10 @@ def build(apk, keys=None, progress=None):
     resources.update(icon(apk))
     for resource, name in MUSIC_FILES.items():
         resources[resource] = (assets / name).read_bytes()
+    pictures = backgrounds(background_folder)
+    resources.update(pictures)
     suffix = {hss_dialogue_skin.SPEC: '.json', LOOK: '.json', ICON_SPEC: '.json', hss_dialogue_skin.NAME_FACE: '.ttf',
-              TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3'}
+              TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3', **{n: '.jpg' for n in pictures}}
     files = {n: (f'{n}{suffix.get(n, ".png")}', data) for n, data in resources.items()}
     about = {'id': hss.ADDON_ID, 'title': hss.ADDON_TITLE, 'revision': hss.ADDON_REVISION, 'pack': hss.PACK_ID}
     data, _, _ = pack_resources(json.dumps(about).encode(), files, json.dumps(manifest()).encode())
@@ -104,8 +123,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--apk', required=True)
     parser.add_argument('--out', required=True)
+    parser.add_argument('--backgrounds', default=str(BACKGROUNDS), help="the background catalogue's bg-hd folder")
     args = parser.parse_args(argv)
-    data = build(args.apk, progress=lambda n, total, key: print(f'\r  portraits {n}/{total}', end='', flush=True))
+    data = build(args.apk, progress=lambda n, total, key: print(f'\r  portraits {n}/{total}', end='', flush=True),
+                 background_folder=args.backgrounds)
     Path(args.out).write_bytes(data)
     print(f'\nwrote {args.out} ({len(data) / 2 ** 20:.1f} MB)')
 
