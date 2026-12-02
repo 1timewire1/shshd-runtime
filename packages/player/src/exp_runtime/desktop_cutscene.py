@@ -5,12 +5,12 @@ as a stamp can start several times the frame's size.
 General's Aspect Ratio: the canvas is `size`'s width and the frame's shape, no taller than the spec serves (version 1: 3:4;
 version 2: its `tallest`); the desktop shows a shorter canvas at the frame's width, centred, with the backdrop above and below. A
 version 2 shot is cropped about its window's centre ('crop') or zoomed by height about its anchor ('height'), and an overlay may follow
-a shot's picture (cutscene_spec._check_version_2)."""
+a shot's picture (cutscene_spec._check_version_2). Its fades draw black over everything (cutscene.blackness)."""
 import io
 import math
 
 from . import graphics as pygame
-from .cutscene import moved, read_spec
+from .cutscene import blackness, moved, read_spec
 
 
 def _kept(centre, half, low, high):
@@ -30,6 +30,7 @@ class CutsceneRenderer:
         self._spec = None
         self._images = {}
         self._scaled = {}
+        self._veil = None
 
     def spec(self, spec_id):
         if self._spec_id != spec_id:
@@ -160,3 +161,17 @@ class CutsceneRenderer:
         for overlay in spec.get('overlays', ()):
             if overlay['start'] <= ms:
                 self._overlay(overlay, ms)
+        black = blackness(spec, ms)
+        if black > 0:
+            self._black(black)
+
+    def _black(self, level):
+        """The spec's fades: black over all of it, `level` (0-1) opaque."""
+        size = self.canvas.get_size()
+        if self._veil is None or self._veil.get_size() != size:
+            self._veil = pygame.Surface(size).convert()
+            self._veil.fill((0, 0, 0))
+        if level >= 1:
+            self.canvas.fill((0, 0, 0))
+            return
+        self.canvas.blit(pygame.faded(self._veil, round(level * 255)), (0, 0))

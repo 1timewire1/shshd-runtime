@@ -66,6 +66,21 @@ class TimelineTests(Windows):
         dialog.accept()
         self.assertEqual(dialog.spec, spec)
 
+    def test_going_on_and_fades_come_back_out_as_they_went_in(self):
+        """Owner, 2026-12-02 (User Test's opening): Goes on by itself at its hold, and the Fades table, in either version."""
+        spec = timeline()
+        spec.update(go_on=True, fades=[{'start': 0, 'end': 300, 'from': 100, 'to': 0},
+                                       {'start': 1600, 'end': 2000, 'from': 0, 'to': 100}])
+        dialog = self.dialog(spec)
+        self.assertEqual(dialog.current_spec(), spec)
+        self.assertEqual(dialog.current_spec()['version'], 1)
+        dialog.go_on.setChecked(False)
+        dialog.add_fade()
+        out = dialog.current_spec()
+        self.assertNotIn('go_on', out)
+        self.assertEqual(out['fades'][-1], {'start': 2000, 'end': 2000, 'from': 0, 'to': 100})
+        self.assertNotIn('fades', self.dialog().current_spec())
+
     def test_left_plain_it_stays_version_1_and_a_taller_frame_alone_makes_it_2(self):
         dialog = self.dialog()
         self.assertNotIn('tallest', dialog.current_spec())

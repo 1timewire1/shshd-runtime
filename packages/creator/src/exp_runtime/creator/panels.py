@@ -136,12 +136,15 @@ class CutsceneDialog(QDialog):
     Other frame shapes (version 2, General's Aspect Ratio; owner, 2026-12-02): the tallest and widest frames the pictures serve; a shot
     fitted by Crop (its window at the tallest shape, cut about its centre) or Height (its window at the frame's shape, narrowed in a
     taller frame about its anchor, which may travel to Anchor to; Min width keeps it at least that wide by zooming out, and Min width
-    to makes that travel too); an overlay may follow a shot (its number, from 1). Left at their plain values the spec stays version 1."""
+    to makes that travel too); an overlay may follow a shot (its number, from 1). Left at their plain values the spec stays version 1.
+
+    Goes on at its hold, and fades to or from black (owner, 2026-12-02: User Test's opening): either version."""
     SHOT_COLUMNS = ('Picture', 'Start', 'End', 'From X', 'From Y', 'From W', 'From H', 'To X', 'To Y', 'To W', 'To H', 'Ease out',
                     'Fit', 'Anchor X', 'Anchor Y', 'Anchor to X', 'Anchor to Y', 'Min width', 'Min width to')
     OVERLAY_COLUMNS = ('Picture', 'Start', 'End', 'From center X', 'From center Y', 'From W', 'From H',
                        'To center X', 'To center Y', 'To W', 'To H', 'Follows shot')
     SOUND_COLUMNS = ('At', 'Sound')
+    FADE_COLUMNS = ('Start', 'End', 'From black %', 'To black %')
 
     def __init__(self, spec, name, pictures, sounds, parent=None):
         """`pictures`, `sounds`: [(label, resource)] of what the project holds."""
@@ -169,6 +172,11 @@ class CutsceneDialog(QDialog):
         self.skip = self.number(spec['skip'], 0, 3600000)
         self.skip.setToolTip('Where a press before it jumps to.')
         form.addRow('A press jumps to', self.skip)
+        self.go_on = QCheckBox('Goes on by itself at its hold', self)
+        self.go_on.setChecked(spec.get('go_on') is True)
+        self.go_on.setToolTip('Off: it waits there for a press or Autoplay. On: it goes on as a press there would, '
+                              'as an opening that runs the length of its music.')
+        form.addRow('', self.go_on)
         self.music = QComboBox(self)
         self.music.addItem('None: its own clock', -1)
         for label, resource in sounds:
@@ -187,6 +195,9 @@ class CutsceneDialog(QDialog):
         self.sound_rows = self.table(self.SOUND_COLUMNS, layout, 'Sounds', self.add_sound)
         for sound in spec.get('sounds', ()):
             self.add_sound(sound)
+        self.fade_rows = self.table(self.FADE_COLUMNS, layout, 'Fades (black over the whole frame)', self.add_fade)
+        for fade in spec.get('fades', ()):
+            self.add_fade(fade)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept); buttons.rejected.connect(self.reject); layout.addWidget(buttons)
 
@@ -247,6 +258,13 @@ class CutsceneDialog(QDialog):
         self.sound_rows.setCellWidget(row, 0, self.number(sound['at'], 0, 3600000))
         self.sound_rows.setCellWidget(row, 1, self.picker(self.sounds, sound['sound']))
 
+    def add_fade(self, fade=None):
+        fade = fade or dict(start=self.hold.value(), end=self.hold.value(), **{'from': 0, 'to': 100})
+        row = self.fade_rows.rowCount(); self.fade_rows.insertRow(row)
+        for column, (value, high) in enumerate(((fade['start'], 3600000), (fade['end'], 3600000), (fade['from'], 100),
+                                                (fade['to'], 100))):
+            self.fade_rows.setCellWidget(row, column, self.number(value, 0, high))
+
     def next_start(self, table):
         rows = table.rowCount()
         return table.cellWidget(rows - 1, 2).value() if rows else 0
@@ -261,6 +279,12 @@ class CutsceneDialog(QDialog):
         spec.update(size=[self.width_field.value(), self.height_field.value()], hold=self.hold.value(), skip=self.skip.value())
         if self.music.currentData() != -1:
             spec['music'] = self.music.currentData()
+        if self.go_on.isChecked():
+            spec['go_on'] = True
+        fades = [dict(zip(('start', 'end', 'from', 'to'), (self.fade_rows.cellWidget(row, column).value() for column in range(4))))
+                 for row in range(self.fade_rows.rowCount())]
+        if fades:
+            spec['fades'] = sorted(fades, key=lambda fade: fade['start'])
         later = False                    # (a version 2 field in use)
         for row in range(self.shots.rowCount()):
             start, end, *numbers = self.read_row(self.shots, row, 11)

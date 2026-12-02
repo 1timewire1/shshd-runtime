@@ -20,10 +20,24 @@ shape, zoomed by height about its "anchor": [x, y]); and an overlay's "follow": 
 (cutscene_spec._check_version_2, desktop_cutscene.py), and optionally "widest": [w, h], the widest frame they serve (4:3 art: 768 x
 576), so a frame wider than 3:4 shows the picture in its own shape rather than the 3:4 one cut above and below. Version 1 serves 3:4
 only: a taller frame shows it centred, backdrop round it.
+
+Either version may add (owner, 2026-12-02: User Test's opening runs the length of its title music and fades out) "go_on": true, at
+its hold it goes on by itself, as a press there would; and "fades": [{"start": ms, "end": ms, "from": %, "to": %}, ...], black
+over the whole frame, its opacity in percent, one after another (blackness). A player from before them holds and shows no fade.
 """
 from dataclasses import dataclass, field
 
 from .cutscene_spec import CUTSCENE, CUTSCENE_QUERY, FORMAT, VERSION, _is_int, read_spec  # noqa: F401
+
+
+def blackness(spec, ms):
+    """How black the frame is at `ms` (0-1): the fade under way, else the last one's `to` (none before the first)."""
+    level = 0
+    for fade in spec.get('fades', ()):
+        if ms < fade['start']:
+            break
+        level = moved(dict(fade, **{'from': [fade['from']], 'to': [fade['to']]}), ms)[0]
+    return level / 100
 
 
 def moved(item, ms):
@@ -46,11 +60,14 @@ class Cutscene:
     next_cue: int = 0
     finished: bool = False
     sounds: list = field(default_factory=list)
+    goes_on = None                      # its spec's `go_on` (not saved: Session reads the spec again after a load)
 
     @classmethod
     def opened(cls, spec_id, data):
         spec = read_spec(data)
-        return cls(spec_id, spec['hold'], spec['skip'], spec.get('music', -1), [[s['at'], s['sound']] for s in spec.get('sounds', [])])
+        game = cls(spec_id, spec['hold'], spec['skip'], spec.get('music', -1), [[s['at'], s['sound']] for s in spec.get('sounds', [])])
+        game.goes_on = spec.get('go_on') is True
+        return game
 
     @property
     def held(self):
@@ -66,10 +83,17 @@ class Cutscene:
     def tick(self, elapsed_ms):
         self._to(self.elapsed_ms + elapsed_ms)
 
+    LOOPED_MS = 1000
+
     def sync(self, ms):
-        """The music's position (ms): the clock follows it, either way, until the hold. A sound never plays twice."""
-        if not self.held:
-            self._to(ms)
+        """The music's position (ms): the clock follows it, either way, until the hold. A sound never plays twice. A
+        track far behind the clock has come round again (a looping one shorter than the hold): its own clock from there."""
+        if self.held:
+            return
+        if ms < self.elapsed_ms - self.LOOPED_MS:
+            self.music = -1
+            return
+        self._to(ms)
 
     def press(self):
         self.music = -1

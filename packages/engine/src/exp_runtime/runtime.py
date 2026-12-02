@@ -32,7 +32,7 @@ from .title_screen import TitleScreen
 from .loading import loading_waits, retained_word
 from .minigames import MINIGAMES
 from .shs11_games import GRID_SOUNDS, SOUND_RIGHT_PICK
-from .cutscene import Cutscene
+from .cutscene import Cutscene, read_spec as read_cutscene_spec
 from .x360_diss import PASS_SCORE
 from .x360_games import SLOTS
 from .shadows_rounds import ShadowsRound
@@ -1282,12 +1282,7 @@ class Session:
         elif action.name == 'cutscene':
             if value is not None:
                 raise ValueError('A cutscene takes a press')
-            self.engine.cutscene.press()
-            if not self.engine.cutscene.finished:
-                return action
-            if self._queue_transition(0):           # service 16 before it: it stays up under the closing blinds
-                return action
-            return self._complete_minigame(result=0)
+            return self._press_cutscene(action)
         elif action.name == 'x360_puzzle':
             if value is not None:
                 raise ValueError('The jewel puzzle takes a press')
@@ -1757,6 +1752,20 @@ class Session:
         return self.pending
 
     @_sound_batch
+    def _press_cutscene(self, action):
+        self.engine.cutscene.press()
+        if not self.engine.cutscene.finished:
+            return action
+        if self._queue_transition(0):           # service 16 before it: it stays up under the closing blinds
+            return action
+        return self._complete_minigame(result=0)
+
+    def _cutscene_goes_on(self, game):
+        """Whether the cutscene goes on by itself at its hold (its spec's `go_on`; read again after a load)."""
+        if game.goes_on is None:
+            game.goes_on = read_cutscene_spec(self.resources.read_asset(game.spec)).get('go_on') is True
+        return game.goes_on
+
     def tick(self, elapsed_ms: int, *, pause_minigame: bool = False) -> EngineAction:
         """Advance active time only; time spent outside the app is excluded."""
         if type(elapsed_ms) is not int or elapsed_ms < 0:
@@ -1914,6 +1923,8 @@ class Session:
             if game.sounds:
                 self.engine.request_sound(*game.sounds)
                 game.sounds.clear()
+            if game.held and not game.finished and self._cutscene_goes_on(game):
+                return self._press_cutscene(self.pending)
             return self.pending
         if self.pending and self.pending.name == 'x360_puzzle':
             game = self.engine.x360_puzzle

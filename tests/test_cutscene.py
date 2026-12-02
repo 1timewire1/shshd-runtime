@@ -89,6 +89,42 @@ class ClockTests(unittest.TestCase):
             with self.subTest(bad=bad[:30]), self.assertRaises(ValueError):
                 read_spec(bad)
 
+    FADES = [{'start': 0, 'end': 400, 'from': 100, 'to': 0}, {'start': 2000, 'end': 2600, 'from': 0, 'to': 100}]
+
+    def test_fades_put_black_over_it_one_after_another(self):
+        """Owner, 2026-12-02 (User Test's opening fades out of its title shot): black's opacity in percent, the last one's
+        `to` held after it."""
+        from exp_runtime.cutscene import blackness
+        spec = read_spec(encoded(fades=self.FADES))
+        self.assertEqual([blackness(spec, ms) for ms in (0, 200, 400, 1999, 2300, 2600, 9000)],
+                         [1, 0.5, 0, 0, 0.5, 1, 1])
+        self.assertEqual(blackness(read_spec(encoded()), 2000), 0)
+        for bad in ([{'start': 0, 'end': 10, 'from': 0, 'to': 101}], [{'start': 10, 'end': 5, 'from': 0, 'to': 100}],
+                    [{'start': 0, 'end': 500, 'from': 0, 'to': 100}, {'start': 400, 'end': 600, 'from': 100, 'to': 0}],
+                    [{'start': 0, 'end': 10, 'from': 0.5, 'to': 100}], {}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                read_spec(encoded(fades=bad))
+        with self.assertRaises(ValueError):
+            read_spec(encoded(go_on=1))
+
+    def test_go_on_is_read_from_the_spec_and_not_saved(self):
+        self.assertTrue(Cutscene.opened(SPEC_ID, encoded(go_on=True)).goes_on)
+        self.assertFalse(Cutscene.opened(SPEC_ID, encoded()).goes_on)
+        from dataclasses import asdict
+        self.assertNotIn('goes_on', asdict(Cutscene.opened(SPEC_ID, encoded(go_on=True))))
+
+    def test_a_track_that_comes_round_again_lets_go_of_the_clock(self):
+        """A looping track shorter than the hold would drag the clock back to its start: past a second behind, the
+        clock runs on its own."""
+        game = Cutscene.opened(SPEC_ID, encoded(music=26900))
+        game.sync(2900)
+        game.sync(2850)                                 # a little behind: followed
+        self.assertEqual(game.elapsed_ms, 2850)
+        game.sync(30)                                   # round again
+        self.assertEqual((game.elapsed_ms, game.music), (2850, -1))
+        game.tick(150)
+        self.assertTrue(game.held)
+
 
 def story():
     """Plays where the player draws cutscenes, fading out of its last press; otherwise goes straight on."""
@@ -180,6 +216,48 @@ class SessionTests(unittest.TestCase):
         state['version'] = 34
         del state['engine']['cutscene']
         self.assertIsNone(Session.from_snapshot(plain.resources, state).engine.cutscene)
+
+    def going_on(self):
+        session = session_for(story())
+        session.resources.read_asset = {SPEC_ID: encoded(go_on=True)}.__getitem__
+        session.cutscenes = True
+        session.advance()
+        return session
+
+    def test_one_that_goes_on_needs_no_press_at_its_hold(self):
+        """Owner, 2026-12-02: User Test's opening cards go on by themselves, under the closing blinds queued before it."""
+        session = self.going_on()
+        session.tick(2999)
+        self.assertFalse(session.transitioning)
+        session.tick(1)
+        self.assertEqual(session.pending.name, 'cutscene')
+        self.assertTrue(session.transitioning)
+        for _ in range(400):
+            action = session.tick(50)
+            if not session.transitioning:
+                break
+        self.assertEqual((action.name, action.details['text']), ('dialogue', 'After'))
+
+    def test_a_press_still_skips_it_and_a_loaded_one_still_goes_on(self):
+        session = self.going_on()
+        session.answer()
+        session.answer()                                # the skip, then the hold: on by itself from there
+        session.tick(0)
+        self.assertTrue(session.transitioning)
+        session = self.going_on()
+        session.tick(700)
+        restored = Session.from_snapshot(session.resources, session.snapshot())
+        self.assertIsNone(restored.engine.cutscene.goes_on)
+        restored.tick(2300)
+        self.assertTrue(restored.engine.cutscene.goes_on)
+        self.assertTrue(restored.transitioning)
+
+    def test_the_picker_shows_the_picture_before_a_fade_to_black(self):
+        from exp_runtime import episode_thumbnails
+        session = session_for(story())
+        session.resources.read_asset = {SPEC_ID: encoded(fades=ClockTests.FADES[1:], hold=3000)}.__getitem__
+        self.assertTrue(episode_thumbnails.run_to_title_card(session))
+        self.assertEqual(session.engine.cutscene.elapsed_ms, 2000)
 
 
 class CreatorTests(unittest.TestCase):
@@ -283,6 +361,22 @@ class PlayerTests(unittest.TestCase):
             ui._sync_cutscene()
             self.assertEqual(session.engine.cutscene.elapsed_ms, 1260)      # another track, or Music off: its own clock
             stream.current = None
+
+    def test_a_fade_draws_black_over_the_shot_and_its_overlays(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            ui, session = self.desktop(temporary, fades=ClockTests.FADES)
+            renderer = ui.cutscene_renderer
+            renderer.draw(session)
+            self.assertEqual(renderer.canvas.get_at((5, 5))[:3], (0, 0, 0))
+            session.tick(200)
+            renderer.draw(session)
+            self.assertTrue(90 <= renderer.canvas.get_at((5, 5))[0] <= 110)
+            session.tick(1000)
+            renderer.draw(session)
+            self.assertEqual(renderer.canvas.get_at((5, 5))[:3], (200, 0, 0))
+            session.tick(1800)
+            renderer.draw(session)
+            self.assertEqual(renderer.canvas.get_at((10, 20))[:3], (0, 0, 0))       # the stamp too
 
     def test_it_waits_for_its_first_frame_on_the_screen(self):
         """Its first draw loads all its pictures (seconds on a phone, under the episode's loading screen): the clock and

@@ -44,9 +44,26 @@ def read_spec(data):
     if (not all(isinstance(s, dict) and _is_int(s.get('at')) and _is_int(s.get('sound')) for s in sounds)
             or any(a['at'] > b['at'] for a, b in zip(sounds, sounds[1:]))):
         raise ValueError('Invalid cutscene sounds')
+    if 'go_on' in spec and not isinstance(spec['go_on'], bool):
+        raise ValueError('Invalid cutscene go_on')
+    _check_fades(spec.get('fades', []))
     if spec['version'] >= 2:
         _check_version_2(spec)
     return spec
+
+
+def _check_fades(fades):
+    """Optional `fades` (owner, 2026-12-02: User Test's opening fades its title shot out): black over the whole frame, its
+    opacity in percent going `from` -> `to` between `start` and `end`, one after another (cutscene.blackness)."""
+    if not isinstance(fades, list):
+        raise ValueError('Invalid cutscene fades')
+    for fade in fades:
+        if (not isinstance(fade, dict) or not _is_int(fade.get('start')) or not _is_int(fade.get('end'))
+                or fade['end'] < fade['start']
+                or not all(_is_int(fade.get(key)) and 0 <= fade[key] <= 100 for key in ('from', 'to'))):
+            raise ValueError('Invalid cutscene fade')
+    if any(a['end'] > b['start'] for a, b in zip(fades, fades[1:])):
+        raise ValueError("A cutscene's fades come one after another")
 
 
 def _is_point(value):
