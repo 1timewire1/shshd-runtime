@@ -131,10 +131,16 @@ class ListDialog(QDialog):
 class CutsceneDialog(QDialog):
     """shshd-runtime: a storyboard cutscene's timeline: tables of shots, overlays and sounds (cutscenes.py). Times are milliseconds. A
     shot's window is the part of its picture that fills the frame, and one the frame's size is the sharpest and cheapest to draw. Preview
-    from the node plays it."""
-    SHOT_COLUMNS = ('Picture', 'Start', 'End', 'From X', 'From Y', 'From W', 'From H', 'To X', 'To Y', 'To W', 'To H', 'Ease out')
+    from the node plays it.
+
+    Other frame shapes (version 2, General's Aspect Ratio; owner, 2026-12-02): the tallest and widest frames the pictures serve; a shot
+    fitted by Crop (its window at the tallest shape, cut about its centre) or Height (its window at the frame's shape, narrowed in a
+    taller frame about its anchor, which may travel to Anchor to; Min width keeps it at least that wide by zooming out, and Min width
+    to makes that travel too); an overlay may follow a shot (its number, from 1). Left at their plain values the spec stays version 1."""
+    SHOT_COLUMNS = ('Picture', 'Start', 'End', 'From X', 'From Y', 'From W', 'From H', 'To X', 'To Y', 'To W', 'To H', 'Ease out',
+                    'Fit', 'Anchor X', 'Anchor Y', 'Anchor to X', 'Anchor to Y', 'Min width', 'Min width to')
     OVERLAY_COLUMNS = ('Picture', 'Start', 'End', 'From center X', 'From center Y', 'From W', 'From H',
-                       'To center X', 'To center Y', 'To W', 'To H')
+                       'To center X', 'To center Y', 'To W', 'To H', 'Follows shot')
     SOUND_COLUMNS = ('At', 'Sound')
 
     def __init__(self, spec, name, pictures, sounds, parent=None):
@@ -149,6 +155,14 @@ class CutsceneDialog(QDialog):
         self.width_field, self.height_field = self.number(spec['size'][0], 1, 8192), self.number(spec['size'][1], 1, 8192)
         size = QHBoxLayout(); size.addWidget(self.width_field); size.addWidget(self.height_field)
         form.addRow('Frame size', size)
+        self.tallest = self.number(spec.get('tallest', spec['size'])[1], 1, 8192)
+        self.tallest.setToolTip('The tallest frame the pictures serve, as tall at the frame size\'s width (9:21: 1792 for 768). '
+                                'Left at the frame height, taller frames show the frame size centred.')
+        form.addRow('Tallest frame height', self.tallest)
+        self.widest = self.number(spec.get('widest', [0, 0])[1], 0, 8192)
+        self.widest.setToolTip('The widest frame the pictures serve, as tall at the frame size\'s width (4:3: 576 for 768). '
+                               '0: a wider frame shows the frame size across it, cut above and below.')
+        form.addRow('Widest frame height', self.widest)
         self.hold = self.number(spec['hold'], 0, 3600000)
         self.hold.setToolTip('Where it stays until a press or Autoplay: its title card, if it has one.')
         form.addRow('Holds at', self.hold)
@@ -208,6 +222,14 @@ class CutsceneDialog(QDialog):
             self.shots.setCellWidget(row, column, self.number(value, -100000, 3600000))
         ease = QCheckBox(self); ease.setChecked(shot.get('ease') == 'out')
         self.shots.setCellWidget(row, 11, ease)
+        fit = QComboBox(self)
+        fit.addItem('Crop', 'crop'); fit.addItem('Height', 'height')
+        fit.setCurrentIndex(fit.findData(shot.get('fit', 'crop')))
+        self.shots.setCellWidget(row, 12, fit)
+        anchor = shot.get('anchor', [0, 0])
+        extra = (*anchor, *shot.get('anchor_to', anchor), shot.get('min_width', 0), shot.get('min_width_to', 0))
+        for column, value in enumerate(extra, 13):
+            self.shots.setCellWidget(row, column, self.number(value, 0 if column >= 17 else -100000, 100000))
 
     def add_overlay(self, overlay=None):
         from .cutscenes import blank_overlay
@@ -216,6 +238,8 @@ class CutsceneDialog(QDialog):
         self.overlays.setCellWidget(row, 0, self.picker(self.pictures, overlay['image']))
         for column, value in enumerate((overlay['start'], overlay['end'], *overlay['from'], *overlay['to']), 1):
             self.overlays.setCellWidget(row, column, self.number(value, -100000, 3600000))
+        follow = overlay.get('follow')
+        self.overlays.setCellWidget(row, 11, self.number(0 if follow is None else follow + 1, 0, 99))
 
     def add_sound(self, sound=None):
         sound = sound or dict(at=0, sound=0)
@@ -237,16 +261,39 @@ class CutsceneDialog(QDialog):
         spec.update(size=[self.width_field.value(), self.height_field.value()], hold=self.hold.value(), skip=self.skip.value())
         if self.music.currentData() != -1:
             spec['music'] = self.music.currentData()
+        later = False                    # (a version 2 field in use)
         for row in range(self.shots.rowCount()):
             start, end, *numbers = self.read_row(self.shots, row, 11)
             shot = {'image': self.shots.cellWidget(row, 0).currentData(), 'start': start, 'end': end, 'from': numbers[:4], 'to': numbers[4:]}
             if self.shots.cellWidget(row, 11).isChecked():
                 shot['ease'] = 'out'
+            if self.shots.cellWidget(row, 12).currentData() == 'height':
+                x, y, to_x, to_y, least, least_to = (self.shots.cellWidget(row, column).value() for column in range(13, 19))
+                shot.update(fit='height', anchor=[x, y])
+                if [to_x, to_y] != [x, y]:
+                    shot['anchor_to'] = [to_x, to_y]
+                if least:
+                    shot['min_width'] = least
+                if least_to:
+                    shot['min_width_to'] = least_to
+                later = True
             spec['shots'].append(shot)
         for row in range(self.overlays.rowCount()):
             start, end, *numbers = self.read_row(self.overlays, row, 11)
-            spec['overlays'].append({'image': self.overlays.cellWidget(row, 0).currentData(), 'start': start, 'end': end,
-                                     'from': numbers[:4], 'to': numbers[4:]})
+            overlay = {'image': self.overlays.cellWidget(row, 0).currentData(), 'start': start, 'end': end,
+                       'from': numbers[:4], 'to': numbers[4:]}
+            follow = self.overlays.cellWidget(row, 11).value()
+            if follow:
+                overlay['follow'] = follow - 1
+                later = True
+            spec['overlays'].append(overlay)
+        width, height = spec['size']
+        tallest, widest = self.tallest.value(), self.widest.value()
+        if later or tallest > height or widest:
+            spec['version'] = 2
+            spec['tallest'] = [width, max(tallest, height)]
+            if widest:
+                spec['widest'] = [width, widest]
         for row in range(self.sound_rows.rowCount()):
             spec['sounds'].append(dict(at=self.sound_rows.cellWidget(row, 0).value(), sound=self.sound_rows.cellWidget(row, 1).currentData()))
         spec['shots'].sort(key=lambda shot: shot['start'])

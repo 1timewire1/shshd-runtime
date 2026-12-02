@@ -60,12 +60,24 @@ def _check_version_2(spec):
     the frame's; 'height', its windows at `size`'s shape (a painting no taller than 3:4), the frame's height kept and the
     sides narrowed about its `anchor` [x, y] (picture pixels), so a taller frame zooms in on the anchor; with
     `anchor_to` [x, y] the anchor travels there as the window travels to `to` (its pace and easing: a pan from shoes to
-    face, reference/handoff_x360_storyboard_v2_reply.md). An overlay may `follow` a shot (its index): its centre stays on
-    the same place in that shot's picture, its size in frame pixels, kept on the canvas (desktop_cutscene._placed)."""
+    face, reference/handoff_x360_storyboard_v2_reply.md); with `min_width` (picture pixels, at most its window's width) a
+    frame narrow enough to make the window narrower than that keeps that width and grows the window's height about the anchor
+    instead, zooming out (owner, 2026-12-02: two people side by side stay in a 9:21 frame); `min_width_to` makes it travel
+    there with the window (none at the start without `min_width`: a pan that widens as it reveals). An overlay may `follow` a shot (its index): its centre stays on
+    the same place in that shot's picture, its size in frame pixels, kept on the canvas (desktop_cutscene._placed).
+
+    An optional `widest` [w, h], as wide as `size` and no taller, is the widest frame the stills serve (4:3: 768 x 576;
+    owner, 2026-12-02: 4:3 art in a 4:3 frame): without it a frame wider than 3:4 draws the 3:4 picture across it, cut
+    above and below; with it the picture is the frame's own shape down to `widest`, 'crop' windows cropped about their
+    centre and 'height' windows widened about their anchor, as narrower frames narrow them."""
     size, tallest = spec['size'], spec.get('tallest')
     if (not isinstance(tallest, list) or len(tallest) != 2 or not all(_is_int(v) and v > 0 for v in tallest)
             or tallest[0] != size[0] or tallest[1] < size[1]):
         raise ValueError('A version 2 cutscene names its tallest frame, as wide as its size')
+    widest = spec.get('widest')
+    if widest is not None and (not isinstance(widest, list) or len(widest) != 2 or not all(_is_int(v) and v > 0 for v in widest)
+                               or widest[0] != size[0] or widest[1] > size[1]):
+        raise ValueError("A cutscene's widest frame is as wide as its size and no taller")
     shots = spec['shots']
     for shot in shots:
         fit = shot.get('fit', 'crop')
@@ -73,6 +85,9 @@ def _check_version_2(spec):
             raise ValueError('Invalid cutscene fit')
         if 'anchor_to' in shot and not (fit == 'height' and _is_point(shot['anchor_to'])):
             raise ValueError('Invalid cutscene anchor_to')
+        for key in ('min_width', 'min_width_to'):
+            if key in shot and not (fit == 'height' and type(shot[key]) in (int, float) and shot[key] > 0):
+                raise ValueError(f'Invalid cutscene {key}')
     for overlay in spec.get('overlays', []):
         follow = overlay.get('follow')
         if follow is not None and not (_is_int(follow) and 0 <= follow < len(shots)):
