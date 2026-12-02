@@ -1409,8 +1409,12 @@ class Backend:
     K_UP, K_DOWN, K_PAGEUP, K_PAGEDOWN, K_F5, K_F9 = range(256, 262)
     # Keys the HD menus also read; the host sends only Return, Backspace and Escape (ios.Host._event).
     K_LEFT, K_RIGHT, K_KP_ENTER = range(262, 265)
+    # (the desktop's full-screen key, Alt+Enter or F11, and the controllers' blanks: the shared code reads them on every
+    # key; without them a key in name entry stopped the iPad, 'Backend' object has no attribute 'K_F11', 2026-12-02)
+    K_F11 = 265
+    K_UNKNOWN = 0
     K_i = 105
-    KMOD_SHIFT = 3
+    KMOD_SHIFT, KMOD_ALT, KMOD_NONE = 3, 768, 0
     # Events and keys the shared code names though this host never sends them (a keyboard's letters, the keypad, key
     # releases, fingers: desktop and Android input): defined so the code loads and compares, distinct from the rest.
     KEYUP, FINGERDOWN, FINGERUP, FINGERMOTION = range(13, 17)

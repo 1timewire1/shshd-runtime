@@ -172,6 +172,23 @@ class NativeDrawingTests(unittest.TestCase):
         self.assertEqual(pixels.getpixel((400, 600)), (200, 10, 10, 255))
         self.assertEqual(pixels.getpixel((400, 100)), (0, 0, 0, 255))
 
+    def test_the_ios_backend_names_every_constant_the_shared_code_reads(self):
+        """The shared code reads pygame's names through graphics; the iOS backend must define each (F11's full screen,
+        added for computers, stopped the iPad's name entry: 'Backend' object has no attribute 'K_F11', 2026-12-02)."""
+        import re
+        root = Path(__file__).resolve().parents[1] / 'packages'
+        used = {}
+        for path in list((root / 'player' / 'src' / 'exp_runtime').rglob('*.py')) + list((root / 'shs' / 'src').rglob('*.py')) \
+                + list((root / 'cod' / 'src').rglob('*.py')):
+            if path.name in ('android.py', 'sdl_audio.py', 'drawing.py') or 'creator' in path.parts:
+                continue
+            text = path.read_text(encoding='utf-8')
+            if 'graphics as pygame' in text:
+                for name in re.findall(r'\bpygame\.([A-Z][A-Z0-9_]+)\b', text):
+                    used.setdefault(name, path.name)
+        self.assertIn('K_F11', used)
+        self.assertEqual({name: where for name, where in used.items() if not hasattr(d.Backend, name)}, {})
+
     def test_convert_makes_a_see_through_picture_opaque_so_its_view_covers_a_canvas(self):
         """pygame's convert() drops per-pixel alpha; here it returned the picture as it was. A Claire Hart round composes
         its scene (art with see-through pixels) and converts it, then blits a scaled view over its canvas each frame and
