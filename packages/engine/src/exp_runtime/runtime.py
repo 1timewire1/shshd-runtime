@@ -2698,9 +2698,10 @@ class Session:
                     elif details['visible_character_id'] > 0 and details['presentation_mode'] in (1, 2) and not narration:
                         raise SaveError('NPC dialogue is missing its relationship state')
                     if request.yield_id in (15, 76):
-                        # HD's own case 0xf reads its first two words (engine.py); Android's and the
-                        # iPhone's skip a negative prefix (shs/services.py).
-                        refs = request.args
+                        # HD's own case 0xf reads its first two words, or those past a style marker (engine.py
+                        # hd_named_refs); Android's and the iPhone's skip a negative prefix (shs/services.py).
+                        from .engine import hd_named_refs
+                        refs = hd_named_refs(request.args)
                         if request.yield_id == 15 and game_id(resources) == 'shs' and engine.hd_version is None:
                             from .shs.services import named_dialogue_refs
                             refs = named_dialogue_refs(request)

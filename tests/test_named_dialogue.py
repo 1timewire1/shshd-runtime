@@ -85,6 +85,21 @@ class NamedDialogueTests(unittest.TestCase):
                                 'sound_serial', 'strings'):
                         self.assertEqual(getattr(s.engine, key), getattr(before, key), key)
 
+    def test_a_style_marker_first_is_skipped_as_android_skips_it(self):
+        # (V120_PLAN.md H5: Homecoming Queen's `(-3, "Audience", "WOO HOO!", -240)` showed "Audience" as a nameless line in
+        # HD; Android and the iPhone build skip the marker, adding no emphasis)
+        for service, hd in ((15, None), (15, '1.4.38'), (76, None), (76, '1.4.38')):
+            with self.subTest(service=service, hd=hd):
+                s = Session(resources('Audience', 'WOO HOO!', service=service, prefix=(-3,), extra=(-240, 0)))
+                s.engine.hd_version = hd                     # (HD's own case 0xf, or Android's)
+                d = s.advance().details
+                self.assertEqual((d['speaker'], d['text'], d['presentation_mode'], d['mode']),
+                                 ('Audience', 'WOO HOO!', 3, 0))
+                restored = Session.from_snapshot(s.resources, s.snapshot())       # (its save checks out)
+                self.assertEqual(restored.pending.details['speaker'], 'Audience')
+        plain = Session(resources('Audience', 'Yay!', service=15, extra=(-240,))).advance().details
+        self.assertEqual((plain['speaker'], plain['text']), ('Audience', 'Yay!'))       # (the usual 4-argument call)
+
     def test_empty_and_dynamic_strings_are_names_not_character_ids(self):
         r = Resources(program(*host_call(76, -1, 0x7ff5),
                               *host_call(76, 0x7ff6, -1), 0x33))

@@ -57,6 +57,13 @@ POLL_WAIT_MS = 1000
 OPTION_DETAIL = '\x1f'      # shshd-runtime: separates a built choice option's label from its detail line (service 3)
 
 
+def hd_named_refs(args):
+    """Service 15 / 76's (title, text) references in HD's presentation: its first two words, or past a style marker
+    (-2 / -3) put first in a 5-word call (the eight such calls found: `-3, title, text, n, n`), as Android 1.0.9 and the
+    iPhone build read it (V120_PLAN.md H5). A shorter call keeps HD's own reading."""
+    return tuple(args[1:3]) if len(args) >= 5 and args[0] in (-2, -3) else tuple(args[:2])
+
+
 @dataclass(frozen=True)
 class EngineAction:
     name: str
@@ -1417,8 +1424,14 @@ class EngineState:
             at_least(2)
             # Only the first two arguments are read (title, text); the rest of a 4- or 5-argument call is
             # ignored. A negative pointer other than -1 dereferences unmapped memory natively (an empty
-            # string): 20_Party_Fowl passes a `-3` style marker as the title, the way service 13 takes one.
-            speaker, text = ('' if ref < 0 else self.read_text(vm, ref) for ref in args[:2])
+            # string).
+            # shshd-runtime (V120_PLAN.md H5, owner 2026-12-01: a user's report of Homecoming Queen's "Audience"): eight
+            # 5-argument calls in six episodes put a style marker first, `(-3, title, text, ...)` (Homecoming Queen's
+            # "Audience" / "WOO HOO!" and "Bike", As Time Goes By's "Audience", Party Fowl's "Voice", Road Rules' "HORN"
+            # and "ENGINE", When Howard Met...'s "SNOW MACHINE"). HD's own reading showed each title as a nameless line;
+            # Android 1.0.9 and the iPhone build skip the marker and show the title over the text, no emphasis
+            # (shs/services.py named_dialogue_refs), as HD now does (hd_named_refs).
+            speaker, text = ('' if ref < 0 else self.read_text(vm, ref) for ref in hd_named_refs(args))
             return EngineAction('dialogue', request, False,
                                 self.present_dialogue(-1, 0, text, 0, speaker=speaker))
         if y in (13, 65):
