@@ -768,6 +768,7 @@ class MenuState:
         # (C4: a bundle's chapter menu marks the chapters with their trophy, as Extras' Show Trophies says)
         session.show_trophies = self.show_trophies
         session.bonus_scenes = self.bonus_scenes
+        self.adopt_carried(resources.record)
         session.earned_chapters = frozenset(self.chapter_trophies.get(resources.record['id'], ()))
         if path is None and 'ad_intros' in self.skip_promos:
             from .ad_intro import skip_ad_intro
@@ -776,6 +777,19 @@ class MenuState:
         self.selected = resources.record['id']
         self.persist()
         return session
+
+    def adopt_carried(self, record):
+        """An updated copy whose scripts are the old one's (content.move_episode_files; its `carries`, the old copies'
+        ids) takes over what is kept here under those ids and read by the episode's own id: the lines read (F4) and a
+        bundle's chapters earned (C4). Finished, trophies and last played look through `carries` instead. Owner,
+        2026-12-02: an update left them behind. Returns whether anything moved."""
+        new, moved = record['id'], False
+        for old in record.get('carries') or ():
+            for table in (self.read_lines, self.chapter_trophies):
+                if old != new and old in table:
+                    table.setdefault(new, set()).update(table.pop(old))
+                    moved = True
+        return moved
 
     def keep_trophies(self, session):
         """C4: the trophies `session` has earned, added to the player's (score_lines.merge). Returns whether any were new;

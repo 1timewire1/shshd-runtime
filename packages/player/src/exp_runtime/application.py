@@ -3847,9 +3847,13 @@ class Application:
                                     else 'No missing music tracks to add.')
                 else:
                     for old, new in getattr(self.library, 'last_carried', ()):
-                        # shshd-runtime: an updated copy kept its saves (move_episode_files); the selection follows it
+                        # shshd-runtime: an updated copy kept its saves (move_episode_files); the selection, its read
+                        # lines and a bundle's chapter trophies follow it (MenuState.adopt_carried)
+                        moved = hasattr(self.state, 'adopt_carried') and self.state.adopt_carried(new)
                         if self.state.selected == old['id']:
                             self.state.selected = new['id']
+                            moved = True
+                        if moved:
                             self._attempt(self.state.persist)
                     self.refresh_saves()
                     self.scope, self.query, self.history = 'all', '', ['main']

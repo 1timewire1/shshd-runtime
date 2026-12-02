@@ -22,6 +22,7 @@ it's done, so real clocks (fades, timers) run as in play.
                                 ready, working, each option's kind, the preview's ms) and `timer` at a timed one (its
                                 remaining_ms of of_ms, running); `picker` (the look picker's portraits),
                                 `input_error`, `page` (an Options page, in a story too), `games` (the chooser's), `job`
+                                `music` in a story (its track's id, position_ms, loops, length_ms), `ambience`
     continue                    a tap on a line or panel (Enter)
     answer N                    pick choice or prompt row N (0 first); on the look picker, bring portrait N to the front
     type TEXT                   type into name entry (or a screen's field: a search, the browser's path), then Enter
@@ -705,6 +706,12 @@ class Commands:
         ambience = getattr(game, 'ambience', None)
         if ambience is not None and ambience.playing is not None:
             out['ambience'] = dict(loop=ambience.playing, level=round(ambience.level, 2))     # an add-on's scene loop
+        stream = getattr(game, 'music_stream', None)
+        current = getattr(stream, 'current', None)
+        if isinstance(current, dict):
+            # the story's track: its resource, where it is (ms, a looping one counted round) and whether it loops
+            out['music'] = dict(id=current.get('id'), position_ms=round(stream.position() * 1000), loops=bool(current.get('flag')),
+                                length_ms=None if current.get('length') is None else round(current['length'] * 1000))
         badge = getattr(session.engine, 'scene_badge', None)
         if badge is not None:
             out['badge'] = dict(text=badge.text, asset=badge.asset_id)     # the scene's location/time badge (service 90)

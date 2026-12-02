@@ -170,6 +170,26 @@ class ImportTests(unittest.TestCase):
         record = next(e for e in ContentLibrary(self.target).episodes if e['pack_id'] == 31000)
         self.assertEqual(record['carries'], sorted([old, new]))
 
+    def test_its_read_lines_and_chapter_trophies_follow_the_carried_copy(self):
+        """Owner, 2026-12-02 (an update on the g54): the lines read and a bundle's chapters earned, kept in player.json
+        under the old copy's id, go to the copy that carries it; the others stay."""
+        from exp_runtime.menu import MenuState
+        old = digest(episode(1, text=b'one'))
+        self.add(episode(1, text=b'one'))
+        with ContentLibrary(self.target) as library:
+            state = MenuState(library)
+            state.read_lines = {old: {'25001:4'}, 'other': {'1:2'}}
+            state.chapter_trophies = {old: {7}}
+            state.persist()
+        _, library = self.add(episode(2, text=b'one', data=b'again'))
+        new = digest(episode(2, text=b'one', data=b'again'))
+        with ContentLibrary(self.target) as library:
+            state = MenuState(library)
+            record = next(e for e in library.episodes if e['id'] == new)
+            self.assertTrue(state.adopt_carried(record))
+            self.assertEqual((state.read_lines, state.chapter_trophies), ({new: {'25001:4'}, 'other': {'1:2'}}, {new: {7}}))
+            self.assertFalse(state.adopt_carried(record))       # (once)
+
     def test_a_save_from_a_carried_build_loads(self):
         from types import SimpleNamespace
         from exp_runtime.content import EpisodeResources
