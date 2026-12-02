@@ -46,7 +46,7 @@ from kiwi_rewrite import Rewriter  # noqa: E402
 import newrules  # noqa: E402
 import nr_art  # noqa: E402
 
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shsbrew', 'Surviving High School (BREW)', 14   # 14: the picker icons, '07's and '08's (addon_icons.py); 13: BREW's heart, badger and lizard as badge icons (EXTRA_EVENT_ICONS); 12: the Title Screen Looks ('07, '08); 11: the theme park card picture (CARD_PICTURES); 10: badge icons the smartphone's size (EVENT_ICON_SIZE); 9: the Kid lowered (LOWERED_BODIES); 8: the TV faces in (MIRRORED_BODIES); 2: the event icons; 3: the Java '08 look;
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shsbrew', 'Surviving High School (BREW)', 15   # 15: the yawning face as Chips Ahoy!'s 26505 too (OWN_CATCH_PICTURES); 14: the picker icons, '07's and '08's (addon_icons.py); 13: BREW's heart, badger and lizard as badge icons (EXTRA_EVENT_ICONS); 12: the Title Screen Looks ('07, '08); 11: the theme park card picture (CARD_PICTURES); 10: badge icons the smartphone's size (EVENT_ICON_SIZE); 9: the Kid lowered (LOWERED_BODIES); 8: the TV faces in (MIRRORED_BODIES); 2: the event icons; 3: the Java '08 look;
 # 4: Classic stories' own backgrounds; 5: '08's redraws of them; 6: the stories' own catch picture (OWN_CATCH_PICTURES); 7: that
 # picture as an event icon too (OWN_ICON_BASE), and King of the Road's Michael centred (CENTRE_OWN_BODY)
 ADDON_REQUIRED = 7                      # what a story needs: rev 8 only redraws the TV, so the stories built for 7 stay as they are
@@ -293,7 +293,12 @@ CATCH_GOOD_WORDS, CATCH_BAD_WORDS = ('Catch it!', 'Grab it!'), ('Dodge it!', 'Av
 # A story's own pictures that its catch game shows: {picture: the SHA-1 of its BMP}. Invisible Man, Skating Dating and CS Idol (as an
 # event's icon) each carry the same yawning face as 26501, in their 26500 bundle; other stories' 26501 is something else, so a story
 # gets this picture's size only when its own copy is this one, and otherwise its catch game stops as before.
-OWN_CATCH_PICTURES = {26501: '8204515d46f4e7a38e12bb9e4f749bb27b011893'}
+# Chips Ahoy! ('07) holds the same face as 26505 and catches it there (V120_PLAN.md H4, owner 2026-12-01: its catch game
+# stopped, "a picture with no size"; a 40-seed survey of every story's catch games finds no other own picture): rev 15.
+OWN_CATCH_PICTURES = {26501: '8204515d46f4e7a38e12bb9e4f749bb27b011893', 26505: '8204515d46f4e7a38e12bb9e4f749bb27b011893'}
+OWN_FACE_26505 = 26505
+OWN_FACE_26505_REVISION = 15            # the add-on revision that carries it
+OWN_FACE_26505_VERSION = 4              # the stories that catch it (Chips Ahoy!): rebuilt, replacing their earlier copy
 OWN_ICON_BASE = 26600                   # + n: the n-th of OWN_CATCH_PICTURES as an event icon (CS Idol's Practice shows the yawning face)
 # A look whose body is a story's own whole picture (entry 0, 26000 up) is centred on that picture when its hotspot sits this many
 # art pixels or more off its middle: King of the Road's Michael (4.5 to the left; BREW draws him off-centre too). The other own-picture
@@ -3622,8 +3627,12 @@ def _translate(archive_resources, name, spec, pack, episode, suffix, card, calen
     needs = CARD_PICTURES_REVISION if card in {r for r, _, _ in CARD_PICTURES.values()} else ADDON_REQUIRED
     if extra_icons(story_title):        # BREW's heart, badger or lizard on its badges: the add-on's revision 13
         needs = max(needs, EXTRA_EVENT_ICONS_REVISION)
+    face_26505 = OWN_FACE_26505 not in own_missing      # (Chips Ahoy!: its catch game's face, the add-on's revision 15)
+    if face_26505:
+        needs = max(needs, OWN_FACE_26505_REVISION)
     resources[ADDON_RECORD] = requires_bytes([(ADDON_ID, needs)])
-    resources[VERSION_RECORD] = version_bytes(FIXED_ICONS_VERSION if story_title in EVENT_ICON_FIXES else STORY_VERSION)
+    resources[VERSION_RECORD] = version_bytes(OWN_FACE_26505_VERSION if face_26505 else
+                                              FIXED_ICONS_VERSION if story_title in EVENT_ICON_FIXES else STORY_VERSION)
     if name == 'monkey.exp':
         resources[VERSION_RECORD] = version_bytes(FUNKY_MONKEY_VERSION)
     if name == 'clsc_073_Hollywood.exp':
