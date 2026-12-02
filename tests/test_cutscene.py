@@ -362,6 +362,32 @@ class PlayerTests(unittest.TestCase):
             self.assertEqual(session.engine.cutscene.elapsed_ms, 1260)      # another track, or Music off: its own clock
             stream.current = None
 
+    def test_its_first_frame_warms_the_storys_fonts_once(self):
+        """Owner, 2026-12-02 (g54): a story opening on cutscenes loaded its fonts on its first line, a second's hang
+        with the music cut out; they load in the cutscene's first frame instead, whose time isn't counted."""
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temporary:
+            ui, session = self.desktop(temporary)
+            with patch.object(type(ui), '_warm_story_fonts', autospec=True) as warm:
+                ui.render()
+                ui.tick(16)
+                ui.render()
+            self.assertEqual(warm.call_count, 1)
+
+    def test_the_warm_up_loads_the_skins_faces_or_the_plain_ones(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from exp_runtime.dialogue import BODY_FONT, NARRATOR_FONT, DialogueLayout
+        from exp_runtime.speaker_names import NAME_FONTS
+        for skin, wanted in ((None, {BODY_FONT, NARRATOR_FONT}),
+                             ({'font_names': {'body': 'B17', 'narration': 'N15', 'name': 'M18'}}, {'B17', 'N15', 'M18'})):
+            layout = DialogueLayout.__new__(DialogueLayout)
+            layout.resources = SimpleNamespace(dialogue_skin=lambda skin=skin: skin)
+            with patch.object(DialogueLayout, 'font') as font:
+                layout.warm_fonts()
+            loaded = {call.args[0] for call in font.call_args_list}
+            self.assertTrue(wanted <= loaded and set(NAME_FONTS.values()) <= loaded, (skin, loaded))
+
     def test_a_fade_draws_black_over_the_shot_and_its_overlays(self):
         with tempfile.TemporaryDirectory() as temporary:
             ui, session = self.desktop(temporary, fades=ClockTests.FADES)

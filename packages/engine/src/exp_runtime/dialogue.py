@@ -11,7 +11,7 @@ from functools import lru_cache
 from .fonts import load_font, TextLayout, TextStyle, layout_text
 from .games import GAMES, game_id
 from .ui_assets import ImagePack, LayoutBank, Rect, read_ui
-from .speaker_names import (NAME_FONTS, SpeakerNames, fit_speaker_ink, hd_speaker_label, preview_speaker,
+from .speaker_names import (DEFAULT_FONT, NAME_FONTS, SpeakerNames, fit_speaker_ink, hd_speaker_label, preview_speaker,
                             speaker_label)
 
 
@@ -271,6 +271,21 @@ class DialogueLayout:
         each page: the player may change it while the line is up."""
         found = getattr(self.resources, 'dialogue_skin', None)
         return found() if found is not None else None
+
+    def warm_fonts(self):
+        """The faces a story's first line asks for, loaded now (the library keeps them; `font`'s cache): its skin's
+        body, narration and name faces where it has one, else the body and the narrator's; and the speakers' name faces.
+        A story opening on a cutscene drew its first line a second late on the g54 while they loaded, its music cut
+        under it (owner, 2026-12-02); the player warms them as the cutscene's first frame loads (Desktop)."""
+        skin = self.skin()
+        names = set(NAME_FONTS.values()) | {DEFAULT_FONT}
+        if skin:
+            faces = skin.get('font_names') or {}
+            names |= {faces.get('body', SKIN_BODY), faces.get('narration', SKIN_NARRATION), faces.get('name', SKIN_NAME)}
+        else:
+            names |= {BODY_FONT, NARRATOR_FONT}
+        for name in sorted(names):
+            self.font(name)
 
     @lru_cache(maxsize=8)
     def font(self, name):

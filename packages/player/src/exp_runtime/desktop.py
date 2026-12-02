@@ -2116,6 +2116,25 @@ class Desktop:
     _cutscene_drawn = _cutscene_started = None      # the cutscene (engine.cutscene) last drawn / let run
     _snapshotting = False                           # snapshot()'s render: a saved game's picture, not the screen
 
+    _story_fonts_warm = False
+
+    def _warm_story_fonts(self):
+        """The first line's fonts (DialogueLayout.warm_fonts) and the bar's hint font, loaded in the frame that loads a
+        cutscene's pictures, whose time neither its clock nor its music counts (_cutscene_waiting). A story opening on
+        cutscenes otherwise loaded them on its first line: a second's hang on the g54 with the music cut out (owner,
+        2026-12-02). Once a view."""
+        if self._story_fonts_warm:
+            return
+        self._story_fonts_warm = True
+        try:
+            layout = getattr(self.session.resources, 'dialogue_layout', None)
+            if layout is not None:
+                layout().warm_fonts()
+            renderer = self.dialogue_renderer
+            renderer.text.font(renderer.footer_font())
+        except (ContentError, OSError, ValueError, KeyError, AttributeError, pygame.error) as error:
+            logging.warning('Story fonts not read ahead: %s', error)
+
     def _cutscene_waiting(self):
         """A cutscene's clock and music wait until its first frame is on the screen: drawing it loads all its pictures,
         which took a phone seconds while the episode's loading screen stayed up and the music, and the clock that
@@ -2607,6 +2626,8 @@ class Desktop:
                 engine = self.session.engine
                 self.cutscene_renderer.draw(self.session)
                 if not self._snapshotting:
+                    if self._cutscene_drawn is not engine.cutscene and self._cutscene_started is not engine.cutscene:
+                        self._warm_story_fonts()
                     self._cutscene_drawn = engine.cutscene       # (shown, not a saved game's picture: _cutscene_waiting)
                 self.story_layer = self.cutscene_renderer.canvas
                 self.story_centred = True           # no taller than its spec serves: centred, backdrop round it
