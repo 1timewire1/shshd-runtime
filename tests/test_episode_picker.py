@@ -304,6 +304,45 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(episode_thumbnails.missing_records(library, library.episodes), [broken])
 
 
+    def test_a_previews_job_stops_after_its_episode_before_its_library_closes(self):
+        """The iPad, 2026-12-02: a game switched right after a sync closed the library under the job drawing the
+        episodes that came; three failed ("Attempt to use ZIP archive that was already closed") until relaunch.
+        release_library now has the job stop after the episode it is on, and waits, before closing anything."""
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        from exp_runtime.application import Application
+        records = [record(i, 101, i, f'T{i}') for i in range(1, 5)]
+        library = library_with(self.root, records)
+        events, drawing, go_on = [], threading.Event(), threading.Event()
+        self.addCleanup(episode_thumbnails.FAILED.clear)
+
+        def capture(library, record):
+            events.append(('draw', record['id']))
+            drawing.set()
+            go_on.wait(5)
+            if events[-1] == ('closed',):
+                raise ValueError('Attempt to use ZIP archive that was already closed')
+            return None
+        library.close = lambda: events.append(('closed',))
+        app = Application.__new__(Application)
+        executor = ThreadPoolExecutor(max_workers=1)
+        self.addCleanup(executor.shutdown)
+        with patch.object(episode_thumbnails, 'capture_title_card', capture), \
+                patch.object(episode_thumbnails, 'release_episode_caches', lambda: None), \
+                patch.object(episode_thumbnails, 'release_game_caches', lambda: None):
+            app.job = executor.submit(episode_thumbnails.ensure, library, records)
+            app.job_kind, app.progress_text = 'previews', '1 of 4'
+            app.library, app.game, app.audio = library, None, False
+            self.assertTrue(drawing.wait(5))
+            threading.Timer(0.2, go_on.set).start()             # the episode being drawn finishes a moment later
+            Application.release_library(app)
+        self.assertEqual(events, [('draw', records[0]['id']), ('closed',)])     # one drawn, then closed: never under it
+        self.assertEqual((app.job, app.job_kind, app.progress_text, app.library), (None, None, '', None))
+        self.assertFalse(episode_thumbnails.STOP.is_set())
+        self.assertEqual(episode_thumbnails.FAILED, set())                       # nothing marked failed
+        self.assertEqual(len(episode_thumbnails.missing_records(library, records)), 3)   # the rest wait for next time
+
+
 class FakeSession:
     """Serves a fixed list of pending actions; each answer moves to the next one."""
     transitioning = False

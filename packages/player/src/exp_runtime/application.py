@@ -1920,8 +1920,26 @@ class Application:
             return None
         return next((game['key'] for game in self.chooser_games(self.selected_game) if pack in game['packs']), None)
 
+    def stop_previews(self):
+        """A previews job still drawing is told to stop after the episode it is on, and waited for: its library is about
+        to close (episode_thumbnails.STOP). Its result needs nothing (the rest are drawn the next time the library
+        opens), so it is let go here rather than in tick."""
+        job = self.job
+        if job is None or self.job_kind != 'previews' or job.done():
+            return
+        episode_thumbnails.STOP.set()
+        try:
+            job.result()
+        except Exception as error:                  # (a render's own error is ensure's to log; this is anything else)
+            logging.warning('previews job: %s', error)
+        finally:
+            episode_thumbnails.STOP.clear()
+        self.job = self.job_kind = None
+        self.progress_text = ''
+
     def release_library(self, *, checkpoint=True):
         # Do not discard a live session if its checkpoint cannot be written.
+        self.stop_previews()                        # (the job draws from the library closed below)
         if checkpoint and self.game:
             self.state.checkpoint(self.game.session)
         if self.audio:
@@ -4403,7 +4421,8 @@ class Application:
         self.updates.cancel()
         if self.sync is not None:
             self.sync.stop()
-        # Worker must finish its atomic publication before its ZIP is closed.
+        # Worker must finish its atomic publication before its ZIP is closed (previews: the one being drawn only).
+        self.stop_previews()
         self.executor.shutdown(wait=True)
         if self.game and self.screen == 'game':
             try:
