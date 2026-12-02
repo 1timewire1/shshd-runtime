@@ -79,6 +79,31 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(out['LEGACY_GAMES']['UST'], dict(badge='UST', color=(40, 90, 160), category='User Test'))
         self.assertEqual(out['ROUND_SOURCES'], {'ust': (31000, 100, 26000, 'shadows')})
 
+    def test_upright_slices_fill_and_pan_with_no_43_layout(self):
+        # (High School Story's Choices pictures, owner 2026-12-01: Claire Hart's filling and panning, not its 4:3 Layout)
+        from exp_runtime.game_chooser import addon_rows, wide_scene_packs
+        hss = dict(MANIFEST, game='shs', pack=31650, backdrop_slices={'spec': 26998, 'upright': True},
+                   title_look={'key': 'hss', 'name': 'High School Story', 'spec': 26960})
+        for key in ('tag', 'primary', 'look_banks', 'side_backdrop', 'title_music', 'skin', 'rounds'):
+            hss.pop(key)
+        out = features.contributions('shshss', features.parse(json.dumps(hss).encode(), 'shs'))
+        self.assertEqual((out['BACKDROP_SLICES'], out['UPRIGHT_SLICES']), ({31650: ('shshss', 26998)}, (31650,)))
+        self.assertNotIn('UPRIGHT_SLICES', features.contributions('ust', features.parse(manifest_bytes())))
+        with self.assertRaises(features.ManifestError):
+            features.parse(json.dumps(dict(hss, backdrop_slices={'spec': 26998, 'upright': 'yes'})).encode(), 'shs')
+        self.library(ust={features.FEATURES: manifest_bytes()})
+        self.assertIn(31950, wide_scene_packs('cod'))                       # (a 4:3 pack's: 4:3 Layout)
+        for upright, wide in ((True, False), (False, True)):
+            with self.subTest(upright=upright):
+                manifest = dict(hss, backdrop_slices={'spec': 26998, 'upright': upright})
+                self.open_library = Library({'shshss': {features.FEATURES: json.dumps(manifest).encode()}}, game='shs')
+                features.activate(self.open_library)
+                self.assertIn(31650, features.game_table('shs', 'BACKDROP_SLICES'))       # (its scenes sliced)
+                self.assertEqual(31650 in wide_scene_packs('shs'), wide)
+                self.assertEqual('ch_43' in addon_rows('shs', 'hss'), wide)                # (no 4:3 Layout row)
+                episode = SimpleNamespace(library=self.open_library, record=dict(pack_id=31650), presentation={})
+                self.assertEqual(bool(pack_setting(episode, 'UPRIGHT_SLICES', False)), upright)
+
     def test_without_manifests_the_profile_table_is_returned_itself(self):
         self.library(chc={})                                                     # an add-on without one
         self.assertIs(features.game_table('cod', 'UI_SHIFTS'), GAMES['cod'].UI_SHIFTS)     # (a table no manifest names)

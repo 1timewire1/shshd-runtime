@@ -39,6 +39,9 @@ GAME_KEY = 'hss'
 ICON_SPEC, ICON = 26950, 26951
 LOOK = 26960
 TITLE_MUSIC, STORY_MUSIC = 26990, 26991
+# Revision 4: the backgrounds as Claire Hart's scenes are drawn (owner, 2026-12-01, on the g54, where Choices' 1688 x 2048
+# pictures sat short of a tall phone's bottom): as tall as the frame, panned with the speaker (backdrop_slices, upright).
+SLICES = 26998
 MUSIC_FILES = {TITLE_MUSIC: 'background.mp3', STORY_MUSIC: 'first_day.mp3'}
 PHOTO_WIDTH, PHOTO_CENTRE = 640, (384, 420)     # the loading screen as a photo, points (the menu's buttons below it)
 CAMPUS_FOCUS = (0.4, 0.6)       # (a tall phone's cover keeps the tree and the café in view)
@@ -60,7 +63,21 @@ def manifest():
     return {'version': 1, 'game': 'shs', 'pack': hss.PACK_ID,
             'title_look': {'key': GAME_KEY, 'name': hss.GAME_TITLE, 'spec': LOOK},
             'title_music': {'key': GAME_KEY, 'name': hss.GAME_TITLE, 'resource': TITLE_MUSIC},
-            'skin': hss_dialogue_skin.MANIFEST_SKIN}
+            'skin': hss_dialogue_skin.MANIFEST_SKIN,
+            'backdrop_slices': {'spec': SLICES, 'upright': True}}
+
+
+def slices(pictures):
+    """The backdrop slices spec (backdrop_slices.py; content.EpisodeResources.backdrop_slice) for `pictures` ({resource:
+    JPEG bytes}): each one's 3:4 slice centred. A Choices picture (1688 x 2048) and SHS's 2:3 ones are within the pan's
+    width (backdrop_slices.PAN), so the whole picture is kept, filled to the frame's height and panned with the speaker."""
+    scenes = {}
+    for resource, data in sorted(pictures.items()):
+        with Image.open(io.BytesIO(data)) as image:
+            width, height = image.size
+        span = min(width, round(height * 3 / 4))
+        scenes[str(resource)] = [resource, (width - span) // 2]
+    return {'scenes': scenes}
 
 
 def campus(sd_folder=SD_BACKGROUNDS):
@@ -200,9 +217,11 @@ def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folde
         resources[resource] = (assets / name).read_bytes()
     pictures = backgrounds(background_folder, sd_folder, choices_folder)
     resources.update(pictures)
+    resources[SLICES] = json.dumps(slices(pictures), separators=(',', ':')).encode()
     tracks = music(music_folder)
     resources.update(tracks)
-    suffix = {hss_dialogue_skin.SPEC: '.json', LOOK: '.json', ICON_SPEC: '.json', hss_dialogue_skin.NAME_FACE: '.ttf',
+    suffix = {hss_dialogue_skin.SPEC: '.json', LOOK: '.json', ICON_SPEC: '.json', SLICES: '.json',
+              hss_dialogue_skin.NAME_FACE: '.ttf',
               TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3', **{n: '.jpg' for n in pictures}, **{n: '.mp3' for n in tracks}}
     files = {n: (f'{n}{suffix.get(n, ".png")}', data) for n, data in resources.items()}
     about = {'id': hss.ADDON_ID, 'title': hss.ADDON_TITLE, 'revision': hss.ADDON_REVISION, 'pack': hss.PACK_ID}

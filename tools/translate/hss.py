@@ -49,8 +49,9 @@ PLACEHOLDER_BACKGROUND = 1132           # the shared bank's school building by d
 OPENING_PLACE = 'school_front'          # ...and with it (hss_backgrounds: Choices' HSS school)
 PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 each; HD at +1000): hss_art.LookTable
 # The add-on the episodes need (hss_addon.py). Revisions: 2 the backgrounds (hss_backgrounds.ADDON_BACKGROUNDS: Choices');
-# 3 the typed picks' looks (the second portrait range: 102, skin tones mixed by clique) and the in-episode music.
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 3
+# 3 the typed picks' looks (the second portrait range: 102, skin tones mixed by clique) and the in-episode music; 4 the
+# backgrounds filled and panned as Claire Hart's scenes (hss_addon.SLICES).
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 4
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -874,7 +875,8 @@ class Episode:
         return key
 
     def player(self):
-        """The player: their name key on their lines, over the look they picked (the opening sets it, D4)."""
+        """The player: their name key on their lines, over the look they picked (the opening sets it, D4), on the left
+        and turned as SHS shows its player (the opening's `speakers` node)."""
         from exp_runtime.creator.model import Character
         if self.art is None:
             return '', NAME_KEY
@@ -1608,6 +1610,10 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
     setup(opening, episode)
     if PLAYER in episode.characters:
         player_art(opening, episode)
+        if any(n.kind == 'dialogue' and n.character == PLAYER for n in body.nodes):
+            # (the player's lines on the left, their portrait turned, as SHS shows its player: service 74's character;
+            # owner, 2026-12-01, on the g54)
+            opening.add('speakers', params={'player': PLAYER, 'narrator': ''})
     for key, (name, _) in sorted(episode.generics.items()):
         opening.text('text_default', key, name)
     opening.add('title', text=project.title, params={'subtitle': GAME_TITLE, 'background': opening_picture, 'flag': 0})

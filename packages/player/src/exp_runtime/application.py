@@ -47,7 +47,7 @@ from .runtime import NewerSaveError, SaveError, Session
 from .settings import AppSettings
 from . import frame_shape
 from .frame_shape import CHOICES as ASPECT_RATIOS
-from .game_chooser import RECENTLY_PLAYED
+from .game_chooser import RECENTLY_PLAYED, wide_scene_packs
 from .updates import UPDATE_TITLE, UpdateCheck, update_message
 from .pointer import ButtonPress
 from .staged_import import (ARCHIVE_SUFFIXES, FONT_SUFFIXES, copy_fonts as copy_staged_fonts, discover as discover_staged_import,
@@ -1432,8 +1432,8 @@ class Application:
     def ch_43_offered(self):
         """Whether the library has an episode whose 4:3 scenes the "4:3 Layout" switch shows whole (the game profile's
         BACKDROP_SLICES: Claire Hart's translations; CLAIRE_HART_43_PLAN.md)."""
-        packs = game_table(self.library.game_id, 'BACKDROP_SLICES', {}) if self.library else {}
-        return bool(packs) and bool(set(packs) & self.library.feature_packs())
+        packs = wide_scene_packs(self.library.game_id) if self.library else set()
+        return bool(packs) and bool(packs & self.library.feature_packs())
 
     @library_answer
     def ch_dialogue_offered(self):
@@ -2829,8 +2829,7 @@ class Application:
         view = getattr(self, 'game_view', None)
         if view is None or self.shell is None or self.library is None or not getattr(self.state, 'ch_43', False):
             return False
-        slices = game_table(self.library.game_id, 'BACKDROP_SLICES', {}) or {}
-        if not view['packs'] & frozenset(slices):
+        if not view['packs'] & frozenset(wide_scene_packs(self.library.game_id)):
             return False
         width, height = self.window.get_size()
         return frame_shape.has_wide_room((width, max(1, round(height * (1 - self.bottom_inset)))))

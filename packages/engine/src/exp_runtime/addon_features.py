@@ -15,7 +15,9 @@ The manifest (version 1; every part but `version` and `game` optional):
      "story_photo": true,                               STORY_OBJECT_PHOTO
      "case_titles": true,                               PREVIEW_CASE_TITLE
      "look_banks": {"spec": 26998, "base": 30000},      LOOK_BANKS
-     "backdrop_slices": {"spec": 26998},                BACKDROP_SLICES
+     "backdrop_slices": {"spec": 26998},                BACKDROP_SLICES; with "upright": true (UPRIGHT_SLICES) the scenes
+                                                        are upright pictures filled and panned as Claire Hart's slices
+                                                        are, with no 4:3 Layout (High School Story's Choices pictures)
      "frame_backdrop": 26999,                           TRANSLATED_FRAME_BACKDROP
      "frame_backdrop_fills": false,                     FRAME_BACKDROP_FILLS: a photo covers the frame (the default);
                                                         false keeps a panel's own way (Claire Hart's)
@@ -133,6 +135,8 @@ def parse(data, game=None):
         if not isinstance(manifest['backdrop_slices'], dict):
             raise ManifestError('backdrop_slices must be an object')
         _int(manifest['backdrop_slices'].get('spec'), 'backdrop_slices.spec')
+        if type(manifest['backdrop_slices'].get('upright', False)) is not bool:
+            raise ManifestError('backdrop_slices.upright must be true or false')
     if 'side_backdrop' in manifest:
         _choice(manifest['side_backdrop'], 'side_backdrop', 'resource')
     if 'title_look' in manifest:
@@ -213,6 +217,8 @@ def contributions(addon_id, manifest):
         out['LOOK_BANKS'] = {pack: (addon_id, manifest['look_banks']['spec'], manifest['look_banks']['base'])}
     if 'backdrop_slices' in manifest:
         out['BACKDROP_SLICES'] = {pack: (addon_id, manifest['backdrop_slices']['spec'])}
+        if manifest['backdrop_slices'].get('upright'):
+            out['UPRIGHT_SLICES'] = (pack,)
     if 'frame_backdrop' in manifest:
         out['TRANSLATED_FRAME_BACKDROP'] = {pack: manifest['frame_backdrop']}
         if manifest.get('frame_backdrop_fills', True):

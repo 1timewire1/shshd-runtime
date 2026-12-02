@@ -3074,7 +3074,9 @@ class Desktop:
         cases), which "4:3 Layout" shows whole in a 4:3 frame."""
         session = self.__dict__.get('_session')
         resources = getattr(session, 'resources', None)      # (none before a story opens)
-        return resources is not None and pack_setting(resources, 'BACKDROP_SLICES') is not None
+        # (an upright pack's slices are its whole pictures, filled and panned: no 4:3 Layout; UPRIGHT_SLICES)
+        return (resources is not None and pack_setting(resources, 'BACKDROP_SLICES') is not None
+                and not pack_setting(resources, 'UPRIGHT_SLICES', False))
 
     def wide_frame(self):
         """Whether the frame is Claire Hart's 4:3 (CLAIRE_HART_43_PLAN.md): the switch on, a Claire Hart case, and a window

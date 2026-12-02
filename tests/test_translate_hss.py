@@ -280,6 +280,9 @@ class TranslateTests(unittest.TestCase):
         project, _ = hss.translate(game, 'one', keys=self.keys, art=art)
         names = {c.id: c.name for c in project.characters}
         self.assertEqual((names['you'], names['autumn']), ('$HSS_YOU', 'Autumn'))
+        # (the player on the left and turned, as SHS shows its player: the episode names them its player, service 74)
+        speakers = [n for n in project.nodes if n.kind == 'speakers']
+        self.assertEqual([(n.params['player'], n.params['narrator']) for n in speakers], [('you', '')])
         self.assertEqual(sum(1 for key in names if key.startswith('look')), 30)     # (the six pickers' looks)
         self.assertNotIn('coach', names)                    # (no look in the config: a named line)
         pickers = [n for n in project.nodes if n.kind == 'picker']

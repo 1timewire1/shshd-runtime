@@ -274,10 +274,19 @@ def addon_rows(game, sub, creator_minigames=False):
     if skins:
         rows.add('ch_dialogue')
     for row, table in (('arena_minigames', 'TRANSLATED_MINIGAMES'), ('dim_backdrops', 'TRANSLATED_BACKDROP_DIM'),
-                       ('ch_43', 'BACKDROP_SLICES'), ('cast_couples', 'TRANSLATED_CAST_COUPLES')):
+                       ('cast_couples', 'TRANSLATED_CAST_COUPLES')):
         if packs & frozenset(game_table(game, table, {}) or {}):
             rows.add(row)
+    if packs & wide_scene_packs(game):
+        rows.add('ch_43')
     return rows
+
+
+def wide_scene_packs(game):
+    """The packs whose scenes are 4:3 ones cut to a 3:4 slice, which 4:3 Layout shows whole (BACKDROP_SLICES: Claire Hart's,
+    User Test), not the upright ones that only borrow the slices' filling and panning (UPRIGHT_SLICES: High School Story)."""
+    return (frozenset(game_table(game, 'BACKDROP_SLICES', {}) or {})
+            - frozenset(game_table(game, 'UPRIGHT_SLICES', ()) or ()))
 
 
 # Built-in add-on games whose own backdrop isn't their manifest's side_backdrop: Claire Hart Classic's green comes with
