@@ -62,6 +62,7 @@ jobs:
       - name: Test the creator and native EXP exports
         env:
           QT_QPA_PLATFORM: offscreen
+          PYTHONFAULTHANDLER: '1'     # (a native crash prints each thread's Python stack)
         run: uv run --locked --extra build --extra creator --extra creator-mcp python -m unittest discover -s tests -p 'test_creator*.py'
 
       - name: Build and audit wheels and source archives
@@ -123,6 +124,7 @@ jobs:
       SDL_AUDIODRIVER: dummy
       QT_QPA_PLATFORM: offscreen
       PYGAME_HIDE_SUPPORT_PROMPT: '1'
+      PYTHONFAULTHANDLER: '1'         # (a native crash prints each thread's Python stack)
       EXP_TARGET: ${{ matrix.target }}
       EXP_BUILD_LABEL: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.sha }}
     steps:
