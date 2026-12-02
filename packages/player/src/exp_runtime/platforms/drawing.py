@@ -364,7 +364,15 @@ class Surface:
         return Surface.from_pixels(Image.merge('RGBA', (*bands, pixels.getchannel('A'))))
 
     def convert(self, depth=32):
-        return self
+        """pygame's: the surface without per-pixel alpha, so opaque. Returning it unchanged kept a Claire Hart scene's
+        alpha, so the scaled scene blitted over a round's canvas each frame never counted as covering it: the canvas kept
+        every frame's HUD (thousands of ops), and the host's draw grew to over a second a frame (the iPad, 2026-12-02)."""
+        if self.opaque:
+            return self
+        result = Surface(self.get_size())           # (opaque black, as SDL's conversion leaves see-through pixels)
+        result.blit(self, (0, 0))
+        result._alpha = self._alpha
+        return result
 
     def convert_alpha(self):
         return self

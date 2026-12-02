@@ -172,6 +172,26 @@ class NativeDrawingTests(unittest.TestCase):
         self.assertEqual(pixels.getpixel((400, 600)), (200, 10, 10, 255))
         self.assertEqual(pixels.getpixel((400, 100)), (0, 0, 0, 255))
 
+    def test_convert_makes_a_see_through_picture_opaque_so_its_view_covers_a_canvas(self):
+        """pygame's convert() drops per-pixel alpha; here it returned the picture as it was. A Claire Hart round composes
+        its scene (art with see-through pixels) and converts it, then blits a scaled view over its canvas each frame and
+        its HUD on top: the view never counted as a cover, so the canvas kept every frame's HUD (the iPad, 2026-12-02:
+        over a second a frame within half a minute)."""
+        pixels = Image.new('RGBA', (100, 80), (10, 20, 30, 255))
+        pixels.paste((0, 0, 0, 0), (0, 0, 5, 5))                                 # (a few see-through pixels)
+        scene = d.Surface.from_pixels(pixels)                                     # (as a loaded picture)
+        self.assertFalse(scene.opaque)
+        composed = scene.convert()
+        self.assertTrue(composed.opaque)
+        self.assertEqual(d.raster(composed.snapshot()).getpixel((1, 1)), (0, 0, 0, 255))      # (black, as SDL's)
+        self.assertEqual(d.raster(composed.snapshot()).getpixel((50, 50)), (10, 20, 30, 255))
+        canvas = d.Surface((60, 40))
+        hud = d.Surface((7, 15), d.SRCALPHA); hud.fill((255, 255, 255, 255))
+        for _ in range(100):
+            canvas.blit(d.Transform.smoothscale(composed, (120, 96)), (-30, -20))
+            canvas.blit(hud, (3, 3))
+        self.assertEqual(len(canvas._ops), 2)
+
     def test_subsurface_reads_of_an_image_reuse_one_node(self):
         """A font sheet's glyph read through a subsurface every frame is one node (one PNG for the host)."""
         sheet = d.Surface.from_pixels(Image.new('RGBA', (8, 8), (1, 2, 3, 255)))
