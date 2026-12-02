@@ -309,6 +309,10 @@ class ConverterTests(unittest.TestCase):
         project, slices, report = claire_hart.convert(mirror, art, case, parts)
         self.assertEqual((project.title, project.game, project.pack_id, project.episode_id),
                          ('Case 1 (CHC)', 'cod', 31500, 10))
+        # (each round asks Use Translated Mini-Games itself, so turning it reaches an open case: V120_PLAN.md H2)
+        kinds = [n.kind for n in project.nodes]
+        self.assertEqual(kinds.count('minigames_available'), kinds.count('claire_round'))
+        self.assertEqual(project.episode_version, claire_hart.STORY_VERSION)
         self.assertEqual(project.addons, [dict(id='chc', revision=1)])
         seen = [(n.kind, n.text, n.character, n.expression) for n in project.nodes]
         names = {c.id: c.name for c in project.characters}

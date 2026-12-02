@@ -71,7 +71,8 @@ STORE_MATCH = 0.9
 DEN = 'Shadows/VanDerWaltDen'
 EXTRA_SCENES = {DEN: (26800, 'references/backgrounds/VanDerWaltDen_HO/hd/hovanderwaltden')}
 STORE_SCENES = {'E191': 'DressShop', 'E265': DEN}
-STORY_VERSION = 1                       # the cases' version (episode_version.py): a newer build replaces an older copy
+STORY_VERSION = 2                       # the cases' version (episode_version.py): a newer build replaces an older copy
+                                        # (2: Use Translated Mini-Games asked before each round, V120_PLAN.md H2)
 # The chc revision the cases need: 1. Revision 2 adds only the skin's other screens (29109 on), which the player draws when
 # it finds them, so a case plays with either (and a library still on revision 1 isn't asked for an update).
 CASES_NEED_CHC = 1
@@ -575,7 +576,6 @@ class CaseBuilder:
         self.cast = (None, None)        # the (player, narrator) the last `speakers` node set
         self.reviews = dict(rounds=[], outros=[], intros=[])
         self.pending = None             # loose ends the next node joins (add), else the last node
-        self.asked = False              # whether the case has asked if its rounds can be played (round)
         self.track = None
         self.music = {}                 # every chapter's music map so far: audioplayer's, kept for the session
         self.faces = {}                 # speaker key -> the face showing, this chapter
@@ -802,10 +802,10 @@ class CaseBuilder:
         self.reviews['rounds'].append((config['epid'], number, hog['scene'], ', '.join(items), told or 'stand-in', line,
                                        ' / '.join(lines)[:220]))
         self.report['rounds'] += 1
-        # The round played for real where it can be (chcrounds, Use Translated Mini-Games: Stage 3), else the stand-in.
-        if not self.asked:
-            self.add('minigames_available', params={'result': 'real_rounds', 'for': 'claire_round'})
-            self.asked = True
+        # The round played for real where it can be (chcrounds, Use Translated Mini-Games: Stage 3), else the stand-in;
+        # asked before each round, so turning the switch reaches a case already open (V120_PLAN.md H2: asked once, the
+        # first round's answer held for the rest).
+        self.add('minigames_available', params={'result': 'real_rounds', 'for': 'claire_round'})
         real = self.add('branch', params={'expression': '(real_rounds == 1)'})
         self.pending = [(real, 'next')]
         played = self.add('claire_round', params={'round': round_key(config['epid'], number), 'result': 'round_score'})
