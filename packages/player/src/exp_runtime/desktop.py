@@ -2116,16 +2116,22 @@ class Desktop:
     _cutscene_drawn = _cutscene_started = None      # the cutscene (engine.cutscene) last drawn / let run
     _snapshotting = False                           # snapshot()'s render: a saved game's picture, not the screen
 
-    _story_fonts_warm = False
+    _story_warm = False
 
-    def _warm_story_fonts(self):
-        """The first line's fonts (DialogueLayout.warm_fonts) and the bar's hint font, loaded in the frame that loads a
-        cutscene's pictures, whose time neither its clock nor its music counts (_cutscene_waiting). A story opening on
-        cutscenes otherwise loaded them on its first line: a second's hang on the g54 with the music cut out (owner,
-        2026-12-02). Once a view."""
-        if self._story_fonts_warm:
+    def _warm_story(self):
+        """Loaded in the frame that loads a cutscene's pictures, whose time neither its clock nor its music counts
+        (_cutscene_waiting), once a view: the first line's fonts (DialogueLayout.warm_fonts) and the bar's hint font,
+        and the add-on's ambience loops to decode ahead (AMBIENCE_PRELOAD: decoding stops the music; ambience.py). A
+        story opening on cutscenes otherwise did both on its first line: a second's hang on the g54 with the music cut
+        out (owner, 2026-12-02)."""
+        if self._story_warm:
             return
-        self._story_fonts_warm = True
+        self._story_warm = True
+        resources = self.session.resources
+        preload = pack_setting(resources, 'AMBIENCE_PRELOAD') if self.audio else None
+        if preload is not None:
+            addon, loops = preload
+            self.ambience.preload(loops, lambda loop: resources.library.addon_resource(addon, loop))
         try:
             layout = getattr(self.session.resources, 'dialogue_layout', None)
             if layout is not None:
@@ -2627,7 +2633,7 @@ class Desktop:
                 self.cutscene_renderer.draw(self.session)
                 if not self._snapshotting:
                     if self._cutscene_drawn is not engine.cutscene and self._cutscene_started is not engine.cutscene:
-                        self._warm_story_fonts()
+                        self._warm_story()
                     self._cutscene_drawn = engine.cutscene       # (shown, not a saved game's picture: _cutscene_waiting)
                 self.story_layer = self.cutscene_renderer.canvas
                 self.story_centred = True           # no taller than its spec serves: centred, backdrop round it

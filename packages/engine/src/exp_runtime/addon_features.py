@@ -28,7 +28,10 @@ The manifest (version 1; every part but `version` and `game` optional):
      "skin": {"key": "usertest", "name": "User Test", "spec": 29100, "font_prefix": "USERTEST"},   DIALOGUE_SKINS (Story UI)
      "rounds": {"spec": 26000, "key_base": 40000, "key_count": 10000, "rules": "shadows"},  ROUND_SOURCES (A2)
      "ambience": {"loops": {"26010": [26901, 0.5]}},    AMBIENCE_LOOPS: while a backdrop shows, its loop (an add-on
-                                                        sound) plays under the music at that share of Sound's volume
+                                                        sound) plays under the music at that share of Sound's volume;
+                                                        optional "preload": [26901], AMBIENCE_PRELOAD: loops decoded
+                                                        ahead, as a cutscene's first frame loads (a long one stops the
+                                                        music while it decodes)
      "feedback_cues": {"26985": 1, "26986": -1},        TRANSLATED_FEEDBACK_MUSIC: Choice Hints read these sounds (79) or
                                                         music (80) as right (+) or wrong (-) answers
      "stat_hints": {"32000": 0.2, "32003": -1},         TRANSLATED_STAT_HINTS: owner-0 stats, a change times its weight
@@ -179,6 +182,7 @@ def _weights(table, name, low, high):
 
 
 AMBIENCE_MAX = 4096                  # backdrops an add-on may give loops
+AMBIENCE_PRELOAD_MAX = 8             # loops it may have decoded ahead (each is kept decoded: ambience.KEEP_BYTES)
 
 
 def _ambience(ambience):
@@ -192,6 +196,11 @@ def _ambience(ambience):
                 and 0 <= entry[1] <= 1):
             raise ManifestError(f'ambience.loops.{backdrop} must be [loop resource, volume from 0 to 1]')
         _int(entry[0], f'ambience.loops.{backdrop}[0]')
+    preload = ambience.get('preload', [])
+    given = {entry[0] for entry in loops.values()}
+    if not isinstance(preload, list) or len(preload) > AMBIENCE_PRELOAD_MAX or not all(
+            type(loop) is int and loop in given for loop in preload):
+        raise ManifestError(f'ambience.preload must list up to {AMBIENCE_PRELOAD_MAX} of the loops in ambience.loops')
 
 
 def contributions(addon_id, manifest):
@@ -240,6 +249,8 @@ def contributions(addon_id, manifest):
     if 'ambience' in manifest:
         out['AMBIENCE_LOOPS'] = {pack: (addon_id, {int(backdrop): (entry[0], float(entry[1]))
                                                    for backdrop, entry in manifest['ambience']['loops'].items()})}
+        if manifest['ambience'].get('preload'):
+            out['AMBIENCE_PRELOAD'] = {pack: (addon_id, tuple(manifest['ambience']['preload']))}
     if 'feedback_cues' in manifest:
         out['TRANSLATED_FEEDBACK_MUSIC'] = {pack: {int(k): v for k, v in manifest['feedback_cues'].items()}}
     if 'stat_hints' in manifest:

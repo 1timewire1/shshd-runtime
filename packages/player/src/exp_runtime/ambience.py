@@ -10,6 +10,11 @@ sounds play once (service 79) and only its music loops.
 - **Changes** fade: the playing loop out over FADE_MS, then the next in over FADE_MS; the same loop on the next
   backdrop plays on. It fades out too with Sound off or at 0, while the pause menu is open, the window is inactive or
   the story's panels hold the music, and starts from its beginning when it comes back.
+- **Decoding** (owner, 2026-12-02): SDL_mixer decodes a loop holding the audio device's lock, so the music stops while
+  it does (a thread doesn't help: the story's frame asks the music's state each frame and waits too). A 72 s loop took
+  the g54 a second. Decoded loops are kept for the backdrops that come back, up to KEEP_BYTES, and an add-on may name
+  loops to decode ahead (`ambience.preload`, AMBIENCE_PRELOAD): the player does as a cutscene's first frame loads,
+  while the music is held anyway (Desktop._warm_story).
 - **One channel:** desktop and Android reserve the mixer's channel 0 for it, so effects never take it; the iOS host
   plays it as an effect track whose loop count is set to repeat (`music_loops`). A host that stopped it (leaving an
   episode, an app sent to the background) has it started again, faded in.
@@ -24,6 +29,16 @@ from . import graphics as pygame
 FADE_MS = 800
 SETTLE_MS = 1000                # a loop just started counts as playing this long (the iOS host reports a frame late)
 CHANNEL = 0                     # desktop / Android: the channel kept for it (set_reserved)
+KEEP_BYTES = 24 * 1024 * 1024   # decoded loops kept (their PCM, estimated from their length): a 72 s loop is ~12.7 MB
+
+
+def _decoded_bytes(sound, mixer):
+    """A decoded loop's size, estimated (its length at the mixer's rate, 16-bit), or 0 if the mixer can't say."""
+    try:
+        frequency, _, channels = mixer.get_init()
+        return int(sound.get_length() * frequency * channels * 2)
+    except Exception:
+        return 0
 
 
 class Ambience:
@@ -38,6 +53,7 @@ class Ambience:
         self.started = None         # when the channel was started (ms)
         self.reserved = False
         self.failed = set()         # loops that could not be played (tried once, not every frame)
+        self.kept = {}              # loop -> its decoded Sound, the most recently used last (KEEP_BYTES)
 
     @property
     def playing(self):
@@ -82,7 +98,7 @@ class Ambience:
     def _start(self, opener):
         try:
             if self.sound is None:
-                self.sound = pygame.mixer.Sound(file=BytesIO(opener(self.loop)))
+                self.sound = self._decoded(self.loop, opener)
             self.channel = self._play_looping(self.sound)
             self.volume = 0.0                       # (it starts silent)
         except Exception as error:      # (a missing or undecodable loop, or no mixer: the story goes on without it)
@@ -94,6 +110,32 @@ class Ambience:
             self.sound = None
             return False
         return True
+
+    def preload(self, loops, opener):
+        """Decode `loops` now, kept for when their backdrops show (an add-on's `ambience.preload`). One that can't be
+        read or decoded is left to fail where it plays."""
+        for loop in loops:
+            if loop not in self.kept and loop not in self.failed:
+                try:
+                    self._decoded(loop, opener)
+                except Exception as error:
+                    logging.warning('Ambience %s not decoded ahead: %s', loop, error)
+
+    def _decoded(self, loop, opener):
+        """The loop's Sound: kept, or decoded now (and kept)."""
+        if loop in self.kept:
+            self.kept[loop] = self.kept.pop(loop)               # (the most recent last)
+            return self.kept[loop]
+        return self._keep(loop, pygame.mixer.Sound(file=BytesIO(opener(loop))))
+
+    def _keep(self, loop, sound):
+        self.kept[loop] = sound
+        mixer = pygame.mixer
+        sizes = {key: _decoded_bytes(kept, mixer) for key, kept in self.kept.items()}
+        while len(self.kept) > 1 and sum(sizes.values()) > KEEP_BYTES:
+            oldest = next(iter(self.kept))
+            del self.kept[oldest], sizes[oldest]
+        return sound
 
     def _play_looping(self, sound):
         mixer = pygame.mixer

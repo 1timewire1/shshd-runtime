@@ -900,6 +900,10 @@ a room's hum, a street (owner, 2026-11-26; `ambience.py`). Cause of Death's own 
 sounds play once and only its music loops.
 
 - **Changes fade:** the old loop fades out over 0.8 s, then the next fades in. Backdrops that share a loop play it on.
+- **Decoding:** a loop is decoded the first time it plays and kept for the backdrops that come back (up to about 24 MB
+  of them). The decode stops the music while it runs, about a second for a 72 s loop on a phone. Optional
+  `ambience.preload` lists up to 8 of the loops to decode ahead instead, as a cutscene's first frame loads, while the
+  music is held anyway: the long loops a story reaches soon after an opening cutscene.
 - **Silence:** a title card's picture, a mini-game or black has no loop. It also fades out with Sound off or at 0, in the
   pause menu, while the window is inactive, and while the story's panels or a cutscene hold the music. It starts from
   its beginning when it comes back.

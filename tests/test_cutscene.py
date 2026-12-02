@@ -368,7 +368,7 @@ class PlayerTests(unittest.TestCase):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as temporary:
             ui, session = self.desktop(temporary)
-            with patch.object(type(ui), '_warm_story_fonts', autospec=True) as warm:
+            with patch.object(type(ui), '_warm_story', autospec=True) as warm:
                 ui.render()
                 ui.tick(16)
                 ui.render()
