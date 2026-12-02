@@ -20,6 +20,8 @@ The manifest (version 1; every part but `version` and `game` optional):
      "frame_backdrop_fills": false,                     FRAME_BACKDROP_FILLS: a photo covers the frame (the default);
                                                         false keeps a panel's own way (Claire Hart's)
      "minigames": true,                                 TRANSLATED_MINIGAMES: Use Translated Mini-Games changes its episodes
+     "hint_setting": true,                              UNLIMITED_HINTS: its rounds' one recharging Hint (rules.powerups
+                                                        'hint') takes the Unlimited Hints switch, off by default
      "side_backdrop": {"key": "usertest", "name": "User Test", "resource": 26999},         SIDE_BACKDROPS (the Backdrop setting)
      "title_look": {"key": "usertest", "name": "User Test", "spec": 26960},               TITLE_LOOKS, TITLE_LOOK_PACKS
      "title_music": {"key": "usertest", "name": "User Test", "resource": 26990},          TITLE_MUSIC, TITLE_MUSIC_PACKS
@@ -101,7 +103,7 @@ def parse(data, game=None):
         raise ManifestError(f"game must be {game!r}" if game else 'game is missing')
     per_pack = ('tag', 'primary', 'narration_portraits', 'backdrop_dim', 'story_photo', 'case_titles', 'look_banks',
                 'backdrop_slices', 'frame_backdrop', 'frame_backdrop_fills', 'title_look', 'title_music', 'skin',
-                'ambience', 'feedback_cues', 'stat_hints', 'choice_loops', 'relationship_key', 'minigames')
+                'ambience', 'feedback_cues', 'stat_hints', 'choice_loops', 'relationship_key', 'minigames', 'hint_setting')
     if any(key in manifest for key in per_pack) or 'pack' in manifest:
         _int(manifest.get('pack'), 'pack', 1, 65535)
     tag = manifest.get('tag')
@@ -116,7 +118,7 @@ def parse(data, game=None):
         if not isinstance(tag.get('category'), str) or not 0 < len(tag['category']) <= 40:
             raise ManifestError('tag.category must be a name of at most 40 characters')
     for flag in ('primary', 'narration_portraits', 'story_photo', 'case_titles', 'choice_loops', 'frame_backdrop_fills',
-                 'minigames'):
+                 'minigames', 'hint_setting'):
         if flag in manifest and type(manifest[flag]) is not bool:
             raise ManifestError(f'{flag} must be true or false')
     if 'backdrop_dim' in manifest:
@@ -219,6 +221,8 @@ def contributions(addon_id, manifest):
             out['FRAME_BACKDROP_FILLS'] = (pack,)   # (a photo covers the frame: desktop._frame_backdrop, owner 2026-11-27)
     if manifest.get('minigames'):
         out['TRANSLATED_MINIGAMES'] = {pack: None}
+    if manifest.get('hint_setting'):
+        out['UNLIMITED_HINTS'] = {pack: None}
     if 'side_backdrop' in manifest:
         entry = manifest['side_backdrop']
         out['SIDE_BACKDROPS'] = {entry['key']: (addon_id, entry['resource'])}

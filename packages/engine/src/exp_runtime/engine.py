@@ -171,6 +171,7 @@ class EngineState:
     # Power-Ups setting for a round opened, and Round Style (claire_round_style.ROUND_STYLES).
     claire_round_source = None
     claire_powerups = 'once'
+    unlimited_hints = False             # shshd-runtime: an add-on's recharging Hint never waits (Unlimited Hints, H8c)
     claire_round_style = 'own'
     claire_rounds_ready = False             # (chcrounds is in the library)
     claire2_rounds_ready = False            # (ch2rounds is in the library)
@@ -1329,7 +1330,7 @@ class EngineState:
             style = self.claire_round_style         # (a style whose screen's add-on has gone: each game's own)
             if (style == 'shadows' and not self.claire2_rounds_ready) or (style == 'classic' and not self.claire_rounds_ready):
                 style = 'own'
-            self.claire_round = open_round(found, self.random, self.claire_powerups, style)
+            self.claire_round = open_round(found, self.random, self.claire_powerups, style, self.unlimited_hints)
             return EngineAction('claire_round', request, False)
         if y == GRID_PART_SCORE:
             need(0)

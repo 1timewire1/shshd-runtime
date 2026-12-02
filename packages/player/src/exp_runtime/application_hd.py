@@ -377,6 +377,8 @@ class HdShell:
             settings['claire_round_style'] = ROUND_STYLE_NAMES[state.claire_round_style]
         if self.app.minigames_offered():
             settings['arena_minigames'] = state.arena_minigames
+        if self.app.unlimited_hints_offered():
+            settings['unlimited_hints'] = getattr(state, 'unlimited_hints', False)
         if self.app.sd_portraits_offered():
             from .desktop_pause_hd import SD_PORTRAITS_NAMES
             settings['sd_portraits'] = SD_PORTRAITS_NAMES[state.sd_portraits]

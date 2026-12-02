@@ -139,6 +139,7 @@ CLAIRE_POWERUPS_NAMES = {'once': 'Once Each Round', 'unlimited': 'Unlimited', 'o
 # both rounds add-ons, beside Power-Ups (plan S2)
 ROUND_STYLE_LABEL = 'Round Style'
 ROUND_STYLE_NAMES = {'own': "Each Game's Own", 'classic': 'Claire Hart Classic', 'shadows': 'Secret in the Shadows'}
+UNLIMITED_HINTS_LABEL = 'Unlimited Hints'       # an add-on's recharging Hint never waits (manifest hint_setting; H8c)
 ARENA_MINIGAMES_LABEL = 'Use Translated Mini-Games'      # translated episodes' real minigames, else timed choices
 ARENA_SKIN_LABEL = 'Use X360 Arena Skin'        # ...New Rules' arena in the X360 prototype's look (its addon imported)
 # (Each switch's game tag before its label, SWITCH_BADGES, is retired: owner, 2026-11-28, C2 third pass 2b. Each game's
@@ -174,7 +175,7 @@ EXTRAS_KEYS = ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'skip_a
 # In the episode lists' order of their games (owner, 2026-11-19): '07, '08, New Rules, X360, '11, then CoD's; last the two
 # that need two add-ons, Use SHW Art in Preview ('07's story with `shshw`) and the X360 Arena Skin.
 ADDON_KEYS = ('arena_minigames', 'brew_08_backgrounds', 'java_look', 'hires_portraits', 'ms3_characters', 'smartphone_music',
-              'word_grid_skin', 'ch_portraits', 'dim_backdrops', 'ch_43', 'hollywood_art', 'arena_skin')
+              'word_grid_skin', 'ch_portraits', 'dim_backdrops', 'ch_43', 'hollywood_art', 'arena_skin', 'unlimited_hints')
 # General's Preferred Language (owner, 2026-11-18; it was Episode Titles): the episode titles, and the stories of the
 # add-ons that have a translation (DSi, SHS '11, the Creator's), in it where each has it (languages.language_settings);
 # `settings['preferred_language']` is the current one's name. Data Management's rows are actions, tapped like Help &
@@ -331,7 +332,7 @@ SWITCH_LABELS = {'side_panels': SIDE_PANELS_LABEL, 'device_vibration': DEVICE_VI
                  'ch_portraits': CH_PORTRAITS_LABEL,
                  'dim_backdrops': DIM_BACKDROPS_LABEL, 'ch_43': CH_43_LABEL,
                  'arena_minigames': ARENA_MINIGAMES_LABEL, 'arena_skin': ARENA_SKIN_LABEL,
-                 'check_updates': CHECK_UPDATES_LABEL}
+                 'unlimited_hints': UNLIMITED_HINTS_LABEL, 'check_updates': CHECK_UPDATES_LABEL}
 # HD dims and sepia-tints what was on screen; a fit to IMG_0110's untouched margins
 # (rms ~2 levels): out = M . (r, g, b) + c.
 SEPIA = (0.779, 0.166, 0.0, 102.1,

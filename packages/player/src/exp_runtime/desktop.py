@@ -475,6 +475,7 @@ class Desktop:
     _claire_powerups = 'once'       # Claire Hart's rounds' Power-Ups: Once Each Round, Unlimited or Off
     _claire_round_style = 'own'     # ...and their Round Style: each game's own, Classic's or the sequel's
     _arena_minigames = True         # translated episodes: the "Use Translated Mini-Games" switch (arena_minigames)
+    _unlimited_hints = False        # an add-on's recharging Hint never waits (Unlimited Hints; manifest hint_setting)
     x360_tutorial = None            # a tutorial taken in the X360 look: the game's music request it began under
     arena_skin = False              # ...drawn in the X360 prototype's look: the "Use X360 Arena Skin" switch (x360_arena_switch)
     host_prompt = None
@@ -1175,6 +1176,17 @@ class Desktop:
         if toast is not None and toast is not self.alert_sounded and toast.enter_progress >= 1 and not self.panels_open:
             self.alert_sounded = toast
             self._play_sounds([FACEPLACE_ALERT_SOUND])
+
+    def _focus_changed(self, active):
+        """The window gained or lost the focus: the music pauses or resumes, and the ambience stops at once on a loss, as
+        the music pauses: its fade-out needs frames, and Android's app switcher stops drawing them (owner, 2026-12-01: it
+        played on there until Home). The next frame starts it again, faded in."""
+        self.active = active
+        self._sync_music()
+        if not active:
+            self.ambience.stop()
+        self.cancel_pointer()
+        self._sync_text_input()
 
     def _sync_ambience(self):
         """An add-on's scene ambience (ambience.py; the manifest's AMBIENCE_LOOPS): the loop of the backdrop this frame
@@ -2963,6 +2975,34 @@ class Desktop:
                 engine.claire_round.powerups = self._claire_powerups
 
     @property
+    def unlimited_hints(self):
+        return self._unlimited_hints
+
+    @unlimited_hints.setter
+    def unlimited_hints(self, value):
+        """Unlimited Hints (owner, 2026-12-01), kept by the library too (a round opened next takes it); a round being
+        played with the add-on's own Hint takes it at once."""
+        self._unlimited_hints = bool(value)
+        session = self.__dict__.get('_session')
+        library = getattr(getattr(session, 'resources', None), 'library', None)
+        if library is not None:
+            library.unlimited_hints = self._unlimited_hints
+        engine = getattr(session, 'engine', None)
+        if engine is not None:
+            engine.unlimited_hints = self._unlimited_hints
+            game = getattr(engine, 'claire_round', None)
+            if game is not None and getattr(game, 'hint_only', False):
+                from .shadows_rounds import ONCE_EACH, UNLIMITED
+                game.powerups = UNLIMITED if self._unlimited_hints else ONCE_EACH
+
+    def unlimited_hints_switch(self):
+        """Whether this episode's add-on offers Unlimited Hints (the profile's UNLIMITED_HINTS, from manifests)."""
+        from .content import game_table
+        resources = self.session.resources
+        record = getattr(resources, 'record', None) or {}
+        return record.get('pack_id') in (game_table(game_id(resources), 'UNLIMITED_HINTS', {}) or {})
+
+    @property
     def claire_round_style(self):
         return self._claire_round_style
 
@@ -4623,6 +4663,8 @@ class Desktop:
                     **({'claire_round_style': ROUND_STYLE_NAMES[self.claire_round_style]}
                        if getattr(self, 'claire_round_style_switch', None) and self.claire_round_style_switch() else {}),
                     **({'arena_minigames': self.arena_minigames} if self.minigames_switch() else {}),
+                    **({'unlimited_hints': self.unlimited_hints}
+                       if getattr(self, 'unlimited_hints_switch', None) and self.unlimited_hints_switch() else {}),
                     **({'arena_skin': self.arena_skin} if self.hires_switch() and self.x360_arena_switch() else {}))
 
     def frame_units(self):
@@ -5054,6 +5096,8 @@ class Desktop:
                 self.dim_backdrops = not self.dim_backdrops
             elif command[1] == 'arena_minigames':
                 self.arena_minigames = not self.arena_minigames
+            elif command[1] == 'unlimited_hints':
+                self.unlimited_hints = not self.unlimited_hints
             elif command[1] == 'arena_skin':
                 self.arena_skin = not self.arena_skin
             elif command[1] == 'vibration':
@@ -5289,10 +5333,7 @@ class Desktop:
             self.toggle_panels()
             return True
         if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWFOCUSGAINED):
-            self.active = event.type == pygame.WINDOWFOCUSGAINED
-            self._sync_music()
-            self.cancel_pointer()
-            self._sync_text_input()
+            self._focus_changed(event.type == pygame.WINDOWFOCUSGAINED)
             return True
         action = self.session.pending
         if action and action.name == 'text_input' and (not self.active or self.error):

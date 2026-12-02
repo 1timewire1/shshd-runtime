@@ -44,6 +44,10 @@ class RoundTests(unittest.TestCase):
         data, manifest, _ = f.pack()
         self.assertEqual(manifest['rounds'], {'spec': ROUNDS_SPEC, 'key_base': default_key_base('made'), 'key_count': 100,
                                               'rules': 'shadows'})
+        self.assertIs(manifest.get('hint_setting'), True)            # (one recharging Hint: Unlimited Hints offered)
+        f.set_rules(powerups='sequel')
+        self.assertNotIn('hint_setting', f.pack()[1])
+        f.set_rules(powerups='hint')
         archive = ExpArchive(data)
         spec = json.loads(archive.read(ROUNDS_SPEC))
         scene = spec['scenes']['Office']

@@ -10,7 +10,7 @@ objects or the Gold Key); under the sequel's a Classic scene's objects are all o
 from dataclasses import dataclass, field
 
 from .claire_rounds import ClaireRound
-from .shadows_rounds import ORDINARY, ShadowsRound
+from .shadows_rounds import ONCE_EACH, ORDINARY, UNLIMITED, ShadowsRound
 
 OWN, CLASSIC, SHADOWS = 'own', 'classic', 'shadows'
 ROUND_STYLES = (OWN, CLASSIC, SHADOWS)
@@ -90,8 +90,9 @@ def sequel_rules(data, style):
     return style == SHADOWS or (style != CLASSIC and own_rules(data) == SHADOWS)
 
 
-def open_round(found, random, powerups, style=OWN):
-    """The round for service 226 under Round Style `style`."""
+def open_round(found, random, powerups, style=OWN, unlimited_hints=False):
+    """The round for service 226 under Round Style `style`. `unlimited_hints`: the Unlimited Hints switch, for an add-on's
+    own recharging Hint."""
     data = round_data(found)
     if sequel_rules(data, style):
         options = dict(data.options)
@@ -100,6 +101,12 @@ def open_round(found, random, powerups, style=OWN):
         if style == SHADOWS and options.pop('sequel_powerups', True):
             options.pop('hint_refill_ms', None)
         options.pop('sequel_powerups', None)
+        if options.get('hint_refill_ms'):
+            # An add-on's own one recharging Hint keeps its own rules: Claire Hart's Power-Ups setting (Unlimited never
+            # waits, Off has none) is the Claire Hart games' and isn't offered for it (owner, 2026-12-01: User Test's Hint
+            # never recharged under a stale Unlimited). Its own game's Unlimited Hints switch (manifest hint_setting, off
+            # by default) has it never wait.
+            powerups = UNLIMITED if unlimited_hints else ONCE_EACH
         return ShadowsRound.opened(data.scene, data.names, data.kinds, data.parts, data.story, random, powerups,
                                    data.title, data.spotlight, source=data.addon, **options)
     pool = None if all(k == ORDINARY for k in data.kinds) else [i for i, k in enumerate(data.kinds) if k == ORDINARY]

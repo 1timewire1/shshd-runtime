@@ -49,6 +49,7 @@ MENU_AT = (32, 91)                         # (Classic's bars' centre, chc_05)
 TEXT, NAME_TEXT, LIST_TEXT, BLUE_TEXT = (110, 50, 20), (110, 50, 20), (239, 236, 226), (18, 224, 188)
 SCORE_TEXT, VALUE_TEXT = (255, 255, 255), (255, 236, 90)
 ARROW_SIZE = (54, 120)                     # the edge arrows (new: Classic has none), in canvas pixels at 768 wide
+OWN_ARROW_BOX = 100                        # an add-on's own arrow picture: its longer side, likewise (Claire Hart's weight)
 ARROW_SPEED = 900                          # canvas pixels a second, as the scene scrolls under a held arrow
 SNUG_PAN = 0.01                            # a scene this little wider than the frame fits its width instead (RoundView)
 ZOOM_STEP = 0.05                           # touchdetector: the wheel's 0.05 a notch, 1x to 2x
@@ -440,8 +441,15 @@ class ClaireRoundRenderer:
         return left > 0.5 if side < 0 else left + width < self.view.scene[0] - 0.5
 
     def arrows(self):
-        """The two edge arrows' rectangles (left, right), at the scene's middle height between the bars."""
-        w, h = ARROW_SIZE[0] * self.k * 800 / 768, ARROW_SIZE[1] * self.k * 800 / 768
+        """The two edge arrows' rectangles (left, right), at the scene's middle height between the bars. An add-on's own
+        arrow (btn_arrow) is drawn OWN_ARROW_BOX across its longer side, its rectangle as wide as it: fitted into the tab's
+        narrow box a wide arrow came out a third of Claire Hart's (owner, 2026-12-01: User Test's tiny arrows)."""
+        f = self.k * 800 / 768
+        w, h = ARROW_SIZE[0] * f, ARROW_SIZE[1] * f
+        if self.own_frame('btn_arrow'):
+            aw, ah = self.hud('btn_arrow').get_size()
+            scale = OWN_ARROW_BOX * f / max(aw, ah, 1)
+            w, h = max(w, aw * scale), max(h, ah * scale)
         middle = (self.top_bar_bottom() + self.bar_top()) / 2
         return (pygame.Rect(0, round(middle - h / 2), round(w), round(h)),
                 pygame.Rect(round(self.canvas.get_width() - w), round(middle - h / 2), round(w), round(h)))

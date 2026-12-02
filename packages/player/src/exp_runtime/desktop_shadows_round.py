@@ -490,6 +490,12 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             self.draw_summary(game)
 
     def preload_steps(self, game):
+        # (the round's own add-on first, as draw_game sets it: read ahead before its first frame, an add-on's rounds
+        # looked for the sequel's HUD and, without ch2rounds, weren't read ahead at all; owner, 2026-12-01, H8c)
+        self._hud_source = getattr(game, 'source', None)
+        if self._coloured != (self._hud_source,):
+            self.set_colours()
+            self._coloured = (self._hud_source,)
         yield from super().preload_steps(game)
         self.own_part('fonts')
         yield
@@ -1262,7 +1268,13 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
 
     # -- How To Play --------------------------------------------------------------------------------------------------------
     def has_tutorial(self):
+        """Whether How To Play's "?" shows: the round's own game's tutorial only. An add-on's rounds never borrow the
+        sequel's (owner, 2026-12-01: User Test's rounds showed Secret in the Shadows' How To Play), as its fonts or
+        sounds may be borrowed."""
+        source = self._hud_source
         try:
+            if source is not None and source != self.ADDON:
+                return bool(self.spec(source).get('tutorial'))
             return bool(self.own_part('tutorial')[1])
         except (ValueError, KeyError):
             return False

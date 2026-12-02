@@ -276,5 +276,20 @@ class FrameTests(unittest.TestCase):
             self.assertEqual(seen, [('dialogue', True)])
 
 
+class FocusTests(unittest.TestCase):
+    def test_losing_focus_stops_it_at_once(self):
+        """Owner, 2026-12-01: in Android's app switcher the ambience played on (its fade-out needs frames, which stop
+        there) while the music paused; it stops with the focus and fades back in on return."""
+        from exp_runtime.desktop import Desktop
+        ui = SimpleNamespace(active=True, ambience=Mock(), _sync_music=Mock(), cancel_pointer=Mock(),
+                             _sync_text_input=Mock())
+        Desktop._focus_changed(ui, False)
+        self.assertFalse(ui.active)
+        ui.ambience.stop.assert_called_once()
+        Desktop._focus_changed(ui, True)
+        self.assertTrue(ui.active)
+        ui.ambience.stop.assert_called_once()                 # (not again: the frame starts it, faded in)
+
+
 if __name__ == '__main__':
     unittest.main()

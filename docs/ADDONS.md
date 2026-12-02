@@ -674,6 +674,7 @@ the X360 Arena Skin's X360).
 | Switch | Shown when |
 | --- | --- |
 | Use Translated Mini-Games | Translated episodes with minigames |
+| Unlimited Hints | An add-on game whose rounds have one recharging Hint (its manifest's `hint_setting`); off by default, and on, the Hint never waits |
 | '08 Backgrounds | '07 BREW episodes |
 | Java '08 Look | '08 BREW episodes, with an addon built with the Java demo |
 | Hi-Res Portraits | New Rules episodes |
@@ -826,6 +827,7 @@ in `cod/profile.py`, the `chc` and `ch2` manifests), and are built-in in the sam
 | `frame_backdrop`, `side_backdrop` | the picture behind the frame (round a scene with no slice; in a taller frame a photo covers it, scaled and cut at the edges, and a repeating pattern grows by its repeat); a choice for the Backdrop setting |
 | `frame_backdrop_fills` | `false` keeps a frame backdrop that is a photo from covering the frame: it is drawn as a panel is (Claire Hart's) |
 | `minigames` | `true` when Use Translated Mini-Games changes your episodes (they play your rounds for real, else tell them as a line) |
+| `hint_setting` | `true` when your rounds have one recharging Hint (rules `powerups: "hint"`): your game's Add-Ons offer Unlimited Hints, off by default. Claire Hart's Power-Ups setting never reaches your rounds; the add-on maker writes this for you |
 | `title_look`, `title_music` | choices for Title Screen Look and Music (Auto picks them after your episodes) |
 | `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes ([below](#skins)) |
 | `rounds` | hidden-object rounds (below) |

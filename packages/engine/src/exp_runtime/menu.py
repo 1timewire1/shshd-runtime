@@ -134,7 +134,7 @@ def skip_ahead_mode(value):
 SHARED_PREFERENCES = dict(
     music=bool, sound=bool, vibration=bool, device_vibration=bool, logging_disabled=bool, choice_hints=bool,
     skip_minigames=bool, skip_promos=list, autoplay=bool, disable_choice_timer=bool,
-    side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, show_read_lines=bool, show_picked_choices=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
+    side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, show_read_lines=bool, show_picked_choices=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), unlimited_hints=bool, arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
     controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     show_trophies=('off', 'earned', 'all'), bonus_scenes=('off', 'ask', 'always'),
     text_animation=TEXT_ANIMATIONS,
@@ -148,7 +148,8 @@ SHARED_PREFERENCES = dict(
 # of, SHS, CoD and each add-on game alike (AppSettings.per_game, by chooser key). A game opened for the first time takes
 # today's shared values; Story UI's Auto is retired (a game with a skin of its own starts on it, the others Off) and
 # Title Screen Music's Default is the game's own tune.
-PER_GAME_PREFERENCES = ('bonus_scenes', 'arena_minigames', 'dim_backdrops', 'ch_43', 'claire_powerups', 'claire_round_style', 'ch_dialogue',
+PER_GAME_PREFERENCES = ('bonus_scenes', 'arena_minigames', 'dim_backdrops', 'ch_43', 'claire_powerups', 'claire_round_style',
+                        'unlimited_hints', 'ch_dialogue',
                         'title_music', 'hd_backdrop', 'ch_backdrop',
                         # (and two play aids, owner 2026-11-28's settings survey: hints help most in a game you don't know,
                         # and the mini-games differ from game to game)
@@ -397,6 +398,8 @@ class MenuState:
                     self.claire_powerups = data['claire_powerups']
                 if data.get('claire_round_style') in ('own', 'classic', 'shadows'):
                     self.claire_round_style = data['claire_round_style']
+                if type(data.get('unlimited_hints')) is bool:
+                    self.unlimited_hints = data['unlimited_hints']
                 if type(data.get('arena_minigames')) is bool:
                     self.arena_minigames = data['arena_minigames']
                 if type(data.get('arena_skin')) is bool:
@@ -530,6 +533,8 @@ class MenuState:
         # ...and their Round Style (claire_round_style.py): each game's own rules and screen, or Classic's or the sequel's
         # for both (with both rounds add-ons)
         self.claire_round_style = 'own'
+        # Unlimited Hints (owner, 2026-12-01; an add-on's manifest hint_setting): its rounds' recharging Hint never waits
+        self.unlimited_hints = False
         # translated New Rules episodes: their minigames in New Rules' own arena (desktop_nr_arena.py); off, the timed
         # choices the translations carry for players without it (owner, 2026-10-31: the arena by default)
         self.arena_minigames = True
@@ -680,7 +685,7 @@ class MenuState:
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
                     side_panels=self.side_panels, hd_backdrop=self.hd_backdrop, hires_portraits=self.hires_portraits,
                     ms3_characters=self.ms3_characters, java_look=self.java_look, brew_08_backgrounds=self.brew_08_backgrounds, hollywood_art=self.hollywood_art, dsi_backgrounds=self.dsi_backgrounds, dsi_pixels=self.dsi_pixels, smartphone_music=self.smartphone_music, word_grid_skin=self.word_grid_skin, grids_as_memory=self.grids_as_memory, skip_ahead=self.skip_ahead, show_read_lines=self.show_read_lines, show_picked_choices=self.show_picked_choices, undo=self.undo, ch_portraits=self.ch_portraits, ch_backdrop=self.ch_backdrop, dim_backdrops=self.dim_backdrops, ch_43=self.ch_43, ch_dialogue=self.ch_dialogue, sd_portraits=self.sd_portraits, sd_tints=self.sd_tints, claire_powerups=self.claire_powerups, claire_round_style=self.claire_round_style,
-                    arena_minigames=self.arena_minigames, arena_skin=self.arena_skin,
+                    unlimited_hints=self.unlimited_hints, arena_minigames=self.arena_minigames, arena_skin=self.arena_skin,
                     skip_sound_prompt=self.skip_sound_prompt, controller_confirm=self.controller_confirm,
                     grid_controls=self.grid_controls, text_animation=self.text_animation,
                     names=self.names,      # in the order written: replacement walks the table in that order

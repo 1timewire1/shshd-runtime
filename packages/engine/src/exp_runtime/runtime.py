@@ -413,6 +413,7 @@ class Session:
         self.engine.claire2_rounds_ready = any(a.get('addon') == 'ch2rounds' for a in getattr(library, 'addons', None) or ())
         self.engine.addon_rounds_ready = addon_rounds_ready(library)
         self.engine.claire_powerups = getattr(getattr(self.resources, 'library', None), 'claire_powerups', 'once')
+        self.engine.unlimited_hints = bool(getattr(getattr(self.resources, 'library', None), 'unlimited_hints', False))
         self.engine.claire_round_style = getattr(getattr(self.resources, 'library', None), 'claire_round_style', 'own')
         from .content import pack_setting
         self.engine.story_photo_mode = bool(pack_setting(self.resources, 'STORY_OBJECT_PHOTO', False))
