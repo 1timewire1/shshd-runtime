@@ -34,7 +34,8 @@ class Windows(Library):
     def setUpClass(cls):
         os.environ['QT_QPA_PLATFORM'] = 'offscreen'
         from PySide6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication([])
+        from qt_app import qt_app
+        cls.app = qt_app()
 
 
     def close(self, editor):

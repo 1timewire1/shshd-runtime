@@ -22,7 +22,8 @@ class CreatorLibraryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from PySide6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication([])
+        from qt_app import qt_app
+        cls.app = qt_app()
 
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
