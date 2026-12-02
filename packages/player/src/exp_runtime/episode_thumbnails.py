@@ -11,6 +11,7 @@ import logging
 from pathlib import Path
 import sys
 import tempfile
+import threading
 
 from . import graphics as pygame
 
@@ -243,6 +244,10 @@ def generate(library, record):
 # launch. A failure was once marked `.none` like an episode without a card and never tried again: the g54's whole CoD
 # grid stayed blank after its first setup failed every preview (owner, 2026-11-21).
 FAILED = set()
+# Set while the app waits for a previews job to end before closing its library (Application.stop_previews): ensure()
+# draws no further episode. The iPad, 2026-12-02: a game switched right after a sync closed the library under the job
+# drawing the episodes that came, and three failed ("Attempt to use ZIP archive that was already closed") until relaunch.
+STOP = threading.Event()
 
 
 def _failed_key(library, record):
@@ -272,10 +277,13 @@ def marked(marker):
 
 
 def ensure(library, records, progress=None):
-    """Generate every missing preview for `records`; returns how many were made."""
+    """Generate every missing preview for `records`; returns how many were made. STOP set ends it after the episode
+    being drawn (the app is letting go of `library`: Application.stop_previews); the rest wait for the next time."""
     todo = missing_records(library, records)
     made = 0
     for index, record in enumerate(todo):
+        if STOP.is_set():
+            break
         if progress:
             progress(index, len(todo), record['titles'][0])
         made_one = generate(library, record)
