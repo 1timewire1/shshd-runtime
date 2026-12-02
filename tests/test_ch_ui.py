@@ -330,6 +330,42 @@ class ChWindowTests(unittest.TestCase):
         windows.draw(layer, 38)
         self.assertEqual([command for _, command in windows.hits], [('item', 25)])     # (the notice's one OK)
 
+    def test_a_list_takes_the_skins_panel_and_rows_and_keeps_a_tap_per_row(self):
+        """Owner, 2026-12-01 (V120_PLAN.md H3, mock-up B): "Miss An Episode?" in the skin's panel with a row per item, the
+        held one lit; a footer button becomes the pill. Without the pieces the list keeps CoD's card."""
+        from exp_runtime.desktop_hd_menu import HdMenuWindows
+        from exp_runtime.desktop_pause_hd import PANEL_W, PANEL_X
+        from exp_runtime.hd_ui import FRAME, S
+        from exp_runtime.menu_engine import NO_STRING
+        windows, _ = self.windows()
+        rows = [SimpleNamespace(id=i, label=label) for i, label in ((29, 'Episodes On Demand'), (32, 'Replay'), (31, 'Main Menu'))]
+        back = SimpleNamespace(id=40, label='', is_footer_button=True)
+        menus = {23: SimpleNamespace(id=23, style=1, title='Miss An Episode?', message=NO_STRING),
+                 15: SimpleNamespace(id=15, style=1, title='Legal', message=NO_STRING),
+                 9: SimpleNamespace(id=9, style=1, title='Legal', message='A list with a message')}
+        windows.data = SimpleNamespace(menu=menus.get, items=lambda menu: rows + ([back] if menu == 15 else []))
+        windows.items = windows.data.items
+        layer = pygame.Surface((FRAME[0] * S, FRAME[1] * S), pygame.SRCALPHA)
+        g = windows.draw(layer, 23, pressed=('item', 32))
+        self.assertEqual(g['kind'], 'list')
+        self.assertEqual([command for _, command in windows.hits], [('item', 29), ('item', 32), ('item', 31)])
+        boxes = [rect for rect, _ in windows.hits]
+        self.assertTrue(all(box.x == PANEL_X and box.width == PANEL_W for box in boxes))
+        self.assertEqual([b.top for b in boxes[1:]], [a.bottom for a in boxes[:-1]])     # (one under another)
+        self.assertGreater(layer.get_at((boxes[1].centerx * S, boxes[1].centery * S)).a, 200)
+        self.assertIsNot(windows.list_menu().ui, None)
+        windows.draw(layer, 15)
+        self.assertEqual(windows.hits[-1][1], ('item', 40))                  # (the footer's pill, below the rows)
+        self.assertGreater(windows.hits[-1][0].top, boxes[-1].bottom - 40)
+        with mock.patch.object(HdMenuWindows, 'draw', return_value='CoD card') as plain:
+            self.assertEqual(windows.draw(layer, 9), 'CoD card')            # (a list with a message keeps CoD's card)
+            plain.assert_called_once()
+            plain.reset_mock()
+            plain_windows, _ = self.windows(ui=False)
+            plain_windows.data, plain_windows.items = windows.data, windows.items
+            self.assertEqual(plain_windows.draw(layer, 23), 'CoD card')
+            plain.assert_called_once()
+
     def test_without_the_pieces_the_windows_keep_cods_card(self):
         from exp_runtime.desktop_hd_menu import HdMenuWindows
         windows, _ = self.windows(ui=False)

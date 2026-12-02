@@ -116,7 +116,8 @@ class ManifestTests(unittest.TestCase):
             with self.subTest(addon=addon):
                 self.assertEqual(features.parse(json.dumps(manifest).encode(), 'cod'), manifest)
         self.assertEqual(features.game_table('cod', 'LOOK_BANKS')[31500], ('chc', 26998, 30000))
-        self.assertEqual(features.game_table('cod', 'TRANSLATED_MINIGAMES'), {31500: None})
+        # (both games' rounds ask Use Translated Mini-Games; the sequel's switch was missing: V120_PLAN.md H2)
+        self.assertEqual(features.game_table('cod', 'TRANSLATED_MINIGAMES'), {31500: None, 31900: None})
         from exp_runtime.games import has_translated_minigames             # (what the switches ask: games.py)
         self.assertTrue(has_translated_minigames(GAMES['cod'], {'pack_id': 31500}))
         self.assertFalse(has_translated_minigames(GAMES['cod'], {'pack_id': 30000}))

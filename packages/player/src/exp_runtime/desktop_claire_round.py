@@ -49,6 +49,7 @@ MENU_AT = (32, 91)                         # (Classic's bars' centre, chc_05)
 TEXT, NAME_TEXT, LIST_TEXT, BLUE_TEXT = (110, 50, 20), (110, 50, 20), (239, 236, 226), (18, 224, 188)
 SCORE_TEXT, VALUE_TEXT = (255, 255, 255), (255, 236, 90)
 ARROW_SIZE = (54, 120)                     # the edge arrows (new: Classic has none), in canvas pixels at 768 wide
+OWN_ARROW_BOX = 100                        # an add-on's own arrow picture: its longer side, likewise (Claire Hart's weight)
 ARROW_SPEED = 900                          # canvas pixels a second, as the scene scrolls under a held arrow
 SNUG_PAN = 0.01                            # a scene this little wider than the frame fits its width instead (RoundView)
 ZOOM_STEP = 0.05                           # touchdetector: the wheel's 0.05 a notch, 1x to 2x
@@ -93,13 +94,25 @@ class RoundView:
         # that far past its top or bottom edge, so an object at the edge comes out from under a bar (owner, 2026-11-25,
         # after the audit of every round: a clock or a vent at the top stayed half under the bar even at 2x).
         self.pads = (0, 0)
+        # An add-on's rounds may fit the scene between the bars (its rules' scene_between_bars; owner, 2026-12-02: User
+        # Test's scenes run to their bottom edge, which its taller list bar covered at every frame shape): its height fills
+        # the play area, centred there, the rest of the frame showing the scene's blurred copy (scene_cover).
+        self.between_bars = False
+
+    def _play(self):
+        """(the play area's top, its height) in canvas pixels: between the bars, or the whole canvas."""
+        if not self.between_bars:
+            return 0, self.canvas[1]
+        top, bottom = self.pads
+        return top, max(1, self.canvas[1] - top - bottom)
 
     @property
     def scale(self):
-        """Canvas pixels a scene pixel: the scene fills the frame's height, or its width where filling the height would
-        leave under SNUG_PAN of the frame's width to pan (owner, 2026-11-25: a sequel scene, 1026 x 770, in a 4:3
-        frame got arrows that panned a pixel or two; the rows lost to the bars are under them anyway)."""
-        fit = self.canvas[1] / self.scene[1]
+        """Canvas pixels a scene pixel: the scene fills the frame's height (between the bars: the play area's), or its
+        width where filling the height would leave under SNUG_PAN of the frame's width to pan (owner, 2026-11-25: a
+        sequel scene, 1026 x 770, in a 4:3 frame got arrows that panned a pixel or two; the rows lost to the bars are
+        under them anyway)."""
+        fit = self._play()[1] / self.scene[1]
         spare = self.scene[0] * fit - self.canvas[0]
         if 0 < spare <= SNUG_PAN * self.canvas[0]:
             fit = self.canvas[0] / self.scene[0]
@@ -108,6 +121,10 @@ class RoundView:
     def clamp(self):
         half_w, half_h = self.canvas[0] / self.scale / 2, self.canvas[1] / self.scale / 2
         self.cx = clamp(self.cx, half_w, self.scene[0] - half_w) if self.scene[0] > 2 * half_w else self.scene[0] / 2
+        if self.between_bars:
+            half_play = self._play()[1] / self.scale / 2         # (the play area within the scene, zoomed or not)
+            self.cy = clamp(self.cy, half_play, self.scene[1] - half_play) if self.scene[1] > 2 * half_play else self.scene[1] / 2
+            return
         if self.zoom > 1 and self.scene[1] > 2 * half_h:
             top, bottom = (pad / self.scale for pad in self.pads)
             self.cy = clamp(self.cy, half_h - top, self.scene[1] - half_h + bottom)
@@ -115,9 +132,10 @@ class RoundView:
         self.cy = clamp(self.cy, half_h, self.scene[1] - half_h) if self.scene[1] > 2 * half_h else self.scene[1] / 2
 
     def source(self):
-        """The scene's rectangle showing, in its pixels."""
+        """The scene's rectangle showing, in its pixels (the view's middle at the play area's)."""
         w, h = self.canvas[0] / self.scale, self.canvas[1] / self.scale
-        return (self.cx - w / 2, self.cy - h / 2, w, h)
+        top, height = self._play()
+        return (self.cx - w / 2, self.cy - (top + height / 2) / self.scale, w, h)
 
     def to_scene(self, x, y):
         left, top, _, _ = self.source()
@@ -162,7 +180,8 @@ class ClaireRoundRenderer:
         self._scene = None                 # (scene folder, found count) the composed picture is of
         self._composed = None
         self._scaled = None                # (view key, surface)
-        self.held = 0                      # -1 / 1: an edge arrow held (or hovered), 0 none
+        self._cover = None                 # (key, surface): a scene between the bars' blurred copy behind it
+        self.held = 0                     # -1 / 1: an edge arrow held (or hovered), 0 none
         self.pressed = None
         self.clock = 0                     # ms, for the renderer's own animations
         self._marks = (cr.NO_OBJECT,) * 3     # the hint's, Focus's and the Locator's objects last drawn
@@ -440,8 +459,15 @@ class ClaireRoundRenderer:
         return left > 0.5 if side < 0 else left + width < self.view.scene[0] - 0.5
 
     def arrows(self):
-        """The two edge arrows' rectangles (left, right), at the scene's middle height between the bars."""
-        w, h = ARROW_SIZE[0] * self.k * 800 / 768, ARROW_SIZE[1] * self.k * 800 / 768
+        """The two edge arrows' rectangles (left, right), at the scene's middle height between the bars. An add-on's own
+        arrow (btn_arrow) is drawn OWN_ARROW_BOX across its longer side, its rectangle as wide as it: fitted into the tab's
+        narrow box a wide arrow came out a third of Claire Hart's (owner, 2026-12-01: User Test's tiny arrows)."""
+        f = self.k * 800 / 768
+        w, h = ARROW_SIZE[0] * f, ARROW_SIZE[1] * f
+        if self.own_frame('btn_arrow'):
+            aw, ah = self.hud('btn_arrow').get_size()
+            scale = OWN_ARROW_BOX * f / max(aw, ah, 1)
+            w, h = max(w, aw * scale), max(h, ah * scale)
         middle = (self.top_bar_bottom() + self.bar_top()) / 2
         return (pygame.Rect(0, round(middle - h / 2), round(w), round(h)),
                 pygame.Rect(round(self.canvas.get_width() - w), round(middle - h / 2), round(w), round(h)))
@@ -541,11 +567,17 @@ class ClaireRoundRenderer:
     def draw_scene(self, game):
         picture = self.scene_picture(game)
         size = self.canvas.get_size()
+        pads = (self.top_bar_bottom(), size[1] - self.bar_top())     # (a phone's status bar may move the top)
+        between = self.scene_between_bars()
         if self.view is None or self.view.scene != picture.get_size() or self.view.canvas != size:
             self.view = RoundView(picture.get_size(), size)
+            self.view.pads, self.view.between_bars = pads, between
             self.view.clamp()
-        self.view.pads = (self.top_bar_bottom(), size[1] - self.bar_top())     # (a phone's status bar may move the top)
-        view_key = (id(picture), round(self.view.cx), round(self.view.cy), self.view.zoom, size)
+        elif between and (self.view.pads != pads or not self.view.between_bars):
+            self.view.pads, self.view.between_bars = pads, True
+            self.view.clamp()                                   # (its scale follows the bars)
+        self.view.pads, self.view.between_bars = pads, between
+        view_key = (id(picture), round(self.view.cx), round(self.view.cy), self.view.zoom, size, between and pads)
         if self._scaled is None or self._scaled[0] != view_key:
             left, top, w, h = self.view.source()
             area = pygame.Rect(math.floor(left), math.floor(top), math.ceil(w) + 1, math.ceil(h) + 1).clip(picture.get_rect())
@@ -555,6 +587,12 @@ class ClaireRoundRenderer:
         _, scaled, at = self._scaled
         left, top = round(at[0]), round(at[1])
         width, height = size
+        if between and (left > 0 or top > 0 or left + scaled.get_width() < width or top + scaled.get_height() < height):
+            # (between the bars, a frame wider than the scene, 4:3, left bands at its sides: the scene's own blurred,
+            # darkened copy fills them and the rows under the bars, as the cutscene cards' does; owner's 4:3 check)
+            self.canvas.blit(self.scene_cover(game, picture, size), (0, 0))
+            self.canvas.blit(scaled, (left, top))
+            return
         gaps = [pygame.Rect(0, 0, width, top)] if top > 0 else []
         if top + scaled.get_height() < height:
             gaps.append(pygame.Rect(0, top + scaled.get_height(), width, height - top - scaled.get_height()))
@@ -568,6 +606,34 @@ class ClaireRoundRenderer:
             else:
                 self.canvas.fill((0, 0, 0), gap)
         self.canvas.blit(scaled, (left, top))
+
+    COVER_SHRINK, COVER_SHADE = 24, (110, 110, 110)
+
+    def scene_cover(self, game, picture, size):
+        """The scene blurred (shrunk COVER_SHRINK times, then grown back) and darkened, covering a canvas of `size`; made
+        once a scene and size (its finds don't change it enough to matter)."""
+        key = (self.scene_addon(game), game.scene, tuple(size))
+        if self._cover is None or self._cover[0] != key:
+            w, h = picture.get_size()
+            k = max(size[0] / w, size[1] / h)
+            small = pygame.transform.smoothscale(picture, (max(1, round(w * k / self.COVER_SHRINK)),
+                                                           max(1, round(h * k / self.COVER_SHRINK))))
+            grown = pygame.transform.smoothscale(small, (max(size[0], round(w * k)), max(size[1], round(h * k))))
+            cover = grown.subsurface(((grown.get_width() - size[0]) // 2, (grown.get_height() - size[1]) // 2,
+                                      size[0], size[1])).copy()
+            cover.fill(self.COVER_SHADE, special_flags=pygame.BLEND_RGB_MULT)
+            self._cover = (key, cover)
+        return self._cover[1]
+
+    def scene_between_bars(self):
+        """Whether the round's add-on fits its scenes between the bars (its spec's rules.scene_between_bars, RoundView)."""
+        source = self._hud_source
+        if source is None or source == self.ADDON:
+            return False
+        try:
+            return (self.spec(source).get('rules') or {}).get('scene_between_bars') is True
+        except (KeyError, ValueError, TypeError):
+            return False
 
     def scene_rect(self, scene_rect):
         """A rectangle of the scene's pixels on the canvas."""

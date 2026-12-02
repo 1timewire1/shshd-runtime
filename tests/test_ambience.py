@@ -62,6 +62,14 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaises(features.ManifestError):                     # (a per-pack declaration: it needs one)
             features.parse(json.dumps(dict(version=1, game='cod', ambience=dict(loops=LOOPS))).encode(), 'cod')
 
+    def test_loops_may_be_named_to_decode_ahead(self):
+        manifest = features.parse(json.dumps(dict(MANIFEST, ambience=dict(loops=LOOPS, preload=[26902]))).encode(), 'cod')
+        self.assertEqual(features.contributions('ust', manifest)['AMBIENCE_PRELOAD'], {31950: ('ust', (26902,))})
+        self.assertNotIn('AMBIENCE_PRELOAD', features.contributions('ust', features.parse(json.dumps(MANIFEST).encode(), 'cod')))
+        for bad in ([26999], 26902, ['26902'], [26901] * 9):
+            with self.subTest(bad=bad), self.assertRaises(features.ManifestError):
+                features.parse(json.dumps(dict(MANIFEST, ambience=dict(loops=LOOPS, preload=bad))).encode(), 'cod')
+
     def test_the_packer_wants_each_loop_in_the_add_on(self):
         from exp_runtime import addon_pack
         with tempfile.TemporaryDirectory() as temporary:
@@ -143,6 +151,28 @@ class ChannelTests(unittest.TestCase):
         self.run_to(amb.SETTLE_MS - 100, (26901, 0.5))
         self.assertEqual(self.mixer.channel.plays, 1)
 
+    def test_a_loop_comes_back_without_being_read_again(self):
+        """Owner, 2026-12-02: a decoded loop is kept for a backdrop that comes back (the g54 took a second over a
+        72 s one), up to KEEP_BYTES."""
+        self.run_to(0, (26901, 0.5))
+        self.run_to(2000, (26902, 0.5))
+        self.run_to(2000 + amb.FADE_MS * 2, (26902, 0.5))
+        self.run_to(6000, (26901, 0.5))
+        self.run_to(6000 + amb.FADE_MS * 2, (26901, 0.5))
+        self.assertEqual((self.opened, self.ambience.playing), ([26901, 26902], 26901))
+        with patch.object(amb, '_decoded_bytes', return_value=amb.KEEP_BYTES // 2 + 1):
+            self.run_to(9000, (26903, 0.5))
+            self.run_to(9000 + amb.FADE_MS * 2, (26903, 0.5))
+        self.assertEqual(list(self.ambience.kept), [26903])        # (the older ones let go past the cap)
+
+    def test_a_preloaded_loop_plays_without_being_read_again(self):
+        self.ambience.preload([26902, 26903], self.opener)
+        self.assertEqual(self.opened, [26902, 26903])
+        self.run_to(0, (26902, 0.5))
+        self.assertEqual((self.opened, self.ambience.playing), ([26902, 26903], 26902))
+        with self.assertLogs(level='WARNING'):
+            self.ambience.preload([26904], lambda loop: (_ for _ in ()).throw(KeyError(loop)))
+
     def test_a_loop_that_cannot_be_read_is_tried_once(self):
         def broken(loop):
             raise KeyError(loop)
@@ -221,6 +251,18 @@ class DesktopTests(unittest.TestCase):
         now, wanted, volume, opener = self.ui.ambience.update.call_args.args
         return wanted, volume, opener
 
+    def test_a_cutscenes_first_frame_decodes_the_add_ons_preload(self):
+        """Owner, 2026-12-02: a 72 s loop stopped the g54's music a second as it decoded; named in
+        `ambience.preload`, it decodes while a cutscene's first frame loads, its music held anyway."""
+        from exp_runtime.desktop import Desktop
+        self.ui.audio, self.ui._story_warm = True, False
+        with patch('exp_runtime.desktop.pack_setting', return_value=('ust', (26901,))) as setting:
+            Desktop._warm_story(self.ui)
+            Desktop._warm_story(self.ui)                    # (once a view)
+        self.assertEqual(setting.call_args.args[1], 'AMBIENCE_PRELOAD')
+        loops, opener = self.ui.ambience.preload.call_args.args
+        self.assertEqual((loops, opener(26901), self.ui.ambience.preload.call_count), ((26901,), b'authored loop', 1))
+
     def test_the_shown_backdrops_loop_at_sounds_volume(self):
         wanted, volume, opener = self.asked()
         self.assertEqual((wanted, volume), ((26901, 0.5), 0.6))
@@ -274,6 +316,21 @@ class FrameTests(unittest.TestCase):
                                                   and ui.images.get(42) is ui.pending_background))
             ui.render()
             self.assertEqual(seen, [('dialogue', True)])
+
+
+class FocusTests(unittest.TestCase):
+    def test_losing_focus_stops_it_at_once(self):
+        """Owner, 2026-12-01: in Android's app switcher the ambience played on (its fade-out needs frames, which stop
+        there) while the music paused; it stops with the focus and fades back in on return."""
+        from exp_runtime.desktop import Desktop
+        ui = SimpleNamespace(active=True, ambience=Mock(), _sync_music=Mock(), cancel_pointer=Mock(),
+                             _sync_text_input=Mock())
+        Desktop._focus_changed(ui, False)
+        self.assertFalse(ui.active)
+        ui.ambience.stop.assert_called_once()
+        Desktop._focus_changed(ui, True)
+        self.assertTrue(ui.active)
+        ui.ambience.stop.assert_called_once()                 # (not again: the frame starts it, faded in)
 
 
 if __name__ == '__main__':

@@ -586,7 +586,7 @@ class CodPauseTests(unittest.TestCase):
         self.assertEqual(ADDON_KEYS, ('arena_minigames', 'brew_08_backgrounds', 'java_look', 'hires_portraits', 'ms3_characters',
                                       'smartphone_music', 'word_grid_skin', 'ch_portraits', 'dim_backdrops', 'ch_43',
                                       'cast_couples', 'hollywood_art',
-                                      'arena_skin'))
+                                      'arena_skin', 'unlimited_hints'))
         self.assertEqual((SWITCH_LABELS['hollywood_art'], LABEL_TINTS['hollywood_art']), ('Use SHW Art in Preview', 'SHW'))
         self.assertEqual(list(TITLE_MUSIC_NAMES), ['shs', 'cod', 'brew', 'shw', 'nr', 'x360', 'shs11', 'chc', 'ch2'])
         self.assertEqual(list(TITLE_LOOK_NAMES)[2:], ['brew07', 'shw', 'brew08', 'nr', 'x360', 'shs11', 'chc', 'ch2'])

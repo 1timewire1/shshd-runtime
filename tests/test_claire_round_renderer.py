@@ -91,6 +91,43 @@ class RendererTests(unittest.TestCase):
         wide = RoundView((1026, 770), (1300, 1056))                        # (well wider: it pans as before)
         self.assertAlmostEqual(wide.scale, 1056 / 770)
 
+    def test_a_scene_between_the_bars_fits_the_play_area(self):
+        """(owner, 2026-12-02): an add-on's rules.scene_between_bars: the scene's height fills the space between the bars,
+        centred there, so its bottom rows are never under the list bar; zoomed in it pans no further than its edges."""
+        from exp_runtime.desktop_claire_round import RoundView
+        view = RoundView((1200, 824), (800, 600))
+        view.pads, view.between_bars = (60, 140), True
+        view.clamp()
+        self.assertAlmostEqual(view.scale, 400 / 824)
+        _, top = view.to_canvas(0, 0)
+        _, bottom = view.to_canvas(0, 824)
+        self.assertAlmostEqual(top, 60)                                    # the scene's top at the top bar's bottom
+        self.assertAlmostEqual(bottom, 460)                                # its bottom at the bottom bar's top
+        view.zoom_at(1, 400, 300)
+        view.pan(0, -10000)                                                # as far down as it goes
+        self.assertAlmostEqual(view.to_canvas(0, 824)[1], 460)
+        x, y = view.to_canvas(*view.to_scene(123, 321))
+        self.assertAlmostEqual(x, 123)
+        self.assertAlmostEqual(y, 321)
+        plain = RoundView((1200, 824), (800, 600))
+        plain.pads = (60, 140)
+        plain.clamp()
+        self.assertAlmostEqual(plain.scale, 600 / 824)                    # (without it: the frame's height, as before)
+
+    def test_bands_beside_a_scene_between_the_bars_show_its_blurred_copy(self):
+        """(owner's 4:3 check, 2026-12-02): a frame wider than the scene between the bars: no black bands at its sides."""
+        r, game = self.renderer, self.game
+        r.frame_units = (683, 512)                                         # (4:3)
+        r.scene_between_bars = lambda: True
+        r.draw_game(game)
+        left, _ = r.view.to_canvas(0, 0)
+        self.assertGreater(left, 4)                                        # (the scene narrower than the frame)
+        self.assertNotEqual(tuple(r.canvas.get_at((1, r.canvas.get_height() // 2)))[:3], (0, 0, 0))
+        r.scene_between_bars = lambda: False
+        r.view = None
+        r.draw_game(game)
+        self.assertTrue(r.view.between_bars is False)
+
     def test_a_tap_hits_hud_pieces_arrows_and_sprites(self):
         r, game = self.renderer, self.game
         r.draw_game(game)

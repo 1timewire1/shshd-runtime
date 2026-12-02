@@ -139,6 +139,7 @@ CLAIRE_POWERUPS_NAMES = {'once': 'Once Each Round', 'unlimited': 'Unlimited', 'o
 # both rounds add-ons, beside Power-Ups (plan S2)
 ROUND_STYLE_LABEL = 'Round Style'
 ROUND_STYLE_NAMES = {'own': "Each Game's Own", 'classic': 'Claire Hart Classic', 'shadows': 'Secret in the Shadows'}
+UNLIMITED_HINTS_LABEL = 'Unlimited Hints'       # an add-on's recharging Hint never waits (manifest hint_setting; H8c)
 ARENA_MINIGAMES_LABEL = 'Use Translated Mini-Games'      # translated episodes' real minigames, else timed choices
 ARENA_SKIN_LABEL = 'Use X360 Arena Skin'        # ...New Rules' arena in the X360 prototype's look (its addon imported)
 # (Each switch's game tag before its label, SWITCH_BADGES, is retired: owner, 2026-11-28, C2 third pass 2b. Each game's
@@ -176,7 +177,8 @@ EXTRAS_KEYS = ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'skip_a
 # In the episode lists' order of their games (owner, 2026-11-19): '07, '08, New Rules, X360, '11, then CoD's; last the two
 # that need two add-ons, Use SHW Art in Preview ('07's story with `shshw`) and the X360 Arena Skin.
 ADDON_KEYS = ('arena_minigames', 'brew_08_backgrounds', 'java_look', 'hires_portraits', 'ms3_characters', 'smartphone_music',
-              'word_grid_skin', 'ch_portraits', 'dim_backdrops', 'ch_43', 'cast_couples', 'hollywood_art', 'arena_skin')
+              'word_grid_skin', 'ch_portraits', 'dim_backdrops', 'ch_43', 'cast_couples', 'hollywood_art', 'arena_skin',
+              'unlimited_hints')
 # General's Preferred Language (owner, 2026-11-18; it was Episode Titles): the episode titles, and the stories of the
 # add-ons that have a translation (DSi, SHS '11, the Creator's), in it where each has it (languages.language_settings);
 # `settings['preferred_language']` is the current one's name. Data Management's rows are actions, tapped like Help &
@@ -333,7 +335,7 @@ SWITCH_LABELS = {'side_panels': SIDE_PANELS_LABEL, 'device_vibration': DEVICE_VI
                  'ch_portraits': CH_PORTRAITS_LABEL,
                  'dim_backdrops': DIM_BACKDROPS_LABEL, 'ch_43': CH_43_LABEL, 'cast_couples': CAST_COUPLES_LABEL,
                  'arena_minigames': ARENA_MINIGAMES_LABEL, 'arena_skin': ARENA_SKIN_LABEL,
-                 'check_updates': CHECK_UPDATES_LABEL}
+                 'unlimited_hints': UNLIMITED_HINTS_LABEL, 'check_updates': CHECK_UPDATES_LABEL}
 # HD dims and sepia-tints what was on screen; a fit to IMG_0110's untouched margins
 # (rms ~2 levels): out = M . (r, g, b) + c.
 SEPIA = (0.779, 0.166, 0.0, 102.1,
@@ -1342,6 +1344,31 @@ class HdPauseMenu:
             bottom = min(bottom, self.frame_height - self.bottom_pad - self.BAR_GAP)
         return top, bottom
 
+    def page_lines(self, body, width, font):
+        """`body` in lines no wider than `width` points: each a list of words, each a list of (text, url) pieces. Kept per
+        text and width (V120_PLAN.md H1: a long History re-wrapped every frame, a size measured a word, made the page
+        crawl), so a page is wrapped once while it's open."""
+        key = (body, width, id(font))
+        wraps = self.__dict__.setdefault('_wraps', {})        # (each menu its own)
+        lines = wraps.get(key)
+        if lines is not None:
+            return lines
+        lines = []
+        for paragraph in body.split('\n'):
+            current, words = [], []                 # (words: the line's plain texts, measured as one string)
+            for word in link_words(paragraph):
+                plain = ''.join(t for t, _ in word)
+                if current and font.size(' '.join(words + [plain]))[0] / S > width:
+                    lines.append(current)
+                    current, words = [word], [plain]
+                else:
+                    current, words = current + [word], words + [plain]
+            lines.append(current)
+        if len(wraps) > 8:
+            wraps.clear()
+        wraps[key] = lines
+        return lines
+
     def text_page(self, layer, buttons):
         state = self.state
         title, body = self.text_lines(state.screen)
@@ -1357,17 +1384,7 @@ class HdPauseMenu:
         self.rect(layer, self.PAGE_BACKGROUND if opaque else self.see_through(self.PAGE_BACKGROUND), area)
         self.rect(layer, self.SEPARATOR_COLOR, (area.x, area.y, area.width, 1))
         font = self.font(TEXT_PX)
-        lines = []                                  # each a list of words, each a list of (text, url) pieces
-        for paragraph in body.split('\n'):
-            current = []
-            for word in link_words(paragraph):
-                trial = current + [word]
-                if font.size(' '.join(''.join(t for t, _ in w) for w in trial))[0] / S > area.width - 36 and current:
-                    lines.append(current)
-                    current = [word]
-                else:
-                    current = trial
-            lines.append(current)
+        lines = self.page_lines(body, area.width - 36, font)
         pitch = TEXT_PITCH
         state.max_scroll = max(0., len(lines) * pitch + 24 - area.height)
         state.scroll = max(0., min(state.max_scroll, state.scroll))

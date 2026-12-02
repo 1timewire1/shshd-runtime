@@ -693,8 +693,14 @@ class AddonFolder:
         from .addon_rounds import ROUNDS_SPEC, manifest_part
         if self.rounds and self.rounds.get('rounds'):
             manifest['rounds'] = manifest_part(self.rounds)
+            # (one recharging Hint: its game offers Unlimited Hints, off by default; owner, 2026-12-01)
+            if (self.rounds.get('rules') or {}).get('powerups') == 'hint':
+                manifest['hint_setting'] = True
+            else:
+                manifest.pop('hint_setting', None)
         elif self.rounds and (manifest.get('rounds') or {}).get('spec') == ROUNDS_SPEC:
             manifest.pop('rounds')
+            manifest.pop('hint_setting', None)
         held = manifest.get('skin') or {}
         if self.skin:
             # (the manifest needs a font prefix: the add-on's id unless the maker names one for fonts of its own)

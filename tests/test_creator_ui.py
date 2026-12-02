@@ -15,7 +15,8 @@ class CreatorUITests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from PySide6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication([])
+        from qt_app import qt_app
+        cls.app = qt_app()
 
     def test_edit_connect_undo_save_export_and_reopen_without_changing_literal_text(self):
         from PySide6.QtCore import Qt
@@ -133,7 +134,8 @@ class CreatorInspectorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from PySide6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication([])
+        from qt_app import qt_app
+        cls.app = qt_app()
 
     def test_every_node_kind_opens_in_the_inspector_with_its_fields(self):
         from PySide6.QtWidgets import QTextEdit
@@ -269,7 +271,8 @@ class CreatorExpandedUITests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from PySide6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication([])
+        from qt_app import qt_app
+        cls.app = qt_app()
 
     def test_all_node_inspectors_and_structured_settings_render(self):
         from exp_runtime.creator.ui import Editor

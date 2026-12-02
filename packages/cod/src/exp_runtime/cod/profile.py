@@ -163,7 +163,9 @@ ADDON_MANIFESTS = {
     'ch2': {'version': 1, 'game': 'cod', 'pack': 31900, 'primary': True, 'narration_portraits': True,
             'tag': {'code': 'CH2', 'badge': 'CH2', 'colour': [78, 40, 120],
                     'category': 'Claire Hart: Secret in the Shadows'},
-            'backdrop_dim': 102, 'story_photo': True, 'case_titles': True,
+            # (minigames: its rounds already ask Use Translated Mini-Games, claire2_round; the switch was missing from its
+            # Options, V120_PLAN.md H2)
+            'backdrop_dim': 102, 'story_photo': True, 'case_titles': True, 'minigames': True,
             'look_banks': {'spec': 26998, 'base': 30000}, 'backdrop_slices': {'spec': 26998},
             'frame_backdrop': 26999, 'frame_backdrop_fills': False,
             'side_backdrop': {'key': 'shadows', 'name': 'Secret in the Shadows', 'resource': 26999},

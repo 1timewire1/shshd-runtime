@@ -89,6 +89,42 @@ class ClockTests(unittest.TestCase):
             with self.subTest(bad=bad[:30]), self.assertRaises(ValueError):
                 read_spec(bad)
 
+    FADES = [{'start': 0, 'end': 400, 'from': 100, 'to': 0}, {'start': 2000, 'end': 2600, 'from': 0, 'to': 100}]
+
+    def test_fades_put_black_over_it_one_after_another(self):
+        """Owner, 2026-12-02 (User Test's opening fades out of its title shot): black's opacity in percent, the last one's
+        `to` held after it."""
+        from exp_runtime.cutscene import blackness
+        spec = read_spec(encoded(fades=self.FADES))
+        self.assertEqual([blackness(spec, ms) for ms in (0, 200, 400, 1999, 2300, 2600, 9000)],
+                         [1, 0.5, 0, 0, 0.5, 1, 1])
+        self.assertEqual(blackness(read_spec(encoded()), 2000), 0)
+        for bad in ([{'start': 0, 'end': 10, 'from': 0, 'to': 101}], [{'start': 10, 'end': 5, 'from': 0, 'to': 100}],
+                    [{'start': 0, 'end': 500, 'from': 0, 'to': 100}, {'start': 400, 'end': 600, 'from': 100, 'to': 0}],
+                    [{'start': 0, 'end': 10, 'from': 0.5, 'to': 100}], {}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                read_spec(encoded(fades=bad))
+        with self.assertRaises(ValueError):
+            read_spec(encoded(go_on=1))
+
+    def test_go_on_is_read_from_the_spec_and_not_saved(self):
+        self.assertTrue(Cutscene.opened(SPEC_ID, encoded(go_on=True)).goes_on)
+        self.assertFalse(Cutscene.opened(SPEC_ID, encoded()).goes_on)
+        from dataclasses import asdict
+        self.assertNotIn('goes_on', asdict(Cutscene.opened(SPEC_ID, encoded(go_on=True))))
+
+    def test_a_track_that_comes_round_again_lets_go_of_the_clock(self):
+        """A looping track shorter than the hold would drag the clock back to its start: past a second behind, the
+        clock runs on its own."""
+        game = Cutscene.opened(SPEC_ID, encoded(music=26900))
+        game.sync(2900)
+        game.sync(2850)                                 # a little behind: followed
+        self.assertEqual(game.elapsed_ms, 2850)
+        game.sync(30)                                   # round again
+        self.assertEqual((game.elapsed_ms, game.music), (2850, -1))
+        game.tick(150)
+        self.assertTrue(game.held)
+
 
 def story():
     """Plays where the player draws cutscenes, fading out of its last press; otherwise goes straight on."""
@@ -180,6 +216,48 @@ class SessionTests(unittest.TestCase):
         state['version'] = 34
         del state['engine']['cutscene']
         self.assertIsNone(Session.from_snapshot(plain.resources, state).engine.cutscene)
+
+    def going_on(self):
+        session = session_for(story())
+        session.resources.read_asset = {SPEC_ID: encoded(go_on=True)}.__getitem__
+        session.cutscenes = True
+        session.advance()
+        return session
+
+    def test_one_that_goes_on_needs_no_press_at_its_hold(self):
+        """Owner, 2026-12-02: User Test's opening cards go on by themselves, under the closing blinds queued before it."""
+        session = self.going_on()
+        session.tick(2999)
+        self.assertFalse(session.transitioning)
+        session.tick(1)
+        self.assertEqual(session.pending.name, 'cutscene')
+        self.assertTrue(session.transitioning)
+        for _ in range(400):
+            action = session.tick(50)
+            if not session.transitioning:
+                break
+        self.assertEqual((action.name, action.details['text']), ('dialogue', 'After'))
+
+    def test_a_press_still_skips_it_and_a_loaded_one_still_goes_on(self):
+        session = self.going_on()
+        session.answer()
+        session.answer()                                # the skip, then the hold: on by itself from there
+        session.tick(0)
+        self.assertTrue(session.transitioning)
+        session = self.going_on()
+        session.tick(700)
+        restored = Session.from_snapshot(session.resources, session.snapshot())
+        self.assertIsNone(restored.engine.cutscene.goes_on)
+        restored.tick(2300)
+        self.assertTrue(restored.engine.cutscene.goes_on)
+        self.assertTrue(restored.transitioning)
+
+    def test_the_picker_shows_the_picture_before_a_fade_to_black(self):
+        from exp_runtime import episode_thumbnails
+        session = session_for(story())
+        session.resources.read_asset = {SPEC_ID: encoded(fades=ClockTests.FADES[1:], hold=3000)}.__getitem__
+        self.assertTrue(episode_thumbnails.run_to_title_card(session))
+        self.assertEqual(session.engine.cutscene.elapsed_ms, 2000)
 
 
 class CreatorTests(unittest.TestCase):
@@ -284,6 +362,48 @@ class PlayerTests(unittest.TestCase):
             self.assertEqual(session.engine.cutscene.elapsed_ms, 1260)      # another track, or Music off: its own clock
             stream.current = None
 
+    def test_its_first_frame_warms_the_storys_fonts_once(self):
+        """Owner, 2026-12-02 (g54): a story opening on cutscenes loaded its fonts on its first line, a second's hang
+        with the music cut out; they load in the cutscene's first frame instead, whose time isn't counted."""
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temporary:
+            ui, session = self.desktop(temporary)
+            with patch.object(type(ui), '_warm_story', autospec=True) as warm:
+                ui.render()
+                ui.tick(16)
+                ui.render()
+            self.assertEqual(warm.call_count, 1)
+
+    def test_the_warm_up_loads_the_skins_faces_or_the_plain_ones(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from exp_runtime.dialogue import BODY_FONT, NARRATOR_FONT, DialogueLayout
+        from exp_runtime.speaker_names import NAME_FONTS
+        for skin, wanted in ((None, {BODY_FONT, NARRATOR_FONT}),
+                             ({'font_names': {'body': 'B17', 'narration': 'N15', 'name': 'M18'}}, {'B17', 'N15', 'M18'})):
+            layout = DialogueLayout.__new__(DialogueLayout)
+            layout.resources = SimpleNamespace(dialogue_skin=lambda skin=skin: skin)
+            with patch.object(DialogueLayout, 'font') as font:
+                layout.warm_fonts()
+            loaded = {call.args[0] for call in font.call_args_list}
+            self.assertTrue(wanted <= loaded and set(NAME_FONTS.values()) <= loaded, (skin, loaded))
+
+    def test_a_fade_draws_black_over_the_shot_and_its_overlays(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            ui, session = self.desktop(temporary, fades=ClockTests.FADES)
+            renderer = ui.cutscene_renderer
+            renderer.draw(session)
+            self.assertEqual(renderer.canvas.get_at((5, 5))[:3], (0, 0, 0))
+            session.tick(200)
+            renderer.draw(session)
+            self.assertTrue(90 <= renderer.canvas.get_at((5, 5))[0] <= 110)
+            session.tick(1000)
+            renderer.draw(session)
+            self.assertEqual(renderer.canvas.get_at((5, 5))[:3], (200, 0, 0))
+            session.tick(1800)
+            renderer.draw(session)
+            self.assertEqual(renderer.canvas.get_at((10, 20))[:3], (0, 0, 0))       # the stamp too
+
     def test_it_waits_for_its_first_frame_on_the_screen(self):
         """Its first draw loads all its pictures (seconds on a phone, under the episode's loading screen): the clock and
         its music wait for that frame, and the time it took isn't counted (owner's g54, 2026-11-18)."""
@@ -321,7 +441,7 @@ class Version2Tests(unittest.TestCase):
                                  dict(image=STAMP, start=1000, end=1000, **{'from': [18, 10, 4, 4], 'to': [18, 10, 4, 4]})],
                        sounds=[]), **more}
 
-    def renderer(self, frame_units):
+    def renderer(self, frame_units, **more):
         os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
         import pygame
         pygame.init()
@@ -329,7 +449,7 @@ class Version2Tests(unittest.TestCase):
         pygame.display.set_mode((10, 10))
         from exp_runtime.desktop_cutscene import CutsceneRenderer
         renderer = CutsceneRenderer(None)
-        renderer._spec = read_spec(json.dumps(self.spec2()).encode('utf-8'))
+        renderer._spec = read_spec(json.dumps(self.spec2(**more)).encode('utf-8'))
         renderer.frame_units = frame_units
         renderer.canvas = pygame.Surface(renderer.canvas_size())
         return renderer
@@ -350,6 +470,75 @@ class Version2Tests(unittest.TestCase):
         self.assertEqual(self.renderer((320, 320 * 16 / 9)).canvas_size(), (36, 64))  # 9:16
         self.assertEqual(self.renderer((320, 320 * 20 / 9)).canvas_size(), (36, 64))  # past it: 9:16, centred
         self.assertEqual(self.renderer((384, 576)).canvas_size(), (36, 54))           # 2:3
+
+    def test_a_widest_frame_lets_a_wider_frame_show_the_picture_in_its_own_shape(self):
+        """Owner, 2026-12-02 (4:3 art in a 4:3 frame): `widest`, as wide as `size` and no taller, lets the canvas take a
+        frame wider than 3:4's shape down to it; crop windows are cropped about their centre, height windows widened about
+        their anchor. Without it a wider frame keeps the 3:4 canvas."""
+        for bad in ([30, 27], [36, 60], [36], 'wide'):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                read_spec(json.dumps(self.spec2(widest=bad)).encode('utf-8'))
+        four_three = (512 * 4 / 3, 512)
+        self.assertEqual(self.renderer(four_three).canvas_size(), (36, 48))              # (none: the 3:4 canvas)
+        wide = self.renderer(four_three, widest=[36, 27])
+        self.assertEqual(wide.canvas_size(), (36, 27))
+        self.assertEqual(self.renderer((384, 512), widest=[36, 27]).canvas_size(), (36, 48))
+        self.assertEqual(self.renderer((640, 400), widest=[36, 27]).canvas_size(), (36, 27))   # (wider still: 4:3 at most)
+        crop, height = wide._spec['shots']
+        self.assertEqual(wide.window(crop, 0), (0, 18.5, 36, 27))
+        self.assertEqual(wide.window(height, 1000), (-4.0, 0, 64.0, 48))
+
+    def test_a_window_the_canvass_size_is_moved_inside_too(self):
+        """(Found on the owner's character cards at 4:3, 2026-12-02: a window widened to exactly the canvas's size took the
+        plain blit and showed black past the picture's edge.)"""
+        import pygame
+        r = self.renderer((512 * 4 / 3, 512), widest=[36, 27])
+        shot = dict(image=BLUE, start=0, end=0, fit='height', anchor=[5, 13], **{'from': [-5, 0, 20, 27], 'to': [-5, 0, 20, 27]})
+        self.assertEqual(r.window(shot, 0)[2:], (36, 27))               # (the canvas's own size)
+        picture = pygame.Surface((36, 40))
+        picture.fill((0, 0, 255))
+        picture.fill((255, 0, 0), pygame.Rect(0, 0, 3, 40))
+        r._images[BLUE] = picture
+        r._shot(shot, 0)
+        self.assertEqual(r.canvas.get_at((0, 10))[:3], (255, 0, 0))     # (the picture's left edge, not black)
+
+    def test_min_width_zooms_out_a_narrow_frame_and_can_travel(self):
+        """Owner, 2026-12-02 (two people side by side at 9:21): a 'height' window with `min_width` keeps that width in a
+        frame narrow enough to make it narrower, growing taller about its anchor; `min_width_to` travels there with the
+        window. Only for 'height' shots, a positive number."""
+        for bad in (dict(min_width=0), dict(min_width='wide'), dict(min_width_to=-3)):
+            spec = self.spec2()
+            spec['shots'][1].update(bad)
+            with self.subTest(bad), self.assertRaises(ValueError):
+                read_spec(json.dumps(spec).encode('utf-8'))
+        spec = self.spec2()
+        spec['shots'][0]['min_width'] = 20                              # (a crop shot: refused)
+        with self.assertRaises(ValueError):
+            read_spec(json.dumps(spec).encode('utf-8'))
+        at_9_16 = self.renderer((320, 320 * 16 / 9))
+        height = at_9_16._spec['shots'][1]
+        self.assertEqual(at_9_16.window(height, 1000), (14.5, 0, 27, 48))       # (no min_width: narrowed)
+        height['min_width'] = 32
+        x, y, w, h = at_9_16.window(height, 1000)
+        self.assertEqual((w, round(h, 3)), (32, round(32 * 64 / 36, 3)))       # (32 wide, taller: zoomed out)
+        self.assertAlmostEqual(x, 28 - 18 * 32 / 36)
+        self.assertEqual(self.renderer((384, 512)).window(dict(height, min_width=32), 1000), (10, 0, 36, 48))  # (3:4: as is)
+        travelling = dict(height, start=0, end=1000, min_width_to=32)
+        travelling.pop('min_width')
+        self.assertEqual(at_9_16.window(travelling, 0)[2], 27)                  # (none yet at the start)
+        self.assertEqual(at_9_16.window(travelling, 1000)[2], 32)
+
+    def test_a_widened_window_moves_back_inside_its_picture(self):
+        import pygame
+        r = self.renderer((512 * 4 / 3, 512), widest=[36, 27])
+        picture = pygame.Surface((80, 48))
+        picture.fill((0, 0, 255))
+        picture.fill((255, 0, 0), pygame.Rect(0, 0, 4, 48))          # (its left edge red: a window moved in shows it)
+        r._images[BLUE] = picture
+        r._shot(r._spec['shots'][1], 1000)                              # (its window: x -4, 64 wide)
+        red, _, blue = r.canvas.get_at((0, 13))[:3]
+        self.assertGreater(red, 200)                                    # (the picture's own left edge, not stretched past)
+        self.assertLess(blue, 60)
 
     def test_a_tall_window_is_cropped_about_its_centre_and_a_painting_zoomed_about_its_anchor(self):
         at_3_4, at_9_16 = self.renderer((384, 512)), self.renderer((320, 320 * 16 / 9))

@@ -11,10 +11,17 @@ from exp_runtime import desktop_choice as dc
 
 
 class HintWorkerTests(unittest.TestCase):
+    # The worker's real windows are tens of milliseconds, which a busy CI runner's sleeps overran (macOS, 2026-12-02):
+    # here they are seconds, so a wait and no wait differ by far more than any runner's slowness.
+    WINDOWS_S = 2.0
+
     def setUp(self):
         self.switch = sys.getswitchinterval()
+        self.windows = dc.FRAME_MARKS_S, dc.FRAME_WAIT_S, dc.INPUT_GRACE_S
+        dc.FRAME_MARKS_S = dc.FRAME_WAIT_S = dc.INPUT_GRACE_S = self.WINDOWS_S
 
     def tearDown(self):
+        dc.FRAME_MARKS_S, dc.FRAME_WAIT_S, dc.INPUT_GRACE_S = self.windows
         while dc._frame_state['depth']:
             dc.frame_end()
         dc._frame_state['seen'] = -1e9
@@ -39,7 +46,7 @@ class HintWorkerTests(unittest.TestCase):
         worker.join()
         started = time.perf_counter()
         pause()                                     # between frames: no wait at all
-        self.assertLess(time.perf_counter() - started, 0.01)
+        self.assertLess(time.perf_counter() - started, 0.5)
         self.assertAlmostEqual(sys.getswitchinterval(), dc.SWITCH_S)
 
     def test_while_a_frame_is_presented_the_worker_may_run(self):
@@ -50,7 +57,7 @@ class HintWorkerTests(unittest.TestCase):
         with dc.frame_gap():                        # pygame.display.flip: no lock held while it waits
             started = time.perf_counter()
             pause()
-            self.assertLess(time.perf_counter() - started, 0.01)
+            self.assertLess(time.perf_counter() - started, 0.5)
         self.assertEqual(dc._frame_state['depth'], 2)
         self.assertFalse(dc._frame_idle.is_set())   # the frame's work again: the worker waits
         dc.frame_end(); dc.frame_end()
@@ -61,7 +68,7 @@ class HintWorkerTests(unittest.TestCase):
         dc.frame_begin()                            # a frame being made, the player idle
         started = time.perf_counter()
         pause()
-        self.assertLess(time.perf_counter() - started, 0.01)        # no waiting for the frame
+        self.assertLess(time.perf_counter() - started, 0.5)        # no waiting for the frame
         self.assertAlmostEqual(sys.getswitchinterval(), self.switch)
         time.sleep(dc.HINT_SLICE_S * 2)
         started = time.perf_counter()
@@ -113,9 +120,10 @@ class HintWorkerTests(unittest.TestCase):
         pause = dc._stepping_aside()
         dc.note_scroll()
         dc.frame_begin()                            # a frame that never ends (a host gone quiet)
+        dc.FRAME_WAIT_S = 0.3
         started = time.perf_counter()
         pause()
-        self.assertLess(time.perf_counter() - started, dc.FRAME_WAIT_S + 0.05)
+        self.assertLess(time.perf_counter() - started, dc.FRAME_WAIT_S + 1.0)       # (not the long window)
 
     def test_unmarked_frames_get_the_old_slices(self):
         dc._frame_state['seen'] = -1e9

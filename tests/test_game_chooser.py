@@ -193,6 +193,8 @@ class PerGameTests(unittest.TestCase):
         classic = addon_rows('cod', 'chc')
         self.assertTrue({'dim_backdrops', 'ch_43', 'ch_dialogue', 'claire_powerups', 'arena_minigames'} <= classic)
         self.assertNotIn('ch_portraits', classic)
+        # (Secret in the Shadows' rounds ask Use Translated Mini-Games too: its switch, missing until V120_PLAN.md H2)
+        self.assertIn('arena_minigames', addon_rows('cod', 'ch2'))
 
 
 class PickerTests(unittest.TestCase):

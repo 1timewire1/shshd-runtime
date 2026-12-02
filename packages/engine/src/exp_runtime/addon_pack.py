@@ -157,6 +157,8 @@ def _check_rounds(manifest, resources):
         raise PackError('rules.scoring must be true or false')
     if 'spam' in generic and type(generic['spam']) is not bool:
         raise PackError('rules.spam must be true or false')
+    if 'scene_between_bars' in generic and type(generic['scene_between_bars']) is not bool:
+        raise PackError('rules.scene_between_bars must be true or false')
     if generic.get('powerups', 'hint') != 'hint':
         raise PackError('rules.powerups may only be "hint" (one refilling Hint; leave it out for the sequel\'s)')
     refill = generic.get('hint_refill_s', 45)

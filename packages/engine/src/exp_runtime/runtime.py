@@ -32,7 +32,7 @@ from .title_screen import TitleScreen
 from .loading import loading_waits, retained_word
 from .minigames import MINIGAMES
 from .shs11_games import GRID_SOUNDS, SOUND_RIGHT_PICK
-from .cutscene import Cutscene
+from .cutscene import Cutscene, read_spec as read_cutscene_spec
 from .x360_diss import PASS_SCORE
 from .x360_games import SLOTS
 from .shadows_rounds import ShadowsRound
@@ -414,6 +414,7 @@ class Session:
         self.engine.claire2_rounds_ready = any(a.get('addon') == 'ch2rounds' for a in getattr(library, 'addons', None) or ())
         self.engine.addon_rounds_ready = addon_rounds_ready(library)
         self.engine.claire_powerups = getattr(getattr(self.resources, 'library', None), 'claire_powerups', 'once')
+        self.engine.unlimited_hints = bool(getattr(getattr(self.resources, 'library', None), 'unlimited_hints', False))
         self.engine.claire_round_style = getattr(getattr(self.resources, 'library', None), 'claire_round_style', 'own')
         from .content import pack_setting
         self.engine.story_photo_mode = bool(pack_setting(self.resources, 'STORY_OBJECT_PHOTO', False))
@@ -1293,12 +1294,7 @@ class Session:
         elif action.name == 'cutscene':
             if value is not None:
                 raise ValueError('A cutscene takes a press')
-            self.engine.cutscene.press()
-            if not self.engine.cutscene.finished:
-                return action
-            if self._queue_transition(0):           # service 16 before it: it stays up under the closing blinds
-                return action
-            return self._complete_minigame(result=0)
+            return self._press_cutscene(action)
         elif action.name == 'x360_puzzle':
             if value is not None:
                 raise ValueError('The jewel puzzle takes a press')
@@ -1768,6 +1764,20 @@ class Session:
         return self.pending
 
     @_sound_batch
+    def _press_cutscene(self, action):
+        self.engine.cutscene.press()
+        if not self.engine.cutscene.finished:
+            return action
+        if self._queue_transition(0):           # service 16 before it: it stays up under the closing blinds
+            return action
+        return self._complete_minigame(result=0)
+
+    def _cutscene_goes_on(self, game):
+        """Whether the cutscene goes on by itself at its hold (its spec's `go_on`; read again after a load)."""
+        if game.goes_on is None:
+            game.goes_on = read_cutscene_spec(self.resources.read_asset(game.spec)).get('go_on') is True
+        return game.goes_on
+
     def tick(self, elapsed_ms: int, *, pause_minigame: bool = False) -> EngineAction:
         """Advance active time only; time spent outside the app is excluded."""
         if type(elapsed_ms) is not int or elapsed_ms < 0:
@@ -1925,6 +1935,8 @@ class Session:
             if game.sounds:
                 self.engine.request_sound(*game.sounds)
                 game.sounds.clear()
+            if game.held and not game.finished and self._cutscene_goes_on(game):
+                return self._press_cutscene(self.pending)
             return self.pending
         if self.pending and self.pending.name == 'x360_puzzle':
             game = self.engine.x360_puzzle
@@ -2707,9 +2719,10 @@ class Session:
                     elif details['visible_character_id'] > 0 and details['presentation_mode'] in (1, 2) and not narration:
                         raise SaveError('NPC dialogue is missing its relationship state')
                     if request.yield_id in (15, 76):
-                        # HD's own case 0xf reads its first two words (engine.py); Android's and the
-                        # iPhone's skip a negative prefix (shs/services.py).
-                        refs = request.args
+                        # HD's own case 0xf reads its first two words, or those past a style marker (engine.py
+                        # hd_named_refs); Android's and the iPhone's skip a negative prefix (shs/services.py).
+                        from .engine import hd_named_refs
+                        refs = hd_named_refs(request.args)
                         if request.yield_id == 15 and game_id(resources) == 'shs' and engine.hd_version is None:
                             from .shs.services import named_dialogue_refs
                             refs = named_dialogue_refs(request)

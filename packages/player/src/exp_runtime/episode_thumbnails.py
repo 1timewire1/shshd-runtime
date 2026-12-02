@@ -16,6 +16,7 @@ from . import graphics as pygame
 
 from .ad_intro import play_option
 from .content import ContentError
+from .cutscene import blackness, read_spec
 from .episode_index import preview_names
 from .engine import POLL_WAIT_MS
 from .runtime import Session
@@ -77,9 +78,14 @@ def run_to_title_card(session):
         if name == 'presentation':
             return True
         if name == 'cutscene':
-            # Pressed on to where it holds, which is its title card.
-            while not session.engine.cutscene.held:
+            # Pressed on to where it holds, which is its title card; one black there (its fades) shows the picture as
+            # its last fade starts (User Test's opening: the title shot it fades out of).
+            game = session.engine.cutscene
+            while not game.held:
                 session.answer()
+            spec = read_spec(session.resources.read_asset(game.spec))
+            if blackness(spec, game.elapsed_ms) >= 1:
+                game.elapsed_ms = spec['fades'][-1]['start']
             return True
         if session.transitioning:
             session.tick(100)

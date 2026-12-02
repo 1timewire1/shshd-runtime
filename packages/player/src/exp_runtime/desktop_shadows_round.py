@@ -490,6 +490,12 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             self.draw_summary(game)
 
     def preload_steps(self, game):
+        # (the round's own add-on first, as draw_game sets it: read ahead before its first frame, an add-on's rounds
+        # looked for the sequel's HUD and, without ch2rounds, weren't read ahead at all; owner, 2026-12-01, H8c)
+        self._hud_source = getattr(game, 'source', None)
+        if self._coloured != (self._hud_source,):
+            self.set_colours()
+            self._coloured = (self._hud_source,)
         yield from super().preload_steps(game)
         self.own_part('fonts')
         yield
@@ -1234,18 +1240,34 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         """"Scene Cleared!" at `age` ms (CLEARED_* above; the clips' curves are linear)."""
         x, y = CLEARED_AT
         out = age - CLEARED_IN_MS - CLEARED_HOLD_MS
+        band_x, band_width, box_alpha = x + 78, 541, 0
         if out < 0:
             t = clamp(age / CLEARED_IN_MS)
             height, lift, band_alpha = 76 * t, 0, 255 * t
             text_x, text_lift, text_scale, text_alpha = -189 * (1 - t) + 100 - 10 * t, 0, 1, 255 * t
+        elif self.cleared_into_box():
+            # An add-on's own HUD (owner, 2026-12-02: User Test's green band turned into its cream box at another size,
+            # all at once): the band grows into the results box's place and size, the box fading in under it
+            g = 1 - (1 - clamp(out / CLEARED_GROWN_MS)) ** 2
+            box_y = BOX_TOP - BOX_SIZE[1] / 2
+            band_x, band_width = band_x + (BOX_CENTRE - band_x) * g, 541 + (BOX_SIZE[0] - 541) * g
+            height, lift = 76 + (BOX_SIZE[1] - 76) * g, (box_y - y) * g
+            box_alpha = 255 * clamp((out - CLEARED_OUT_MS / 2) / (CLEARED_OUT_MS / 2))
+            band_alpha = 255 - box_alpha
+            o = clamp(out / 800)
+            text_x, text_lift, text_scale, text_alpha = 90, 73 * o, 1 + 0.2 * o, 255 * (1 - o)
         else:
             g = clamp(out / CLEARED_GROWN_MS)
             height, lift = 76 + (334 - 76) * g, 33 * g
             band_alpha = 255 * (1 - clamp((out - CLEARED_GROWN_MS) / (CLEARED_OUT_MS - CLEARED_GROWN_MS)))
             o = clamp(out / 800)
             text_x, text_lift, text_scale, text_alpha = 90, 73 * o, 1 + 0.2 * o, 255 * (1 - o)
-        if band_alpha > 0 and height >= 1:
-            band = self.button_rect(self.summary_point(x + 78, y + lift), (541 * u, max(2, height * u)))
+        if box_alpha >= 1:
+            box_left, box_top = self.summary_point(BOX_CENTRE - BOX_SIZE[0] / 2, BOX_TOP)
+            box = pygame.Rect(round(box_left), round(box_top), round(BOX_SIZE[0] * u), round(BOX_SIZE[1] * u))
+            self.sliced('cmp_chapterresult_backing_club', box, u, round(box_alpha), cache=False)
+        if band_alpha >= 1 and height >= 1:
+            band = self.button_rect(self.summary_point(band_x, y + lift), (band_width * u, max(2, height * u)))
             self.sliced('cmp_chapterresult_backing_scenecleared', band, u, round(band_alpha), cache=False)
         if text_alpha > 0:
             size = (325 * u * text_scale, 37 * u * text_scale)
@@ -1256,13 +1278,24 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             centre = self.summary_point(x + text_x, y + text_lift)
             self.canvas.blit(picture, picture.get_rect(center=(round(centre[0]), round(centre[1]))))
 
+    def cleared_into_box(self):
+        """Whether "Scene Cleared!"'s band grows into the results box (an add-on's rounds with their own results box), rather
+        than the sequel's grow and vanish (gameover.js, kept 1:1 for its rounds and for Classic's under its Round Style)."""
+        return self.own_frame('cmp_chapterresult_backing_club')
+
     def summary_ready(self):
         """Continue answers once the rows are all in."""
         return self._summary_at is not None and self.clock - self._summary_at >= CLEARED_MS
 
     # -- How To Play --------------------------------------------------------------------------------------------------------
     def has_tutorial(self):
+        """Whether How To Play's "?" shows: the round's own game's tutorial only. An add-on's rounds never borrow the
+        sequel's (owner, 2026-12-01: User Test's rounds showed Secret in the Shadows' How To Play), as its fonts or
+        sounds may be borrowed."""
+        source = self._hud_source
         try:
+            if source is not None and source != self.ADDON:
+                return bool(self.spec(source).get('tutorial'))
             return bool(self.own_part('tutorial')[1])
         except (ValueError, KeyError):
             return False

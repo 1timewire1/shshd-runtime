@@ -1464,6 +1464,22 @@ class Application:
         held = {a.get('addon') for a in getattr(self.library, 'addons', ())} if self.library is not None else set()
         return {'chcrounds', 'ch2rounds'} <= held
 
+    @library_answer
+    def unlimited_hints_offered(self):
+        """Whether the library has an episode whose add-on offers Unlimited Hints (manifest hint_setting: UNLIMITED_HINTS)."""
+        if not self.library:
+            return False
+        from .content import game_table
+        packs = frozenset(game_table(self.library.game_id, 'UNLIMITED_HINTS', {}) or {})
+        return bool(packs) and any(record.get('pack_id') in packs for record in self.library.episodes)
+
+    def apply_unlimited_hints(self):
+        """Unlimited Hints reaches the library (a round opened next) and a paused episode (its round now)."""
+        if self.library is not None:
+            self.library.unlimited_hints = self.state.unlimited_hints
+        if self.game:
+            self.game.unlimited_hints = self.state.unlimited_hints
+
     def apply_claire_powerups(self):
         """The Power-Ups setting reaches the library (a round opened next) and a paused episode (its round now)."""
         if self.library is not None:
@@ -2048,6 +2064,7 @@ class Application:
         library.sd_portraits = getattr(state, 'sd_portraits', 'off')
         library.sd_tints = getattr(state, 'sd_tints', False)
         library.claire_powerups = getattr(state, 'claire_powerups', 'once')
+        library.unlimited_hints = getattr(state, 'unlimited_hints', False)
         library.claire_round_style = getattr(state, 'claire_round_style', 'own')
         library.java_look = state.java_look
         library.brew_08_backgrounds = state.brew_08_backgrounds
@@ -3174,6 +3191,7 @@ class Application:
         self.game.sd_tints = getattr(self.state, 'sd_tints', False)
         self.game.claire_powerups = getattr(self.state, 'claire_powerups', 'once')
         self.game.claire_round_style = getattr(self.state, 'claire_round_style', 'own')
+        self.game.unlimited_hints = getattr(self.state, 'unlimited_hints', False)
         self.game.arena_minigames = self.state.arena_minigames
         self.game.arena_skin = self.state.arena_skin
         # The app's lock (string 271: "complete Football Season") is Football Star's; another episode's own tree is never locked.
@@ -3307,6 +3325,7 @@ class Application:
         self.state.sd_tints = getattr(self.game, 'sd_tints', False)
         self.state.claire_powerups = getattr(self.game, 'claire_powerups', 'once')
         self.state.claire_round_style = getattr(self.game, 'claire_round_style', 'own')
+        self.state.unlimited_hints = getattr(self.game, 'unlimited_hints', False)
         self.state.arena_minigames = self.game.arena_minigames
         self.state.arena_skin = self.game.arena_skin
         self.state.music_volume = round(self.game.music_volume * 100)
@@ -3711,7 +3730,7 @@ class Application:
                                'skip_ad_intros', 'autoplay', 'disable_choice_timer',
                                'hires_portraits', 'ms3_characters', 'java_look', 'smartphone_music', 'word_grid_skin', 'grids_as_memory', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'undo', 'ch_portraits', 'sd_tints',
                                'dim_backdrops', 'ch_43', 'cast_couples', 'arena_minigames', 'brew_08_backgrounds', 'hollywood_art', 'dsi_backgrounds',
-                               'arena_skin'):
+                               'arena_skin', 'unlimited_hints'):
                     raise ValueError('Unknown preference')
                 previous = getattr(self.state, key)
                 setattr(self.state, key, ('all' if previous == 'off' else 'off') if key == 'skip_ahead' else not previous)
@@ -3761,6 +3780,7 @@ class Application:
                     self.game.disable_choice_timer = self.state.disable_choice_timer
                     self.game.arena_minigames = self.state.arena_minigames
                     self.game.arena_skin = self.state.arena_skin
+                    self.apply_unlimited_hints()
                     self.game.ch_43 = getattr(self.state, 'ch_43', True)
                     self.game.cast_couples = getattr(self.state, 'cast_couples', False)
                     self.game._sync_music()
@@ -3863,9 +3883,13 @@ class Application:
                                     else 'No missing music tracks to add.')
                 else:
                     for old, new in getattr(self.library, 'last_carried', ()):
-                        # shshd-runtime: an updated copy kept its saves (move_episode_files); the selection follows it
+                        # shshd-runtime: an updated copy kept its saves (move_episode_files); the selection, its read
+                        # lines and a bundle's chapter trophies follow it (MenuState.adopt_carried)
+                        moved = hasattr(self.state, 'adopt_carried') and self.state.adopt_carried(new)
                         if self.state.selected == old['id']:
                             self.state.selected = new['id']
+                            moved = True
+                        if moved:
                             self._attempt(self.state.persist)
                     self.refresh_saves()
                     self.scope, self.query, self.history = 'all', '', ['main']

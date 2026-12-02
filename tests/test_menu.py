@@ -232,6 +232,14 @@ class LibraryMenuTests(unittest.TestCase):
         state.persist()
         self.assertFalse(MenuState(self.library).arena_minigames)
 
+    def test_unlimited_hints_is_kept_and_off_by_default(self):
+        # (owner, 2026-12-01: an add-on's recharging Hint; H8c)
+        state = MenuState(self.library)
+        self.assertFalse(state.unlimited_hints)
+        state.unlimited_hints = True
+        state.persist()
+        self.assertTrue(MenuState(self.library).unlimited_hints)
+
     def test_checkpoints_preserve_manual_saves_and_resume_survives_reopen(self):
         state = MenuState(self.library)
         session = state.session(state.selected)

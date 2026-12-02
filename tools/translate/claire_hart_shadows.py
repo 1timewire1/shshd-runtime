@@ -82,7 +82,8 @@ FACE_SLOTS = {'normal': 0, 'neutral': 0, 'angry': 1, 'happy': 2, 'sad': 3, 'surp
 BACKDROP_BASE, MUSIC_BASE, STORY_OBJECT_BASE, PORTRAIT_BASE = 26000, 26900, 27000, 28000
 SPEC, FRAME_BACKDROP, SPEC_VERSION = 26998, 26999, 1
 JOURNAL_SOUND = 26940                        # DS_Call_Attention, the journal's cue (decision J)
-STORY_VERSION = 1                            # the cases' version (episode_version.py)
+STORY_VERSION = 2                            # the cases' version (episode_version.py; 2: Use Translated Mini-Games
+                                             # asked before each round, V120_PLAN.md H2)
 LOOK_BANK_BASE = 30000                       # cod/profile.py LOOK_BANKS[31900]: look n is 30000 + 5n on
 FRAME_ART = 'textures/SD/episodeSelector/episodeselector_bg'
 JOURNAL_CUE = 'references/gamesfx/ogg/Claire_Hart_2_DS_Call_Attention'
@@ -793,9 +794,9 @@ def make_builder():
             self.report['rounds'] += 1
             ends = []
             if key is not None:
-                if not self.asked:
-                    self.add('minigames_available', params={'result': 'real_rounds', 'for': 'claire2_round'})
-                    self.asked = True
+                # (asked before each round, so turning Use Translated Mini-Games reaches an episode already open:
+                # V120_PLAN.md H2)
+                self.add('minigames_available', params={'result': 'real_rounds', 'for': 'claire2_round'})
                 real = self.add('branch', params={'expression': '(real_rounds == 1)'})
                 self.pending = [(real, 'next')]
                 played = self.add('claire_round', params={'round': key, 'result': 'round_score'})

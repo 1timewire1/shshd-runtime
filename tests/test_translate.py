@@ -1703,6 +1703,19 @@ class BrewShimTests(unittest.TestCase):
             self.assertEqual(missing({26500: bundle(picture)}), set())
             self.assertEqual(missing({26500: bundle(b'BM' + bytes(40))}), {26501})
             self.assertEqual(missing({1: b'kiwi'}), {26501})
+        # (V120_PLAN.md H4: Chips Ahoy! holds the same face as 26505, its catch game's; the add-on carries it under both)
+        face = self.brew.OWN_CATCH_PICTURES[26501]
+        self.assertEqual(self.brew.OWN_CATCH_PICTURES[self.brew.OWN_FACE_26505], face)
+        with mock.patch.dict(self.brew.OWN_CATCH_PICTURES, {26501: hashlib.sha1(picture).hexdigest(),
+                                                             26505: hashlib.sha1(picture).hexdigest()}, clear=True):
+            members = [b'BM' + bytes(9), b'xyz', b'abc', b'def', picture]       # (26501-26505: the face fifth)
+            head, starts = 5 + 4 * len(members), []
+            for member in members:
+                starts.append(head + sum(len(m) for m in members[:len(starts)]))
+            chips = {26500: b'CMB0' + bytes([len(members)]) + b''.join(struct.pack('>I', s) for s in starts)
+                     + b''.join(members)}
+            self.assertEqual(self.brew.missing_own_pictures(chips), {26501})
+        self.assertGreaterEqual(self.brew.ADDON_REVISION, self.brew.OWN_FACE_26505_REVISION)
 
     def test_a_quiz_asks_in_the_narrators_gold(self):
         options = text_words('A|B')

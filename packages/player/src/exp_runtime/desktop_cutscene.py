@@ -5,12 +5,12 @@ as a stamp can start several times the frame's size.
 General's Aspect Ratio: the canvas is `size`'s width and the frame's shape, no taller than the spec serves (version 1: 3:4;
 version 2: its `tallest`); the desktop shows a shorter canvas at the frame's width, centred, with the backdrop above and below. A
 version 2 shot is cropped about its window's centre ('crop') or zoomed by height about its anchor ('height'), and an overlay may follow
-a shot's picture (cutscene_spec._check_version_2)."""
+a shot's picture (cutscene_spec._check_version_2). Its fades draw black over everything (cutscene.blackness)."""
 import io
 import math
 
 from . import graphics as pygame
-from .cutscene import moved, read_spec
+from .cutscene import blackness, moved, read_spec
 
 
 def _kept(centre, half, low, high):
@@ -30,6 +30,7 @@ class CutsceneRenderer:
         self._spec = None
         self._images = {}
         self._scaled = {}
+        self._veil = None
 
     def spec(self, spec_id):
         if self._spec_id != spec_id:
@@ -44,13 +45,15 @@ class CutsceneRenderer:
         return self._spec
 
     def canvas_size(self):
-        """`size`'s width; as tall as the frame's shape, within what the spec serves (3:4 at least, its tallest at most)."""
+        """`size`'s width; as tall as the frame's shape, within what the spec serves (3:4 at least, or its widest, a
+        version 2 spec's `widest`; its tallest at most)."""
         spec = self._spec
         width, height = spec['size']
         tallest = spec.get('tallest', spec['size']) if spec['version'] >= 2 else spec['size']
+        shortest = spec.get('widest', spec['size'])[1] if spec['version'] >= 2 else height
         frame_width, frame_height = self.frame_units
         shape = max(frame_width / frame_height, tallest[0] / tallest[1])
-        return width, max(height, min(tallest[1], round(width / shape)))
+        return width, max(shortest, min(tallest[1], round(width / shape)))
 
     def _image(self, resource):
         found = self._images.get(resource)
@@ -68,10 +71,18 @@ class CutsceneRenderer:
             return x, y, w, h
         width, height = size or self.canvas.get_size()
         if shot.get('fit', 'crop') == 'height':
-            anchor = shot['anchor'][0]
+            anchor, middle = shot['anchor']
             if 'anchor_to' in shot:
-                anchor = moved(dict(shot, **{'from': shot['anchor'], 'to': shot['anchor_to']}), ms)[0]
+                anchor, middle = moved(dict(shot, **{'from': shot['anchor'], 'to': shot['anchor_to']}), ms)
             narrow = h * width / height
+            least = shot.get('min_width', 0)
+            if 'min_width_to' in shot:          # (it travels too, at the window's pace: close at the start, wider at the end)
+                least = moved(dict(shot, **{'from': [least], 'to': [shot['min_width_to']]}), ms)[0]
+            least = min(least, w)
+            if narrow < least:
+                # (min_width: past it the window keeps that width and grows taller about the anchor, zooming out)
+                tall = least * height / width
+                return anchor - (anchor - x) * least / w, middle - (middle - y) * tall / h, least, tall
             return anchor - (anchor - x) * narrow / w, y, narrow, h
         short = w * height / width
         return x, y + (h - short) / 2, w, short
@@ -80,6 +91,14 @@ class CutsceneRenderer:
         image = self._image(shot['image'])
         x, y, w, h = self.window(shot, ms)
         width, height = self.canvas.get_size()
+        if self._spec['version'] >= 2 and shot.get('fit') == 'height':
+            # (a window the player widened past its picture's side, in a frame wider than 3:4, or grew past its top or
+            # bottom (min_width): moved back inside rather than cut, which would stretch what's left; also before the
+            # same-size blit below, which would show what's outside the picture as black)
+            if w <= image.get_width() + 0.5:
+                x = min(max(x, 0), image.get_width() - w)
+            if h <= image.get_height() + 0.5:
+                y = min(max(y, 0), image.get_height() - h)
         if (round(w), round(h)) == (width, height):
             self.canvas.blit(image, (-round(x), -round(y)))
             return
@@ -142,3 +161,17 @@ class CutsceneRenderer:
         for overlay in spec.get('overlays', ()):
             if overlay['start'] <= ms:
                 self._overlay(overlay, ms)
+        black = blackness(spec, ms)
+        if black > 0:
+            self._black(black)
+
+    def _black(self, level):
+        """The spec's fades: black over all of it, `level` (0-1) opaque."""
+        size = self.canvas.get_size()
+        if self._veil is None or self._veil.get_size() != size:
+            self._veil = pygame.Surface(size).convert()
+            self._veil.fill((0, 0, 0))
+        if level >= 1:
+            self.canvas.fill((0, 0, 0))
+            return
+        self.canvas.blit(pygame.faded(self._veil, round(level * 255)), (0, 0))

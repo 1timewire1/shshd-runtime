@@ -51,10 +51,11 @@ def describe(session, *, skippable=False):
     elif name in ('x360_puzzle', 'x360_diss', 'x360_battle'):
         summary['time_left_ms'] = live.total_time * 1000
     elif name == 'cutscene':
-        summary.update(elapsed_ms=live.elapsed_ms, skip_ms=live.skip_ms, hold_ms=live.hold_ms, held=live.held)
+        summary.update(elapsed_ms=live.elapsed_ms, skip_ms=live.skip_ms, hold_ms=live.hold_ms, held=live.held,
+                       follows_music=live.music != -1, goes_on=live.goes_on is True)
     phase = getattr(live, 'phase', None)
     if name == 'cutscene':
-        summary['waits_for'] = 'press' if live.held else 'time or press'
+        summary['waits_for'] = 'press' if live.held and live.goes_on is not True else 'time or press'
     elif skippable:
         summary['waits_for'] = 'skip prompt or go-ahead'
     elif name in CELL_GAMES:

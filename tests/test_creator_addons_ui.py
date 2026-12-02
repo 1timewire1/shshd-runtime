@@ -34,7 +34,8 @@ class Windows(Library):
     def setUpClass(cls):
         os.environ['QT_QPA_PLATFORM'] = 'offscreen'
         from PySide6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication([])
+        from qt_app import qt_app
+        cls.app = qt_app()
 
 
     def close(self, editor):
@@ -52,6 +53,42 @@ class TimelineTests(Windows):
         dialog = self.dialog()
         self.assertEqual(dialog.current_spec(), timeline())
         self.assertEqual(dialog.name.text(), 'Opening')
+
+    def test_a_version_2_timeline_comes_back_out_as_it_went_in(self):
+        """Owner, 2026-12-02: the editor writes the other frame shapes too: the tallest and widest frames, a shot's fit,
+        anchor, anchor_to, min_width and min_width_to, an overlay's follow (cutscene_spec._check_version_2)."""
+        spec = timeline()
+        spec.update(version=2, tallest=[768, 1792], widest=[768, 576])
+        spec['shots'][0].update(fit='height', anchor=[384, 512], anchor_to=[500, 300], min_width=400, min_width_to=540)
+        spec['shots'][1].update(fit='height', anchor=[100, 200])
+        spec['overlays'][0]['follow'] = 1
+        dialog = self.dialog(spec)
+        self.assertEqual(dialog.current_spec(), spec)
+        dialog.accept()
+        self.assertEqual(dialog.spec, spec)
+
+    def test_going_on_and_fades_come_back_out_as_they_went_in(self):
+        """Owner, 2026-12-02 (User Test's opening): Goes on by itself at its hold, and the Fades table, in either version."""
+        spec = timeline()
+        spec.update(go_on=True, fades=[{'start': 0, 'end': 300, 'from': 100, 'to': 0},
+                                       {'start': 1600, 'end': 2000, 'from': 0, 'to': 100}])
+        dialog = self.dialog(spec)
+        self.assertEqual(dialog.current_spec(), spec)
+        self.assertEqual(dialog.current_spec()['version'], 1)
+        dialog.go_on.setChecked(False)
+        dialog.add_fade()
+        out = dialog.current_spec()
+        self.assertNotIn('go_on', out)
+        self.assertEqual(out['fades'][-1], {'start': 2000, 'end': 2000, 'from': 0, 'to': 100})
+        self.assertNotIn('fades', self.dialog().current_spec())
+
+    def test_left_plain_it_stays_version_1_and_a_taller_frame_alone_makes_it_2(self):
+        dialog = self.dialog()
+        self.assertNotIn('tallest', dialog.current_spec())
+        dialog.tallest.setValue(1792)
+        out = dialog.current_spec()
+        self.assertEqual((out['version'], out['tallest']), (2, [768, 1792]))
+        self.assertNotIn('widest', out)
 
     def test_rows_can_be_added_and_a_new_shot_starts_where_the_last_ended(self):
         dialog = self.dialog()

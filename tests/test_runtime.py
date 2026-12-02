@@ -92,6 +92,13 @@ class RuntimeTests(unittest.TestCase):
         bad['nested'][0]['script_sha256'] = '0' * 64
         with self.assertRaises(SaveError):
             Session.from_snapshot(r, bad)
+        # (version 52 carries the game store, HSS_HU_PLAN.md H2: master reads it as a 51 without it, V120_PLAN.md H0; this
+        # branch keeps it)
+        hss = copy.deepcopy(saved)
+        hss['engine']['store'] = {'3': 1}
+        restored = Session.from_snapshot(r, hss)
+        self.assertEqual((restored.scene, restored.snapshot()['version']), (25003, 52))
+        self.assertEqual(restored.snapshot()['engine']['store'], {3: 1})        # (int keys, as JSON's strings read)
 
     def test_a_brew_menu_drops_a_blank_last_option_and_shs_keeps_it(self):
         # The decompiled BREW engine (FUN_0000d6a0) adds the part after a menu's last `|` only when it isn't blank, so Fall '06's

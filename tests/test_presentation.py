@@ -329,7 +329,8 @@ class CreatorPresentationUITests(unittest.TestCase):
     def setUpClass(cls):
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
         from PySide6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication([])
+        from qt_app import qt_app
+        cls.app = qt_app()
 
     def test_the_inspector_offers_each_option_where_it_applies(self):
         from PySide6.QtWidgets import QComboBox, QLabel

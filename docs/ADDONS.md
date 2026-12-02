@@ -674,6 +674,7 @@ the X360 Arena Skin's X360).
 | Switch | Shown when |
 | --- | --- |
 | Use Translated Mini-Games | Translated episodes with minigames |
+| Unlimited Hints | An add-on game whose rounds have one recharging Hint (its manifest's `hint_setting`); off by default, and on, the Hint never waits |
 | '08 Backgrounds | '07 BREW episodes |
 | Java '08 Look | '08 BREW episodes, with an addon built with the Java demo |
 | Hi-Res Portraits | New Rules episodes |
@@ -827,6 +828,7 @@ in `cod/profile.py`, the `chc` and `ch2` manifests), and are built-in in the sam
 | `frame_backdrop`, `side_backdrop` | the picture behind the frame (round a scene with no slice; in a taller frame a photo covers it, scaled and cut at the edges, and a repeating pattern grows by its repeat); a choice for the Backdrop setting |
 | `frame_backdrop_fills` | `false` keeps a frame backdrop that is a photo from covering the frame: it is drawn as a panel is (Claire Hart's) |
 | `minigames` | `true` when Use Translated Mini-Games changes your episodes (they play your rounds for real, else tell them as a line) |
+| `hint_setting` | `true` when your rounds have one recharging Hint (rules `powerups: "hint"`): your game's Add-Ons offer Unlimited Hints, off by default. Claire Hart's Power-Ups setting never reaches your rounds; the add-on maker writes this for you |
 | `title_look`, `title_music` | choices for Title Screen Look and Music (Auto picks them after your episodes) |
 | `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes ([below](#skins)) |
 | `rounds` | hidden-object rounds (below) |
@@ -862,6 +864,7 @@ The spec may also set, under the sequel's rules ([ENGINE_ABI.md](ENGINE_ABI.md) 
 | `list_pictures` | a scene | `{"object": resource}`: a picture (a silhouette) in the list instead of the name |
 | `powerups` | `rules` | `"hint"`: one Hint, refilling over `hint_refill_s` seconds (default 45) after each use, and no Psychic Sensor, Time Warp or Clairvoyance; Round Style = Secret in the Shadows gives the sequel's back where `ch2rounds` is held |
 | `spam` | `rules` | `false`: no "Not So Fast" lock on rapid taps |
+| `scene_between_bars` | `rules` | `true`: the scene's height fills the space between the top and bottom bars instead of the whole frame, so objects at its top and bottom edges are never under a bar (where the scene leaves the frame, under the bars and beside it in a wide frame, its own blurred, darkened copy shows); without it a scene fills the frame's height, as Claire Hart's |
 
 ### Skins
 
@@ -926,6 +929,10 @@ a room's hum, a street (owner, 2026-11-26; `ambience.py`). Cause of Death's own 
 sounds play once and only its music loops.
 
 - **Changes fade:** the old loop fades out over 0.8 s, then the next fades in. Backdrops that share a loop play it on.
+- **Decoding:** a loop is decoded the first time it plays and kept for the backdrops that come back (up to about 24 MB
+  of them). The decode stops the music while it runs, about a second for a 72 s loop on a phone. Optional
+  `ambience.preload` lists up to 8 of the loops to decode ahead instead, as a cutscene's first frame loads, while the
+  music is held anyway: the long loops a story reaches soon after an opening cutscene.
 - **Silence:** a title card's picture, a mini-game or black has no loop. It also fades out with Sound off or at 0, in the
   pause menu, while the window is inactive, and while the story's panels or a cutscene hold the music. It starts from
   its beginning when it comes back.
