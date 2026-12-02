@@ -75,6 +75,13 @@ def notice_shift(extents, edge, column, pad):
     return 0.
 
 
+
+def _surface_bytes(surface):
+    """A picture's size in bytes: its rows' pitch where the surface has one (pygame), else 4 bytes a pixel (the iOS
+    host's surfaces have no get_pitch: keep_skin_art's call stopped every skinned frame on the iPad, 2026-12-02)."""
+    pitch = getattr(surface, 'get_pitch', None)
+    return (pitch() if pitch is not None else surface.get_width() * 4) * surface.get_height()
+
 class DialogueRenderer:
     portrait_factor = 1             # every portrait's scale on this line (a two-speaker line's: DUET_RING_SCALE)
     # shshd-runtime: (animation, partner, portrait factor) of the line last drawn, and of the one before it, whose
@@ -1481,13 +1488,13 @@ class DialogueRenderer:
         art = self._skin_art
         art.pop(key, None)
         art[key] = surface
-        total = sum(piece.get_pitch() * piece.get_height() for piece in art.values())
+        total = sum(_surface_bytes(piece) for piece in art.values())
         # (the add-on's pictures themselves stay: each box drawn is cut from one, and reading it again is a PNG's decode)
         for old in [k for k in art if not (len(k) == 2 and k[1] is None)]:
             if total <= self.SKIN_ART_BUDGET or old == key:
                 break
             piece = art.pop(old)
-            total -= piece.get_pitch() * piece.get_height()
+            total -= _surface_bytes(piece)
 
     def skin_box(self, target, rect, *, alpha=255, scale=1):
         """The skin's speaker or narrator box (DialoguePage.skin['box']) around `rect`, reaching its `outset` units past

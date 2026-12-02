@@ -235,6 +235,19 @@ class SkinSwitchTests(unittest.TestCase):
     """Story UI switched while a line is up (owner, 2026-11-27, Shadows -> Classic: "Parameter 'height' is invalid"): the
     skins' pictures share numbers, so the renderer's kept art is the skin's it was cut for."""
 
+    def test_kept_art_is_sized_on_a_host_whose_surfaces_have_no_pitch(self):
+        """The iOS host's surfaces have no get_pitch: keeping a box stopped every skinned frame on the iPad (2026-12-02).
+        Its size is then 4 bytes a pixel, and the budget still drops the oldest."""
+        from types import SimpleNamespace
+        from exp_runtime.desktop_dialogue import DialogueRenderer
+        renderer = object.__new__(DialogueRenderer)
+        renderer._skin_art = {}
+        box = lambda w, h: SimpleNamespace(get_width=lambda: w, get_height=lambda: h)        # noqa: E731
+        renderer.keep_skin_art((29101, None), box(100, 100))                 # (a picture itself: always kept)
+        renderer.keep_skin_art((29101, 1), box(2048, 2048))
+        renderer.keep_skin_art((29101, 2), box(2048, 2048))                  # 16 MB each: over 24 MB, the older goes
+        self.assertEqual(list(renderer._skin_art), [(29101, None), (29101, 2)])
+
     def test_a_switched_skin_drops_the_others_kept_art(self):
         from exp_runtime.desktop_dialogue import DialogueRenderer
         renderer = object.__new__(DialogueRenderer)
