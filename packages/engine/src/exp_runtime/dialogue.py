@@ -736,6 +736,10 @@ class DialogueLayout:
             # shshd-runtime: at the box's left end whatever the ring's side, as SHS's own name and High School Story's
             # sit (hss_dialogue_skin.py; owner, 2026-11-30)
             x = left + 12
+            if portrait is not None and mode == 1:
+                # (a left speaker, High School Story's player: past the ring, which would cover the box's left end;
+                # owner, 2026-12-01, on the g54)
+                x = max(x, portrait.x + portrait.width - 6)
             if portrait is not None and mode == 2 and x + width > portrait.x + 6:
                 scale = max(NAME_FIT, (portrait.x + 6 - x - 2 * inset) / max(1, name.width))
                 width = max((tab['caps'][0] + tab['caps'][1]) / k, name.width * scale + 2 * inset)

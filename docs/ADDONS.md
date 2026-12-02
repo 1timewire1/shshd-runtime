@@ -877,9 +877,9 @@ These parts let a skin of your own differ further:
 - **A face with an edge:** `outlines`, `{"bold": {"fill": [r, g, b], "stroke": 0.16}}`: that face drawn in its own
   colour with a white edge under it, the stroke a share of its size, as SHS HD's names are (High School Story's maroon
   Freshman names: `tools/translate/hss_dialogue_skin.py`). Give `name_colour` white then, so nothing tints the fill.
-- **The name at the box's left:** `tab.align: "start"` puts the tab at the box's left end whatever the ring's side (as SHS's
-  own names sit), set smaller as a long name nears the ring. A tab picture with nothing in it leaves the name alone on the
-  box's top edge.
+- **The name at the box's left:** `tab.align: "start"` puts the tab at the box's left end (as SHS's own names sit), set
+  smaller as a long name nears a right-hand ring; with the ring on the left (the player's) it sits just past the ring,
+  which would cover the box's end. A tab picture with nothing in it leaves the name alone on the box's top edge.
 - **A Continue of another size:** `pill_size`, `[w, h]` in units (default Classic's 72 x 20). A Continue whose label is
   in its art (High School Story's NEXT, in its own bitmap font) has `pill_label: ""`, and the screens' buttons then need
   plain pictures of their own: `ui.pill`, `[idle, pressed]`.

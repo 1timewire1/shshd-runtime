@@ -89,13 +89,16 @@ class HssSkinTests(unittest.TestCase):
         self.assertEqual(skin_entry('shs', 'hss', 1)[0], 'shshss')
         self.assertIsNone(skin_entry('shs', 'off', 31650))
 
-    def test_the_name_sits_at_the_box_left_whatever_the_rings_side(self):
+    def test_the_name_sits_at_the_box_left_and_past_a_left_ring(self):
         box, ring = Rect(60, 320, 250, 80), Rect(230, 250, 128, 128)
         name = SimpleNamespace(width=60, ink_bounds=(0, 2, 60, 14))
         k, outset = self.spec['density'], self.spec['speaker']['outset']
-        for mode, portrait in ((2, ring), (1, Rect(-10, 250, 128, 128)), (3, None)):
+        left_ring = Rect(-10, 250, 128, 128)
+        # (the player's ring on the left would cover the box's left end: the name sits past it; owner, 2026-12-01)
+        for mode, portrait, x in ((2, ring, box.x - outset[0] + 12), (1, left_ring, left_ring.x + left_ring.width - 6),
+                                  (3, None, box.x - outset[0] + 12)):
             tab, origin, scale = DialogueLayout.skin_tab(self.spec, box, portrait, mode, name)
-            self.assertEqual((tab.x, scale), (box.x - outset[0] + 12, 1), mode)
+            self.assertEqual((tab.x, scale), (x, 1), mode)
             self.assertAlmostEqual(tab.y + self.spec['tab']['base'] / k, box.y - outset[1])   # (on the box's top edge)
         long = SimpleNamespace(width=260, ink_bounds=(0, 2, 260, 14))      # (within NAME_FIT's floor)
         tab, _, scale = DialogueLayout.skin_tab(self.spec, box, ring, 2, long)

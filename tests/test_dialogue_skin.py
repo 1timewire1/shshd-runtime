@@ -146,15 +146,19 @@ class SkinTabTests(unittest.TestCase):
 
 class SkinOptionTests(unittest.TestCase):
     """Optional spec parts (docs/ADDONS.md "Skins"; High School Story's skin, owner 2026-11-30): `tab.align: start` puts the
-    name at the box's left whatever the ring's side; `outlines` gives a face its own fill and a white edge."""
+    name at the box's left (past a left ring); `outlines` gives a face its own fill and a white edge."""
 
     def test_a_start_aligned_tab_sits_at_the_box_left(self):
         spec = dict(SPEC, tab=dict(SPEC['tab'], align='start'))
         box = Rect(30, 300, 260, 70)
         name = SimpleNamespace(width=80, ink_bounds=(0, 2, 80, 14))
-        for mode, ring in ((1, Rect(0, 230, 128, 128)), (2, Rect(200, 230, 128, 128)), (3, None)):
+        for mode, ring in ((2, Rect(200, 230, 128, 128)), (3, None)):
             tab, _, scale = DialogueLayout.skin_tab(spec, box, ring, mode, name)
             self.assertEqual((tab.x, scale), (box.x - 10 + 12, 1), mode)
+        # (a left ring, High School Story's player, would cover the box's left end: the tab sits past it; owner,
+        # 2026-12-01, on the g54)
+        tab, _, scale = DialogueLayout.skin_tab(spec, box, Rect(0, 230, 128, 128), 1, name)
+        self.assertEqual((tab.x, scale), (128 - 6, 1))
         long = SimpleNamespace(width=200, ink_bounds=(0, 2, 200, 14))
         tab, _, scale = DialogueLayout.skin_tab(spec, box, Rect(200, 230, 128, 128), 2, long)
         self.assertLess(scale, 1)
