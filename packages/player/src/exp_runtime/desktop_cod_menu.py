@@ -147,7 +147,8 @@ class CodMenuWindows(CodButtons, HdMenuWindows):
 
     # -- Story UI (CLAIRE_HART_SKIN_PLAN.md; owner, 2026-11-21): an alert or a notice ("Exit Game?", Connection
     # Error) as Classic's own Yes/No popup (desktop_ch_ui.ChUi.window): its curved backing scaled whole, the title in its
-    # gold, the message in off-white, its Play Now pills for the buttons. Lists and info pages keep CoD's card. With
+    # gold, the message in off-white, its Play Now pills for the buttons; a list takes its panel and rows (draw_list).
+    # Info pages, and a list with a message, keep CoD's card. With
     # Everywhere the main menu's prompts (a message, Update Available) take it too (draw_prompt).
 
     def skin(self):
@@ -158,9 +159,54 @@ class CodMenuWindows(CodButtons, HdMenuWindows):
     def draw(self, layer, menu_id, *, variables=None, pressed=None, body_scroll=0):
         ui = self.skin()
         menu = self.data.menu(menu_id)
-        if ui is None or self.kind_of(menu) not in ('alert', 'notice'):
+        kind = self.kind_of(menu)
+        if ui is not None and kind == 'list' and menu.message == NO_STRING:
+            return self.draw_list(layer, menu_id, variables, pressed)
+        if ui is None or kind not in ('alert', 'notice'):
             return super().draw(layer, menu_id, variables=variables, pressed=pressed, body_scroll=body_scroll)
         return self.draw_popup(ui, layer, menu_id, variables, pressed)
+
+    # A list (the end menus' "Miss An Episode?" and "Want More Content?", the legal pages' list) in the skin as its pause
+    # menu draws one (owner, 2026-12-01, V120_PLAN.md H3: mock-up B): the panel with the title on its tab, a row per item,
+    # the held or focused one lit, and a footer button as the skin's pill. The rows keep CoD's 88 points and their taps.
+    def list_menu(self):
+        """The skinned pause menu (desktop_cod_pause.CodPauseMenu) that draws the panel and rows, for this window's skin."""
+        from .desktop_cod_pause import CodPauseMenu
+        resources = getattr(self.art, 'resources', None)
+        resources = resources if resources is not None else self.library
+        found = self.__dict__.get('_list_menu')
+        if found is None or found.resources is not resources:
+            found = self._list_menu = CodPauseMenu(resources, self.art)
+        found.skin()
+        return found
+
+    def draw_list(self, layer, menu_id, variables, pressed):
+        from .desktop_pause_hd import BACK, FOOT, HEADER, PANEL_W, PANEL_X, ROW
+        menu, items = self.data.menu(menu_id), self.items(menu_id)
+        footer = next((a for a in items if getattr(a, 'is_footer_button', False)), None)
+        rows = [a for a in items if a is not footer]
+        title = self.text_for(menu.title, variables)
+        total = HEADER + ROW * len(rows) + FOOT
+        top = (layer.get_height() / S - total) / 2
+        pause = self.list_menu()
+        y = pause.panel(layer, top, top + total, title)
+        self.hits, self.body_rect = [], None
+        for index, action in enumerate(rows):
+            pause.row(layer, y + index * ROW, self.item_label(action, variables), lit=pressed == ('item', action.id))
+            self.hits.append((pygame.Rect(PANEL_X, round(y + index * ROW), PANEL_W, ROW), ('item', action.id)))
+        if footer is not None:
+            ui = pause.ui
+            box = pygame.Rect(PANEL_X + BACK[0], round(top + total - BACK[1] - BUTTON_SIZE[1]), *BUTTON_SIZE)
+            held = pressed == ('item', footer.id)
+            layer.blit(ui.pill((box.width * S, box.height * S), box.height * S / 57, 'pressed' if held else 'idle'),
+                       (box.x * S, box.y * S))
+            label = self.item_label(footer, variables)
+            if label:
+                ui.text(layer, label, 26 * S * pause.SKIN_TEXT, ui.PILL_TEXT, (box.centerx * S, box.centery * S))
+            else:
+                ui.arrow(layer, ((box.centerx - 4) * S, (box.centery - 1) * S), S)
+            self.hits.append((box, ('item', footer.id)))
+        return dict(menu=menu, kind='list', title=[title], message=[], items=items, rows=[], top=top, total=total)
 
     def draw_popup(self, ui, layer, menu_id, variables, pressed):
         menu, items = self.data.menu(menu_id), self.items(menu_id)
