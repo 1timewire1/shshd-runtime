@@ -1340,6 +1340,31 @@ class HdPauseMenu:
             bottom = min(bottom, self.frame_height - self.bottom_pad - self.BAR_GAP)
         return top, bottom
 
+    def page_lines(self, body, width, font):
+        """`body` in lines no wider than `width` points: each a list of words, each a list of (text, url) pieces. Kept per
+        text and width (V120_PLAN.md H1: a long History re-wrapped every frame, a size measured a word, made the page
+        crawl), so a page is wrapped once while it's open."""
+        key = (body, width, id(font))
+        wraps = self.__dict__.setdefault('_wraps', {})        # (each menu its own)
+        lines = wraps.get(key)
+        if lines is not None:
+            return lines
+        lines = []
+        for paragraph in body.split('\n'):
+            current, words = [], []                 # (words: the line's plain texts, measured as one string)
+            for word in link_words(paragraph):
+                plain = ''.join(t for t, _ in word)
+                if current and font.size(' '.join(words + [plain]))[0] / S > width:
+                    lines.append(current)
+                    current, words = [word], [plain]
+                else:
+                    current, words = current + [word], words + [plain]
+            lines.append(current)
+        if len(wraps) > 8:
+            wraps.clear()
+        wraps[key] = lines
+        return lines
+
     def text_page(self, layer, buttons):
         state = self.state
         title, body = self.text_lines(state.screen)
@@ -1355,17 +1380,7 @@ class HdPauseMenu:
         self.rect(layer, self.PAGE_BACKGROUND if opaque else self.see_through(self.PAGE_BACKGROUND), area)
         self.rect(layer, self.SEPARATOR_COLOR, (area.x, area.y, area.width, 1))
         font = self.font(TEXT_PX)
-        lines = []                                  # each a list of words, each a list of (text, url) pieces
-        for paragraph in body.split('\n'):
-            current = []
-            for word in link_words(paragraph):
-                trial = current + [word]
-                if font.size(' '.join(''.join(t for t, _ in w) for w in trial))[0] / S > area.width - 36 and current:
-                    lines.append(current)
-                    current = [word]
-                else:
-                    current = trial
-            lines.append(current)
+        lines = self.page_lines(body, area.width - 36, font)
         pitch = TEXT_PITCH
         state.max_scroll = max(0., len(lines) * pitch + 24 - area.height)
         state.scroll = max(0., min(state.max_scroll, state.scroll))

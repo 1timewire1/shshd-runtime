@@ -94,6 +94,19 @@ class HistoryInThePlayer(unittest.TestCase):
         text = history_text([['line', 'Zoe', 'Hi.'], ['line', '', 'The bell rings.'], ['answer', '', 'Wave']])
         self.assertEqual(text, 'Zoe: Hi.\n\nThe bell rings.\n\nYou chose: "Wave"')
 
+    def test_a_long_page_is_wrapped_once_while_it_is_open(self):
+        # (V120_PLAN.md H1, owner 2026-12-01: a long History crawled, its text re-wrapped every frame)
+        from exp_runtime.desktop import history_text
+        font = self.pygame.font.Font(None, 30)
+        body = history_text([['line', 'Zoe', 'One two three four five six seven eight nine ten. ' * 3]] * 20)
+        menu = self.ui.pause_hd
+        lines = menu.page_lines(body, 300, font)
+        self.assertIs(menu.page_lines(body, 300, font), lines)             # (kept: the same lines, not wrapped again)
+        texts = [' '.join(''.join(t for t, _ in word) for word in line) for line in lines]
+        self.assertTrue(all(font.size(text)[0] / 2 <= 300 or ' ' not in text for text in texts))
+        self.assertEqual(' '.join(t for t in texts if t).split(), body.split())    # (every word, in order)
+        self.assertIsNot(menu.page_lines(body, 200, font), lines)          # (another width: wrapped anew)
+
     def test_the_pause_menu_offers_it_once_there_is_something_on_it(self):
         self.ui.session.history = []
         self.assertNotIn('history_row', self.ui._pause_settings())
