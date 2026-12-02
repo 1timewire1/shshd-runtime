@@ -135,7 +135,7 @@ class TextModeSessionTests(unittest.TestCase):
         self.assertEqual(restored.engine.dialogue_animation.text_mode, 'instant')
         self.assertIsNone(restored.engine.claire_round)
         self.assertEqual(restored.engine.story_objects, [])
-        for version in (52, 60):
+        for version in (53, 60):            # (52, the HSS branch's, is read: V120_PLAN.md H0)
             with self.assertRaises(SaveError):
                 Session.from_snapshot(session.resources, dict(state, version=version))
 

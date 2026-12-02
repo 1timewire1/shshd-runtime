@@ -2035,11 +2035,18 @@ class Session:
             # Version 46 joins the two lines that branched from 42: the Claire Hart branch's 43 (story-object pictures)
             # and 44 (hidden-object rounds), and v1.1.1's 45 (Text Animation). Each step below fills in what its own
             # line left out, so a 43 / 44 save gains the Text Animation and a 45 save the Claire Hart parts.
-            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 51):
+            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 52):
                 raise NewerSaveError('This save was made by a newer version of SHSHD Runtime')
-            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 52):
+            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 53):
                 raise SaveError('Unsupported save format or version')
             version = state['version']
+            # Version 52 is the High School Story branch's (HSS_HU_PLAN.md H2): a 51 with the game store (its engine's
+            # `store`), which only that game's episodes fill. This build has no store, so it reads one as a 51 without it
+            # (owner, 2026-12-01: the g54's User Test and Claire Hart saves made by an HSS build; V120_PLAN.md H0) and saves
+            # 51 again, which that branch reads with an empty store.
+            if version == 52 and isinstance(state.get('engine'), dict) and 'store' in state['engine']:
+                state = deepcopy(state)
+                del state['engine']['store']
             # Version 50 gives a Secret in the Shadows round an add-on's hint-only power-ups (a refilling Hint) and its
             # spam check switch; an older save's round has the sequel's.
             if version < 50 and isinstance((state.get('engine') or {}).get('claire_round'), dict) \
