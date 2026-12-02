@@ -494,8 +494,11 @@ class MusicTests(unittest.TestCase):
         self.assertEqual(hm.mood_of(['Later...', 'Then he kisses you.'], ['He kissed me!'], 'quad'), 'romantic')
         # (a place its lines guessed doesn't set the music)
         self.assertIsNone(hm.mood_of(['Later...'], [], 'party', how='lines'))
+        # (the first-day song only for the story's opening and a first day's scenes: owner, 2026-12-01)
         self.assertEqual(hm.own_track('prim_0001_julian'), 'music_hss_firstday')
+        self.assertEqual(hm.own_track('prim_0014_heist'), 'music_hss_bgm')
         self.assertEqual(hm.own_track('date_0001_walk'), 'music_hss_bgm')
+        self.assertEqual(hm.mood_of(["It's your first day at Berry High."], [], 'quad'), 'first_day')
         self.assertEqual(len(set(hm.MUSIC_TRACKS)), len(hm.MUSIC_TRACKS))
         self.assertTrue(all(track in hm.MUSIC_TRACKS for track, _, _ in hm.MOODS.values()))
         import hss_backgrounds as bg
