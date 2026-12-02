@@ -2228,38 +2228,46 @@ class Commands:
     def _claire_swap(self, arg):
         """`play round SCENE [| OBJECT | OBJECT...]` (owner, 2026-11-30: the g54's check of the smallest round names): the
         open round swapped for a fresh one on SCENE of the same rounds add-on, with each named OBJECT listed (as a
-        story's own objects are), under the same Round Style. The story is untouched: the round's end goes on as the
-        round it replaced would have."""
+        story's own objects are), under the same Round Style; or `play round KEY`, the round a story's KEY opens. The story
+        is untouched: the round's end goes on as the round it replaced would have."""
         import json
         from exp_runtime.claire_round_style import RoundData, open_round
         from exp_runtime.shadows_rounds import ORDINARY
         game = self.game
         engine = game.session.engine
-        scene_name, *wanted = [part.strip() for part in arg.split('|')]
-        addon = getattr(engine.claire_round, 'source', None) or 'chcrounds'
-        raw = game.session.resources.library.addon_resource(addon, 26000)
-        if raw is None:
-            return dict(ok=False, error=f'the {addon} add-on has no round spec')
-        scenes = json.loads(raw)['scenes']
-        scene = next((name for name in scenes if name.lower() == scene_name.lower()), None)
-        if scene is None:
-            return dict(ok=False, error=f'no scene {scene_name!r} in {addon} ({len(scenes)} scenes)')
-        entry = scenes[scene]
-        names = [o[0] for o in entry['objects']]
-        story = []
-        for want in wanted:
-            index = next((i for i, name in enumerate(names) if name.lower() == want.lower()), None)
-            if index is None:
-                return dict(ok=False, error=f'no object {want!r} in {scene}')
-            story.append(index)
-        kinds = [o[1] if len(o) == 5 else ORDINARY for o in entry['objects']]
-        # (its plate: the scene's name with spaces, as Classic's font has no '_')
-        data = RoundData(addon, scene, names, story, scene.replace('_', ' '), kinds,
-                         {int(w): list(parts) for w, parts in entry.get('parts', {}).items()})
+        if arg.strip().isdigit():
+            # `play round KEY` (H8c, 2026-12-02): the round a story's key opens, as the story would open it (an add-on's
+            # rules and all), for a check of a round its branches may not reach
+            data = engine.claire_round_source(int(arg)) if engine.claire_round_source is not None else None
+            if data is None:
+                return dict(ok=False, error=f'no rounds add-on has round {arg.strip()}')
+            names, scene = data.names, data.scene
+        else:
+            scene_name, *wanted = [part.strip() for part in arg.split('|')]
+            addon = getattr(engine.claire_round, 'source', None) or 'chcrounds'
+            raw = game.session.resources.library.addon_resource(addon, 26000)
+            if raw is None:
+                return dict(ok=False, error=f'the {addon} add-on has no round spec')
+            scenes = json.loads(raw)['scenes']
+            scene = next((name for name in scenes if name.lower() == scene_name.lower()), None)
+            if scene is None:
+                return dict(ok=False, error=f'no scene {scene_name!r} in {addon} ({len(scenes)} scenes)')
+            entry = scenes[scene]
+            names = [o[0] for o in entry['objects']]
+            story = []
+            for want in wanted:
+                index = next((i for i, name in enumerate(names) if name.lower() == want.lower()), None)
+                if index is None:
+                    return dict(ok=False, error=f'no object {want!r} in {scene}')
+                story.append(index)
+            kinds = [o[1] if len(o) == 5 else ORDINARY for o in entry['objects']]
+            # (its plate: the scene's name with spaces, as Classic's font has no '_')
+            data = RoundData(addon, scene, names, story, scene.replace('_', ' '), kinds,
+                             {int(w): list(parts) for w, parts in entry.get('parts', {}).items()})
         style = engine.claire_round_style
         if (style == 'shadows' and not engine.claire2_rounds_ready) or (style == 'classic' and not engine.claire_rounds_ready):
             style = 'own'
-        engine.claire_round = open_round(data, engine.random, engine.claire_powerups, style)
+        engine.claire_round = open_round(data, engine.random, engine.claire_powerups, style, engine.unlimited_hints)
         for renderer in (getattr(game, 'classic_round_renderer', None), getattr(game, 'shadows_round_renderer', None)):
             if renderer is not None and hasattr(renderer, 'drop_images'):
                 renderer.drop_images()

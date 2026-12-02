@@ -863,6 +863,7 @@ The spec may also set, under the sequel's rules ([ENGINE_ABI.md](ENGINE_ABI.md) 
 | `list_pictures` | a scene | `{"object": resource}`: a picture (a silhouette) in the list instead of the name |
 | `powerups` | `rules` | `"hint"`: one Hint, refilling over `hint_refill_s` seconds (default 45) after each use, and no Psychic Sensor, Time Warp or Clairvoyance; Round Style = Secret in the Shadows gives the sequel's back where `ch2rounds` is held |
 | `spam` | `rules` | `false`: no "Not So Fast" lock on rapid taps |
+| `scene_between_bars` | `rules` | `true`: the scene's height fills the space between the top and bottom bars instead of the whole frame, so objects at its top and bottom edges are never under a bar (where the scene leaves the frame, under the bars and beside it in a wide frame, its own blurred, darkened copy shows); without it a scene fills the frame's height, as Claire Hart's |
 
 ### Skins
 

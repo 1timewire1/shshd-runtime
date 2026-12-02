@@ -176,6 +176,16 @@ class ShadowsRendererTests(unittest.TestCase):
         drawn.clear()
         r.draw_cleared(dsr.CLEARED_MS, 1.0)
         self.assertEqual(drawn, [])                                         # (both gone before the box)
+        # An add-on's own results box (owner, 2026-12-02): the band grows into it, the box fading in under it
+        r.own_frame = lambda name: name == 'cmp_chapterresult_backing_club'
+        box_left, box_top = r.summary_point(dsr.BOX_CENTRE - dsr.BOX_SIZE[0] / 2, dsr.BOX_TOP)
+        drawn.clear()
+        r.draw_cleared(dsr.CLEARED_MS - 100, r.summary_unit())     # (its points are in that unit)
+        box, band = drawn[:2]
+        self.assertEqual((box.left, box.top), (round(box_left), round(box_top)))
+        self.assertAlmostEqual(band.width, box.width, delta=2)
+        self.assertAlmostEqual(band.height, box.height, delta=2)
+        self.assertAlmostEqual(band.centery, box.centery, delta=2)
 
     def test_the_sensor_resets_the_zoom_without_looking(self):
         r, game = self.renderer, self.game

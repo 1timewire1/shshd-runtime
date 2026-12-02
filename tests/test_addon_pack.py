@@ -95,7 +95,8 @@ class PackTests(unittest.TestCase):
         with self.assertRaisesRegex(addon_pack.PackError, 'outside the declared range 31000-31099'):
             addon_pack.pack(self.folder)
         for rules, message in (({'powerups': 'eye'}, 'rules.powerups'), ({'powerups': 'hint', 'hint_refill_s': 0},
-                                                                          'hint_refill_s'), ({'spam': 'no'}, 'rules.spam')):
+                                                                          'hint_refill_s'), ({'spam': 'no'}, 'rules.spam'),
+                              ({'scene_between_bars': 1}, 'rules.scene_between_bars')):
             self.write('26000-rounds.json', json.dumps(dict(ROUNDS, rules=rules)))
             with self.assertRaisesRegex(addon_pack.PackError, message):
                 addon_pack.pack(self.folder)
