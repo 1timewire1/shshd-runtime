@@ -742,6 +742,15 @@ class Desktop:
         self.font = pygame.font.Font(None, 27)
         self.heading = pygame.font.Font(None, 34)
         self.small = pygame.font.Font(None, 22)
+        # The session's own settings (MenuState.session set them) are this player's until the app hands its own over:
+        # the session setter below copies these back, and __init__ plays to the first screen before the app's handover,
+        # so the class defaults (no Skip Promos...) reached that first screen (smoke test 2026-12-02: Chapter One's
+        # opening store plug still showed with Store Plugs on).
+        from .promo_lines import chosen
+        self._skip_promos = chosen(getattr(session, 'skip_promos', ()) or ())
+        self._skip_minigames = bool(getattr(session, 'skip_arena', self._skip_minigames))
+        self._arena_minigames = bool(getattr(session, 'nr_arena', self._arena_minigames))
+        self._grids_as_memory = bool(getattr(session, 'grids_as_memory', self._grids_as_memory))
         self.session = session
         self.story_text = BitmapTextRenderer(session.resources.library)
         self.dialogue_renderer = DialogueRenderer(session.resources, self.story_text, self._image, scale=STORY_SCALE)

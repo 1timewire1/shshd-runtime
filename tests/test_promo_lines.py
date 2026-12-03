@@ -135,7 +135,11 @@ class SkipTests(unittest.TestCase):
             played = session(PLUG, SOCIAL, guest, SOCIAL, AND_NOW, STORY)
             played.promo_tables.SWAPS = {digest(guest): ('social', reworded)}
             return played
-        self.assertEqual(shown(with_reword()), [reworded, STORY])     # (the connector after a skipped line goes too)
+        # (the connector stays after a reworded line, though a skipped line comes between: it leads into "And now...",
+        # as V120_PLAN I4 says; smoke test 2026-12-02)
+        self.assertEqual(shown(with_reword()), [reworded, AND_NOW, STORY])
+        plain = session(PLUG, SOCIAL, AND_NOW, STORY)               # (without one, a connector after skipped lines goes)
+        self.assertEqual(shown(plain), [STORY])
         unskipped = with_reword()
         unskipped.skip_promos = ('store',)
         self.assertEqual(shown(unskipped), [SOCIAL, guest, SOCIAL, AND_NOW, STORY])

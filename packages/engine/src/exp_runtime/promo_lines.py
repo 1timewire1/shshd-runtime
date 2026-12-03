@@ -89,6 +89,7 @@ class PromoFilter:
         self.episode = episode or ''
         self.tables = tables
         self.last_skipped = False           # the line just before was skipped (a connector goes too)
+        self.reworded = False               # a reworded line shows in this run of promo lines (its connector stays)
 
     def __bool__(self):
         return bool(self.kinds)
@@ -122,9 +123,17 @@ class PromoFilter:
         key = digest(text)
         if key in self.tables.SWAPS:
             kind, keep = self.tables.SWAPS[key]
+            if kind in self.kinds and isinstance(keep, str):
+                self.reworded = True
             return ('swap', keep) if kind in self.kinds else None
         if key in self.tables.CONNECTORS:
-            return 'skip' if self.last_skipped else None
+            # (a reworded line stands for the plug around it, so the connector after it stays: In The Cards 1's guest
+            # line leads into "And now...", I4; smoke test 2026-12-02 found the skipped line between them took it too)
+            reworded, self.reworded = self.reworded, False
+            return 'skip' if self.last_skipped and not reworded else None
         if key in self.tables.LEADINS:
             return 'leadin'
-        return 'skip' if self.kind(text) in self.kinds else None
+        verdict = 'skip' if self.kind(text) in self.kinds else None
+        if verdict is None:
+            self.reworded = False               # (a story line ends the run)
+        return verdict

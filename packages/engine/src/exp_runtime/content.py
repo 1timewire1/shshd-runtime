@@ -2046,9 +2046,12 @@ def presentation_feature(resources, name):
     prototype 31400); any other episode uses its own declaration (resource 3) where the profile accepts one
     (PRESENTATION_RECORD)."""
     record = getattr(resources, 'record', None) or {}
-    profile = GAMES.get(game_id(resources))
+    game = game_id(resources)
+    profile = GAMES.get(game)
     table, convert = PRESENTATION_TABLES[name]
-    value = getattr(profile, table, {}).get(record.get('pack_id'))
+    # (with the add-on manifests' entries: Claire Hart's narration portraits moved there in C1, and read from the profile
+    # alone they were lost; smoke test 2026-12-02)
+    value = (game_table(game, table, {}) or {}).get(record.get('pack_id'))
     if value is not None:
         return convert(value)
     if not accepts_declared(profile, name):
