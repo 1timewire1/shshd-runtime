@@ -640,9 +640,9 @@ backgrounds never ran past the art in a 20-episode sample (0 of 2,974 frames).
 ## Claire Hart portraits and backdrop (this fork)
 
 Many of CoD's portraits are Claire Hart Classic's, downscaled about 4.17 times. The optional `chslim` addon holds the
-sharper originals and the green backdrop, with the map from CoD's pictures to them. With it imported, Options › Add-Ons
-(on the main menu, Add-Ons › Per-Game Settings) offers the CH-tagged HD Portraits in CoD switch and the Backdrop choice: Off, Claire Hart Classic's green or, with `ch2`,
-Secret in the Shadows' violet (owner, 2026-11-25; a switch, Classic's, until then). See [ADDONS.md](ADDONS.md#chslim-claire-hart-slim).
+sharper originals and the green backdrop, with the map from CoD's pictures to them. With it imported, Extras offers
+the HD Portraits in CoD switch, and General's Backdrop adds Claire Hart Classic's green or, with `ch2`, Secret in the
+Shadows' violet (owner, 2026-11-25; a switch, Classic's, until then). See [ADDONS.md](ADDONS.md#chslim-claire-hart-slim).
 
 ## HD backgrounds from SHS HD (this fork)
 
@@ -883,22 +883,26 @@ CoD's colours (`cod/hd_art.positional_frames`).
   each opens a page of its own rows (`desktop_pause_hd.OPTION_CATEGORIES`):
   - **General:** Side Panels (SHS only), Vibration (on a device that can vibrate), Aspect Ratio (both games, 2026-11-11;
     see "The background window"), Autoplay Dialogue, Skip Promos (both games, 2026-11-28: its page checks the
-    kinds of promo to skip; CoD's leaves Ad Intros out), SHS HD Backdrop (both games, where a collage exists) and
+    kinds of promo to skip; CoD's leaves Ad Intros out), Backdrop (one choice in every game, each its own: Off, SHS
+    HD's collage where one exists, or a held add-on's) and
     Check for Updates (main menu). In CoD, Skip Promos passes the bundle, Facebook, Claire Hart, store and farewell
     lines wherever they come, each reviewed line by line (`promo_lines.py`; it replaced Skip Upsell Intros, which
     passed the 38 openings only).
   - **Sound:** Game Music and Sound FX, with their sliders, and Simulated Vibration Sound. On the main menu, **Skip Sound Prompt** last (owner,
     2026-10-29): the launch goes on without "Play with sound?", Music and Sound as they are set.
   - **Extras** (owner, 2026-10-21): the play aids, Disable Choice Timer, Choice Hints (CoD: Choice & Answer Hints),
-    Ask to Skip Mini-Games (CoD's word quizzes too), Allow Skip Ahead, Allow Undo (docs/MAIN_MENU.md), Show Trophies and
+    Ask to Skip Mini-Games (CoD's word quizzes too), Allow Skip Ahead (Off / All Lines / Read Lines Only), Show Read
+    Lines, Show Picked Choices, Allow Undo (docs/MAIN_MENU.md), in CoD HD Portraits in CoD and Story UI (and Title Screen
+    Music on the main menu), Show Trophies and
     Bonus Scenes (2026-11-28, V120_PLAN.md C4: 58 CoD episodes have a trophy verdict and a bonus scene behind
     their score). On the main menu, SHS adds **Unlock Warping** while its
     story tree is still locked (owner, 2026-10-29): an action row that clears the lock Football Season clears, shows
     the app's own notice (menu 29, "Options Unlocked", string 272, zooming in) and then is gone. Finishing Football Season shows the same
     notice when the main menu next comes up, as `SHSEngine::setAppMode` does (flag +0x6490b).
   - **Controller** (while one is connected): Confirm Button and Word Grid Controls.
-  - **Add-Ons** (when the library has an addon or translated game that needs a switch): CoD's are HD Portraits in CoD
-    and Backdrop, and Dim Backdrops and Story UI (Auto: each Claire Hart game's cases their own look; or Claire Hart Classic or Secret in the Shadows: every episode and the main menu). On the main menu they sit one page in, under Per-Game Settings.
+  - **Add-Ons** (only in an add-on game opened from the game chooser: its own rows, such as Dim Backdrops, 4:3 Layout,
+    Power-Ups and Round Style). Story UI (Off, Claire Hart Classic or Secret in the Shadows, each game its own) is on
+    Extras; SHS and CoD have no Add-Ons page.
   - **On the main menu only:**
     - **Preferred Language** ends General (Episode Titles until 2026-11-18, when it took in the add-ons' DSi Language,
       '11 Language and Story Language: the titles, and those add-ons' stories where they have it). Its row shows the current language under its name, in smaller letters as
@@ -1053,8 +1057,8 @@ layout with CoD's art (owner's choice, 2026-10-14).
   (8215). The menu was silent because the app always asked for SHS's asset; it now takes the game profile's
   `MENU_MUSIC`.
 - **Beside the frame.** With the SHS HD art source, the window around the frame shows SHS HD's faded collage
-  (resource 10), on the menus and in episodes, as SHS HD's do. Options has a "SHS HD Backdrop" switch (player.json
-  `hd_backdrop`, on by default; this player's own) that leaves the dark fill instead. The title painting stretched to
+  (resource 10), on the menus and in episodes, as SHS HD's do. General's **Backdrop** set to Off (player.json
+  still keeps `hd_backdrop`; this player's own) leaves the dark fill instead. The title painting stretched to
   the window is gone (owner's choice).
 
 **Menu numbers.** CoD's menu engine has SHS HD's windows under other numbers; `CodShell` translates them.
@@ -1098,21 +1102,19 @@ no usage data, so the switch would only confuse. A row is hidden by the window i
 HD's pickers in CoD's dress (see "The episode screens"). Without the SHS HD art source they open the plain episode
 browser.
 
-**Switch Game.** "More EA Games" switches to the other game in both HD front ends (owner's choice, 2026-10-14):
+**More Games.** "More EA Games" leads to the game chooser in both HD front ends (owner's choice, 2026-10-14; the
+chooser since 2026-11-28):
 - **Where.** The main menu's fourth button and the end menus' row (SHS HD action 23, CoD's 30).
-- **What it runs.** Upstream's Switch Game (`Application.switch_games`). With the other game's library set up, that
-  game opens; otherwise the game chooser does. A switch is not a launch, so there is no loading screen or "Play with
-  sound?" again.
-- **Fades (owner's choice).** The frame fades to black (0.5 s); the backdrop beside it stays. Then the other game
-  arrives:
+- **What it runs.** Upstream's Switch Game (`Application.switch_games`), which now always opens the game chooser
+  (SHS, CoD and their add-on games). The menu fades to black, then the chooser fades in from black.
+- **Fades (owner's choice).** The frame fades to black (0.5 s); the backdrop beside it stays. Then the chooser fades
+  in from black. A game picked there arrives as it did after a switch:
   - Cause of Death: its menu fades in from black as after its EA screen (0.2 s of black, then 1.0 s).
   - SHS: SHS HD's flash (the flare and the white, with the EA jingle) over black, then the main menu's entrance.
 
   Opening a library makes one frame last about half a second. The shell's animations advance at most 1/20 s a frame
   (`MAX_STEP`), so that frame no longer skips the fade-in (it used to cut straight to CoD's menu).
-- **Labels.** Each carries the other game's name: "Cause of Death" in SHS HD, and in CoD "Surviving HS". The full
-  "Surviving High School" (455 points in the green label font) is too wide for the 310-point button; "Cause of Death"
-  (297) fits, about as snugly as "More EA Games" (283). The end menus' rows take the full title.
+- **Labels.** Both games' fourth button and end-menu row read "More Games" (`other_game_title`).
 - **Libraries.** A test setup can say where each game's library is with `--game-library GAME PATH` (repeatable; this
   fork's option). Those paths are used for the switch and never written to the launcher's remembered locations.
   `play-hd-art-test.ps1` passes `test-library` and `cod-library`.

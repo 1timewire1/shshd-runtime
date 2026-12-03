@@ -4,14 +4,14 @@
 cases with the things she finds. Its art overlaps Cause of Death's: 209 of CoD's 460 backgrounds are slices of its scenes,
 and the two share characters (Mal and Natara visit; some of CoD's cast appear under other names). This fork translates its
 cases into Cause of Death episodes on CoD's presentation. With the optional rounds add-on, Classic's own hidden-object rounds
-are played for real. (`claire-hart` branch.)
+are played for real.
 
 None of the game's code runs here, and no file of it ships with the runtime: `tools/translate` reads the player's own copy of
 the game.
 
 **In the library:** 107 cases, pack 31500, entry *case × 10* (10–1070), tagged CH in their own category, Claire Hart. Each needs
-the [`chc` add-on](ADDONS.md#chc-claire-hart-classic-claire-hart-branch) (455 MB); the
-[`chcrounds` add-on](ADDONS.md#chcrounds-claire-hart-classic-rounds-claire-hart-branch) (1.1 GB) is optional. The tester zips
+the [`chc` add-on](ADDONS.md#chc-claire-hart-classic) (455 MB); the
+[`chcrounds` add-on](ADDONS.md#chcrounds-claire-hart-classic-rounds) (1.1 GB) is optional. The tester zips
 carry them: the cases with `chc` inside, and the rounds add-on on its own. Large add-ons stream to disk as they import.
 
 | | |
@@ -27,11 +27,11 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
 
 ## How a case plays
 
-- **CoD's dialogue, in Claire Hart's dress** with **Story UI** on Auto (the default): Claire Hart's speech
-  bubbles, Romic Bold in its dark red, the name on the bubble's tab, CoD's portrait ring, Continue as Classic's Play Now
-  button. Its choices, prompts, windows, pause menu, text entry and portrait picker take Classic's panel and rows. The
-  sequel's cases take Secret in the Shadows' own look on Auto. Choosing **Claire Hart Classic** or **Secret in the
-  Shadows** puts that look on every CoD episode and the main menu's screens. Off is CoD's own look.
+- **CoD's dialogue, in Claire Hart's dress** with **Story UI** (Extras; each game starts on its own skin):
+  Claire Hart's speech bubbles, Romic Bold in its dark red, the name on the bubble's tab, CoD's portrait ring, Continue as
+  Classic's Play Now button. Its choices, prompts, windows, pause menu, text entry and portrait picker take Classic's
+  panel and rows. The sequel's cases take Secret in the Shadows' own look. Picking **Claire Hart Classic** or **Secret in
+  the Shadows** in a game puts that look on its episodes and the main menu's screens. Off is CoD's own look.
 - **Narration** shows Claire's portrait (or the chapter's narrator's) beside a narrator box, as Classic does.
 - **Scenes** are cut to a 3:4 slice that fills CoD's frame, panning with the speaker as CoD's scenes do. The slice of each scene
   is set in `chc`'s spec, and an episode may move it in its own resource 7 (`backdrop_slices.py`). Beside the frame on wide
@@ -60,11 +60,13 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
 
 ## Settings
 
-All carry the CH tag; on the main menu they're on Add-Ons › Per-Game Settings, in a case on the pause menu's Add-Ons.
+Each Claire Hart game keeps its own. Power-Ups, Round Style, Dim Backdrops, 4:3 Layout and Use Translated Mini-Games are on
+the game's Add-Ons (in a case, the pause menu's); Story UI is on Extras, Backdrop on General, and HD Portraits in CoD on
+Cause of Death's Extras.
 
 | Setting | Does | Default |
 | --- | --- | --- |
-| Story UI | Auto, Off, Claire Hart Classic, Secret in the Shadows (above) | Auto |
+| Story UI | Off, Claire Hart Classic, Secret in the Shadows (above) | The game's own |
 | Power-Ups | Once Each Round, Unlimited, Off | Once Each Round |
 | Round Style | Each Game's Own, Claire Hart Classic, Secret in the Shadows: which game's rules and round screen both games' rounds play under (shown with both rounds add-ons) | Each Game's Own |
 | Dim Backdrops | The scenes darkened to 110/255, as Classic drew them | On |
@@ -73,16 +75,17 @@ All carry the CH tag; on the main menu they're on Add-Ons › Per-Game Settings,
 | Backdrop | Beside CoD's frame: Off (SHS HD's collage or the dark fill), Claire Hart Classic's green, or Secret in the Shadows' violet (its episode select's, `ch2` 26999); each offered with its add-on. A saved On is Classic's (owner, 2026-11-25) | Claire Hart Classic |
 | Use Translated Mini-Games | The real rounds (with `chcrounds`), else the narrated line | On |
 
-Title Screen Music and Look (Add-Ons) offer each game's: Claire Hart Classic's 13-second main jingle, played once, and its
-Play Now screen behind CoD's buttons; Secret in the Shadows' (`ch2` revision 3) the same jingle (the sequel ships the same
+Each game's title screen is its own when it's opened from the game chooser, and Title Screen Music (Extras) offers each
+game's tune: Claire Hart Classic's 13-second main jingle, played once, and its Play Now screen behind CoD's buttons; Secret in the Shadows' (`ch2` revision 3) the same jingle (the sequel ships the same
 file, so it plays with the sequel alone too) and its episode select's violet backdrop under its loading picture's cast and
-logo. Auto takes the game of the case last played.
+logo.
 
 ## In the Creator
 
 A Cause of Death project can take `chc` as its **primary add-on** (**Add-ons and settings…**). It then looks as a case does:
-Story UI on Auto, the narrator's portrait, dimmed scenes, the green backdrop, the scenes' slices and
-4:3 Layout, and the title look and tune on Auto. **Browse library images** names `chc`'s pictures: each portrait by its
+Classic's skin (where Cause of Death's Story UI is Claire Hart Classic: Story UI starts Off in Cause of Death), the
+narrator's portrait (with **Narration shows the narrator's portrait** ticked), dimmed scenes, the green backdrop, the
+scenes' slices and 4:3 Layout. **Browse library images** names `chc`'s pictures: each portrait by its
 character and face, each scene, track and story object by name, and lists its 185 looks ("look Claire"), which a character
 takes as its portrait by reference: the player reads its five faces from `chc` as a case's are. The **Hidden-object round (Claire Hart)** node plays one of
 Classic's rounds from `chcrounds`, behind **Real minigames?**. See
@@ -93,7 +96,7 @@ Classic's rounds from `chcrounds`, behind **Real minigames?**. See
 `tools/translate/claire_hart.py` writes the cases (`build`) and `chc` (`addon`) from the game's files, and `rounds` writes
 `chcrounds` (`claire_rounds_addon.py`); `claire_rounds_check.py` redraws every scene from the rounds add-on against Classic's
 own. `ch_dialogue_skin.py` cuts the Claire Hart skin's pieces into `chc`, and `title_looks.py` its title look. The commands and each
-add-on's resources are in [ADDONS.md](ADDONS.md#chc-claire-hart-classic-claire-hart-branch).
+add-on's resources are in [ADDONS.md](ADDONS.md#chc-claire-hart-classic).
 
 The plans and the engine study (`CLAIRE_HART_PLAN.md`, `CLAIRE_HART_ENGINE.md`, `CLAIRE_HART_ROUNDS_PLAN.md`,
 `CLAIRE_HART_SKIN_PLAN.md`, `CLAIRE_HART_43_PLAN.md`) are in `reference/Other Games/docs` beside the repository.
@@ -115,8 +118,8 @@ next time; the receiving library is unchanged until all of it has arrived.
 by `tools/translate/claire_hart_shadows.py`.
 
 **In the library:** 51 cases, pack 31900, tagged CH2 in their own category, Claire Hart: Secret in the Shadows. Each needs the
-[`ch2` add-on](ADDONS.md#ch2-claire-hart-secret-in-the-shadows-claire-hart-branch) (653 MB); the
-[`ch2rounds` add-on](ADDONS.md#ch2rounds-claire-hart-secret-in-the-shadows-rounds-claire-hart-branch) (574 MB) is optional.
+[`ch2` add-on](ADDONS.md#ch2-claire-hart-secret-in-the-shadows) (653 MB); the
+[`ch2rounds` add-on](ADDONS.md#ch2rounds-claire-hart-secret-in-the-shadows-rounds) (574 MB) is optional.
 Neither needs Classic's. The tester zips carry them: the cases with `ch2` inside, and the rounds add-on on its own.
 
 | | |
@@ -130,7 +133,7 @@ Neither needs Classic's. The tester zips carry them: the cases with `ch2` inside
 | Rounds | 855 over 512 scenes (with `ch2rounds`) |
 
 **How a case plays:**
-- **Secret in the Shadows UI** on Auto: the sequel's teal-framed dialogue box with the name in capitals on its tab, Roboto
+- **Secret in the Shadows UI** (the sequel's own Story UI): the sequel's teal-framed dialogue box with the name in capitals on its tab, Roboto
   Condensed text, its purple CONTINUE, and its glass panels on the other screens.
 - **The Case Journal** (pause menu): one page a part, its notes so far. A new entry shows its notice in a narration box with the
   game's cue. With `ch2` revision 5 it opens as the game's own notebook (`desktop_case_notebook.py`; JournalUI in
@@ -175,11 +178,11 @@ The plans and the engine study (`CLAIRE_HART_SHADOWS_ENGINE.md`, `CLAIRE_HART_SH
 - **Sync Devices** (g54 to a PC library, 2026-11-25): the whole Cause of Death library, both sequel add-ons with it, in
   about 5½ minutes over Wi-Fi. Every add-on's SHA-256 matched, all 58 entries of the time arrived, the rounds spec and sprite packs
   read back, and nothing was left in the staging area.
+- **The iPad** (v1.2.0 smoke test, 2026-12-03, a fresh install): both games' cases and rounds (close-ups included), the
+  skins, How To Play, the Case Journal, a case trophy and 4:3 Layout in landscape; a two-finger pinch in a round by hand.
 
 ## Not verified yet
 
-- **The iPad:** cases, rounds, the skin and 4:3 Layout are checked on the PC and the g54, not yet on iOS (ROADMAP 5.13).
-  The same goes for the sequel's cases and rounds.
 - **The sequel's rounds by hand:** its phone touch rule (while the sensor or a spotlight is on, a tap counts only near the
   ring or the light: `shadows_rounds.touch_counts`) and its sounds are checked in tests and headless runs, not yet by a
   player's finger and ear.

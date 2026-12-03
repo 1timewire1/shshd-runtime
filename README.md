@@ -140,11 +140,13 @@ Volume One are imported automatically.
   (Bulk Import links it, or `shshd-tool add-hd-art`). Its store listing
   (`mtxprods`, from a 1.4.7 device backup) adds an info button to each episode
   with its store description and price; see [COD_STORE.md](docs/COD_STORE.md).
-- **Switch Game** (the main menu's fourth button, labelled with the other
-  game) moves between the installed games. Each game has its own library,
-  preferences and saves. Shared asset IDs never pull artwork from the other
-  game. EXP files do not reliably identify their game, so add them to the
-  correct selected library.
+- **More Games** (the main menu's fourth button; Switch Game in the menus
+  without SHS HD) goes back to the game chooser, which lists SHS, Cause of
+  Death and the add-on games (SHS '07, '08 and '11, New Rules, the Xbox 360
+  prototype, Surviving Hollywood and both Claire Hart games), with All Games.
+  Each game has its own library, settings and saves. Shared asset IDs never
+  pull artwork from the other game. The chooser's Add Content sorts files into
+  the right game and asks only when it can't tell.
 
 Select an episode in Play/Resume. Imported episodes and progress persist when
 you close the app.
@@ -152,11 +154,11 @@ you close the app.
 ### Options
 
 With the SHS HD IPA (and for Cause of Death), Options lists **General**,
-**Sound**, **Controller** (with a controller), **Extras**, **Add-Ons** (when a
-translated game or add-on needs it) and, on the main menu, **Data Management**.
-Extras holds the play aids: Disable Choice Timer, Choice Hints, Ask to Skip
-Mini-Games, Allow Skip Ahead, Allow Undo, Use '11's Memory for Word Grid, Show
-Trophies and Bonus Scenes.
+**Sound**, **Controller** (with a controller), **Extras**, **Add-Ons** (in an
+add-on game opened from the game chooser) and, on the main menu, **Data
+Management**. Extras holds the play aids: Disable Choice Timer, Choice Hints,
+Ask to Skip Mini-Games, Allow Skip Ahead, Show Read Lines, Show Picked Choices,
+Allow Undo, Use '11's Memory for Word Grid, Show Trophies and Bonus Scenes.
 Without it, SHS uses the original Android menus: **Options → Cheats** has
 Answer hints, Skip mini-games and Skip promos only (its button opens a page of
 the seven kinds).
@@ -209,7 +211,8 @@ the seven kinds).
   presentation, the stories of add-ons that carry translations (the DSi's, SHS
   '11's Italian, the Creator's). Other story text remains in the language
   supplied by each episode.
-- **SHS HD Backdrop** fills the space around the game with SHS HD's collage.
+- **Backdrop** (each game its own) fills the space around the game: Off, SHS
+  HD's collage, or in Cause of Death's games an add-on's own (Claire Hart's).
 - **Check for Updates** asks this repository's latest release at launch. When a
   newer one exists, **Yes** opens its page in your browser and closes the game;
   nothing is downloaded or installed by the app.
@@ -284,20 +287,20 @@ fork does not publish to PyPI. Install from a release's downloaded wheels:
 
 ```sh
 # EXP readers, bytecode decoders and the inspect/extract CLI
-python -m pip install --find-links ./wheels "shshd-runtime[tools]==1.1.1"
+python -m pip install --find-links ./wheels "shshd-runtime[tools]==1.2.0"
 
 # Headless engine with one or both games, for a custom player UI
-python -m pip install --find-links ./wheels "shshd-runtime[engine,shs]==1.1.1"
-python -m pip install --find-links ./wheels "shshd-runtime[engine,shs,cod]==1.1.1"
+python -m pip install --find-links ./wheels "shshd-runtime[engine,shs]==1.2.0"
+python -m pip install --find-links ./wheels "shshd-runtime[engine,shs,cod]==1.2.0"
 
 # Full desktop player with both games
-python -m pip install --find-links ./wheels "shshd-runtime[player]==1.1.1"
+python -m pip install --find-links ./wheels "shshd-runtime[player]==1.2.0"
 
 # Visual episode creator (exp-runtime v0.6.0's), with both games and player previews
-python -m pip install --find-links ./wheels "shshd-runtime[creator]==1.1.1"
+python -m pip install --find-links ./wheels "shshd-runtime[creator]==1.2.0"
 
 # Creator MCP server without Qt (combine with [creator] for live editing)
-python -m pip install --find-links ./wheels "shshd-runtime[creator-mcp]==1.1.1"
+python -m pip install --find-links ./wheels "shshd-runtime[creator-mcp]==1.2.0"
 ```
 
 The bare `shshd-runtime` install supplies file tools; `[desktop]` is an alias

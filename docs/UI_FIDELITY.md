@@ -1448,8 +1448,8 @@ table's top or bottom edge shows there are more options that way
 option it started on.
 
 The gear opens the recovered Resume/Options/Help & About/Main Menu panel (the
-HD pause menu adds Skip Ahead and Undo when they are allowed in Extras, and a
-translated game's Quest Journal);
+HD pause menu adds Skip Ahead and Undo when they are allowed in Extras, Save and
+Load Progress, History, and a story's Quest or Case Journal);
 its remaining transition limits are in [MAIN_MENU.md](MAIN_MENU.md#pause-menu-and-choice-hints).
 Opening it suspends timer ticks, and keyboard choice shortcuts do not bypass
 it. Dialogue, choices and the appearance picker

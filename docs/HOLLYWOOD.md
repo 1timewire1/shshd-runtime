@@ -88,14 +88,15 @@ line on all 112 of its answer paths.
 ## Use SHW Art in Preview
 
 The BREW games' *Surviving Hollywood Preview* (31100, 73) was a trailer for this game. With `shshw` imported and the **Use SHW Art
-in Preview** switch on (the '07 tag, on by default; "Hollywood Art" until 2026-11-19), it shows the demo's painted portraits and backgrounds, its panel as the frame, its
+in Preview** switch on (on by default; "Hollywood Art" until 2026-11-19), it shows the demo's painted portraits and backgrounds, its panel as the frame, its
 music by scene, its catch game's look, its moon on the time badge and its red carpet for the welcome dream.
 The Preview names those pictures and sounds itself (`optional_art`); [ADDONS.md](ADDONS.md#shshw-surviving-hollywood) has the
 mapping.
 
 ## Settings
 
-- **Title Screen Music** and **Title Screen Look** offer the demo's main-menu tune and its spotlight panel over the city map.
+- **Title Screen Music** (Extras) offers the demo's main-menu tune; opened from the game chooser, Surviving Hollywood's
+  main menu wears its spotlight panel over the city map.
 - **Use Translated Mini-Games** and **Ask to Skip Mini-Games**, as for the other translated games.
 - **Use SHW Art in Preview**, for the Preview.
 

@@ -103,10 +103,10 @@ uv run --locked --extra desktop shshd-runtime
 
 `shshd-runtime` (or `shshd-tool play` without `--library` / `--game`) opens the
 game last played (General → Start In), or the game chooser when there is none.
-In the chooser, choose SHS or Cause of Death, then import its assets or open its
-existing library. Options accepts additional episodes for the selected game;
-drag-and-drop also works. **Options → Switch Game** checkpoints the current
-story and opens the other installed game, or the chooser if it is absent.
+In the chooser, pick SHS, Cause of Death or an add-on game they hold, then import
+its assets or open its existing library. Options accepts additional episodes for
+the selected game; drag-and-drop also works. **More Games** (the main menu's
+Switch Game) checkpoints the current story and opens the game chooser.
 No assets or saved progress cross game
 libraries. The `shs` and `shs-tool` commands remain compatibility aliases.
 See [MAIN_MENU.md](MAIN_MENU.md) for launcher migration and native menu evidence.
@@ -173,14 +173,14 @@ See [the localization evidence](MAIN_MENU.md#episode-title-languages).
 | Hold and drag across grid cells | Trace a word or picture sequence, including diagonal steps; no repeated cell |
 | Click a football target or press 1–9 | Commit that play; targets change over time |
 | Tap football help / Enter / Space | Continue after its native reading delay |
-| Gear on title, dialogue, choice or mini-game screens | Open the pause menu (Resume, then Skip Ahead, Undo and Quest Journal where offered, Options, Help & About, Main Menu); active game time and music pause |
-| N | Skip Ahead to the next stop (with Extras → Allow Skip Ahead on; not while a name is typed) |
+| Gear on title, dialogue, choice or mini-game screens | Open the pause menu (Resume, then Skip Ahead, Undo, Save Progress, Load Progress, History and the Quest or Case Journal where offered, Options, Help & About, Main Menu); active game time and music pause |
+| N | Skip Ahead to the next stop (with Extras → Allow Skip Ahead set to All Lines or Read Lines Only; not while a name is typed) |
 | U | Undo back to the last stop kept (with Extras → Allow Undo on; not while a name is typed) |
 | Tab | Show or hide the side panels |
 | Alt+Enter or F11 (a computer) | Borderless full screen on and off: the window fills the display it is on, at that display's own resolution, and returns to its size and place (`Application.toggle_fullscreen`, SDL's desktop full screen). The frame fits it as it fits any window: Fit Screen fills it, a picked shape is letterboxed |
 | Type, Backspace, Enter | Edit a name (up to 16 ASCII letters/digits, subject to native font width); Enter submits a nonempty name or dismisses its alert |
-| F5 (also Pause → Options → Save without the HD app, and the fallback screen's Save button) | Replace the current episode's manual save slot |
-| F9 (also Pause → Options → Load, and its Load button) | Restore that slot |
+| F5 (also Pause → Save Progress; without the HD app the pause menu's Save, and the fallback screen's Save button) | Replace the current episode's manual save slot |
+| F9 (also Pause → Load Progress; without the HD app the pause menu's Load, and its Load button) | Restore that slot |
 | Arrow keys, Enter or Space | Select and pick a choice, or a pause or main menu item. Left/Right adjust a volume slider |
 | Arrow keys, Enter or Space (episode pickers) | Move between episodes; in the New Game / Continue popup, between its two cards and back (Continue first) |
 | I (episode pickers) | Open the highlighted episode's info card, where it has one (CoD with its store listing) |
@@ -469,7 +469,7 @@ confirmation or notice, which `state` shows as `window`), `open TITLE` (or an
 id prefix; of several imported copies, the newest), `run-until KIND [SECONDS]` (lines advance until that screen, or the
 first stop it can't pass, a skip prompt included), `wait`, `timing on|off` (fps, median, p90, worst frame, and each
 frame of 100 ms or more with the command running and what showed after it), `profile on|off [WORD]` (cProfile on the
-app's thread; the costliest calls, only those naming WORD if given), `pinch FACTOR [MS] [MOVES]` (two scripted
+app's thread; the costliest calls, only those naming WORD if given), `pinch FACTOR [MS] [MOVES]` (not on iOS, which has no pygame; two scripted
 fingers on the open story tree, through Android's own pinch, or a stand-in of it on a desktop), `shot NAME [inline]` (with
 `inline`, the PNG in the reply), `log [N]` (the app's last log lines), `tap X Y` and `drag X1 Y1 X2 Y2 [MS]` (pointer
 events in window pixels, delivered inside the app), `files [PATH]`, `get PATH` and `put PATH BASE64` (the app's data
@@ -543,8 +543,8 @@ and the last result's notice; `sync ok` closes that notice and `sync stop` leave
 computer (`SHSHD_SYNC_LOOPBACK=1`, `SHSHD_DEVICE_NAME`, play-sync-test.ps1) sync this way with no window shown.
 
 The main menu's Options and Data Management, and a story's pause menu, run by name too (owner, 2026-11-21: no
-screenshot and tap): `options [PAGE]` opens them at a page (in a story, the pause menu's Options: it opens first) (`general`, `sound`, `extras`, `addons`, `per_game`, `controller`, `data`,
-`library`, `episodes`, `progress`, `sync`, or a screen name such as `choice:start_in`); `rows` lists the open page's rows (the pause menu itself too: Resume, Skip Ahead, Undo, Options, Help, Main Menu)
+screenshot and tap): `options [PAGE]` opens them at a page (in a story, the pause menu's Options: it opens first) (`general`, `sound`, `extras`, `addons`, `per_game` (the retired Per-Game Settings: opens Add-Ons), `controller`, `data`,
+`library`, `episodes`, `progress`, `sync`, or a screen name such as `choice:start_in`); `rows` lists the open page's rows (the pause menu itself too: Resume, Skip Ahead, Undo, Save Progress, Load Progress, History, the journal, Options, Help, Main Menu)
 (label, kind, key and value: a switch's on/off, a choice's current value, a pick's tick); `press LABEL` presses one as a
 tap does (its label or key: a page opens, a switch flips, a choice opens its page, a pick is chosen, an action runs and
 its question shows as `window`); `do ACTION` runs a Data Management action by its key (`verify_library`, `back_up`,
@@ -634,7 +634,7 @@ while data and PC/SP/FP reset according to the core VM contract.
 <a id="runtime-save-schema-version-26"></a>
 <a id="runtime-save-schema"></a>
 
-## Runtime save schema, version 43
+## Runtime save schema, version 51
 
 This is a new format for the reimplementation. No pickle, object deserialization,
 or original executable code is used.
@@ -660,7 +660,7 @@ IPA libraries and survey receipts are upstream's numbering. JSON fields are:
 
 | Field | Contract |
 | --- | --- |
-| `format`, `version` | `"shs-runtime-save"`, `43` |
+| `format`, `version` | `"shs-runtime-save"`, `51` |
 | `content` | `profile`, `apk_sha256`, `episode_sha256`; must exactly match loaded content |
 | `scene` | Unsigned current script resource ID |
 | `script_sha256` | Hash of the losslessly encoded current program |

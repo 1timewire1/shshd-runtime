@@ -11,7 +11,7 @@ standalone **SHSHD Runtime Creator** download
 a release's Python wheels (Python 3.10 or newer; pip fetches Qt):
 
 ```sh
-python -m pip install --find-links ./wheels "shshd-runtime[creator]==1.1.1"
+python -m pip install --find-links ./wheels "shshd-runtime[creator]==1.2.0"
 shshd-creator
 ```
 
@@ -59,7 +59,7 @@ The selected choice connects to two dialogue paths. Its inspector sets a
 | Property flag | Set or clear one bit of a numeric property (50); read it with `bit(owner, key, n)` |
 | Random variable | Native service 27 with an exclusive positive upper bound; save result for branches |
 | Story object picture | shshd-runtime: a picture (imported, or an add-on's) in a framed square along the bottom of the dialogue box from the next line on, as Claire Hart shows the items Claire finds (service 225). Up to 8 stack in a row, which goes at the next change of speaker or at a node with **Clear**. Other players show a message naming the item (the node's text, under its title) |
-| Cutscenes?, storyboard cutscene | SHS, shshd-runtime only: whether the player draws them, then [a timeline](#storyboard-cutscenes) of panned pictures, overlays and sounds |
+| Cutscenes?, storyboard cutscene | SHS and Cause of Death, shshd-runtime only: whether the player draws them, then [a timeline](#storyboard-cutscenes) of panned pictures, overlays and sounds |
 | Text input, text answer condition | Native name/input panel, stored `{variable}` or shared `$KEY` substitution and native string comparison |
 | Set text, text default | Store a text under `{name}` or `$KEY` (46), or only while it is empty (47), as the original stories do for `$ZOE` |
 | Default expression, character art, rename character | Mid-episode character changes: the expression used by default (5), a new portrait base (72), a new name that may contain `$KEY` (49) |
@@ -191,6 +191,8 @@ add-on: the translated game it's built on. The episode then takes that game's se
 | `shsx360` | The X360 frame; the MS3 Characters switch |
 | `shshw` | Surviving Hollywood's panel behind the scene; the catch game in Hollywood's own look (nothing from BREW's: a catch node then needs only `shshw`, with picture numbers from its catch art); its title tune and title screen where Title Screen Music and Look are on Auto |
 | `chc` (CoD) | Claire Hart Classic's look, as its cases have it: Story UI's bubbles and screens with **Auto**; narration with the narrator's portrait in Claire Hart's ring (with **Narration shows the narrator's portrait** ticked, below); backdrops darkened as Claire Hart drew them (**Dim Backdrops**); Claire Hart's green beside the scene; its scenes as a 3:4 slice that fills the frame, and whole with **4:3 Layout**; its title tune and title screen where Title Screen Music and Look are on Auto |
+| `ch2` (CoD) | Secret in the Shadows' look: its UI's dialogue box and screens with **Auto**; narration in the narrator's ring (with **Narration shows the narrator's portrait** ticked); backdrops darkened as the sequel drew them (**Dim Backdrops**); its violet beside the scene; its 3:4 scene slices, whole with **4:3 Layout**; its title tune and title screen on Auto |
+| An add-on of your own (its Settings page: primary ticked) | Its Story UI skin with **Auto**, its looks, its frame backdrop and its title screen |
 
 The primary is listed first, so its pictures win where add-ons share a number. Every other add-on the project uses is an
 **extra**: its pictures and sounds keep their numbers, aliased to it in the export, and its mini-games play from it. Adding a
@@ -233,7 +235,8 @@ A short case of your own in Claire Hart's dress, as made and played while this w
 
 The `.expproj` keeps the primary as `primary` and `edition` on its `addons` entry, and the settings as `options`; projects saved
 before them have neither. In MCP: `project_set_primary_addon` (library, addon or null, edition), and `project_update` takes
-`options`.
+`options` as `{name: true or false}` (`word_forms`, `date_first`, `three_word_games`, `big_pickers`; CoD's
+`narration_portrait`).
 
 ### Making an add-on
 
@@ -302,7 +305,7 @@ Language, else the project's own. **Price**, beside it, is an optional line for 
 where it was first sold; up to 40 characters). The `.expproj` keeps them as `description` and `price`, importing an
 export brings them back (with the description's other languages), and MCP's `project` edit takes both.
 
-## Storyboard cutscenes
+## Translated mini-games
 
 **The BREW catch game.** The **Catch game (BREW)** node plays [the BREW games' catch game](BREW.md), in SHS projects with the
 `shsbrew` add-on. Put it behind **Real minigames?** asking about the catch game, and give other players a word game. Its settings are the kind (angled: items
@@ -315,8 +318,8 @@ is the score, 0 to the target. Branches on it tell the skip prompt where the sto
 
 **New Rules' minigames.** The **New Rules minigame** node (SHS projects; it needs the `shsnr` add-on) plays a game of New Rules' minigame library in its arena, as King of Diss and Dancing Queen call them: Rhyme, Rhythm, Dance steps, Beat boxing or DJ Fever, with a target score (7, 6, 5, 7 and 3 in the stories) and an intro. It needs no **Real minigames?** node: a player without the arena (or with Use Translated Mini-Games off) plays the translators' fallback instead, a speed diss of timed choices from your rhyme families for Rhyme, an SHS word game with your good and bad words for the others. The score goes in its result variable either way, passed at the target or more (a word game gives the target when passed, one less otherwise). Ask to Skip Mini-Games offers its outcomes before an arena game. After time's up, the arena's score waits for OK, as New Rules' does. A scene running beside the library must stay under 26,942 instructions and 29,396 data words.
 
-**Claire Hart's rounds.** The **Hidden-object round (Claire Hart)** node (CoD projects; `claire-hart` branch) plays one of Claire Hart Classic's
-hidden-object rounds from the `chcrounds` add-on, as its cases do ([ADDONS.md](ADDONS.md#chcrounds-claire-hart-classic-rounds-claire-hart-branch)):
+**Claire Hart's rounds.** The **Hidden-object round (Claire Hart)** node (CoD projects) plays one of Claire Hart Classic's
+hidden-object rounds from the `chcrounds` add-on, as its cases do ([ADDONS.md](ADDONS.md#chcrounds-claire-hart-classic-rounds)):
 12 objects to find in the round's scene, its story objects among them, the free hint and the power-ups (the player's Power-Ups
 setting), then its Level Summary. Its **round** names it by its original episode and place: the episode's number x 10 + the round,
 so E001's first is 11 and E018's third is 183. The result is the round's total score; the story has one outcome, so a branch on
@@ -327,7 +330,9 @@ A round of Secret in the Shadows is 20000 + case × 100 + part × 10 + the round
 the `ch2rounds` add-on as the sequel plays it; put it behind **Real minigames?** asking about Secret in the Shadows' rounds
 instead. The player's **Round Style** may play either under the other's rules.
 
-**Real minigames?** stores 1 where the player plays the game it asks about and 0 elsewhere, which should take your other path. Its **Asks about** list has six: the X360 games (slot machine, leash, jewel puzzle, Diss Practice), the Diss Battle, SHS '11's games, the catch game and (CoD projects) Claire Hart's rounds and Secret in the Shadows' rounds. Each has its own question, since a player may have one and not another (an SHSHD Runtime from before the Diss Battle has the other X360 games). A project with a game not behind a question about it is refused.
+**Real minigames?** stores 1 where the player plays the game it asks about and 0 elsewhere, which should take your other path. Its **Asks about** list has seven: the X360 games (slot machine, leash, jewel puzzle, Diss Practice), the Diss Battle, SHS '11's games, the catch game and (CoD projects) Claire Hart's rounds, Secret in the Shadows' rounds and an add-on's rounds. Each has its own question, since a player may have one and not another (an SHSHD Runtime from before the Diss Battle has the other X360 games). A project with a game not behind a question about it is refused.
+
+## Storyboard cutscenes
 
 A storyboard plays stills with a window moving across them, overlays growing or sliding in, and sounds at their moments, then holds for a press. Day of Diss's opening is one ([X360.md](X360.md#day-of-disss-opening)).
 
@@ -410,7 +415,8 @@ creator ships none.
 
 ### Surviving Hollywood's journal, details and stat pages
 
-These came with the Surviving Hollywood translation and work on any SHS project (owner, 2026-11-17):
+These came with the Surviving Hollywood translation and work on any SHS project (owner, 2026-11-17). **Set quest** also
+works in Cause of Death projects (their Case Journal); Journal updated and the journal's stats stay SHS's.
 
 - **Set quest** sets quest 0-63 in the pause menu's **Quest Journal**: a title and its lines (the node's text, one per line,
   `$USR` and other stored texts filled in). An empty title takes the quest off. **Quest journal…** picks up to eight stats the
@@ -436,8 +442,7 @@ These came with the Surviving Hollywood translation and work on any SHS project 
 
 **Browse library images…** names Surviving Hollywood's pictures from its add-on (`shshw`): each portrait by the demo's number,
 the same facing left, its eight silhouettes and its backgrounds by sky, listed first; MCP's `asset_list` names them too and
-finds them by name. Take one by reference (**Use from add-on**) for a character's portrait. Claire Hart Classic's (`chc`, CoD;
-`claire-hart` branch) are named the same way from its spec: each portrait as its character and face ("Will Yu, Surprised"),
+finds them by name. Take one by reference (**Use from add-on**) for a character's portrait. Claire Hart Classic's (`chc`, CoD) are named the same way from its spec: each portrait as its character and face ("Will Yu, Surprised"),
 each scene, track and story object by name (`assets.claire_hart_labels`), and its 185 looks first, as "look Claire" at
 30000 + 5 × the look, each shown by its Normal face, for a character's portrait (`assets.addon_looks`: the CoD profile's
 `LOOK_BANKS`; a look is used from the add-on, never copied).
@@ -667,7 +672,7 @@ depends only on `shshd-runtime-formats`. Its `[desktop]` extra adds Qt for Pytho
 umbrella's `[creator]` extra selects that complete editor. Ordinary player
 installs and desktop/iOS player bundles exclude the creator and Qt.
 
-`python -m pip install --find-links ./wheels "shshd-runtime[creator]==1.1.1"`
+`python -m pip install --find-links ./wheels "shshd-runtime[creator]==1.2.0"`
 installs the visual editor from a release's wheels. Source checkouts and locally built wheels support
 the same authoring API.
 

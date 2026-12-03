@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (shshd-runtime)
+## 1.2.0 (shshd-runtime)
 
 ### Fixed
 
@@ -8,6 +8,10 @@
   Progress said "Saved to A559DB35-... / Documents / SHSHD Runtime Backups". A folder in the app's Documents is now
   named as the Files app shows it: "On My iPad / SHSHD Runtime / SHSHD Runtime Backups" (`Application.folder_text`,
   `USER_FOLDER_SHOWN`).
+- **The Creator's MCP `project_update` couldn't set a project's options** (v1.2.0 smoke test, 2026-12-03, the frozen
+  Creator): its `options` were taken as a choice's answers, so neither the settings that need no add-on (SHS's BREW
+  four) nor CoD's `narration_portrait` could be set through MCP ("Options must be a list" / "Invalid choice"). They are
+  `{name: true or false}` now, as the model checks them; the Creator's window was never affected.
 - **A Cause of Death save made mid-line could be set aside as corrupt after Story UI changed** (v1.2.0 smoke test,
   2026-12-03): the skin lays out the dialogue page, so a line saved in one skin no longer matched its page in another,
   and Continue said "Save file was corrupt". The page is now laid out again from where it was being read, as an old IPA
@@ -64,10 +68,12 @@
 ### Added
 
 - **Secret in the Shadows' Case Journal as the game's own notebook** (owner, 2026-12-02): the pause menu's Case Journal
-  opens the game's open notebook over the dimmed story, every part's notes so far set on its pages and opened at the
-  newest, its corners turning the pages (the arrow keys too) with the page-flip sound, the close button, Escape or a tap
-  anywhere else closing it. A frame no taller than 2:3 shows the whole book; a taller one (a phone) a page at a time, at
-  twice the text size. Its art, sound and layout are in `ch2` revision 5 (from the game's JournalUI prefab); an older
+  opens the game's open notebook over the dimmed story, every part's notes so far set on its pages and opened where the
+  newest part begins, its corners turning the pages (the arrow keys too) with the page-flip sound, the close button,
+  Escape or a tap anywhere else closing it. The story stays paused under it, its music too, and closing it shows the
+  pause menu again; a tap counts only if it began on the book (the menu's row opens it on the press). A frame no taller
+  than 2:3 shows the whole book, with the game's corners from three pages; a taller one (a phone) a page at a time, at
+  twice the text size, its two arrows along the book's foot from two pages (owner's g54 review, 2026-12-03). Its art, sound and layout are in `ch2` revision 5 (from the game's JournalUI prefab); an older
   `ch2` keeps the journal's pages (`desktop_case_notebook.py`, `cod/profile.py` NOTEBOOKS).
 - **How To Play for Claire Hart Classic's rounds** (owner, 2026-12-02; ROADMAP 3.34): a "?" in the round's top bar (the
   right socket, where Classic's options gear was) opens eight pages shown as a case's narration is: Claire in the
@@ -207,7 +213,8 @@
   Claire Hart's own title screens do (the title centred, the buttons two a row below it, in every Story UI skin) and their
   grid five tiles a row; the lists, Options and Help keep their card at its size in the middle. **4:3 Scenes is renamed 4:3
   Layout** and turns the menus with the stories. A title look's `cover` may keep a `focus` point in view, and its spec may lay
-  it out for 4:3 (`wide`). A game with a Story UI skin of its own now starts on it, whatever skin was shared before.
+  it out for 4:3 (`wide`). A game with a Story UI skin of its own now starts on it, whatever skin was shared before, and any other game
+  opened for the first time starts with Story UI Off.
 - **The add-on games' lists, Backdrop, Title Screen Music and the chooser's Add Content** (C2 third pass; owner,
   2026-11-28): an add-on game's Episodes On Demand is one flat list and its rows name no category or game tag (Now
   Airing keeps its years; SHS '08's On Demand and grid keep its chapters, quizzes and specials). The Settings pages' game tags are gone.
@@ -445,7 +452,7 @@
 - **Claire Hart's pack 31500 registered** (Claire Hart plan Stage 0; `claire-hart` branch): its cases (titles tagged `(CHC)`)
   are filed under Claire Hart with the CH badge; they take chc's green backdrop under their 4:3 scenes and reach chc's
   portraits through look banks (look n's expression e at 30000 + 5n + e, from chc's spec at 26998;
-  [ADDONS.md](docs/ADDONS.md#chc-claire-hart-classic-in-progress-on-the-claire-hart-branch)). Probe sheet:
+  [ADDONS.md](docs/ADDONS.md#chc-claire-hart-classic)). Probe sheet:
   `reference/screenshots/verify/claire_hart/pack_31500_probe.png`.
 - **Title Screen Look for Cause of Death: Claire Hart** (Claire Hart plan Stage 0; owner, 2026-11-19; `claire-hart`
   branch): Add-Ons' Title Screen Look now works in CoD, with Claire Hart Classic's Play Now screen (its forest, and Claire and
