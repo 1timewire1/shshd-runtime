@@ -149,7 +149,7 @@ Neither needs Classic's. The tester zips carry them: the cases with `ch2` inside
 
   The summary counts the time, sensor, perfect and Gold Key bonuses and ten half-star checks, and ends with "Scene Cleared!".
   The Hint, Time Warp and Clairvoyance follow **Power-Ups**. How To Play (the game's own `howToHOG`) is behind the top
-  bar's "?".
+  bar's "?"; on a frame taller than 4:3 its picture sits whole at the top with Claire's box under it, its text larger.
 - **Round Style** (with both rounds add-ons) plays either game's rounds under the other's rules and screen. Under Classic's,
   a sequel scene offers only its ordinary objects (no close-ups, parts or key); under the sequel's, a Classic scene simply
   has none of the extras.

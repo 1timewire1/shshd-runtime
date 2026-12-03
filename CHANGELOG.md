@@ -69,6 +69,9 @@
   waits while it shows. Classic had no round tutorial of its own (its code names `howToHOG`, with no data), so the pages
   are new. `chcrounds` revision 3 carries them (the art is `chc`'s; `claire_hart.py rounds --patch` adds them to a built
   revision 2).
+- **Secret in the Shadows' How To Play on a phone** (owner, 2026-12-02): taller than 4:3, its pages are restaged: the
+  game's own picture whole at the top, Claire's box under it across the frame (its tab and arrow kept) with the text 1.8
+  times larger and wrapped anew, Claire standing behind it as before. At 4:3 it stays the game's own stage.
 - **In The Cards' guest line, reworded** (owner, 2026-12-02; ROADMAP 3.2's last piece): with Skip Promos' Other Games on,
   Cause of Death's two In The Cards side stories still drop their Pogo plug, but its line about Claire Hart, the
   episodes' guest, stays, reworded to stand on its own ("This episode's special guest is Claire Hart, a clairvoyant who

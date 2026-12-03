@@ -114,10 +114,16 @@ BOX, PAPER = (534, 113), (510, 80)
 BOX_NAME_AT, BOX_NAME_PX = (-164, 110), 21
 BOX_BODY_AT, BOX_BODY_WIDTH, BOX_BODY_PX, BOX_BODY_LINE = (-250, 75), 465, 18, 21
 TYPE_RATE = 80                              # characters a second
+# ...restaged in a frame taller than 4:3 (owner, 2026-12-02: on a phone the whole stage across the width read small): the
+# game's picture whole across the top, the box below it across the frame (its tab and the paper's arrow kept, the rest
+# stretched: SLICES) with its text TUTORIAL_TALL_TEXT times larger and wrapped anew, Claire at the picture's scale
+# standing behind the box as she does on the stage; the three centred in the frame below the status bar.
+TUTORIAL_TALL_TEXT, TUTORIAL_GAP, TUTORIAL_MARGIN = 1.8, 10, 12
 # Sliced (9-patch) frames: their insets (left, top, right, bottom) from the UI atlases
 SLICES = {'modal_bg': (9, 9, 9, 9), 'modal_backing_bodycopy': (11, 7, 11, 9),
           'cmp_chapterresult_backing_club': (0, 54, 0, 10), 'cmp_chapterresult_backing_scenecleared': (11, 37, 11, 37),
-          'backing_chapterresult_clubupsell': (1, 1, 1, 1)}
+          'backing_chapterresult_clubupsell': (1, 1, 1, 1),
+          'cmp_scriptBacking_dialog': (230, 30, 10, 4), 'cmp_scriptBacking_paper': (10, 6, 40, 34)}
 # The sequel's sounds (ch2rounds' spec names them without the game's "Claire_Hart_2_")
 SOUND_FIND, SOUND_FIND_X6 = 'GS_Object_1_Combo', 'GS_Object_6_Combo'
 SOUND_NAME, SOUND_HINT, SOUND_WARP = 'GS_Object_In_Objectlist', 'GS_Hint_Power_Up', 'GS_Time_Wrap_Power_Up'
@@ -207,6 +213,8 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             art = self.hud(name)
             left, top, right, bottom = self.slices(name)
             w, h = art.get_size()
+            if left + right >= w or top + bottom >= h:
+                left = top = right = bottom = 0              # (art smaller than its insets, an add-on's: stretched whole)
             found = pygame.Surface(rect.size, pygame.SRCALPHA)
             found.fill((0, 0, 0, 0))
             xs = (0, left, w - right, w)
@@ -1284,13 +1292,51 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
 
     def stage_point(self, x, y):
         width, height = self.canvas.get_size()
-        return width / 2 + x * self.stage_unit(), height / 2 - y * self.stage_unit()
+        middle = height / 2 if self._stage_middle is None else self._stage_middle
+        return width / 2 + x * self.stage_unit(), middle - y * self.stage_unit()
+
+    _stage_middle = None                    # (How To Play restaged: the stage's middle, canvas pixels from the top)
+
+    def tutorial_restaged(self):
+        """Whether How To Play is restaged (TUTORIAL_TALL_TEXT): a frame taller than 4:3."""
+        width, height = self.canvas.get_size()
+        return height * 4 > width * 3 + 4
+
+    def tutorial_box(self, text, u):
+        """How To Play's box (a canvas rectangle, its bottom at 0), its text's scale (canvas pixels a unit), font and lines:
+        the stage's box at the stage's scale `u`, or restaged across the frame at TUTORIAL_TALL_TEXT times it."""
+        if not self.tutorial_restaged():
+            font = self.font('RobotoCondensed-Regular', round(BOX_BODY_PX * u))
+            lines = self.wrapped(text, font, BOX_BODY_PX, BOX_BODY_WIDTH * u)
+            return pygame.Rect(0, -round(BOX[1] * u), round(BOX[0] * u), round(BOX[1] * u)), u, font, lines
+        s = u * TUTORIAL_TALL_TEXT
+        width = self.canvas.get_width() - round(2 * TUTORIAL_MARGIN * u)
+        font = self.font('RobotoCondensed-Regular', round(BOX_BODY_PX * s))
+        lines = self.wrapped(text, font, BOX_BODY_PX, width - (BOX[0] - BOX_BODY_WIDTH) * s)
+        height = round((BOX[1] + max(0, len(lines) - 3) * BOX_BODY_LINE) * s)
+        return pygame.Rect(0, -height, width, height), s, font, lines
 
     def draw_tutorial(self, elapsed_ms):
         addon, spec = self.own_part('tutorial')
         page = spec['pages'][self.tutorial['page']]
         u = self.stage_unit()
         self.canvas.fill((0, 0, 0))
+        box, s, font, lines = self.tutorial_box(page['text'], u)
+        restaged = self.tutorial_restaged()
+        if restaged:
+            # The picture, a gap and the box, centred below the status bar; Claire's foot as far behind the box as on the
+            # stage (its height there).
+            top = self.top_pad
+            whole = 600 * u + TUTORIAL_GAP * u + box.height
+            top += max(0, (self.canvas.get_height() - top - whole) / 2)
+            self._stage_middle = top + 300 * u
+            box.top = round(top + 600 * u + TUTORIAL_GAP * u)
+            box.centerx = self.canvas.get_width() // 2
+            foot_y = box.top + BOX[1] * u
+        else:
+            self._stage_middle = None
+            box.midbottom = tuple(round(v) for v in self.stage_point(0, -300))
+            foot_y = None
         for name, x, y in page['sprites']:
             resource, w, h = spec['pictures'][name]
             picture = self.image(('tutorial', addon, name), lambda r=resource: self.addon(addon, r))
@@ -1316,29 +1362,31 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             t = clamp((self.clock - self.tutorial['entered']) / TUTORIAL_ENTER_MS)
             x = sign * (500 + (TUTORIAL_CLAIRE_X - 500) * (1 - (1 - t) ** 5))
             foot = self.stage_point(x, -300)
+            if foot_y is not None:
+                foot = (foot[0], foot_y)
             self.canvas.blit(standing, standing.get_rect(midbottom=(round(foot[0]), round(foot[1]))))
-        foot = self.stage_point(0, -300)
-        box = pygame.Rect(0, 0, round(BOX[0] * u), round(BOX[1] * u))
-        box.midbottom = (round(foot[0]), round(foot[1]))
-        frame = self.hud_scaled('cmp_scriptBacking_dialog', box.size).copy()
-        frame.set_alpha(204)
-        self.canvas.blit(frame, box)
-        paper = pygame.Rect(0, 0, round(PAPER[0] * u), round(PAPER[1] * u))
+        paper = pygame.Rect(0, 0, box.width - round((BOX[0] - PAPER[0]) * s), box.height - round((BOX[1] - PAPER[1]) * s))
         paper.midbottom = box.midbottom
-        self.canvas.blit(self.hud_scaled('cmp_scriptBacking_paper', paper.size), paper)
-        name_at = (box.centerx + BOX_NAME_AT[0] * u, box.bottom - BOX_NAME_AT[1] * u)
-        self.say(page['name'].upper(), 'RobotoSlab-Bold', BOX_NAME_PX, self.TEAL_BRIGHT, name_at, u, anchor='midtop')
+        if restaged:
+            self.sliced('cmp_scriptBacking_dialog', box, s, alpha=204)
+            self.sliced('cmp_scriptBacking_paper', paper, s)
+        else:
+            frame = self.hud_scaled('cmp_scriptBacking_dialog', box.size).copy()
+            frame.set_alpha(204)
+            self.canvas.blit(frame, box)
+            self.canvas.blit(self.hud_scaled('cmp_scriptBacking_paper', paper.size), paper)
+        # (the name over the tab and the body from the box's top left, as the stage's box has them)
+        name_at = (box.left + (BOX[0] / 2 + BOX_NAME_AT[0]) * s, box.top + (BOX[1] - BOX_NAME_AT[1]) * s)
+        self.say(page['name'].upper(), 'RobotoSlab-Bold', BOX_NAME_PX, self.TEAL_BRIGHT, name_at, s, anchor='midtop')
         typed = int((self.clock - self.tutorial['start']) * TYPE_RATE / 1000)
-        font = self.font('RobotoCondensed-Regular', round(BOX_BODY_PX * u))
-        lines = self.wrapped(page['text'], font, BOX_BODY_PX, BOX_BODY_WIDTH * u)
-        left, top = box.left + (BOX[0] / 2 + BOX_BODY_AT[0]) * u, box.bottom - BOX_BODY_AT[1] * u
+        left, top = box.left + (BOX[0] / 2 + BOX_BODY_AT[0]) * s, box.top + (BOX[1] - BOX_BODY_AT[1]) * s
         left_over = typed
         for n, line in enumerate(lines):
             shown = line[:max(0, left_over)]
             left_over -= len(line) + 1
             if shown:
                 surface = font.render(shown, True, DARK_TEXT)
-                self.canvas.blit(surface, (round(left), round(top + n * BOX_BODY_LINE * u)))
+                self.canvas.blit(surface, (round(left), round(top + n * BOX_BODY_LINE * s)))
 
     # -- input --------------------------------------------------------------------------------------------------------------
     def objects_at(self, game, x, y):
