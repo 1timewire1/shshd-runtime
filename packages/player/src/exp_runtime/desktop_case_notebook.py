@@ -78,6 +78,9 @@ class CaseNotebook:
         self.play = play                        # (called with the page-flip sound's resource)
         self.page = None                        # the first page shown (a spread's left one); None: the newest
         self.single = False
+        # A press began on the open notebook: only its release is a tap. (The pause menu's row opens it on the press, so
+        # that press lifts on the notebook; owner's g54 review 2026-12-03: it closed as it opened.)
+        self.pressed = False
         self._pictures, self._fonts, self._layout = {}, {}, None
         self._drawn = None                      # (key, surface): the composed book, made again only when it changes
 

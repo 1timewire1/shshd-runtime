@@ -1356,9 +1356,12 @@ class Desktop:
                 self.notebook.turn(1)
             elif event.key in keys('K_ESCAPE', 'K_RETURN', 'K_AC_BACK'):
                 self.notebook = None
+        elif event.type == pygame.MOUSEBUTTONDOWN and getattr(event, 'button', 1) == 1:
+            self.notebook.pressed = True
         elif event.type == pygame.MOUSEBUTTONUP and getattr(event, 'button', 1) == 1:
-            if not self.notebook.tap(event.pos, frame):
-                self.notebook = None
+            pressed, self.notebook.pressed = self.notebook.pressed, False
+            if pressed and not self.notebook.tap(event.pos, frame):
+                self.notebook = None    # (a release with no press on the notebook: the one that opened it, ignored)
         return True
 
     _sounds_kept = (None, {})           # (the resources they came from, {key: decoded Sound})

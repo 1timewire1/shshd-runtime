@@ -107,6 +107,19 @@ class NotebookTests(unittest.TestCase):
         self.assertFalse(book.tap((5, 5), frame))                                    # (outside the book)
         self.assertEqual(book.hit(rect.center, frame), None)                         # (the page itself closes too)
 
+    def test_the_release_of_the_press_that_opened_it_is_not_a_tap(self):
+        # (owner's g54 review, 2026-12-03: the pause menu's row opens it on the press, whose release closed it at once)
+        from exp_runtime.desktop import Desktop
+        book, _ = self.opened()
+        desktop = Desktop.__new__(Desktop)
+        desktop.notebook, desktop.bg_viewport = book, pygame.Rect(0, 0, 1066, 800)
+        up = pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=(5, 5))
+        desktop._notebook_event(up)
+        self.assertIs(desktop.notebook, book)
+        desktop._notebook_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(5, 5)))
+        desktop._notebook_event(up)                                                  # (a tap of its own closes it)
+        self.assertIsNone(desktop.notebook)
+
     def test_few_pages_show_no_corners_and_it_draws_in_both_shapes(self):
         book, _ = self.opened(journal(parts=1, lines=3))
         frame = pygame.Rect(0, 0, 768, 1024)
