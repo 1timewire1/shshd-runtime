@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- **iPad/iPhone notices named a folder by the app container's id** (v1.2.0 iPad smoke test, 2026-12-03): Back Up
+  Progress said "Saved to A559DB35-... / Documents / SHSHD Runtime Backups". A folder in the app's Documents is now
+  named as the Files app shows it: "On My iPad / SHSHD Runtime / SHSHD Runtime Backups" (`Application.folder_text`,
+  `USER_FOLDER_SHOWN`).
 - **A Cause of Death save made mid-line could be set aside as corrupt after Story UI changed** (v1.2.0 smoke test,
   2026-12-03): the skin lays out the dialogue page, so a line saved in one skin no longer matched its page in another,
   and Continue said "Save file was corrupt". The page is now laid out again from where it was being read, as an old IPA

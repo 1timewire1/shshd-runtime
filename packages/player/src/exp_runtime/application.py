@@ -901,6 +901,9 @@ class Application:
     # Where a phone's backups and exports go: the host's own folder for files a player can reach (Android: the app's
     # external files folder), else the player's Downloads (else their home folder).
     USER_FOLDER_ROOT = None
+    # USER_FOLDER_ROOT as the device's own file app names it, for notices (iOS: "On My iPad / SHSHD Runtime"); None: by
+    # its folders.
+    USER_FOLDER_SHOWN = None
 
     @classmethod
     def user_folder(cls, name):
@@ -911,10 +914,19 @@ class Application:
         base = home / 'Downloads' if (home / 'Downloads').is_dir() else home
         return base / f'{APP_NAME} {name}'
 
-    @staticmethod
-    def folder_text(folder):
+    @classmethod
+    def folder_text(cls, folder):
         """A folder for a notice, named folder by folder ("Downloads / SHSHD Runtime Backups"): a notice wraps at
-        spaces, and a path has none."""
+        spaces, and a path has none. One in USER_FOLDER_ROOT starts from USER_FOLDER_SHOWN where a host names it (iOS:
+        the Files app's "On My iPad / SHSHD Runtime", not the app container's id; iPad smoke test, 2026-12-03)."""
+        folder = Path(folder)
+        if cls.USER_FOLDER_ROOT is not None and cls.USER_FOLDER_SHOWN:
+            try:
+                inner = folder.relative_to(cls.USER_FOLDER_ROOT)
+            except ValueError:
+                inner = None
+            if inner is not None:
+                return ' / '.join((cls.USER_FOLDER_SHOWN, *inner.parts))
         parts = [part for part in (folder.parent.parent, folder.parent, folder) if part.name]
         return ' / '.join(part.name for part in parts[-3:]) or str(folder)
 
