@@ -51,6 +51,9 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
   Without `chcrounds`, or with **Use Translated Mini-Games** off, a round is a narrated line: "Claire searches the Driveway and
   finds the Bracelet."
 - **Ask to Skip Mini-Games** offers each round with its prompt in Claire Hart's dress.
+- **A case's trophy** (both games, with their rounds add-on; owner, 2026-12-02): finish a case in one play with its rounds
+  averaging four stars or more (a skipped round counts 0). The half-stars are each Level Summary's, kept in the engine's
+  numbers under owner -30002 (`score_lines.note_round`), so a save carries them; the trophy shows wherever C4's do.
 
 ## Settings
 

@@ -141,3 +141,47 @@ def merge(trophies, chapter_trophies, record_id, name, earned, tables=None):
         trophies.add(record_id)
         changed = True
     return changed
+
+
+# --- Claire Hart's cases: the trophy from the rounds (owner, 2026-12-02; reference/V120_PLAN.md I1) ---------------------
+# A case earns its trophy when it's finished in one play with its hidden-object rounds averaging four stars or more: each
+# round's half-stars (Classic's half a star per 600 points, the sequel's ten checks) as its Level Summary gives them, a
+# round skipped (Ask to Skip) counting 0. Only with the game's rounds add-on (without it a round is a line); rounds with
+# no score (an add-on's) take no part. The half-stars are kept in the engine's numbers under ROUND_STARS_OWNER (key -1:
+# how many rounds, 0 on: each round's), so saves, Undo and Skip Ahead carry them with no new save field.
+ROUND_STARS_OWNER = -30002
+CASE_ROUNDS = {31500: 'chcrounds', 31900: 'ch2rounds'}     # a Claire Hart game's pack -> its rounds add-on
+CASE_AVERAGE_HALF_STARS = 8                                 # four stars
+
+
+def case_pack(record):
+    pack = (record or {}).get('pack_id')
+    return pack if pack in CASE_ROUNDS else None
+
+
+def case_trophy_eligible(record, addon_ids):
+    """Whether a library episode can earn the rounds trophy: a Claire Hart case, its game's rounds add-on held."""
+    pack = case_pack(record)
+    return pack is not None and CASE_ROUNDS[pack] in set(addon_ids)
+
+
+def note_round(engine, record, half_stars):
+    """One round's half-stars (0 for a skipped one), in a Claire Hart case."""
+    if case_pack(record) is None:
+        return
+    count_key = engine.number_key(ROUND_STARS_OWNER, -1)
+    count = engine.numbers.get(count_key, 0)
+    engine.numbers[engine.number_key(ROUND_STARS_OWNER, count)] = max(0, min(10, int(half_stars)))
+    engine.numbers[count_key] = count + 1
+
+
+def round_stars(engine):
+    """This play's rounds' half-stars so far, in order."""
+    count = engine.numbers.get(engine.number_key(ROUND_STARS_OWNER, -1), 0)
+    return [engine.numbers.get(engine.number_key(ROUND_STARS_OWNER, k), 0) for k in range(count)]
+
+
+def case_trophy(engine, record):
+    """Whether this play's rounds earn the case its trophy (asked at the case's end)."""
+    stars = round_stars(engine)
+    return case_pack(record) is not None and bool(stars) and sum(stars) >= CASE_AVERAGE_HALF_STARS * len(stars)

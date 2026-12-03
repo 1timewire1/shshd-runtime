@@ -668,6 +668,9 @@ class Session:
         elif kind == 'brew_catch':
             return self._complete_minigame(result=game.target if success else 0)
         elif kind == 'claire_round':
+            if getattr(game, 'scoring', True):          # (I1: a skipped round counts 0 toward the case's trophy)
+                from .score_lines import note_round
+                note_round(self.engine, getattr(self.resources, 'record', None), 0)
             return self._complete_minigame(result=0)    # (its story reads no result: it has one outcome)
         elif kind == 'x360_puzzle':
             return self._complete_minigame(result=0)    # (its story reads no result)
@@ -737,8 +740,18 @@ class Session:
         game = self._claire()
         if not game.over:
             raise ValueError('The round is still being played')
+        summary = game.summary()
+        if summary.get('scoring', True):        # (I1: the case's trophy counts each scored round's half-stars)
+            from .score_lines import note_round
+            note_round(self.engine, getattr(self.resources, 'record', None), summary['half_stars'])
         game.finish()
         return self._complete_minigame()
+
+    def note_case_trophy(self):
+        """I1 (score_lines.case_trophy): at a Claire Hart case's end, its rounds averaging four stars earn its trophy."""
+        from .score_lines import WHOLE, case_trophy
+        if WHOLE not in self.trophies and self.episode_ended and case_trophy(self.engine, getattr(self.resources, 'record', None)):
+            self.trophies.add(WHOLE)
 
     @_sound_batch
     def skip_shs11(self, result: int):

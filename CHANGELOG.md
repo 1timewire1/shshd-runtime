@@ -55,6 +55,10 @@
 
 ### Added
 
+- **Claire Hart's cases earn trophies from their rounds** (owner, 2026-12-02): a case finished in one play with its
+  hidden-object rounds averaging four stars or more (a skipped round counts 0) earns its trophy, in both games, with
+  their rounds add-on. The Level Summaries' half-stars ride in the engine's numbers (owner -30002), so saves, Undo and
+  Skip Ahead carry them; the cases show as trophy episodes wherever C4's trophies show (`score_lines.case_trophy`).
 - **Secret in the Shadows' object names in Classic's casing** (owner, 2026-11-30): each word capitalised ("Bag of
   Apples", "Emergency Evacuation Plan"), short joining words small, words with their own capitals kept ("ECG", "CDs",
   "WiFi"); its caps-lock slips and three names split in the wrong place ("Tennisr acket") put right. Display only, in

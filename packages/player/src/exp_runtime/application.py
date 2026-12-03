@@ -691,8 +691,11 @@ class Application:
         if kind in ('export_episodes', 'mark_read'):
             return {r['id'] for r in episodes}
         if kind == 'mark_trophies':
+            from .score_lines import case_trophy_eligible
             from .score_lines_data import TROPHY
-            return {r['id'] for r in episodes if r.get('name') in TROPHY} | Application.trophy_ids(self, library)
+            addons = [a.get('addon') for a in getattr(library, 'addons', None) or ()]
+            return ({r['id'] for r in episodes if r.get('name') in TROPHY or case_trophy_eligible(r, addons)}
+                    | Application.trophy_ids(self, library))
         return {r['id'] for r in episodes if self.has_tree(r, library)}
 
     def open_choice(self, kind):
@@ -2174,8 +2177,11 @@ class Application:
         key = (id(library), len(library.episodes))
         cached = getattr(self, '_trophy_eligible', None)
         if cached is None or cached[0] != key:
+            from .score_lines import case_trophy_eligible
             from .score_lines_data import TROPHY
-            cached = (key, frozenset(e['id'] for e in library.episodes if e.get('name') in TROPHY))
+            addons = [a.get('addon') for a in getattr(library, 'addons', None) or ()]
+            cached = (key, frozenset(e['id'] for e in library.episodes
+                                     if e.get('name') in TROPHY or case_trophy_eligible(e, addons)))   # (I1: cases)
             self._trophy_eligible = cached
         return cached[1]
 
