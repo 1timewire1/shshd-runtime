@@ -18,7 +18,7 @@ from . import graphics as pygame
 SINGLE_ABOVE = 1.5          # frames taller than 2:3 show one page at a time
 FILL = 0.94                 # of the frame the book (or page) may take, each way
 DISABLED_ALPHA = 76         # a corner with no page that way (the game's)
-CORNERS_FROM = 3            # pages before the corners show (the game's)
+CORNERS_FROM = 3            # pages before a spread's corners show (the game's); a page at a time: two
 
 
 def blocks(journal):
@@ -129,10 +129,21 @@ class CaseNotebook:
         return 1 if self.single else 2
 
     def first(self):
-        """The first page shown now: the newest page (or spread) until turned."""
+        """The first page shown now: the page (or spread) where the newest part begins, until turned (owner's g54 review,
+        2026-12-03: opened at the last page, the reader landed halfway through a part)."""
         last = max(0, len(self.pages) - 1)
-        page = last if self.page is None else min(self.page, last)
+        page = self.newest() if self.page is None else min(self.page, last)
         return page if self.single else page - page % 2
+
+    def newest(self):
+        """The page holding the newest part's title (a bold line), else the last page."""
+        return next((n for n in range(len(self.pages) - 1, -1, -1) if any(bold for _, bold in self.pages[n])),
+                    max(0, len(self.pages) - 1))
+
+    def corners(self):
+        """Whether the turning corners show: more pages than are shown at once (the game's three for a spread; two a page
+        at a time on a tall frame: owner's g54 review 2026-12-03, a two-page journal opened with no way back)."""
+        return len(self.pages) >= (2 if self.single else CORNERS_FROM)
 
     def turn(self, delta):
         """Turn a page (or spread) back (-1) or on (+1); whether it turned."""
@@ -178,7 +189,7 @@ class CaseNotebook:
         scale, rect = self.layout(frame)
         for name, area in self._places(scale, rect).items():
             if area.inflate(area.width // 2, area.height // 2).collidepoint(pos):
-                if name in ('prev', 'next') and len(self.pages) < CORNERS_FROM:
+                if name in ('prev', 'next') and not self.corners():
                     continue
                 return name
         return None
@@ -236,7 +247,7 @@ class CaseNotebook:
                 ('prev', 'icn_arrow_left', self.first() > 0),
                 ('next', 'icn_arrow_right', self.first() + self.step() < len(self.pages)),
                 ('close', 'icn_close', True)):
-            if name != 'close' and len(self.pages) < CORNERS_FROM:
+            if name != 'close' and not self.corners():
                 continue
             area = places[name].move(-frame.x, -frame.y)
             icon = self.picture(icon_name)

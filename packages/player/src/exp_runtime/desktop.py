@@ -1319,7 +1319,8 @@ class Desktop:
     SOUND_KEPT_SECONDS = 5
     def _open_notebook(self, journal):
         """V120_PLAN.md I3: the journal as its game's own notebook, where the story's pack has one (NOTEBOOKS) and its add-on
-        holds it; the pause menu closes under it. False: show the journal's pages as ever."""
+        holds it. The story stays paused under it, its music too, and closing it shows the pause menu again (owner's g54
+        review, 2026-12-03). False: show the journal's pages as ever."""
         record = getattr(self.session.resources, 'record', None) or {}
         entry = getattr(GAMES[game_id(self.session.resources)], 'NOTEBOOKS', {}).get(record.get('pack_id'))
         library = getattr(self.session.resources, 'library', None)
@@ -1339,7 +1340,6 @@ class Desktop:
         except (ContentError, pygame.error, OSError, ValueError) as error:
             logging.warning('The notebook cannot open: %s', error)
             return False
-        self.command(('resume',))
         play(self.notebook.spec['flip'])
         return True
 
@@ -4664,6 +4664,9 @@ class Desktop:
             return
         if not self.pause_closing:           # Resume takes the tint away at once; only the card zooms out
             self._draw_tinted(area)
+        if getattr(self, 'notebook', None) is not None:
+            self.pause_buttons = []
+            return                          # (the journal's notebook over the paused story: the card waits under it)
         settings = self._pause_settings()
         message = self.message if pygame.time.get_ticks() < self.message_until else ''
         scale = pause_scale(self.pause_elapsed_ms)
@@ -4933,7 +4936,7 @@ class Desktop:
             journal = quest_journal.quests(self.session)
             stats = quest_journal.stats(self.session)
             if kind == 'journal' and stats is None and self._open_notebook(journal):
-                return                          # (the game's own notebook: the pause menu closed under it)
+                return                          # (the game's own notebook, over the paused story)
             if kind == 'journal':
                 rows = [('quest:stats', quest_journal.STATS_TITLE)] if stats is not None else []
                 rows += [(f'quest:{n}', title) for n, (title, _) in enumerate(journal)]
