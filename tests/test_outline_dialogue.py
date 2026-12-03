@@ -193,6 +193,11 @@ class OutlineDialogueTests(unittest.TestCase):
             self.assertEqual(current['version'], 51)
             self.assertEqual(Session.from_snapshot(resources, current).snapshot(), current)
             current['pending']['details']['page_end'] -= 1
+            if game == 'cod':
+                # (CoD's Story UI skins lay the page out, so a page of another layout reflows: smoke test 2026-12-03)
+                self.assertEqual(Session.from_snapshot(resources, deepcopy(current)).pending.details['page_end'],
+                                 current['pending']['details']['page_end'] + 1)
+                continue
             with self.assertRaisesRegex(SaveError, 'page does not match'):
                 Session.from_snapshot(resources, current)
 

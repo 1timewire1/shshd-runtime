@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- **A Cause of Death save made mid-line could be set aside as corrupt after Story UI changed** (v1.2.0 smoke test,
+  2026-12-03): the skin lays out the dialogue page, so a line saved in one skin no longer matched its page in another,
+  and Continue said "Save file was corrupt". The page is now laid out again from where it was being read, as an old IPA
+  save's is (`Session.from_snapshot`).
 - **The main menu ran at 20-32 fps on the g54** (g54 round, 2026-11-30): an idle menu rebuilt its whole backdrop (wood,
   photo, ribbon, title) and rescaled every button piece each frame. Once the opening has settled the backdrop is one
   still picture made once, and each piece is scaled once (`HdMainMenu.backdrop_still`, `scaled_piece`).

@@ -2075,6 +2075,7 @@ class Session:
 
     @classmethod
     def from_snapshot(cls, resources: EpisodeResources, state: dict):
+        skin_reflowed = False               # (the dialogue page laid out again in another Story UI skin: below)
         try:
             # Version 46 joins the two lines that branched from 42: the Claire Hart branch's 43 (story-object pictures)
             # and 44 (hidden-object rounds), and v1.1.1's 45 (Text Animation). Each step below fills in what its own
@@ -2802,7 +2803,13 @@ class Session:
                     # IPA placement/metrics. Keep the read offset and reflow
                     # that page once without executing the pending VM call.
                     if state['version'] >= 10 and not reflow_ipa and session.pending.details['page_end'] != saved_end:
-                        raise SaveError('Saved dialogue page does not match its layout')
+                        from .addon_features import game_table
+                        if not game_table(game_id(resources), 'DIALOGUE_SKINS', None):
+                            raise SaveError('Saved dialogue page does not match its layout')
+                        # (Story UI's skin lays the page out: one changed since the save reflows the page from its read
+                        # offset, as an old IPA save's does. Smoke test 2026-12-03: a sequel case saved in its own skin
+                        # was set aside as corrupt once Story UI was another)
+                        skin_reflowed = True
                     if state['version'] < 4:
                         session.pending.details['initial_expression'] = session.pending.details['expression']
                         engine.dialogue_animation = DialogueAnimation.start(
@@ -2835,6 +2842,10 @@ class Session:
                         raise SaveError('Dialogue expression does not match its portrait history')
             if session.pending and session.pending.name == 'dialogue':
                 details = session.pending.details
+                if skin_reflowed and motion is not None:
+                    # (the reflowed page's reveal: as far as it had got, a finished one finished)
+                    motion.text_length = session._typed_length(details)
+                    motion.revealed = motion.text_length if motion.complete else min(motion.revealed, motion.text_length)
                 # Saves from before 1.0.2 hold the whole remaining length on iOS too.
                 if (motion is None or motion.text_length not in (len(details['text']) - details['page_start'],
                                                                  session._typed_length(details))
