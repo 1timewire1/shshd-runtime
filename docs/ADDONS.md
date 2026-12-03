@@ -422,7 +422,7 @@ python tools/translate/dsi.py --nds DSI_IMAGE --library SHS_LIBRARY --out OUT_DI
 ### `chslim`: Claire Hart (Slim)
 
 Optional, for Cause of Death. Revision 2, about 17 MB (revision 1, about 21 MB, also held Claire Hart's own extras: see `chc`). The v1.2.0 Bulk Import
-zip carries revision 1.
+zip carries revision 2.
 
 CoD's portraits are 110 × 120, downscaled about 4.17 times from Claire Hart Classic's 458 × 500 originals, so this pack carries the
 sharper art. CoD's episodes can't name an addon and a portrait's ID differs between episodes, so the player finds it by a hash of the
