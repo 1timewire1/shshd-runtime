@@ -115,7 +115,7 @@ Neither needs Classic's. The tester zips carry them: the cases with `ch2` inside
 
 | | |
 | --- | --- |
-| Cases | 51 in 58 entries: 171 parts, entry *case × 10*. Seven cases are too long for one episode's script (its text limit), so they come in two halves, "(Part 1)" and "(Part 2)", the second entry numbered *case × 10* + its first part; the second half opens with the first's journal pages. They are 18 Lateral Libel, 21 Merry in Maui, 23 Overbaked, 28 End of Asbolus, 30 Best Intentions, 44 Silverhill Thriller and 50 The Art of Death (ROADMAP 3.35: rejoin them if the limit is raised). Case 31's three unlisted parts are included with their released titles, and case 45 takes its released title, *Lost Soul* |
+| Cases | 51 entries: 171 parts, entry *case × 10*. Seven cases are too long for one native script (its text limit), so each is compiled as two **scene groups**, cut at a part's title card (`tools/translate/scene_groups.py`, the Creator's scripts 25002 on, its variables kept by the host): one episode all the same. They are 18 Lateral Libel, 21 Merry in Maui, 23 Overbaked, 28 End of Asbolus, 30 Best Intentions, 44 Silverhill Thriller and 50 The Art of Death (before v1.2.0 they were two entries each, "(Part 1)" and "(Part 2)"). Case 31's three unlisted parts are included with their released titles, and case 45 takes its released title, *Lost Soul* |
 | Lines | 13,500, each with its speaker's face on the game's stage |
 | Portraits | 418 in 84 looks, cropped so the heads match Classic's |
 | Scenes | 512, at full brightness, dimmed to 102/255 under Dim Backdrops |
@@ -163,7 +163,7 @@ The plans and the engine study (`CLAIRE_HART_SHADOWS_ENGINE.md`, `CLAIRE_HART_SH
   and 9:20: every object can be seen and tapped clear of the HUD, every close-up opens, and every round plays to its summary.
 - **The g54:** the sequel's round screen holds 57–60 fps idle, panning, in a close-up, under the spotlight and at the end.
 - **Sync Devices** (g54 to a PC library, 2026-11-25): the whole Cause of Death library, both sequel add-ons with it, in
-  about 5½ minutes over Wi-Fi. Every add-on's SHA-256 matched, all 58 entries arrived, the rounds spec and sprite packs
+  about 5½ minutes over Wi-Fi. Every add-on's SHA-256 matched, all 58 entries of the time arrived, the rounds spec and sprite packs
   read back, and nothing was left in the staging area.
 
 ## Not verified yet

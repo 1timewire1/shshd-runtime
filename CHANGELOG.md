@@ -325,9 +325,10 @@
   state); older ones load with none. No sequel episodes exist yet: the translator is Stage 1.
 
 - **Claire Hart: Secret in the Shadows, all 51 cases** (Claire Hart plan S1–S4, 2026-11-24/25; [CLAIRE_HART.md](docs/CLAIRE_HART.md#secret-in-the-shadows)).
-  `tools/translate/claire_hart_shadows.py` translates the sequel's cases into 58 Cause of Death entries (pack 31900, CH2)
-  with the `ch2` add-on (653 MB, revision 3). Seven cases too long for one episode script come in halves, "(Part 1)" and
-  "(Part 2)" (ROADMAP 3.35).
+  `tools/translate/claire_hart_shadows.py` translates the sequel's cases into 51 Cause of Death entries (pack 31900, CH2)
+  with the `ch2` add-on (653 MB, revision 3). The seven cases too long for one script are one episode each, compiled as
+  two scene groups cut at a part's title card (`tools/translate/scene_groups.py`, shared by the translators; story
+  version 3; ROADMAP 3.35). They were two entries each, "(Part 1)" and "(Part 2)", before v1.2.0 was released.
   - **Each line has its speaker's face** on the game's stage, 84 looks cropped to Classic's head size, and photos framed
     as the game's.
   - **The Case Journal** (pause menu): a page a part, with a notice and the game's cue at each new entry; the
@@ -341,8 +342,8 @@
   - **Round Style** (Each Game's Own / Claire Hart Classic / Secret in the Shadows) plays either game's rounds under the
     other's rules and screen.
 
-  Saves are version 48 (a round may be the sequel's). Checked: all 58 entries against an independent walk; save/load and
-  Skip Ahead; every round of both games under both styles at 3:4, 4:3 and 9:20 (`tools/claire_round_audit/`); the
+  Saves are version 48 (a round may be the sequel's). Checked: all 51 entries against an independent walk; save/load and
+  Skip Ahead (and, in the seven long cases, saved and loaded on both sides of the scene switch); every round of both games under both styles at 3:4, 4:3 and 9:20 (`tools/claire_round_audit/`); the
   g54 at 57–60 fps in rounds.
 
 - **SD Portraits** (owner, 2026-11-25; Options › Extras, SHS only). Draws portraits in their standard originals:
