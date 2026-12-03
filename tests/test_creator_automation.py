@@ -43,6 +43,19 @@ class CreatorAutomationTests(unittest.TestCase):
             self.assertEqual(restored['revision'], first['revision'])
             self.assertEqual(len(w.checkpoints('story.expproj')), 2)
 
+    def test_a_projects_options_are_its_settings_not_answers(self):
+        # (v1.2.0 smoke test, 2026-12-03: MCP's project_update made them choice answers, so none could be set)
+        with tempfile.TemporaryDirectory() as directory:
+            w = Workspace(directory)
+            first = w.create('case.expproj', game='cod')
+            done = w.update('case.expproj', first['revision'], {'options': {'narration_portrait': True}})
+            from exp_runtime.creator.model import load_project
+            self.assertEqual(load_project(Path(directory) / 'case.expproj').options, {'narration_portrait': True})
+            with self.assertRaisesRegex(ProjectError, 'options'):
+                w.update('case.expproj', done['revision'], {'options': {'no_such_setting': True}})
+            edits = branching_example()['operations']                        # (a choice's options: still its answers)
+            self.assertTrue(w.batch('case.expproj', done['revision'], edits)['revision'])
+
     def test_reference_safe_rename_delete_and_library_relocation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); (root / 'stories').mkdir()

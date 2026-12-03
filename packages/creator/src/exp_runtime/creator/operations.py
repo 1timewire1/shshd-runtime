@@ -10,7 +10,10 @@ def patch_record(record, changes, allowed):
         raise ProjectError('Unsupported fields: ' + ', '.join(sorted(set(changes) - set(allowed)))
                            if isinstance(changes, dict) else 'Changes must be an object')
     for key, value in changes.items():
-        if key == 'options':
+        # (a choice node's options are its answers; a project's are its settings that need no add-on, {name: true or
+        # false}, checked by the model: they were made answers too, so MCP's project_update couldn't set one; v1.2.0
+        # smoke test, 2026-12-03)
+        if key == 'options' and isinstance(record, Node):
             if not isinstance(value, list): raise ProjectError('Options must be a list')
             try: value = [Choice(**option) for option in value]
             except TypeError as error: raise ProjectError(f'Invalid choice: {error}') from error

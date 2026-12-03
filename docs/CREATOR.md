@@ -190,7 +190,7 @@ add-on: the translated game it's built on. The episode then takes that game's se
 | `shsnr` | New Rules' frame; the Hi-Res Portraits switch; its right/wrong music |
 | `shsx360` | The X360 frame; the MS3 Characters switch |
 | `shshw` | Surviving Hollywood's panel behind the scene; the catch game in Hollywood's own look (nothing from BREW's: a catch node then needs only `shshw`, with picture numbers from its catch art); its title tune and title screen where Title Screen Music and Look are on Auto |
-| `chc` (CoD) | Claire Hart Classic's look, as its cases have it: Story UI's bubbles and screens with **Auto**; narration with the narrator's portrait; backdrops darkened as Claire Hart drew them (**Dim Backdrops**); Claire Hart's green beside the scene; its scenes as a 3:4 slice that fills the frame, and whole with **4:3 Layout**; its title tune and title screen where Title Screen Music and Look are on Auto |
+| `chc` (CoD) | Claire Hart Classic's look, as its cases have it: Story UI's bubbles and screens with **Auto**; narration with the narrator's portrait in Claire Hart's ring (with **Narration shows the narrator's portrait** ticked, below); backdrops darkened as Claire Hart drew them (**Dim Backdrops**); Claire Hart's green beside the scene; its scenes as a 3:4 slice that fills the frame, and whole with **4:3 Layout**; its title tune and title screen where Title Screen Music and Look are on Auto |
 
 The primary is listed first, so its pictures win where add-ons share a number. Every other add-on the project uses is an
 **extra**: its pictures and sounds keep their numbers, aliased to it in the export, and its mini-games play from it. Adding a
