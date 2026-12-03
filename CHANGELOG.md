@@ -62,12 +62,13 @@
   twice the text size. Its art, sound and layout are in `ch2` revision 5 (from the game's JournalUI prefab); an older
   `ch2` keeps the journal's pages (`desktop_case_notebook.py`, `cod/profile.py` NOTEBOOKS).
 - **How To Play for Claire Hart Classic's rounds** (owner, 2026-12-02; ROADMAP 3.34): a "?" in the round's top bar (the
-  right socket, where Classic's options gear was) opens eight pages in Classic's own tutorial look: Claire's portrait
-  sliding in beside the narrator box, Romic Bold typed in the dialogue's red-brown, over the round screen dimmed but for
-  the part each page tells of (the list, the combo, the hint, the power-ups...). A tap finishes a line, then turns the
-  page; the round's clock waits while it shows. Classic had no round tutorial of its own (its code names `howToHOG`, with
-  no data), so the pages are new. `chcrounds` revision 3 carries them and Claire's full-size portrait
-  (`claire_hart.py rounds --patch` adds them to a built revision 2); taller frames grow the box and text as the HUD's.
+  right socket, where Classic's options gear was) opens eight pages shown as a case's narration is: Claire in the
+  narrator's small ring on the narrator box, no name tab, the text wrapping around the ring (upright, not narration's
+  slant) and the Continue pill, at the story's own size, over the round screen dimmed but for the part each page tells
+  of (the list, the combo, the hint, the power-ups...). A tap finishes a line, then turns the page; the round's clock
+  waits while it shows. Classic had no round tutorial of its own (its code names `howToHOG`, with no data), so the pages
+  are new. `chcrounds` revision 3 carries them (the art is `chc`'s; `claire_hart.py rounds --patch` adds them to a built
+  revision 2).
 - **In The Cards' guest line, reworded** (owner, 2026-12-02; ROADMAP 3.2's last piece): with Skip Promos' Other Games on,
   Cause of Death's two In The Cards side stories still drop their Pogo plug, but its line about Claire Hart, the
   episodes' guest, stays, reworded to stand on its own ("This episode's special guest is Claire Hart, a clairvoyant who

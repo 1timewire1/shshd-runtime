@@ -345,15 +345,19 @@ class HowToPlayTests(unittest.TestCase):
         spec['hud']['icn_HowToPlay'] = 26890
         rounds[26890] = png((40, 40), (200, 200, 200, 255))
         if tutorial:
-            rounds[27790] = png((458, 500), (180, 120, 100, 255))
-            spec['tutorial'] = {'claire': [27790, 458, 500], 'pages': [
-                {'text': 'Find the objects.', 'name': 'Claire', 'claire': 'right', 'lit': ['list', 'count']},
-                {'text': 'The hint.', 'name': 'Claire', 'claire': 'left', 'lit': ['hint']}]}
+            spec['tutorial'] = {'pages': [
+                {'text': 'Find the objects. ' * 8, 'lit': ['list', 'count']}, {'text': 'The hint.', 'lit': ['hint']}]}
         rounds[26000] = json.dumps(spec).encode()
         if skin:
-            archives['chc'][29100] = json.dumps({'text': [112, 45, 25], 'narrator': {
-                'picture': 29103, 'slice': [63, 63, 63, 63]}}).encode()
-            archives['chc'][29103] = png((690, 370), (230, 225, 200, 255))
+            chc = archives['chc']
+            chc[29100] = json.dumps({'text': [112, 45, 25], 'density': 4, 'ring': 29104, 'disc': 29105, 'pill': [29106, 29107],
+                                     'narrator': {'picture': 29103, 'slice': [63, 63, 63, 63]}}).encode()
+            chc[29103] = png((690, 370), (230, 225, 200, 255))
+            chc[29104] = png((128, 128), (20, 80, 70, 255))
+            chc[29105] = png((105, 105), (220, 230, 200, 255))
+            chc[26998] = json.dumps({'pictures': {
+                'references/characters/ClaireHart/Avatar_Claire_Normal': [35, 0, 28169]}}).encode()
+            chc[28169] = png((220, 240), (180, 120, 100, 255))
         library = SimpleNamespace(addon_resource=lambda addon, resource: archives[addon].get(resource))
         r = ClaireRoundRenderer(SimpleNamespace(library=library))
         return r, cr.ClaireRound.opened('Office', names, [], Random48(1))
@@ -406,14 +410,25 @@ class HowToPlayTests(unittest.TestCase):
                     r.tutorial_tap()
                     r.tutorial_tap()
 
+    def test_lines_beside_the_ring_start_past_it_and_the_rest_at_the_boxs_edge(self):
+        """The text wraps around Claire's ring as the cases' narration does (dialogue.skin_ring_insets)."""
+        from exp_runtime.desktop_claire_round import NARRATION_TEXT
+        r, game = self.renderer()
+        r.draw_game(game, 16)
+        font, _ = r.tutorial_font(2.0)
+        lines, insets = r.ring_wrapped('word ' * 120, font, 2.0)
+        self.assertGreater(len(lines), 4)
+        self.assertGreater(insets[0], NARRATION_TEXT['left'] + 40)          # (past the ring)
+        self.assertEqual(insets[-1], NARRATION_TEXT['left'])                 # (below it)
+        self.assertEqual(sorted(insets, reverse=True), insets)
+
     def test_the_builders_pages_light_only_known_parts(self):
         import sys
         from pathlib import Path
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'translate'))
         import claire_rounds_addon as ra
         self.assertEqual(len(ra.TUTORIAL_PAGES), 8)
-        for side, lit, text in ra.TUTORIAL_PAGES:
-            self.assertIn(side, ('left', 'right'))
+        for lit, text in ra.TUTORIAL_PAGES:
             self.assertLessEqual(set(lit), set(self.LIT), text)
             self.assertTrue(text.strip())
 

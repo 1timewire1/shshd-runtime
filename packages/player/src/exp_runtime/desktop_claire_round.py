@@ -18,6 +18,7 @@ from . import graphics as pygame
 from . import claire_rounds as cr
 from .claire_round_style import display_name
 from .addon_features import rounds_spec
+from .dialogue import SKIN_NARRATION_RING, SKIN_RING_CLEAR, SKIN_RING_RADIUS
 
 ADDON, SPEC = 'chcrounds', 26000
 CHC, ROMIC, ROMIC_BOLD = 'chc', 28004, 28005
@@ -76,22 +77,31 @@ SOUND_NAME, SOUND_HINT = 'Claire_Hart_2_GS_Object_In_Objectlist', 'Claire_Hart_2
 SOUND_WARP, SOUND_POPUP = 'Claire_Hart_2_GS_Time_Wrap_Power_Up', 'Claire_Hart_2_GS_Pop_UP_Notification'
 SOUND_CLEARED, SOUND_BUTTON = 'Claire_Hart_2_GS_Scene_Cleard', 'Claire_Hart_2_GES_Button_Click'
 SOUND_FOCUS = 'Claire_Hart_2_DS_Focus_Different_Character'
-# How To Play (V120_PLAN.md I2; owner, 2026-12-02: the eight pages): Classic's own tutorial look, as its first-launch
-# howToEpisodeSelect plays it (P chc_01): Claire's Normal portrait at 0.81 sliding in from her side (0.5 s, quint-out) to
-# +-(width / 4 + 20), mirrored to face inward, the narrator box (chc's Claire Hart Dialogue piece) in front of her, its text
-# Romic Bold in the dialogue's red-brown, typed at 80 characters a second; under it our round screen, dimmed but for the
-# part each page tells of, lit as the tutorial's highlights light theirs. The "?" sits in the top bar's right socket, where
-# Classic's options gear was (the pause menu is the bottom bar's).
+# How To Play (V120_PLAN.md I2; owner, 2026-12-02: the eight pages, shown as the cases' narration is): Claire's Normal
+# face (chc's look) in the narrator's small ring over the narrator box's top-left corner, no name tab, the text wrapping
+# around the ring (dialogue.skin_ring_insets' rule), Romic Bold upright (narration's slant left off) in the dialogue's
+# red-brown, typed at 80 characters a second, the Continue pill on the box's bottom edge; all in CoD's units, a round's
+# canvas being as wide as the story's 384-unit frame, so the box is the story's size. Under it our round screen, dimmed
+# but for the parts each page tells of, edged in gold. The "?" sits in the top bar's right socket, where Classic's
+# options gear was (the pause menu is the bottom bar's).
 HELP_AT, HELP_HEIGHT = (766, 18), 25
 TUTORIAL_DIM = 166
-TUTORIAL_CLAIRE_SCALE, TUTORIAL_CLAIRE_X, TUTORIAL_ENTER_MS = 0.81, 220, 500
-TUTORIAL_BOX_WIDTH, TUTORIAL_BOX_MIN = 560, 150          # design units
-TUTORIAL_CORNER = 44                                      # the box's corners, design units (Classic's 190 art pixels)
-TUTORIAL_INSET = (34, 30)                                 # the text from the box's left and top edges
-TUTORIAL_TEXT_PX, TUTORIAL_LINE = 21, 27
 TUTORIAL_LIGHT = (255, 205, 78)                           # a lit part's edge (Classic's gold highlight)
 TUTORIAL_TEXT = (112, 45, 25)                             # (chc's dialogue text, when its skin spec isn't there)
 TYPE_RATE = 80                                            # characters a second
+COD_WIDTH = 384                                           # the story's frame, CoD units
+WIDE_DIALOGUE = 1.35                                      # (Desktop.WIDE_DIALOGUE: a 4:3 frame's story dialogue)
+# Measured from a case's narration line (photo it_narr: 540 pixels across): the box's outer width, the ring's centre from
+# its outer top left; the text's cap height, line pitch and insets (its cap top below the box's top, the room under the
+# last line for the pill); the pill's size and its right edge in from the box's.
+NARRATION_BOX, NARRATION_RING_AT = 274, (30, -12)
+NARRATION_TEXT = dict(cap=11, line=20.3, left=11, right=11, top=6.5, bottom=21)
+PILL_SIZE, PILL_RIGHT, PILL_CAP = (71, 19.4), 7, 7.8
+PILL_OUTLINE = (20, 70, 30)
+RING_UNITS, DISC_UNITS = 128, 105                         # (desktop_dialogue's ring and disc)
+PORTRAIT_UNITS, PORTRAIT_CROP = (110, 120), 12            # chc's 220 x 240 looks are 2x art; the native 12-row crop
+CLAIRE_LOOK = 'references/characters/ClaireHart/Avatar_Claire_Normal'
+CHC_SPEC = 26998
 
 
 def clamp(value, low=0., high=1.):
@@ -212,7 +222,7 @@ class ClaireRoundRenderer:
         self.drag = None                   # (start, last) canvas points of a press on the scene, panning once it moves
         self._seen_found = None            # (game, how many found) last drawn: a new find starts its trail
         self._expanded_at = None           # when Clairvoyance last added its six (the count's expansion)
-        self.tutorial = None               # How To Play: {page, start clock, side, entered} while it shows
+        self.tutorial = None               # How To Play: {page, start clock} while it shows
 
     # -- the add-ons ----------------------------------------------------------------------------------------------------------
     def addon(self, addon, resource):
@@ -1168,7 +1178,7 @@ class ClaireRoundRenderer:
 
     def open_tutorial(self):
         if self.has_tutorial():
-            self.tutorial = dict(page=0, start=self.clock, side=None, entered=self.clock)
+            self.tutorial = dict(page=0, start=self.clock)
             self.sounds.append(SOUND_BUTTON)
 
     def tutorial_tap(self):
@@ -1251,8 +1261,8 @@ class ClaireRoundRenderer:
         return out
 
     def draw_tutorial(self, elapsed_ms=0):
-        """How To Play's page over the round screen (Classic's tutorial look: the constants above)."""
-        addon, spec = self.own_part('tutorial')
+        """How To Play's page over the round screen (its look: the constants above)."""
+        _, spec = self.own_part('tutorial')
         page = spec['pages'][self.tutorial['page']]
         k = self.k
         width, height = self.canvas.get_size()
@@ -1265,48 +1275,149 @@ class ClaireRoundRenderer:
         self.canvas.blit(shade, (0, 0))
         for rect in lit:
             pygame.draw.rect(self.canvas, TUTORIAL_LIGHT, rect, width=max(2, round(3 * k)), border_radius=round(10 * k))
-        # The box, above the bottom bar (the bars' parts stay in sight), as tall as its text needs.
+        # The narration box, its lines wrapped around the ring, above the bottom bar (the bars' parts stay in sight).
         skin = self.dialogue_skin()
-        # (Its text, box and Claire grow in a taller frame as the HUD's text does, kt: on 9:20 they'd read small.)
-        u = self.kt
+        c = self.story_unit()
+        t = NARRATION_TEXT
+        font, lift = self.tutorial_font(c)
+        lines, insets = self.ring_wrapped(page['text'], font, c)
+        box_height = t['top'] + (len(lines) - 1) * t['line'] + t['cap'] + t['bottom']
+        box = pygame.Rect(0, 0, round(NARRATION_BOX * c), round(box_height * c))
+        box.midbottom = (width // 2, round(self.bar_top() - 10 * self.kb - PILL_SIZE[1] / 2 * c))
+        self.draw_box(skin, box, c)
+        ring = self.narration_ring(c)
+        centre = (box.x + NARRATION_RING_AT[0] * c, box.y + NARRATION_RING_AT[1] * c)
+        self.canvas.blit(ring, ring.get_rect(center=(round(centre[0]), round(centre[1]))))
         colour = tuple(skin.get('text') or TUTORIAL_TEXT)
-        font = self.font(True, round(TUTORIAL_TEXT_PX * u))
-        box_width = min(round(TUTORIAL_BOX_WIDTH * u), width - round(20 * k))
-        lines = self.wrapped(page['text'], font, TUTORIAL_TEXT_PX, box_width - 2 * TUTORIAL_INSET[0] * u)
-        box_height = round(max(TUTORIAL_BOX_MIN, 2 * TUTORIAL_INSET[1] + len(lines) * TUTORIAL_LINE) * u)
-        box = pygame.Rect(0, 0, box_width, box_height)
-        box.midbottom = (width // 2, round(self.bar_top() - 10 * self.kb))
-        # Claire behind it, sliding in from her side (Classic's slide, 0.5 s quint-out), her foot at the box's bottom.
-        side = page.get('claire')
-        if side != self.tutorial['side']:
-            self.tutorial['side'], self.tutorial['entered'] = side, self.clock
-        if side and spec.get('claire'):
-            resource, w, h = spec['claire']
-            picture = self.image(('tutorial', addon, 'claire'), lambda: self.addon(addon, resource))
-            size = (round(w * TUTORIAL_CLAIRE_SCALE * u), round(h * TUTORIAL_CLAIRE_SCALE * u))
-            flip = side == 'right'
-            key = ('tutorial claire', addon, size, flip)
-            standing = self._images.get(key)
-            if standing is None:
-                standing = pygame.transform.smoothscale(picture, size)
-                standing = self._images[key] = pygame.transform.flip(standing, True, False) if flip else standing
-            sign = 1 if flip else -1
-            t = clamp((self.clock - self.tutorial['entered']) / TUTORIAL_ENTER_MS)
-            outside = width / 2 + size[0] / 2                     # (from the frame's middle, canvas pixels)
-            rest = min(TUTORIAL_CLAIRE_X * u, width / 2 - size[0] / 2)   # (kept whole in the frame)
-            x = sign * (outside + (rest - outside) * (1 - (1 - t) ** 5))
-            self.canvas.blit(standing, standing.get_rect(midbottom=(round(width / 2 + x), box.bottom)))
-        self.draw_box(skin, box, u)
         typed = int((self.clock - self.tutorial['start']) * TYPE_RATE / 1000)
-        left, top = box.left + TUTORIAL_INSET[0] * u, box.top + TUTORIAL_INSET[1] * u
-        for n, line in enumerate(lines):
+        for n, (line, inset) in enumerate(zip(lines, insets)):
             shown = line[:max(0, typed)]
             typed -= len(line) + 1
             if shown:
-                self.canvas.blit(self.rendered(font, shown, colour), (round(left), round(top + n * TUTORIAL_LINE * u)))
+                top = box.y + (t['top'] + n * t['line']) * c - lift
+                self.canvas.blit(self.rendered(font, shown, colour), (round(box.x + inset * c), round(top)))
+        self.draw_pill(skin, box, c)
+
+    def story_unit(self):
+        """Canvas pixels a CoD unit, as the story's dialogue has them in this frame: the width over the story's 384 units at
+        3:4 and taller; in a wider (4:3) frame, a 3:4 slice's, 1.35 times larger (4:3 Layout)."""
+        width, height = self.canvas.get_size()
+        if width * 4 <= height * 3 + 1:
+            return width / COD_WIDTH
+        return height * 3 / 4 / COD_WIDTH * WIDE_DIALOGUE
+
+    def tutorial_font(self, c):
+        """Romic Bold at the narration's cap height (NARRATION_TEXT cap units at `c` pixels a unit), and how far above its
+        caps' top its rendering starts."""
+        key = ('tutorial font', round(c * 1000))
+        found = self.__dict__.setdefault('_tutorial_fonts', {}).get(key)
+        if found is None:
+            probe = self.font(True, 100)
+            cap = (probe.metrics('H')[0] or (0, 0, 0, 70))[3]
+            font = self.font(True, max(6, round(100 * NARRATION_TEXT['cap'] * c / max(1, cap))))
+            found = self._tutorial_fonts[key] = (font, font.get_ascent() - (font.metrics('H')[0] or (0, 0, 0, 0))[3])
+        return found
+
+    def ring_wrapped(self, text, font, c):
+        """`text`'s lines in the narration box, each line's left inset (units) clearing the narrator's ring as the cases'
+        narration does (dialogue.skin_ring_insets: the line's ink, caps to descenders, kept SKIN_RING_CLEAR off it)."""
+        t = NARRATION_TEXT
+        radius = SKIN_RING_RADIUS * SKIN_NARRATION_RING
+        cx, cy = NARRATION_RING_AT
+
+        def inset(row):
+            top = t['top'] + row * t['line'] - 2
+            bottom = top + t['cap'] + 6
+            dy = 0 if top <= cy <= bottom else min(abs(top - cy), abs(bottom - cy))
+            if dy >= radius:
+                return t['left']
+            return max(t['left'], cx + math.sqrt(radius ** 2 - dy ** 2) + SKIN_RING_CLEAR)
+        lines, insets, line = [], [], ''
+        for word in str(text).split():
+            room = (NARRATION_BOX - inset(len(lines)) - t['right']) * c
+            trial = f'{line} {word}'.strip()
+            if line and font.size(trial)[0] > room:
+                lines.append(line)
+                insets.append(inset(len(lines) - 1))
+                line = word
+            else:
+                line = trial
+        if line or not lines:
+            lines.append(line)
+            insets.append(inset(len(lines) - 1))
+        return lines, insets
+
+    def narration_ring(self, c):
+        """The narrator's ring as the cases draw it (desktop_dialogue._portrait_parts at SKIN_NARRATION_RING): chc's ring
+        and disc, Claire's Normal look (2x art) over them, its bottom on the disc's, kept within the disc below the middle
+        and the ring above it."""
+        f = c * SKIN_NARRATION_RING
+        size = max(2, round(RING_UNITS * f))
+        key = ('tutorial ring', size)
+        found = self._images.get(key)
+        if found is not None:
+            return found
+        skin = self.dialogue_skin()
+        found = pygame.Surface((size, size), pygame.SRCALPHA)
+        found.fill((0, 0, 0, 0))
+        middle = size / 2
+        disc = max(2, round(DISC_UNITS * f))
+        try:
+            ring = self.image(('tutorial', CHC, 'ring'), lambda: self.addon(CHC, skin['ring']))
+            found.blit(pygame.transform.smoothscale(ring, (size, size)), (0, 0))
+            art = self.image(('tutorial', CHC, 'disc'), lambda: self.addon(CHC, skin['disc']))
+            found.blit(pygame.transform.smoothscale(art, (disc, disc)), (round(middle - disc / 2),) * 2)
+        except (KeyError, ValueError, TypeError):
+            pygame.draw.circle(found, (30, 90, 80, 255), (round(middle),) * 2, round(middle))
+            pygame.draw.circle(found, (230, 235, 210, 255), (round(middle),) * 2, round(disc / 2))
+        try:
+            look = self.chc_spec()['pictures'][CLAIRE_LOOK][-1]
+            face = self.image(('tutorial', CHC, 'claire'), lambda: self.addon(CHC, look))
+        except (KeyError, IndexError, ValueError, TypeError):
+            face = None
+        if face is not None:
+            w, h = round(PORTRAIT_UNITS[0] * f), round(PORTRAIT_UNITS[1] * f)
+            scaled = pygame.transform.smoothscale(face, (w, h))
+            shown = scaled.subsurface((0, 0, w, max(1, h - round(PORTRAIT_CROP * f)))).copy()
+            placed = pygame.Surface((size, size), pygame.SRCALPHA)
+            placed.fill((0, 0, 0, 0))
+            placed.blit(shown, shown.get_rect(midbottom=(round(middle), round(middle + disc / 2))))
+            mask = pygame.Surface((size, size), pygame.SRCALPHA)
+            mask.fill((255, 255, 255, 0))
+            pygame.draw.circle(mask, (255, 255, 255, 255), (round(middle),) * 2, round(middle))
+            mask.fill((255, 255, 255, 0), (0, round(middle), size, size))
+            pygame.draw.circle(mask, (255, 255, 255, 255), (round(middle),) * 2, round(disc / 2))
+            placed.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+            found.blit(placed, (0, 0))
+        self._images[key] = found
+        return found
+
+    def draw_pill(self, skin, box, c):
+        """The Continue pill (chc's Play Now button, as the cases' Continue) on the box's bottom edge at its right."""
+        w, h = round(PILL_SIZE[0] * c), round(PILL_SIZE[1] * c)
+        key = ('tutorial pill', w, h)
+        found = self._images.get(key)
+        if found is None:
+            found = pygame.Surface((w, h), pygame.SRCALPHA)
+            found.fill((0, 0, 0, 0))
+            try:
+                art = self.image(('tutorial', CHC, 'pill'), lambda: self.addon(CHC, (skin.get('pill') or [PILL])[0]))
+                found.blit(pygame.transform.smoothscale(art, (w, h)), (0, 0))
+            except (ValueError, TypeError):
+                pygame.draw.rect(found, (40, 140, 60, 255), found.get_rect(), border_radius=h // 2)
+            font = self.font(True, max(6, round(h * 0.62)))
+            label = self.rendered(font, 'Continue', (255, 255, 255))
+            shade = self.rendered(font, 'Continue', PILL_OUTLINE)
+            at = label.get_rect(center=(w // 2, h // 2))
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 1)):
+                found.blit(shade, at.move(dx, dy))
+            found.blit(label, at)
+            self._images[key] = found
+        rect = found.get_rect(midright=(round(box.right - PILL_RIGHT * c), box.bottom))
+        self.canvas.blit(found, rect)
 
     def dialogue_skin(self):
-        """chc's Claire Hart Dialogue spec (its narrator box and text colour), or {} without it."""
+        """chc's Claire Hart Dialogue spec (its narrator box, ring, disc, pill and text colour), or {} without it."""
         found = self.__dict__.get('_dialogue_skin')
         if found is None:
             try:
@@ -1316,10 +1427,21 @@ class ClaireRoundRenderer:
             self._dialogue_skin = found
         return found
 
-    def draw_box(self, skin, rect, unit):
-        """chc's narrator box (a 9-patch: its corners TUTORIAL_CORNER units of `unit` canvas pixels) over `rect`; a plain
+    def chc_spec(self):
+        """chc's spec (its looks' pictures), or {} without it."""
+        found = self.__dict__.get('_chc_spec')
+        if found is None:
+            try:
+                found = json.loads(self.addon(CHC, CHC_SPEC))
+            except (ValueError, TypeError):
+                found = {}
+            self._chc_spec = found
+        return found
+
+    def draw_box(self, skin, rect, c):
+        """chc's narrator box over `rect` (a 9-patch: its corners kept at the skin's density, `c` pixels a unit); a plain
         cream box without it."""
-        key = ('tutorial box', rect.size, round(unit * 100))
+        key = ('tutorial box', rect.size, round(c * 1000))
         found = self._images.get(key)
         if found is None:
             narrator = skin.get('narrator')
@@ -1327,13 +1449,13 @@ class ClaireRoundRenderer:
             found.fill((0, 0, 0, 0))
             if narrator:
                 art = self.image(('tutorial', CHC, 'narrator'), lambda: self.addon(CHC, narrator['picture']))
-                left, top, right, bottom = narrator['slice']
                 w, h = art.get_size()
-                corner = TUTORIAL_CORNER * unit
-                xs, ys = (0, left, w - right, w), (0, top, h - bottom, h)
-                cl, ct, cr_, cb = (min(round(corner * v / left), d // 2) for v, d in
-                                   ((left, rect.width), (top, rect.height), (right, rect.width), (bottom, rect.height)))
-                dxs, dys = (0, cl, rect.width - cr_, rect.width), (0, ct, rect.height - cb, rect.height)
+                cut = narrator['slice']
+                ends = [min(round(n * c / skin.get('density', 4)), d // 2)
+                        for n, d in zip(cut, (rect.width, rect.height, rect.width, rect.height))]
+                xs, ys = (0, cut[0], w - cut[2], w), (0, cut[1], h - cut[3], h)
+                dxs = (0, ends[0], rect.width - ends[2], rect.width)
+                dys = (0, ends[1], rect.height - ends[3], rect.height)
                 for i in range(3):
                     for j in range(3):
                         sw, sh = xs[i + 1] - xs[i], ys[j + 1] - ys[j]
@@ -1342,7 +1464,7 @@ class ClaireRoundRenderer:
                             part = art.subsurface((xs[i], ys[j], sw, sh))
                             found.blit(pygame.transform.smoothscale(part, (dw, dh)), (dxs[i], dys[j]))
             else:
-                pygame.draw.rect(found, (239, 236, 226, 255), found.get_rect(), border_radius=round(16 * unit))
+                pygame.draw.rect(found, (239, 236, 226, 255), found.get_rect(), border_radius=round(8 * c))
             self._images[key] = found
         self.canvas.blit(found, rect.topleft)
 
