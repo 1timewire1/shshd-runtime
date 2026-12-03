@@ -184,13 +184,21 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         key = ('hud scaled', self._hud_source, name, size, flip)
         found = self._images.get(key)
         if found is None:
-            picture = pygame.transform.smoothscale(self.hud(name), size)
+            picture = self._hud_resized(self.hud(name), size)
             found = self._images[key] = pygame.transform.flip(picture, True, False) if flip else picture
         return found
 
     def scaled_now(self, name, size):
         """A HUD frame at a size that changes every frame (a pulse): not cached."""
-        return pygame.transform.smoothscale(self.hud(name), (max(1, round(size[0])), max(1, round(size[1]))))
+        return self._hud_resized(self.hud(name), (max(1, round(size[0])), max(1, round(size[1]))))
+
+    @staticmethod
+    def _hud_resized(picture, size):
+        """`picture` at `size`: smoothed, but a frame the add-ons lack (hud's 1x1 blank) plainly. (Smoothscale grown from
+        one pixel crashed the Windows CI runner, 2026-12-03, run 47112044987: test_addon_hint_only.)"""
+        if min(picture.get_size()) < 2:
+            return pygame.transform.scale(picture, size)
+        return pygame.transform.smoothscale(picture, size)
 
     def piece(self, name, centre, size, alpha=255, tint=None):
         picture = self.hud_scaled(name, size)
