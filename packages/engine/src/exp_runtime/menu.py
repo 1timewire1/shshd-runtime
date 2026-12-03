@@ -735,9 +735,11 @@ class MenuState:
             value = shared.get(name, self._first_values[name])
             if value is None:
                 continue                                # (a state without it: a test's stand-in)
-            if name == 'ch_dialogue' and (value == 'auto' or own_skin is not None):
+            if name == 'ch_dialogue':
                 # (a game with a skin of its own starts on it, whatever the shared one was: Claire Hart Classic opened
-                # first after Secret in the Shadows' skin had been chosen took the sequel's; the others Off for Auto)
+                # first after Secret in the Shadows' skin had been chosen took the sequel's; the others Off. Smoke test
+                # 2026-12-02: the shared value is the last game's, so Cause of Death opened first after Claire Hart
+                # Classic wore Classic's skin unasked)
                 value = own_skin or 'off'
             elif name == 'ch_backdrop' and own_backdrop is not None:
                 value = own_backdrop

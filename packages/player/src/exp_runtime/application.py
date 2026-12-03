@@ -1839,6 +1839,10 @@ class Application:
             self.shell.main.show_airing = self.airing_shown()
             self.shell.main.airing_label = RECENTLY_PLAYED if self.recently_played() else None
             self.shell.main.show_lists = self.single_episode() is None
+        if self.library is not None:
+            # (open_library looked for missing previews among the base game's own episodes, before this view: an add-on
+            # game's were never drawn when the base game had all of its own; smoke test 2026-12-02, Claire Hart's tiles)
+            self.prepare_previews()
 
     @property
     def chooser_key(self):
