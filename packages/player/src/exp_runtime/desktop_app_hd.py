@@ -109,8 +109,21 @@ class AppCard(HdPauseMenu):
             points = 26
             while points > 16 and self.font(points).size(label)[0] / S > w - 20:
                 points -= 2
-            surface = self.font(points).render(label, True, (255, 255, 255))
-            layer.blit(surface, surface.get_rect(center=(round((x + w / 2) * S), round((y + h / 2 - 1) * S))))
+            lines = [label]
+            words = label.split()
+            if self.font(points).size(label)[0] / S > w - 20 and len(words) > 1:
+                # (a game's name on a "Which Game?" answer, smoke test 2026-12-02: "Surviving High School" ran past its
+                # button at 16 points) two lines, split where they're most even, as large as both fit
+                cut = min(range(1, len(words)), key=lambda n: abs(len(' '.join(words[:n])) - len(' '.join(words[n:]))))
+                lines = [' '.join(words[:cut]), ' '.join(words[cut:])]
+                points = 22
+                while points > 14 and max(self.font(points).size(line)[0] for line in lines) / S > w - 16:
+                    points -= 2
+            step = self.font(points).get_linesize() * 0.9
+            for n, line in enumerate(lines):
+                surface = self.font(points).render(line, True, (255, 255, 255))
+                middle = (y + h / 2 - 1) * S + (n - (len(lines) - 1) / 2) * step
+                layer.blit(surface, surface.get_rect(center=(round((x + w / 2) * S), round(middle))))
         return pygame.Rect(box)
 
     def cycle_button(self, layer, box, label, *, pressed=False):
@@ -745,7 +758,8 @@ class AppOptions:
         def done(results):
             self.notice('Saves Deleted', ' '.join(message for _, (_, message) in results))
         self.confirm('Delete All Saves?', f'Every saved game of {self.titles()} will be deleted, with the Decision '
-                     'Trees\' saved scenes and the finished marks. Episodes, names and settings stay.', 'Delete',
+                     'Trees\' saved scenes, the finished marks, the trophies and the lines read. Episodes, names and '
+                     'settings stay.', 'Delete',
                      lambda: self.each('Deleting saves', lambda library, state: self.app.delete_all_saves(library, state),
                                        done))
 
@@ -1168,8 +1182,12 @@ class AppScreens:
         short closing band when nothing sits in it); returns (body top, card bottom)."""
         header = self.header(title)
         bottom = top + header + height + foot
-        body = self.card.panel(layer, top, bottom, title, header=header)
-        self.card.rect(layer, self.card.see_through(ROW_BACKGROUND), (PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, height))
+        # A card tall enough to cover the kiwi (the file browser's) is drawn solid, as the host's text pages are (ROADMAP
+        # 9.14; smoke test 2026-12-02: the kiwi showed through "Choose Game").
+        opaque = top < self.dy + KIWI_Y + KIWI
+        body = self.card.panel(layer, top, bottom, title, header=header, opaque=opaque)
+        fill = ROW_BACKGROUND if opaque else self.card.see_through(ROW_BACKGROUND)
+        self.card.rect(layer, fill, (PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, height))
         self.card.rect(layer, SEPARATOR, (PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, 1))
         if foot == FOOT:
             self.card.rect(layer, SEPARATOR, (PANEL_X + BORDER, bottom - FOOT, PANEL_W - 2 * BORDER, 1))
@@ -1497,12 +1515,14 @@ class AppScreens:
                 top = max(top, above + HdPauseMenu.BAR_GAP)
             if below:
                 bottom = min(bottom, self.height - below - HdPauseMenu.BAR_GAP)
-        body = card.panel(layer, top, bottom, titles.get(app.browser_kind, 'Files'))
+        # (over the kiwi, solid: card_frame's rule)
+        opaque = top < self.dy + KIWI_Y + KIWI
+        body = card.panel(layer, top, bottom, titles.get(app.browser_kind, 'Files'), opaque=opaque)
         inner = PANEL_X + BORDER, PANEL_W - 2 * BORDER
         pressed = app.pressed
         # The path: tapped, it takes a typed one (Enter opens it).
         typing = getattr(app, 'focus', None) == 'path'
-        card.rect(layer, card.see_through(ROW_BACKGROUND), (inner[0], body, inner[1], 64))
+        card.rect(layer, ROW_BACKGROUND if opaque else card.see_through(ROW_BACKGROUND), (inner[0], body, inner[1], 64))
         text = (app.path_text + '|') if typing else str(app.folder)
         font, width = card.font(22), PANEL_W - 70
         while font.size(text)[0] / S > width and len(text) > 4:

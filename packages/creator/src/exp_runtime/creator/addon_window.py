@@ -747,8 +747,7 @@ class AddonWindow(QMainWindow):
         pack = QSpinBox()
         pack.setRange(1, 65535)
         pack.setValue(int(m.get('pack', 0) or 1))
-        pack.setToolTip('The number its settings are kept under. Episodes made from a script (as User Test\'s) use it as '
-                        'their own pack.')
+        pack.setToolTip('The number its settings are kept under. Episodes made from a script use it as their own pack.')
         pack.valueChanged.connect(lambda value: self.guard(f.set_identity, pack=value))
         form.addRow('Pack', pack)
         primary = QCheckBox('Creator episodes can take it as their primary add-on')
@@ -839,7 +838,8 @@ class AddonWindow(QMainWindow):
         form.addRow('', pixel)
         if f.game == 'cod':
             form.addRow(QLabel('<b>Cause of Death presentation</b>'))
-            for flag, text in (('narration_portraits', 'Narration shows the speaker\'s portrait'),
+            for flag, text in (('narration_portraits', 'Narration shows the speaker\'s portrait (its own episodes; a Creator '
+                                                       'episode ticks it in Add-ons and settings…)'),
                                ('story_photo', 'A story object\'s photo'), ('case_titles', 'Case titles in the preview')):
                 box = QCheckBox(text)
                 box.setChecked(bool(m.get(flag)))

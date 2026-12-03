@@ -297,15 +297,17 @@ class ConverterTests(unittest.TestCase):
         self.assertEqual(project.addons, [dict(id='ch2', revision=1)])
         from claire_hart import compiled
         self.assertTrue(compiled(project, {}))                 # (it compiles)
-        # A case too long for one script, in halves (owner, 2026-11-25): the second titled "(Part 2)", numbered case x 10
-        # + its first part's number, and opening with the first half's finished journal pages (no notice).
-        second, _, report = S.convert(mirror, art, number, title, parts, half=2, before=parts, case_parts=2)
-        self.assertEqual((second.episode_id, second.title), (11, 'Bitter Revenge (Part 2) (CH2)'))
-        self.assertEqual([second.nodes[0].kind, second.nodes[0].params['number'], second.nodes[0].text, second.nodes[1].kind],
-                         ['quest', 0, 'Troy was arrested.\nI must help.\n\nWill helps.', 'title'])
-        self.assertEqual(report['journal pages carried from the first half'], 1)
-        first, _, _ = S.convert(mirror, art, number, title, parts, half=1, case_parts=2)
-        self.assertEqual((first.episode_id, first.title), (10, 'Bitter Revenge (Part 1) (CH2)'))
+        # A case too long for one script stays one episode (owner, 2026-12-02): cut into scene groups at its parts' title
+        # cards (scene_groups.py), here forced by a "fits" that takes one part a script.
+        import scene_groups
+        built = list(S.case_episodes(mirror, art, number, title, parts))
+        self.assertEqual([name for name, _ in built], ['CH2_001.exp'])
+        cuts = [node.id for node in project.nodes if node.kind == 'title']
+        groups = scene_groups.assign(project, cuts, fits=lambda p: len({n.scene for n in p.nodes}) == len(cuts))
+        self.assertEqual(groups, len(cuts))
+        self.assertEqual([n.scene for n in project.nodes if n.kind == 'title'],
+                         [scene_groups.FIRST + i for i in range(len(cuts))])
+        self.assertTrue(compiled(project, {}))                 # (scripts 25002 on, the variables carried by the host)
 
     def test_cyrillic_look_alikes_are_read_as_latin(self):
         """(case 44: "a murderer" typed with a Cyrillic a; a story's text must be Latin-1)"""
@@ -341,7 +343,7 @@ class TitleLookTests(unittest.TestCase):
             self.assertEqual(picture.getpixel(corner)[3], 0, corner)
         self.assertEqual(picture.getpixel((width // 2, height // 2)), (90, 40, 120, 255))
         self.assertEqual(s2.TITLE_LOOK['background']['cover']['id'], s2.FRAME_BACKDROP)
-        self.assertEqual((s2.TITLE_SPEC, s2.TITLE_MUSIC, s2.ADDON_REVISION), (26960, 26990, 4))
+        self.assertEqual((s2.TITLE_SPEC, s2.TITLE_MUSIC, s2.ADDON_REVISION), (26960, 26990, 5))
 
 
 if __name__ == '__main__':

@@ -80,6 +80,10 @@ TRANSLATED_MINIGAMES = {}                 # (31500: ADDON_MANIFESTS)
 # holds each picture once: pack -> (the add-on, its spec resource, the first ID). Look n's expression e is ID first + 5n + e,
 # the picture the spec's `looks`[n][e] names (content.EpisodeResources._look_bank; CLAIRE_HART_PLAN.md, look banks (a)).
 LOOK_BANKS = {}                           # (31500 chc, 31900 ch2: spec 26998, first ID 30000; ADDON_MANIFESTS)
+# shshd-runtime (owner, 2026-12-02; V120_PLAN.md I3): a pack whose journal opens as its game's notebook
+# (desktop_case_notebook.py): pack -> (the add-on, its notebook spec). An older add-on without the spec keeps the journal's
+# pages.
+NOTEBOOKS = {31900: ('ch2', 29300)}
 # shshd-runtime: a translated pack whose 4:3 scenes show as a 3:4 slice that fills the frame (Claire Hart decision M, A):
 # pack -> (the add-on, its spec resource, whose `scenes` give each slice), the episode's own resource 7 first
 # (content.EpisodeResources.backdrop_slice, backdrop_slices.py).

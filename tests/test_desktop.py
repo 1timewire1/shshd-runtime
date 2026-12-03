@@ -209,6 +209,25 @@ class DesktopTests(unittest.TestCase):
             self.assertTrue(ui.session.engine.dialogue_animation.complete)
             self.assertEqual(ui.session.vm.snapshot(), before_vm)
 
+    def test_the_sessions_own_settings_reach_its_first_screen(self):
+        """Smoke test 2026-12-02: Desktop's session setter gave the session the player's class defaults (no Skip Promos,
+        mini-games on...) and __init__ played to the first screen before the app handed its settings over, so an
+        episode's opening store plug showed with Store Plugs on. The player now starts from the session's own."""
+        os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
+        from exp_runtime.desktop import Desktop
+        from exp_runtime.promo_lines import chosen
+        from test_football import resources as football_resources
+        import pygame
+
+        self.addCleanup(pygame.quit)
+        session = Session(football_resources(100))
+        session.skip_promos = ('store', 'social')
+        session.skip_arena, session.nr_arena, session.grids_as_memory = True, False, True
+        ui = Desktop(session, audio=False)
+        self.assertEqual(tuple(ui.session.skip_promos), tuple(chosen(('store', 'social'))))
+        self.assertEqual(set(ui.skip_promos), {'store', 'social'})
+        self.assertEqual((ui.session.skip_arena, ui.session.nr_arena, ui.session.grids_as_memory), (True, False, True))
+
     def test_rendering_one_action_never_probes_the_others_availability(self):
         # render()'s renderer-selection used to be one dict literal built from every action's own value --
         # Python evaluates a dict literal's values eagerly, so selecting 'football' by key still ran

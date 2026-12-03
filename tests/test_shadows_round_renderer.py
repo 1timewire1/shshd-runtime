@@ -213,6 +213,29 @@ class ShadowsRendererTests(unittest.TestCase):
         r.tutorial_tap()
         self.assertIsNone(r.tutorial)
 
+    def test_how_to_play_is_restaged_in_a_frame_taller_than_4_3(self):
+        """Owner, 2026-12-02: on a phone the stage across the width read small. Taller than 4:3, the box goes under the
+        whole picture, across the frame, its text 1.8 times larger; at 4:3 the stage stays the game's own."""
+        from exp_runtime.desktop_shadows_round import BOX, TUTORIAL_TALL_TEXT
+        r, game = self.renderer, self.game
+        r.open_tutorial()
+        text = 'I need to find a minimum of 12 objects to complete each chapter. ' * 3
+        for units, restaged in (((512, 384), False), ((384, 512), True), ((384, 832), True)):
+            r.frame_units = units
+            r.draw_game(game, 16)
+            self.assertEqual(r.tutorial_restaged(), restaged, units)
+            box, scale, _, lines = r.tutorial_box(text, r.k)
+            if not restaged:
+                self.assertEqual((box.width, scale), (round(BOX[0] * r.k), r.k))
+                self.assertIsNone(r._stage_middle)
+                continue
+            self.assertAlmostEqual(scale, r.k * TUTORIAL_TALL_TEXT)
+            self.assertGreater(box.width, r.canvas.get_width() * 0.9)
+            self.assertGreater(box.height, round(BOX[1] * scale) - 1)     # (grown for its lines)
+            picture_bottom = r._stage_middle + 300 * r.k
+            self.assertLessEqual(picture_bottom, r.canvas.get_height() - box.height)
+            self.assertGreaterEqual(r._stage_middle - 300 * r.k, r.top_pad - 1)
+
     def test_whole_frames_draw_at_3_4_and_9_21(self):
         r, game = self.renderer, self.game
         for units in ((384, 512), (384, 896)):

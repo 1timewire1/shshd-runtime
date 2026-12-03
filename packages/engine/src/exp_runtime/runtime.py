@@ -679,6 +679,10 @@ class Session:
         elif kind == 'brew_catch':
             return self._complete_minigame(result=game.target if success else 0)
         elif kind == 'claire_round':
+            if getattr(game, 'scoring', True):          # (I1: a skipped round counts 0 toward the case's trophy)
+                from .score_lines import note_round
+                note_round(self.engine, getattr(self.resources, 'record', None), 0)
+                self._remember_round_stars()
             return self._complete_minigame(result=0)    # (its story reads no result: it has one outcome)
         elif kind == 'x360_puzzle':
             return self._complete_minigame(result=0)    # (its story reads no result)
@@ -748,8 +752,33 @@ class Session:
         game = self._claire()
         if not game.over:
             raise ValueError('The round is still being played')
+        summary = game.summary()
+        if summary.get('scoring', True):        # (I1: the case's trophy counts each scored round's half-stars)
+            from .score_lines import note_round
+            note_round(self.engine, getattr(self.resources, 'record', None), summary['half_stars'])
+            self._remember_round_stars()
         game.finish()
         return self._complete_minigame()
+
+    _kept_round_stars = ()
+
+    def _remember_round_stars(self):
+        """I1: a copy of this play's rounds' half-stars while the engine holds them. A case's exit (service 7/63) clears
+        the engine's numbers as the native scene does (Engine.close_episode), so its end asks this copy (smoke test
+        2026-12-02: no case ever earned its trophy)."""
+        from .score_lines import round_stars
+        stars = round_stars(self.engine)
+        if stars:
+            self._kept_round_stars = tuple(stars)
+
+    def note_case_trophy(self):
+        """I1 (score_lines.case_trophy): at a Claire Hart case's end, its rounds averaging four stars earn its trophy."""
+        from .score_lines import WHOLE, case_trophy, round_stars
+        if WHOLE in self.trophies or not self.episode_ended:
+            return
+        stars = round_stars(self.engine) or list(self._kept_round_stars)
+        if case_trophy(self.engine, getattr(self.resources, 'record', None), stars):
+            self.trophies.add(WHOLE)
 
     @_sound_batch
     def skip_shs11(self, result: int):
@@ -1000,6 +1029,7 @@ class Session:
             return self.pending
         if max_steps < 1 or max_events < 1:
             raise ValueError('Execution budgets must be positive')
+        self._remember_round_stars()                    # (before a script's exit clears the engine's numbers: I1)
         deadline = self.vm.steps_executed + max_steps
         for _ in range(max_events):
             remaining = deadline - self.vm.steps_executed
@@ -1606,7 +1636,7 @@ class Session:
             for text, before in forms(action.details):     # (a thought's script string has its parentheses)
                 verdict = promo.decide(text)
                 if verdict is not None:
-                    if isinstance(verdict, tuple):
+                    if isinstance(verdict, tuple) and isinstance(verdict[1], int):
                         verdict = (verdict[0], max(0, verdict[1] - before))
                     break
         if verdict == 'leadin':
@@ -1662,12 +1692,14 @@ class Session:
         return True
 
     def _cut_promo_line(self, action, keep):
-        """A swap: the line shown up to `keep` characters of its script text (where its shown text has that text)."""
+        """A swap: the line shown up to `keep` characters of its script text, or (`keep` a text) as that text instead,
+        where its shown text has its script text."""
         raw = action.details.get('raw_text', '')
         text = action.details.get('text', '')
+        shown = keep if isinstance(keep, str) else raw[:keep].rstrip()
         if raw and raw in text:
-            action.details['text'] = self.engine.panel.text = text.replace(raw, raw[:keep].rstrip(), 1)
-            action.details['raw_text'] = raw[:keep].rstrip()
+            action.details['text'] = self.engine.panel.text = text.replace(raw, shown, 1)
+            action.details['raw_text'] = shown
 
     def _queue_transition(self, result):
         transition = self.engine.scene_transition
@@ -2055,6 +2087,7 @@ class Session:
 
     @classmethod
     def from_snapshot(cls, resources: EpisodeResources, state: dict):
+        skin_reflowed = False               # (the dialogue page laid out again in another Story UI skin: below)
         try:
             # Version 46 joins the two lines that branched from 42: the Claire Hart branch's 43 (story-object pictures)
             # and 44 (hidden-object rounds), and v1.1.1's 45 (Text Animation). Each step below fills in what its own
@@ -2779,7 +2812,13 @@ class Session:
                     # IPA placement/metrics. Keep the read offset and reflow
                     # that page once without executing the pending VM call.
                     if state['version'] >= 10 and not reflow_ipa and session.pending.details['page_end'] != saved_end:
-                        raise SaveError('Saved dialogue page does not match its layout')
+                        from .addon_features import game_table
+                        if not game_table(game_id(resources), 'DIALOGUE_SKINS', None):
+                            raise SaveError('Saved dialogue page does not match its layout')
+                        # (Story UI's skin lays the page out: one changed since the save reflows the page from its read
+                        # offset, as an old IPA save's does. Smoke test 2026-12-03: a sequel case saved in its own skin
+                        # was set aside as corrupt once Story UI was another)
+                        skin_reflowed = True
                     if state['version'] < 4:
                         session.pending.details['initial_expression'] = session.pending.details['expression']
                         engine.dialogue_animation = DialogueAnimation.start(
@@ -2812,6 +2851,10 @@ class Session:
                         raise SaveError('Dialogue expression does not match its portrait history')
             if session.pending and session.pending.name == 'dialogue':
                 details = session.pending.details
+                if skin_reflowed and motion is not None:
+                    # (the reflowed page's reveal: as far as it had got, a finished one finished)
+                    motion.text_length = session._typed_length(details)
+                    motion.revealed = motion.text_length if motion.complete else min(motion.revealed, motion.text_length)
                 # Saves from before 1.0.2 hold the whole remaining length on iOS too.
                 if (motion is None or motion.text_length not in (len(details['text']) - details['page_start'],
                                                                  session._typed_length(details))

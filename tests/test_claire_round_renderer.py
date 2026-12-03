@@ -326,5 +326,112 @@ class RendererTests(unittest.TestCase):
         self.assertLessEqual(huds, set(r._images))                          # (the HUD's pieces stay)
 
 
+class HowToPlayTests(unittest.TestCase):
+    """Classic's How To Play (V120_PLAN.md I2, chcrounds revision 3): the "?" in the top bar's right socket opens Claire's
+    pages over the round screen, its parts lit; a tap finishes a line, turns the page, closes after the last. Without a
+    `tutorial` in the spec (revision 2) there is no "?"."""
+    LIT = ('list', 'count', 'combo', 'score', 'scene', 'hint', 'focus', 'locator', 'clairvoyance', 'time_warp')
+
+    @classmethod
+    def setUpClass(cls):
+        pygame.init()
+        pygame.display.set_mode((1, 1))
+
+    def renderer(self, tutorial=True, skin=True):
+        from exp_runtime.desktop_claire_round import ClaireRoundRenderer
+        archives, names = an_addon()
+        rounds = archives['chcrounds']
+        spec = json.loads(rounds[26000])
+        spec['hud']['icn_HowToPlay'] = 26890
+        rounds[26890] = png((40, 40), (200, 200, 200, 255))
+        if tutorial:
+            spec['tutorial'] = {'pages': [
+                {'text': 'Find the objects. ' * 8, 'lit': ['list', 'count']}, {'text': 'The hint.', 'lit': ['hint']}]}
+        rounds[26000] = json.dumps(spec).encode()
+        if skin:
+            chc = archives['chc']
+            chc[29100] = json.dumps({'text': [112, 45, 25], 'density': 4, 'ring': 29104, 'disc': 29105, 'pill': [29106, 29107],
+                                     'narrator': {'picture': 29103, 'slice': [63, 63, 63, 63]}}).encode()
+            chc[29103] = png((690, 370), (230, 225, 200, 255))
+            chc[29104] = png((128, 128), (20, 80, 70, 255))
+            chc[29105] = png((105, 105), (220, 230, 200, 255))
+            chc[26998] = json.dumps({'pictures': {
+                'references/characters/ClaireHart/Avatar_Claire_Normal': [35, 0, 28169]}}).encode()
+            chc[28169] = png((220, 240), (180, 120, 100, 255))
+        library = SimpleNamespace(addon_resource=lambda addon, resource: archives[addon].get(resource))
+        r = ClaireRoundRenderer(SimpleNamespace(library=library))
+        return r, cr.ClaireRound.opened('Office', names, [], Random48(1))
+
+    def test_without_a_tutorial_there_is_no_question_mark(self):
+        r, game = self.renderer(tutorial=False)
+        r.draw_game(game, 16)
+        self.assertFalse(r.has_tutorial())
+        self.assertNotEqual(r.hit(game, *r.help_rect().center), ('help',))
+        r.open_tutorial()
+        self.assertIsNone(r.tutorial)
+
+    def test_the_question_mark_opens_the_pages_and_taps_go_through_them(self):
+        r, game = self.renderer()
+        r.draw_game(game, 16)
+        self.assertEqual(r.hit(game, *r.help_rect().center), ('help',))
+        self.assertLess(r.help_rect().bottom, r.top_bar_bottom() + 10)      # (the top bar's right socket)
+        self.assertGreater(r.help_rect().left, r.canvas.get_width() * 0.9)
+        r.open_tutorial()
+        self.assertEqual(r.hit(game, 10, 10), ('tutorial',))               # (every tap is the tutorial's)
+        self.assertEqual(r.hit(game, *r.orb_rect().center), ('tutorial',))
+        r.draw_game(game, 100)
+        r.tutorial_tap()                                                     # finishes the line
+        self.assertEqual(r.tutorial['page'], 0)
+        r.tutorial_tap()                                                     # turns the page
+        self.assertEqual(r.tutorial['page'], 1)
+        r.draw_game(game, 5000)
+        r.tutorial_tap()                                                     # (typed by now) closes after the last
+        self.assertIsNone(r.tutorial)
+
+    def test_every_part_a_page_may_light_has_a_place_on_screen(self):
+        r, game = self.renderer()
+        for units in ((384, 512), (384, 832), (512, 384)):
+            r.frame_units = units
+            r.draw_game(game, 16)
+            canvas = r.canvas.get_rect()
+            for name in self.LIT:
+                rects = r.tutorial_lit([name])
+                self.assertEqual(len(rects), 1, name)
+                self.assertTrue(canvas.contains(rects[0].clip(canvas)) and rects[0].width > 0, (name, units))
+
+    def test_the_pages_draw_at_every_shape_with_and_without_chcs_box(self):
+        for skin in (True, False):
+            r, game = self.renderer(skin=skin)
+            for units in ((384, 512), (384, 896)):
+                r.frame_units = units
+                r.open_tutorial()
+                for _ in range(3):
+                    r.draw_game(game, 400)
+                    r.tutorial_tap()
+                    r.tutorial_tap()
+
+    def test_lines_beside_the_ring_start_past_it_and_the_rest_at_the_boxs_edge(self):
+        """The text wraps around Claire's ring as the cases' narration does (dialogue.skin_ring_insets)."""
+        from exp_runtime.desktop_claire_round import NARRATION_TEXT
+        r, game = self.renderer()
+        r.draw_game(game, 16)
+        font, _ = r.tutorial_font(2.0)
+        lines, insets = r.ring_wrapped('word ' * 120, font, 2.0)
+        self.assertGreater(len(lines), 4)
+        self.assertGreater(insets[0], NARRATION_TEXT['left'] + 40)          # (past the ring)
+        self.assertEqual(insets[-1], NARRATION_TEXT['left'])                 # (below it)
+        self.assertEqual(sorted(insets, reverse=True), insets)
+
+    def test_the_builders_pages_light_only_known_parts(self):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'translate'))
+        import claire_rounds_addon as ra
+        self.assertEqual(len(ra.TUTORIAL_PAGES), 8)
+        for lit, text in ra.TUTORIAL_PAGES:
+            self.assertLessEqual(set(lit), set(self.LIT), text)
+            self.assertTrue(text.strip())
+
+
 if __name__ == '__main__':
     unittest.main()

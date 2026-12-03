@@ -127,8 +127,10 @@ intact. Imports use a worker and the shared atomic publication rules.
 Tap to continue or choose an option. Swipe to scroll episode lists and long
 choices. Name entry uses the iOS keyboard and the same native validation as
 desktop. The lower-left game control opens the original pause menu with Resume,
-then Skip Ahead, Undo and Quest Journal when they are offered, Options,
-Help & About and Main Menu. Manual Save/Load is in paused Options.
+then Skip Ahead, Undo, Save Progress, Load Progress, History and the Quest
+Journal (the Case Journal in Cause of Death) when they are offered, Options,
+Help & About and Main Menu. Without SHS HD, Save Progress and Load Progress are
+in paused Options.
 **Options → Extras → Choice Hints** optionally marks recognized score and
 relationship effects, classroom and timed word answers, and short sequences
 with deferred rewards. Uncertain consequences remain unmarked. Pause rows and
@@ -172,9 +174,8 @@ them. The sides keep the safe area (an iPhone's notch in landscape), and any
 letterboxing is black. The app turns with the device on iPad and iPhone and
 runs in Split View and Stage Manager windows. CoD menu clicks
 use its original sound, controlled by Sound separately from Music. The main
-menu's fourth button is **Switch Game**, in the original lettering and style;
-it checkpoints progress and opens the other imported game, or the chooser if
-that game is absent. Tap the info
+menu's fourth button is **More Games**, in the original lettering and style;
+it checkpoints progress and goes back to the game chooser. Tap the info
 icon for Help/About, including the SHSHD Runtime version and a GitHub project
 button that opens the system browser.
 

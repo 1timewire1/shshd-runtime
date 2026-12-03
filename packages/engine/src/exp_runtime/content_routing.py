@@ -75,6 +75,11 @@ def archive_game(archive, held=None):
             if addon_id in known:
                 return known[addon_id]
     meta = archive.metadata()
+    from .episode_index import NOVEL_PACK
+    if meta.pack_id == NOVEL_PACK and 'shs' in GAMES:
+        # (the SHS novel's Extended adaptation: no add-on and no table names its pack; smoke test 2026-12-03, the chooser's
+        # Add Content asked which game it was for)
+        return 'shs'
     for game in GAMES:
         if any(meta.pack_id in (game_table(game, table, {}) or {}) for table in PACK_TABLES):
             return game

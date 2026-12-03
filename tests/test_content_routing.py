@@ -53,6 +53,7 @@ class ArchiveGameTests(unittest.TestCase):
         self.assertEqual(self.game(episode(requires=(('ust', 1),)), held={'ust': 'cod'}), 'cod')
         self.assertEqual(self.game(episode(pack=31500)), 'cod')                     # (Claire Hart Classic's)
         self.assertEqual(self.game(episode(pack=31000)), 'shs')                     # (SHS '08's)
+        self.assertEqual(self.game(episode('Surviving High School: The Novel (Extended)', pack=32000)), 'shs')   # (smoke)
         self.assertEqual(self.game(episode('01: Making Some Dough', pack=101)), 'shs')
         self.assertEqual(self.game(episode('Volume One', pack=101)), 'cod')
         self.assertIsNone(self.game(episode()))                                     # (a Creator story: asked)

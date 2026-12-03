@@ -128,6 +128,22 @@ class SkipTests(unittest.TestCase):
         self.assertEqual(shown(session(SWAP, STORY)), ["And that's your bonus scene!", STORY])
         self.assertEqual(shown(session(SWAP, STORY, kinds=('social',))), [SWAP, STORY])
 
+    def test_a_reworded_swap_stands_on_its_own_while_the_plug_around_it_goes(self):
+        # (owner, 2026-12-02, V120_PLAN I4: In The Cards' Claire Hart line, kept reworded while the Pogo plug goes)
+        guest, reworded = 'The guest is about a clairvoyant.', "This episode's special guest is a clairvoyant."
+        def with_reword():
+            played = session(PLUG, SOCIAL, guest, SOCIAL, AND_NOW, STORY)
+            played.promo_tables.SWAPS = {digest(guest): ('social', reworded)}
+            return played
+        # (the connector stays after a reworded line, though a skipped line comes between: it leads into "And now...",
+        # as V120_PLAN I4 says; smoke test 2026-12-02)
+        self.assertEqual(shown(with_reword()), [reworded, AND_NOW, STORY])
+        plain = session(PLUG, SOCIAL, AND_NOW, STORY)               # (without one, a connector after skipped lines goes)
+        self.assertEqual(shown(plain), [STORY])
+        unskipped = with_reword()
+        unskipped.skip_promos = ('store',)
+        self.assertEqual(shown(unskipped), [SOCIAL, guest, SOCIAL, AND_NOW, STORY])
+
     def test_case_and_spacing_are_folded(self):
         self.assertEqual(shown(session('GRAB the authored   bundle in the store now!', STORY)), [STORY])
 
@@ -169,6 +185,13 @@ class TableTests(unittest.TestCase):
         self.assertTrue(all(name.endswith('.exp') for _, names in (*tables.ONLY.values(), *tables.EXCEPT.values())
                             for name in names))
         self.assertGreater(len(tables.LINES), 600)
+
+    def test_in_the_cards_guest_line_is_reworded_with_other_games_skipped(self):
+        line = 'Claire Hart is about a clairvoyant with the ability of sensing memories and feelings contained within personal objects.'
+        kind, shown_text = promo_lines_data.SWAPS[digest(line)]
+        self.assertEqual(kind, 'other')
+        self.assertTrue(shown_text.startswith("This episode's special guest is Claire Hart, a clairvoyant"))
+        self.assertEqual(PromoFilter(('other',), 'SS12_In_The_Cards_2.exp').decide(line), ('swap', shown_text))
 
     def test_the_owners_calls_for_a_few_lines(self):
         promo = PromoFilter(('store', 'social', 'other', 'announcements', 'next', 'signoffs'), 'any.exp')

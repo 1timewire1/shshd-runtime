@@ -74,6 +74,20 @@ class UserFolderTests(unittest.TestCase):
         with patch.object(Application, 'USER_FOLDER_ROOT', 'external'):
             self.assertEqual(Application.user_folder('Backups'), Path('external') / 'SHSHD Runtime Backups')
 
+    def test_a_notice_names_a_folder_as_the_devices_file_app_does(self):
+        # (iPad smoke test, 2026-12-03: "Saved to A559DB35-... / Documents / SHSHD Runtime Backups", the container's id)
+        from unittest.mock import patch
+        from exp_runtime.application import Application
+        from exp_runtime.platforms.ios import device_name
+        documents = Path('/private/var/mobile/Containers/Data/Application/A559DB35/Documents')
+        self.assertEqual(Application.folder_text(Path('/Users/me/Downloads/SHSHD Runtime Backups')),
+                         'me / Downloads / SHSHD Runtime Backups')                   # (a computer's, as ever)
+        with patch.object(Application, 'USER_FOLDER_ROOT', str(documents)), \
+                patch.object(Application, 'USER_FOLDER_SHOWN', f'On My {device_name("iPad11,1")} / SHSHD Runtime'):
+            self.assertEqual(Application.folder_text(documents / 'SHSHD Runtime Backups'),
+                             'On My iPad / SHSHD Runtime / SHSHD Runtime Backups')
+            self.assertEqual(Application.folder_text(Path('/elsewhere/x/y')), 'elsewhere / x / y')
+
 
 class LibraryActionTests(unittest.TestCase):
     def setUp(self):

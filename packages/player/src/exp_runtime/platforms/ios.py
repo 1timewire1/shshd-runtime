@@ -30,7 +30,8 @@ LOG_LIMIT = 2 * 1024 * 1024
 def device_name(machine=None):
     """This device's name for Sync Devices: its kind ("iPad", "iPhone"). iOS gives an app the owner's own name for the
     device only with an entitlement, and the socket's host name is "localhost" (iPad, 2026-11-19)."""
-    machine = machine if machine is not None else os.uname().machine          # 'iPad11,1', 'iPhone14,2'
+    if machine is None:             # 'iPad11,1', 'iPhone14,2' (no os.uname where the tests build the Host on Windows)
+        machine = os.uname().machine if hasattr(os, 'uname') else ''
     for kind in ('iPad', 'iPhone', 'iPod'):
         if machine.startswith(kind):
             return kind
@@ -115,6 +116,8 @@ class Host:
         # the Files app shows: the default (home's Downloads, else home) is the app's container on iOS, where the app
         # may not write (iPad, 2026-11-19: Sync Devices with Back Up Receiver First failed, "Operation not permitted").
         Application.USER_FOLDER_ROOT = str(self.directory)
+        # (the Files app shows the Documents as the app's own folder; a notice named the container's id, iPad 2026-12-03)
+        Application.USER_FOLDER_SHOWN = f'On My {device_name()} / {APP_NAME}'
         install_log(self.directory)
         self.update_future = None
         self.update_request = None

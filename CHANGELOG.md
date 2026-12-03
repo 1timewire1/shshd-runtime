@@ -1,9 +1,21 @@
 # Changelog
 
-## Unreleased (shshd-runtime)
+## 1.2.0 (shshd-runtime)
 
 ### Fixed
 
+- **iPad/iPhone notices named a folder by the app container's id** (v1.2.0 iPad smoke test, 2026-12-03): Back Up
+  Progress said "Saved to A559DB35-... / Documents / SHSHD Runtime Backups". A folder in the app's Documents is now
+  named as the Files app shows it: "On My iPad / SHSHD Runtime / SHSHD Runtime Backups" (`Application.folder_text`,
+  `USER_FOLDER_SHOWN`).
+- **The Creator's MCP `project_update` couldn't set a project's options** (v1.2.0 smoke test, 2026-12-03, the frozen
+  Creator): its `options` were taken as a choice's answers, so neither the settings that need no add-on (SHS's BREW
+  four) nor CoD's `narration_portrait` could be set through MCP ("Options must be a list" / "Invalid choice"). They are
+  `{name: true or false}` now, as the model checks them; the Creator's window was never affected.
+- **A Cause of Death save made mid-line could be set aside as corrupt after Story UI changed** (v1.2.0 smoke test,
+  2026-12-03): the skin lays out the dialogue page, so a line saved in one skin no longer matched its page in another,
+  and Continue said "Save file was corrupt". The page is now laid out again from where it was being read, as an old IPA
+  save's is (`Session.from_snapshot`).
 - **The main menu ran at 20-32 fps on the g54** (g54 round, 2026-11-30): an idle menu rebuilt its whole backdrop (wood,
   photo, ribbon, title) and rescaled every button piece each frame. Once the opening has settled the backdrop is one
   still picture made once, and each piece is scaled once (`HdMainMenu.backdrop_still`, `scaled_piece`).
@@ -55,6 +67,34 @@
 
 ### Added
 
+- **Secret in the Shadows' Case Journal as the game's own notebook** (owner, 2026-12-02): the pause menu's Case Journal
+  opens the game's open notebook over the dimmed story, every part's notes so far set on its pages and opened where the
+  newest part begins, its corners turning the pages (the arrow keys too) with the page-flip sound, the close button,
+  Escape or a tap anywhere else closing it. The story stays paused under it, its music too, and closing it shows the
+  pause menu again; a tap counts only if it began on the book (the menu's row opens it on the press). A frame no taller
+  than 2:3 shows the whole book, with the game's corners from three pages; a taller one (a phone) a page at a time, at
+  twice the text size, its two arrows along the book's foot from two pages (owner's g54 review, 2026-12-03). Its art, sound and layout are in `ch2` revision 5 (from the game's JournalUI prefab); an older
+  `ch2` keeps the journal's pages (`desktop_case_notebook.py`, `cod/profile.py` NOTEBOOKS).
+- **How To Play for Claire Hart Classic's rounds** (owner, 2026-12-02; ROADMAP 3.34): a "?" in the round's top bar (the
+  right socket, where Classic's options gear was) opens eight pages shown as a case's narration is: Claire in the
+  narrator's small ring on the narrator box, no name tab, the text wrapping around the ring (upright, not narration's
+  slant) and the Continue pill, at the story's own size, over the round screen dimmed but for the part each page tells
+  of (the list, the combo, the hint, the power-ups...). A tap finishes a line, then turns the page; the round's clock
+  waits while it shows. Classic had no round tutorial of its own (its code names `howToHOG`, with no data), so the pages
+  are new. `chcrounds` revision 3 carries them (the art is `chc`'s; `claire_hart.py rounds --patch` adds them to a built
+  revision 2).
+- **Secret in the Shadows' How To Play on a phone** (owner, 2026-12-02): taller than 4:3, its pages are restaged: the
+  game's own picture whole at the top, Claire's box under it across the frame (its tab and arrow kept) with the text 1.8
+  times larger and wrapped anew, Claire standing behind it as before. At 4:3 it stays the game's own stage.
+- **In The Cards' guest line, reworded** (owner, 2026-12-02; ROADMAP 3.2's last piece): with Skip Promos' Other Games on,
+  Cause of Death's two In The Cards side stories still drop their Pogo plug, but its line about Claire Hart, the
+  episodes' guest, stays, reworded to stand on its own ("This episode's special guest is Claire Hart, a clairvoyant who
+  can sense the memories and feelings held in personal objects."). A swap can now carry new text as well as cut a line
+  short (`promo_lines_data.SWAPS`, `tools/export_promo_lines.py` REWORDED); the episodes are untouched.
+- **Claire Hart's cases earn trophies from their rounds** (owner, 2026-12-02): a case finished in one play with its
+  hidden-object rounds averaging four stars or more (a skipped round counts 0) earns its trophy, in both games, with
+  their rounds add-on. The Level Summaries' half-stars ride in the engine's numbers (owner -30002), so saves, Undo and
+  Skip Ahead carry them; the cases show as trophy episodes wherever C4's trophies show (`score_lines.case_trophy`).
 - **Secret in the Shadows' object names in Classic's casing** (owner, 2026-11-30): each word capitalised ("Bag of
   Apples", "Emergency Evacuation Plan"), short joining words small, words with their own capitals kept ("ECG", "CDs",
   "WiFi"); its caps-lock slips and three names split in the wrong place ("Tennisr acket") put right. Display only, in
@@ -173,7 +213,8 @@
   Claire Hart's own title screens do (the title centred, the buttons two a row below it, in every Story UI skin) and their
   grid five tiles a row; the lists, Options and Help keep their card at its size in the middle. **4:3 Scenes is renamed 4:3
   Layout** and turns the menus with the stories. A title look's `cover` may keep a `focus` point in view, and its spec may lay
-  it out for 4:3 (`wide`). A game with a Story UI skin of its own now starts on it, whatever skin was shared before.
+  it out for 4:3 (`wide`). A game with a Story UI skin of its own now starts on it, whatever skin was shared before, and any other game
+  opened for the first time starts with Story UI Off.
 - **The add-on games' lists, Backdrop, Title Screen Music and the chooser's Add Content** (C2 third pass; owner,
   2026-11-28): an add-on game's Episodes On Demand is one flat list and its rows name no category or game tag (Now
   Airing keeps its years; SHS '08's On Demand and grid keep its chapters, quizzes and specials). The Settings pages' game tags are gone.
@@ -325,9 +366,10 @@
   state); older ones load with none. No sequel episodes exist yet: the translator is Stage 1.
 
 - **Claire Hart: Secret in the Shadows, all 51 cases** (Claire Hart plan S1–S4, 2026-11-24/25; [CLAIRE_HART.md](docs/CLAIRE_HART.md#secret-in-the-shadows)).
-  `tools/translate/claire_hart_shadows.py` translates the sequel's cases into 58 Cause of Death entries (pack 31900, CH2)
-  with the `ch2` add-on (653 MB, revision 3). Seven cases too long for one episode script come in halves, "(Part 1)" and
-  "(Part 2)" (ROADMAP 3.35).
+  `tools/translate/claire_hart_shadows.py` translates the sequel's cases into 51 Cause of Death entries (pack 31900, CH2)
+  with the `ch2` add-on (653 MB, revision 3). The seven cases too long for one script are one episode each, compiled as
+  two scene groups cut at a part's title card (`tools/translate/scene_groups.py`, shared by the translators; story
+  version 3; ROADMAP 3.35). They were two entries each, "(Part 1)" and "(Part 2)", before v1.2.0 was released.
   - **Each line has its speaker's face** on the game's stage, 84 looks cropped to Classic's head size, and photos framed
     as the game's.
   - **The Case Journal** (pause menu): a page a part, with a notice and the game's cue at each new entry; the
@@ -337,12 +379,12 @@
   - **Title Screen Look and Music** for the sequel.
   - **`ch2rounds`** (574 MB, optional) plays its 855 rounds for real on its own round screen: close-ups, multi-part
     objects, the Gold Key, the Psychic Sensor, spotlight rounds, the ×6 combo, "Not So Fast!", ten half-star checks and
-    "Scene Cleared!", with How To Play on the pause menu.
+    "Scene Cleared!", with How To Play behind the top bar's "?".
   - **Round Style** (Each Game's Own / Claire Hart Classic / Secret in the Shadows) plays either game's rounds under the
     other's rules and screen.
 
-  Saves are version 48 (a round may be the sequel's). Checked: all 58 entries against an independent walk; save/load and
-  Skip Ahead; every round of both games under both styles at 3:4, 4:3 and 9:20 (`tools/claire_round_audit/`); the
+  Saves are version 48 (a round may be the sequel's). Checked: all 51 entries against an independent walk; save/load and
+  Skip Ahead (and, in the seven long cases, saved and loaded on both sides of the scene switch); every round of both games under both styles at 3:4, 4:3 and 9:20 (`tools/claire_round_audit/`); the
   g54 at 57–60 fps in rounds.
 
 - **SD Portraits** (owner, 2026-11-25; Options › Extras, SHS only). Draws portraits in their standard originals:
@@ -410,7 +452,7 @@
 - **Claire Hart's pack 31500 registered** (Claire Hart plan Stage 0; `claire-hart` branch): its cases (titles tagged `(CHC)`)
   are filed under Claire Hart with the CH badge; they take chc's green backdrop under their 4:3 scenes and reach chc's
   portraits through look banks (look n's expression e at 30000 + 5n + e, from chc's spec at 26998;
-  [ADDONS.md](docs/ADDONS.md#chc-claire-hart-classic-in-progress-on-the-claire-hart-branch)). Probe sheet:
+  [ADDONS.md](docs/ADDONS.md#chc-claire-hart-classic)). Probe sheet:
   `reference/screenshots/verify/claire_hart/pack_31500_probe.png`.
 - **Title Screen Look for Cause of Death: Claire Hart** (Claire Hart plan Stage 0; owner, 2026-11-19; `claire-hart`
   branch): Add-Ons' Title Screen Look now works in CoD, with Claire Hart Classic's Play Now screen (its forest, and Claire and

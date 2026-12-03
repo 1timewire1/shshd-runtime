@@ -711,8 +711,11 @@ class Application:
         if kind in ('export_episodes', 'mark_read'):
             return {r['id'] for r in episodes}
         if kind == 'mark_trophies':
+            from .score_lines import case_trophy_eligible
             from .score_lines_data import TROPHY
-            return {r['id'] for r in episodes if r.get('name') in TROPHY} | Application.trophy_ids(self, library)
+            addons = [a.get('addon') for a in getattr(library, 'addons', None) or ()]
+            return ({r['id'] for r in episodes if r.get('name') in TROPHY or case_trophy_eligible(r, addons)}
+                    | Application.trophy_ids(self, library))
         return {r['id'] for r in episodes if self.has_tree(r, library)}
 
     def open_choice(self, kind):
@@ -918,6 +921,9 @@ class Application:
     # Where a phone's backups and exports go: the host's own folder for files a player can reach (Android: the app's
     # external files folder), else the player's Downloads (else their home folder).
     USER_FOLDER_ROOT = None
+    # USER_FOLDER_ROOT as the device's own file app names it, for notices (iOS: "On My iPad / SHSHD Runtime"); None: by
+    # its folders.
+    USER_FOLDER_SHOWN = None
 
     @classmethod
     def user_folder(cls, name):
@@ -928,10 +934,19 @@ class Application:
         base = home / 'Downloads' if (home / 'Downloads').is_dir() else home
         return base / f'{APP_NAME} {name}'
 
-    @staticmethod
-    def folder_text(folder):
+    @classmethod
+    def folder_text(cls, folder):
         """A folder for a notice, named folder by folder ("Downloads / SHSHD Runtime Backups"): a notice wraps at
-        spaces, and a path has none."""
+        spaces, and a path has none. One in USER_FOLDER_ROOT starts from USER_FOLDER_SHOWN where a host names it (iOS:
+        the Files app's "On My iPad / SHSHD Runtime", not the app container's id; iPad smoke test, 2026-12-03)."""
+        folder = Path(folder)
+        if cls.USER_FOLDER_ROOT is not None and cls.USER_FOLDER_SHOWN:
+            try:
+                inner = folder.relative_to(cls.USER_FOLDER_ROOT)
+            except ValueError:
+                inner = None
+            if inner is not None:
+                return ' / '.join((cls.USER_FOLDER_SHOWN, *inner.parts))
         parts = [part for part in (folder.parent.parent, folder.parent, folder) if part.name]
         return ' / '.join(part.name for part in parts[-3:]) or str(folder)
 
@@ -1869,6 +1884,10 @@ class Application:
             self.shell.main.show_airing = self.airing_shown()
             self.shell.main.airing_label = RECENTLY_PLAYED if self.recently_played() else None
             self.shell.main.show_lists = self.single_episode() is None
+        if self.library is not None:
+            # (open_library looked for missing previews among the base game's own episodes, before this view: an add-on
+            # game's were never drawn when the base game had all of its own; smoke test 2026-12-02, Claire Hart's tiles)
+            self.prepare_previews()
 
     @property
     def chooser_key(self):
@@ -2207,8 +2226,11 @@ class Application:
         key = (id(library), len(library.episodes))
         cached = getattr(self, '_trophy_eligible', None)
         if cached is None or cached[0] != key:
+            from .score_lines import case_trophy_eligible
             from .score_lines_data import TROPHY
-            cached = (key, frozenset(e['id'] for e in library.episodes if e.get('name') in TROPHY))
+            addons = [a.get('addon') for a in getattr(library, 'addons', None) or ()]
+            cached = (key, frozenset(e['id'] for e in library.episodes
+                                     if e.get('name') in TROPHY or case_trophy_eligible(e, addons)))   # (I1: cases)
             self._trophy_eligible = cached
         return cached[1]
 
@@ -2240,6 +2262,10 @@ class Application:
         """C4: a trophy line the live game has shown is kept at once (State.keep_trophies), so an Undo, a crash or a
         closed app can't lose it. Cheap while nothing new was earned: a play has a few trophy lines at most."""
         session = getattr(self.game, 'session', None) if getattr(self, 'game', None) else None
+        if hasattr(session, 'note_case_trophy'):
+            # (I1: a Claire Hart case's rounds trophy is noted at its end, before the check below; State.keep_trophies
+            # noted it only once something else was earned, so a case never got it. Smoke test 2026-12-02)
+            session.note_case_trophy()
         earned = getattr(session, 'trophies', None)
         state = getattr(self, 'state', None)
         if not isinstance(earned, set) or not earned or state is None or not hasattr(state, 'keep_trophies'):

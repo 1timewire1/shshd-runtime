@@ -86,6 +86,15 @@ class CreatorNarrationPortraitTests(unittest.TestCase):
         shs = SimpleNamespace(record=dict(pack_id=30000), library=SimpleNamespace(game_id='shs'), presentation={'duet': (1, 2)})
         self.assertEqual(presentation_feature(shs, 'duet'), (1, 2))       # SHS still takes every member
 
+    def test_claire_harts_packs_take_it_from_their_manifests(self):
+        """Smoke test 2026-12-02: C1 moved Claire Hart's rows into its add-on manifests (cod/profile ADDON_MANIFESTS), and
+        presentation_feature read the profile's table alone, so neither game's narration showed a portrait."""
+        from types import SimpleNamespace
+        from exp_runtime.content import presentation_feature
+        for pack in (31500, 31900):
+            case = SimpleNamespace(record=dict(pack_id=pack), library=SimpleNamespace(game_id='cod'), presentation={})
+            self.assertIs(presentation_feature(case, 'narration_portrait'), True, pack)
+
 
 if __name__ == '__main__':
     unittest.main()

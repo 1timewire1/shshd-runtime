@@ -70,7 +70,7 @@ The release body comes from [RELEASE.md](../RELEASE.md) at the repository root.
 Update it before tagging a version. [CHANGELOG.md](../CHANGELOG.md) records
 release history, with upcoming changes under **Unreleased**.
 
-The prepared release notes ([RELEASE.md](../RELEASE.md)) describe this fork's **v1.1.1**. Upstream's
+The prepared release notes ([RELEASE.md](../RELEASE.md)) describe this fork's **v1.2.0**. Upstream's
 earlier releases remain documented in the changelog.
 
 exp-runtime v0.6.0 added an optional seventh distribution, the episode creator (`shshd-runtime-creator` here). Its wheel
@@ -179,7 +179,8 @@ reading unencrypted archives. This adds no third-party runtime dependency.
 
 The build bundles Python and the runtime dependencies. No APK, IPA, EXPs, Ghidra,
 Ren'Py SDK, extracted resources or old checkout are required to build it.
-On first launch, choose SHS or CoD, supply its APK/IPA, and add its episode files.
+On first launch, the game chooser offers Bulk Import (both games' files at once) or each game's own setup: supply
+its APK/IPA and add its episode files.
 Extraction happens locally; the application has no game download service.
 
 To run from source instead:

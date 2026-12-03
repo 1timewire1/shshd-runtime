@@ -40,8 +40,9 @@ Girl save from the current expansion save. Native save formats are not read by
 the compatible runtime. The native analytics names and visible English labels
 differ: string 127 is "Weekly Free Episode", and 91 is "More Episodes".
 Native labels are loaded from the player's APK, not embedded as copied game
-data. The fourth button is the authored **Switch Game** action; it retains
-the original 533 glyph font, artwork, placement and entrance/pressed states.
+data. The fourth button is the authored **Switch Game** action (labelled **More
+Games** in the HD menus, leading to the game chooser); it retains the original
+533 glyph font, artwork, placement and entrance/pressed states.
 Help/About displays the installed SHSHD Runtime version, independently of the
 imported game's version. Its GitHub button opens the configured public project
 URL in the system browser only when selected, on desktop and iOS.
@@ -329,7 +330,7 @@ and reports the write error. See the [exit contract](STORY_SERVICES.md#episode-e
 | File, relative to the library | Schema / behavior |
 | --- | --- |
 | `player.json` | `{version:1, selected:SHA256, music:bool, sound:bool, order:"episode"\|"title", preferred_language:"en"\|"fr"\|"it"\|"de"\|"es"}`; old files default to episode order and English, or (from before Preferred Language, 2026-11-18) take the first of `title_language`, `dsi_language`, `shs11_language` and `story_language` that isn't English (`languages.preferred_from`). `names` (object of `$KEY` to string, at most 4096) is the name table every episode shares ([RUNTIME.md](RUNTIME.md#names-shared-across-episodes)). `finished` (sorted list of episode ids, this fork's, 2026-11-19): the episodes played to their end once, whose play / pause icon in Now Airing and Episodes On Demand is green (a newer copy takes the mark of the copies it replaced, its `carries`); filled in from saves left at a story's end, carried by Back Up / Restore Progress and Sync Devices (added to the receiver's), cleared by Delete All Saves |
-| `saves/<episode-sha>.shs-save.json` | Existing manual F5/F9 slot, [runtime save schema](RUNTIME.md#runtime-save-schema-version-13) |
+| `saves/<episode-sha>.shs-save.json` | Existing manual F5/F9 slot, [runtime save schema](RUNTIME.md#runtime-save-schema) |
 | `settings.json` (the app's data folder, not a library) | `{version:1, check_for_updates:bool, preferences:{...}, start_in:"auto"\|"games"\|"shs"\|"cod" (default "auto"), last_game:"shs"\|"cod"\|null}`. `preferences` holds the Options both games share (`menu.SHARED_PREFERENCES`), which override `player.json`'s copies; an older file with only `check_for_updates` still reads. Also `aspect_ratio` ("3:4"\|"2:3"\|"9:16"\|"fit"\|null: General's Aspect Ratio, this device's own), `backup_folder` and `export_folder` (Data Management's folders, null for the default) and the hidden `test_channel` port |
 | `saves/<episode-sha>.shs-auto.json` | Automatic checkpoint on menu return and application exit, same schema |
 
@@ -510,9 +511,10 @@ menu's entrance and exit transitions. SHS HD's `SHSEngine::notifyNewMenu`
   stepped through the values. Extras' DSi Backgrounds (Off, Sharp, Smooth) is one too (owner, 2026-11-19). Data
   Management's Exports Folder and Backups Folder show their folder the same way, under the name with a `>`; the row opens
   the folder browser (it was an orange button with the folder's name; owner, 2026-11-19).
-- **Add-Ons on the main menu** (owner, 2026-11-09): Use Translated Mini-Games, a **Per-Game Settings** page holding the other
-  add-on switches (back from it returns to Add-Ons), and **Title Screen Music**, a choice page of the tunes the menu can play
-  ([ADDONS.md](ADDONS.md#settings)). Choosing one plays it at once, from its start. The pause menu keeps them all on Add-Ons.
+- **Add-Ons on the main menu** (owner, 2026-11-09; since 2026-11-28 only in an add-on game opened from the game chooser):
+  the game's own switches (Use Translated Mini-Games and its add-on's). Per-Game Settings is retired, and **Title Screen
+  Music**, a choice page of the tunes the menu can play ([ADDONS.md](ADDONS.md#settings)), is on Extras. Choosing one plays
+  it at once, from its start. The pause menu keeps the game's switches on Add-Ons.
   Native exits (`notifyMenuRemoved` -> `animateView` with the exit byte) are not
   decompiled, so the reverse slide is ours.
 - **Music switch.** In the main menu, off fades the menu's song over 1000 ms
@@ -872,7 +874,8 @@ at once. An add-on game is one an add-on carries a chooser icon for (spec
 Surviving Hollywood, New Rules and the X360 prototype in SHS's; Claire Hart Classic, Secret in the Shadows and made
 add-ons such as User Test in CoD's. Its episodes are the packs whose Title Screen Look is its key. Opening one opens its
 library as that game (`Application.game_view`): the main menu in its Title Screen Look and Music, and Now Airing and
-Episodes On Demand holding its episodes alone; Options and Data Management (its lists too) stay the whole library's.
+Episodes On Demand holding its episodes alone. (At first Options and Data Management stayed the whole library's; the
+second pass below gave each game its own.)
 General's Start In lists the add-on games too (`shs/nr`), Last Played reopens one as it was opened, and the chooser's
 order is kept in settings.json's `played`.
 
@@ -898,10 +901,10 @@ while, and shows how far it has got (`Application.report_progress`, the import f
 The chooser's Options is the HD main menu's Options (`AppOptions`): the pause menu's own pages, controls and
 input, on the same card. Its value buttons and the sliders' speakers are drawn as shapes too. It reads and writes the
 shared options in `settings.json`, since no library is open there; the next game opened takes them, because the
-shared copy wins. Options only one game offers are left out (`ONE_GAME_OPTIONS`: SHS's ad intros,
-New Rules Hi-Res Portraits and Preferred Language); each game's own Options still has them. Its pages:
-- General, Sound, Controller (with a controller connected), Extras and Add-Ons (the switches that only concern translated
-  games and addons; hidden when none of them is offered);
+shared copy wins. Options each game keeps for itself are left out (`ONE_GAME_OPTIONS`: Choice Hints, Ask to Skip Mini-Games,
+the translated games' and add-ons' switches, the backdrops, Dim Backdrops, 4:3 Layout and Preferred Language); each game's own
+Options still has them. Its pages:
+- General, Sound, Controller (with a controller connected) and Extras (no Add-Ons: that page is an add-on game's own);
 - Data Management for both games (owner, 2026-10-30), with the Backups and Exports folders and Reset Settings.
   Choosing a folder returns to its page with the notice. Each game that has a library is opened for a row in turn
   (`AppOptions.each`, `Application.opened_library`):

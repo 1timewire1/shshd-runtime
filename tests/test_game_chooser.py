@@ -177,6 +177,11 @@ class PerGameTests(unittest.TestCase):
         self.assertEqual((state.ch_dialogue, state.title_music), ('off', 'default'))
         MenuState.use_game(state, 'cod/chc', 'classic')
         self.assertFalse(state.arena_minigames)                 # its own, kept
+        # A game opened for the first time after a skinned one: Story UI Off, not the shared value the last game left
+        # (smoke test 2026-12-02: CoD after Claire Hart Classic wore Classic's skin)
+        settings.set_preferences(dict(settings.preferences, ch_dialogue='classic'))
+        MenuState.use_game(state, 'shs/nr', None)
+        self.assertEqual(state.ch_dialogue, 'off')
         again = AppSettings(Path(folder.name) / 'settings.json')
         self.assertEqual(again.per_game['cod/chc']['arena_minigames'], False)
 

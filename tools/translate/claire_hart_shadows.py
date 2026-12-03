@@ -72,8 +72,15 @@ from claire_hart import markdown_table, mp3, norm, story_text      # noqa: E402
 from exp_runtime.claire_round_services import shadows_key  # noqa: E402
 
 PACK_ID = 31900
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'ch2', 'Claire Hart: Secret in the Shadows', 4     # (2: S2b's skin; 3: the title;
-#                                                                                            4: the game chooser's icon)
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'ch2', 'Claire Hart: Secret in the Shadows', 5     # (2: S2b's skin; 3: the title;
+#                                                                         4: the game chooser's icon; 5: the notebook)
+# Revision 5 (owner, 2026-12-02; reference/V120_PLAN.md I3): the Case Journal as the game's own notebook (its JournalUI /
+# notebookPrefab in HogPTSDcomboScene, `053aa8d9b`): the open book, the round corner button, its arrows and close icon, the
+# page-flip sound, and a spec of the layout (desktop_case_notebook.py, cod/profile.py NOTEBOOKS).
+NOTEBOOK_SPEC = 29300
+NOTEBOOK_BOOK = 'textures/SD/temp/cmp_notebookOpen'             # 683 x 510, the game's only copy (SD)
+NOTEBOOK_FRAMES = ('btn_secondary_round', 'icn_arrow_left', 'icn_arrow_right', 'icn_close')
+NOTEBOOK_FLIP = 'references/gamesfx/ogg/pageFlip'
 # The ch2 revision the cases need: 1. Revision 2 adds only the skin, which the player draws when it finds it (as chc's 2).
 CASES_NEED_CH2 = 1
 TITLE_TAG = ' (CH2)'
@@ -82,8 +89,9 @@ FACE_SLOTS = {'normal': 0, 'neutral': 0, 'angry': 1, 'happy': 2, 'sad': 3, 'surp
 BACKDROP_BASE, MUSIC_BASE, STORY_OBJECT_BASE, PORTRAIT_BASE = 26000, 26900, 27000, 28000
 SPEC, FRAME_BACKDROP, SPEC_VERSION = 26998, 26999, 1
 JOURNAL_SOUND = 26940                        # DS_Call_Attention, the journal's cue (decision J)
-STORY_VERSION = 2                            # the cases' version (episode_version.py; 2: Use Translated Mini-Games
-                                             # asked before each round, V120_PLAN.md H2)
+STORY_VERSION = 3                            # the cases' version (episode_version.py; 2: Use Translated Mini-Games
+                                             # asked before each round, V120_PLAN.md H2; 3: the seven long cases whole,
+                                             # in scene groups, their "(Part 2)" episodes gone)
 LOOK_BANK_BASE = 30000                       # cod/profile.py LOOK_BANKS[31900]: look n is 30000 + 5n on
 FRAME_ART = 'textures/SD/episodeSelector/episodeselector_bg'
 JOURNAL_CUE = 'references/gamesfx/ogg/Claire_Hart_2_DS_Call_Attention'
@@ -263,7 +271,7 @@ class Mirror:
 
     def case_description(self, number):
         """The case's own description, as its case selector shows it (caselist.json `case_list[n-1].description`), for
-        the episode info card (resource 8; owner, 2026-11-29); both halves of a split case carry it. '' for none: case
+        the episode info card (resource 8; owner, 2026-11-29). '' for none: case
         45 ships only the placeholder "Description for Case 45" (OG/docs/CLAIRE_HART_CASE_DESCRIPTIONS.md)."""
         case_list = load(self.cases_dir / 'caselist.json')['case_list']
         text = ' '.join(str(case_list[number - 1].get('description') or '').split()) if number <= len(case_list) else ''
@@ -866,26 +874,15 @@ def store_scenes(mirror, cache=None):
     return out
 
 
-def convert(mirror, art, number, title, parts, *, half=None, before=(), case_parts=None):
+def convert(mirror, art, number, title, parts):
     """A case as (a Creator Project for Cause of Death, its backdrop slices, a report): its parts in order, each opened by
     a title card over its store picture's scene (N, N2), its chapters, and each round: played for real behind the
-    claire2_round query (S3), else its stand-in line (G).
-
-    A case too long for one episode (the native script's text limit) is built in two halves (owner, 2026-11-25; may be
-    revisited if the limit is raised for Choices): `half` 1 or 2, titled "(Part 1)" / "(Part 2)" in the picker, the second
-    numbered case x 10 + its first part's number; `before` are the first half's parts, whose finished journal pages the
-    second half starts with (no notices); `case_parts` the whole case's part count (the journal's "Part n:" titles)."""
+    claire2_round query (S3), else its stand-in line (G). One too long for one native script is cut into scene groups at
+    its parts' title cards (case_episodes)."""
     from exp_runtime.creator import Project
     builder = make_builder()(mirror, art, art['names'])
     title = story_text(title)
-    whole = case_parts or len(parts)
-    for part in before:
-        texts = [text for _, text in journal_queue(part)]
-        if texts:
-            builder.add('quest', text='\n\n'.join(texts), params={
-                'number': part.number - 1, 'title': (f'Part {part.number}: {story_text(part.title)}' if whole > 1
-                                                     else story_text(part.title))[:80]})
-            builder.report['journal pages carried from the first half'] += 1
+    whole = len(parts)
     for part in parts:
         # The part's title over the case's, as Classic's cards (owner, 2026-11-20).
         builder.add('title', text=story_text(part.title), params={
@@ -906,9 +903,8 @@ def convert(mirror, art, number, title, parts, *, half=None, before=(), case_par
                                  key=shadows_key(number, part.number, played))
         builder.log['journal entries never unlocked'] += len(builder.queue)
     builder.add('end')
-    episode = number * 10 + (parts[0].number if half == 2 else 0)
-    shown = f'{title} (Part {half})' if half else title
-    project = Project(title=shown + TITLE_TAG, game='cod', pack_id=PACK_ID, episode_id=episode,
+    episode = number * 10
+    project = Project(title=title + TITLE_TAG, game='cod', pack_id=PACK_ID, episode_id=episode,
                       episode_version=STORY_VERSION, nodes=builder.nodes)
     project.description = mirror.case_description(number)      # (the info card: resource 8)
     project.price = mirror.prices.get(episode, '')
@@ -963,6 +959,7 @@ def addon(mirror, progress=print):
     progress(f'tracks: {len(tracks)}')
     with Image.open(mirror.files[FRAME_ART]) as image:
         resources[FRAME_BACKDROP] = png(image.convert('RGB'))
+    resources.update(notebook_resources(mirror))                   # (revision 5: the notebook)
     art = mirror.look_banks(ids)
     resources[SPEC] = json.dumps(spec(mirror, art), separators=(',', ':')).encode('utf-8')
     import ch2_dialogue_skin
@@ -1002,6 +999,44 @@ def title_resources(mirror):
     with tempfile.TemporaryDirectory() as folder:
         jingle = mp3(mirror.files[mirror.path(JINGLE)], folder)
     return {TITLE_SPEC: json.dumps(TITLE_LOOK).encode(), TITLE_ART: picture, TITLE_MUSIC: jingle}
+
+
+def notebook_resources(mirror):
+    """Revision 5's notebook, {resource: bytes}: the spec (NOTEBOOK_SPEC) and its pieces after it. Places are the
+    prefab's, on its 1066 x 600 stage from the book's centre, y up: each page's text area [left, top, width, height] (the
+    RichText's 36 at 0.5: 18 px on 23 px lines, colour 33), the corner buttons, the close button."""
+    from PIL import Image
+    import claire_hart_shadows_rounds as rounds
+    import claire_rounds_addon as cra
+    frames = json.loads((Path(mirror.root) / rounds.FRAMES).read_text(encoding='utf-8'))
+    out, ids = {}, {}
+    def put(name, data):
+        ids[name] = NOTEBOOK_SPEC + 1 + len(ids)
+        out[ids[name]] = data
+    book = Image.open(mirror.files[mirror.path(NOTEBOOK_BOOK)]).convert('RGBA')
+    put('book', cra.png(book))
+    sizes = {'book': book.size}
+    pages = {}
+    for name in NOTEBOOK_FRAMES:
+        frame = frames[name]
+        if frame['texture'] not in pages:
+            pages[frame['texture']] = Image.open(Path(mirror.root) / frame['texture']).convert('RGBA')
+        x, y, w, h = frame['rect']
+        page = pages[frame['texture']]
+        picture = page.crop((x, y, x + h, y + w)).transpose(Image.ROTATE_90) if frame['rotated'] else \
+            page.crop((x, y, x + w, y + h))
+        put(name, cra.png(picture))
+        sizes[name] = picture.size
+    with tempfile.TemporaryDirectory() as folder:
+        put('flip', cra.wav(mirror.files[NOTEBOOK_FLIP], folder))      # (WAV, as the rounds' sounds: Desktop._sound)
+    spec = {'version': 1, 'stage': [1066, 600], 'dim': 166,
+            'pictures': {name: [ids[name], *sizes[name]] for name in sizes}, 'flip': ids['flip'],
+            'font': 29190, 'bold': 29191,                       # (the dialogue skin's Roboto, ch2_dialogue_skin FONT_*)
+            'text': {'size': 18, 'line': 23, 'colour': [33, 33, 33]},
+            'pages': [[-265.5, 188.5, 230, 325], [35.5, 188.5, 230, 325]],
+            'corners': [[-339, 0], [339, 0]], 'close': [336, 258], 'spine': 341.5}
+    out[NOTEBOOK_SPEC] = json.dumps(spec).encode()
+    return out
 
 
 def patch_addon(built, added, out_path):
@@ -1124,33 +1159,16 @@ def write_reviews(folder, reviews):
 
 
 def case_episodes(mirror, art, number, title, parts):
-    """[(file name, (project, slices, report, .exp bytes))]: the case as one episode, or, too long for the native script
-    (its text limit), as two halves split at the part boundary that balances their text best of those where both fit."""
+    """[(file name, (project, slices, report, .exp bytes))]: the case as one episode. One too long for one native script is
+    cut into scene groups at its parts' title cards (scene_groups.py; owner, 2026-12-02: the seven long cases were two
+    episodes, "(Part 1)" and "(Part 2)", until v1.2.0)."""
     from claire_hart import compiled
-    from exp_runtime.creator.model import ProjectError
+    import scene_groups
     project, slices, report = convert(mirror, art, number, title, parts)
-    try:
-        return [(f'CH2_{number:03d}.exp', (project, slices, report, compiled(project, slices)))]
-    except ProjectError as error:
-        if 'single-script' not in str(error) or len(parts) < 2:
-            raise
-
-    def text_size(nodes):
-        return sum(len(node.text or '') for node in nodes)
-    sizes = [text_size(convert(mirror, art, number, title, [part])[0].nodes) for part in parts]
-    order = sorted(range(1, len(parts)), key=lambda k: abs(sum(sizes[:k]) - sum(sizes[k:])))
-    for k in order:
-        try:
-            halves = []
-            for half, chosen, before in ((1, parts[:k], ()), (2, parts[k:], parts[:k])):
-                project, slices, report = convert(mirror, art, number, title, chosen, half=half, before=before,
-                                                  case_parts=len(parts))
-                halves.append((f'CH2_{number:03d}_{half}.exp', (project, slices, report, compiled(project, slices))))
-            return halves
-        except ProjectError as error:
-            if 'single-script' not in str(error):
-                raise
-    raise ProjectError(f'case {number} fits in no two halves')
+    groups = scene_groups.assign(project, [node.id for node in project.nodes if node.kind == 'title'])
+    if groups > 1:
+        report['scene groups'] = groups
+    return [(f'CH2_{number:03d}.exp', (project, slices, report, compiled(project, slices)))]
 
 
 def main(argv=None):
@@ -1270,6 +1288,7 @@ def main(argv=None):
         import addon_icons
         added = dict(title_resources(mirror))
         addon_icons.add_icons(added, ADDON_ID)                          # (revision 4: the game chooser's icon)
+        added.update(notebook_resources(mirror))                       # (revision 5: the notebook)
         size = patch_addon(args.patch, added, made)
         made.replace(out)                           # (the patched build may be the one it replaces)
         print(f'addon: {ADDON_TITLE!r} revision {ADDON_REVISION} -> {out} ({size // 2 ** 20} MB)')

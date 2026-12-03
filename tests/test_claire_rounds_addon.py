@@ -148,6 +148,28 @@ class ShareBasesTests(unittest.TestCase):
             self.assertEqual((out.read(26002), out.read(27001)), (b'den, its own', b'pack 1'))
             self.assertEqual(addon_record(out), ('provides', dict(id='chcrounds', title='Rounds', revision=2)))
 
+    def test_how_to_play_is_added_to_a_built_revision_2(self):
+        """V120_PLAN.md I2: add_tutorial gives a built chcrounds the eight pages as revision 3 (their art is chc's), the
+        rest streamed through as it was."""
+        import claire_rounds_addon as ra
+        from exp_runtime.addons import RESOURCE as ADDON_RECORD, addon_record, provides_bytes
+        from exp_runtime.exp import ExpArchive, encode_exp
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            spec = {'version': 1, 'scenes': {'Office': {'base': ['chc', 26010], 'sprites': 27001}}}
+            (folder / 'rounds.exp').write_bytes(encode_exp({
+                26000: json.dumps(spec).encode(), 27001: b'pack 1' * 1000,
+                ADDON_RECORD: provides_bytes('chcrounds', 'Claire Hart Classic: Rounds', 2)}))
+            report = ra.add_tutorial(folder / 'rounds.exp', folder, folder / 'out.exp', progress=lambda *_: None)
+            self.assertEqual(report['pages'], 8)
+            out = ExpArchive((folder / 'out.exp').read_bytes())
+            tutorial = json.loads(out.read(26000))['tutorial']
+            self.assertEqual([p['text'][:20] for p in tutorial['pages']][:2], ['Find the objects. Th', 'Keep the combo going'])
+            self.assertEqual(tutorial['pages'][4]['lit'], ['hint'])
+            self.assertEqual(out.read(27001), b'pack 1' * 1000)
+            self.assertEqual(sorted(out.entries), sorted([26000, 27001, ADDON_RECORD]))
+            self.assertEqual(addon_record(out)[1]['revision'], 3)
+
 
 if __name__ == '__main__':
     unittest.main()

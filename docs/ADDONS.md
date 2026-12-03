@@ -85,7 +85,7 @@ Replacing an episode adds a new record beside the old one, as an episode's id is
 ## Picker icons
 
 Each translated game's add-on holds the game's icon for a game chooser that lists the add-on games beside SHS and CoD
-(owner, 2026-11-21; ROADMAP 3.31): packed now, so that feature needs no add-on update. The player doesn't read them yet.
+(owner, 2026-11-21; ROADMAP 3.31): packed now, so that feature needs no add-on update. The game chooser reads them (spec 26950).
 
 | Resource | What |
 | --- | --- |
@@ -139,7 +139,7 @@ python tools/translate/translate.py newrules addon --pud RES_LARGE_PUD --x1i X1I
 
 ### `shsx360`: the cancelled Xbox 360 game
 
-Required by the four [X360](X360.md) stories, and read optionally for New Rules' X360 Arena Skin. Revision 23, about 48 MB (23 adds only its [picker icon](#picker-icons)).
+Required by the four [X360](X360.md) stories, and read optionally for New Rules' X360 Arena Skin. Revision 24, about 48 MB (24 recuts the Diss Battle's music to loop cleanly; 23 added only its [picker icon](#picker-icons)).
 Revision 22 moves Josh's dance and the leash game's cast into their own add-on, [`shsx360anim`](#shsx360anim-the-x360-animations)
 (owner, 2026-11-18), so this one is about half the size; no story needs them. Revision 21 added the leash game's cast (89 MB
 with it), revision 20 the dance under each room's own lights ([X360.md](X360.md#joshs-dance)).
@@ -216,7 +216,7 @@ python tools/translate/translate.py shs11 --art IT_480X800_JAR --english N73_JAR
 ### `shsbrew`: the BREW games
 
 Required by every translated [BREW](BREW.md) story (126: the '08 Campaign, the Classic stories, the M.A.S.H. packs and Fall
-'06), under either game's badge. It holds all their art and music, and the stories hold only their scripts. Revision 14,
+'06), under either game's badge. It holds all their art and music, and the stories hold only their scripts. Revision 15 (2026-12-01, shipped with the fixed Chips Ahoy!),
 about 19.3 MB; the stories ask for revision 7 (Theme Park's card 11), since the later ones only redraw pictures or add the
 main menu's art and (14) the [picker icons](#picker-icons), '07's and '08's.
 
@@ -300,8 +300,7 @@ The Preview was version 4 from this change and is 5 now, with badges for one lin
 the portraits and backgrounds).
 
 **Switch:** "Use SHW Art in Preview" (its SHW in the Surviving Hollywood tag's gold, as the Arena Skin's X360; called "Hollywood
-Art" until 2026-11-19), with the '07 tag, on by default: on the Add-Ons page in the Preview, and on Per-Game Settings when the
-library holds `shshw`.
+Art" until 2026-11-19), on by default: on SHS '07's Add-Ons and in the Preview's pause menu, when the library holds `shshw`.
 
 ```sh
 python tools/translate/shw.py --demo-jar SURVIVING_HOLLYWOOD_DEMO_JAR --out OUT_DIR
@@ -422,7 +421,8 @@ python tools/translate/dsi.py --nds DSI_IMAGE --library SHS_LIBRARY --out OUT_DI
 
 ### `chslim`: Claire Hart (Slim)
 
-Optional, for Cause of Death. Revision 2, about 17 MB (revision 1, about 21 MB, also held Claire Hart's own extras: see `chc`).
+Optional, for Cause of Death. Revision 2, about 17 MB (revision 1, about 21 MB, also held Claire Hart's own extras: see `chc`). The v1.2.0 Bulk Import
+zip carries revision 2.
 
 CoD's portraits are 110 × 120, downscaled about 4.17 times from Claire Hart Classic's 458 × 500 originals, so this pack carries the
 sharper art. CoD's episodes can't name an addon and a portrait's ID differs between episodes, so the player finds it by a hash of the
@@ -445,15 +445,15 @@ size in play doesn't change, as `standard_portrait` keeps it at the size CoD's p
   translation"), so those moved to `chc`.
 - **Stable IDs:** so that `chc` supersedes it. Both hold each portrait under the same ID.
 
-**Switches:** "HD Portraits in CoD" and "Backdrop" on the Add-Ons page, with the CH tag, shown when the addon is imported and on by default.
-The backdrop takes the place of the SHS HD Backdrop in play and on CoD's menus.
+**Switches:** "HD Portraits in CoD" on Cause of Death's Extras and Claire Hart's green in General's Backdrop, shown when the
+addon is imported and on by default. The backdrop takes the place of SHS HD's collage in play and on CoD's menus.
 
 ```sh
 python tools/translate/chslim.py --mirror CLAIRE_HART_DIR --pairs PAIRS.txt --catalog COD_CATALOG_PORTRAITS \
     --cod-library COD_LIBRARY --extras EXTRAS_DIR --out OUT_DIR [--chc]
 ```
 
-### `chc`: Claire Hart Classic (`claire-hart` branch)
+### `chc`: Claire Hart Classic
 
 The add-on of the translated Claire Hart Classic cases (Other Games/docs/CLAIRE_HART_PLAN.md), pack 31500. Revision 1 began
 (2026-11-19) as chslim revision 1 exactly, under the same IDs and the same map at 28000, so CoD's portrait swap works the same
@@ -496,11 +496,12 @@ the picture its spec at 26998 (`looks`: 185 looks, a face a look lacks given as 
 
 **Story UI** (Extras, every game's: owner 2026-11-30; it was on an add-on game's Add-Ons; owner, 2026-11-19 as Claire Hart Dialogue, Claire Hart UI 2026-11-22, four choices 2026-11-24,
 Story UI 2026-11-25 when any add-on's manifest could bring a skin): CoD's dialogue and screens in a translated game's dress.
-**Auto** (the default) gives each game's cases its own (Classic's pack 31500 Classic's, the sequel's 31900 the sequel's, an
-add-on's pack its own) and leaves CoD's episodes and menus CoD's; a game by name (**Claire Hart Classic**, **Secret in the
-Shadows**, or an add-on's) puts that one on every episode and the main menu's screens; **Off** is CoD's look. Only the skins
-whose add-on is imported are offered; a saved one whose add-on is gone reads as Auto. Saved choices from before carry over:
-Off as Off, Claire Hart Cases as Auto, Everywhere as Claire Hart Classic. The CoD profile's `DIALOGUE_SKINS` (add-on, spec,
+Each game keeps its own: a game with a skin of its own (Claire Hart Classic, Secret in the Shadows, an add-on game's) starts on
+it, and any other starts **Off** (CoD's look). A skin by name (**Claire Hart Classic**, **Secret in the Shadows**, or an
+add-on's) puts that one on the game's episodes and its main menu's screens. Only the skins whose add-on is imported are
+offered. The page no longer offers Auto (owner, 2026-11-28); a saved Auto still gives each pack's cases their own skin, and a
+saved one whose add-on is gone reads as Auto. Saved choices from before carry over: Off as Off, Claire Hart Cases as Auto,
+Everywhere as Claire Hart Classic. The CoD profile's `DIALOGUE_SKINS` (add-on, spec,
 packs, font prefix) with the manifests' skins; `content.skin_entry` chooses.
 
 Classic's (`chc`) has Claire Hart's speech bubbles with CoD's attached portrait ring. The text and names are
@@ -524,8 +525,7 @@ title tab, dark rows with the selector's orange edge on the picked one, and teal
 `font_names`, `name_colour`, `name_upper`, `pill_label` and `pill_text` say what differs from Classic's.
 
 Its backdrops stay at full brightness, as the rounds need them. The player darkens them as it draws a case's story, to 110/255 as
-Classic did (its backdrop node's colour; the cod profile's `TRANSLATED_BACKDROP_DIM`), while the shared **Dim Backdrops** switch is
-on (CH tag, on by default, offered once the library has a case).
+Classic did (its backdrop node's colour; the cod profile's `TRANSLATED_BACKDROP_DIM`), while **Dim Backdrops** is on (each Claire Hart game's Add-Ons, on by default).
 
 **4:3 Layout** (the game's Add-Ons, on by default; owner, 2026-11-22 as Claire Hart 4:3, renamed 4:3 Layout 2026-11-26 when an
 add-on's sliced scenes, User Test's, could have it too, and 4:3 Layout 2026-11-28 when the menus turned 4:3 with it): where the
@@ -559,13 +559,14 @@ picture isn't found.
 - The skin is seen in use on the PC and the g54, not yet on an iPad (ROADMAP 5.13). Romic is confirmed as Classic's own: see
   [CLAIRE_HART.md](CLAIRE_HART.md#not-verified-yet)'s checks.
 
-### `chcrounds`: Claire Hart Classic: Rounds (`claire-hart` branch)
+### `chcrounds`: Claire Hart Classic: Rounds
 
 Optional, for the translated cases (pack 31500): Classic's hidden-object rounds played for real
 (Other Games/docs/CLAIRE_HART_ROUNDS_PLAN.md). Without it, or with Use Translated Mini-Games off, a round is the case's
 narrated stand-in line. `tools/translate/claire_rounds_addon.py` writes it (via `claire_hart.py rounds`), streaming the archive
 to disk as it goes (`write_exp`); `tools/translate/claire_rounds_check.py` redraws every scene from it and compares each with
-Classic's own `template.png`. Revision 1, in the rounds tester zip.
+Classic's own `template.png`. Revision 3 (2026-12-02) adds How To Play's pages (`claire_hart.py rounds --patch`); it is the
+rounds tester zip's.
 
 ```sh
 python tools/translate/claire_hart.py rounds --mirror CLAIRE_HART_DIR --out OUT_DIR [--scenes A,B] [--workers 3]   # FFmpeg on PATH
@@ -588,14 +589,14 @@ A group with no normal sprite is no object (KeepersCottage's Handbell). Story ob
 (`Mirror.round_items`), then to the scene's object by its normal sprite: 983 in all; E014's Flyer and E125's Snowman Toy have no
 sprite in their scenes (`names.json` entries without an object), so those rounds play as Classic picked them. Classic writes five names in lowercase ("love", "flute", "lemon", "microphone", "fleur-de-lis"); they take a capital here.
 
-### `ch2`: Claire Hart: Secret in the Shadows (`claire-hart` branch)
+### `ch2`: Claire Hart: Secret in the Shadows
 
 The add-on of the translated Secret in the Shadows cases (Other Games/docs/CLAIRE_HART_PLAN.md, sequel stages S0–S4), pack
 31900. `tools/translate/claire_hart_shadows.py addon` writes it from the sequel's mirror (build 232). **Revision 1**
 (2026-11-24) has the story's art and music; **revision 2** adds Secret in the Shadows UI (the dialogue skin, above);
 **revision 3** (2026-11-25) adds the Title Screen Look and Music (`--patch` gives a revision 2 build the title without
-rebuilding it); **revision 4** (2026-11-25) only its [picker icon](#picker-icons). The cases need revision 1; the tester
-zip carries revision 3. About 653 MB.
+rebuilding it); **revision 4** (2026-11-25) only its [picker icon](#picker-icons); **revision 5** (2026-12-02) the Case Journal's notebook. The
+cases need revision 1; the tester zip carries revision 5. About 653 MB.
 
 ```sh
 python tools/translate/claire_hart_shadows.py addon --mirror CH2_DIR --out OUT_DIR [--patch OUT_DIR/CH_Shadows.exp]   # FFmpeg on PATH
@@ -622,7 +623,7 @@ They name their looks through look banks as Classic's cases do (84 looks), dim t
 the game's, above the dialogue box at its right (service 225's `STORY_OBJECT_PHOTO`). The sequel's journal is the pause
 menu's **Case Journal**: one page a part, rewritten at each unlock with a notice and its cue.
 
-### `ch2rounds`: Claire Hart: Secret in the Shadows: Rounds (`claire-hart` branch)
+### `ch2rounds`: Claire Hart: Secret in the Shadows: Rounds
 
 Optional, for the sequel's translated cases (pack 31900): its hidden-object rounds played for real
 (Other Games/docs/CLAIRE_HART_SHADOWS_ROUNDS_PLAN.md), on the sequel's own round screen (`desktop_shadows_round.py`), its HUD
@@ -728,8 +729,8 @@ without, on its library's). Default and Auto are retired; a kept Default reads a
 its own title art from its addon (`TITLE_LOOKS` in the SHS profile), SHS and CoD their own. The
 gold buttons, their backdrop, the gear and the info button stay; the wood, photo, ribbon and title give way to the game's
 (`title_look.py`), and the episode picker's backdrop follows. The first launch still drops the photo in and fades the title in
-where the look has them. BREW's editions are two looks: Auto takes '08's after a Campaign story (31000) and '07's after a
-Classic story or Fall '06 (31100, 31200). The looks are built by `tools/translate/title_looks.py`; which addon revisions carry
+where the look has them. BREW's editions are two looks: SHS '08 (31000) wears '08's and SHS '07 (31100, 31200) '07's, each opened
+from the game chooser. The looks are built by `tools/translate/title_looks.py`; which addon revisions carry
 them is listed with each addon above as they land. The plan: `reference/TITLE_SCREENS_PLAN.md` beside the repository.
 
 Cause of Death has two (the CoD profile's `TITLE_LOOKS` and `TITLE_LOOK_PACKS`). **Claire Hart Classic**: Classic's Play
@@ -738,8 +739,7 @@ Now screen, its misty forest and Claire and Paul over the gem banner, from `chc`
 the game's loading picture (`gameLoading/main_loading`: Troy, Claire, Paul and Harper over the banner), cut from its dark
 nebula with soft edges, as the game has no cut-out of them; `claire_hart_shadows.py addon --patch` gives a revision 2 build
 both, with the jingle, without a rebuild. Chosen, a look replaces CoD's painting behind the same buttons, laid out as SHS HD's
-menu lays a look out (its picture is the look's title, fading in), and the episode lists' backdrop follows; Auto takes the
-game of the case last played.
+menu lays a look out (its picture is the look's title, fading in), and the episode lists' backdrop follows.
 
 ## Data Management
 
@@ -829,8 +829,8 @@ in `cod/profile.py`, the `chc` and `ch2` manifests), and are built-in in the sam
 | `frame_backdrop_fills` | `false` keeps a frame backdrop that is a photo from covering the frame: it is drawn as a panel is (Claire Hart's) |
 | `minigames` | `true` when Use Translated Mini-Games changes your episodes (they play your rounds for real, else tell them as a line) |
 | `hint_setting` | `true` when your rounds have one recharging Hint (rules `powerups: "hint"`): your game's Add-Ons offer Unlimited Hints, off by default. Claire Hart's Power-Ups setting never reaches your rounds; the add-on maker writes this for you |
-| `title_look`, `title_music` | choices for Title Screen Look and Music (Auto picks them after your episodes) |
-| `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); Auto wears it in your episodes ([below](#skins)) |
+| `title_look`, `title_music` | your game's title screen (worn when it's opened from the game chooser) and its tune for Title Screen Music |
+| `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); your game starts on it ([below](#skins)) |
 | `rounds` | hidden-object rounds (below) |
 | `ambience` | scene background sound (below) |
 | `feedback_cues`, `stat_hints`, `choice_loops`, `relationship_key` | Choice Hints in your episodes: sounds (service 79) or music (80) that mean a right (+1) or wrong (-1) answer; owner-0 stats whose change, times its weight (-100 to 100, not 0), is better or worse, weighed against each other; `true` to read an answer that only loops back to its question as wrong (as Creator stories do); and the relationship property to read in place of 407, where yours runs finer than SHS's icons. Built-in packs keep theirs in `shs/profile.py` (`TRANSLATED_FEEDBACK_MUSIC`, `TRANSLATED_STAT_HINTS`, `CHOICE_LOOP_PACKS`) |

@@ -12,9 +12,9 @@ uv run --locked --extra creator-mcp shshd-creator-mcp --workspace /path/to/stori
 Install the server with pip, from a release's Python wheels:
 
 ```sh
-python -m pip install --find-links ./wheels "shshd-runtime[creator-mcp]==1.1.1"
+python -m pip install --find-links ./wheels "shshd-runtime[creator-mcp]==1.2.0"
 # Equivalent component-only install:
-python -m pip install --find-links ./wheels "shshd-runtime-creator[mcp]==1.1.1"
+python -m pip install --find-links ./wheels "shshd-runtime-creator[mcp]==1.2.0"
 ```
 
 This extra installs the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk/tree/v1.x),
@@ -192,6 +192,10 @@ Use `schema_get` for node-specific fields. Focused single-edit tools remain
 available: `project_update`, `graph_edit_node`, `character_edit`,
 `graph_arrange`, `asset_import_image`, `asset_import_audio` and
 `asset_import_library_image`.
+
+Add-ons have their own tools (`addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file`,
+`addon_set`, `addon_look`, `addon_round`, `addon_skin`, `addon_preview_file`, `addon_pack`, `addon_install`) and
+`project_move_to_addon`; see [CREATOR.md](CREATOR.md).
 
 `checkpoint_create`, `checkpoint_list` and `checkpoint_restore` support named
 save points and undo. The newest 40 snapshots per project persist in

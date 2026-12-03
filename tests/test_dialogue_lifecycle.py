@@ -274,6 +274,24 @@ class DialogueLifecycleTests(unittest.TestCase):
                 self.assertEqual(motion.text_length, (details['page_end'] if kind == 'ipa' else len(details['text']))
                                  - details['page_start'])
 
+    def test_a_page_laid_out_in_another_story_ui_skin_reflows_where_the_game_has_skins(self):
+        # (smoke test 2026-12-03: a sequel case saved mid-line in its own skin was set aside as corrupt under another)
+        for game in ('shs', 'cod'):
+            session = story(lambda ref, *_: host_call(13, ref, 1, 3), game=game, text='Long authored text. ' * 80,
+                            kind='ipa')
+            session.tick(session.engine.dialogue_animation.duration_ms)
+            end = session.pending.details['page_end']
+            saved = session.snapshot()
+            saved['pending']['details']['page_end'] = end - 7             # (another skin's page)
+            if game == 'shs':
+                with self.assertRaisesRegex(SaveError, 'does not match its layout'):
+                    Session.from_snapshot(session.resources, saved)           # (a game without skins: as ever)
+                continue
+            restored = Session.from_snapshot(session.resources, saved)        # (CoD's: Claire Hart's skins)
+            motion = restored.engine.dialogue_animation
+            self.assertEqual(restored.pending.details['page_end'], end)
+            self.assertEqual((motion.text_length, motion.revealed, motion.complete), (end, end, True))
+
     def test_choices_retain_speaker_but_do_not_tick_hidden_dialogue(self):
         for game in ('shs', 'cod'):
             for elapsed, expected in ((900, 0), (1600, 2)):
