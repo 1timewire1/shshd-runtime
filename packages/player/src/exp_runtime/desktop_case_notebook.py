@@ -107,7 +107,10 @@ class CaseNotebook:
         book_w, book_h = self.spec['pictures']['book'][1:]
         single = frame.height > frame.width * SINGLE_ABOVE
         shown_w = self.spec['spine'] if single else book_w
-        scale = min(frame.width * FILL / shown_w, frame.height * FILL / book_h)
+        # (the close button stands above the book's top: counted each way, so a frame the book's height fills keeps it
+        # whole; iPad landscape, 2026-12-03: its top was cut by the screen's edge)
+        over = max(0., self.spec['close'][1] + self.spec['pictures']['btn_secondary_round'][2] / 2 - book_h / 2)
+        scale = min(frame.width * FILL / shown_w, frame.height * FILL / (book_h + 2 * over))
         size = self.spec['text']['size']
         px = max(8, round(size * scale))
         key = (px, round(scale * 1000))
@@ -184,7 +187,9 @@ class CaseNotebook:
             left_page = self.first() % 2 == 0
             out['prev'] = at(outer, low) if left_page else at(inner, low)
             out['next'] = at(-inner, low) if left_page else at(-outer, low)
-            out['close'] = at(-inner, self.spec['close'][1]) if left_page else at(*self.spec['close'])
+            # (the close at the page's top right, as far in from its edge on either page: a right page's at the book's
+            # own corner ran past the screen's edge on a phone; iPad smoke test, 2026-12-03)
+            out['close'] = at(-inner if left_page else spine - inner, self.spec['close'][1])
         else:
             out['prev'], out['next'] = at(lx, ly), at(rx, ry)
             out['close'] = at(*self.spec['close'])

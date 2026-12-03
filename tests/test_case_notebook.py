@@ -170,6 +170,14 @@ class NotebookTests(unittest.TestCase):
         self.assertIsNone(desktop.notebook)
         self.assertTrue(desktop.menu_open)                                          # (the pause menu again)
 
+    def test_the_close_button_stays_on_screen_when_the_height_limits_the_book(self):
+        # (iPad landscape, 2026-12-03: the close's top was cut by the screen's edge)
+        book, _ = self.opened()
+        for size in ((2048, 1536), (1024, 768), (1536, 2048), (432, 960)):
+            frame = pygame.Rect((0, 0), size)
+            scale, rect = book.layout(frame)
+            self.assertTrue(frame.contains(book._places(scale, rect)['close']), size)
+
     def test_an_add_on_without_the_notebook_says_so(self):
         with self.assertRaisesRegex(ValueError, 'no notebook'):
             CaseNotebook(Library(with_spec=False), 'ch2', SPEC, journal())
