@@ -1607,7 +1607,7 @@ class Session:
             for text, before in forms(action.details):     # (a thought's script string has its parentheses)
                 verdict = promo.decide(text)
                 if verdict is not None:
-                    if isinstance(verdict, tuple):
+                    if isinstance(verdict, tuple) and isinstance(verdict[1], int):
                         verdict = (verdict[0], max(0, verdict[1] - before))
                     break
         if verdict == 'leadin':
@@ -1663,12 +1663,14 @@ class Session:
         return True
 
     def _cut_promo_line(self, action, keep):
-        """A swap: the line shown up to `keep` characters of its script text (where its shown text has that text)."""
+        """A swap: the line shown up to `keep` characters of its script text, or (`keep` a text) as that text instead,
+        where its shown text has its script text."""
         raw = action.details.get('raw_text', '')
         text = action.details.get('text', '')
+        shown = keep if isinstance(keep, str) else raw[:keep].rstrip()
         if raw and raw in text:
-            action.details['text'] = self.engine.panel.text = text.replace(raw, raw[:keep].rstrip(), 1)
-            action.details['raw_text'] = raw[:keep].rstrip()
+            action.details['text'] = self.engine.panel.text = text.replace(raw, shown, 1)
+            action.details['raw_text'] = shown
 
     def _queue_transition(self, result):
         transition = self.engine.scene_transition

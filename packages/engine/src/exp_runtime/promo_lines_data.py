@@ -315,7 +315,6 @@ LINES = {
     '7e7953e57e4b79c5': 'next',
     '7eb1834e976f6d51': 'other',
     '7eee4931ffa5fa74': 'next',
-    '7efbbd1eaf709f43': 'other',
     '7f0a751f28171468': 'store',
     '803fc4927b86f068': 'store',
     '805f7dc2e1f9ec9f': 'next',
@@ -697,7 +696,8 @@ CONNECTORS = frozenset((
     'e65097862a61ef91',
 ))
 
-# Shown cut short (the characters kept) while their kind is skipped.
+# Shown cut short (the characters kept) or reworded (the text shown) while their kind is skipped.
 SWAPS = {
+    '7efbbd1eaf709f43': ('other', "This episode's special guest is Claire Hart, a clairvoyant who can sense the memories and feelings held in personal objects."),
     'd0a0771fe9f7ff3c': ('store', 28),
 }

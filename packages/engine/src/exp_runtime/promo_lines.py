@@ -115,7 +115,8 @@ class PromoFilter:
         return None
 
     def decide(self, text):
-        """'skip', 'leadin' (skip if the next line is skipped), ('swap', characters kept) or None (show it)."""
+        """'skip', 'leadin' (skip if the next line is skipped), ('swap', characters kept) or ('swap', the line's new text:
+        a plug line reworded to stand on its own while the plug around it goes) or None (show it)."""
         if not self.kinds:
             return None
         key = digest(text)

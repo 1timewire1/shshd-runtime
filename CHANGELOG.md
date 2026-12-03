@@ -55,6 +55,11 @@
 
 ### Added
 
+- **In The Cards' guest line, reworded** (owner, 2026-12-02; ROADMAP 3.2's last piece): with Skip Promos' Other Games on,
+  Cause of Death's two In The Cards side stories still drop their Pogo plug, but its line about Claire Hart, the
+  episodes' guest, stays, reworded to stand on its own ("This episode's special guest is Claire Hart, a clairvoyant who
+  can sense the memories and feelings held in personal objects."). A swap can now carry new text as well as cut a line
+  short (`promo_lines_data.SWAPS`, `tools/export_promo_lines.py` REWORDED); the episodes are untouched.
 - **Claire Hart's cases earn trophies from their rounds** (owner, 2026-12-02): a case finished in one play with its
   hidden-object rounds averaging four stars or more (a skipped round counts 0) earns its trophy, in both games, with
   their rounds add-on. The Level Summaries' half-stars ride in the engine's numbers (owner -30002), so saves, Undo and

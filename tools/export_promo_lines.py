@@ -41,6 +41,11 @@ FORCED = {'The creators of Surviving High School have made a `brand new` game ca
 # The one swap (batch 9's 38): with Store Plugs skipped, the line shows only up to its first sentence's end.
 SWAPS = {"And that's your bonus scene! Now let's see a special message from Kimi Chen!": ('store', "And that's your bonus "
                                                                                               "scene!")}
+# Reworded (owner, 2026-12-02; reference/V120_PLAN.md I4): with Other Games skipped, In The Cards 1 and 2's Pogo plug goes
+# but its line about Claire Hart stays, reworded to stand on its own, since she is the episode's guest.
+REWORDED = {'Claire Hart is about a clairvoyant with the ability of sensing memories and feelings contained within personal '
+            'objects.': ('other', "This episode's special guest is Claire Hart, a clairvoyant who can sense the memories "
+                                  'and feelings held in personal objects.')}
 # Batch 1: the openings the setting couldn't skip whole, by the sheet's episode titles (Skip rows).
 OPENING_KINDS = {'Surviving High School: The Novel': 'store', "A New Start 2: Howard's Return": 'store',
                  'Set 9: Colt, Reformed': 'store', 'Volume 9: Livewire': 'other', 'Now Airing Special': 'announcements'}
@@ -155,6 +160,8 @@ def export(reference, libraries):
             if text is None:
                 problems.append(f'not in any script: {source}')
                 return
+        if text in REWORDED:
+            return                                      # (a reworded line is a swap of its own, not skipped)
         key = digest(text)
         entry = (kind, tuple(sorted(only)), tuple(sorted(but)))
         if key in entries and entries[key][0] != entry:
@@ -209,6 +216,11 @@ def export(reference, libraries):
             problems.append(f'swap not found: {text!r}')
         else:
             swaps[digest(text)] = (kind, len(shown))
+    for text, (kind, shown) in REWORDED.items():
+        if text not in known:
+            problems.append(f'reworded line not found: {text!r}')
+        else:
+            swaps[digest(text)] = (kind, shown)
     if problems:
         sys.exit('\n'.join(problems))
     write(entries, swaps)
@@ -244,8 +256,8 @@ def write(entries, swaps):
            'LEADINS = frozenset((', *groups['LEADINS'], '))', '',
            '# Skipped only right after a skipped line.',
            'CONNECTORS = frozenset((', *groups['CONNECTORS'], '))', '',
-           '# Shown cut short (the characters kept) while their kind is skipped.',
-           'SWAPS = {', *(f"    '{key}': ('{kind}', {keep})," for key, (kind, keep) in sorted(swaps.items())), '}', '']
+           '# Shown cut short (the characters kept) or reworded (the text shown) while their kind is skipped.',
+           'SWAPS = {', *(f"    '{key}': ('{kind}', {keep!r})," for key, (kind, keep) in sorted(swaps.items())), '}', '']
     OUTPUT.write_text('\n'.join(out), encoding='utf-8', newline='\n')
 
 
