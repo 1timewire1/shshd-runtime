@@ -175,9 +175,13 @@ class CaseNotebook:
             # (one page: its outer corner as the book's, the other just inside the spine; the close at its top by the spine
             # on a left page, the book's own on a right one)
             inner = 12 + w / 2
+            # (the spine-side one below the text, between it and the book's foot: at the corners' height it covered a
+            # line's first letters; owner's g54 review, 2026-12-03)
+            _, top, _, tall = self.spec['pages'][0]
+            low = ((top - tall) - self.spec['pictures']['book'][2] / 2) / 2
             left_page = self.first() % 2 == 0
-            out['prev'] = at(lx, ly) if left_page else at(inner, ly)
-            out['next'] = at(-inner, ry) if left_page else at(rx, ry)
+            out['prev'] = at(lx, ly) if left_page else at(inner, low)
+            out['next'] = at(-inner, low) if left_page else at(rx, ry)
             out['close'] = at(-inner, self.spec['close'][1]) if left_page else at(*self.spec['close'])
         else:
             out['prev'], out['next'] = at(lx, ly), at(rx, ry)
