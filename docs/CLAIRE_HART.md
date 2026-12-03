@@ -48,6 +48,9 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
   either edge. The hint is free. The four power-ups (Focus, Psychic Locator, Clairvoyance, Time Warp) follow **Power-Ups**:
   once each a round, unlimited (Clairvoyance still once), or off. The HUD is Classic's, its text in Classic's Romic at
   Classic's sizes; on tall phones its bars grow and its top bar keeps below the status bar. A save mid-round resumes it exactly.
+  **How To Play** (`chcrounds` revision 3): the "?" at the top bar's right end shows eight pages in Classic's tutorial look,
+  Claire beside the narrator box over the round screen, dimmed but for the part each page explains; a tap finishes the line,
+  then turns the page, and the round's clock waits meanwhile.
   Without `chcrounds`, or with **Use Translated Mini-Games** off, a round is a narrated line: "Claire searches the Driveway and
   finds the Bracelet."
 - **Ask to Skip Mini-Games** offers each round with its prompt in Claire Hart's dress.
@@ -145,7 +148,8 @@ Neither needs Classic's. The tester zips carry them: the cases with `ch2` inside
   - **"Not So Fast!"** for six taps in a second or nine in six.
 
   The summary counts the time, sensor, perfect and Gold Key bonuses and ten half-star checks, and ends with "Scene Cleared!".
-  The Hint, Time Warp and Clairvoyance follow **Power-Ups**. How To Play is on the pause menu.
+  The Hint, Time Warp and Clairvoyance follow **Power-Ups**. How To Play (the game's own `howToHOG`) is behind the top
+  bar's "?".
 - **Round Style** (with both rounds add-ons) plays either game's rounds under the other's rules and screen. Under Classic's,
   a sequel scene offers only its ordinary objects (no close-ups, parts or key); under the sequel's, a Classic scene simply
   has none of the extras.

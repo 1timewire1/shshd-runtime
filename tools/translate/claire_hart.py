@@ -1084,6 +1084,8 @@ def main(argv=None):
             command.add_argument('--scenes', help='only these scene folders (a check build)')
             command.add_argument('--workers', type=int, default=3)
             command.add_argument('--story', type=Path, help="chc's .exp: the scenes' bases taken from it (share_bases)")
+            command.add_argument('--patch', type=Path, help='a built revision 2 .exp: only How To Play added to it '
+                                                            '(add_tutorial), not a whole build')
         if name == 'addon':
             command.add_argument('--pairs', type=Path, required=True)
             command.add_argument('--catalog', type=Path, required=True, help="the CoD catalogue's portraits folder")
@@ -1122,6 +1124,10 @@ def main(argv=None):
         import claire_rounds_addon
         args.out.mkdir(parents=True, exist_ok=True)
         out = args.out / 'CH_Classic_Rounds.exp'
+        if args.patch:
+            report = claire_rounds_addon.add_tutorial(args.patch, mirror.root, out)
+            print(f"addon: {claire_rounds_addon.ROUNDS_TITLE!r} -> {out} ({report['bytes'] // 2 ** 20} MB), {report}")
+            return
         report = claire_rounds_addon.build(mirror, out, only=set(args.scenes.split(',')) if args.scenes else None,
                                            workers=args.workers)
         if args.story:

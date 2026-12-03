@@ -22,7 +22,8 @@ import struct
 import subprocess
 import tempfile
 
-ROUNDS_ID, ROUNDS_TITLE, ROUNDS_REVISION = 'chcrounds', 'Claire Hart Classic: Rounds', 2   # (2: bases from chc, share_bases)
+ROUNDS_ID, ROUNDS_TITLE, ROUNDS_REVISION = 'chcrounds', 'Claire Hart Classic: Rounds', 3   # (2: bases from chc, share_bases;
+#                                                                                          3: How To Play, add_tutorial)
 PACK_ID = 31500
 SPEC = 26000
 BASE_FIRST = 26001                      # the scenes' bases, in the scene folders' sorted order (chc's own order)
@@ -37,6 +38,30 @@ PARTICLE_FIRST = 26930                  # plist, then its picture
 FONT_FIRST = 26960
 SPRITES_FIRST = 27001                   # each scene's sprite pack, in the same order as the bases
 SPEC_VERSION = 1
+# How To Play (V120_PLAN.md I2, the owner's eight pages, 2026-12-02): Classic has no round tutorial of its own (its code
+# names `howToHOG`, but no data exists), so these are new, in its howToEpisodeSelect's form: Claire's lines, each over the
+# round screen with the parts it tells of lit (desktop_claire_round.tutorial_lit's names). Her full-size Normal portrait
+# rides along (chc's copy is CoD's 220 x 240); the box and font are chc's.
+TUTORIAL_CLAIRE = 27790                 # (after the sprite packs, 27001-27787)
+CLAIRE_NORMAL = 'references/characters/ClaireHart/Avatar_Claire_Normal'
+TUTORIAL_PAGES = (
+    ('right', ('list', 'count'), "Find the objects. The list at the bottom names what to find, six at a time. Tap an object "
+                                 "in the scene to find it; find all 12 to clear the scene."),
+    ('right', ('combo', 'score'), "Keep the combo going. Each find scores 100 points times your combo. Find objects quickly "
+                                  "to raise it, up to x5, before the meter runs out."),
+    ('left', ('scene',), "Tap with care. A tap on nothing costs 100 points, and six wrong taps in six seconds lock tapping for "
+                         "five seconds."),
+    ('left', ('scene',), "Look around. Zoom in up to 2x and drag to move around the scene; arrows at the edges show there's "
+                         "more to see."),
+    ('left', ('hint',), "The hint. Stuck? The hint shows where one of the listed objects is. It recharges after a short wait."),
+    ('left', ('focus', 'locator'), "Power-ups. Focus darkens the scene except around one listed object. The Psychic Locator "
+                                   "lets you pick a name and points to its object."),
+    ('left', ('clairvoyance', 'time_warp'), "More power-ups. Clairvoyance adds six bonus objects to find, named in blue, for "
+                                            "more points. Time Warp slows the combo meter until it next runs out. (How many "
+                                            "you get each round is the Power-Ups setting.)"),
+    ('right', ('score',), "Stars. Finish fast and with few mistakes for time and skill bonuses. Every 600 points earns half a "
+                          "star, up to five. A case whose rounds average four stars earns its trophy."),
+)
 SOUNDS = ('Claire_Hart_2_DS_Focus_Different_Character', 'Claire_Hart_2_GES_Button_Click',
           'Claire_Hart_2_GES_Navigation_Option_Appearing', 'Claire_Hart_2_GS_Hint_Power_Up',
           'Claire_Hart_2_GS_Line_Appearing_Chapter_Result', 'Claire_Hart_2_GS_Object_1_Combo',
@@ -227,6 +252,71 @@ def hud_resources(mirror_root, rows, first=HUD_FIRST):
     return out, hud
 
 
+def native_rows(mirror_root):
+    """{real path: [bundle_names.csv rows]} of the mirror's native files."""
+    rows = {}
+    with open(Path(mirror_root) / 'bundle_names.csv', encoding='utf-8-sig', newline='') as file:
+        for row in csv.DictReader(file):
+            if row['part'] == 'native':
+                rows.setdefault(row['real_path'], []).append(row)
+    return rows
+
+
+def tutorial_resources(mirror_root, rows):
+    """How To Play: [(resource, bytes)] (Claire's full-size Normal portrait) and the spec's `tutorial`: {claire: [resource,
+    width, height], pages: [{text, name, claire 'left' / 'right', lit: [part names]}]}."""
+    row = next(r for r in rows[CLAIRE_NORMAL] if r['ext'] == '.png')
+    data = (Path(mirror_root) / row['local_path']).read_bytes()
+    width, height = png_size(data)
+    pages = [dict(text=text, name='Claire', claire=side, lit=list(lit)) for side, lit, text in TUTORIAL_PAGES]
+    return [(TUTORIAL_CLAIRE, data)], dict(claire=[TUTORIAL_CLAIRE, width, height], pages=pages)
+
+
+def add_tutorial(rounds_path, mirror_root, out_path, progress=print):
+    """A built chcrounds (revision 2) given How To Play (tutorial_resources) as revision 3, streaming the rest as it is
+    (share_bases' way), so the hour-long build needn't run again."""
+    from exp_runtime.addons import RESOURCE as ADDON_RECORD, provides_bytes
+    index = archive_index(rounds_path)
+    spec = json.loads(read_resource(rounds_path, index, SPEC))
+    added, spec['tutorial'] = tutorial_resources(mirror_root, native_rows(mirror_root))
+    out_path = Path(out_path)
+    work = Path(tempfile.mkdtemp(prefix='.chcrounds-tutorial-', dir=out_path.parent))
+    try:
+        parts = {}
+        for resource, data in added:
+            parts[resource] = work / f'{resource}.bin'
+            parts[resource].write_bytes(data)
+        for resource, (offset, size) in index.items():
+            if resource in parts:
+                continue
+            path = parts[resource] = work / f'{resource}.bin'
+            if resource == SPEC:
+                path.write_bytes(json.dumps(spec, separators=(',', ':')).encode('utf-8'))
+            elif resource == ADDON_RECORD:
+                path.write_bytes(provides_bytes(ROUNDS_ID, ROUNDS_TITLE, ROUNDS_REVISION))
+            else:
+                with open(rounds_path, 'rb') as source, open(path, 'wb') as target:
+                    source.seek(offset)
+                    shutil.copyfileobj(_Limited(source, size), target, 1 << 20)
+        write_exp(out_path, parts)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    progress(f"How To Play: {len(spec['tutorial']['pages'])} pages; revision {ROUNDS_REVISION}")
+    return dict(pages=len(spec['tutorial']['pages']), bytes=out_path.stat().st_size)
+
+
+class _Limited:
+    """The next `left` bytes of a file, for copyfileobj."""
+    def __init__(self, file, left):
+        self.file, self.left = file, left
+
+    def read(self, size=-1):
+        size = self.left if size < 0 else min(size, self.left)
+        data = self.file.read(size)
+        self.left -= len(data)
+        return data
+
+
 def below_normal():
     """This process (and the workers it starts after) at below-normal priority, on Windows."""
     import sys
@@ -332,6 +422,9 @@ def build(mirror, out, *, only=None, workers=3, progress=print):
         for resource, data in hud:
             put(resource, data)
         report['hud pieces'] = len(hud)
+        tutorial, spec['tutorial'] = tutorial_resources(mirror.root, rows)
+        for resource, data in tutorial:
+            put(resource, data)
         put(SPEC, json.dumps(spec, separators=(',', ':')).encode('utf-8'))
         put(ADDON_RECORD, provides_bytes(ROUNDS_ID, ROUNDS_TITLE, ROUNDS_REVISION))
         put(1, Metadata(PACK_ID, 0, (ROUNDS_TITLE + ' (addon)',) * 5).to_bytes())

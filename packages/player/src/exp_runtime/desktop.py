@@ -1815,7 +1815,7 @@ class Desktop:
             return True
         sequel = renderer is self.shadows_round_renderer
         if event.type == pygame.MOUSEWHEEL:
-            if sequel and (renderer.zoom_locked or renderer.tutorial is not None):
+            if renderer.tutorial is not None or (sequel and renderer.zoom_locked):
                 return True                             # (the sensor locks the zoom: ENGINE 5.3)
             x, y = self._claire_point(pygame.mouse.get_pos())
             renderer.view.zoom_at(0.05 if event.y > 0 else -0.05, x, y)
@@ -1899,7 +1899,8 @@ class Desktop:
     def claire_pinch_start(self, centre):
         """Two fingers landing on a Claire Hart round (the Android host's pinch): (its zoom then, the scene point between
         them), or None when no round is being played."""
-        if not self._claire_ready() or getattr(self.claire_round_renderer, 'zoom_locked', False):
+        if (not self._claire_ready() or getattr(self.claire_round_renderer, 'zoom_locked', False)
+                or getattr(self.claire_round_renderer, 'tutorial', None) is not None):
             return None
         view = self.claire_round_renderer.view
         self.claire_round_renderer.drag = None

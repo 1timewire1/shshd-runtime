@@ -242,20 +242,6 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         self.canvas.blit(surface, rect)
         return rect
 
-    def wrapped(self, text, font, size, width):
-        """`text`'s lines within `width` pixels."""
-        lines, line = [], ''
-        for word in str(text).split():
-            trial = f'{line} {word}'.strip()
-            if line and font.size(trial)[0] > width:
-                lines.append(line)
-                line = word
-            else:
-                line = trial
-        if line:
-            lines.append(line)
-        return lines
-
     def sound_resource(self, name):
         return self.own_part('sounds')[1].get(name)
 
@@ -1288,38 +1274,10 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         return self._summary_at is not None and self.clock - self._summary_at >= CLEARED_MS
 
     # -- How To Play --------------------------------------------------------------------------------------------------------
-    def has_tutorial(self):
-        """Whether How To Play's "?" shows: the round's own game's tutorial only. An add-on's rounds never borrow the
-        sequel's (owner, 2026-12-01: User Test's rounds showed Secret in the Shadows' How To Play), as its fonts or
-        sounds may be borrowed."""
-        source = self._hud_source
-        try:
-            if source is not None and source != self.ADDON:
-                return bool(self.spec(source).get('tutorial'))
-            return bool(self.own_part('tutorial')[1])
-        except (ValueError, KeyError):
-            return False
-
     def open_tutorial(self):
         if self.has_tutorial():
             self.tutorial = dict(page=0, start=self.clock, side=None, entered=self.clock)
             self.sounds.append(SOUND_BUTTON)
-
-    def tutorial_tap(self):
-        """A tap on How To Play: it finishes the line, else turns the page; after the last, it closes."""
-        if self.tutorial is None:
-            return
-        pages = self.own_part('tutorial')[1]['pages']
-        page = pages[self.tutorial['page']]
-        typed = (self.clock - self.tutorial['start']) * TYPE_RATE / 1000
-        if typed < len(page['text']):
-            self.tutorial['start'] = self.clock - len(page['text']) * 1000 / TYPE_RATE - 1
-            return
-        if self.tutorial['page'] + 1 >= len(pages):
-            self.tutorial = None
-            return
-        self.tutorial['page'] += 1
-        self.tutorial['start'] = self.clock
 
     def stage_unit(self):
         return self.k

@@ -22,6 +22,7 @@ from .addon_features import rounds_spec
 ADDON, SPEC = 'chcrounds', 26000
 CHC, ROMIC, ROMIC_BOLD = 'chc', 28004, 28005
 PILL, PILL_PRESSED = 29106, 29107          # chc's Play Now button (Claire Hart Dialogue's Continue): the summary's Continue
+DIALOGUE_SKIN = 29100                      # chc's Claire Hart Dialogue spec (How To Play's narrator box and text colour)
 DESIGN_WIDTH = 800
 TOP_BAR, BOTTOM_BAR = 41, 131              # cmp_UIbar_top, cmp_UIbar_bottom: Classic's own design-size bars
 BAR_LEFT, BAR_RIGHT = 95, 145              # the bottom bar's menu socket and wheel socket, from either end (R7)
@@ -75,6 +76,22 @@ SOUND_NAME, SOUND_HINT = 'Claire_Hart_2_GS_Object_In_Objectlist', 'Claire_Hart_2
 SOUND_WARP, SOUND_POPUP = 'Claire_Hart_2_GS_Time_Wrap_Power_Up', 'Claire_Hart_2_GS_Pop_UP_Notification'
 SOUND_CLEARED, SOUND_BUTTON = 'Claire_Hart_2_GS_Scene_Cleard', 'Claire_Hart_2_GES_Button_Click'
 SOUND_FOCUS = 'Claire_Hart_2_DS_Focus_Different_Character'
+# How To Play (V120_PLAN.md I2; owner, 2026-12-02: the eight pages): Classic's own tutorial look, as its first-launch
+# howToEpisodeSelect plays it (P chc_01): Claire's Normal portrait at 0.81 sliding in from her side (0.5 s, quint-out) to
+# +-(width / 4 + 20), mirrored to face inward, the narrator box (chc's Claire Hart Dialogue piece) in front of her, its text
+# Romic Bold in the dialogue's red-brown, typed at 80 characters a second; under it our round screen, dimmed but for the
+# part each page tells of, lit as the tutorial's highlights light theirs. The "?" sits in the top bar's right socket, where
+# Classic's options gear was (the pause menu is the bottom bar's).
+HELP_AT, HELP_HEIGHT = (766, 18), 25
+TUTORIAL_DIM = 166
+TUTORIAL_CLAIRE_SCALE, TUTORIAL_CLAIRE_X, TUTORIAL_ENTER_MS = 0.81, 220, 500
+TUTORIAL_BOX_WIDTH, TUTORIAL_BOX_MIN = 560, 150          # design units
+TUTORIAL_CORNER = 44                                      # the box's corners, design units (Classic's 190 art pixels)
+TUTORIAL_INSET = (34, 30)                                 # the text from the box's left and top edges
+TUTORIAL_TEXT_PX, TUTORIAL_LINE = 21, 27
+TUTORIAL_LIGHT = (255, 205, 78)                           # a lit part's edge (Classic's gold highlight)
+TUTORIAL_TEXT = (112, 45, 25)                             # (chc's dialogue text, when its skin spec isn't there)
+TYPE_RATE = 80                                            # characters a second
 
 
 def clamp(value, low=0., high=1.):
@@ -195,6 +212,7 @@ class ClaireRoundRenderer:
         self.drag = None                   # (start, last) canvas points of a press on the scene, panning once it moves
         self._seen_found = None            # (game, how many found) last drawn: a new find starts its trail
         self._expanded_at = None           # when Clairvoyance last added its six (the count's expansion)
+        self.tutorial = None               # How To Play: {page, start clock, side, entered} while it shows
 
     # -- the add-ons ----------------------------------------------------------------------------------------------------------
     def addon(self, addon, resource):
@@ -706,6 +724,8 @@ class ClaireRoundRenderer:
             self.draw_spam_popup()
         if game.over:
             self.draw_summary(game)
+        if self.tutorial is not None:
+            self.draw_tutorial(elapsed_ms)
 
     def rendered(self, font, text, colour):
         """`font`'s rendering of `text` in `colour`, kept (a round's timer, score and names repeat frame after frame; on
@@ -766,6 +786,9 @@ class ClaireRoundRenderer:
             self.text(f'Combo x{game.multiplier}', False, COMBO_PX, TEXT, self.design(x + w / 2, y + h / 2), scale=kt)
         self.text(self.spec_name(game), False, NAME_PX, NAME_TEXT, self.design(*NAME_PLATE), scale=kt)
         self.text(str(game.score), False, SCORE_PX, SCORE_TEXT, self.design(*SCORE_AT), scale=kt)
+        if self.has_tutorial():                 # (How To Play: a rounds add-on without one has no "?")
+            icon = self.help_icon()
+            self.canvas.blit(icon, icon.get_rect(center=self.help_rect().center))
 
     def spec_name(self, game):
         """The scene's name as its plate shows it (the round's own scene name, given by the service; else the folder's)."""
@@ -1130,6 +1153,199 @@ class ClaireRoundRenderer:
         return game.summary()
 
     # -- input ----------------------------------------------------------------------------------------------------------------
+    # -- How To Play ----------------------------------------------------------------------------------------------------------
+    def has_tutorial(self):
+        """Whether How To Play's "?" shows: the round's own game's tutorial only (chcrounds revision 3 on, ch2rounds 2 on).
+        An add-on's rounds never borrow this screen's add-on's (owner, 2026-12-01: User Test's rounds showed Secret in the
+        Shadows' How To Play), as its fonts or sounds may be borrowed."""
+        source = getattr(self, '_hud_source', None)
+        try:
+            if source is not None and source != self.ADDON:
+                return bool(self.spec(source).get('tutorial'))
+            return bool(self.own_part('tutorial')[1])
+        except (ValueError, KeyError):
+            return False
+
+    def open_tutorial(self):
+        if self.has_tutorial():
+            self.tutorial = dict(page=0, start=self.clock, side=None, entered=self.clock)
+            self.sounds.append(SOUND_BUTTON)
+
+    def tutorial_tap(self):
+        """A tap on How To Play: it finishes the line, else turns the page; after the last, it closes."""
+        if self.tutorial is None:
+            return
+        pages = self.own_part('tutorial')[1]['pages']
+        page = pages[self.tutorial['page']]
+        typed = (self.clock - self.tutorial['start']) * TYPE_RATE / 1000
+        if typed < len(page['text']):
+            self.tutorial['start'] = self.clock - len(page['text']) * 1000 / TYPE_RATE - 1
+            return
+        if self.tutorial['page'] + 1 >= len(pages):
+            self.tutorial = None
+            return
+        self.tutorial['page'] += 1
+        self.tutorial['start'] = self.clock
+
+    def wrapped(self, text, font, size, width):
+        """`text`'s lines within `width` pixels."""
+        lines, line = [], ''
+        for word in str(text).split():
+            trial = f'{line} {word}'.strip()
+            if line and font.size(trial)[0] > width:
+                lines.append(line)
+                line = word
+            else:
+                line = trial
+        if line:
+            lines.append(line)
+        return lines
+
+    def help_rect(self):
+        """The "?"'s tap area: the top bar's right socket (Classic's gear's)."""
+        cx, cy = self.design(*HELP_AT)
+        r = 0.9 * HELP_HEIGHT * self.kt
+        return pygame.Rect(round(cx - r), round(cy - r), round(2 * r), round(2 * r))
+
+    def help_icon(self):
+        """icn_HowToPlay's "?" at the top bar's icon size, in the name plate's brown (our bar's end is cream there)."""
+        height = max(1, round(HELP_HEIGHT * self.kt))
+        key = ('help icon', height)
+        found = self._images.get(key)
+        if found is None:
+            art = self.hud('icn_HowToPlay')
+            glyph = art.subsurface(art.get_bounding_rect()).copy()
+            glyph.fill((0, 0, 0, 255), special_flags=pygame.BLEND_RGBA_MULT)
+            glyph.fill((*NAME_TEXT, 0), special_flags=pygame.BLEND_RGBA_ADD)
+            width = max(1, round(glyph.get_width() * height / max(1, glyph.get_height())))
+            found = self._images[key] = pygame.transform.smoothscale(glyph, (width, height))
+        return found
+
+    def tutorial_lit(self, names):
+        """The canvas rectangles of the round screen's parts a page tells of: `list` (the six names), `count`, `combo`,
+        `score`, `scene` (between the bars), `hint` (the orb), and the wheel's power-ups by name (claire_rounds')."""
+        k, kt = self.k, self.kt
+        out = []
+        for name in names:
+            if name == 'list':
+                rects = [self.label_rect(slot) for slot in range(len(LABELS))]
+                out.append(rects[0].unionall(rects[1:]))
+            elif name == 'count':
+                x, y = self.design(*FOUND_LINE, bottom=True)
+                out.append(pygame.Rect(round(x - 110 * kt), round(y - 13 * kt), round(220 * kt), round(26 * kt)))
+            elif name == 'combo':
+                x, y, w, h = COMBO_SLOT
+                out.append(pygame.Rect(round(x * k), round(self.top_pad + y * kt), round(w * k), round(h * kt)))
+            elif name == 'score':
+                x, y = self.design(*SCORE_AT)
+                out.append(pygame.Rect(round(x - 110 * k), round(y - 15 * kt), round(220 * k), round(30 * kt)))
+            elif name == 'scene':
+                top = self.top_bar_bottom()
+                out.append(pygame.Rect(0, round(top), self.canvas.get_width(), round(self.bar_top() - top)))
+            elif name == 'hint':
+                out.append(self.orb_rect())
+            else:
+                rect = self.segment_rects().get(name)
+                if rect is not None:
+                    out.append(rect)
+        return out
+
+    def draw_tutorial(self, elapsed_ms=0):
+        """How To Play's page over the round screen (Classic's tutorial look: the constants above)."""
+        addon, spec = self.own_part('tutorial')
+        page = spec['pages'][self.tutorial['page']]
+        k = self.k
+        width, height = self.canvas.get_size()
+        # The screen dimmed but for the page's parts, each edged in gold.
+        lit = [rect.inflate(round(8 * k), round(8 * k)) for rect in self.tutorial_lit(page.get('lit') or ())]
+        shade = pygame.Surface((width, height), pygame.SRCALPHA)
+        shade.fill((0, 0, 0, TUTORIAL_DIM))
+        for rect in lit:
+            pygame.draw.rect(shade, (0, 0, 0, 0), rect, border_radius=round(10 * k))
+        self.canvas.blit(shade, (0, 0))
+        for rect in lit:
+            pygame.draw.rect(self.canvas, TUTORIAL_LIGHT, rect, width=max(2, round(3 * k)), border_radius=round(10 * k))
+        # The box, above the bottom bar (the bars' parts stay in sight), as tall as its text needs.
+        skin = self.dialogue_skin()
+        # (Its text, box and Claire grow in a taller frame as the HUD's text does, kt: on 9:20 they'd read small.)
+        u = self.kt
+        colour = tuple(skin.get('text') or TUTORIAL_TEXT)
+        font = self.font(True, round(TUTORIAL_TEXT_PX * u))
+        box_width = min(round(TUTORIAL_BOX_WIDTH * u), width - round(20 * k))
+        lines = self.wrapped(page['text'], font, TUTORIAL_TEXT_PX, box_width - 2 * TUTORIAL_INSET[0] * u)
+        box_height = round(max(TUTORIAL_BOX_MIN, 2 * TUTORIAL_INSET[1] + len(lines) * TUTORIAL_LINE) * u)
+        box = pygame.Rect(0, 0, box_width, box_height)
+        box.midbottom = (width // 2, round(self.bar_top() - 10 * self.kb))
+        # Claire behind it, sliding in from her side (Classic's slide, 0.5 s quint-out), her foot at the box's bottom.
+        side = page.get('claire')
+        if side != self.tutorial['side']:
+            self.tutorial['side'], self.tutorial['entered'] = side, self.clock
+        if side and spec.get('claire'):
+            resource, w, h = spec['claire']
+            picture = self.image(('tutorial', addon, 'claire'), lambda: self.addon(addon, resource))
+            size = (round(w * TUTORIAL_CLAIRE_SCALE * u), round(h * TUTORIAL_CLAIRE_SCALE * u))
+            flip = side == 'right'
+            key = ('tutorial claire', addon, size, flip)
+            standing = self._images.get(key)
+            if standing is None:
+                standing = pygame.transform.smoothscale(picture, size)
+                standing = self._images[key] = pygame.transform.flip(standing, True, False) if flip else standing
+            sign = 1 if flip else -1
+            t = clamp((self.clock - self.tutorial['entered']) / TUTORIAL_ENTER_MS)
+            outside = width / 2 + size[0] / 2                     # (from the frame's middle, canvas pixels)
+            rest = min(TUTORIAL_CLAIRE_X * u, width / 2 - size[0] / 2)   # (kept whole in the frame)
+            x = sign * (outside + (rest - outside) * (1 - (1 - t) ** 5))
+            self.canvas.blit(standing, standing.get_rect(midbottom=(round(width / 2 + x), box.bottom)))
+        self.draw_box(skin, box, u)
+        typed = int((self.clock - self.tutorial['start']) * TYPE_RATE / 1000)
+        left, top = box.left + TUTORIAL_INSET[0] * u, box.top + TUTORIAL_INSET[1] * u
+        for n, line in enumerate(lines):
+            shown = line[:max(0, typed)]
+            typed -= len(line) + 1
+            if shown:
+                self.canvas.blit(self.rendered(font, shown, colour), (round(left), round(top + n * TUTORIAL_LINE * u)))
+
+    def dialogue_skin(self):
+        """chc's Claire Hart Dialogue spec (its narrator box and text colour), or {} without it."""
+        found = self.__dict__.get('_dialogue_skin')
+        if found is None:
+            try:
+                found = json.loads(self.addon(CHC, DIALOGUE_SKIN))
+            except (ValueError, TypeError):
+                found = {}
+            self._dialogue_skin = found
+        return found
+
+    def draw_box(self, skin, rect, unit):
+        """chc's narrator box (a 9-patch: its corners TUTORIAL_CORNER units of `unit` canvas pixels) over `rect`; a plain
+        cream box without it."""
+        key = ('tutorial box', rect.size, round(unit * 100))
+        found = self._images.get(key)
+        if found is None:
+            narrator = skin.get('narrator')
+            found = pygame.Surface(rect.size, pygame.SRCALPHA)
+            found.fill((0, 0, 0, 0))
+            if narrator:
+                art = self.image(('tutorial', CHC, 'narrator'), lambda: self.addon(CHC, narrator['picture']))
+                left, top, right, bottom = narrator['slice']
+                w, h = art.get_size()
+                corner = TUTORIAL_CORNER * unit
+                xs, ys = (0, left, w - right, w), (0, top, h - bottom, h)
+                cl, ct, cr_, cb = (min(round(corner * v / left), d // 2) for v, d in
+                                   ((left, rect.width), (top, rect.height), (right, rect.width), (bottom, rect.height)))
+                dxs, dys = (0, cl, rect.width - cr_, rect.width), (0, ct, rect.height - cb, rect.height)
+                for i in range(3):
+                    for j in range(3):
+                        sw, sh = xs[i + 1] - xs[i], ys[j + 1] - ys[j]
+                        dw, dh = dxs[i + 1] - dxs[i], dys[j + 1] - dys[j]
+                        if sw > 0 and sh > 0 and dw > 0 and dh > 0:
+                            part = art.subsurface((xs[i], ys[j], sw, sh))
+                            found.blit(pygame.transform.smoothscale(part, (dw, dh)), (dxs[i], dys[j]))
+            else:
+                pygame.draw.rect(found, (239, 236, 226, 255), found.get_rect(), border_radius=round(16 * unit))
+            self._images[key] = found
+        self.canvas.blit(found, rect.topleft)
+
     def objects_at(self, game, x, y):
         """The objects whose normal sprites a tap at canvas (x, y) hits (claire_rounds.pixel_hit), topmost first."""
         sx, sy = self.view.to_scene(x, y)
@@ -1147,8 +1363,10 @@ class ClaireRoundRenderer:
         return hits
 
     def hit(self, game, x, y):
-        """What a tap at canvas (x, y) means: ('continue',), ('hint',), ('powerup', name), ('label', slot), ('arrow', -1|1),
-        ('menu',), ('scene', [objects]) or None (the HUD's bare art)."""
+        """What a tap at canvas (x, y) means: ('tutorial',), ('continue',), ('help',), ('hint',), ('powerup', name),
+        ('label', slot), ('arrow', -1|1), ('menu',), ('scene', [objects]) or None (the HUD's bare art)."""
+        if self.tutorial is not None:
+            return ('tutorial',)
         if game.over:
             _, _, button = self.summary_rects()
             return ('continue',) if button.collidepoint(x, y) else None
@@ -1156,6 +1374,8 @@ class ClaireRoundRenderer:
             if rect.collidepoint(x, y) and self.arrow_shown(side):
                 return ('arrow', side)
         if y >= self.bar_top() + 20 * self.kb or y < self.top_bar_bottom():
+            if self.help_rect().collidepoint(x, y) and self.has_tutorial():
+                return ('help',)
             if self.orb_rect().collidepoint(x, y):
                 return ('hint',)
             for powerup, rect in self.segment_rects().items():

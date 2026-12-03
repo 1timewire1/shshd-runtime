@@ -61,6 +61,13 @@
   anywhere else closing it. A frame no taller than 2:3 shows the whole book; a taller one (a phone) a page at a time, at
   twice the text size. Its art, sound and layout are in `ch2` revision 5 (from the game's JournalUI prefab); an older
   `ch2` keeps the journal's pages (`desktop_case_notebook.py`, `cod/profile.py` NOTEBOOKS).
+- **How To Play for Claire Hart Classic's rounds** (owner, 2026-12-02; ROADMAP 3.34): a "?" in the round's top bar (the
+  right socket, where Classic's options gear was) opens eight pages in Classic's own tutorial look: Claire's portrait
+  sliding in beside the narrator box, Romic Bold typed in the dialogue's red-brown, over the round screen dimmed but for
+  the part each page tells of (the list, the combo, the hint, the power-ups...). A tap finishes a line, then turns the
+  page; the round's clock waits while it shows. Classic had no round tutorial of its own (its code names `howToHOG`, with
+  no data), so the pages are new. `chcrounds` revision 3 carries them and Claire's full-size portrait
+  (`claire_hart.py rounds --patch` adds them to a built revision 2); taller frames grow the box and text as the HUD's.
 - **In The Cards' guest line, reworded** (owner, 2026-12-02; ROADMAP 3.2's last piece): with Skip Promos' Other Games on,
   Cause of Death's two In The Cards side stories still drop their Pogo plug, but its line about Claire Hart, the
   episodes' guest, stays, reworded to stand on its own ("This episode's special guest is Claire Hart, a clairvoyant who
@@ -353,7 +360,7 @@
   - **Title Screen Look and Music** for the sequel.
   - **`ch2rounds`** (574 MB, optional) plays its 855 rounds for real on its own round screen: close-ups, multi-part
     objects, the Gold Key, the Psychic Sensor, spotlight rounds, the ×6 combo, "Not So Fast!", ten half-star checks and
-    "Scene Cleared!", with How To Play on the pause menu.
+    "Scene Cleared!", with How To Play behind the top bar's "?".
   - **Round Style** (Each Game's Own / Claire Hart Classic / Secret in the Shadows) plays either game's rounds under the
     other's rules and screen.
 

@@ -2346,6 +2346,14 @@ class Commands:
         renderer, round_ = game.claire_round_renderer, game.session.engine.claire_round
         if renderer is getattr(game, 'shadows_round_renderer', None):
             return self._shadows_play(game, renderer, round_, verb, arg)
+        if getattr(renderer, 'tutorial', None) is not None and verb not in ('next', 'help'):
+            return dict(ok=False, error='How To Play is showing: `play next` turns its pages')
+        if verb == 'next':                      # (How To Play, V120_PLAN.md I2)
+            if getattr(renderer, 'tutorial', None) is None:
+                return dict(ok=False, error='How To Play is not showing: `play help`')
+            return self._claire_tap(renderer.canvas.get_width() / 2, renderer.canvas.get_height() / 2)
+        if verb == 'help':
+            return self._claire_tap(*renderer.help_rect().center)
         if verb == 'continue':
             if not round_.over:
                 return dict(ok=False, error='the round is still being played')
@@ -2385,7 +2393,7 @@ class Commands:
             if not arg.isdigit() or not 0 <= int(arg) < len(round_.slots):
                 return dict(ok=False, error=f'a slot is 0-{len(round_.slots) - 1}')
             return self._claire_tap(*renderer.label_rect(int(arg)).center)
-        return dict(ok=False, error=f'a round takes find, miss, hint, powerup, pick or continue, not {verb!r}')
+        return dict(ok=False, error=f'a round takes find, miss, hint, powerup, pick, help, next or continue, not {verb!r}')
 
     def _shadows_play(self, game, renderer, round_, verb, arg):
         """A round under Secret in the Shadows' rules: find NAME|SLOT (a close-up object needs `open` first; a multi-part
