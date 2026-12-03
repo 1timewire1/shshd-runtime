@@ -2217,6 +2217,10 @@ class Application:
         """C4: a trophy line the live game has shown is kept at once (State.keep_trophies), so an Undo, a crash or a
         closed app can't lose it. Cheap while nothing new was earned: a play has a few trophy lines at most."""
         session = getattr(self.game, 'session', None) if getattr(self, 'game', None) else None
+        if hasattr(session, 'note_case_trophy'):
+            # (I1: a Claire Hart case's rounds trophy is noted at its end, before the check below; State.keep_trophies
+            # noted it only once something else was earned, so a case never got it. Smoke test 2026-12-02)
+            session.note_case_trophy()
         earned = getattr(session, 'trophies', None)
         state = getattr(self, 'state', None)
         if not isinstance(earned, set) or not earned or state is None or not hasattr(state, 'keep_trophies'):

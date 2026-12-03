@@ -671,6 +671,7 @@ class Session:
             if getattr(game, 'scoring', True):          # (I1: a skipped round counts 0 toward the case's trophy)
                 from .score_lines import note_round
                 note_round(self.engine, getattr(self.resources, 'record', None), 0)
+                self._remember_round_stars()
             return self._complete_minigame(result=0)    # (its story reads no result: it has one outcome)
         elif kind == 'x360_puzzle':
             return self._complete_minigame(result=0)    # (its story reads no result)
@@ -744,13 +745,28 @@ class Session:
         if summary.get('scoring', True):        # (I1: the case's trophy counts each scored round's half-stars)
             from .score_lines import note_round
             note_round(self.engine, getattr(self.resources, 'record', None), summary['half_stars'])
+            self._remember_round_stars()
         game.finish()
         return self._complete_minigame()
 
+    _kept_round_stars = ()
+
+    def _remember_round_stars(self):
+        """I1: a copy of this play's rounds' half-stars while the engine holds them. A case's exit (service 7/63) clears
+        the engine's numbers as the native scene does (Engine.close_episode), so its end asks this copy (smoke test
+        2026-12-02: no case ever earned its trophy)."""
+        from .score_lines import round_stars
+        stars = round_stars(self.engine)
+        if stars:
+            self._kept_round_stars = tuple(stars)
+
     def note_case_trophy(self):
         """I1 (score_lines.case_trophy): at a Claire Hart case's end, its rounds averaging four stars earn its trophy."""
-        from .score_lines import WHOLE, case_trophy
-        if WHOLE not in self.trophies and self.episode_ended and case_trophy(self.engine, getattr(self.resources, 'record', None)):
+        from .score_lines import WHOLE, case_trophy, round_stars
+        if WHOLE in self.trophies or not self.episode_ended:
+            return
+        stars = round_stars(self.engine) or list(self._kept_round_stars)
+        if case_trophy(self.engine, getattr(self.resources, 'record', None), stars):
             self.trophies.add(WHOLE)
 
     @_sound_batch
@@ -1002,6 +1018,7 @@ class Session:
             return self.pending
         if max_steps < 1 or max_events < 1:
             raise ValueError('Execution budgets must be positive')
+        self._remember_round_stars()                    # (before a script's exit clears the engine's numbers: I1)
         deadline = self.vm.steps_executed + max_steps
         for _ in range(max_events):
             remaining = deadline - self.vm.steps_executed

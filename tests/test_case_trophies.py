@@ -102,6 +102,43 @@ class SessionTests(unittest.TestCase):
         self.assertTrue(MenuState.keep_trophies(state, session))
         self.assertEqual(state.trophies, {'case1'})
 
+    def test_the_exit_clearing_the_engines_numbers_keeps_it(self):
+        """Smoke test 2026-12-02: a case's exit (service 7/63) clears the engine's numbers, the round stars with them,
+        before the end is asked; the session's copy decides."""
+        session = self.opened()
+        self.play_round(session)
+        session.claire_continue()
+        session.engine.numbers[session.engine.number_key(sl.ROUND_STARS_OWNER, 0)] = 9
+        to_end(session)
+        session._remember_round_stars()                             # (as advance does before each script runs)
+        session.engine.close_episode()                              # (the exit's clear)
+        self.assertEqual(sl.round_stars(session.engine), [])
+        session.note_case_trophy()
+        self.assertIn(sl.WHOLE, session.trophies)
+
+    def test_the_app_keeps_it_when_nothing_else_was_earned(self):
+        """Smoke test 2026-12-02: Application.keep_trophies left at once while the session had earned nothing, so a case
+        (no other trophy line) never reached the note; it notes the case first now."""
+        from exp_runtime.application import Application
+        from exp_runtime.menu import MenuState
+        session = self.opened()
+        self.play_round(session)
+        session.claire_continue()
+        session.engine.numbers[session.engine.number_key(sl.ROUND_STARS_OWNER, 0)] = 8
+        to_end(session)
+        session.resources.record['id'] = 'case1'
+        self.assertFalse(session.trophies)                          # (nothing earned before the end)
+        state = SimpleNamespace(trophies=set(), chapter_trophies={}, persist=lambda: None)
+        state.keep_trophies = lambda s: MenuState.keep_trophies(state, s)
+        app = SimpleNamespace(game=SimpleNamespace(session=session), state=state, _attempt=lambda f: f(),
+                              library=None)
+        app.trophies = None
+        try:
+            Application.keep_trophies(app)
+        except AttributeError:
+            pass                                                    # (trophy_ids reads a library this stand-in lacks)
+        self.assertEqual(state.trophies, {'case1'})
+
     def test_a_skipped_round_counts_zero(self):
         session = self.opened()
         session.skip_minigame(True)

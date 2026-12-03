@@ -181,7 +181,8 @@ def round_stars(engine):
     return [engine.numbers.get(engine.number_key(ROUND_STARS_OWNER, k), 0) for k in range(count)]
 
 
-def case_trophy(engine, record):
-    """Whether this play's rounds earn the case its trophy (asked at the case's end)."""
-    stars = round_stars(engine)
+def case_trophy(engine, record, stars=None):
+    """Whether this play's rounds earn the case its trophy (asked at the case's end). `stars`: the half-stars, when the
+    engine's numbers are gone (Session.note_case_trophy)."""
+    stars = round_stars(engine) if stars is None else stars
     return case_pack(record) is not None and bool(stars) and sum(stars) >= CASE_AVERAGE_HALF_STARS * len(stars)
