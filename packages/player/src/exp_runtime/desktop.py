@@ -817,6 +817,8 @@ class Desktop:
         # without an HD bundle imported (no resource 17 to read); a wall link opens directly without confirming,
         # and the lock falls back to the toast, matching the base app either way.
         self.notice_data = self.notice_windows = self.notice_stack = None
+        # shshd-runtime (V120_PLAN.md I3): the journal open as its game's notebook (desktop_case_notebook), over everything.
+        self.notebook = None
         # The "Exit Game?" window and its Yes action: SHS HD's menu 17 / action 18, CoD's menu 16 / action 24. The
         # Connection Error window (SHS HD's 41, CoD's 38) answers a link only another app could open (_answer).
         self.exit_menu, self.exit_action, self.connection_menu = 17, 18, 41
@@ -1306,6 +1308,50 @@ class Desktop:
 
     SOUNDS_KEPT = 32
     SOUND_KEPT_SECONDS = 5
+    def _open_notebook(self, journal):
+        """V120_PLAN.md I3: the journal as its game's own notebook, where the story's pack has one (NOTEBOOKS) and its add-on
+        holds it; the pause menu closes under it. False: show the journal's pages as ever."""
+        record = getattr(self.session.resources, 'record', None) or {}
+        entry = getattr(GAMES[game_id(self.session.resources)], 'NOTEBOOKS', {}).get(record.get('pack_id'))
+        library = getattr(self.session.resources, 'library', None)
+        if entry is None or not journal or library is None or library.addon_resource(*entry) is None:
+            return False
+        from .desktop_case_notebook import CaseNotebook
+        addon = entry[0]
+
+        def play(resource):
+            if self.sound_enabled:
+                try:
+                    self._sound(('notebook', addon, resource), lambda: library.addon_resource(addon, resource)).play()
+                except (ContentError, pygame.error, TypeError) as error:
+                    logging.warning('The notebook sound cannot be played: %s', error)
+        try:
+            self.notebook = CaseNotebook(library, addon, entry[1], journal, play=play)
+        except (ContentError, pygame.error, OSError, ValueError) as error:
+            logging.warning('The notebook cannot open: %s', error)
+            return False
+        self.command(('resume',))
+        play(self.notebook.spec['flip'])
+        return True
+
+    def _notebook_event(self, event):
+        """The open notebook takes every event: the corners and arrow keys turn, Escape, Back or any other tap closes."""
+        frame = self.bg_viewport
+
+        def keys(*names):               # (by name: a host's key table may lack one, as iOS's lacked F11, b44255ba)
+            return {getattr(pygame, name) for name in names if hasattr(pygame, name)}
+        if event.type == pygame.KEYDOWN:
+            if event.key in keys('K_LEFT', 'K_UP', 'K_PAGEUP'):
+                self.notebook.turn(-1)
+            elif event.key in keys('K_RIGHT', 'K_DOWN', 'K_PAGEDOWN', 'K_SPACE'):
+                self.notebook.turn(1)
+            elif event.key in keys('K_ESCAPE', 'K_RETURN', 'K_AC_BACK'):
+                self.notebook = None
+        elif event.type == pygame.MOUSEBUTTONUP and getattr(event, 'button', 1) == 1:
+            if not self.notebook.tap(event.pos, frame):
+                self.notebook = None
+        return True
+
     _sounds_kept = (None, {})           # (the resources they came from, {key: decoded Sound})
 
     def _sound(self, key, read):
@@ -3702,6 +3748,12 @@ class Desktop:
                 logging.error('DTView/Faceplace panel rendering stopped: %s', error)
         if notice_over_panels:
             self._draw_notice(frame, dim=not hd_pause)
+        if getattr(self, "notebook", None) is not None:
+            try:
+                self.notebook.draw(self.window, self.bg_viewport)     # (V120_PLAN.md I3: the journal's notebook, on top)
+            except (ContentError, pygame.error, OSError, ValueError) as error:
+                logging.warning('The notebook closed: %s', error)
+                self.notebook = None
         if zoom_mode is not None and not self.capture:
             self.tree_zoom.draw_tab(self.window, self.tree_zoom.tab_rect(zoom_mode, self.bg_viewport))
             if zoom_mode == 'portrait':
@@ -4867,6 +4919,8 @@ class Desktop:
             # them, then its quests' titles, each opening its lines.
             journal = quest_journal.quests(self.session)
             stats = quest_journal.stats(self.session)
+            if kind == 'journal' and stats is None and self._open_notebook(journal):
+                return                          # (the game's own notebook: the pause menu closed under it)
             if kind == 'journal':
                 rows = [('quest:stats', quest_journal.STATS_TITLE)] if stats is not None else []
                 rows += [(f'quest:{n}', title) for n, (title, _) in enumerate(journal)]
@@ -5336,6 +5390,9 @@ class Desktop:
             else:
                 self._notice_pointer(event)
             return True
+        if getattr(self, "notebook", None) is not None and event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP,
+                                                        pygame.MOUSEMOTION, pygame.MOUSEWHEEL, pygame.TEXTINPUT):
+            return self._notebook_event(event)  # (V120_PLAN.md I3: over everything, as the game's)
         if self.pause_closing and self.menu_open and event.type in (
                 pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION, pygame.MOUSEWHEEL,
                 pygame.TEXTINPUT):

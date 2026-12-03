@@ -130,7 +130,10 @@ Neither needs Classic's. The tester zips carry them: the cases with `ch2` inside
 - **Secret in the Shadows UI** on Auto: the sequel's teal-framed dialogue box with the name in capitals on its tab, Roboto
   Condensed text, its purple CONTINUE, and its glass panels on the other screens.
 - **The Case Journal** (pause menu): one page a part, its notes so far. A new entry shows its notice in a narration box with the
-  game's cue.
+  game's cue. With `ch2` revision 5 it opens as the game's own notebook (`desktop_case_notebook.py`; JournalUI in
+  HogPTSDcomboScene): the open book over the dimmed story, every part's notes on its pages, opened at the newest, the
+  corners (and arrow keys) turning with the page-flip sound, the close button, Escape or a tap elsewhere closing it; a
+  frame taller than 2:3 shows a page at a time, at twice the text size.
 - **Rounds** (`shadows_rounds.py`, `desktop_shadows_round.py`), on the sequel's own round screen: 12 objects, 6 listed at a
   time. Its extras over Classic:
   - **close-ups:** a hotspot opens a picture-in-picture with more objects (171 scenes);

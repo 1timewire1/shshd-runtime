@@ -72,8 +72,15 @@ from claire_hart import markdown_table, mp3, norm, story_text      # noqa: E402
 from exp_runtime.claire_round_services import shadows_key  # noqa: E402
 
 PACK_ID = 31900
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'ch2', 'Claire Hart: Secret in the Shadows', 4     # (2: S2b's skin; 3: the title;
-#                                                                                            4: the game chooser's icon)
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'ch2', 'Claire Hart: Secret in the Shadows', 5     # (2: S2b's skin; 3: the title;
+#                                                                         4: the game chooser's icon; 5: the notebook)
+# Revision 5 (owner, 2026-12-02; reference/V120_PLAN.md I3): the Case Journal as the game's own notebook (its JournalUI /
+# notebookPrefab in HogPTSDcomboScene, `053aa8d9b`): the open book, the round corner button, its arrows and close icon, the
+# page-flip sound, and a spec of the layout (desktop_case_notebook.py, cod/profile.py NOTEBOOKS).
+NOTEBOOK_SPEC = 29300
+NOTEBOOK_BOOK = 'textures/SD/temp/cmp_notebookOpen'             # 683 x 510, the game's only copy (SD)
+NOTEBOOK_FRAMES = ('btn_secondary_round', 'icn_arrow_left', 'icn_arrow_right', 'icn_close')
+NOTEBOOK_FLIP = 'references/gamesfx/ogg/pageFlip'
 # The ch2 revision the cases need: 1. Revision 2 adds only the skin, which the player draws when it finds it (as chc's 2).
 CASES_NEED_CH2 = 1
 TITLE_TAG = ' (CH2)'
@@ -952,6 +959,7 @@ def addon(mirror, progress=print):
     progress(f'tracks: {len(tracks)}')
     with Image.open(mirror.files[FRAME_ART]) as image:
         resources[FRAME_BACKDROP] = png(image.convert('RGB'))
+    resources.update(notebook_resources(mirror))                   # (revision 5: the notebook)
     art = mirror.look_banks(ids)
     resources[SPEC] = json.dumps(spec(mirror, art), separators=(',', ':')).encode('utf-8')
     import ch2_dialogue_skin
@@ -991,6 +999,44 @@ def title_resources(mirror):
     with tempfile.TemporaryDirectory() as folder:
         jingle = mp3(mirror.files[mirror.path(JINGLE)], folder)
     return {TITLE_SPEC: json.dumps(TITLE_LOOK).encode(), TITLE_ART: picture, TITLE_MUSIC: jingle}
+
+
+def notebook_resources(mirror):
+    """Revision 5's notebook, {resource: bytes}: the spec (NOTEBOOK_SPEC) and its pieces after it. Places are the
+    prefab's, on its 1066 x 600 stage from the book's centre, y up: each page's text area [left, top, width, height] (the
+    RichText's 36 at 0.5: 18 px on 23 px lines, colour 33), the corner buttons, the close button."""
+    from PIL import Image
+    import claire_hart_shadows_rounds as rounds
+    import claire_rounds_addon as cra
+    frames = json.loads((Path(mirror.root) / rounds.FRAMES).read_text(encoding='utf-8'))
+    out, ids = {}, {}
+    def put(name, data):
+        ids[name] = NOTEBOOK_SPEC + 1 + len(ids)
+        out[ids[name]] = data
+    book = Image.open(mirror.files[mirror.path(NOTEBOOK_BOOK)]).convert('RGBA')
+    put('book', cra.png(book))
+    sizes = {'book': book.size}
+    pages = {}
+    for name in NOTEBOOK_FRAMES:
+        frame = frames[name]
+        if frame['texture'] not in pages:
+            pages[frame['texture']] = Image.open(Path(mirror.root) / frame['texture']).convert('RGBA')
+        x, y, w, h = frame['rect']
+        page = pages[frame['texture']]
+        picture = page.crop((x, y, x + h, y + w)).transpose(Image.ROTATE_90) if frame['rotated'] else \
+            page.crop((x, y, x + w, y + h))
+        put(name, cra.png(picture))
+        sizes[name] = picture.size
+    with tempfile.TemporaryDirectory() as folder:
+        put('flip', cra.wav(mirror.files[NOTEBOOK_FLIP], folder))      # (WAV, as the rounds' sounds: Desktop._sound)
+    spec = {'version': 1, 'stage': [1066, 600], 'dim': 166,
+            'pictures': {name: [ids[name], *sizes[name]] for name in sizes}, 'flip': ids['flip'],
+            'font': 29190, 'bold': 29191,                       # (the dialogue skin's Roboto, ch2_dialogue_skin FONT_*)
+            'text': {'size': 18, 'line': 23, 'colour': [33, 33, 33]},
+            'pages': [[-265.5, 188.5, 230, 325], [35.5, 188.5, 230, 325]],
+            'corners': [[-339, 0], [339, 0]], 'close': [336, 258], 'spine': 341.5}
+    out[NOTEBOOK_SPEC] = json.dumps(spec).encode()
+    return out
 
 
 def patch_addon(built, added, out_path):
@@ -1242,6 +1288,7 @@ def main(argv=None):
         import addon_icons
         added = dict(title_resources(mirror))
         addon_icons.add_icons(added, ADDON_ID)                          # (revision 4: the game chooser's icon)
+        added.update(notebook_resources(mirror))                       # (revision 5: the notebook)
         size = patch_addon(args.patch, added, made)
         made.replace(out)                           # (the patched build may be the one it replaces)
         print(f'addon: {ADDON_TITLE!r} revision {ADDON_REVISION} -> {out} ({size // 2 ** 20} MB)')

@@ -688,6 +688,8 @@ class Commands:
         panels = self._panels_state(game)
         if panels is not None:
             out['panels'] = panels
+        if getattr(game, 'notebook', None) is not None:
+            out['notebook'] = game.notebook.report()        # (the journal's notebook: V120_PLAN.md I3)
         hints = self._hints_state(game)
         if hints is not None:
             out['hints'] = hints

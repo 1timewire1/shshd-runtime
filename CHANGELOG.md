@@ -55,6 +55,12 @@
 
 ### Added
 
+- **Secret in the Shadows' Case Journal as the game's own notebook** (owner, 2026-12-02): the pause menu's Case Journal
+  opens the game's open notebook over the dimmed story, every part's notes so far set on its pages and opened at the
+  newest, its corners turning the pages (the arrow keys too) with the page-flip sound, the close button, Escape or a tap
+  anywhere else closing it. A frame no taller than 2:3 shows the whole book; a taller one (a phone) a page at a time, at
+  twice the text size. Its art, sound and layout are in `ch2` revision 5 (from the game's JournalUI prefab); an older
+  `ch2` keeps the journal's pages (`desktop_case_notebook.py`, `cod/profile.py` NOTEBOOKS).
 - **In The Cards' guest line, reworded** (owner, 2026-12-02; ROADMAP 3.2's last piece): with Skip Promos' Other Games on,
   Cause of Death's two In The Cards side stories still drop their Pogo plug, but its line about Claire Hart, the
   episodes' guest, stays, reworded to stand on its own ("This episode's special guest is Claire Hart, a clairvoyant who
