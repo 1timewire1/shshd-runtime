@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (shshd-runtime)
+
+### Fixed
+
+- **A long narration's last line ran under a Story UI skin's button** (owner, HSS on the g54, 2026-12-03): in SHS a
+  skin's narration box grew HD's 20.9 units a line while its text steps 24.9, so each line lost a little more room. A
+  page of six lines met the button, and a seventh went to a page of its own. The box now counts the skin's own step
+  (`dialogue.narrator_height`); one- and two-line boxes are unchanged.
+
 ## 1.2.0 (shshd-runtime)
 
 ### Fixed

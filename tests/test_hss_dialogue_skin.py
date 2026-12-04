@@ -175,6 +175,26 @@ class HssAddonTests(unittest.TestCase):
         self.assertFalse([p for p in pixels if p[0] > 150 and p[1] < 60])                  # (no logo red left)
         self.assertEqual(campus.getpixel((240, 600)), (60, 160, 60))                         # (the rest as it was)
 
+    def test_a_framed_panorama_keeps_its_columns_and_only_stretches_its_sky(self):
+        # (Hearst's front, owner 2026-12-03: 1860 columns from 496 show its sign whole on a tall phone; the rows that leaves
+        # it short come from the sky)
+        import hss_addon
+        from PIL import Image
+        picture = Image.new('RGB', (3376, 2048), (0, 0, 200))
+        picture.paste((200, 0, 0), (0, 330, 3376, 2048))            # blue sky, red below it
+        picture.paste((0, 200, 0), (0, 1500, 496, 2048))            # green left of the columns kept
+        out = hss_addon.framed(picture, 496, 1860, 330)
+        self.assertEqual(out.size, (1688, 2048))
+        sky = round((330 + 1860 / 1688 * 2048 - 2048) / 1860 * 1688)            # stretched, then scaled
+        self.assertEqual(out.getpixel((800, sky - 6)), (0, 0, 200))
+        self.assertEqual(out.getpixel((800, sky + 6)), (200, 0, 0))
+        self.assertEqual((out.getpixel((2, 2)), out.getpixel((2, 2040))), ((0, 0, 200), (200, 0, 0)))
+        # every letter of the sign fits the 922 columns a 9:20 phone shows for a left speaker
+        for name, (left, width, _) in hss_addon.CHOICES_FRAMINGS.items():
+            self.assertLess(left, 521)
+            self.assertGreater(left + 922 * width / 1688, 1493)
+            self.assertIn('ch:' + name, __import__('hss_backgrounds').ADDON_BACKGROUNDS)
+
     def test_each_background_comes_from_its_own_catalogue(self):
         import hss_addon
         import hss_backgrounds

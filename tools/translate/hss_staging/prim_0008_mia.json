@@ -1,5 +1,7 @@
 {
   "about": "The Mean Girl (batch 1, 2026-12-03): Mia wins the school over: Nishan's fan film, painting with Autumn, Julian's doubts, the cheer squad, shopping with Payton.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
   "scenes": {
     "outro_mia_1": {
       "bg": "hallway", "music": "music_romance_tense_brewing",
@@ -10,26 +12,30 @@
       }
     },
     "intro_mia_2": {
-      "bg": "film_set", "music": "music_romance_hijinks"
+      "bg": "film_set", "music": "music_romance_hijinks",
+      "narration": ["You find Nishan and his crew on their homemade set, up to their elbows in cardboard and tinfoil."]
     },
     "outro_mia_2": {
+      "narration": ["A few minutes later, Mia is in costume, and everyone takes their places."],
       "lines": {
-        "12": {"music": "music_romance_friendly"},
-        "17": {"bg": "quad"}
+        "12": {"music": "music_romance_friendly", "bg": "quad", "narration": ["When the filming wraps, you and Mia head back across campus."]},
+        "17": {"text": "You find Autumn outside the Artist Hangout, standing at her easel."}
       }
     },
     "outro_mia_3": {
       "bg": "garden", "music": "music_adventure_chill",
-      "narration": ["You plant a couple of trees, set out flower boxes and lay a brick path: a quiet garden corner, just right for painting."],
+      "narration": ["You plant a couple of trees, set out flower boxes and lay a brick path: a quiet garden corner.",
+                    "The next afternoon, Autumn sets up three easels there."],
       "lines": {
-        "23": {"music": "music_romance_tense_electronic"}
+        "23": {"music": "music_romance_tense_electronic", "narration": ["Just then, Julian comes striding across the grass."]}
       }
     },
     "outro_mia_4": {
       "bg": "party/night", "music": "music_romance_thoughtful",
-      "narration": ["You throw a party and make sure Julian and Mia end up at the same table."],
+      "narration": ["You throw a party and make sure Julian and Mia end up at the same table.",
+                    "Somewhere between the chips and the last dance, they actually start talking."],
       "lines": {
-        "7": {"music": "music_romance_upbeat"}
+        "7": {"music": "music_romance_upbeat", "narration": ["Julian heads off to find some snacks, and Mia turns to you."]}
       }
     },
     "outro_mia_5": {
@@ -37,21 +43,25 @@
       "narration": ["Mia spends the week helping you fix up the campus for the inspection, and even hits the books in between."]
     },
     "intro_mia_6": {
-      "bg": "gym", "music": "music_romance_action_fun"
+      "bg": "gym", "music": "music_romance_action_fun",
+      "narration": ["At the next practice, you walk Mia up to the cheer squad."]
     },
     "outro_mia_6": {
+      "narration": ["The squad runs through its whole routine, start to finish."],
       "lines": {
         "5": {"music": "music_romance_hijinks"},
-        "8": {"bg": "hallway"}
+        "8": {"bg": "hallway", "text": "You catch Payton by her locker and tell her the plan."}
       }
     },
     "outro_mia_7": {
       "bg": "mall", "music": "music_romance_cheerful",
+      "narration": ["That weekend, you hand over some spending money and wish them both luck."],
       "lines": {
         "7": {"music": "music_romance_sentimental"},
         "12": {"music": "music_romance_hijinks"},
         "17": {"bg": "quad", "music": "music_romance_upbeat"}
       }
     }
-  }
+  },
+  "end": {"narration": ["Autumn holds up her hand for a high-five. It's time to put on a show."]}
 }

@@ -1,9 +1,12 @@
 {
   "about": "Mission Nerdpossible (batch 1, 2026-12-03): undercover at Hearst High, Nishan, the robotics club, chess with Julian, standing up to Max.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
   "scenes": {
     "outro_nishan_1": {
       "bg": "quad", "music": "music_romance_friendly",
-      "narration": ["You build an artist dorm, the perfect place for Autumn and the school's other creative types to hang out."],
+      "narration": ["A week later, Autumn's transfer is official, and the new artist dorm is finished just in time.",
+                    "You and Julian give her the grand tour."],
       "lines": {
         "6": {"music": "music_crime_chill_long"}
       }
@@ -23,24 +26,26 @@
     },
     "outro_nishan_3": {
       "bg": "computer_lab",
-      "narration": ["You upgrade the classroom with brand-new computers and lab equipment."]
+      "narration": ["You upgrade the classroom with brand-new computers and lab equipment.",
+                    "Autumn stops by to see how it turned out."]
     },
     "outro_nishan_4": {
       "bg": "robotics", "music": "music_romance_indie_upbeat",
-      "narration": ["You buy another lot and put the school's savings into a robotics club, with a workshop and a battle arena. One of your nerds starts studying up on circuits right away."],
+      "narration": ["You buy another lot and put the school's savings to work. When everything's ready, you invite Nishan back."],
       "lines": {
         "4": {"music": "music_romance_tense_electronic"}
       }
     },
     "outro_nishan_5": {
       "bg": "quad", "music": "music_romance_cheerful",
-      "narration": ["To show Nishan a good time, you set one of your nerds up on a date, and another throws a party that's the talk of the school. Nishan comes along to both."],
+      "narration": ["That week, you set one of your nerds up on a date, and another throws a party that's the talk of the school. Nishan comes along to both."],
       "lines": {
         "5": {"music": "music_romance_thoughtful"}
       }
     },
     "intro_nishan_6": {
-      "music": "music_romance_hijinks"
+      "music": "music_romance_hijinks",
+      "narration": ["You ask Julian to meet you in the courtyard."]
     },
     "outro_nishan_6": {
       "music": "music_romance_friendly",
@@ -50,10 +55,12 @@
       }
     },
     "intro_nishan_7": {
-      "bg": "parking_lot"
+      "bg": "parking_lot",
+      "narration": ["With a classmate on each side of him, Nishan heads for the parking lot."]
     },
     "outro_nishan_7": {
       "music": "music_romance_tense_electronic",
+      "narration": ["Max and Kara are leaning on the hood of his car, waiting."],
       "lines": {
         "12": {"music": "music_romance_sentimental"},
         "17": {"music": "music_romance_drama"},

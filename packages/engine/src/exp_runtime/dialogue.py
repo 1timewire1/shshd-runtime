@@ -207,6 +207,14 @@ def dialogue_styles(theme: int, *, narrator: bool = False, emphasis_theme: int =
     return NAME_FONTS.get(theme, 'PajamaHip26'), TextStyle(16, -16), body_font, body
 
 
+def narrator_height(lines, style, skin=None):
+    """HD's narration box's height for `lines` lines. A skin's lines stand taller than Trebuchet's 20.9 (24.9): the box
+    counts their own step, or a long page ran down behind the button and lost its last line to the next page (owner, on
+    HSS's narration, 2026-12-03). Up to two lines HD's height holds them."""
+    height = 8.6 + 20.9 * lines
+    return round(max(height, (style.height + style.gap) * lines - 2) if skin else height)
+
+
 @dataclass(frozen=True)
 class DialoguePage:
     box: Rect  # The stretchable center; borders extend outside this rectangle.
@@ -497,7 +505,7 @@ class DialogueLayout:
                 measured = layout_text(font, sizing_text, HD_NARRATOR_WRAP, body_style)
                 lines = max(1, len(measured.lines))
                 right = dialogue_offset[0]
-                box = Rect(-6 + right, 96, math.ceil(measured.width) + 6, round(8.6 + 20.9 * lines))
+                box = Rect(-6 + right, 96, math.ceil(measured.width) + 6, narrator_height(lines, body_style, skin))
                 origin = (right, HD_NARRATOR_TOP)
         else:
             if narration:

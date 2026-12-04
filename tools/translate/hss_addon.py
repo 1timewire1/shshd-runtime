@@ -56,6 +56,10 @@ HSS_IPA = (Path(__file__).resolve().parents[3] / 'reference' / 'Other Games' / '
 MUSIC_IPA = {TITLE_MUSIC: 'background', STORY_MUSIC: 'first_day'}     # (revision 5: from the IPA, no longer the APK's)
 JPEG_QUALITY = 88
 CHOICES_SCREEN = 1688           # a Choices screen's width at its large size: a panorama (two) gives its middle one
+# Panoramas framed otherwise (owner, 2026-12-03): (left, width, sky rows) as `framed` takes them. Hearst's front: its sign's
+# whole "HEARST" (columns 521 to 1493) in the 922 a tall phone (9:20) shows for a player's line, flush left.
+CHOICES_FRAMINGS = {'bg_romance_ext_campus_retro_day': (496, 1860, 330),
+                    'bg_romance_ext_campus_retro_night': (496, 1860, 330)}
 
 
 def png(image):
@@ -159,15 +163,43 @@ def choices_file(folder, name, suffix='.jpg'):
     return max(found)[1]
 
 
-def choices_picture(path):
-    """A Choices background's bytes: its JPEG as it is, or a panorama's middle screen (CHOICES_SCREEN wide)."""
+def choices_picture(path, framing=None):
+    """A Choices background's bytes: its JPEG as it is, or a panorama's middle screen (CHOICES_SCREEN wide), or its
+    `framing` (CHOICES_FRAMINGS)."""
     with Image.open(path) as image:
-        if image.width <= CHOICES_SCREEN + 2:
+        if framing is None and image.width <= CHOICES_SCREEN + 2:
             return Path(path).read_bytes()
-        left = (image.width - CHOICES_SCREEN) // 2
+        picture = image.convert('RGB')
+        if framing is not None:
+            picture = framed(picture, *framing)
+        else:
+            left = (image.width - CHOICES_SCREEN) // 2
+            picture = picture.crop((left, 0, left + CHOICES_SCREEN, image.height))
         stream = io.BytesIO()
-        image.convert('RGB').crop((left, 0, left + CHOICES_SCREEN, image.height)).save(stream, 'JPEG', quality=JPEG_QUALITY)
+        picture.save(stream, 'JPEG', quality=JPEG_QUALITY)
         return stream.getvalue()
+
+
+def framed(picture, left, width, sky):
+    """`width` columns of a panorama from `left`, as a Choices screen: scaled to CHOICES_SCREEN wide, the rows that leaves
+    it short made up by stretching its top `sky` rows, the more the higher (a plain sky; below them nothing changes)."""
+    rows = round(picture.height * width / CHOICES_SCREEN)
+    extra = rows - picture.height
+    strip = picture.crop((left, 0, left + width, picture.height))
+    if extra > 0:
+        out = Image.new('RGB', (width, rows))
+        out.paste(strip, (0, extra))
+        top = sky + extra
+
+        def source(y):
+            t = y / top                     # 0 at the top, `sky` at the rows left alone, its slope there 1
+            return sky * t + extra * (t ** 3 - t ** 2)
+        for y in range(top):
+            # (each row from the source rows it stands for, between them)
+            out.paste(strip.resize((width, 1), Image.BILINEAR, (0, source(y), width, max(source(y + 1), source(y) + 0.01))),
+                      (0, y))
+        strip = out
+    return strip.resize((CHOICES_SCREEN, picture.height), Image.LANCZOS)
 
 
 def backgrounds(folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS, choices_folder=CHOICES_BACKGROUNDS):
@@ -178,7 +210,7 @@ def backgrounds(folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS, choices_folder=CHO
     for resource, picture in hss_backgrounds.addon_backgrounds().items():
         source, _, number = picture.partition(':') if ':' in picture else ('', '', picture)
         if source == 'ch':
-            out[resource] = choices_picture(choices_file(choices_folder, number))
+            out[resource] = choices_picture(choices_file(choices_folder, number), CHOICES_FRAMINGS.get(number))
             continue
         stream = io.BytesIO()
         Image.open(Path(folders[source]) / f'{number}.png').convert('RGB').save(stream, 'JPEG', quality=JPEG_QUALITY)

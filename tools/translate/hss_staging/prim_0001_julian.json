@@ -1,5 +1,7 @@
 {
   "about": "Footbrawl (batch 1, 2026-12-03): Julian, the Hearst High game and the brawl, the first tryout on the new lot.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
   "picks": {"prim_0001_julian_7": {"1": {"gender": "male"}, "2": {"gender": "male"}, "3": {"gender": "male"}}},
   "scenes": {
     "outro_julian_1": {
@@ -18,14 +20,18 @@
     },
     "outro_julian_3": {
       "bg": "empty_lot", "music": "music_romance_romcom",
-      "narration": ["You buy the empty lot next to the school. It isn't a football field yet, but there's finally room to throw a ball."]
+      "narration": ["You buy the empty lot next to the school. It isn't a football field yet, but there's finally room to throw a ball.",
+                    "Autumn paces it off from end to end."]
     },
     "outro_julian_4": {
       "bg": "hearst_field", "music": "music_romance_tense_brewing",
-      "narration": ["You and Autumn buy two tickets to the big game at Hearst High."],
+      "narration": ["You pick up two tickets to the big game. By kickoff, the stands at Hearst High are packed."],
       "lines": {
         "7": {"music": "music_romance_tense_action"}
       }
+    },
+    "intro_julian_5": {
+      "narration": ["A few of your classmates came along to cheer. One of them is already on their feet."]
     },
     "outro_julian_5": {
       "lines": {
@@ -35,7 +41,7 @@
     },
     "outro_julian_6": {
       "bg": "quad", "music": "music_romance_sentimental",
-      "narration": ["You set up a jock dorm on campus and put a bench out front, somewhere quiet to sit and think.",
+      "narration": ["By that evening, you've set up a jock dorm on campus, with a bench out front: somewhere quiet to sit and think.",
                     "Julian drops onto the bench, still shaken."],
       "lines": {
         "14": {"music": "music_romance_upbeat"}
@@ -46,9 +52,11 @@
       "narration": ["Out on the new lot, Julian lines up your three most athletic classmates for a tryout."]
     },
     "outro_julian_7": {
+      "narration": ["For the next hour, Julian runs them through every drill he knows. Then comes the last play of the day."],
       "lines": {
         "8": {"music": "music_romance_upbeat"}
       }
     }
-  }
+  },
+  "end": {"narration": ["Julian holds out his hand, and you shake on it.", "Your school has a football team. Now all it needs is a game to win."]}
 }

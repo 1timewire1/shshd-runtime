@@ -1,44 +1,50 @@
 {
   "about": "The First Party (batch 1, 2026-12-03): Julian enrolls, Payton plans the school's first party, Autumn's forgotten birthday.",
-  "requests": {
-    "prim_0002_homecoming_1": "",
-    "prim_0002_homecoming_4": "Are you ready to party?"
-  },
+  "revision": 1,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
   "scenes": {
     "outro_homecoming_1": {
       "bg": "quad", "music": "music_romance_friendly",
       "narration": ["Julian makes it official and enrolls at your school."],
       "lines": {
+        "3": {"narration": ["That afternoon, Autumn comes back with a friend in tow."]},
         "5": {"music": "music_romance_action_fun"}
       }
     },
     "outro_homecoming_2": {
       "bg": "gym",
-      "narration": ["You spend the next few days shopping for decorations, and two new preps enroll, eager to help with the party."],
+      "narration": ["You spend the next few days shopping for decorations, and two new preps enroll, eager to help.",
+                    "With everyone pitching in, the gym starts to look ready for a party."],
+      "after": ["You promise Julian you'll come up with something for Autumn. But there's still a party to plan, and Payton is waving you over."],
       "lines": {
         "17": {"music": "music_romance_thoughtful"}
       }
     },
     "intro_homecoming_3": {
-      "bg": "computer_lab", "music": "music_romance_hijinks"
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "narration": ["In the computer lab, {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} pull up their chairs."]
     },
     "outro_homecoming_3": {
+      "narration": ["An hour later, the page goes live."],
       "lines": {
+        "5": {"text": "There's just one thing left. We need somewhere to PARTY!"},
         "6": {"music": "music_romance_upbeat"}
       }
     },
     "outro_homecoming_4": {
       "bg": "party/night", "music": "music_romance_electronic_dance_party",
-      "narration": ["You build a Party Central on campus, and that weekend your school throws its very first party."],
+      "narration": ["You build a Party Central on campus, and that weekend your school throws its very first party.",
+                    "By the time the last guests head home, it's well past midnight."],
       "lines": {
+        "9": {"text": "Good times, good times. And did you hear? One of the cheerleaders had so much fun, she's joining our school!"},
         "13": {"music": "music_romance_thoughtful"}
       }
     },
     "outro_homecoming_5": {
       "bg": "quad", "music": "music_romance_sentimental",
-      "narration": ["Word about the party gets around. Over the next few weeks, seven new students enroll, including your school's first cheerleader."],
+      "narration": ["Word about the party gets around. Over the next few weeks, seven new students enroll."],
       "lines": {
-        "3": {"music": "music_romance_tense_brewing"}
+        "3": {"music": "music_romance_tense_brewing", "narration": ["Julian's phone buzzes."]}
       }
     }
   }

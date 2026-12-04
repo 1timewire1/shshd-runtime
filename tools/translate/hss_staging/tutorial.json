@@ -1,5 +1,7 @@
 {
   "about": "The First Classmate: the story's opening (batch 1, 2026-12-03). Its prologue is the game's own opening, told around the building tutorial (tutorial_start.lua): meeting Autumn on the empty lot, the first classmate arriving, the first classroom.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
   "prologue": [
     {"script": "tutorial_start.lua", "function": "tutorial_2_build_hangout"},
     {"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions"},
@@ -11,7 +13,10 @@
     "prologue/tutorial_2_build_hangout": {
       "bg": "empty_lot", "music": "music_hss_firstday",
       "narration": ["Today is the first day of your brand-new high school.",
-                    "Right now, it's not much more than an empty lot."]
+                    "Right now, it's not much more than an empty lot."],
+      "lines": {
+        "1": {"narration": ["A girl comes hurrying across the grass, waving."]}
+      }
     },
     "prologue/tutorial_4_build_admissions": {
       "narration": ["You set up a little hangout on the lot, somewhere for students to relax between classes."]
@@ -22,22 +27,27 @@
     },
     "prologue/tutorial_13_1_buy_homework": {
       "bg": "school_front", "music": "music_romance_upbeat",
-      "narration": ["Before long, the school's first classroom building is finished."]
+      "narration": ["Before long, the school's first classroom building is finished."],
+      "after": ["Autumn snaps the picture: the first one ever taken at your school."]
     },
     "prologue/tutorial_14_level_yourself": {
       "bg": "classroom", "music": "music_hss_bgm",
       "narration": ["You order a stack of books for the new classroom and get started on some studying."]
     },
+    "outro_tutorial_1": {
+      "narration": ["Autumn looks around the classroom and grins."]
+    },
     "outro_tutorial_2": {
       "music": "music_romance_friendly",
       "narration": ["Over the next week, you help {FIRST_CLASSMATE_NAME} study, and the hard work pays off on their first quiz."],
       "lines": {
-        "1": {"music": "music_romance_tense_brewing"},
-        "6": {"music": "music_romance_tense_brewing"}
+        "1": {"music": "music_romance_tense_brewing", "narration": ["Just then, your phone buzzes."]},
+        "6": {"music": "music_romance_tense_brewing", "narration": ["Just then, your phone buzzes."]}
       }
     },
     "intro_tutorial_3": {
-      "bg": "hallway"
+      "bg": "hallway",
+      "narration": ["A few minutes later, the three of you stop at the door to the parking lot."]
     },
     "outro_tutorial_3": {
       "bg": "parking_lot", "music": "music_romance_drama",
@@ -46,5 +56,6 @@
         "56": {"music": "music_hss_bgm"}
       }
     }
-  }
+  },
+  "end": {"narration": ["You look back at your one little classroom building. There's a lot of work to do... and you can't wait to get started."]}
 }

@@ -74,6 +74,20 @@ class SkinTabTests(unittest.TestCase):
         tab, _, _ = DialogueLayout.skin_tab(SPEC, box, None, 3, self.name(80))      # no portrait: at the bubble's left
         self.assertEqual(tab.x, box.x - 10 + 12)
 
+    def test_a_narrators_box_holds_a_skins_taller_lines(self):
+        """Owner, 2026-12-03 (HSS's narration): the box grew 20.9 a line under text stepping 24.9, so a long page's last line
+        met the button, and one past six lines lost its last line to the next page."""
+        from exp_runtime.dialogue import HD_NARRATOR_GAP, narrator_height
+        from exp_runtime.fonts import TextStyle
+        plain, skinned = TextStyle(10, HD_NARRATOR_GAP), TextStyle(14, HD_NARRATOR_GAP)
+        self.assertEqual([narrator_height(n, plain) for n in (1, 3, 7)], [30, 71, 155])          # HD's own, unchanged
+        self.assertEqual([narrator_height(n, skinned, SPEC) for n in (1, 2)], [30, 50])          # (as they were)
+        step = skinned.height + skinned.gap
+        for lines in range(3, 10):
+            height = narrator_height(lines, skinned, SPEC)
+            self.assertEqual(int((height + skinned.gap) / step), lines)                          # every line on one page
+            self.assertLess(abs(height - step * lines + 2), 1)                                   # the same room below them
+
     def test_a_long_name_is_set_smaller_beside_the_ring(self):
         """Owner, 2026-11-24: a long name ("ALEXIS VAN DER WALT") ran its tab over a right speaker's ring; it's set smaller
         to fit the room beside the ring, on either side."""

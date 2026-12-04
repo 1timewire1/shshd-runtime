@@ -54,7 +54,7 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # backgrounds filled and panned as Claire Hart's scenes (hss_addon.SLICES); 5 HSS's own music from its IPA, the pilot's
 # staged tracks and pictures (hss_staging); 6 the first main-story batch's places (the empty lot, Hearst High's field,
 # campsite, alley, robotics, computer lab, outdoor stage, backstage) and music_adventure_chill.
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 6
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 7
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -652,16 +652,22 @@ class Builder:
             self.shown = self.playing = None
 
     def cue(self, who, text):
-        """Before a scene's line: its staging cue, if any (and the line logged for hss_staging.dump)."""
+        """Before a scene's line: its staging cue, if any (and the line logged for hss_staging.dump). The text to show:
+        the line's, the cue's own ("text") or None for one left out ("skip")."""
         episode = self.episode
         if episode.scene is None:
-            return
+            return text
         n = self.scene_line
         self.scene_line += 1
         episode.line_log.append((episode.scene, n, self.arm, who, text))
         cue = ((episode.staging.get('scenes') or {}).get(episode.scene, {}).get('lines') or {}).get(str(n))
         if cue:
             self.stage(cue)
+            if cue.get('skip'):
+                return None
+            if cue.get('text'):
+                return story_text(cue['text'], episode.tokens())
+        return text
 
     def add(self, kind, **fields):
         self.count += 1
@@ -811,8 +817,9 @@ class Builder:
             if INSTRUCTION.search(text):
                 episode.dropped.append(text)
                 return
-            self.cue('', text)
-            self.add('dialogue', text=text)
+            text = self.cue('', text)
+            if text is not None:
+                self.add('dialogue', text=text)
         elif name == 'hss.showQuestComplete':
             title = episode.quest.get('title') if episode.quest else ''
             self.add('notice', text=latin(f'{title}: complete!') if title else 'Quest complete!')
@@ -860,12 +867,14 @@ class Builder:
         if animation is not None and animation[0] == 'num':
             expression_slot = EXPRESSION.get(int(animation[1]), 0)
         character, name = self.episode.speaker(who)
-        self.cue(name or character, self.episode.text(text))
+        shown = self.cue(name or character, self.episode.text(text))
+        if shown is None:
+            return
         if character:
-            self.add('dialogue', text=self.episode.text(text), character=character, expression=expression_slot)
+            self.add('dialogue', text=shown, character=character, expression=expression_slot)
         else:
             # (no portrait: a named line, as the creator writes one)
-            self.add('dialogue', text=self.episode.text(text), speaker=name,
+            self.add('dialogue', text=shown, speaker=name,
                      theme=self.episode.named_themes.get(name, THEME_FEMALE))
 
     def text_menu(self, args, result, premium=False):
@@ -1692,6 +1701,8 @@ def prologue(body, episode, staged, addon):
         body.block(functions[entry['function']][1])
         body.pending += body.returns.pop()
         episode.scene, body.story_only = None, False
+        for text in cue.get('after') or ():
+            body.add('dialogue', text=story_text(text, episode.tokens()))
 
 
 def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=None, keep_episode=False):
@@ -1725,8 +1736,10 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
             body.add('minigames_available', params={'for': 'cast_couples', 'result': COUPLES_VAR})
         place_picks(body, episode, quest)
         request = request_text(quest.get('quote'))
-        if quest_id in (episode.staging.get('requests') or {}):
-            request = episode.staging['requests'][quest_id]      # (staging: the request in story words, or '' for none)
+        if episode.staging:
+            # (a staged chain leaves its quest cards' captions out, which the scenes after them say again; owner,
+            # 2026-12-03, on The Mean Girl. One the story needs is the staging's own, in story words)
+            request = (episode.staging.get('requests') or {}).get(quest_id, '')
         giver = quest.get('quest_giver_reference_name')
         if request:
             character, name = episode.person(giver) if giver else ('', '')
@@ -1763,6 +1776,8 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
             body.block(episode.functions[name][1])
             body.pending += body.returns.pop()
             episode.scene = None
+            for text in cue.get('after') or ():
+                body.add('dialogue', text=story_text(text, episode.tokens()))
         if quest_id in keys.finished:
             body.store(keys.finished[quest_id], '1')
     if episode.staging.get('end'):

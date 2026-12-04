@@ -1,22 +1,30 @@
 {
   "about": "School Overnight (batch 1, 2026-12-03): fifteen students, the campout on the new lot, ghost stories, the stolen trophy and the ipecac cupcakes.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
   "scenes": {
     "outro_overnight_1": {
       "bg": "quad", "music": "music_romance_upbeat",
-      "narration": ["The school keeps growing, one student at a time, until one morning the count reaches fifteen."]
+      "narration": ["New students keep walking through your doors, one after another.",
+                    "One morning in the courtyard, you count the names on your clipboard. Then you count them again."],
+      "lines": {
+        "4": {"narration": ["A little later, Nishan catches up with you between classes."]}
+      }
     },
     "outro_overnight_2": {
       "bg": "empty_lot", "music": "music_romance_friendly",
       "narration": ["You buy a lot at the far edge of campus, well away from the school's lights."],
       "lines": {
-        "3": {"music": "music_romance_hijinks"}
+        "3": {"music": "music_romance_hijinks", "narration": ["Julian comes over, a coil of rope on his shoulder."]}
       }
     },
     "outro_overnight_3": {
       "bg": "campsite/night", "music": "music_adventure_chill",
       "narration": ["Julian builds a stone fire pit on the new lot. By evening, the tents are up and the bonfire is roaring."],
+      "after": ["Before you can answer, the first carload of students arrives, arms full of sleeping bags.",
+                "Whatever happens with the trophy, somebody has to show them where to go."],
       "lines": {
-        "7": {"music": "music_romance_tense_new"}
+        "7": {"music": "music_romance_tense_new", "narration": ["Before you can go find them, Julian comes running."]}
       }
     },
     "intro_overnight_4": {
@@ -24,13 +32,15 @@
     },
     "outro_overnight_4": {
       "music": "music_romance_cheerful",
+      "narration": ["An hour later, the whole campsite is buzzing."],
       "lines": {
         "16": {"music": "music_horror_mellow"}
       }
     },
     "outro_overnight_5": {
+      "narration": ["Everyone leans in closer to the fire."],
       "lines": {
-        "19": {"music": "music_romance_wistful"}
+        "19": {"music": "music_romance_wistful", "narration": ["By the time the laughter dies down, the fire has burned low."]}
       }
     },
     "outro_overnight_6": {
@@ -39,8 +49,9 @@
       "lines": {
         "3": {"music": "music_romance_indie_upbeat"},
         "16": {"music": "music_romance_romcom"},
-        "20": {"music": "music_romance_tense_brewing"},
-        "27": {"music": "music_romance_tense_action"}
+        "20": {"music": "music_romance_tense_brewing", "narration": ["Julian hurries over, holding up his phone."]},
+        "27": {"music": "music_romance_tense_action"},
+        "30": {"text": "We'll need help! Quick, find a cheerleader with a megaphone!"}
       }
     },
     "outro_overnight_7": {

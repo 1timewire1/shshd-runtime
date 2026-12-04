@@ -1,44 +1,60 @@
 {
   "about": "The Show Must Go On (batch 1, 2026-12-03): Romeo and Juliet for the first board member, method acting, an open-air stage, a musical finale.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
   "scenes": {
     "intro_play_1": {
-      "bg": "auditorium", "music": "music_romance_action_fun"
+      "bg": "auditorium", "music": "music_romance_action_fun",
+      "narration": ["The next morning, you go looking for help in the auditorium."]
+    },
+    "outro_play_1": {
+      "narration": ["After school, everyone gathers in front of the stage."]
     },
     "outro_play_2": {
       "music": "music_romance_upbeat",
-      "narration": ["You buy another lot for a scene shop. Two new artists enroll just in time to help, and the school pays for the paint, lumber and fabric."]
+      "narration": ["You buy another lot for a scene shop. Two new artists enroll just in time to help, and the school pays for the paint, lumber and fabric."],
+      "lines": {
+        "4": {"narration": ["Across the stage, Julian is swinging a sword."]}
+      }
     },
     "intro_play_3": {
       "music": "music_romance_hijinks"
     },
     "outro_play_3": {
+      "narration": ["Everyone takes their places, and the fight begins."],
       "lines": {
-        "5": {"music": "music_romance_romcom"}
+        "5": {"music": "music_romance_romcom", "narration": ["Mia marches over, clipboard in hand."]}
       }
     },
     "outro_play_4": {
       "narration": ["Following Mia's advice, two of the actors start dating... and two others break up, dramatically, in the middle of rehearsal."],
       "lines": {
+        "3": {"skip": true},
         "4": {"music": "music_romance_hijinks"}
       }
     },
     "intro_play_5": {
-      "bg": "cafeteria", "music": "music_romance_friendly"
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "narration": ["At lunch, you introduce Payton to the drama club's Shakespeare expert."]
     },
     "outro_play_5": {
+      "narration": ["Soon the script is spread out across the whole table."],
       "lines": {
-        "5": {"music": "music_romance_upbeat"}
+        "5": {"music": "music_romance_upbeat", "bg": "auditorium", "narration": ["That afternoon, everyone gathers for one last rehearsal."]},
+        "7": {"text": "All we need now is somewhere to put it on!"}
       }
     },
     "outro_play_6": {
       "bg": "outdoor_stage", "music": "music_adventure_exciting",
       "narration": ["You turn a corner of the campus into an open-air theater: a brick stage, trees for scenery and balloons everywhere.",
-                    "On opening night, the seats fill up fast."]
+                    "Opening night arrives before you know it."]
     },
     "intro_play_7": {
-      "music": "music_romance_wistful"
+      "music": "music_romance_wistful",
+      "narration": ["Behind the curtain, your two leads take a deep breath."]
     },
     "outro_play_7": {
+      "narration": ["The play begins, and before long it's time for the balcony scene."],
       "lines": {
         "5": {"bg": "backstage"},
         "7": {"music": "music_romance_tense_new"}
@@ -46,7 +62,7 @@
     },
     "outro_play_8": {
       "music": "music_romance_action_fun",
-      "narration": ["You round up two of the best dancers in school, who agree to learn a brand-new finale in the middle of intermission."]
+      "narration": ["You race across campus and come back with two of the best dancers in school."]
     },
     "intro_play_9": {
       "music": "music_adventure_exciting"
@@ -55,7 +71,7 @@
       "bg": "outdoor_stage",
       "lines": {
         "1": {"music": "music_romance_marching"},
-        "11": {"music": "music_romance_upbeat"}
+        "11": {"music": "music_romance_upbeat", "bg": "backstage", "narration": ["The curtain falls. Backstage, everyone is out of breath and grinning."]}
       }
     },
     "outro_play_10": {

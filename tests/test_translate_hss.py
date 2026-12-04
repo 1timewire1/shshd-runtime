@@ -561,9 +561,29 @@ class StagingTests(unittest.TestCase):
         # problems are reported, not built
         with self.assertRaises(hss.TranslateError):
             hss.translate(game, 'bg', keys=keys, art=False, staging={'scenes': {'outro_bg_1': {'lines': {'9': {}}}}})
+        with self.assertRaises(hss.TranslateError):
+            hss.translate(game, 'bg', keys=keys, art=False, staging={'scenes': {'outro_bg_1': {'lines': {'0': {'after': ['x']}}}}})
         with self.assertRaises(hss_staging.StagingError):
             hss_staging.picture_id('ch:not_in_the_add_on')
         self.assertTrue(hss_staging.check({'scenes': {'nowhere': {}}}, {'outro_bg_1': 2}))
+
+    def test_a_staged_chain_speaks_no_cards_and_its_lines_can_be_left_out_or_reworded(self):
+        # (owner, 2026-12-03, on The Mean Girl: the quest cards' captions said again what the scenes say; a line about the
+        # game's quests is left out or said in the story's words, its cue playing all the same; narration after the last)
+        game = BackgroundTests.game(self)
+        game.quests(game.chain('bg'))[0]['quote'] = "Let's go to the fair! (Go to the Fair Grounds)"
+        keys = keys_for(game)
+        texts = lambda staging: [n.text for n in hss.translate(game, 'bg', keys=keys, art=False,     # noqa: E731
+                                                               staging=staging)[0].nodes if n.kind == 'dialogue']
+        plain = texts({})
+        told = texts({'scenes': {'outro_bg_1': {'lines': {'0': {'narration': ['Later...'], 'skip': True},
+                                                          '1': {'text': 'See, {YOU}?'}},
+                                                'after': ['You walk on.']}}})
+        self.assertIn("Let's go to the fair!", plain)
+        self.assertNotIn("Let's go to the fair!", told)
+        walk = 'You and Autumn walk into the fairgrounds as the sun sets.'
+        self.assertEqual([t for t in plain if t in (walk, 'Look!')], [walk, 'Look!'])
+        self.assertEqual(told[:3], ['Later...', f'See, {hss.NAME_KEY}?', 'You walk on.'])
 
     def test_a_prologue_keeps_the_story_of_another_script_and_requests_can_be_reworded(self):
         # (a script's functions played first, its lines and menus only: no UI steps, no how-to-play notes; and a quest's

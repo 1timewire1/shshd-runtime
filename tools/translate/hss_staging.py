@@ -5,18 +5,23 @@ chain with no staging file keeps the automatic choice (hss_backgrounds' keywords
 
 A staging file, hss_staging/<chain id>.json:
 
-    {"scenes": {"<scene>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...],
-                            "lines": {"<n>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...]}}}},
+    {"scenes": {"<scene>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...], "after": ["...", ...],
+                            "lines": {"<n>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...],
+                                              "skip": true, "text": "..."}}}},
      "end": {"narration": ["...", ...]},
      "picks": {"<quest id>": {"<slot>": {"gender": "male" | "female"}}},
      "prologue": [{"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions"}, ...],
-     "requests": {"<quest id>": "the request in story words, or '' for none"},
+     "requests": {"<quest id>": "what its giver says first, in story words"},
      "revision": N}
 
 A scene is a quest's intro or outro (its function's name, as `dump` lists it). Its "bg", "music" and "narration" apply as
-it starts (narration over its picture, before its first line); "lines" apply before its line n (counted from 0 in the
-order the script is written, as `dump` numbers them; a line inside an `if` arm changes only that arm). "end": after the
-chain's last scene. "picks": a quest's classmate slot (1-3, $HSS_Qn) in the gender the story needs (Homecoming's football
+it starts (narration over its picture, before its first line); "after" is narration past its last line (before the next quest's
+picks are asked); "lines" apply before its line n (counted from 0 in the
+order the script is written, as `dump` numbers them; a line inside an `if` arm changes only that arm). A line's "skip" leaves
+it out (its cue still plays) and "text" is said instead of it, by the same speaker, in our own words: for lines about the
+game's quests and buildings rather than the story. Narration and "text" may name the quest's picks
+({QUEST_CHAR_1_NAME}) and the player ({YOU}). "end": after the chain's last scene. "requests": a staged chain leaves out
+its quest cards' captions (the quest menu's, which the scenes say again), unless one is given here. "picks": a quest's classmate slot (1-3, $HSS_Qn) in the gender the story needs (Homecoming's football
 players). "prologue": story functions of another script played before the first quest, story only (the tutorial's
 opening, which the game told around its building tutorial); each is a scene "prologue/FUNCTION", staged as any other.
 The text still comes from the APK at build time. "revision": raised with each change after the episode has been played, so a newer build replaces the copy
@@ -36,6 +41,10 @@ import hss_backgrounds
 import hss_music
 
 STAGING_DIR = Path(__file__).with_name('hss_staging')
+
+
+CUE_KEYS = {'bg', 'music', 'narration', 'skip', 'text'}         # (a line's; a scene's: SCENE_KEYS)
+SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines'}
 
 
 class StagingError(ValueError):
@@ -87,40 +96,74 @@ def check(staging, scenes):
                     picture_id(cue['bg'])
                 if cue.get('music'):
                     track_id(cue['music'])
+                unknown = set(cue) - (SCENE_KEYS if cue is entry else CUE_KEYS)
+                if unknown:
+                    problems.append(f'{scene}: unknown {", ".join(sorted(unknown))}')
+                if cue.get('skip') and cue.get('text'):
+                    problems.append(f'{scene}: a line both left out and replaced')
             except StagingError as error:
                 problems.append(f'{scene}: {error}')
     return problems
 
 
 def dump(chain_id, apk, out=sys.stdout):
-    """The chain's scenes as the build walks them: each quest (title, giver's request, what the game made you build or do
-    first), each scene's automatic place and track, its numbered lines (indented inside `if` arms)."""
+    """The chain as the build plays it: each quest (title, its card's caption, what the game made you build or do first),
+    each scene's automatic place and track, its numbered lines (indented inside `if` arms), with the staging file's
+    pictures and tracks in [brackets] and its narration after >> where they come."""
     import hss
     game = hss.Game.open(apk)
+    staging = load(chain_id)
+    staged = staging.get('scenes') or {}
     # (the automatic choices, with the file's prologue so its lines get numbers too)
-    prologue = {'prologue': load(chain_id).get('prologue', [])} if load(chain_id).get('prologue') else {}
+    prologue = {'prologue': staging['prologue']} if staging.get('prologue') else {}
     project, info = hss.translate(game, chain_id, art=False, staging=prologue, keep_episode=True)
     episode = info['episode']
+
+    def write_cue(cue, depth=0):
+        pad = '     ' + '  ' * depth
+        marks = [f'{k} {cue[k]}' for k in ('bg', 'music') if cue.get(k)]
+        if marks:
+            out.write(f"{pad}[{', '.join(marks)}]\n")
+        for text in cue.get('narration') or ():
+            out.write(f'{pad}>> {text}\n')
+
+    def write_scene(scene):
+        entry = staged.get(scene) or {}
+        write_cue(entry)
+        for s, n, depth, who, text in episode.line_log:
+            if s == scene:
+                if n is not None and str(n) in (entry.get('lines') or {}):
+                    cue = entry['lines'][str(n)]
+                    write_cue(cue, depth)
+                    if cue.get('skip'):
+                        who = f'(left out) {who}'
+                    elif cue.get('text'):
+                        text = f"{cue['text']}   (was: {text})"
+                out.write(f"{n if n is not None else '':>4} {'  ' * depth}{(who + ': ') if who else ''}{text}\n")
+        for text in entry.get('after') or ():
+            out.write(f'     >> {text}\n')
+
     for scene, auto in episode.scene_auto.items():
         if auto['quest'] == 'prologue':
             out.write(f"\n### {scene}  (prologue)\n")
-            for s, n, depth, who, text in episode.line_log:
-                if s == scene:
-                    out.write(f"{n if n is not None else '':>4} {'  ' * depth}{(who + ': ') if who else ''}{text}\n")
+            write_scene(scene)
     for quest in episode.quests:
-        reqs = hss.requirements(quest)
         out.write(f"\n## Quest {quest.get('id')}: {quest.get('title')}\n")
         if quest.get('quote'):
-            out.write(f"   request: {hss.request_text(quest.get('quote'))}\n")
-        for r in reqs:
+            kept = (staging.get('requests') or {}).get(quest.get('id'))
+            out.write(f"   card: {hss.request_text(quest.get('quote'))}\n")
+            if kept:
+                out.write(f'   >> {kept}\n')
+        for r in hss.requirements(quest):
             out.write('   needs: ' + ', '.join(f'{k}={v}' for k, v in r.items() if v not in (None, '', 0)) + '\n')
         for scene, auto in episode.scene_auto.items():
             if auto['quest'] != quest.get('id'):
                 continue
             out.write(f"\n### {scene}  (auto: {auto['place']} [{auto['how']}], {auto['track']})\n")
-            for s, n, depth, who, text in episode.line_log:
-                if s == scene:
-                    out.write(f"{n if n is not None else '':>4} {'  ' * depth}{(who + ': ') if who else ''}{text}\n")
+            write_scene(scene)
+    if staging.get('end'):
+        out.write('\n### end\n')
+        write_cue(staging['end'])
 
 
 if __name__ == '__main__':

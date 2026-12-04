@@ -1,46 +1,52 @@
 {
   "about": "The Mystery (batch 1, 2026-12-03): the anonymous texts, Wes's price, the mayonnaise trap behind Hearst's gym, Mia switches sides.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
   "scenes": {
     "outro_mystery_1": {
       "bg": "rec_room", "music": "music_crime_chill_long",
-      "narration": ["You upgrade the jock dorm with a common room, somewhere the gang can talk without being overheard."]
+      "narration": ["The morning after the campout, the gang squeezes into the jock dorm's new common room, where no one can overhear you."]
     },
     "intro_mystery_2": {
-      "music": "music_romance_romcom"
+      "bg": "quad", "music": "music_romance_romcom",
+      "narration": ["The next day after class, you all meet up in the courtyard, ready to go."]
     },
     "outro_mystery_2": {
       "bg": "park", "music": "music_crime_chill_long",
       "lines": {
-        "13": {"music": "music_romance_tense_brewing"}
+        "13": {"music": "music_romance_tense_brewing"},
+        "22": {"narration": ["Wes strolls off without looking back."]}
       }
     },
     "outro_mystery_3": {
       "bg": "cafeteria", "music": "music_romance_love_sad",
       "narration": ["A few days later, it happens: two of your classmates break up, loudly, in the middle of the cafeteria."],
       "lines": {
-        "2": {"music": "music_romance_tense_brewing"}
+        "2": {"music": "music_romance_tense_brewing", "narration": ["A little later, Autumn's phone buzzes."]}
       }
     },
     "intro_mystery_4": {
-      "bg": "parking_lot"
+      "bg": "parking_lot",
+      "narration": ["That evening, everyone meets in the parking lot."]
     },
     "outro_mystery_4": {
       "bg": "alley", "music": "music_crime_chill_long",
-      "narration": ["That evening, you all pile into a car and drive over to Hearst High."],
+      "narration": ["You all pile into the car and drive over to Hearst High.",
+                    "The alley behind the gym is empty."],
       "lines": {
         "1": {"music": "music_romance_tense_new"},
         "8": {"music": "music_romance_hijinks"},
         "28": {"music": "music_romance_drama"},
-        "44": {"music": "music_romance_thoughtful"}
+        "44": {"music": "music_romance_thoughtful", "narration": ["One by one, the windows slam shut."]}
       }
     },
     "outro_mystery_5": {
       "bg": "quad", "music": "music_romance_hijinks",
-      "narration": ["Getting the smell of rotten mayonnaise out of everyone's clothes ends up costing the school a small fortune."],
       "lines": {
         "4": {"music": "music_romance_tense_electronic"},
         "14": {"music": "music_romance_sentimental"}
       }
     }
-  }
+  },
+  "end": {"narration": ["Mia smiles. For once, it looks like she means it."]}
 }
