@@ -14,6 +14,7 @@ A staging file, hss_staging/<chain id>.json:
      "picks": {"<quest id>": {"<slot>": {"gender": "male" | "female"}}},
      "prologue": [{"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions"}, ...],
      "requests": {"<quest id>": "what its giver says first, in story words"},
+     "joins": [CHAIN, ...],
      "revision": N}
 
 A scene is a quest's intro or outro (its function's name, as `dump` lists it). Its "bg", "music" and "narration" apply as
@@ -30,7 +31,9 @@ its quest cards' captions (the quest menu's, which the scenes say again), unless
 players). "prologue": story functions of another script played before the first quest, story only (the tutorial's
 opening, which the game told around its building tutorial); each is a scene "prologue/FUNCTION", staged as any other.
 The text still comes from the APK at build time. "revision": raised with each change after the episode has been played, so a newer build replaces the copy
-players have (the episode's version is hss.EPISODE_VERSION + it).
+players have (the episode's version is hss.EPISODE_VERSION + it). "joins": chains the game split off this one's story
+(The Wild Wes's Parts 2-9, prim_0012_wes_b), played after its quests in the same episode and staged in this file; they
+are no episodes of their own (hss.select).
 
 PICTURE: a place of hss_backgrounds.PLACES, with "/night" or "/sunset" for that time ("hallway/night"), or a Choices
 background by name ("ch:bgz_romance_int_school_hallway_neutral"), which must be in hss_backgrounds.ADDON_BACKGROUNDS.
@@ -127,7 +130,7 @@ def dump(chain_id, apk, out=sys.stdout):
     staging = load(chain_id)
     staged = staging.get('scenes') or {}
     # (the automatic choices, with the file's prologue so its lines get numbers too)
-    prologue = {'prologue': staging['prologue']} if staging.get('prologue') else {}
+    prologue = {k: staging[k] for k in ('prologue', 'joins') if staging.get(k)}
     project, info = hss.translate(game, chain_id, art=False, staging=prologue, keep_episode=True)
     episode = info['episode']
 
@@ -207,10 +210,10 @@ def typos(chain_id, apk=None, game=None):
     import hss
     game = game or hss.Game.open(apk)
     staging = load(chain_id)
-    prologue = {'prologue': staging['prologue']} if staging.get('prologue') else {}
+    prologue = {k: staging[k] for k in ('prologue', 'joins') if staging.get(k)}
     _, info = hss.translate(game, chain_id, art=False, staging=prologue, keep_episode=True)
     found = []
-    own = {q.get('id') for q in game.quests(game.chain(chain_id))} | {'prologue'}
+    own = {q.get('id') for q in info['episode'].quests} | {'prologue'}
     for scene, n, _, who, text in info['episode'].line_log:
         if info['episode'].scene_auto.get(scene, {}).get('quest') not in own:
             continue                    # (a detour's side story: `typos` it by its own chain)

@@ -1,14 +1,89 @@
 {
-  "about": "The Wild Wes, Part 1 (batch 2, 2026-12-04): Wes moves in; Mia invites everyone to her family's beach house (the game's paid side story, premium_0005_mia; ROADMAP 4.5a).",
+  "about": "The Wild Wes (batch 2, 2026-12-04): Wes moves in, and Mia invites everyone to her family's beach house (the paid side story Life Is A Beach, premium_0005_mia, as a detour; ROADMAP 4.5a). Then Wes's plan falls apart, and he wins the team over one by one: Julian, Mia, Nishan's were-panther sprint, Payton's date, Autumn. The game split Part 1 (prim_0012_wes, where Wes joins the school) from Parts 2-9 (prim_0012_wes_b); this one episode plays both.",
+  "revision": 1,
+  "revision_notes": ["1 (owner, 2026-12-04): Parts 2-9 joined into this episode (joins), so The Wild Wes is one entry; Mia's beach weekend as a detour at Part 1's end, where the old end narration was."],
+  "joins": ["prim_0012_wes_b"],
   "scenes": {
     "outro_wes_1": {
       "bg": "rec_room", "music": "music_romance_friendly",
       "narration": ["Within the week, Wes moves into a brand-new slacker dorm on campus, couches and all."],
+      "after": ["Mia pouts, but the others promise to send pictures. With half the school at the beach, the campus is quiet all weekend."],
+      "detour": {"chain": "premium_0005_mia", "go": "I wouldn't miss it!", "stay": "I'd better stay and keep the school running.", "back": ["On Monday, everyone is back at school, sunburned and still shaking sand out of their shoes.", "Wes hasn't forgotten the meeting place he asked for."]},
       "lines": {
         "7": {"music": "music_crime_chill_long"},
         "12": {"music": "music_romance_upbeat"}
       }
+    },
+    "outro_wes_2": {
+      "bg": "garden", "music": "music_crime_chill_long",
+      "narration": ["You plant a ring of hedges and trees at the far end of campus: a meeting spot no one can see into."],
+      "lines": {
+        "21": {"music": "music_romance_hijinks"},
+        "26": {"music": "music_romance_tense_brewing"},
+        "32": {"music": "music_romance_thoughtful"},
+        "35": {"fix": {"that....": "that..."}}
+      }
+    },
+    "intro_wes_3": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_wes_3": {
+      "bg": "ch:bg_crime_ext_trailerpark_entrance_night", "music": "music_romance_wistful",
+      "lines": {
+        "25": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_wes_4": {
+      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_romance_action_fun",
+      "narration": ["You buy three tickets to the next pro game, and that Sunday the three of you find your seats."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "intro_wes_5": {
+      "bg": "gym", "music": "music_romance_comedy_mischief",
+      "narration": ["A friend on the cheer squad lets you and Wes in through the gym's side door."]
+    },
+    "outro_wes_5": {
+      "music": "music_romance_tense_brewing",
+      "lines": {
+        "14": {"music": "music_romance_thoughtful"},
+        "18": {"music": "music_romance_sentimental"},
+        "29": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_wes_6": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "outro_wes_6": {
+      "lines": {
+        "22": {"bg": "hallway", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_wes_7": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["Payton moves her date up to that night. The next morning, she's all smiles."],
+      "lines": {
+        "3": {"music": "music_romance_thoughtful"},
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_wes_8": {
+      "bg": "party/night", "music": "music_romance_sentimental",
+      "narration": ["That Friday, Payton and Wes throw a party.",
+                    "Near the end of the night, Wes finds Autumn by the punch bowl."],
+      "lines": {
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_wes_9": {
+      "bg": "garden", "music": "music_crime_chill_long",
+      "narration": ["Wes calls everyone back to the meeting spot behind the hedges."]
+    },
+    "outro_wes_9": {
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"}
+      }
     }
-  },
-  "end": {"narration": ["You tell Mia you'll think about the beach. Whatever Wes is planning, it will have to wait until after the weekend."]}
+  }
 }

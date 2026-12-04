@@ -156,6 +156,12 @@ class HssTextTests(unittest.TestCase):
             hss.story_text('{SOMEONE_NAME} waves.')
         self.assertEqual(hss.request_text('Buy a bench! (From the Decorations Store.) Now.'), 'Buy a bench! Now.')
 
+    def test_the_games_store_is_an_instruction_and_a_story_store_is_not(self):
+        self.assertTrue(hss.INSTRUCTION.search('Tap the Store to buy more!'))
+        self.assertTrue(hss.INSTRUCTION.search('Click here.'))
+        self.assertFalse(hss.INSTRUCTION.search('One quick trip to the toy store later...'))
+        self.assertFalse(hss.INSTRUCTION.search('At the store...'))
+
     def test_scene_names_come_from_the_invocation_or_the_quest(self):
         self.assertEqual(hss.scene_name(dict(scene_name='outro_x'), 'q', 'outro'), 'outro_x')
         self.assertEqual(hss.scene_name(dict(quest_autoname=True), 'one_2', 'intro'), 'intro_one_2')
@@ -771,6 +777,38 @@ class SelectTests(unittest.TestCase):
         self.assertEqual((episode['chain'], episode['first_run'], episode['episode']),
                          ('seasonal_0001_fair2016', 'prim_0003_work', 1))
         self.assertEqual(episode['runs'], ['prim_0003_work', 'seasonal_0002_fair2015', 'seasonal_0001_fair2016'])
+
+    def test_a_chain_another_joins_plays_in_that_ones_episode_and_is_none_of_its_own(self):
+        # (The Wild Wes: the game split Part 1 from Parts 2-9; staging's "joins" makes them one episode, owner 2026-12-04)
+        from unittest import mock
+        import hss_staging
+        game = FakeGame()
+        SCRIPTS['w.lua'] = '''function outro_w_1(co)
+hss.evt(co,"Wes moves in.", "")
+end
+function outro_w_2(co)
+if hss.tutorialIsQuestFinished("w_1") then
+hss.evt(co,"The plan begins.", "")
+end
+end
+'''
+        self.addCleanup(SCRIPTS.pop, 'w.lua')
+        game.config['quest_chain_list'] += [
+            dict(id='w', quest_list=[dict(id='w_1', title='Wes, Part 1', end_script=dict(script_name='w.lua',
+                                                                                        scene_name='outro_w_1'))]),
+            dict(id='w_b', quest_list=[dict(id='w_2', title='Wes, Part 2', end_script=dict(script_name='w.lua',
+                                                                                          scene_name='outro_w_2'))])]
+        staging = {'joins': ['w_b'], 'scenes': {'outro_w_2': {'narration': ['On Monday...']}}}
+        project, report = hss.translate(game, 'w', keys=keys_for(game), art=False, staging=staging)
+        self.assertEqual((project.title, report['quests']), ('Wes', 2))
+        record = play(project, [1, 2, 3, 0])
+        self.assertEqual(record[-1], dict(kind='exit'))
+        texts = [e['text'] for e in record if e['kind'] == 'line']
+        self.assertEqual(texts[-3:], ['Wes moves in.', 'On Monday...', 'The plan begins.'])
+        with mock.patch.object(hss_staging, 'load', lambda c: staging if c == 'w' else {}):
+            chains = [e['chain'] for e in hss.select(game)]
+        self.assertIn('w', chains)
+        self.assertNotIn('w_b', chains)
 
 
 if __name__ == '__main__':

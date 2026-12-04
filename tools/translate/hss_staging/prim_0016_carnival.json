@@ -1,5 +1,7 @@
 {
   "about": "School Carnival (batch 2, 2026-12-04): Payton's binder, the rides, Mia's gourmet food, Sakura's games, the Tunnel of Love.",
+  "revision": 1,
+  "revision_notes": ["1 (2026-12-04): the game's 'One quick trip to the toy store later...' restored (the translator took a story 'store' for the game's Store and dropped it), so the narration that said the same is gone and this scene's cues move down a line."],
   "scenes": {
     "outro_carnival_1": {
       "bg": "quad", "music": "music_romance_upbeat",
@@ -65,12 +67,11 @@
     },
     "outro_carnival_11": {
       "bg": "fair/night", "music": "music_romance_cheerful",
-      "narration": ["You make a quick run into town for more prizes."],
       "lines": {
-        "2": {"music": "music_romance_upbeat"},
-        "24": {"music": "music_romance_tense_brewing"},
-        "27": {"skip": true},
-        "28": {"skip": true}
+        "3": {"music": "music_romance_upbeat"},
+        "25": {"music": "music_romance_tense_brewing"},
+        "28": {"skip": true},
+        "29": {"skip": true}
       }
     }
   },

@@ -1,0 +1,45 @@
+{
+  "about": "Life Is A Beach (side story, 2026-12-04): a detour from The Wild Wes (outro_wes_1), Mia's weekend at her family's beach house: sandcastles, burying a classmate, Truth or Dare at the bonfire, the night swim, and the photo Mia broke.",
+  "scenes": {
+    "outro_premium_0005_mia_1": {
+      "bg": "ch:bgz_romance_int_house_beach_day", "music": "music_romance_upbeat",
+      "narration": ["That Saturday, the whole gang piles out of the cars and follows Mia inside."],
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"},
+        "11": {"music": "music_romance_upbeat"},
+        "12": {"bg": "beach"}
+      }
+    },
+    "intro_premium_0005_mia_2": {
+      "bg": "beach", "music": "music_romance_friendly"
+    },
+    "outro_premium_0005_mia_2": {
+      "lines": {
+        "9": {"music": "music_romance_hijinks"},
+        "15": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0005_mia_3": {
+      "lines": {
+        "6": {"music": "music_romance_action_fun"},
+        "19": {"bg": "ch:bgz_romance_ext_beach_bonfire_day", "music": "music_romance_friendly"},
+        "24": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_premium_0005_mia_4": {
+      "bg": "ch:bgz_romance_ext_beach_bonfire_night",
+      "lines": {
+        "18": {"bg": "ch:bgz_romance_int_house_beach_party_night", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_premium_0005_mia_5": {
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_int_bedroom_beach_night"},
+        "6": {"music": "music_romance_wistful"},
+        "13": {"music": "music_romance_sentimental"},
+        "23": {"music": "music_romance_hijinks"},
+        "32": {"bg": "ch:bgz_romance_int_house_beach_party_night", "music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

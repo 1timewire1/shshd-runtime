@@ -1,5 +1,7 @@
 {
   "about": "The Cotillion (batch 2, 2026-12-04): Lacey asks Julian, the Grand Hall, the dais, Chic Boutique and Pandora's black roses, the waltz, the limos, the vote and the paint.",
+  "revision": 1,
+  "revision_notes": ["1 (2026-12-04): the game's 'At the store...' restored (the translator took a story 'store' for the game's Store and dropped it)."],
   "scenes": {
     "outro_cotillion_1": {
       "bg": "quad", "music": "music_romance_hijinks",

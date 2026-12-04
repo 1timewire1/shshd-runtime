@@ -123,7 +123,20 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bg_romance_int_home_living_room_warm_day',
                      # revision 9 (owner's play of the detours): Julian's car parked on a small-town street (the cake
                      # stop) and a school auto shop's garage bays (Nishan's workshop)
-                     'ch:bgz_romance_int_car_lake_town_day', 'ch:bgz_layered_romance_garage_mechanical_neutral')
+                     'ch:bgz_romance_int_car_lake_town_day', 'ch:bgz_layered_romance_garage_mechanical_neutral',
+                     # revision 10 (batch 2's side stories as detours): Mia's beach house (its living room by day and
+                     # by night, the beach bonfire at sunset and at night, a bedroom), and Paris (first class, the city
+                     # from above, the Champs-Elysees, a jeweller, the shoe shop, a perfumery, the Louvre, the Seine,
+                     # lunch by the Eiffel Tower, backstage, Brigette's flat, the tower, the catwalk)
+                     'ch:bgz_romance_int_house_beach_day', 'ch:bgz_romance_ext_beach_bonfire_day',
+                     'ch:bgz_romance_ext_beach_bonfire_night', 'ch:bgz_romance_int_house_beach_party_night',
+                     'ch:bgz_romance_int_bedroom_beach_night', 'ch:bgz_romance_int_plane_firstclass_seats_neutral',
+                     'ch:bgz_romance_ext_paris_aerial_day', 'ch:bgz_romance_ext_shopping_paris_day',
+                     'ch:bgz_romance_int_store_jewelry_neutral', 'ch:bgz_romance_int_boutique_upscale_closet_neutral',
+                     'ch:bgz_romance_int_boutique_cosmetic_neutral', 'ch:bgz_romance_int_museum_louvre_neutral',
+                     'ch:bgz_romance_ext_street_paris_day', 'ch:bg_romance_int_restaurant_parisian_day',
+                     'ch:bgz_romance_int_backstage_fashion_neutral', 'ch:bgz_romance_int_apartment_paris_day',
+                     'ch:bgz_romance_ext_balcony_paris_eiffel_day', 'ch:bgz_romance_int_catwalk_fashion_neutral')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

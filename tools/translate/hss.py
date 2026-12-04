@@ -54,7 +54,7 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # backgrounds filled and panned as Claire Hart's scenes (hss_addon.SLICES); 5 HSS's own music from its IPA, the pilot's
 # staged tracks and pictures (hss_staging); 6 the first main-story batch's places (the empty lot, Hearst High's field,
 # campsite, alley, robotics, computer lab, outdoor stage, backstage) and music_adventure_chill.
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 9
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 10
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -73,7 +73,9 @@ IGNORED = {'hss.checkEnvironment', 'hss.emitPrimaryCheckpoint', 'hss.notifyTelem
            'hss.showRingEffect', 'hss.setArgument'}
 IGNORED_PREFIXES = ('hss.tutorial', 'hss.debug', 'hss.emit')
 # Narration that tells the player how to play the builder (tap a sign, buy from the Store) rather than the story.
-INSTRUCTION = re.compile(r'\b(tap|click)\b|\bStore\b|\bFor Sale sign|\bunlocked the ability\b', re.IGNORECASE)
+# (the game's Store, capitalised: a "store" in the story is a place, as Paris's shoe store and Cotillion's "At the
+# store...", which this once dropped)
+INSTRUCTION = re.compile(r'\b(tap|click)\b|(?-i:\bStore\b)|\bFor Sale sign|\bunlocked the ability\b', re.IGNORECASE)
 # A staging prologue's how-to-play notes (tutorial_start.lua's: Hangouts, the Admissions Office, Books, Quests).
 TUTORIAL_NOTE = re.compile(r'\b(Hangouts?|Admissions|Classmates?|Classrooms?|Books?|Quests?|construct|enroll|rush|coins)\b')
 STORY_CALLS = ('hss.dlg', 'hss.dlgA', 'hss.evt', 'hss.showDialog', 'hss.showTextMenu', 'hss.showPremiumTextMenu')
@@ -1718,6 +1720,14 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     chain = game.chain(chain_id)
     episode = Episode(game, keys, chain, art)
     episode.staging = hss_staging.load(chain_id) if staging is None else staging
+    # (a staging's "joins": chains the game split off this one's story, played after its quests as one episode, staged
+    # by this file; The Wild Wes's Part 1 and Parts 2-9, owner 2026-12-04)
+    for joined in episode.staging.get('joins') or ():
+        more = game.chain(joined)
+        episode.functions = {**game.chain_functions(more), **episode.functions}
+        episode.quests = list(episode.quests) + list(game.quests(more))
+        for quest in episode.quests:
+            episode.chain_quests.setdefault(quest.get('id'), len(episode.chain_quests))
     staged = episode.staging.get('scenes') or {}
     project = Project(title=chain_title(episode.quests), game='shs', pack_id=PACK_ID, episode_id=episode_id,
                       episode_version=EPISODE_VERSION + int(episode.staging.get('revision', 0)), nodes=[])
@@ -1970,13 +1980,15 @@ def chain_lines(game, chain):
 def select(game: Game):
     """The episodes, in the config's order: [dict(chain, episode, first_run, runs)]. Each chain's episode number is its
     place in the config (stable); a rerun (RERUN_SHARE of its lines in an earlier chain) joins the chain it repeats,
-    and of a set of runs the last is the episode, dated by the first (D1b); LEFT_OUT's chains are left out."""
+    and of a set of runs the last is the episode, dated by the first (D1b); LEFT_OUT's chains are left out, and so are
+    chains a staging file "joins" to another (played in that one's episode)."""
     chains = game.chains()
     number = {c.get('id'): i + 1 for i, c in enumerate(chains)}
+    joined = {j for c in chains for j in hss_staging.load(c.get('id', '')).get('joins') or ()}
     lines, root, runs = {}, {}, defaultdict(list)
     for chain in chains:
         chain_id = chain.get('id', '')
-        if LEFT_OUT.fullmatch(chain_id) and chain_id != KEPT_TRIAL:
+        if (LEFT_OUT.fullmatch(chain_id) and chain_id != KEPT_TRIAL) or chain_id in joined:
             continue
         try:
             mine = chain_lines(game, chain)

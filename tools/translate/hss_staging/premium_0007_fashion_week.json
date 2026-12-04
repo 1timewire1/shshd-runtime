@@ -1,0 +1,54 @@
+{
+  "about": "Paris Fashion Week (side story, 2026-12-04): a detour from The Gamer Girl (outro_sakura_6). First class to Paris with Mia and Payton, a day in the city, Brigette's dress, Mia runs off, and both of them on the catwalk.",
+  "scenes": {
+    "outro_premium_0007_fashion_week_1": {
+      "bg": "ch:bgz_romance_int_plane_firstclass_seats_neutral", "music": "music_romance_upbeat"
+    },
+    "intro_premium_0007_fashion_week_2": {
+      "bg": "ch:bgz_romance_ext_paris_aerial_day", "music": "music_romance_romcom",
+      "lines": {
+        "4": {"bg": "ch:bgz_romance_ext_shopping_paris_day"},
+        "10": {"bg": "ch:bgz_romance_int_store_jewelry_neutral"},
+        "16": {"bg": "ch:bgz_romance_int_boutique_upscale_closet_neutral"},
+        "24": {"bg": "ch:bgz_romance_int_boutique_cosmetic_neutral"},
+        "41": {"fix": {"Mmmm....": "Mmmm..."}},
+        "48": {"bg": "ch:bgz_romance_int_museum_louvre_neutral"},
+        "57": {"bg": "ch:bgz_romance_ext_street_paris_day", "fix": {"Much much": "Much, much"}}
+      }
+    },
+    "outro_premium_0007_fashion_week_2": {
+      "bg": "ch:bg_romance_int_restaurant_parisian_day", "music": "music_romance_friendly"
+    },
+    "intro_premium_0007_fashion_week_3": {
+      "bg": "ch:bgz_romance_int_backstage_fashion_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0007_fashion_week_3": {
+      "lines": {
+        "10": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0007_fashion_week_4": {
+      "bg": "ch:bgz_romance_ext_shopping_paris_day", "music": "music_romance_tense_new",
+      "lines": {
+        "6": {"bg": "ch:bgz_romance_int_apartment_paris_day"},
+        "10": {"bg": "ch:bgz_romance_ext_balcony_paris_eiffel_day"}
+      }
+    },
+    "outro_premium_0007_fashion_week_4": {
+      "bg": "ch:bgz_romance_int_boutique_upscale_closet_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "21": {"music": "music_romance_sentimental"},
+        "33": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_premium_0007_fashion_week_5": {
+      "bg": "ch:bgz_romance_int_backstage_fashion_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0007_fashion_week_5": {
+      "bg": "ch:bgz_romance_int_catwalk_fashion_neutral", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "12": {"bg": "ch:bgz_romance_int_plane_firstclass_seats_neutral", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}
