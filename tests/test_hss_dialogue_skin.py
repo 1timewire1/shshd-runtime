@@ -145,12 +145,19 @@ class HssAddonTests(unittest.TestCase):
     def test_the_music_is_each_tracks_latest_mp3(self):
         import hss_addon
         import hss_music
-        with tempfile.TemporaryDirectory() as folder:
-            for name in hss_music.MUSIC_TRACKS:
-                (Path(folder) / f'{name}-v01.mp3').write_bytes(b'old ' + name.encode())
-                (Path(folder) / f'{name}-v02.mp3').write_bytes(b'new ' + name.encode())
-            out = hss_addon.music(folder)
-        self.assertEqual(out, {hss_music.MUSIC_BASE + k: b'new ' + name.encode()
+        original = hss_addon.ipa_track
+        # (HSS's own `ipa:` tracks come from its IPA through ffmpeg: stood in for here)
+        hss_addon.ipa_track = lambda ipa, name: b'ipa ' + name.encode()
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                for name in hss_music.MUSIC_TRACKS:
+                    (Path(folder) / f'{name}-v01.mp3').write_bytes(b'old ' + name.encode())
+                    (Path(folder) / f'{name}-v02.mp3').write_bytes(b'new ' + name.encode())
+                out = hss_addon.music(folder)
+        finally:
+            hss_addon.ipa_track = original
+        self.assertEqual(out, {hss_music.MUSIC_BASE + k: (b'ipa ' + name[4:].encode() if name.startswith('ipa:')
+                                                          else b'new ' + name.encode())
                                for k, name in enumerate(hss_music.MUSIC_TRACKS)})
 
     def test_the_campus_loses_both_logos(self):
