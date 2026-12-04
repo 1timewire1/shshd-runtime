@@ -13,12 +13,13 @@ APK folder: what every HSS episode (pack 31650) needs and the game it makes in S
   panorama's middle screen) from the player's Choices mirror (`--choices-backgrounds`: its assets/backgrounds/large);
   where Choices has none, SHS HD's from the SHS background catalogue's bg-hd folder (`--backgrounds`) or an SHS
   episode's SD one (its bg-sd, `--sd-backgrounds`). The campus title backdrop comes from bg-sd too.
-- In-episode music (revision 2): HSS's two tracks in Choices' longer cuts and Choices' mood tracks (hss_music: 28400
-  on), MP3 as published, from the mirror's assets/music (`--choices-music`).
+- In-episode music (revision 2): Choices' mood tracks (hss_music: 28400 on), MP3 as published, from the mirror's
+  assets/music (`--choices-music`). Since revision 5 HSS's own two tracks (title, story and the `ipa:` in-episode ones)
+  come from HSS 5.4.0's IPA (`--hss-ipa`), full length, converted to MP3.
 
     python tools/translate/hss_addon.py --apk "<High School Story - extracted>/apk" --out shshss.exp \
         [--choices-backgrounds <mirror>/assets/backgrounds/large] [--choices-music <mirror>/assets/music] \
-        [--backgrounds <catalogue>/bg-hd] [--sd-backgrounds <catalogue>/bg-sd]
+        [--backgrounds <catalogue>/bg-hd] [--sd-backgrounds <catalogue>/bg-sd] [--hss-ipa <HSS 5.4.0>.ipa]
 """
 import argparse
 import io
@@ -42,13 +43,16 @@ TITLE_MUSIC, STORY_MUSIC = 26990, 26991
 # Revision 4: the backgrounds as Claire Hart's scenes are drawn (owner, 2026-12-01, on the g54, where Choices' 1688 x 2048
 # pictures sat short of a tall phone's bottom): as tall as the frame, panned with the speaker (backdrop_slices, upright).
 SLICES = 26998
-MUSIC_FILES = {TITLE_MUSIC: 'background.mp3', STORY_MUSIC: 'first_day.mp3'}
 PHOTO_WIDTH, PHOTO_CENTRE = 640, (384, 420)     # the loading screen as a photo, points (the menu's buttons below it)
 CAMPUS_FOCUS = (0.4, 0.6)       # (a tall phone's cover keeps the tree and the café in view)
 BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-hd')     # (the owner's catalogues: --backgrounds,
 SD_BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-sd')  # --sd-backgrounds)
 CHOICES_BACKGROUNDS = Path(r'D:\SHSHD\choices-cdn\mirror\assets\backgrounds\large')     # (--choices-backgrounds)
 CHOICES_MUSIC = Path(r'D:\SHSHD\choices-cdn\mirror\assets\music')                       # (--choices-music)
+# (--hss-ipa: HSS 5.4.0's IPA, for its own two tracks at full quality; the owner's copy beside the restored APK)
+HSS_IPA = (Path(__file__).resolve().parents[3] / 'reference' / 'Other Games' / 'High School Story' /
+           'High School Story Hack No Jailbreak Cheats 5.4.0 Hacked IPA by iOSGods.com (1).ipa')
+MUSIC_IPA = {TITLE_MUSIC: 'background', STORY_MUSIC: 'first_day'}     # (revision 5: from the IPA, no longer the APK's)
 JPEG_QUALITY = 88
 CHOICES_SCREEN = 1688           # a Choices screen's width at its large size: a panorama (two) gives its middle one
 
@@ -195,15 +199,33 @@ def portraits(game, keys, progress=None):
     return out
 
 
-def music(folder=CHOICES_MUSIC):
-    """{resource: MP3 bytes} of the in-episode tracks (hss_music.MUSIC_TRACKS: Choices')."""
+def ipa_track(ipa, name):
+    """One of HSS's own tracks from the HSS 5.4.0 IPA (`name`.caf: AAC, 32 kHz mono, full length; the APK's MP3s are
+    24 kbps and cut off near 6 kHz, Choices' copies only the first minute; owner's IPA, 2026-12-03) as MP3 (LAME VBR
+    quality 2, the format every player host plays). Only the audio file is read from the IPA."""
+    import subprocess
+    import tempfile
+    import zipfile
+    with zipfile.ZipFile(ipa) as archive:
+        caf = archive.read(f'Payload/HSS.app/{name}.caf')
+    with tempfile.TemporaryDirectory() as folder:
+        source, target = Path(folder) / f'{name}.caf', Path(folder) / f'{name}.mp3'   # (CAF needs a seekable input)
+        source.write_bytes(caf)
+        subprocess.run(['ffmpeg', '-v', 'error', '-i', str(source), '-c:a', 'libmp3lame', '-q:a', '2', str(target)],
+                       capture_output=True, check=True)
+        return target.read_bytes()
+
+
+def music(folder=CHOICES_MUSIC, ipa=HSS_IPA):
+    """{resource: MP3 bytes} of the in-episode tracks (hss_music.MUSIC_TRACKS: Choices' by name, `ipa:` HSS's own)."""
     import hss_music
-    return {resource: choices_file(folder, name, '.mp3').read_bytes()
+    return {resource: ipa_track(ipa, name[4:]) if name.startswith('ipa:') else
+            choices_file(folder, name, '.mp3').read_bytes()
             for resource, name in hss_music.addon_music().items()}
 
 
 def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS,
-          choices_folder=CHOICES_BACKGROUNDS, music_folder=CHOICES_MUSIC):
+          choices_folder=CHOICES_BACKGROUNDS, music_folder=CHOICES_MUSIC, ipa=HSS_IPA):
     """The add-on's bytes."""
     from exp_runtime.addon_pack import pack_resources
     game = hss.Game.open(apk)
@@ -213,12 +235,12 @@ def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folde
     resources.update(hss_dialogue_skin.build(apk))
     resources.update(title_look(assets, sd_folder))
     resources.update(icon(apk))
-    for resource, name in MUSIC_FILES.items():
-        resources[resource] = (assets / name).read_bytes()
+    for resource, name in MUSIC_IPA.items():
+        resources[resource] = ipa_track(ipa, name)
     pictures = backgrounds(background_folder, sd_folder, choices_folder)
     resources.update(pictures)
     resources[SLICES] = json.dumps(slices(pictures), separators=(',', ':')).encode()
-    tracks = music(music_folder)
+    tracks = music(music_folder, ipa)
     resources.update(tracks)
     suffix = {hss_dialogue_skin.SPEC: '.json', LOOK: '.json', ICON_SPEC: '.json', SLICES: '.json',
               hss_dialogue_skin.NAME_FACE: '.ttf',
@@ -238,10 +260,11 @@ def main(argv=None):
     parser.add_argument('--choices-backgrounds', default=str(CHOICES_BACKGROUNDS),
                         help="the Choices mirror's assets/backgrounds/large folder")
     parser.add_argument('--choices-music', default=str(CHOICES_MUSIC), help="the Choices mirror's assets/music folder")
+    parser.add_argument('--hss-ipa', default=str(HSS_IPA), help="HSS 5.4.0's IPA (its own two tracks)")
     args = parser.parse_args(argv)
     data = build(args.apk, progress=lambda n, total, key: print(f'\r  portraits {n}/{total}', end='', flush=True),
                  background_folder=args.backgrounds, sd_folder=args.sd_backgrounds,
-                 choices_folder=args.choices_backgrounds, music_folder=args.choices_music)
+                 choices_folder=args.choices_backgrounds, music_folder=args.choices_music, ipa=args.hss_ipa)
     Path(args.out).write_bytes(data)
     print(f'\nwrote {args.out} ({len(data) / 2 ** 20:.1f} MB)')
 

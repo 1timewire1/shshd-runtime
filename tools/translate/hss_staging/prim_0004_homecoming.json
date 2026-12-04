@@ -1,0 +1,96 @@
+{
+  "about": "Homecoming: the H6b pilot, staged by hand (2026-12-03). Pictures and tracks per scene and at the story's turns; narration for what the game had you build or do between parts.",
+  "scenes": {
+    "outro_homecoming_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["Over the next couple of weeks, you spread the word about your school. Ten more students enroll, and the halls start to feel busy.",
+                    "One morning, Autumn finds you and Julian out in the courtyard."],
+      "lines": {
+        "15": {"bg": "hallway", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_homecoming_2": {
+      "bg": "hallway", "music": "music_romance_romcom",
+      "narration": ["For the next few days, you play matchmaker all over campus. Before long, six new couples are walking the halls hand in hand."],
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_homecoming_3": {
+      "bg": "field", "music": "music_crime_chill_long",
+      "narration": ["You have a row of tall hedges planted along the football field, and two new classrooms open while you're at it.",
+                    "The next afternoon, you crouch behind the hedges while Julian runs plays, keeping an eye out for spies..."],
+      "lines": {
+        "0": {"music": "music_romance_tense_action"},
+        "26": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_homecoming_4": {
+      "bg": "classroom", "music": "music_romance_indie_upbeat",
+      "narration": ["After school, everyone meets in an empty classroom to work on the new playbook."]
+    },
+    "outro_homecoming_4": {
+      "music": "music_romance_upbeat",
+      "narration": ["After a week of late nights, charts and diagrams, the new playbook is finished."],
+      "lines": {
+        "6": {"bg": "hallway", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_homecoming_5": {
+      "bg": "field", "music": "music_romance_marching",
+      "narration": ["You throw a few parties to spread the word. By the end of the week, students from five different cliques have signed up to ride the floats.",
+                    "On the day of the test run, everyone meets Payton at the football field."],
+      "lines": {
+        "7": {"music": "music_romance_tense_new"},
+        "14": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_homecoming_6": {
+      "bg": "parking_lot", "music": "music_romance_thoughtful",
+      "narration": ["You scrape the money together: a bake sale, a car wash, and a little from the school's own budget.",
+                    "You find Payton in the parking lot behind the school, where the floats are kept, picking glitter off the broken one."],
+      "lines": {
+        "3": {"music": "music_romance_cheerful"},
+        "4": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_homecoming_7": {
+      "bg": "park", "music": "music_romance_thoughtful",
+      "narration": ["Next, you buy the empty lot beside the school. With a little work, it becomes a second place to practice.",
+                    "You find Julian there, running drills with the team."]
+    },
+    "outro_homecoming_8": {
+      "bg": "park", "music": "music_romance_sentimental",
+      "narration": ["You pave a path across the new lot and set out a couple of park benches. Then you ask Julian and Payton to meet you there."],
+      "lines": {
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_homecoming_9": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "narration": ["At the football field, Payton gathers the cheer squad for their first practice on the float."]
+    },
+    "outro_homecoming_9": {
+      "bg": "field/night", "music": "music_romance_marching",
+      "narration": ["Homecoming night arrives. The stands are packed, and before kickoff the float parade rolls onto the field."]
+    },
+    "intro_homecoming_10": {
+      "bg": "field/night", "music": "music_romance_wistful",
+      "lines": {
+        "5": {"bg": "locker_room", "music": "music_adventure_exciting"},
+        "31": {"bg": "field/night", "music": "music_romance_drama"}
+      }
+    },
+    "outro_homecoming_10": {
+      "bg": "field/night", "music": "music_romance_tense_action",
+      "narration": ["The game is a battle from the very first snap. Every time Hearst High scores, your team fights back."],
+      "lines": {
+        "18": {"music": "music_romance_upbeat"},
+        "32": {"bg": "dance", "music": "music_romance_electronic_dance_party"},
+        "46": {"music": "music_romance_romcom"},
+        "53": {"music": "music_romance_love_sad"},
+        "57": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

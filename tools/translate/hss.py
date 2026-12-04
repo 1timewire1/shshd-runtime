@@ -38,10 +38,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hss_backgrounds  # noqa: E402
 import hss_music  # noqa: E402
 import hss_proto  # noqa: E402
+import hss_staging  # noqa: E402
 import lua_subset  # noqa: E402
 
 PACK_ID = 31650                         # High School Story's pack (presentation.TRANSLATION_PACKS; Hollywood U 31750)
-EPISODE_VERSION = 2                     # (2: the music by mood, bd20ef83; 2026-12-02)
+EPISODE_VERSION = 3                     # (2: the music by mood, bd20ef83; 3: box colours by gender, the hand staging; 2026-12-03)
 NAME_KEY = '$HSS_YOU'                   # the player's name in HSS, its own (decision D5), carried between its episodes
 NAME_PROMPT = "What's your name?"
 GAME_TITLE = 'High School Story'
@@ -50,8 +51,9 @@ OPENING_PLACE = 'school_front'          # ...and with it (hss_backgrounds: Choic
 PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 each; HD at +1000): hss_art.LookTable
 # The add-on the episodes need (hss_addon.py). Revisions: 2 the backgrounds (hss_backgrounds.ADDON_BACKGROUNDS: Choices');
 # 3 the typed picks' looks (the second portrait range: 102, skin tones mixed by clique) and the in-episode music; 4 the
-# backgrounds filled and panned as Claire Hart's scenes (hss_addon.SLICES).
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 4
+# backgrounds filled and panned as Claire Hart's scenes (hss_addon.SLICES); 5 HSS's own music from its IPA, the pilot's
+# staged tracks and pictures (hss_staging).
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 5
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -86,6 +88,11 @@ COUPLES_VAR = 'couples'
 DATING_CALLS = ('hss.getDatingPartnerReferenceName', 'hss.getDatingPartnerReferenceNameByProperty')
 PLAYER = 'you'                          # the player's character (their name key, the look they picked)
 GENDERS = {'FEMALE': 1, 'MALE': 2}       # (0: not set up yet)
+# The dialogue box's colour (SHS character property 651) by gender, as SHS's own episodes colour it: blue for a boy, pink
+# for a girl (owner, 2026-12-02: every box was pink). The player and the quest picks, whose gender is only known as the
+# game is played, are set then (Builder.theme).
+THEME_PROPERTY, THEME_MALE, THEME_FEMALE = 651, 1, 2
+THEME_OF_GENDER = f'(1 + ({{gender}} == {GENDERS["FEMALE"]}))'     # (a gender code's colour, as an expression)
 CODE_NONE, CODE_YOU, CODE_CLASSMATE = 0, 1, 2   # who a reference is, as numbers compare: nobody, the player, a classmate
 KEYS_FILE = Path(__file__).with_name('hss_store_keys.json')
 FLAG_BASE, FINISHED_BASE, CODE_BASE = 1000, 6000, 10
@@ -580,6 +587,56 @@ class Builder:
         self.nodes, self.pending, self.count = [], [], 0
         self.returns = []               # the open exits of each inlined function's `return`
         self.depth = 0
+        self.arm = 0                    # how many `if` arms deep the walk is
+        self.scene_line = 0             # the current scene's next line's number (hss_staging's "lines")
+        self.shown = self.playing = None    # the background and track last set (None: set the next one regardless)
+        self.backgrounds, self.tracks = set(), set()
+
+    # staging (hss_staging): pictures, music and narration set by hand
+    def show(self, picture, force=False):
+        if picture is not None and (force or picture != self.shown):
+            self.add('background', asset=picture, params={'variant': 0})
+            self.backgrounds.add(picture)
+        self.shown = picture if picture is not None else self.shown
+
+    def play(self, track, force=False):
+        if track is not None and (force or track != self.playing):
+            self.add('music', params={'resource': track, 'loop': True})
+            self.tracks.add(track)
+        self.playing = track if track is not None else self.playing
+
+    def theme(self, character, expression):
+        """`character`'s box colour set to `expression` (THEME_OF_GENDER) as the game is played: property 651 through a
+        score node, whose owner (the character's number in the compiled episode) translate() fills in at the end."""
+        node = self.add('score', params={'owner': 0, 'key': THEME_PROPERTY, 'operation': 'set', 'value': 0,
+                                         'notification': '', 'result': 'theme_set', 'expression': expression})
+        self.episode.theme_nodes.append((node, character))
+
+    def stage(self, cue):
+        """A staging cue ({"bg", "music", "narration"}): its picture and track (the add-on's), then its narration. Inside
+        an `if` arm the other arms don't see the change, so the next picture and track after it are set regardless."""
+        episode = self.episode
+        addon = episode.table is not None
+        if cue.get('bg'):
+            self.show(hss_staging.picture_id(cue['bg'], addon), force=True)
+        if cue.get('music') and addon:
+            self.play(hss_staging.track_id(cue['music']), force=True)
+        for text in cue.get('narration') or ():
+            self.add('dialogue', text=story_text(text, episode.tokens()))
+        if self.arm and (cue.get('bg') or cue.get('music')):
+            self.shown = self.playing = None
+
+    def cue(self, who, text):
+        """Before a scene's line: its staging cue, if any (and the line logged for hss_staging.dump)."""
+        episode = self.episode
+        if episode.scene is None:
+            return
+        n = self.scene_line
+        self.scene_line += 1
+        episode.line_log.append((episode.scene, n, self.arm, who, text))
+        cue = ((episode.staging.get('scenes') or {}).get(episode.scene, {}).get('lines') or {}).get(str(n))
+        if cue:
+            self.stage(cue)
 
     def add(self, kind, **fields):
         self.count += 1
@@ -679,6 +736,7 @@ class Builder:
         (cond, body), rest = arms[0], arms[1:]
         yes, no = self.branch(self.episode.expression(cond))
         self.pending = yes
+        self.arm += 1
         self.block(body)
         ends = self.pending
         self.pending = no
@@ -686,6 +744,7 @@ class Builder:
             self.if_(rest, otherwise)
         elif otherwise:
             self.block(otherwise)
+        self.arm -= 1
         self.pending = ends + self.pending
 
     def while_(self, cond, body):
@@ -712,6 +771,7 @@ class Builder:
             if INSTRUCTION.search(text):
                 episode.dropped.append(text)
                 return
+            self.cue('', text)
             self.add('dialogue', text=text)
         elif name == 'hss.showQuestComplete':
             title = episode.quest.get('title') if episode.quest else ''
@@ -760,11 +820,13 @@ class Builder:
         if animation is not None and animation[0] == 'num':
             expression_slot = EXPRESSION.get(int(animation[1]), 0)
         character, name = self.episode.speaker(who)
+        self.cue(name or character, self.episode.text(text))
         if character:
             self.add('dialogue', text=self.episode.text(text), character=character, expression=expression_slot)
         else:
             # (no portrait: a named line, as the creator writes one)
-            self.add('dialogue', text=self.episode.text(text), speaker=name)
+            self.add('dialogue', text=self.episode.text(text), speaker=name,
+                     theme=self.episode.named_themes.get(name, THEME_FEMALE))
 
     def text_menu(self, args, result, premium=False):
         """A menu: a choice whose answers each set the result (0-based, as hss.showTextMenu returns) and go on; a timed
@@ -779,6 +841,8 @@ class Builder:
         timeout_ms = int(seconds[1] * 1000) if seconds[0] == 'num' else 0
         if len(answers) > 8:
             raise TranslateError(f'a menu of {len(answers)} answers')
+        if episode.scene is not None:
+            episode.line_log.append((episode.scene, None, self.arm, 'CHOICE', f'{title} [{" | ".join(answers)}]'))
         exits = self.choice(title, answers, timeout_ms=timeout_ms, shuffle=shuffle,
                             hidden=bool(timeout_ms) or len(answers) == 1)
         ends = []
@@ -830,6 +894,12 @@ class Episode:
                                          [entry.get('name') or '' for entry in self.cast.values()])
         self.date_refs = {}             # 1, 2 -> the current quest's date's two references
         self.background_overrides = hss_backgrounds.overrides()
+        self.staging = {}               # the chain's hand staging (hss_staging; translate() loads it)
+        self.scene = None               # the scene being built (staging's lines count within it)
+        self.line_log = []              # (scene, line, arm depth, speaker, text) of every line, for hss_staging.dump
+        self.scene_auto = {}            # scene -> its automatic place and track (and quest), for hss_staging.dump
+        self.theme_nodes = []           # (score node, character id): box colours set as the game is played (Builder.theme)
+        self.named_themes = {}          # name -> box colour, for a portrait-less character's named lines
         connected = chain.get('connected_reference_name')
         self.connected = ALIASES.get(connected, connected) if connected else None
 
@@ -840,12 +910,15 @@ class Episode:
         names = {self.table.bank(key): name for key, name, _ in self.table.entries}
         return [Asset(base + i, f'{names.get(base, base)} {i}', None, ADDON_ID) for base in sorted(bases) for i in range(5)]
 
-    def portrait_character(self, key, name, bank_key):
-        """A character over the add-on's bank `bank_key` (None, or one the table lacks: a named line)."""
+    def portrait_character(self, key, name, bank_key, theme=THEME_FEMALE):
+        """A character over the add-on's bank `bank_key` (None, or one the table lacks: a named line), their box in
+        `theme`'s colour (by their gender: THEME_MALE, THEME_FEMALE)."""
         from exp_runtime.creator.model import Character
         if key not in self.characters:
             base = self.table.bank(bank_key) if self.table is not None and bank_key else None
-            self.characters[key] = Character(key, name, base, 2, [base + i for i in range(5)] if base is not None else [])
+            self.characters[key] = Character(key, name, base, theme,
+                                             [base + i for i in range(5)] if base is not None else [])
+        self.named_themes[name] = self.characters[key].theme
         character = self.characters[key]
         return (key if character.portrait is not None else ''), character.name
 
@@ -912,7 +985,9 @@ class Episode:
         look = ALIASES.get(reference, reference)
         entry = self.cast.get(reference) or self.cast.get(look) or {}
         name = latin(entry.get('name') or look.replace('_', ' ').title())
-        return self.portrait_character(look.lower(), name, next((k for k in (reference, look) if k in self.cast), None))
+        gender = (entry.get('gender') or '').upper() or generic_gender(reference).upper()
+        return self.portrait_character(look.lower(), name, next((k for k in (reference, look) if k in self.cast), None),
+                                       THEME_MALE if gender == 'MALE' else THEME_FEMALE)
 
     def generic(self, reference):
         """A clique's member or a first classmate: their name key over the add-on's look for them (seeded by the
@@ -924,7 +999,8 @@ class Episode:
         else:
             self.generic_refs.add(reference)
             bank_key = reference
-        return self.portrait_character('g_' + key[1:].lower(), key, bank_key)
+        return self.portrait_character('g_' + key[1:].lower(), key, bank_key,
+                                       THEME_MALE if generic_gender(reference) == 'male' else THEME_FEMALE)
 
     def generic_key(self, reference):
         """A clique's member or a first classmate: a name key the episode sets only while it's empty, so the same
@@ -1342,7 +1418,8 @@ def quest_classmate(episode, quest_id, n, spec):
     if spec['kind'] == 'typed':
         episode.typed_picks.append((quest_id, spec['type'], gender))
     if episode.table is None:
-        pick = dict(key=None, name=classmate_name(seed, gender, episode.game_names), bank=None, type_code=type_code)
+        pick = dict(key=None, name=classmate_name(seed, gender, episode.game_names), bank=None, type_code=type_code,
+                    gender=gender)
     else:
         table = episode.table
         options = table.pick_options(spec['type'], gender) if spec['kind'] == 'typed' else []
@@ -1355,7 +1432,7 @@ def quest_classmate(episode, quest_id, n, spec):
             first_unused(pool, pool.index(table.date_key(seed, gender)), taken) or \
             (options[start % len(options)] if options else table.date_key(seed, gender))
         episode.quest_looks.add(key)
-        pick = dict(key=key, name=episode.look_name(key), bank=table.bank(key), type_code=type_code)
+        pick = dict(key=key, name=episode.look_name(key), bank=table.bank(key), type_code=type_code, gender=gender)
     episode.quest_picks[memo] = pick
     return pick
 
@@ -1364,31 +1441,35 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
     """Sets qc{n} (who: a code), qt{n} (their type) and $HSS_Q{n} (their name) for one slot."""
     keys = episode.keys
 
-    def set_pick(code, type_code, name, bank=None):
+    def set_pick(code, type_code, name, bank=None, theme=None):
         builder.add('set', variable=f'qc{n}', params={'expression': str(code)})
         if episode.asks_couples:
             # (their cast couple's other half, for who they date: getDatingPartnerReferenceNameByProperty)
             builder.add('set', variable=f'qo{n}', params={'expression': str(episode.other_half(code))})
         builder.add('set', variable=f'qt{n}', params={'expression': str(type_code)})
         builder.text('set_text', f'$HSS_Q{n}', name)
-        slot_art(builder, episode, n, bank)
+        slot_art(builder, episode, n, bank, theme)
+
+    def gender_theme(gender):
+        return str(THEME_MALE if gender == 'male' else THEME_FEMALE)
 
     def named(reference):
         if reference == 'YOU':
-            set_pick(CODE_YOU, 0, NAME_KEY, 'you')              # (the player's type is the store's: rarely asked of a pick)
+            # (the player's type is the store's: rarely asked of a pick)
+            set_pick(CODE_YOU, 0, NAME_KEY, 'you', THEME_OF_GENDER.format(gender=prop(KEY_GENDER)))
         else:
             entry = episode.cast.get(reference) or {}
             bank = episode.bank_of(reference)
+            gender = (entry.get('gender') or '').lower() or generic_gender(reference)
             if bank is None and episode.table is not None:
                 # (one the add-on has no look for: a pooled look, so the pick's portrait never stays the last one's)
-                gender = (entry.get('gender') or '').lower() or generic_gender(reference)
                 bank = episode.table.bank(episode.table.date_key(reference, gender))
             set_pick(keys.code(reference), episode.type_code(entry.get('type') or 'UNASSIGNED'),
-                     episode.person(reference)[1], bank)
+                     episode.person(reference)[1], bank, gender_theme(gender))
 
     def classmate():
         pick = quest_classmate(episode, quest_id, n, spec)
-        set_pick(CODE_CLASSMATE, pick['type_code'], pick['name'], pick['bank'])
+        set_pick(CODE_CLASSMATE, pick['type_code'], pick['name'], pick['bank'], gender_theme(pick['gender']))
 
     if spec['kind'] == 'named':
         named(spec['reference'])
@@ -1487,9 +1568,10 @@ def player_art(builder, episode, character=PLAYER):
     builder.pending += ends
 
 
-def slot_art(builder, episode, n, bank):
+def slot_art(builder, episode, n, bank, theme=None):
     """Pick `n`'s character (`$HSS_Qn` over a portrait) turned to whoever was picked: `bank`, the add-on's bank for them,
-    or 'you' for the player's own look; none known (no art, or one the add-on lacks) leaves the art as it was."""
+    or 'you' for the player's own look; none known (no art, or one the add-on lacks) leaves the art as it was. `theme`:
+    their box colour (an expression), set with it."""
     if episode.table is None or bank is None:
         return
     character = episode.slot_character(n)
@@ -1497,6 +1579,8 @@ def slot_art(builder, episode, n, bank):
         player_art(builder, episode, character)
     else:
         builder.add('character_art', character=character, asset=bank)
+    if theme is not None:
+        builder.theme(character, theme)
 
 
 def partner_choice(builder, episode, partners, per_page=6):
@@ -1545,20 +1629,27 @@ def chain_title(quests):
     return latin(re.sub(r',?\s*Part \d+$', '', title).strip() or GAME_TITLE)
 
 
-def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
+def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=None, keep_episode=False):
+    """The chain as a creator Project, and a report. `staging`: the chain's hand staging (None: its hss_staging file's,
+    {} for none); `keep_episode` adds the Episode to the report (hss_staging.dump)."""
     from exp_runtime.creator.model import Asset, Node, Project
     keys = keys if keys is not None else StoreKeys.load()
     chain = game.chain(chain_id)
     episode = Episode(game, keys, chain, art)
+    episode.staging = hss_staging.load(chain_id) if staging is None else staging
+    staged = episode.staging.get('scenes') or {}
     project = Project(title=chain_title(episode.quests), game='shs', pack_id=PACK_ID, episode_id=episode_id,
                       episode_version=EPISODE_VERSION, nodes=[])
     body = Builder(episode, 'n')
     missing = []
     opening_picture = opening_background(episode)
-    shown, backgrounds = opening_picture, {opening_picture}
+    body.shown = opening_picture
+    body.backgrounds.add(opening_picture)
     # (music, with the add-on: the episode's own track from the opening, a mood's where a scene asks: hss_music)
     own = hss_music.resource(hss_music.own_track(chain_id)) if episode.table is not None else None
-    playing, tracks = own, ({own} if own else set())
+    body.playing = own
+    if own:
+        body.tracks.add(own)
     for index, quest in enumerate(episode.quests):
         quest_id = quest.get('id', '')
         episode.quest, episode.quest_id, episode.quest_index = quest, quest_id, index
@@ -1572,7 +1663,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
         if request:
             character, name = episode.person(giver) if giver else ('', '')
             body.add('dialogue', text=story_text(request, episode.tokens()), character=character,
-                     speaker='' if character else name)
+                     speaker='' if character else name, theme=episode.named_themes.get(name, THEME_FEMALE))
         place, quest_track = None, own
         for invocation, kind in ((quest.get('start_script'), 'intro'), (quest.get('end_script'), 'outro')):
             name = scene_name(invocation, quest_id, kind)
@@ -1583,24 +1674,34 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
                 continue
             picture, place, how = scene_background(episode, name, episode.functions[name][1], quest.get('title') or '',
                                                    place)
-            if picture != shown:
-                body.add('background', asset=picture, params={'variant': 0})
-                shown = picture
-                backgrounds.add(picture)
-            if own is not None:
-                mood = hss_music.mood_of(*scene_texts(episode.functions[name][1]), place, how)
-                quest_track = hss_music.resource(hss_music.track_of(mood)) if mood else quest_track
-                if quest_track != playing:
-                    body.add('music', params={'resource': quest_track, 'loop': True})
-                    playing = quest_track
-                    tracks.add(quest_track)
+            mood = hss_music.mood_of(*scene_texts(episode.functions[name][1]), place, how) if own is not None else None
+            quest_track = hss_music.resource(hss_music.track_of(mood)) if mood else quest_track
+            episode.scene_auto[name] = dict(quest=quest_id, place=place, how=how,
+                                            track=hss_music.MUSIC_TRACKS[quest_track - hss_music.MUSIC_BASE]
+                                            if quest_track else None)
+            if episode.staging:
+                # (a staged chain is set by hand throughout: a scene with no cue keeps what's shown and playing)
+                cue = staged.get(name) or {}
+                picture = hss_staging.picture_id(cue['bg'], episode.table is not None) if cue.get('bg') else None
+                quest_track = hss_staging.track_id(cue['music']) if cue.get('music') and own is not None else None
+            else:
+                cue = {}
+            body.show(picture)
+            body.play(quest_track)
+            episode.scene, body.scene_line = name, 0
+            for text in cue.get('narration') or ():
+                body.add('dialogue', text=story_text(text, episode.tokens()))
             body.returns.append([])
             body.block(episode.functions[name][1])
             body.pending += body.returns.pop()
+            episode.scene = None
         if quest_id in keys.finished:
             body.store(keys.finished[quest_id], '1')
+    if episode.staging.get('end'):
+        body.stage(episode.staging['end'])
     date_question(body, episode)
     body.add('end')
+    backgrounds, tracks = body.backgrounds, body.tracks
 
     # The opening, before the chain: the setup, the name, the episode's classmates' names, the background, the title.
     opening = Builder(episode, 'o')
@@ -1610,6 +1711,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
     setup(opening, episode)
     if PLAYER in episode.characters:
         player_art(opening, episode)
+        opening.theme(PLAYER, THEME_OF_GENDER.format(gender=prop(KEY_GENDER)))
         if any(n.kind == 'dialogue' and n.character == PLAYER for n in body.nodes):
             # (the player's lines on the left, their portrait turned, as SHS shows its player: service 74's character;
             # owner, 2026-12-01, on the g54)
@@ -1648,11 +1750,30 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None):
         node.next = after.id
     project.nodes = hidden + opening.nodes + body.nodes
     project.start = project.nodes[0].id
+    # (the box colours set as the game is played: each score node's owner is its character's number, as the compiler
+    # numbers them, project.characters' order from 1; one whose character the episode left out sets nothing)
+    numbers = {c.id: i + 1 for i, c in enumerate(project.characters)}
+    for node, character in episode.theme_nodes:
+        if character in numbers:
+            node.params['owner'] = numbers[character]
+        else:
+            node.kind, node.variable, node.params = 'set', 'theme_set', {'expression': '0'}
     for i, node in enumerate(project.nodes):
         node.x, node.y = 40 + 320 * (i % 12), 80 + 140 * (i // 12)
-    return project, dict(quests=len(episode.quests), scenes=len(episode.functions), missing=missing,
-                         dropped=episode.dropped, nodes=len(project.nodes), characters=len(project.characters),
-                         generics=sorted(episode.generic_refs), typed_picks=list(episode.typed_picks))
+    report = dict(quests=len(episode.quests), scenes=len(episode.functions), missing=missing,
+                  dropped=episode.dropped, nodes=len(project.nodes), characters=len(project.characters),
+                  generics=sorted(episode.generic_refs), typed_picks=list(episode.typed_picks))
+    if episode.staging:
+        counts = {}
+        for scene, n, *_ in episode.line_log:
+            if n is not None:
+                counts[scene] = max(counts.get(scene, 0), n + 1)
+        problems = hss_staging.check(episode.staging, counts)
+        if problems:
+            raise TranslateError('staging: ' + '; '.join(problems))
+    if keep_episode:
+        report['episode'] = episode
+    return project, report
 
 
 def typed_picks_made(game, keys):

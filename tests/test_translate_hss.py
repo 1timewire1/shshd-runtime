@@ -495,9 +495,9 @@ class MusicTests(unittest.TestCase):
         # (a place its lines guessed doesn't set the music)
         self.assertIsNone(hm.mood_of(['Later...'], [], 'party', how='lines'))
         # (the first-day song only for the story's opening and a first day's scenes: owner, 2026-12-01)
-        self.assertEqual(hm.own_track('prim_0001_julian'), 'music_hss_firstday')
-        self.assertEqual(hm.own_track('prim_0014_heist'), 'music_hss_bgm')
-        self.assertEqual(hm.own_track('date_0001_walk'), 'music_hss_bgm')
+        self.assertEqual(hm.own_track('prim_0001_julian'), 'ipa:first_day')
+        self.assertEqual(hm.own_track('prim_0014_heist'), 'ipa:background')
+        self.assertEqual(hm.own_track('date_0001_walk'), 'ipa:background')
         self.assertEqual(hm.mood_of(["It's your first day at Berry High."], [], 'quad'), 'first_day')
         self.assertEqual(len(set(hm.MUSIC_TRACKS)), len(hm.MUSIC_TRACKS))
         self.assertTrue(all(track in hm.MUSIC_TRACKS for track, _, _ in hm.MOODS.values()))
@@ -513,7 +513,7 @@ class MusicTests(unittest.TestCase):
             keys = keys_for(game)
             project, _ = hss.translate(game, 'bg', keys=keys, art=FakeArt(game.config))
             played = [n.params['resource'] for n in project.nodes if n.kind == 'music']
-            own, fun = hm.resource('music_hss_bgm'), hm.resource(hm.track_of('fun'))
+            own, fun = hm.resource('ipa:background'), hm.resource(hm.track_of('fun'))
             # the opening on the episode's own; the fair's quest its fun; the next quest back to the own
             self.assertEqual(played, [own, fun, own])
             assets = {a.id: a for a in project.assets}
@@ -522,6 +522,64 @@ class MusicTests(unittest.TestCase):
             self.assertFalse([n for n in plain.nodes if n.kind == 'music'])
         finally:
             SCRIPTS.pop('bg.lua', None)
+
+
+class StagingTests(unittest.TestCase):
+    """H6b (owner, 2026-12-03): an episode staged by hand (hss_staging): each scene's picture, track and narration, changes
+    before a scene's line n, and the box colours by gender."""
+
+    def tearDown(self):
+        SCRIPTS.pop('bg.lua', None)
+
+    @unittest.skipUnless(HAS_PIL, 'Pillow')
+    def test_a_staged_chain_takes_its_pictures_music_and_narration_from_the_file(self):
+        import hss_backgrounds as bg
+        import hss_music as hm
+        import hss_staging
+        game = BackgroundTests.game(self)
+        keys = keys_for(game)
+        staging = {'scenes': {
+            'outro_bg_1': {'bg': 'park', 'music': 'music_romance_friendly', 'narration': ['A week later...'],
+                           'lines': {'1': {'bg': 'hearst_front/night', 'music': 'music_romance_drama'}}},
+            'outro_bg_3': {'narration': ['Afterwards...']}}}
+        project, _ = hss.translate(game, 'bg', keys=keys, art=FakeArt(game.config), staging=staging)
+        nodes = project.nodes
+        texts = [n.text for n in nodes if n.kind == 'dialogue']
+        shown = [n.asset for n in nodes if n.kind == 'background']
+        played = [n.params['resource'] for n in nodes if n.kind == 'music']
+        # the opening's school; outro_bg_1 in the park, then Hearst High at night before its line 1 ("Look!"); the
+        # unstaged scenes keep what was shown and playing (a staged chain is set by hand throughout)
+        self.assertEqual(shown, [bg.bank_id(hss.OPENING_PLACE), bg.bank_id('park'), bg.bank_id('hearst_front', 'night')])
+        self.assertEqual(played, [hm.resource('ipa:background'), hm.resource('music_romance_friendly'),
+                                  hm.resource('music_romance_drama')])
+        self.assertLess(texts.index('A week later...'), texts.index('You and Autumn walk into the fairgrounds as the sun '
+                                                                     'sets.'))
+        order = [n.kind for n in nodes]
+        look = next(i for i, n in enumerate(nodes) if n.text == 'Look!')
+        self.assertEqual(order[look - 2:look], ['background', 'music'])
+        self.assertEqual(texts.index('Autumn nods.') - texts.index('Afterwards...'), 1)
+        # problems are reported, not built
+        with self.assertRaises(hss.TranslateError):
+            hss.translate(game, 'bg', keys=keys, art=False, staging={'scenes': {'outro_bg_1': {'lines': {'9': {}}}}})
+        with self.assertRaises(hss_staging.StagingError):
+            hss_staging.picture_id('ch:not_in_the_add_on')
+        self.assertTrue(hss_staging.check({'scenes': {'nowhere': {}}}, {'outro_bg_1': 2}))
+
+    @unittest.skipUnless(HAS_PIL, 'Pillow')
+    def test_boxes_take_the_speakers_gender_and_the_players_as_it_is_set(self):
+        game = FakeGame()
+        keys = keys_for(game)
+        project, _ = hss.translate(game, 'one', keys=keys, art=FakeArt(game.config))
+        # (the fixture's cast have no art: named lines, coloured by their gender)
+        named = {n.speaker: n.theme for n in project.nodes if n.kind == 'dialogue' and n.speaker}
+        self.assertEqual((named['Autumn'], named['Coach Hal']), (hss.THEME_FEMALE, hss.THEME_MALE))
+        numbers = {c.id: i + 1 for i, c in enumerate(project.characters)}
+        themes = [n for n in project.nodes if n.kind == 'score' and n.params['key'] == hss.THEME_PROPERTY]
+        if hss.PLAYER in numbers:
+            player = [n for n in themes if n.params['owner'] == numbers[hss.PLAYER]]
+            self.assertEqual(len(player), 1)
+            self.assertIn(hss.prop(hss.KEY_GENDER), player[0].params['expression'])
+        self.assertTrue(all(n.params['owner'] > 0 for n in themes))
 
 
 class CastCouplesTests(unittest.TestCase):
