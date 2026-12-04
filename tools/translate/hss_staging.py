@@ -9,13 +9,17 @@ A staging file, hss_staging/<chain id>.json:
                             "lines": {"<n>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...]}}}},
      "end": {"narration": ["...", ...]},
      "picks": {"<quest id>": {"<slot>": {"gender": "male" | "female"}}},
+     "prologue": [{"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions"}, ...],
+     "requests": {"<quest id>": "the request in story words, or '' for none"},
      "revision": N}
 
 A scene is a quest's intro or outro (its function's name, as `dump` lists it). Its "bg", "music" and "narration" apply as
 it starts (narration over its picture, before its first line); "lines" apply before its line n (counted from 0 in the
 order the script is written, as `dump` numbers them; a line inside an `if` arm changes only that arm). "end": after the
 chain's last scene. "picks": a quest's classmate slot (1-3, $HSS_Qn) in the gender the story needs (Homecoming's football
-players). "revision": raised with each change after the episode has been played, so a newer build replaces the copy
+players). "prologue": story functions of another script played before the first quest, story only (the tutorial's
+opening, which the game told around its building tutorial); each is a scene "prologue/FUNCTION", staged as any other.
+The text still comes from the APK at build time. "revision": raised with each change after the episode has been played, so a newer build replaces the copy
 players have (the episode's version is hss.EPISODE_VERSION + it).
 
 PICTURE: a place of hss_backgrounds.PLACES, with "/night" or "/sunset" for that time ("hallway/night"), or a Choices
@@ -93,8 +97,16 @@ def dump(chain_id, apk, out=sys.stdout):
     first), each scene's automatic place and track, its numbered lines (indented inside `if` arms)."""
     import hss
     game = hss.Game.open(apk)
-    project, info = hss.translate(game, chain_id, art=False, staging={}, keep_episode=True)
+    # (the automatic choices, with the file's prologue so its lines get numbers too)
+    prologue = {'prologue': load(chain_id).get('prologue', [])} if load(chain_id).get('prologue') else {}
+    project, info = hss.translate(game, chain_id, art=False, staging=prologue, keep_episode=True)
     episode = info['episode']
+    for scene, auto in episode.scene_auto.items():
+        if auto['quest'] == 'prologue':
+            out.write(f"\n### {scene}  (prologue)\n")
+            for s, n, depth, who, text in episode.line_log:
+                if s == scene:
+                    out.write(f"{n if n is not None else '':>4} {'  ' * depth}{(who + ': ') if who else ''}{text}\n")
     for quest in episode.quests:
         reqs = hss.requirements(quest)
         out.write(f"\n## Quest {quest.get('id')}: {quest.get('title')}\n")

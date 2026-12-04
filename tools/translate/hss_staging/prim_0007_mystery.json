@@ -1,0 +1,46 @@
+{
+  "about": "The Mystery (batch 1, 2026-12-03): the anonymous texts, Wes's price, the mayonnaise trap behind Hearst's gym, Mia switches sides.",
+  "scenes": {
+    "outro_mystery_1": {
+      "bg": "rec_room", "music": "music_crime_chill_long",
+      "narration": ["You upgrade the jock dorm with a common room, somewhere the gang can talk without being overheard."]
+    },
+    "intro_mystery_2": {
+      "music": "music_romance_romcom"
+    },
+    "outro_mystery_2": {
+      "bg": "park", "music": "music_crime_chill_long",
+      "lines": {
+        "13": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_mystery_3": {
+      "bg": "cafeteria", "music": "music_romance_love_sad",
+      "narration": ["A few days later, it happens: two of your classmates break up, loudly, in the middle of the cafeteria."],
+      "lines": {
+        "2": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_mystery_4": {
+      "bg": "parking_lot"
+    },
+    "outro_mystery_4": {
+      "bg": "alley", "music": "music_crime_chill_long",
+      "narration": ["That evening, you all pile into a car and drive over to Hearst High."],
+      "lines": {
+        "1": {"music": "music_romance_tense_new"},
+        "8": {"music": "music_romance_hijinks"},
+        "28": {"music": "music_romance_drama"},
+        "44": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_mystery_5": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "narration": ["Getting the smell of rotten mayonnaise out of everyone's clothes ends up costing the school a small fortune."],
+      "lines": {
+        "4": {"music": "music_romance_tense_electronic"},
+        "14": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

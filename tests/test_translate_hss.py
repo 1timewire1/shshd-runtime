@@ -565,6 +565,38 @@ class StagingTests(unittest.TestCase):
             hss_staging.picture_id('ch:not_in_the_add_on')
         self.assertTrue(hss_staging.check({'scenes': {'nowhere': {}}}, {'outro_bg_1': 2}))
 
+    def test_a_prologue_keeps_the_story_of_another_script_and_requests_can_be_reworded(self):
+        # (a script's functions played first, its lines and menus only: no UI steps, no how-to-play notes; and a quest's
+        # request in the story's words, or none: '' as the game's "Buy a Party Central" requests)
+        SCRIPTS['pro.lua'] = '''require "hss"
+function opening(co)
+hss.tutorialAddArrow(1)
+local kind = hss.getCharacterType("YOU")
+hss.dlg(co,hss.U,"Hello? Is anyone here?")
+hss.evt(co,"You'll need an Admissions Office to enroll other Classmates.", "")
+hss.dlg(co,hss.A,"Hi! Come on in.")
+end
+'''
+        game = BackgroundTests.game(self)
+        try:
+            staging = {'prologue': [{'script': 'pro.lua', 'function': 'opening'}],
+                       'requests': {'bg_1': 'Shall we go to the fair?'},
+                       'scenes': {'prologue/opening': {'narration': ['Today is the first day.']}}}
+            project, report = hss.translate(game, 'bg', keys=keys_for(game), art=False, staging=staging, keep_episode=True)
+        finally:
+            SCRIPTS.pop('pro.lua', None)
+        texts = [n.text for n in project.nodes if n.kind == 'dialogue']
+        start = texts.index('Today is the first day.')
+        self.assertEqual(texts[start:start + 4],
+                         ['Today is the first day.', 'Hello? Is anyone here?', 'Hi! Come on in.', 'Shall we go to the fair?'])
+        self.assertFalse(any('Admissions Office' in t for t in texts))
+        self.assertEqual(report['episode'].scene_auto['prologue/opening']['quest'], 'prologue')
+        self.assertEqual(report['dropped'], ["You'll need an Admissions Office to enroll other Classmates."])
+        # (a quest with no override keeps its own; an unknown function is an error)
+        with self.assertRaises(hss.TranslateError):
+            hss.translate(game, 'bg', keys=keys_for(game), art=False,
+                          staging={'prologue': [{'script': 'bg.lua', 'function': 'nowhere'}]})
+
     @unittest.skipUnless(HAS_PIL, 'Pillow')
     def test_boxes_take_the_speakers_gender_and_the_players_as_it_is_set(self):
         game = FakeGame()

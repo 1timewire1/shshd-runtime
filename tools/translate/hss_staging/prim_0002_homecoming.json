@@ -1,0 +1,45 @@
+{
+  "about": "The First Party (batch 1, 2026-12-03): Julian enrolls, Payton plans the school's first party, Autumn's forgotten birthday.",
+  "requests": {
+    "prim_0002_homecoming_1": "",
+    "prim_0002_homecoming_4": "Are you ready to party?"
+  },
+  "scenes": {
+    "outro_homecoming_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Julian makes it official and enrolls at your school."],
+      "lines": {
+        "5": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_homecoming_2": {
+      "bg": "gym",
+      "narration": ["You spend the next few days shopping for decorations, and two new preps enroll, eager to help with the party."],
+      "lines": {
+        "17": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_homecoming_3": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_homecoming_3": {
+      "lines": {
+        "6": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_homecoming_4": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["You build a Party Central on campus, and that weekend your school throws its very first party."],
+      "lines": {
+        "13": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_homecoming_5": {
+      "bg": "quad", "music": "music_romance_sentimental",
+      "narration": ["Word about the party gets around. Over the next few weeks, seven new students enroll, including your school's first cheerleader."],
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"}
+      }
+    }
+  }
+}

@@ -52,8 +52,9 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # The add-on the episodes need (hss_addon.py). Revisions: 2 the backgrounds (hss_backgrounds.ADDON_BACKGROUNDS: Choices');
 # 3 the typed picks' looks (the second portrait range: 102, skin tones mixed by clique) and the in-episode music; 4 the
 # backgrounds filled and panned as Claire Hart's scenes (hss_addon.SLICES); 5 HSS's own music from its IPA, the pilot's
-# staged tracks and pictures (hss_staging).
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 5
+# staged tracks and pictures (hss_staging); 6 the first main-story batch's places (the empty lot, Hearst High's field,
+# campsite, alley, robotics, computer lab, outdoor stage, backstage) and music_adventure_chill.
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 6
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -72,7 +73,30 @@ IGNORED = {'hss.checkEnvironment', 'hss.emitPrimaryCheckpoint', 'hss.notifyTelem
            'hss.showRingEffect', 'hss.setArgument'}
 IGNORED_PREFIXES = ('hss.tutorial', 'hss.debug', 'hss.emit')
 # Narration that tells the player how to play the builder (tap a sign, buy from the Store) rather than the story.
-INSTRUCTION = re.compile(r'\b(tap|click)\b|\bStore\b|\bFor Sale sign', re.IGNORECASE)
+INSTRUCTION = re.compile(r'\b(tap|click)\b|\bStore\b|\bFor Sale sign|\bunlocked the ability\b', re.IGNORECASE)
+# A staging prologue's how-to-play notes (tutorial_start.lua's: Hangouts, the Admissions Office, Books, Quests).
+TUTORIAL_NOTE = re.compile(r'\b(Hangouts?|Admissions|Classmates?|Classrooms?|Books?|Quests?|construct|enroll|rush|coins)\b')
+STORY_CALLS = ('hss.dlg', 'hss.dlgA', 'hss.evt', 'hss.showDialog', 'hss.showTextMenu', 'hss.showPremiumTextMenu')
+
+
+def speaks(statement):
+    """Whether a statement says or asks something (a line, narration or a menu), itself or inside it."""
+    found = []
+
+    def walk(node):
+        if found:
+            return
+        if isinstance(node, tuple):
+            if node and node[0] == 'callx' and lua_subset.dotted(node[1]) in STORY_CALLS:
+                found.append(True)
+                return
+            for child in node:
+                walk(child)
+        elif isinstance(node, list):
+            for child in node:
+                walk(child)
+    walk(statement)
+    return bool(found)
 LATIN = str.maketrans({'‘': "'", '’': "'", '“': '"', '”': '"', '…': '...', '–': '-',
                        '—': '--', ' ': ' '})
 
@@ -588,6 +612,7 @@ class Builder:
         self.returns = []               # the open exits of each inlined function's `return`
         self.depth = 0
         self.arm = 0                    # how many `if` arms deep the walk is
+        self.story_only = False         # (a staging prologue: only statements that say something)
         self.scene_line = 0             # the current scene's next line's number (hss_staging's "lines")
         self.shown = self.playing = None    # the background and track last set (None: set the next one regardless)
         self.backgrounds, self.tracks = set(), set()
@@ -689,6 +714,18 @@ class Builder:
 
     def statement(self, s):
         kind = s[0]
+        if self.story_only and not speaks(s):
+            # (a prologue's machinery: arrows, store tips, its config checks; its variables kept where they can be)
+            if kind in ('local', 'assign'):
+                try:
+                    self.statement_kept(s)
+                except TranslateError:
+                    pass
+            return
+        self.statement_kept(s)
+
+    def statement_kept(self, s):
+        kind = s[0]
         if kind == 'call':
             self.call(s[1])
         elif kind == 'local':
@@ -763,6 +800,9 @@ class Builder:
         episode = self.episode
         if name in IGNORED or (name or '').startswith(IGNORED_PREFIXES):
             return
+        if self.story_only and name == 'hss.evt' and TUTORIAL_NOTE.search(episode.text(args[1])):
+            episode.dropped.append(episode.text(args[1]))
+            return                      # (the tutorial's how-to-play notes)
         if name in ('hss.dlg', 'hss.dlgA', 'hss.showDialog'):
             animation = args[3] if name == 'hss.dlgA' and len(args) > 3 else (args[5] if len(args) > 5 else None)
             self.line(args[1], args[2], animation)
@@ -1631,6 +1671,29 @@ def chain_title(quests):
     return latin(re.sub(r',?\s*Part \d+$', '', title).strip() or GAME_TITLE)
 
 
+def prologue(body, episode, staged, addon):
+    """The staging's prologue: story functions of another script, before the chain's first quest (the tutorial's opening,
+    tutorial_start.lua, whose story the game told around its building tutorial), story only: their lines, menus and
+    the branches around them, without the tutorial's machinery or how-to-play notes. Each is a scene "prologue/NAME"
+    (staged as any other: its picture, track and narration, and its lines)."""
+    for entry in episode.staging.get('prologue') or ():
+        functions = episode.game.functions(entry['script'])
+        if entry['function'] not in functions:
+            raise TranslateError(f"staging: no function {entry['function']} in {entry['script']}")
+        name = f"prologue/{entry['function']}"
+        cue = staged.get(name) or {}
+        episode.scene_auto[name] = dict(quest='prologue', place=None, how='prologue', track=None)
+        body.show(hss_staging.picture_id(cue['bg'], addon) if cue.get('bg') else None)
+        body.play(hss_staging.track_id(cue['music']) if cue.get('music') and addon else None)
+        episode.scene, body.scene_line, body.story_only = name, 0, True
+        for text in cue.get('narration') or ():
+            body.add('dialogue', text=story_text(text, episode.tokens()))
+        body.returns.append([])
+        body.block(functions[entry['function']][1])
+        body.pending += body.returns.pop()
+        episode.scene, body.story_only = None, False
+
+
 def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=None, keep_episode=False):
     """The chain as a creator Project, and a report. `staging`: the chain's hand staging (None: its hss_staging file's,
     {} for none); `keep_episode` adds the Episode to the report (hss_staging.dump)."""
@@ -1652,6 +1715,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     body.playing = own
     if own:
         body.tracks.add(own)
+    prologue(body, episode, staged, own is not None)
     for index, quest in enumerate(episode.quests):
         quest_id = quest.get('id', '')
         episode.quest, episode.quest_id, episode.quest_index = quest, quest_id, index
@@ -1661,6 +1725,8 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
             body.add('minigames_available', params={'for': 'cast_couples', 'result': COUPLES_VAR})
         place_picks(body, episode, quest)
         request = request_text(quest.get('quote'))
+        if quest_id in (episode.staging.get('requests') or {}):
+            request = episode.staging['requests'][quest_id]      # (staging: the request in story words, or '' for none)
         giver = quest.get('quest_giver_reference_name')
         if request:
             character, name = episode.person(giver) if giver else ('', '')

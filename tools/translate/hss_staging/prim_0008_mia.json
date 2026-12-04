@@ -1,0 +1,57 @@
+{
+  "about": "The Mean Girl (batch 1, 2026-12-03): Mia wins the school over: Nishan's fan film, painting with Autumn, Julian's doubts, the cheer squad, shopping with Payton.",
+  "scenes": {
+    "outro_mia_1": {
+      "bg": "hallway", "music": "music_romance_tense_brewing",
+      "narration": ["Mia's transfer goes through, and the news spreads through the halls in about five minutes."],
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"},
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_mia_2": {
+      "bg": "film_set", "music": "music_romance_hijinks"
+    },
+    "outro_mia_2": {
+      "lines": {
+        "12": {"music": "music_romance_friendly"},
+        "17": {"bg": "quad"}
+      }
+    },
+    "outro_mia_3": {
+      "bg": "garden", "music": "music_adventure_chill",
+      "narration": ["You plant a couple of trees, set out flower boxes and lay a brick path: a quiet garden corner, just right for painting."],
+      "lines": {
+        "23": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_mia_4": {
+      "bg": "party/night", "music": "music_romance_thoughtful",
+      "narration": ["You throw a party and make sure Julian and Mia end up at the same table."],
+      "lines": {
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_mia_5": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["Mia spends the week helping you fix up the campus for the inspection, and even hits the books in between."]
+    },
+    "intro_mia_6": {
+      "bg": "gym", "music": "music_romance_action_fun"
+    },
+    "outro_mia_6": {
+      "lines": {
+        "5": {"music": "music_romance_hijinks"},
+        "8": {"bg": "hallway"}
+      }
+    },
+    "outro_mia_7": {
+      "bg": "mall", "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "12": {"music": "music_romance_hijinks"},
+        "17": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

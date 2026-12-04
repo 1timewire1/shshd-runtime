@@ -104,7 +104,15 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      # revision 5 (2026-12-03): Hearst High, as Choices' HSS books show it (its front reads "Hearst High
                      # School"; its halls are green, the school's colour); your school stays Berry High's pictures
                      'ch:bg_romance_ext_campus_retro_day', 'ch:bg_romance_ext_campus_retro_night',
-                     'ch:bgz_romance_int_school_hallway_green_neutral')
+                     'ch:bgz_romance_int_school_hallway_green_neutral',
+                     # revision 6 (main-story staging, batch 1): the empty lot the school starts on (HSS's opening map)
+                     'ch:bgz_romance_ext_field_grassy_green_day',
+                     # (Hearst High's football field: no Berry signage)
+                     'ch:bgz_romance_ext_field_football_school_generic_day', 'ch:bgz_romance_ext_school_field_night',
+                     'ch:bgz_romance_int_arena_robot_neutral', 'ch:bgz_romance_int_lab_computer_neutral',
+                     'ch:bgz_romance_ext_campsite_solo_day', 'ch:bgz_romance_ext_campsite_mountain_night',
+                     'ch:bgz_romance_ext_alley_school_day', 'ch:bgz_romance_ext_fancy_garden_stage_night',
+                     'ch:bgz_romance_int_backstage_theatre_neutral')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).
@@ -348,16 +356,37 @@ PLACES = {
                   'ch:bgz_romance_int_lockup_security_neutral',
                   'ch:bgz_romance_int_lockup_security_neutral'),
         r'security (room|office|cameras?)|surveillance|control room'),
+    'outdoor_stage': (('ch:bgz_romance_ext_fancy_garden_stage_night',) * 3,
+        r'outdoor stage|open-air (?:stage|theater)'),
+    'backstage': (('ch:bgz_romance_int_backstage_theatre_neutral',) * 3,
+        r'\bbackstage\b'),
+    'alley': (('ch:bgz_romance_ext_alley_school_day',) * 3,
+        r"\balley\b|behind (?:the|Hearst(?: High)?'s) gym"),
+    'campsite': (('ch:bgz_romance_ext_campsite_solo_day', 'ch:bgz_romance_ext_campsite_mountain_night',
+                  'ch:bgz_romance_ext_campsite_solo_day'),
+        r'campsite|campout|camp ?fire|bonfire|\btents?\b'),
+    'robotics': (('ch:bgz_romance_int_arena_robot_neutral',) * 3,
+        r'robotics club|battle ?bot arena|robot arena'),
+    'computer_lab': (('ch:bgz_romance_int_lab_computer_neutral',) * 3,
+        r'computer lab'),
     # (the rival school: only where narration puts the scene there, since the lines name Hearst all the time)
     'hearst_hallway': (('ch:bgz_romance_int_school_hallway_green_neutral',
                         'ch:bgz_romance_int_school_hallway_green_neutral',
                         'ch:bgz_romance_int_school_hallway_green_neutral'),
         r"Hearst(?: High)?'s (?:halls|hallways?|lockers)|(?:halls|hallways?) (?:of|at) Hearst"),
+    'hearst_field': (('ch:bgz_romance_ext_field_football_school_generic_day',
+                      'ch:bgz_romance_ext_school_field_night',
+                      'ch:bgz_romance_ext_field_football_school_generic_day'),
+        r"Hearst(?: High)?(?:'s)? football field|Hearst(?: High)?'s (?:field|stadium|bleachers)"),
     'hearst_front': (('ch:bg_romance_ext_campus_retro_day',
                       'ch:bg_romance_ext_campus_retro_night',
                       'ch:bg_romance_ext_campus_retro_day'),
         r"\bat Hearst\b|outside Hearst|(?:door|doors|steps|gates?) of Hearst|into Hearst|"
         r"Hearst(?: High)?'s (?:campus|front|gates?|parking lot)"),
+    'empty_lot': (('ch:bgz_romance_ext_field_grassy_green_day',
+                   'ch:bgz_romance_ext_field_grassy_green_day',
+                   'ch:bgz_romance_ext_field_grassy_green_day'),
+        r'\bempty lot\b'),
     'locker_room': (('ch:bgz_reg_modern_int_room_locker_neutral',
                      'ch:bgz_reg_modern_int_room_locker_neutral',
                      'ch:bgz_reg_modern_int_room_locker_neutral'),
@@ -521,7 +550,7 @@ PLACES = {
 # The places a scene's narration alone can set: a line naming a college or a jail is talk, not where the scene is (a
 # 2026-11-30 sample of lines-chosen places like these was mostly wrong).
 NARRATION_ONLY = frozenset(('airport', 'aquarium', 'bakery', 'ballroom', 'barn', 'boardwalk', 'boat', 'boutique',
-                              'hearst_front', 'hearst_hallway',
+                              'hearst_front', 'hearst_hallway', 'hearst_field', 'empty_lot', 'campsite', 'alley', 'outdoor_stage', 'backstage',
                               'bridal', 'cabin', 'castle', 'cave', 'cemetery', 'club_stage', 'college', 'courtroom',
                               'diner', 'dressing_room', 'executive_office', 'fair', 'farm', 'film_set',
                               'flower_shop', 'forest', 'gallery', 'garden', 'golf', 'haunted', 'holiday', 'hospital',

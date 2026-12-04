@@ -1,0 +1,54 @@
+{
+  "about": "Footbrawl (batch 1, 2026-12-03): Julian, the Hearst High game and the brawl, the first tryout on the new lot.",
+  "picks": {"prim_0001_julian_7": {"1": {"gender": "male"}, "2": {"gender": "male"}, "3": {"gender": "male"}}},
+  "scenes": {
+    "outro_julian_1": {
+      "bg": "quad", "music": "music_romance_indie_upbeat",
+      "narration": ["Word about your school keeps spreading. Within a couple of weeks, four new students have enrolled.",
+                    "One afternoon, Autumn shows up in the courtyard with a tall guy in a letterman jacket."]
+    },
+    "intro_julian_2": {
+      "music": "music_romance_action_fun"
+    },
+    "outro_julian_2": {
+      "lines": {
+        "7": {"music": "music_romance_romcom"},
+        "13": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_julian_3": {
+      "bg": "empty_lot", "music": "music_romance_romcom",
+      "narration": ["You buy the empty lot next to the school. It isn't a football field yet, but there's finally room to throw a ball."]
+    },
+    "outro_julian_4": {
+      "bg": "hearst_field", "music": "music_romance_tense_brewing",
+      "narration": ["You and Autumn buy two tickets to the big game at Hearst High."],
+      "lines": {
+        "7": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_julian_5": {
+      "lines": {
+        "4": {"music": "music_romance_tense_electronic"},
+        "10": {"bg": "quad", "music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_julian_6": {
+      "bg": "quad", "music": "music_romance_sentimental",
+      "narration": ["You set up a jock dorm on campus and put a bench out front, somewhere quiet to sit and think.",
+                    "Julian drops onto the bench, still shaken."],
+      "lines": {
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_julian_7": {
+      "bg": "empty_lot", "music": "music_romance_adventurous",
+      "narration": ["Out on the new lot, Julian lines up your three most athletic classmates for a tryout."]
+    },
+    "outro_julian_7": {
+      "lines": {
+        "8": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "about": "School Overnight (batch 1, 2026-12-03): fifteen students, the campout on the new lot, ghost stories, the stolen trophy and the ipecac cupcakes.",
+  "scenes": {
+    "outro_overnight_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["The school keeps growing, one student at a time, until one morning the count reaches fifteen."]
+    },
+    "outro_overnight_2": {
+      "bg": "empty_lot", "music": "music_romance_friendly",
+      "narration": ["You buy a lot at the far edge of campus, well away from the school's lights."],
+      "lines": {
+        "3": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_overnight_3": {
+      "bg": "campsite/night", "music": "music_adventure_chill",
+      "narration": ["Julian builds a stone fire pit on the new lot. By evening, the tents are up and the bonfire is roaring."],
+      "lines": {
+        "7": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_overnight_4": {
+      "music": "music_romance_action_fun"
+    },
+    "outro_overnight_4": {
+      "music": "music_romance_cheerful",
+      "lines": {
+        "16": {"music": "music_horror_mellow"}
+      }
+    },
+    "outro_overnight_5": {
+      "lines": {
+        "19": {"music": "music_romance_wistful"}
+      }
+    },
+    "outro_overnight_6": {
+      "music": "music_romance_romcom",
+      "narration": ["Late into the night, two pairs of classmates slip away from the fire for long talks... and come back holding hands."],
+      "lines": {
+        "3": {"music": "music_romance_indie_upbeat"},
+        "16": {"music": "music_romance_romcom"},
+        "20": {"music": "music_romance_tense_brewing"},
+        "27": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_overnight_7": {
+      "lines": {
+        "47": {"music": "music_romance_drama"},
+        "55": {"music": "music_romance_tense_brewing"}
+      }
+    }
+  }
+}

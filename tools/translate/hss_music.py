@@ -28,7 +28,9 @@ MUSIC_TRACKS = ('music_hss_firstday', 'music_hss_bgm', 'music_romance_action_fun
                 'music_romance_indie_upbeat', 'music_adventure_exciting', 'music_romance_love_sad',
                 'music_romance_upbeat', 'music_romance_cheerful', 'music_romance_wistful', 'music_romance_tense_new',
                 'music_romance_tense_electronic', 'music_romance_adventurous', 'music_crime_chill_long',
-                'music_crime_sad_long', 'music_romance_tense_brewing')
+                'music_crime_sad_long', 'music_romance_tense_brewing',
+                # revision 6 (main-story staging, batch 1)
+                'music_adventure_chill')
 # The episode's own: bgm. first_day sings about the first day (owner, 2026-12-01, after the g54 round: it was every
 # main-story episode's own track, as Choices' HSS books play it most), so it is the own track only of the story's opening
 # chains (OPENING) and otherwise the `first_day` mood's: a scene about a first day.

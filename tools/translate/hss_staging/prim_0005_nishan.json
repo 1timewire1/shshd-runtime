@@ -1,0 +1,64 @@
+{
+  "about": "Mission Nerdpossible (batch 1, 2026-12-03): undercover at Hearst High, Nishan, the robotics club, chess with Julian, standing up to Max.",
+  "scenes": {
+    "outro_nishan_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["You build an artist dorm, the perfect place for Autumn and the school's other creative types to hang out."],
+      "lines": {
+        "6": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_nishan_2": {
+      "bg": "dressing_room", "music": "music_romance_comedy_mischief",
+      "narration": ["Autumn digs through the drama club's costume closet for a disguise."]
+    },
+    "outro_nishan_2": {
+      "bg": "hearst_hallway", "music": "music_crime_chill_long",
+      "lines": {
+        "5": {"music": "music_romance_tense_new"},
+        "21": {"bg": "lab", "music": "music_romance_hijinks"},
+        "33": {"music": "music_romance_thoughtful"},
+        "42": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_nishan_3": {
+      "bg": "computer_lab",
+      "narration": ["You upgrade the classroom with brand-new computers and lab equipment."]
+    },
+    "outro_nishan_4": {
+      "bg": "robotics", "music": "music_romance_indie_upbeat",
+      "narration": ["You buy another lot and put the school's savings into a robotics club, with a workshop and a battle arena. One of your nerds starts studying up on circuits right away."],
+      "lines": {
+        "4": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_nishan_5": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["To show Nishan a good time, you set one of your nerds up on a date, and another throws a party that's the talk of the school. Nishan comes along to both."],
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_nishan_6": {
+      "music": "music_romance_hijinks"
+    },
+    "outro_nishan_6": {
+      "music": "music_romance_friendly",
+      "narration": ["Julian and Nishan sit down at a chessboard in the courtyard. The game goes on for over an hour."],
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_nishan_7": {
+      "bg": "parking_lot"
+    },
+    "outro_nishan_7": {
+      "music": "music_romance_tense_electronic",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"},
+        "17": {"music": "music_romance_drama"},
+        "21": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

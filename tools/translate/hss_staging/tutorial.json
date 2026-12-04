@@ -1,0 +1,50 @@
+{
+  "about": "The First Classmate: the story's opening (batch 1, 2026-12-03). Its prologue is the game's own opening, told around the building tutorial (tutorial_start.lua): meeting Autumn on the empty lot, the first classmate arriving, the first classroom.",
+  "prologue": [
+    {"script": "tutorial_start.lua", "function": "tutorial_2_build_hangout"},
+    {"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions"},
+    {"script": "tutorial_start.lua", "function": "tutorial_11_buy_classroom"},
+    {"script": "tutorial_start.lua", "function": "tutorial_13_1_buy_homework"},
+    {"script": "tutorial_start.lua", "function": "tutorial_14_level_yourself"}
+  ],
+  "scenes": {
+    "prologue/tutorial_2_build_hangout": {
+      "bg": "empty_lot", "music": "music_hss_firstday",
+      "narration": ["Today is the first day of your brand-new high school.",
+                    "Right now, it's not much more than an empty lot."]
+    },
+    "prologue/tutorial_4_build_admissions": {
+      "narration": ["You set up a little hangout on the lot, somewhere for students to relax between classes."]
+    },
+    "prologue/tutorial_11_buy_classroom": {
+      "narration": ["Next, you put up an admissions office and open your doors to new students.",
+                    "A few days later, your very first classmate arrives."]
+    },
+    "prologue/tutorial_13_1_buy_homework": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "narration": ["Before long, the school's first classroom building is finished."]
+    },
+    "prologue/tutorial_14_level_yourself": {
+      "bg": "classroom", "music": "music_hss_bgm",
+      "narration": ["You order a stack of books for the new classroom and get started on some studying."]
+    },
+    "outro_tutorial_2": {
+      "music": "music_romance_friendly",
+      "narration": ["Over the next week, you help {FIRST_CLASSMATE_NAME} study, and the hard work pays off on their first quiz."],
+      "lines": {
+        "1": {"music": "music_romance_tense_brewing"},
+        "6": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tutorial_3": {
+      "bg": "hallway"
+    },
+    "outro_tutorial_3": {
+      "bg": "parking_lot", "music": "music_romance_drama",
+      "lines": {
+        "49": {"music": "music_romance_sentimental"},
+        "56": {"music": "music_hss_bgm"}
+      }
+    }
+  }
+}
