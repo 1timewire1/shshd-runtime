@@ -1746,7 +1746,8 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     def detour(spec, cue):
         """A scene's detour (hss_staging): at its end, a choice between going with another chain (a side story the main
         story branches to, ROADMAP 4.5a) and staying. Going plays that chain's quests here, staged by its own file, then
-        the detour's "back" narration and the picture and track from before it; staying, the scene's "after". Both go
+        the detour's "back" narration (over its "back_bg" and "back_music" if it has them) and the picture and track
+        from before it; staying, the scene's "after". Both go
         on to the next quest. The side chain's quests join this one's (chain_quests), so what the main story reads of
         them later (getGameProperty) is what was played here."""
         side = game.chain(spec['chain'])
@@ -1775,7 +1776,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
         if problems:
             raise TranslateError(f"staging ({spec['chain']}): " + '; '.join(problems))
         episode.staging, episode.functions, episode.connected, episode.asks_couples = saved
-        body.stage({'narration': spec.get('back') or []})
+        body.stage({'bg': spec.get('back_bg'), 'music': spec.get('back_music'), 'narration': spec.get('back') or []})
         body.show(shown)
         body.play(playing)
         body.pending += stayed

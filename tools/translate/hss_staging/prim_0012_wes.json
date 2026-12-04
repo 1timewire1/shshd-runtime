@@ -8,7 +8,7 @@
       "bg": "rec_room", "music": "music_romance_friendly",
       "narration": ["Within the week, Wes moves into a brand-new slacker dorm on campus, couches and all."],
       "after": ["Mia pouts, but the others promise to send pictures. With half the school at the beach, the campus is quiet all weekend."],
-      "detour": {"chain": "premium_0005_mia", "go": "I wouldn't miss it!", "stay": "I'd better stay and keep the school running.", "back": ["On Monday, everyone is back at school, sunburned and still shaking sand out of their shoes.", "Wes hasn't forgotten the meeting place he asked for."]},
+      "detour": {"chain": "premium_0005_mia", "go": "I wouldn't miss it!", "stay": "I'd better stay and keep the school running.", "back": ["On Monday, everyone is back at school, sunburned and still shaking sand out of their shoes.", "Wes hasn't forgotten the meeting place he asked for."], "back_bg": "quad", "back_music": "music_romance_cheerful"},
       "lines": {
         "7": {"music": "music_crime_chill_long"},
         "12": {"music": "music_romance_upbeat"}

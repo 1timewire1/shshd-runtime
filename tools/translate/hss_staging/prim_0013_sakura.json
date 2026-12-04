@@ -52,7 +52,7 @@
     },
     "outro_sakura_6": {
       "after": ["Mia shrugs, and she and Payton head off to pack."],
-      "detour": {"chain": "premium_0007_fashion_week", "go": "Paris? Count me in!", "stay": "I can't. Sakura comes first.", "back": ["A few days later, you're home from Paris with a suitcase full of souvenirs and a serious case of jet lag.", "Time to get back to Sakura."]},
+      "detour": {"chain": "premium_0007_fashion_week", "go": "Paris? Count me in!", "stay": "I can't. Sakura comes first.", "back": ["A few days later, you're home from Paris with a suitcase full of souvenirs and a serious case of jet lag.", "Time to get back to Sakura."], "back_bg": "bedroom"},
       "lines": {
         "8": {"music": "music_romance_friendly"},
         "14": {"music": "music_romance_upbeat"}

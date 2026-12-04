@@ -647,6 +647,14 @@ hss.runOpt()
         import hss_staging
         self.assertTrue(hss_staging.check({'scenes': {'outro_main_1': {'detour': {'chain': 'one', 'go': 'Sure.'}}}},
                                           {'outro_main_1': 1}))
+        back = {'chain': 'one', 'go': 'Sure.', 'stay': 'Not now.', 'back': ['Back at last.']}
+        self.assertFalse(hss_staging.check({'scenes': {'outro_main_1': {'detour': {**back, 'back_bg': 'quad'}}}},
+                                           {'outro_main_1': 1}))
+        self.assertTrue(hss_staging.check({'scenes': {'outro_main_1': {'detour': {**back, 'back_bg': 'moon'}}}},
+                                          {'outro_main_1': 1}))
+        staging['scenes']['outro_main_1']['detour']['back_bg'] = 'quad'
+        project, _ = hss.translate(game, 'main', keys=keys, art=False, staging=staging)
+        self.assertEqual(lines([1, 2, 3, 0, 0, 0, 0, 1])[-2:], ['Back at last.', 'You ran, back then.'])
 
     def test_a_prologue_keeps_the_story_of_another_script_and_requests_can_be_reworded(self):
         # (a script's functions played first, its lines and menus only: no UI steps, no how-to-play notes; and a quest's

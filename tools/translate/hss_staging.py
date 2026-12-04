@@ -9,7 +9,7 @@ A staging file, hss_staging/<chain id>.json:
                             "lines": {"<n>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...],
                                               "skip": true, "text": "...", "fix": {"..": "."}}},
                             "detour": {"chain": SIDE CHAIN, "ask": "What do you say?", "go": "...", "stay": "...",
-                                       "back": ["...", ...]}}},
+                                       "back": ["...", ...], "back_bg": PICTURE, "back_music": TRACK}}},
      "end": {"narration": ["...", ...]},
      "picks": {"<quest id>": {"<slot>": {"gender": "male" | "female"}}},
      "prologue": [{"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions"}, ...],
@@ -21,7 +21,8 @@ A scene is a quest's intro or outro (its function's name, as `dump` lists it). I
 it starts (narration over its picture, before its first line); "after" is narration past its last line (before the next quest's
 picks are asked). "detour", at the scene's end, is a choice: "go" plays a side story there (another chain the game
 branched to from this scene, ROADMAP 4.5a: its quests, staged by its own file, as part of this episode), then "back"
-narration and the picture and track from before it; "stay" plays the scene's "after" instead. "lines" apply before its line n (counted from 0 in the
+narration (over "back_bg" and "back_music" when given, else the side story's last) and the picture and track from
+before it; "stay" plays the scene's "after" instead. "lines" apply before its line n (counted from 0 in the
 order the script is written, as `dump` numbers them; a line inside an `if` arm changes only that arm). A line's "skip" leaves
 it out (its cue still plays) and "text" is said instead of it, by the same speaker, in our own words: for lines about the
 game's quests and buildings rather than the story. "fix" corrects a typo in the line: the smallest piece around it and
@@ -53,7 +54,7 @@ STAGING_DIR = Path(__file__).with_name('hss_staging')
 
 CUE_KEYS = {'bg', 'music', 'narration', 'skip', 'text', 'fix'}         # (a line's; a scene's: SCENE_KEYS)
 SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines', 'detour'}
-DETOUR_KEYS = {'chain', 'ask', 'go', 'stay', 'back'}
+DETOUR_KEYS = {'chain', 'ask', 'go', 'stay', 'back', 'back_bg', 'back_music'}
 
 
 class StagingError(ValueError):
@@ -116,6 +117,10 @@ def check(staging, scenes):
                         problems.append(f'{scene}: unknown detour {", ".join(sorted(set(detour) - DETOUR_KEYS))}')
                     if not all(detour.get(k) for k in ('chain', 'go', 'stay')):
                         problems.append(f'{scene}: a detour needs its "chain", "go" and "stay"')
+                    if detour.get('back_bg'):
+                        picture_id(detour['back_bg'])
+                    if detour.get('back_music'):
+                        track_id(detour['back_music'])
             except StagingError as error:
                 problems.append(f'{scene}: {error}')
     return problems
