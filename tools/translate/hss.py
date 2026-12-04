@@ -6,9 +6,9 @@ scenes. The scenes are Lua 5.1 (lua_subset), walked into creator graph nodes as 
 the chain's quests come from config.protobin (hss_proto), read with the schema the game's libHSS.so embeds.
 
 What the builder game decided outside the story lives in the game store (owner STORE_OWNER, HSS_HU_PLAN.md H2): the
-player's gender, type and partner (asked in the setup the first episode played opens with, D5 / D17; a date chain asks
-"Start dating X?" at its end), the quest properties another chain reads, and whether a quest another chain checks is
-finished. Their keys are in hss_store_keys.json, only ever added to (`keys` adds what a new scan finds), so a stored
+player's gender and type (asked in the setup the first episode played opens with, D5), their partner and how far
+each relationship has gone (the date nights, HSS_SIDE_CONTENT_PLAN.md 5a: "Start dating X?" after a good date), the quest
+properties another chain reads, and whether a quest another chain checks is finished. Their keys are in hss_store_keys.json, only ever added to (`keys` adds what a new scan finds), so a stored
 value keeps its meaning across builds.
 
 Portraits are the HSS add-on's (`shshss`, hss_addon.py: composited from the game's own parts by hss_art, H4), at fixed
@@ -832,7 +832,8 @@ class Builder:
             title = episode.quest.get('title') if episode.quest else ''
             self.add('notice', text=latin(f'{title}: complete!') if title else 'Quest complete!')
         elif name in ('hss.showDateComplete', 'hss.showHwuDateComplete'):
-            self.add('notice', text=DATE_COMPLETE)
+            if not episode.date_night:
+                self.add('notice', text=DATE_COMPLETE)      # (a date night says how the couple is doing instead)
         elif name in ('hss.showDateSalvage', 'hss.showBreakup'):
             return                      # (the builder's date outcome cards)
         elif name in ('hss.showTextMenu', 'hss.showPremiumTextMenu'):
@@ -950,6 +951,7 @@ class Episode:
             self.look_names = look_names(self.table, self.game_names,
                                          [entry.get('name') or '' for entry in self.cast.values()])
         self.date_refs = {}             # 1, 2 -> the current quest's date's two references
+        self.date_night = False         # (playing a date night's scenes: date_night)
         self.background_overrides = hss_backgrounds.overrides()
         self.staging = {}               # the chain's hand staging (hss_staging; translate() loads it)
         self.scene = None               # the scene being built (staging's lines count within it)
@@ -995,6 +997,16 @@ class Episode:
             self.characters[key] = Character(key, f'$HSS_Q{n}', base, 2, [base + i for i in range(5)])
         return key
 
+    def date_character(self):
+        """A date night's date: DATE_NAME over the portrait date_night turns to whoever was asked out."""
+        from exp_runtime.creator.model import Character
+        if self.art is None:
+            return '', DATE_NAME
+        if DATE_SLOT not in self.characters:
+            base = self.presets[0]
+            self.characters[DATE_SLOT] = Character(DATE_SLOT, DATE_NAME, base, 2, [base + i for i in range(5)])
+        return DATE_SLOT, DATE_NAME
+
     def look_character(self, number):
         """Preset `number` as a character the look picker shows."""
         from exp_runtime.creator.model import Character
@@ -1029,6 +1041,8 @@ class Episode:
         m = re.fullmatch(r'\{DATE_CHAR_([12])\}', reference)
         if m:
             return self.person(self.date_ref(int(m.group(1))))
+        if reference == DATE_REF:
+            return self.date_character()
         if reference == '{CONNECTED_CHARACTER}':
             if not self.connected:
                 raise TranslateError('{CONNECTED_CHARACTER} in a chain that has none')
@@ -1572,11 +1586,11 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
     builder.pending = ends
 
 
-# -- the setup and the date chains' question (decisions D5, D17) -----------------------------------------------------------
+# -- the setup (decisions D5, D17) -------------------------------------------------------------------------------------
 def setup(builder: Builder, episode: Episode):
-    """The first episode played asks the player's gender, type, look (D4: one of the type's five presets) and partner
-    (the store's gender still 0); every episode then asks the player's name while it's empty."""
-    keys = episode.keys
+    """The first episode played asks the player's gender, type and look (D4: one of the type's five presets), and a
+    main chapter past the first date night whom they date (the store's gender still 0); every episode then asks the
+    player's name while it's empty."""
     yes, no = builder.branch(f'({prop(KEY_GENDER)} == 0)')
     builder.pending = yes
     ends = []
@@ -1589,7 +1603,11 @@ def setup(builder: Builder, episode: Episode):
             look_choice(builder, episode, ('female', 'male')[g], PLAYER_TYPES[t])
             ends += builder.pending
     builder.pending = ends
-    partner_choice(builder, episode, keys.partners)
+    chapter = chapter_number(episode.chain.get('id'))
+    if chapter is not None and chapter > DATE_NIGHT_CHAPTERS[0]:
+        # (a player who starts past the first date night: whom they date, among those the story has brought in by now;
+        # the others start single and date through the story's date nights: owner, 2026-12-04)
+        partner_choice(builder, episode, date_candidates(episode, chapter))
     builder.pending += no
     ask = builder.add('text_branch', params={'variable': NAME_KEY, 'equals': ''})
     builder.pending = [(ask.id, 'next')]
@@ -1667,18 +1685,337 @@ def partner_choice(builder, episode, partners, per_page=6):
     builder.pending = ends
 
 
-def date_question(builder: Builder, episode: Episode):
-    """A date chain's end: "Start dating X?" unless the player already does (D17)."""
-    reference = episode.chain.get('dating_reference_name')
-    if not reference or not episode.chain.get('id', '').startswith('date_'):
+# -- date nights (HSS_SIDE_CONTENT_PLAN.md 5a; owner, 2026-12-04) ------------------------------------------------------
+# HSS's player dated from the Matchmaker whenever they liked; its story only ever sent classmates on dates. Here the
+# main story offers a date night at these chapters: the six whose quests send classmates on dates, the one that first
+# brings your partner along (50), three romantic ones later (63, 89, 100), and 52, 58 and 104, which need a partner
+# too, only while you're single (the staging's "only_single").
+DATE_NIGHT_CHAPTERS = (3, 5, 9, 19, 27, 29, 50, 52, 58, 63, 89, 100, 104)
+# How far the player has got with each love interest: their good date nights (0: none; at most MAX_WINS), at store key
+# LEVEL_BASE + their place in StoreKeys.partners. HSS's relationship level (config relationship_levels: flirting... over
+# the moon, each with its success rate and its own dates) is one less, from the first good date: a level a date night
+# (owner), where HSS's couples took five dates a level.
+LEVEL_BASE = 500
+MAX_WINS = 7
+DATE_REF, DATE_NAME, DATE_SLOT = '{DATE_NIGHT}', '$HSS_DATE', 'qd'
+DATE_ASK, DATE_GO, DATE_STAY = 'Ask someone out tonight?', 'Ask someone out', 'Not tonight'
+DATE_WHO, DATE_WHERE = 'Who do you ask out?', 'Where do you go?'
+DATE_PLACES = 3                         # (the places a date night offers at the couple's level)
+DATE_SCRIPT = 'date_basic.lua'
+DATE_MUSIC, DATE_FAIL_MUSIC = 'music_romance_romcom', 'music_romance_comedy_mischief'
+# A failed date: HSS's salvage (paid in hearts there) where the Date Salvage switch is on (hss_services; owner,
+# 2026-12-04: off by default, so a failed date has a real cost); a date night the story needs a partner from offers
+# HSS's "try again with another date".
+SALVAGE_ASK, SALVAGE_YES, SALVAGE_NO = 'Try to save the date?', 'Save the date', 'Call it a night'
+RETRY_ASK, RETRY_YES, RETRY_NO = 'Ask someone else?', 'Ask someone else', 'Go on'
+NIGHT_PLACES = {'restaurant', 'ballroom', 'club_stage', 'opera'}     # (a date place shown at night)
+SPEAKER_CALL = re.compile(r'hss\.dlgA?\s*\(\s*co\s*,\s*(?:"([A-Z_]+)"|hss\.([A-Z0-9]+))')
+
+
+def chapter_number(chain_id):
+    """A main-story chain's chapter (prim_0009_play: 9; chapter 43's download v0050_prim_0043_quiz2: 43), else None."""
+    m = re.match(r'^(?:v\d+_)?prim_(\d{4})', chain_id or '')
+    return int(m.group(1)) if m else None
+
+
+def speakers(source):
+    """The references a script's text has speak (hss.dlg/dlgA), in order: quoted names, constants, aliases."""
+    constants = {k: v for k, v in CONSTANTS.items() if not v.startswith('{')}
+    for quoted, constant in SPEAKER_CALL.findall(source):
+        reference = quoted or constants.get(constant)
+        reference = ALIASES.get(reference, reference)
+        if reference:
+            yield reference
+
+
+def first_chapters(game):
+    """{reference: the main chapter they first speak in}, from the main chapters' scripts (scanned once a Game)."""
+    found = getattr(game, '_first_chapters', None)
+    if found is not None:
+        return found
+    found = {}
+    for chain in game.chains():
+        n = chapter_number(chain.get('id'))
+        if n is None:
+            continue
+        scripts = dict.fromkeys(i.get('script_name') for q in game.quests(chain)
+                                for i in (q.get('start_script'), q.get('end_script')) if i and i.get('script_name'))
+        for script in scripts:
+            try:
+                source = game.script(script)
+            except TranslateError:
+                continue
+            for reference in speakers(source):
+                found[reference] = min(found.get(reference, n), n)
+    game._first_chapters = found
+    return found
+
+
+def scene_speakers(game, chain, upto):
+    """Who speaks in a chain's scenes, in play order, up to and including the scene `upto`."""
+    found = []
+    for quest in game.quests(chain):
+        for at in (quest.get('start_script'), quest.get('end_script')):
+            if not at or not at.get('script_name') or not at.get('scene_name'):
+                continue
+            try:
+                source = game.script(at['script_name'])
+            except TranslateError:
+                continue
+            start = re.search(rf'^function\s+{re.escape(at["scene_name"])}\s*\(', source, re.M)
+            if start:
+                stop = re.search(r'^function\s', source[start.end():], re.M)
+                found += speakers(source[start.start():start.end() + stop.start() if stop else len(source)])
+            if at['scene_name'] == upto:
+                return found
+    return found
+
+
+def date_candidates(episode, chapter, scene=None):
+    """The love interests (StoreKeys.partners) the main story has brought in before `chapter` (and in it, up to and
+    including `scene`), in the order it did (owner, 2026-12-04: only characters who have already appeared)."""
+    first, keys = first_chapters(episode.game), episode.keys
+    order = {p: (first[p], keys.partners.index(p)) for p in keys.partners if first.get(p, 10 ** 6) < chapter}
+    if scene is not None:
+        for reference in scene_speakers(episode.game, episode.chain, scene):
+            if reference in keys.partners and reference not in order:
+                order[reference] = (chapter, len(order))
+    return sorted(order, key=order.get)
+
+
+def level_key(keys, reference):
+    return LEVEL_BASE + keys.partners.index(reference)
+
+
+def relationship_levels(game):
+    """HSS's relationship levels, [(name, success %)]: [('flirting', 90), ('crushing', 85)... ('over the moon', 60)]."""
+    out = []
+    for level in game.config.get('relationship_levels') or []:
+        m = re.search(r'are now (.+?)!', level.get('dialog_text') or '')
+        rate = int(round(100 * float(level.get('success_rate', 0.9))))
+        out.append((m.group(1) if m else f'level {len(out) + 1}', rate))
+    return out
+
+
+def generic_dates(game):
+    """HSS's generic dates by level, {level: [(title, success, failure, salvage scene)]} in the config's order, one each
+    success scene, titled as a place ("Beach", "Mini Golf")."""
+    out, seen = defaultdict(list), set()
+    for date in (game.config.get('date_list') or {}).get('dates') or []:
+        scenes = tuple((date.get(k) or {}).get('scene_name')
+                       for k in ('end_success_script', 'end_failure_script', 'end_salvage_script'))
+        if not all(scenes) or scenes[0] in seen:
+            continue
+        seen.add(scenes[0])
+        title = re.sub(r'\s+2$', '', re.sub(r'\s*\bDate\b', '', date.get('title') or '').strip()) or 'A Date'
+        out[int(date.get('min_relationship_level', 0))].append((latin(title), *scenes))
+    return out
+
+
+def night_places(dates, night):
+    """The DATE_PLACES dates a level offers on date night `night` (each night its own, round the level's list), no two
+    of one title."""
+    chosen, titles = [], set()
+    for i in range(len(dates)):
+        date = dates[(night * DATE_PLACES + i) % len(dates)]
+        if date[0] not in titles:
+            chosen.append(date)
+            titles.add(date[0])
+        if len(chosen) == DATE_PLACES:
+            break
+    return chosen
+
+
+def date_picture(title, addon):
+    """The picture of a date's place, by hss_backgrounds' keywords for its title, or None."""
+    for place, (_, pattern) in hss_backgrounds.PLACES.items():
+        if re.search(pattern, title.lower()):
+            return hss_staging.picture_id(f'{place}/{"night" if place in NIGHT_PLACES else "day"}', addon)
+    return None
+
+
+def date_art(body, episode, reference):
+    """The date's portrait and box colour turned to `reference` (as a quest's pick: slot_art)."""
+    if episode.table is None:
         return
-    code = episode.keys.code(reference)
-    yes, no = builder.branch(f'({prop(KEY_PARTNER)} != {code})')
-    builder.pending = yes
-    exits = builder.choice(latin(f'Start dating {episode.person(reference)[1]}?'), ['Yes', 'No'])
-    builder.pending = exits[0]
-    builder.store(KEY_PARTNER, str(code))
-    builder.pending += exits[1] + no
+    character = episode.date_character()[0]
+    entry = episode.cast.get(reference) or {}
+    gender = (entry.get('gender') or '').lower() or generic_gender(reference)
+    bank = episode.bank_of(reference)
+    if bank is None:
+        bank = episode.table.bank(episode.table.date_key(reference, gender))
+    body.add('character_art', character=character, asset=bank)
+    body.theme(character, str(THEME_MALE if gender == 'male' else THEME_FEMALE))
+
+
+def date_night(body, episode, spec, scene=None):
+    """A scene's date night (hss_staging "date_night"; HSS_SIDE_CONTENT_PLAN.md 5a): "Ask someone out tonight?"; who
+    (those the story has brought in, your partner first), where (DATE_PLACES of HSS's dates at your level with them),
+    then HSS's own date scene, good or bad by its level's odds (a failed one salvaged where the switch is on). A good
+    one raises the level (the store's LEVEL_BASE keys) and asks to start dating them. "only_single": only while the player
+    dates nobody, and a failed date may ask someone else. Its "intro" narration comes before the question, "after"
+    instead of the date, "back" (over "back_bg" and "back_music") after it."""
+    game, keys = episode.game, episode.keys
+    chapter = spec.get('chapter') or chapter_number(episode.chain.get('id'))
+    if chapter not in DATE_NIGHT_CHAPTERS:
+        raise TranslateError(f'a date night in chapter {chapter}, which DATE_NIGHT_CHAPTERS lacks')
+    night = DATE_NIGHT_CHAPTERS.index(chapter)
+    levels = relationship_levels(game)
+    dates = generic_dates(game)
+    candidates = date_candidates(episode, chapter, scene)
+    if not levels or not candidates:
+        raise TranslateError('a date night with no relationship levels or nobody to ask')
+    # (a couple's level here is at most one less than the date nights before it)
+    top = min(len(levels) - 1, max(0, night - 1))
+    addon = episode.table is not None
+    shown, playing = body.shown, body.playing
+    tokens = episode.tokens
+
+    def say(lines):
+        for text in lines or ():
+            body.add('dialogue', text=story_text(text, tokens()))
+
+    def track(name):
+        return hss_staging.track_id(name) if addon else None
+
+    def scene(name):
+        functions = game.functions(DATE_SCRIPT)
+        if name not in functions:
+            raise TranslateError(f'no {name} in {DATE_SCRIPT}')
+        saved = episode.date_refs, episode.scene, episode.date_night
+        episode.date_refs, episode.scene, episode.date_night = {1: 'YOU', 2: DATE_REF}, None, True
+        body.returns.append([])
+        body.block(functions[name][1])
+        body.pending += body.returns.pop()
+        episode.date_refs, episode.scene, episode.date_night = saved
+
+    ends = []
+    if spec.get('only_single'):
+        single, taken = body.branch(f'({prop(KEY_PARTNER)} == {CODE_NONE})')
+        ends += taken
+        body.pending = single
+    body.stage({'bg': spec.get('bg'), 'music': spec.get('music'), 'narration': spec.get('intro') or []})
+    go, stay = body.choice(latin(spec.get('ask') or DATE_ASK), [latin(spec.get('go') or DATE_GO),
+                                                                latin(spec.get('stay') or DATE_STAY)])
+    body.pending = stay
+    say(spec.get('after'))
+    ends += body.pending
+    body.pending = go
+    asking = body.add('set', variable='date_asked', params={'expression': '1'})
+
+    # who: those the story has brought in, six to a page, your partner first where they're among them
+    picked = {c: [] for c in candidates}
+
+    def menu(order, per_page=6):
+        pages = [order[i:i + per_page] for i in range(0, len(order), per_page)]
+        starts, more = [], []
+        for page in pages:
+            if more:
+                body.pending = more
+            exits = body.choice(DATE_WHO, [episode.person(c)[1] for c in page] + ([MORE] if len(pages) > 1 else []))
+            starts.append(exits[0][0][0])
+            for i, c in enumerate(page):
+                picked[c] += exits[i]
+            more = exits[len(page)] if len(pages) > 1 else []
+        if more:
+            body.pending = more
+            body.link(starts[0])
+        body.pending = []
+
+    for partner in candidates:
+        yes, no = body.branch(f'({prop(KEY_PARTNER)} == {keys.code(partner)})')
+        body.pending = yes
+        menu([partner] + [c for c in candidates if c != partner])
+        body.pending = no
+    menu(candidates)
+    merged = []
+    for c in candidates:
+        body.pending = picked[c]
+        body.add('set', variable='date_who', params={'expression': str(keys.code(c))})
+        body.add('set', variable='date_wins', params={'expression': prop(level_key(keys, c))})
+        body.text('set_text', DATE_NAME, episode.person(c)[1])
+        date_art(body, episode, c)
+        merged += body.pending
+    body.pending = merged
+    body.add('set', variable='date_level', params={'expression': '((date_wins > 0) * (date_wins - 1))'})
+
+    # where, at the couple's level, and how it goes
+    won, lost = [], []
+    for k in range(top + 1):
+        if k < top:
+            here, rest = body.branch(f'(date_level == {k})')
+        else:
+            here, rest = body.pending, []
+        body.pending = here
+        options = night_places(dates.get(k) or [], night)
+        if not options:
+            raise TranslateError(f'no generic dates at level {k}')
+        exits = body.choice(DATE_WHERE, [title for title, *_ in options])
+        for (title, success, failure, salvage), pending in zip(options, exits):
+            body.pending = pending
+            body.show(date_picture(title, addon), force=True)
+            body.play(track(DATE_MUSIC), force=True)
+            body.add('random', params={'bound': 100, 'result': 'date_roll'})
+            good, bad = body.branch(f'(date_roll < {levels[k][1]})')
+            body.pending = good
+            scene(success)
+            won += body.pending
+            body.pending = bad
+            body.play(track(DATE_FAIL_MUSIC), force=True)
+            scene(failure)
+            body.add('minigames_available', params={'for': 'date_salvage', 'result': 'date_salvage'})
+            can, cannot = body.branch('(date_salvage == 1)')
+            body.pending = can
+            save, call_off = body.choice(SALVAGE_ASK, [SALVAGE_YES, SALVAGE_NO])
+            body.pending = save
+            body.play(track(DATE_MUSIC), force=True)
+            scene(salvage)
+            won += body.pending
+            lost += call_off + cannot
+        body.pending = rest
+
+    # a good date: one more good date night with them (to MAX_WINS), the level it brings, and whether to date them
+    body.pending = won
+    raised = []
+    for c in candidates:
+        yes, no = body.branch(f'(date_who == {keys.code(c)})')
+        body.pending = yes
+        body.store(level_key(keys, c), f'(date_wins + (date_wins < {MAX_WINS}))')
+        raised += body.pending
+        body.pending = no
+    body.pending += raised
+    news = []
+    for k, (name, _) in enumerate(levels[:min(len(levels), top + 2)]):
+        yes, no = body.branch(f'((date_wins < {MAX_WINS}) * (date_wins == {k}))')
+        body.pending = yes
+        say([f'You and {DATE_NAME} are now {name}!'])
+        news += body.pending
+        body.pending = no
+    body.pending += news
+    other, same = body.branch(f'({prop(KEY_PARTNER)} != date_who)')
+    body.pending = other
+    single, taken = body.branch(f'({prop(KEY_PARTNER)} == {CODE_NONE})')
+    asked = []
+    for pending, title in ((single, f'Start dating {DATE_NAME}?'), (taken, f'Start dating {DATE_NAME} instead?')):
+        body.pending = pending
+        yes, no = body.choice(title, ['Yes', 'No'])
+        body.pending = yes
+        body.store(KEY_PARTNER, 'date_who')
+        asked += body.pending + no
+    after = asked + same
+
+    # a failed one: where the story needs a partner, another try with someone else
+    body.pending = lost
+    if spec.get('only_single'):
+        again, on = body.choice(RETRY_ASK, [RETRY_YES, RETRY_NO])
+        body.pending = again
+        body.link(asking.id)
+        body.pending = on
+    body.pending += after
+    body.stage({'bg': spec.get('back_bg'), 'music': spec.get('back_music'), 'narration': spec.get('back') or []})
+    body.pending += ends
+    body.show(shown, force=True)
+    body.play(playing, force=True)
 
 
 # -- a chain as a Project ------------------------------------------------------------------------------------------------
@@ -1834,6 +2171,8 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
                 body.block(episode.functions[name][1])
                 body.pending += body.returns.pop()
                 episode.scene = None
+                if cue.get('date_night') is not None:
+                    date_night(body, episode, cue['date_night'], name)
                 if cue.get('detour'):
                     detour(cue['detour'], cue)
                     continue
@@ -1845,7 +2184,6 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     play(episode.quests)
     if episode.staging.get('end'):
         body.stage(episode.staging['end'])
-    date_question(body, episode)
     body.add('end')
     backgrounds, tracks = body.backgrounds, body.tracks
 

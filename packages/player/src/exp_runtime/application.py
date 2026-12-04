@@ -1444,6 +1444,13 @@ class Application:
         return bool(packs) and bool(set(packs) & self.library.feature_packs())
 
     @library_answer
+    def date_salvage_offered(self):
+        """Whether the library has an episode whose failed date nights the "Date Salvage" switch lets the player
+        salvage (the game profile's TRANSLATED_DATE_SALVAGE: High School Story's translations)."""
+        packs = game_table(self.library.game_id, 'TRANSLATED_DATE_SALVAGE', {}) if self.library else {}
+        return bool(packs) and bool(set(packs) & self.library.feature_packs())
+
+    @library_answer
     def ch_43_offered(self):
         """Whether the library has an episode whose 4:3 scenes the "4:3 Layout" switch shows whole (the game profile's
         BACKDROP_SLICES: Claire Hart's translations; CLAIRE_HART_43_PLAN.md)."""
@@ -3228,6 +3235,7 @@ class Application:
         self.game.dim_backdrops = self.state.dim_backdrops
         self.game.ch_43 = getattr(self.state, 'ch_43', True)
         self.game.cast_couples = getattr(self.state, 'cast_couples', False)
+        self.game.date_salvage = getattr(self.state, 'date_salvage', False)
         self.game.ch_dialogue = self.state.ch_dialogue
         self.game.sd_portraits = getattr(self.state, 'sd_portraits', 'off')
         self.game.show_trophies = getattr(self.state, 'show_trophies', 'earned')
@@ -3362,6 +3370,7 @@ class Application:
         self.state.dim_backdrops = self.game.dim_backdrops
         self.state.ch_43 = getattr(self.game, 'ch_43', True)
         self.state.cast_couples = getattr(self.game, 'cast_couples', False)
+        self.state.date_salvage = getattr(self.game, 'date_salvage', False)
         self.state.ch_dialogue = self.game.ch_dialogue
         self.state.sd_portraits = getattr(self.game, 'sd_portraits', 'off')
         self.state.show_trophies = getattr(self.game, 'show_trophies', 'earned')
@@ -3773,7 +3782,7 @@ class Application:
                 if key not in ('music', 'sound', 'vibration', 'device_vibration', 'choice_hints', 'skip_minigames',
                                'skip_ad_intros', 'autoplay', 'disable_choice_timer',
                                'hires_portraits', 'ms3_characters', 'java_look', 'smartphone_music', 'word_grid_skin', 'grids_as_memory', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'undo', 'ch_portraits', 'sd_tints',
-                               'dim_backdrops', 'ch_43', 'cast_couples', 'arena_minigames', 'brew_08_backgrounds', 'hollywood_art', 'dsi_backgrounds',
+                               'dim_backdrops', 'ch_43', 'cast_couples', 'date_salvage', 'arena_minigames', 'brew_08_backgrounds', 'hollywood_art', 'dsi_backgrounds',
                                'arena_skin', 'unlimited_hints'):
                     raise ValueError('Unknown preference')
                 previous = getattr(self.state, key)
@@ -3827,6 +3836,7 @@ class Application:
                     self.apply_unlimited_hints()
                     self.game.ch_43 = getattr(self.state, 'ch_43', True)
                     self.game.cast_couples = getattr(self.state, 'cast_couples', False)
+                    self.game.date_salvage = getattr(self.state, 'date_salvage', False)
                     self.game._sync_music()
             elif kind in ('save', 'load') and self.paused_menu:
                 self.game.command((kind,))

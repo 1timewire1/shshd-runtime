@@ -1,7 +1,8 @@
 {
   "about": "Mission Nerdpossible (batch 1, 2026-12-03): undercover at Hearst High, Nishan, the robotics club, chess with Julian, standing up to Max.",
-  "revision": 1,
-  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
+  "revision": 2,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.",
+                     "2 (2026-12-04): a date night (HSS_SIDE_CONTENT_PLAN.md 5a) after outro_nishan_5: ask someone out, one of HSS's own dates at your level."],
   "scenes": {
     "outro_nishan_1": {
       "bg": "quad", "music": "music_romance_friendly",
@@ -41,7 +42,8 @@
       "narration": ["That week, you set one of your nerds up on a date, and another throws a party that's the talk of the school. Nishan comes along to both."],
       "lines": {
         "5": {"music": "music_romance_thoughtful"}
-      }
+      },
+      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["Nishan's challenge can wait until Monday. It's Friday night, after all."], "after": ["You spend a quiet weekend at home instead."], "back": ["Come Monday, it's time to take on Nishan's challenge."], "back_bg": "quad", "back_music": "music_romance_thoughtful"}
     },
     "intro_nishan_6": {
       "music": "music_romance_hijinks",

@@ -476,6 +476,7 @@ class Desktop:
     _claire_round_style = 'own'     # ...and their Round Style: each game's own, Classic's or the sequel's
     _arena_minigames = True         # translated episodes: the "Use Translated Mini-Games" switch (arena_minigames)
     _cast_couples = False           # High School Story's translations: the "Cast Couples" switch (cast_couples)
+    _date_salvage = False           # ...and the "Date Salvage" switch (date_salvage)
     _unlimited_hints = False        # an add-on's recharging Hint never waits (Unlimited Hints; manifest hint_setting)
     x360_tutorial = None            # a tutorial taken in the X360 look: the game's music request it began under
     arena_skin = False              # ...drawn in the X360 prototype's look: the "Use X360 Arena Skin" switch (x360_arena_switch)
@@ -556,6 +557,7 @@ class Desktop:
         session.choice_timer = not self._disable_choice_timer
         session.nr_arena = self._arena_minigames
         session.cast_couples = self._cast_couples
+        session.date_salvage = self._date_salvage
         session.grids_as_memory = self._grids_as_memory
         session.shs11_hd_sounds = self._skin_has_its_sounds()
         session.shs11_seen_this_run = self._shs11_seen_this_run
@@ -702,6 +704,19 @@ class Desktop:
         self._cast_couples = bool(value)
         if getattr(self, '_session', None) is not None:
             self._session.cast_couples = self._cast_couples
+
+    @property
+    def date_salvage(self):
+        """High School Story's "Date Salvage" (owner, 2026-12-04; HSS_SIDE_CONTENT_PLAN.md 5a): a failed date night
+        offers HSS's salvage scene; off (the default), a failed date stays failed. A date night asks as it fails
+        (hss_services.DATE_SALVAGE_QUERY)."""
+        return self._date_salvage
+
+    @date_salvage.setter
+    def date_salvage(self, value):
+        self._date_salvage = bool(value)
+        if getattr(self, '_session', None) is not None:
+            self._session.date_salvage = self._date_salvage
 
     @property
     def disable_choice_timer(self):
@@ -3195,6 +3210,11 @@ class Desktop:
         Story's translations)."""
         return pack_setting(self.session.resources, 'TRANSLATED_CAST_COUPLES', False) is not False
 
+    def date_salvage_switch(self):
+        """Whether this episode asks the "Date Salvage" switch (the game profile's TRANSLATED_DATE_SALVAGE: High
+        School Story's translations)."""
+        return pack_setting(self.session.resources, 'TRANSLATED_DATE_SALVAGE', False) is not False
+
     def ch_43_switch(self):
         """Whether this episode's scenes are 4:3 ones cut to a 3:4 slice (the profile's BACKDROP_SLICES: Claire Hart's
         cases), which "4:3 Layout" shows whole in a 4:3 frame."""
@@ -4779,6 +4799,8 @@ class Desktop:
                     **({'dim_backdrops': self.dim_backdrops} if self.dim_switch() else {}),
                     **({'cast_couples': self.cast_couples}
                        if getattr(self, 'cast_couples_switch', None) and self.cast_couples_switch() else {}),
+                    **({'date_salvage': self.date_salvage}
+                       if getattr(self, 'date_salvage_switch', None) and self.date_salvage_switch() else {}),
                     **({'ch_43': self.ch_43} if getattr(self, 'ch_43_switch', None) and self.ch_43_switch() else {}),
                     **(self.ch_dialogue_settings() if self.ch_dialogue_switch() else {}),
                     **({'claire_powerups': CLAIRE_POWERUPS_NAMES[self.claire_powerups]}
@@ -5221,6 +5243,8 @@ class Desktop:
                 self.dim_backdrops = not self.dim_backdrops
             elif command[1] == 'cast_couples':
                 self.cast_couples = not self.cast_couples
+            elif command[1] == 'date_salvage':
+                self.date_salvage = not self.date_salvage
             elif command[1] == 'arena_minigames':
                 self.arena_minigames = not self.arena_minigames
             elif command[1] == 'unlimited_hints':

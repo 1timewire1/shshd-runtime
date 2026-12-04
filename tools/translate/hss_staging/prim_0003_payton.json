@@ -1,7 +1,8 @@
 {
   "about": "The Party Girl (batch 1, 2026-12-03): Payton cornered at Hearst High, transfers, rebounds, her welcome party and Kara's challenge.",
-  "revision": 1,
-  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
+  "revision": 2,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.",
+                     "2 (2026-12-04): a date night (HSS_SIDE_CONTENT_PLAN.md 5a) after outro_payton_4: ask someone out, one of HSS's own dates at your level."],
   "scenes": {
     "intro_payton_1": {
       "bg": "hearst_front", "music": "music_romance_tense_brewing",
@@ -29,7 +30,8 @@
     },
     "outro_payton_4": {
       "bg": "quad", "music": "music_romance_cheerful",
-      "narration": ["Payton goes on a date with a classmate... and then another, and another."]
+      "narration": ["Payton goes on a date with a classmate... and then another, and another."],
+      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["That evening, Payton's string of dates has you thinking about your own love life."], "after": ["You leave the dating to Payton, at least for tonight."], "back": ["The next day, it's back to planning Payton's party."], "back_bg": "quad", "back_music": "music_romance_cheerful"}
     },
     "outro_payton_5": {
       "bg": "party/night", "music": "music_romance_electronic_dance_party",

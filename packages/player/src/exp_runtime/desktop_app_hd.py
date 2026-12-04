@@ -212,7 +212,7 @@ ONE_GAME_OPTIONS = ('choice_hints', 'skip_minigames',       # (each game's own s
                     'grids_as_memory',
                     'ch_portraits',
                     'hd_backdrop', 'ch_backdrop', 'dim_backdrops', 'ch_43', 'arena_minigames', 'arena_skin',
-                    'cast_couples', 'preferred_language')
+                    'cast_couples', 'date_salvage', 'preferred_language')
 
 
 class AppOptionsMenu(AppCard):

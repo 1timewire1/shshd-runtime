@@ -3,3 +3,7 @@ decision D17; owner, 2026-12-01): service 70 selector CAST_COUPLES_QUERY, answer
 for the episode (shs/profile.py TRANSLATED_CAST_COUPLES), 0 by every other player, so the stories' cast couples (Nishan
 and Sakura...) date only where the player asked them to."""
 CAST_COUPLES_QUERY = 210
+# The Date Salvage switch (owner, 2026-12-04; HSS_SIDE_CONTENT_PLAN.md 5a): selector DATE_SALVAGE_QUERY answers 1 where
+# it's on for the episode (shs/profile.py TRANSLATED_DATE_SALVAGE), so a failed date night may be salvaged (HSS's
+# paid salvage, here free and off by default: a failed date has a real cost unless the player turns it on).
+DATE_SALVAGE_QUERY = 211

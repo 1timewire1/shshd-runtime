@@ -739,7 +739,10 @@ on.
 High School Story's translations ask **70 selector 210** (`hss_services.CAST_COUPLES_QUERY`) at each quest whose scenes ask
 who dates whom: 1 where the episode's pack is in the SHS profile's `TRANSLATED_CAST_COUPLES` and the player's Cast Couples
 switch is on (`Session.cast_couples`), else 0, as every other player answers. The story then lets its cast couples date
-where the player dates neither (`tools/translate/hss.py` `COUPLES`; owner, 2026-12-01).
+where the player dates neither (`tools/translate/hss.py` `COUPLES`; owner, 2026-12-01). A failed date night asks
+**70 selector 211** (`hss_services.DATE_SALVAGE_QUERY`): 1 where the pack is in `TRANSLATED_DATE_SALVAGE` and the
+player's Date Salvage switch is on (`Session.date_salvage`), else 0; with 1 the story offers HSS's salvage scene, with 0
+the date stays failed (owner, 2026-12-04).
 
 An add-on's rounds (its manifest's `rounds`: `addon_features`; owner, 2026-11-25) take service 226 keys from its declared range,
 30800 up to 32767 (after the sequel's, which end at 30799), in the sequel's spec format under the rule set it declares

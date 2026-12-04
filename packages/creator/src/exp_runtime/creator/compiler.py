@@ -14,7 +14,7 @@ from exp_runtime.x360_services import X360_BATTLE, X360_BATTLE_QUERY, X360_DISS,
 from exp_runtime.cutscene_spec import CUTSCENE, CUTSCENE_QUERY
 from exp_runtime.story_object_services import STORY_OBJECT, STORY_OBJECT_CLEAR, STORY_OBJECT_QUERY
 from exp_runtime.shs11_services import SHS11_MINIGAMES_QUERY
-from exp_runtime.hss_services import CAST_COUPLES_QUERY
+from exp_runtime.hss_services import CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY
 from exp_runtime.brew_services import BREW_MINIGAMES_QUERY
 from exp_runtime.claire_round_services import (ADDON_KEY_BASE, ADDON_ROUNDS_QUERY, CLAIRE2_ROUNDS_QUERY, CLAIRE_ROUND,
                                               CLAIRE_ROUNDS_QUERY, SHADOWS_KEY_BASE)
@@ -75,13 +75,13 @@ MINIGAME_QUERIES = {'': X360_MINIGAMES_QUERY, 'x360_battle': X360_BATTLE_QUERY, 
                     'brew_catch': BREW_MINIGAMES_QUERY, 'claire_round': CLAIRE_ROUNDS_QUERY,
                     'claire2_round': CLAIRE2_ROUNDS_QUERY, 'addon_round': ADDON_ROUNDS_QUERY,
                     # (not a mini-game: HSS's translations ask whether its cast couples date; hss_services)
-                    'cast_couples': CAST_COUPLES_QUERY}
+                    'cast_couples': CAST_COUPLES_QUERY, 'date_salvage': DATE_SALVAGE_QUERY}
 QUERY_FOR = {'x360_slot': '', 'x360_leash': '', 'x360_puzzle': '', 'x360_diss': '', 'x360_battle': 'x360_battle',
              'shs11_memory': 'shs11', 'shs11_reflex': 'shs11', 'brew_catch': 'brew_catch', 'claire_round': 'claire_round'}
 QUERY_NAMES = {'': 'the X360 games', 'x360_battle': 'the Diss Battle', 'shs11': "SHS '11's games",
                'brew_catch': 'the catch game', 'claire_round': "Claire Hart's rounds",
                'claire2_round': "Secret in the Shadows' rounds", 'addon_round': "an add-on's rounds",
-               'cast_couples': "High School Story's Cast Couples"}
+               'cast_couples': "High School Story's Cast Couples", 'date_salvage': "High School Story's Date Salvage"}
 # CoD's own: Claire Hart Classic's hidden-object round (claire_round_services; Claire Hart plan Stage 3), and the query for it.
 COD_ONLY_KINDS = frozenset(('claire_round',))
 # shshd-runtime presentation (SCHEMA.md "Presentation extension"): the SHS global numbers (service 54) a dialogue line

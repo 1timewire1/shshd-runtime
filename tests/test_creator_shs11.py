@@ -40,7 +40,7 @@ class CreatorShs11(unittest.TestCase):
         from exp_runtime.creator.compiler import MINIGAME_QUERIES
         self.assertEqual(MINIGAME_QUERIES, {'': 201, 'x360_battle': 205, 'shs11': 203, 'brew_catch': 204, 'claire_round': 207,
                                             'claire2_round': 208, 'addon_round': 209,
-                                            'cast_couples': 210})      # (HSS's Cast Couples: not a mini-game)
+                                            'cast_couples': 210, 'date_salvage': 211})   # (HSS's switches: not mini-games)
         program = compiled('shs11_memory')
         calls = [k for k, i in enumerate(program.instructions) if i.opcode == 0x1f and i.operand >> 8 == 70]
         self.assertEqual([program.instructions[k - 1].operand for k in calls], [203])

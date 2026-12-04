@@ -207,10 +207,11 @@ class TranslateTests(unittest.TestCase):
         self.assertEqual(project.title, 'Big News')
         self.assertEqual((report['quests'], report['missing'], report['dropped']), (2, [], ['Tap the Store to buy more!']))
         choices = [n.text for n in project.nodes if n.kind == 'choice']
-        # gender, then each gender's type and each type's look (no art: a choice of five), then the partner
+        # gender, then each gender's type and each type's look (no art: a choice of five); no partner (the date nights',
+        # or a main chapter's past the first: DateNightTests)
         self.assertEqual(choices[:3], [hss.SETUP_GENDER[0], hss.SETUP_TYPE, hss.SETUP_LOOK])
         self.assertEqual((choices.count(hss.SETUP_TYPE), choices.count(hss.SETUP_LOOK)), (2, 6))
-        self.assertEqual(choices[1 + 2 + 6], hss.SETUP_PARTNER)
+        self.assertNotIn(hss.SETUP_PARTNER, choices)
         lines = [(n.speaker, n.text) for n in project.nodes if n.kind == 'dialogue']
         self.assertEqual(lines[0], ('Autumn', 'Talk to Autumn!'))              # the request, its note left out
         self.assertIn(('$HSS_YOU', 'Tell me.'), lines)                          # the player: a named line
@@ -245,23 +246,26 @@ class TranslateTests(unittest.TestCase):
                     and n.text != 'Autumn')
         self.assertEqual(name, 'Cal')                                           # (the one the option named)
 
-    def test_a_date_chain_ends_asking_to_start_dating(self):
+    def test_a_date_chain_no_longer_asks_to_start_dating(self):
+        # (a named date counts for real only while you date them: HSS_SIDE_CONTENT_PLAN.md 5a, owner 2026-12-04)
         project, _ = self.translate('date_0001_walk')
-        self.assertEqual([n.text for n in project.nodes if n.kind == 'choice'][-1], 'Start dating Autumn?')
+        self.assertFalse([n for n in project.nodes if n.kind == 'choice' and n.text.startswith('Start dating')])
 
     def test_episodes_play_to_the_end_and_carry_the_store(self):
         store = {}
-        # setup: Guy, Prep, the fourth look, Autumn; then Stay; the pick: Autumn; the quick menu: Jump
-        record = play(self.translate('one')[0], [1, 2, 3, 0, 1, 0, 1], store)
+        # setup: Guy, Prep, the fourth look; then Stay; the pick: Autumn; the quick menu: Jump
+        record = play(self.translate('one')[0], [1, 2, 3, 1, 0, 1], store)
         self.assertEqual(record[-1], dict(kind='exit'))
         lines = [(e['speaker'], e['text']) for e in record if e['kind'] == 'line']
         self.assertIn(('Coach Hal', 'Stay, then.'), lines)
         self.assertIn(('Autumn', 'Nice shirt, dude.'), lines)                   # (a guy: the gender asked)
         self.assertIn(('', 'Autumn is back.'), lines)
         self.assertIn(('', 'You jump.'), lines)
-        self.assertEqual((store[hss.KEY_GENDER], store[hss.KEY_PARTNER]), (2, self.keys.code('AUTUMN')))
+        self.assertEqual(store[hss.KEY_GENDER], 2)
+        self.assertNotIn(hss.KEY_PARTNER, store)                                # (single until a date night)
         self.assertEqual(store[hss.KEY_TYPE], self.game.types().index('PREP'))
         self.assertEqual(store[hss.KEY_LOOK], 28)                               # (the guys' Prep row: 25-29)
+        store[hss.KEY_PARTNER] = self.keys.code('AUTUMN')                       # (as a date night would)
         record = play(self.translate('two')[0], [], store)               # (no setup the second time)
         lines = [(e['speaker'], e['text']) for e in record if e['kind'] == 'line']
         self.assertEqual(lines[:3], [('', 'You stayed, back then.'), ('', 'One is done.'), ('Autumn', 'Hi, sweetie.')])
@@ -316,7 +320,7 @@ class TranslateTests(unittest.TestCase):
         badges = [n.character for n in project.nodes if n.kind == 'relationship']
         self.assertEqual(sorted(badges), ['autumn', 'q1', 'you'])
         store = {}
-        record = play(project, [1, 2, 0, 1, 0, 1], store)    # (the picker takes its first look)
+        record = play(project, [1, 2, 1, 0, 1], store)    # (the picker takes its first look)
         self.assertEqual(record[-1], dict(kind='exit'))
         self.assertEqual(store[hss.KEY_LOOK], 25)
         you = next(e for e in record if e['kind'] == 'line' and e['text'] == 'Tell me.')
@@ -636,12 +640,12 @@ hss.runOpt()
             record = play(project, answers)
             self.assertEqual(record[-1], dict(kind='exit'))
             return [e['text'] for e in record if e['kind'] == 'line']
-        # setup: Guy, Prep, the fourth look, Autumn; Sure; the side story: Run, the pick Autumn, Jump
-        went = lines([1, 2, 3, 0, 0, 0, 0, 1])
+        # setup: Guy, Prep, the fourth look; Sure; the side story: Run, the pick Autumn, Jump
+        went = lines([1, 2, 3, 0, 0, 0, 1])
         self.assertIn('Run, then!', went)
         self.assertEqual(went[-2:], ['Back at last.', 'You ran, back then.'])
         self.assertNotIn('You say no.', went)
-        stayed = lines([1, 2, 3, 0, 1])
+        stayed = lines([1, 2, 3, 1])
         self.assertEqual(stayed[-2:], ['You say no.', 'You stayed, back then.'])
         self.assertNotIn('Run, then!', stayed)
         import hss_staging
@@ -654,7 +658,7 @@ hss.runOpt()
                                           {'outro_main_1': 1}))
         staging['scenes']['outro_main_1']['detour']['back_bg'] = 'quad'
         project, _ = hss.translate(game, 'main', keys=keys, art=False, staging=staging)
-        self.assertEqual(lines([1, 2, 3, 0, 0, 0, 0, 1])[-2:], ['Back at last.', 'You ran, back then.'])
+        self.assertEqual(lines([1, 2, 3, 0, 0, 0, 1])[-2:], ['Back at last.', 'You ran, back then.'])
 
     def test_a_prologue_keeps_the_story_of_another_script_and_requests_can_be_reworded(self):
         # (a script's functions played first, its lines and menus only: no UI steps, no how-to-play notes; and a quest's
@@ -765,6 +769,138 @@ end
         self.assertIn('The one sent dates Julian.', self.lines(True, hss.CODE_NONE))
         self.assertIn('The one sent is single.', self.lines(False, hss.CODE_NONE))
         self.assertIn('The one sent is single.', self.lines(True, self.keys.code('JULIAN')))
+
+class DateNightTests(unittest.TestCase):
+    """The date nights (HSS_SIDE_CONTENT_PLAN.md 5a; owner, 2026-12-04): who the story has brought in, HSS's dates at the
+    couple's level and odds, a level a good date night, "Start dating X?", the Date Salvage switch, "only_single"."""
+
+    def setUp(self):
+        SCRIPTS['meet.lua'] = 'require "hss"\nfunction outro_meet_1(co)\nhss.dlg(co,hss.J,"I\'m Julian.")\nend\n'
+        SCRIPTS['party.lua'] = 'require "hss"\nfunction outro_party_1(co)\nhss.dlg(co,hss.A,"Payton has a date!")\nend\n'
+        SCRIPTS['date_basic.lua'] = '\n'.join([
+            'require "hss"',
+            'function date_beach_success(co)', 'hss.dlg(co,hss.D1,"{DATE_CHAR_2_NAME} took me to the beach.")',
+            'hss.dlgA(co,hss.D2,"Great waves!",1)', 'hss.showDateComplete(co)', 'end',
+            'function date_beach_failure(co)', 'hss.dlg(co,hss.D2,"A sea lion chased us.")', 'hss.showDateComplete(co)', 'end',
+            'function date_beach_salvage(co)', 'hss.dlg(co,hss.D1,"An air horn saved the day.")', 'end',
+            'function date_bowl_success(co)', 'hss.dlg(co,hss.D1,"Strike!")', 'end',
+            'function date_bowl_failure(co)', 'hss.dlg(co,hss.D1,"Gutter.")', 'end',
+            'function date_bowl_salvage(co)', 'hss.dlg(co,hss.D1,"Spare!")', 'end', ''])
+        self.game = FakeGame()
+        config = self.game.config
+        config['game_maker_character_list'] += [dict(reference_name='JULIAN', name='Julian', gender='MALE', type='JOCK'),
+                                                dict(reference_name='MAX', name='Max', gender='MALE', type='JOCK')]
+
+        def chain(chain_id, script, scene):
+            return dict(id=chain_id, quest_list=[dict(id=f'{chain_id}_1', title='Part', quote='',
+                                                      end_script=dict(script_name=script, scene_name=scene))])
+        config['quest_chain_list'] += [chain('prim_0001_meet', 'meet.lua', 'outro_meet_1'),
+                                       chain('prim_0003_party', 'party.lua', 'outro_party_1'),
+                                       chain('prim_0005_later', 'meet.lua', 'outro_meet_1'),
+                                       dict(id='date_0002_jog', quest_list=[], dating_reference_name='JULIAN'),
+                                       dict(id='date_0003_tea', quest_list=[], dating_reference_name='MAX')]
+
+        def date(n, title, scene, level):
+            return dict(id=f'date.basic.{n}', title=title, min_relationship_level=level, max_relationship_level=level,
+                        **{f'end_{k}_script': dict(script_name='date_basic.lua', scene_name=f'date_{scene}_{k}')
+                           for k in ('success', 'failure', 'salvage')})
+        config['date_list'] = dict(dates=[date(1, 'Beach Date', 'beach', 0), date(2, 'Bowling Date', 'bowl', 0),
+                                          date(3, 'Beach Date 2', 'beach', 0), date(4, 'Bowling Date', 'bowl', 1)])
+        self.levels(90)
+        self.keys = keys_for(self.game)
+
+    def levels(self, first_rate):
+        self.game.config['relationship_levels'] = [
+            dict(success_rate=first_rate / 100, dialog_text='News flash! {CHARACTER_1} and {CHARACTER_2} are now flirting!'),
+            dict(success_rate=0.85, dialog_text='News flash! {CHARACTER_1} and {CHARACTER_2} are now crushing!')]
+
+    def tearDown(self):
+        for name in ('meet.lua', 'party.lua', 'date_basic.lua'):
+            SCRIPTS.pop(name, None)
+
+    def translate(self, **night):
+        staging = {'scenes': {'outro_party_1': {'date_night': dict(intro=['That night...'], back=['Back home.'], **night)}}}
+        return hss.translate(self.game, 'prim_0003_party', keys=self.keys, art=False, staging=staging)[0]
+
+    def run_night(self, answers, store, salvage=False, **night):
+        import playthrough
+        from exp_runtime.creator import compile_project
+        session = playthrough.session(compile_project(self.translate(**night)))
+        session.date_salvage = salvage
+        session.share_store(store)
+        record = []
+        playthrough.steps(session, list(answers), 'Sam', 5000, record)
+        return record
+
+    def setup_store(self, partner=hss.CODE_NONE):
+        # (set up already: a guy, his partner as given)
+        return {hss.KEY_GENDER: 2, hss.KEY_TYPE: 1, hss.KEY_LOOK: 25, hss.KEY_PARTNER: partner}
+
+    def test_the_night_asks_whom_the_story_has_brought_in_and_offers_this_levels_places(self):
+        self.assertEqual(hss.first_chapters(self.game)['JULIAN'], 1)
+        episode = hss.Episode(self.game, self.keys, self.game.chain('prim_0003_party'), False)
+        # (not Max: never in the story; Autumn once her chapter's scene has played, not at its start)
+        self.assertEqual(hss.date_candidates(episode, 3), ['JULIAN'])
+        self.assertEqual(hss.date_candidates(episode, 3, 'outro_party_1'), ['JULIAN', 'AUTUMN'])
+        project = self.translate()
+        choices = [n for n in project.nodes if n.kind == 'choice']
+        who = [[o.text for o in n.options] for n in choices if n.text == hss.DATE_WHO]
+        # (each partner first, then the plain order)
+        self.assertEqual(who, [['Julian', 'Autumn'], ['Autumn', 'Julian'], ['Julian', 'Autumn']])
+        where = [[o.text for o in n.options] for n in choices if n.text == hss.DATE_WHERE]
+        self.assertEqual(where, [['Beach', 'Bowling']])     # (the first night: level 0 only; one "Beach")
+        self.assertFalse([n for n in project.nodes if n.kind == 'notice' and n.text == hss.DATE_COMPLETE])
+        self.assertTrue([n for n in project.nodes if n.kind == 'minigames_available' and n.params['for'] == 'date_salvage'])
+
+    def test_a_good_date_raises_the_level_and_asks_to_start_dating(self):
+        self.levels(100)
+        store = self.setup_store()
+        record = self.run_night([0, 0, 0, 0], store)        # (Ask someone out, Julian, Beach; Start dating? Yes)
+        lines = [e['text'] for e in record if e['kind'] == 'line']
+        self.assertIn('Julian took me to the beach.', lines)
+        self.assertIn('You and Julian are now flirting!', lines)
+        self.assertEqual(lines[-1], 'Back home.')
+        self.assertIn('Start dating Julian?', [e['text'] for e in record if e['kind'] == 'choice'])
+        self.assertEqual(store[hss.KEY_PARTNER], self.keys.code('JULIAN'))
+        self.assertEqual(store[hss.level_key(self.keys, 'JULIAN')], 1)
+
+    def test_a_failed_date_stays_failed_unless_date_salvage_is_on(self):
+        self.levels(0)
+        store = self.setup_store()
+        record = self.run_night([0, 1, 0], store)           # (Ask, Autumn, Beach)
+        self.assertIn('A sea lion chased us.', [e['text'] for e in record if e['kind'] == 'line'])
+        self.assertNotIn(hss.SALVAGE_ASK, [e['text'] for e in record if e['kind'] == 'choice'])
+        self.assertFalse(store.get(hss.level_key(self.keys, 'AUTUMN')))
+        self.assertEqual(store[hss.KEY_PARTNER], hss.CODE_NONE)
+        store = self.setup_store()
+        record = self.run_night([0, 1, 0, 0, 0], store, salvage=True)      # (...Save the date; Start dating? Yes)
+        self.assertIn('An air horn saved the day.', [e['text'] for e in record if e['kind'] == 'line'])
+        self.assertEqual(store[hss.level_key(self.keys, 'AUTUMN')], 1)
+        self.assertEqual(store[hss.KEY_PARTNER], self.keys.code('AUTUMN'))
+
+    def test_only_single_skips_a_taken_player_and_lets_a_single_one_try_again(self):
+        store = self.setup_store(self.keys.code('AUTUMN'))
+        record = self.run_night([], store, only_single=True)
+        self.assertNotIn(hss.DATE_ASK, [e['text'] for e in record if e['kind'] == 'choice'])
+        self.levels(0)
+        store = self.setup_store()
+        # Ask, Julian, Beach (fails), Ask someone else, Autumn, Beach (fails), Go on
+        record = self.run_night([0, 0, 0, 0, 1, 0, 1], store, only_single=True)
+        asked = [e['text'] for e in record if e['kind'] == 'choice']
+        self.assertEqual((asked.count(hss.DATE_WHO), asked.count(hss.RETRY_ASK)), (2, 2))
+        self.assertEqual(record[-1], dict(kind='exit'))
+
+    def test_a_main_chapter_past_the_first_night_asks_whom_you_date_among_those_it_has_brought_in(self):
+        project = hss.translate(self.game, 'prim_0005_later', keys=self.keys, art=False, staging={})[0]
+        setup = [[o.text for o in n.options] for n in project.nodes if n.kind == 'choice' and n.text == hss.SETUP_PARTNER]
+        self.assertEqual(setup, [['Julian', 'Autumn', hss.NOBODY]])
+
+    def test_a_date_night_outside_its_chapters_or_with_unknown_keys_is_refused(self):
+        import hss_staging
+        self.assertTrue(hss_staging.check({'scenes': {'outro_party_1': {'date_night': {'dance': 1}}}}, {'outro_party_1': 1}))
+        with self.assertRaises(hss.TranslateError):
+            hss.translate(self.game, 'prim_0001_meet', keys=self.keys, art=False,
+                          staging={'scenes': {'outro_meet_1': {'date_night': {}}}})
 
 
 class SelectTests(unittest.TestCase):

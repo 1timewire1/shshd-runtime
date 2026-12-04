@@ -9,7 +9,10 @@ A staging file, hss_staging/<chain id>.json:
                             "lines": {"<n>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...],
                                               "skip": true, "text": "...", "fix": {"..": "."}}},
                             "detour": {"chain": SIDE CHAIN, "ask": "What do you say?", "go": "...", "stay": "...",
-                                       "back": ["...", ...], "back_bg": PICTURE, "back_music": TRACK}}},
+                                       "back": ["...", ...], "back_bg": PICTURE, "back_music": TRACK},
+                            "date_night": {"only_single": true, "intro": ["...", ...], "ask": "...", "go": "...",
+                                           "stay": "...", "after": ["...", ...], "bg": PICTURE, "music": TRACK,
+                                           "back": ["...", ...], "back_bg": PICTURE, "back_music": TRACK}}},
      "end": {"narration": ["...", ...]},
      "picks": {"<quest id>": {"<slot>": {"gender": "male" | "female"}}},
      "prologue": [{"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions"}, ...],
@@ -22,7 +25,11 @@ it starts (narration over its picture, before its first line); "after" is narrat
 picks are asked). "detour", at the scene's end, is a choice: "go" plays a side story there (another chain the game
 branched to from this scene, ROADMAP 4.5a: its quests, staged by its own file, as part of this episode), then "back"
 narration (over "back_bg" and "back_music" when given, else the side story's last) and the picture and track from
-before it; "stay" plays the scene's "after" instead. "lines" apply before its line n (counted from 0 in the
+before it; "stay" plays the scene's "after" instead. "date_night", at the scene's end (before any detour), offers a
+date (hss.date_night; HSS_SIDE_CONTENT_PLAN.md 5a): its "intro" narration (over its "bg" and "music"), then "ask"
+(default "Ask someone out tonight?") with "go" and "stay"; staying plays its own "after", going plays the date (who,
+where, HSS's scene, the level) and then "back" over "back_bg" and "back_music"; "only_single" offers it only while the
+player dates nobody (the chapters that need a partner). A chapter must be in hss.DATE_NIGHT_CHAPTERS. "lines" apply before its line n (counted from 0 in the
 order the script is written, as `dump` numbers them; a line inside an `if` arm changes only that arm). A line's "skip" leaves
 it out (its cue still plays) and "text" is said instead of it, by the same speaker, in our own words: for lines about the
 game's quests and buildings rather than the story. "fix" corrects a typo in the line: the smallest piece around it and
@@ -53,8 +60,9 @@ STAGING_DIR = Path(__file__).with_name('hss_staging')
 
 
 CUE_KEYS = {'bg', 'music', 'narration', 'skip', 'text', 'fix'}         # (a line's; a scene's: SCENE_KEYS)
-SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines', 'detour'}
+SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines', 'detour', 'date_night'}
 DETOUR_KEYS = {'chain', 'ask', 'go', 'stay', 'back', 'back_bg', 'back_music'}
+DATE_NIGHT_KEYS = {'only_single', 'intro', 'ask', 'go', 'stay', 'after', 'bg', 'music', 'back', 'back_bg', 'back_music'}
 
 
 class StagingError(ValueError):
@@ -121,6 +129,16 @@ def check(staging, scenes):
                         picture_id(detour['back_bg'])
                     if detour.get('back_music'):
                         track_id(detour['back_music'])
+                if cue is entry and cue.get('date_night') is not None:
+                    night = cue['date_night']
+                    if set(night) - DATE_NIGHT_KEYS:
+                        problems.append(f'{scene}: unknown date_night {", ".join(sorted(set(night) - DATE_NIGHT_KEYS))}')
+                    for key in ('bg', 'back_bg'):
+                        if night.get(key):
+                            picture_id(night[key])
+                    for key in ('music', 'back_music'):
+                        if night.get(key):
+                            track_id(night[key])
             except StagingError as error:
                 problems.append(f'{scene}: {error}')
     return problems
@@ -162,6 +180,10 @@ def dump(chain_id, apk, out=sys.stdout):
                     elif cue.get('fix'):
                         text = f"{text}   (fixed: {cue['fix']})"
                 out.write(f"{n if n is not None else '':>4} {'  ' * depth}{(who + ': ') if who else ''}{text}\n")
+        night = entry.get('date_night')
+        if night:
+            out.write(f"     DATE NIGHT{' (only while single)' if night.get('only_single') else ''}: "
+                      f"{night.get('ask') or 'Ask someone out tonight?'}\n")
         detour = entry.get('detour')
         if detour:
             out.write(f"     DETOUR {detour.get('ask') or 'What do you say?'} [{detour.get('go')} -> "

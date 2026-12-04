@@ -257,6 +257,9 @@ TRANSLATED_MINIGAMES = {31300: None, 31400: (2, 3, 4), 31600: None, 31000: None,
 # hss_services.CAST_COUPLES_QUERY; off by default, each game its own; owner, 2026-12-01): High School Story's
 # (HSS_HU_PLAN.md D17: Nishan and Sakura, Julian and Autumn...).
 TRANSLATED_CAST_COUPLES = {31650: None}
+# shshd-runtime: the translated packs whose failed date nights may be salvaged (the "Date Salvage" switch,
+# hss_services.DATE_SALVAGE_QUERY; off by default; owner, 2026-12-04): High School Story's.
+TRANSLATED_DATE_SALVAGE = {31650: None}
 # shshd-runtime: a translated game's own name-replacement table (MenuState.names_for): pack -> its set's key in
 # player.json `name_sets`. New Rules' stories share theirs, never the smartphone stories' (`$Emily`, `$Kenji` and
 # `$Date` are in both Dancing Queen and Homecoming Queen).
