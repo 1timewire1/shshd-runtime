@@ -495,9 +495,9 @@ class MusicTests(unittest.TestCase):
         # (a place its lines guessed doesn't set the music)
         self.assertIsNone(hm.mood_of(['Later...'], [], 'party', how='lines'))
         # (the first-day song only for the story's opening and a first day's scenes: owner, 2026-12-01)
-        self.assertEqual(hm.own_track('prim_0001_julian'), 'ipa:first_day')
-        self.assertEqual(hm.own_track('prim_0014_heist'), 'ipa:background')
-        self.assertEqual(hm.own_track('date_0001_walk'), 'ipa:background')
+        self.assertEqual(hm.own_track('prim_0001_julian'), 'music_hss_firstday')
+        self.assertEqual(hm.own_track('prim_0014_heist'), 'music_hss_bgm')
+        self.assertEqual(hm.own_track('date_0001_walk'), 'music_hss_bgm')
         self.assertEqual(hm.mood_of(["It's your first day at Berry High."], [], 'quad'), 'first_day')
         self.assertEqual(len(set(hm.MUSIC_TRACKS)), len(hm.MUSIC_TRACKS))
         self.assertTrue(all(track in hm.MUSIC_TRACKS for track, _, _ in hm.MOODS.values()))
@@ -513,7 +513,7 @@ class MusicTests(unittest.TestCase):
             keys = keys_for(game)
             project, _ = hss.translate(game, 'bg', keys=keys, art=FakeArt(game.config))
             played = [n.params['resource'] for n in project.nodes if n.kind == 'music']
-            own, fun = hm.resource('ipa:background'), hm.resource(hm.track_of('fun'))
+            own, fun = hm.resource('music_hss_bgm'), hm.resource(hm.track_of('fun'))
             # the opening on the episode's own; the fair's quest its fun; the next quest back to the own
             self.assertEqual(played, [own, fun, own])
             assets = {a.id: a for a in project.assets}
@@ -550,7 +550,7 @@ class StagingTests(unittest.TestCase):
         # the opening's school; outro_bg_1 in the park, then Hearst High at night before its line 1 ("Look!"); the
         # unstaged scenes keep what was shown and playing (a staged chain is set by hand throughout)
         self.assertEqual(shown, [bg.bank_id(hss.OPENING_PLACE), bg.bank_id('park'), bg.bank_id('hearst_front', 'night')])
-        self.assertEqual(played, [hm.resource('ipa:background'), hm.resource('music_romance_friendly'),
+        self.assertEqual(played, [hm.resource('music_hss_bgm'), hm.resource('music_romance_friendly'),
                                   hm.resource('music_romance_drama')])
         self.assertLess(texts.index('A week later...'), texts.index('You and Autumn walk into the fairgrounds as the sun '
                                                                      'sets.'))

@@ -42,7 +42,7 @@ import hss_staging  # noqa: E402
 import lua_subset  # noqa: E402
 
 PACK_ID = 31650                         # High School Story's pack (presentation.TRANSLATION_PACKS; Hollywood U 31750)
-EPISODE_VERSION = 3                     # (2: the music by mood, bd20ef83; 3: box colours by gender, the hand staging; 2026-12-03)
+EPISODE_VERSION = 4     # (2: music by mood, bd20ef83; 3: box colours, hand staging; 4: Choices' loops as own music; 2026-12-03)
 NAME_KEY = '$HSS_YOU'                   # the player's name in HSS, its own (decision D5), carried between its episodes
 NAME_PROMPT = "What's your name?"
 GAME_TITLE = 'High School Story'

@@ -14,8 +14,9 @@ APK folder: what every HSS episode (pack 31650) needs and the game it makes in S
   where Choices has none, SHS HD's from the SHS background catalogue's bg-hd folder (`--backgrounds`) or an SHS
   episode's SD one (its bg-sd, `--sd-backgrounds`). The campus title backdrop comes from bg-sd too.
 - In-episode music (revision 2): Choices' mood tracks (hss_music: 28400 on), MP3 as published, from the mirror's
-  assets/music (`--choices-music`). Since revision 5 HSS's own two tracks (title, story and the `ipa:` in-episode ones)
-  come from HSS 5.4.0's IPA (`--hss-ipa`), full length, converted to MP3.
+  assets/music (`--choices-music`). Since revision 5 HSS's own two tracks for the title screen and menus (and the `ipa:`
+  in-episode copies a staged scene may name) come from HSS 5.4.0's IPA (`--hss-ipa`), full length, converted to MP3; in
+  episodes they play as Choices' loops (owner, 2026-12-03).
 
     python tools/translate/hss_addon.py --apk "<High School Story - extracted>/apk" --out shshss.exp \
         [--choices-backgrounds <mirror>/assets/backgrounds/large] [--choices-music <mirror>/assets/music] \
