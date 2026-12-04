@@ -1,0 +1,50 @@
+{
+  "about": "The Science Fair (batch 2, 2026-12-04): the second board member, the Venusian Vapor Volcano, Julian's arm-wrestling physics, the sabotaged eruption.",
+  "scenes": {
+    "outro_fair_1": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "narration": ["You add a lab wing to the nerd dorm, and within the hour Nishan has moved half his inventions into it."],
+      "lines": {
+        "7": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_fair_2": {
+      "bg": "lab", "music": "music_romance_indie_upbeat",
+      "narration": ["You buy another lot for Nishan's project and hand over the school's savings for parts.",
+                    "A week later, Nishan calls you and Autumn over to see it."]
+    },
+    "intro_fair_3": {
+      "bg": "cafeteria", "music": "music_romance_action_fun",
+      "narration": ["Nishan sets up an arm-wrestling table in the cafeteria, complete with a clipboard for the data."]
+    },
+    "outro_fair_3": {
+      "lines": {
+        "33": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_fair_4": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["All week, Payton throws party after party, a clipboard in one hand and a cup of punch in the other."]
+    },
+    "intro_fair_5": {
+      "bg": "ch:bgz_romance_int_academy_bernhardt_sciencefair_neutral", "music": "music_romance_cheerful",
+      "narration": ["On the day of the fair, every table in the hall holds a project.",
+                    "Right on time, Professor Edwin arrives."]
+    },
+    "outro_fair_5": {
+      "lines": {
+        "10": {"music": "music_romance_tense_new"},
+        "13": {"music": "music_romance_drama"},
+        "20": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_fair_6": {
+      "music": "music_romance_thoughtful",
+      "narration": ["Cleaning the goop out of the hall takes the rest of the school's savings and most of the weekend."],
+      "lines": {
+        "10": {"music": "music_crime_chill_long", "narration": ["A voice comes from the doorway."]},
+        "19": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

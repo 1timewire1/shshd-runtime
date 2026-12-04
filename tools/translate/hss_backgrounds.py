@@ -112,7 +112,15 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_int_arena_robot_neutral', 'ch:bgz_romance_int_lab_computer_neutral',
                      'ch:bgz_romance_ext_campsite_solo_day', 'ch:bgz_romance_ext_campsite_mountain_night',
                      'ch:bgz_romance_ext_alley_school_day', 'ch:bgz_romance_ext_fancy_garden_stage_night',
-                     'ch:bgz_romance_int_backstage_theatre_neutral')
+                     'ch:bgz_romance_int_backstage_theatre_neutral',
+                     # revision 8 (main-story staging, batch 2): the science fair, the art room, the prep dorm's
+                     # stables, Wes's trailer park, B.A.N.G.'s alien hive, Athena Academy's Grand Hall, the pro football
+                     # game, the cheer retreat and Payton's living room
+                     'ch:bgz_romance_int_academy_bernhardt_sciencefair_neutral', 'ch:bgz_romance_int_classroom_art_neutral',
+                     'ch:bg_romance_int_stables_fancy_day', 'ch:bg_crime_ext_trailerpark_entrance_night',
+                     'ch:bgz_romance_ext_planet_tough_day', 'ch:bgz_reg_modern_int_hall_grand_neutral',
+                     'ch:bg_ill_ext_stadium_gfu_gameday_day', 'ch:bg_romance_int_dance_studio_neutral',
+                     'ch:bg_romance_int_home_living_room_warm_day')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

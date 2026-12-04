@@ -1,7 +1,7 @@
 {
   "about": "The Mean Girl (batch 1, 2026-12-03): Mia wins the school over: Nishan's fan film, painting with Autumn, Julian's doubts, the cheer squad, shopping with Payton.",
-  "revision": 1,
-  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
+  "revision": 2,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.", "2 (owner, 2026-12-04: typos): 'wibbly wobbly', 'somersault'."],
   "scenes": {
     "outro_mia_1": {
       "bg": "hallway", "music": "music_romance_tense_brewing",
@@ -18,6 +18,7 @@
     "outro_mia_2": {
       "narration": ["A few minutes later, Mia is in costume, and everyone takes their places."],
       "lines": {
+        "4": {"fix": {"wibbley": "wibbly"}},
         "12": {"music": "music_romance_friendly", "bg": "quad", "narration": ["When the filming wraps, you and Mia head back across campus."]},
         "17": {"text": "You find Autumn outside the Artist Hangout, standing at her easel."}
       }
@@ -49,6 +50,7 @@
     "outro_mia_6": {
       "narration": ["The squad runs through its whole routine, start to finish."],
       "lines": {
+        "2": {"fix": {"somersalt": "somersault"}},
         "5": {"music": "music_romance_hijinks"},
         "8": {"bg": "hallway", "text": "You catch Payton by her locker and tell her the plan."}
       }

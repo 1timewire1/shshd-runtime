@@ -3,6 +3,7 @@ translated to creator Projects and played through the production Session with th
 import importlib.util
 import io
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -584,6 +585,16 @@ class StagingTests(unittest.TestCase):
         walk = 'You and Autumn walk into the fairgrounds as the sun sets.'
         self.assertEqual([t for t in plain if t in (walk, 'Look!')], [walk, 'Look!'])
         self.assertEqual(told[:3], ['Later...', f'See, {hss.NAME_KEY}?', 'You walk on.'])
+        # (a typo fixed in place, owner 2026-12-04; a fix whose text isn't in the line is an error, not a silent no-op)
+        fixed = texts({'scenes': {'outro_bg_1': {'lines': {'1': {'fix': {'Look!': 'Look over there!'}}}}}})
+        self.assertIn('Look over there!', fixed)
+        with self.assertRaises(hss.TranslateError):
+            texts({'scenes': {'outro_bg_1': {'lines': {'1': {'fix': {'Lookk': 'Look'}}}}}})
+        import hss_staging
+        self.assertTrue(any(re.search(p, 'Find out in our next quest, The Showdown!') for p, _ in hss_staging.TYPO_PATTERNS))
+        self.assertTrue(any(re.search(p, 'Wow.!') for p, _ in hss_staging.TYPO_PATTERNS))
+        self.assertFalse(any(re.search(p, 'Wait... what?! B.A.N.G.? No!') and k != 'punctuation doubled'
+                             for p, k in hss_staging.TYPO_PATTERNS))
 
     def test_a_prologue_keeps_the_story_of_another_script_and_requests_can_be_reworded(self):
         # (a script's functions played first, its lines and menus only: no UI steps, no how-to-play notes; and a quest's

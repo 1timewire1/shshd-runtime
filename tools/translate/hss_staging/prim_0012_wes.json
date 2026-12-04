@@ -1,0 +1,14 @@
+{
+  "about": "The Wild Wes, Part 1 (batch 2, 2026-12-04): Wes moves in; Mia invites everyone to her family's beach house (the game's paid side story, premium_0005_mia; ROADMAP 4.5a).",
+  "scenes": {
+    "outro_wes_1": {
+      "bg": "rec_room", "music": "music_romance_friendly",
+      "narration": ["Within the week, Wes moves into a brand-new slacker dorm on campus, couches and all."],
+      "lines": {
+        "7": {"music": "music_crime_chill_long"},
+        "12": {"music": "music_romance_upbeat"}
+      }
+    }
+  },
+  "end": {"narration": ["You tell Mia you'll think about the beach. Whatever Wes is planning, it will have to wait until after the weekend."]}
+}

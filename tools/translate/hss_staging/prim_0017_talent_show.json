@@ -1,0 +1,93 @@
+{
+  "about": "Talent Show (batch 2, 2026-12-04): Brigette and Athena Academy's talent show, approving the acts, Max's fake cancellation signs, your own act, the Cotillion invitation.",
+  "scenes": {
+    "outro_talent_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["The next morning, a girl in a crisp private-school blazer turns up in the courtyard, looking for Mia."],
+      "lines": {
+        "15": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_talent_2": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "outro_talent_2": {
+      "bg": "mansion", "music": "music_romance_cheerful",
+      "lines": {
+        "17": {"bg": "quad", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_talent_3": {
+      "bg": "quad", "music": "music_romance_hijinks"
+    },
+    "outro_talent_3": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_talent_4": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["You lay cobblestone paths across the whole campus, with a sign at every turn."],
+      "lines": {
+        "4": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_talent_5": {
+      "bg": "skate_park", "music": "music_romance_action_fun"
+    },
+    "outro_talent_5": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"bg": "quad", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_talent_6": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "narration": ["Nishan's shopping list arrives the next day, and you fill it without asking a single question."],
+      "lines": {
+        "17": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_talent_7": {
+      "bg": "band_room", "music": "music_romance_hijinks"
+    },
+    "outro_talent_7": {
+      "music": "music_adventure_chill",
+      "lines": {
+        "13": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_talent_8": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["Your money pays for new posters all over town, and Wes makes sure one goes up over every sign Max left."],
+      "lines": {
+        "13": {"music": "music_romance_wistful"}
+      }
+    },
+    "intro_talent_9": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_talent_9": {
+      "lines": {
+        "7": {"bg": "auditorium", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_talent_10": {
+      "bg": "auditorium", "music": "music_adventure_exciting"
+    },
+    "outro_talent_10": {
+      "music": "music_romance_action_fun"
+    },
+    "outro_talent_11": {
+      "lines": {
+        "78": {"music": "music_romance_upbeat"},
+        "83": {"music": "music_romance_cheerful"},
+        "93": {"music": "music_romance_hijinks"},
+        "96": {"skip": true},
+        "97": {"skip": true},
+        "98": {"skip": true}
+      }
+    }
+  }
+}

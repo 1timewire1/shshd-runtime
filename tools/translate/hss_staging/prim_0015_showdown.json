@@ -1,0 +1,113 @@
+{
+  "about": "The Showdown (batch 2, 2026-12-04): the cops at Hearst, Wes's chaos, the air vent, Max in the parking lot, Professor Edwin, Principal Warren suspended, the fountain.",
+  "scenes": {
+    "outro_showdown_1": {
+      "bg": "car/night", "music": "music_romance_tense_new",
+      "lines": {
+        "7": {"bg": "classroom"},
+        "10": {"bg": "car/night"},
+        "12": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_showdown_2": {
+      "bg": "car/night", "music": "music_romance_tense_brewing",
+      "narration": ["Back at your school, two of your classmates turn a pile of spare parts into something that crackles."],
+      "lines": {
+        "9": {"music": "music_romance_tense_action"},
+        "13": {"music": "music_romance_upbeat"},
+        "18": {"bg": "classroom", "music": "music_romance_tense_new"},
+        "23": {"bg": "car/night", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_showdown_3": {
+      "music": "music_romance_comedy_mischief"
+    },
+    "outro_showdown_3": {
+      "bg": "street/night", "music": "music_romance_hijinks",
+      "lines": {
+        "10": {"bg": "car/night", "music": "music_crime_chill_long"}
+      }
+    },
+    "outro_showdown_4": {
+      "bg": "car/night", "music": "music_romance_hijinks",
+      "narration": ["Across town, your cheerleaders throw the loudest party the neighborhood has ever heard."],
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_showdown_5": {
+      "bg": "classroom", "music": "music_romance_tense_brewing"
+    },
+    "outro_showdown_5": {
+      "music": "music_crime_chill_long",
+      "lines": {
+        "10": {"bg": "hearst_hallway", "music": "music_romance_tense_new"},
+        "23": {"bg": "hearst_front/night", "music": "music_romance_upbeat"},
+        "36": {"music": "music_romance_tense_action"},
+        "41": {"bg": "hearst_front/night"},
+        "48": {"music": "music_romance_tense_action"},
+        "53": {"bg": "hearst_front/night"},
+        "60": {"music": "music_romance_tense_action"},
+        "65": {"bg": "hearst_front/night"},
+        "72": {"music": "music_romance_tense_action"},
+        "77": {"bg": "hearst_front/night"}
+      }
+    },
+    "intro_showdown_6": {
+      "bg": "parking_lot/night", "music": "music_romance_tense_action"
+    },
+    "outro_showdown_6": {
+      "lines": {
+        "40": {"music": "music_romance_upbeat"},
+        "41": {"bg": "quad/night"},
+        "52": {"skip": true},
+        "53": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_showdown_7": {
+      "bg": "ch:bg_romance_int_stables_fancy_day", "music": "music_crime_chill_long",
+      "narration": ["You upgrade the prep dorm, and Wes finds the one spot in it where no one would think to look for him."],
+      "lines": {
+        "15": {"music": "music_romance_hijinks"},
+        "21": {"fix": {"millenium": "millennium"}}
+      }
+    },
+    "intro_showdown_8": {
+      "bg": "quad", "music": "music_romance_tense_brewing",
+      "lines": {
+        "9": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_showdown_8": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_hijinks",
+      "narration": ["Payton's get-together moves inside as the sun goes down."],
+      "lines": {
+        "1": {"music": "music_romance_tense_brewing"},
+        "9": {"music": "music_romance_upbeat"},
+        "11": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_showdown_9": {
+      "bg": "parking_lot", "music": "music_romance_tense_brewing"
+    },
+    "outro_showdown_9": {
+      "lines": {
+        "9": {"music": "music_romance_drama"},
+        "26": {"music": "music_romance_upbeat"},
+        "27": {"bg": "quad"}
+      }
+    },
+    "outro_showdown_10": {
+      "bg": "park", "music": "music_romance_sentimental",
+      "narration": ["You put up a fountain on campus, and Wes is the first one there."],
+      "lines": {
+        "13": {"music": "music_romance_upbeat"},
+        "14": {"music": "music_romance_thoughtful"},
+        "16": {"music": "music_romance_hijinks"},
+        "18": {"skip": true},
+        "19": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Everyone laughs. A carnival it is."]}
+}

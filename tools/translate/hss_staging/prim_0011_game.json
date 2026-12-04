@@ -1,0 +1,67 @@
+{
+  "about": "The Final Challenge (batch 2, 2026-12-04): the third board member, Coach Mia, super shoes, Wes's warning, the basketball game against Hearst and Autumn's fall.",
+  "picks": {"prim_0011_game_2": {"1": {"gender": "male"}}},
+  "scenes": {
+    "outro_game_1": {
+      "bg": "rec_room", "music": "music_romance_thoughtful",
+      "narration": ["You upgrade the second jock dorm, and Julian calls everyone into its new lounge."],
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"},
+        "12": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_game_2": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "narration": ["The next afternoon, Mia takes over the gym, a whistle around her neck."]
+    },
+    "outro_game_2": {
+      "lines": {
+        "23": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_game_3": {
+      "bg": "gym", "music": "music_romance_hijinks",
+      "narration": ["The materials cost a small fortune, but a few days later, Nishan and Payton carry a box of prototypes into the gym."],
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_game_4": {
+      "bg": "park", "music": "music_crime_chill_long",
+      "narration": ["Autumn sets up the meeting in the park, by the same lone bench as last time."]
+    },
+    "outro_game_4": {
+      "lines": {
+        "17": {"music": "music_romance_thoughtful"},
+        "21": {"bg": "gym", "music": "music_romance_upbeat", "narration": ["Over the next week, the team practices every day after school."]}
+      }
+    },
+    "outro_game_5": {
+      "bg": "gym", "music": "music_adventure_exciting",
+      "narration": ["On game day, students pour into the gym until there isn't an empty seat left."]
+    },
+    "intro_game_6": {
+      "music": "music_romance_tense_brewing"
+    },
+    "outro_game_6": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "43": {"music": "music_romance_action_fun"},
+        "48": {"music": "music_romance_tense_sad"},
+        "55": {"bg": "locker_room", "music": "music_romance_drama"}
+      }
+    },
+    "intro_game_7": {
+      "lines": {
+        "1": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_game_7": {
+      "lines": {
+        "7": {"bg": "gym", "music": "music_romance_tense_action"},
+        "17": {"music": "music_romance_upbeat"},
+        "24": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

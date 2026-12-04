@@ -7,7 +7,7 @@ A staging file, hss_staging/<chain id>.json:
 
     {"scenes": {"<scene>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...], "after": ["...", ...],
                             "lines": {"<n>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...],
-                                              "skip": true, "text": "..."}}}},
+                                              "skip": true, "text": "...", "fix": {"..": "."}}}}},
      "end": {"narration": ["...", ...]},
      "picks": {"<quest id>": {"<slot>": {"gender": "male" | "female"}}},
      "prologue": [{"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions"}, ...],
@@ -19,7 +19,8 @@ it starts (narration over its picture, before its first line); "after" is narrat
 picks are asked); "lines" apply before its line n (counted from 0 in the
 order the script is written, as `dump` numbers them; a line inside an `if` arm changes only that arm). A line's "skip" leaves
 it out (its cue still plays) and "text" is said instead of it, by the same speaker, in our own words: for lines about the
-game's quests and buildings rather than the story. Narration and "text" may name the quest's picks
+game's quests and buildings rather than the story. "fix" corrects a typo in the line: the smallest piece around it and
+what it should be (`typos` lists suspects). Narration and "text" may name the quest's picks
 ({QUEST_CHAR_1_NAME}) and the player ({YOU}). "end": after the chain's last scene. "requests": a staged chain leaves out
 its quest cards' captions (the quest menu's, which the scenes say again), unless one is given here. "picks": a quest's classmate slot (1-3, $HSS_Qn) in the gender the story needs (Homecoming's football
 players). "prologue": story functions of another script played before the first quest, story only (the tutorial's
@@ -43,7 +44,7 @@ import hss_music
 STAGING_DIR = Path(__file__).with_name('hss_staging')
 
 
-CUE_KEYS = {'bg', 'music', 'narration', 'skip', 'text'}         # (a line's; a scene's: SCENE_KEYS)
+CUE_KEYS = {'bg', 'music', 'narration', 'skip', 'text', 'fix'}         # (a line's; a scene's: SCENE_KEYS)
 SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines'}
 
 
@@ -139,6 +140,8 @@ def dump(chain_id, apk, out=sys.stdout):
                         who = f'(left out) {who}'
                     elif cue.get('text'):
                         text = f"{cue['text']}   (was: {text})"
+                    elif cue.get('fix'):
+                        text = f"{text}   (fixed: {cue['fix']})"
                 out.write(f"{n if n is not None else '':>4} {'  ' * depth}{(who + ': ') if who else ''}{text}\n")
         for text in entry.get('after') or ():
             out.write(f'     >> {text}\n')
@@ -166,10 +169,52 @@ def dump(chain_id, apk, out=sys.stdout):
         write_cue(staging['end'])
 
 
+# Typo suspects (owner, 2026-12-04: a ".!" in batch 1): each a pattern and what it catches. Intended ones ("Ugggggh",
+# "?!", a stammered "I... I...") are left; `typos` lists, the staging's "fix" corrects.
+TYPO_PATTERNS = (
+    (r'(?<![.!?])[.,;:][!?,;:]|[!?][.,;:]|,\.|(?<!\.)\.\.(?!\.)|\.{4,}', 'punctuation doubled'),
+    (r'\b(\w+) \1\b', 'a word twice'),
+    (r'\s[,.!?;:](?!\.\.)', 'space before punctuation'),
+    (r'[a-z][,;:!?][A-Za-z]|[a-z]{2}\.[A-Z][a-z]', 'no space after punctuation'),
+    (r'(?<!\.\.)(?<!\b[A-Z])[.!?] [a-z]', 'lower case after a sentence'),
+    (r'\bi\b', 'a lower-case I'),
+    (r"\b(?:a|an) (?:\w+s)\b(?! of)", 'a with a plural (check)'),
+    (r"^(?:Congratulations!|Find out (?:in|next)|What(?:'s| is) going to happen next\?)|in (?:our|the) next quest",
+     "the game's teaser"),
+)
+
+
+def typos(chain_id, apk=None, game=None):
+    """[(scene, line, kind, text)] of the chain's lines (and menus) that look like typos."""
+    import re
+    import hss
+    game = game or hss.Game.open(apk)
+    staging = load(chain_id)
+    prologue = {'prologue': staging['prologue']} if staging.get('prologue') else {}
+    _, info = hss.translate(game, chain_id, art=False, staging=prologue, keep_episode=True)
+    found = []
+    for scene, n, _, who, text in info['episode'].line_log:
+        cue = (((staging.get('scenes') or {}).get(scene) or {}).get('lines') or {}).get(str(n)) or {}
+        if cue.get('skip') or cue.get('text') or cue.get('fix'):
+            continue                    # (handled in the staging already)
+        for pattern, kind in TYPO_PATTERNS:
+            flags = re.I if kind == 'a word twice' else 0
+            if re.search(pattern, text, flags):
+                found.append((scene, n, kind, f"{who + ': ' if who else ''}{text}"))
+    return found
+
+
 if __name__ == '__main__':
-    if len(sys.argv) >= 3 and sys.argv[1] == 'dump':
+    if len(sys.argv) >= 3 and sys.argv[1] in ('dump', 'typos'):
         apk = sys.argv[sys.argv.index('--apk') + 1]
         sys.stdout.reconfigure(encoding='utf-8')
-        dump(sys.argv[2], apk)
+        if sys.argv[1] == 'dump':
+            dump(sys.argv[2], apk)
+        else:
+            import hss
+            game = hss.Game.open(apk)
+            for chain in sys.argv[2:sys.argv.index('--apk')]:
+                for scene, n, kind, text in typos(chain, game=game):
+                    print(f'{chain} {scene} {n}: [{kind}] {text}')
     else:
         raise SystemExit(__doc__)

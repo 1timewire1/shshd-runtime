@@ -1,0 +1,101 @@
+{
+  "about": "Heist School Story (batch 2, 2026-12-04): IDs from the cheer retreat, Max's key at McGraw's Grill, Wes's speech, Team Pom-Poms, Team Strikeforce and the password.",
+  "scenes": {
+    "outro_heist_1": {
+      "bg": "garden", "music": "music_crime_chill_long",
+      "narration": ["The school keeps growing, and Wes spends the week watching Hearst's new security."],
+      "lines": {
+        "10": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_heist_2": {
+      "bg": "garden", "music": "music_crime_chill_long",
+      "narration": ["Admission to the retreat takes a big bite out of the school's budget."],
+      "lines": {
+        "4": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_heist_3": {
+      "music": "music_romance_comedy_mischief"
+    },
+    "outro_heist_3": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"},
+        "14": {"music": "music_romance_tense_action"},
+        "18": {"music": "music_romance_upbeat"},
+        "21": {"bg": "parking_lot"}
+      }
+    },
+    "outro_heist_4": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "narration": ["Two nerds, two artists and two slackers spend a long night over the IDs with a laminator and very steady hands."],
+      "lines": {
+        "9": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_heist_5": {
+      "bg": "street", "music": "music_romance_comedy_mischief"
+    },
+    "outro_heist_5": {
+      "bg": "diner", "music": "music_romance_hijinks",
+      "lines": {
+        "18": {"music": "music_romance_upbeat"},
+        "21": {"bg": "quad", "music": "music_crime_chill_long"}
+      }
+    },
+    "outro_heist_6": {
+      "bg": "quad", "music": "music_adventure_exciting",
+      "narration": ["That evening, Wes asks everyone to meet him on the lawn."],
+      "lines": {
+        "20": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_heist_7": {
+      "bg": "car/night", "music": "music_crime_chill_long",
+      "lines": {
+        "9": {"fix": {"cheereleader": "cheerleader"}}
+      }
+    },
+    "outro_heist_7": {
+      "bg": "hearst_front/night", "music": "music_romance_hijinks",
+      "lines": {
+        "19": {"bg": "car/night", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_heist_8": {
+      "bg": "hearst_front/night", "music": "music_crime_chill_long",
+      "lines": {
+        "4": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_heist_8": {
+      "bg": "hearst_hallway", "music": "music_crime_chill_long",
+      "lines": {
+        "0": {"fix": {"classroom!": "classroom?"}},
+        "8": {"bg": "car/night"},
+        "11": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_heist_9": {
+      "bg": "car/night", "music": "music_romance_tense_brewing",
+      "narration": ["Two of your best filmmakers race out to the cameras with a toolbox."],
+      "lines": {
+        "6": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_heist_10": {
+      "bg": "classroom", "music": "music_crime_chill_long"
+    },
+    "outro_heist_10": {
+      "music": "music_crime_chill_long",
+      "lines": {
+        "45": {"music": "music_romance_upbeat"},
+        "53": {"music": "music_romance_tense_action"},
+        "61": {"skip": true},
+        "62": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Sirens wail all around the building. You, Nishan and Sakura are trapped inside Hearst High."]}
+}

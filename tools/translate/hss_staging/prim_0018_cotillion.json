@@ -1,0 +1,115 @@
+{
+  "about": "The Cotillion (batch 2, 2026-12-04): Lacey asks Julian, the Grand Hall, the dais, Chic Boutique and Pandora's black roses, the waltz, the limos, the vote and the paint.",
+  "scenes": {
+    "outro_cotillion_1": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "narration": ["Lacey doesn't let Julian off the hook for long."],
+      "lines": {
+        "11": {"fix": {"be best Cotillion": "be the best Cotillion"}},
+        "21": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_cotillion_2": {
+      "bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_cotillion_2": {
+      "music": "music_romance_cheerful",
+      "lines": {
+        "10": {"music": "music_romance_thoughtful"},
+        "13": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_cotillion_3": {
+      "bg": "mansion", "music": "music_romance_hijinks",
+      "narration": ["Three of your cheerleaders spend an afternoon brainstorming slogans."],
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_cotillion_4": {
+      "bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_cotillion_4": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "2": {"bg": "rec_room"},
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_cotillion_5": {
+      "bg": "rec_room", "music": "music_romance_hijinks",
+      "narration": ["By the end of the week, six more couples have paired up around your school."],
+      "lines": {
+        "6": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_cotillion_6": {
+      "bg": "boutique", "music": "music_romance_cheerful"
+    },
+    "outro_cotillion_6": {
+      "lines": {
+        "15": {"music": "music_romance_tense_brewing"},
+        "19": {"music": "music_romance_tense_new"},
+        "23": {"bg": "street", "music": "music_romance_tense_action"}
+      }
+    },
+    "intro_cotillion_7": {
+      "lines": {
+        "1": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_cotillion_7": {
+      "bg": "boutique", "music": "music_romance_thoughtful",
+      "lines": {
+        "24": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_cotillion_8": {
+      "bg": "gym", "music": "music_romance_hijinks"
+    },
+    "outro_cotillion_8": {
+      "lines": {
+        "8": {"bg": "school_front/night", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_cotillion_9": {
+      "bg": "limo", "music": "music_romance_upbeat"
+    },
+    "outro_cotillion_9": {
+      "lines": {
+        "3": {"bg": "mansion/night"},
+        "6": {"music": "music_romance_wistful"}
+      }
+    },
+    "intro_cotillion_10": {
+      "bg": "mansion/night", "music": "music_romance_romcom"
+    },
+    "outro_cotillion_10": {
+      "bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_romance_wistful",
+      "lines": {
+        "13": {"music": "music_romance_cheerful"},
+        "25": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_cotillion_11": {
+      "lines": {
+        "4": {"music": "music_romance_cheerful", "fix": {"find $HSS_YOU in": "find you in"}}
+      }
+    },
+    "outro_cotillion_11": {
+      "lines": {
+        "7": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_cotillion_12": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "18": {"music": "music_romance_thoughtful"},
+        "22": {"music": "music_romance_tense_new"},
+        "24": {"skip": true},
+        "25": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Katherine's hands shake as she folds the note. Whoever Pandora is, she isn't finished."]}
+}

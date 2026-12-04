@@ -1,0 +1,101 @@
+{
+  "about": "The Gamer Girl (batch 2, 2026-12-04): into B.A.N.G. to reach Sakura, the gamer party, Nishan's secret, art with Autumn, Sakura joins; Mia's Paris invitation (the paid side story; ROADMAP 4.5a).",
+  "scenes": {
+    "outro_sakura_1": {
+      "bg": "rec_room", "music": "music_crime_chill_long",
+      "narration": ["Wes calls everyone to the slacker dorm for a meeting."],
+      "lines": {
+        "11": {"music": "music_romance_indie_upbeat"},
+        "18": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_sakura_2": {
+      "bg": "computer_lab", "music": "music_romance_indie_upbeat",
+      "narration": ["You upgrade the nerd dorms with a bank of top-of-the-line gaming computers, and three of your best nerds get them running."],
+      "lines": {
+        "7": {"bg": "ch:bgz_romance_ext_planet_tough_day", "music": "music_adventure_exciting"},
+        "22": {"music": "music_romance_tense_sad"},
+        "31": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_sakura_3": {
+      "bg": "ch:bgz_romance_ext_planet_tough_day", "music": "music_adventure_exciting",
+      "narration": ["You round up the school's two best gamers."]
+    },
+    "intro_sakura_4": {
+      "music": "music_romance_tense_brewing"
+    },
+    "outro_sakura_4": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "57": {"bg": "computer_lab", "music": "music_romance_upbeat"},
+        "85": {"bg": "computer_lab", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_sakura_5": {
+      "bg": "computer_lab", "music": "music_romance_upbeat",
+      "narration": ["That Friday, your gamers throw the ultimate gamer party.",
+                    "To everyone's surprise, Sakura actually shows up."],
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"},
+        "12": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_sakura_6": {
+      "bg": "computer_lab", "music": "music_romance_tense_brewing",
+      "narration": ["You and Wes track Nishan down in the computer lab."],
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_sakura_6": {
+      "after": ["You tell Mia and Payton you'll think about Paris. Right now, Sakura comes first."],
+      "lines": {
+        "8": {"music": "music_romance_friendly"},
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_sakura_7": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_cheerful",
+      "narration": ["You turn an empty classroom into an art studio, stocked with everything Autumn asks for."],
+      "lines": {
+        "3": {"music": "music_romance_hijinks", "narration": ["Right on time, Sakura strolls in."]}
+      }
+    },
+    "intro_sakura_8": {
+      "music": "music_romance_hijinks"
+    },
+    "outro_sakura_8": {
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_sakura_9": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_sakura_9": {
+      "bg": "park", "music": "music_romance_sentimental",
+      "narration": ["Nishan finds Sakura sitting alone on a bench at the edge of campus."],
+      "lines": {
+        "13": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_sakura_10": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["A few days later, Sakura's transfer is official."],
+      "lines": {
+        "6": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_sakura_11": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "narration": ["The gear costs a small fortune, but by the end of the week, Nishan's workshop is full of it."],
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"},
+        "17": {"skip": true},
+        "18": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Wes nods. The heist is on."]}
+}

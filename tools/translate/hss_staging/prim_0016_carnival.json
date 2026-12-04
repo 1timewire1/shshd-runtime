@@ -1,0 +1,78 @@
+{
+  "about": "School Carnival (batch 2, 2026-12-04): Payton's binder, the rides, Mia's gourmet food, Sakura's games, the Tunnel of Love.",
+  "scenes": {
+    "outro_carnival_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["The next day, everyone meets in the courtyard to plan."]
+    },
+    "outro_carnival_2": {
+      "bg": "empty_lot", "music": "music_romance_friendly",
+      "narration": ["You buy the last empty lots around the school, and the campus finally has room for a fair."],
+      "lines": {
+        "21": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_carnival_3": {
+      "bg": "empty_lot", "music": "music_romance_friendly",
+      "narration": ["The rides take a huge bite out of the school's budget."],
+      "lines": {
+        "10": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_carnival_4": {
+      "bg": "cafeteria", "music": "music_romance_hijinks"
+    },
+    "outro_carnival_4": {
+      "lines": {
+        "14": {"bg": "empty_lot", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_carnival_5": {
+      "music": "music_romance_action_fun"
+    },
+    "outro_carnival_5": {
+      "bg": "fair", "music": "music_romance_upbeat"
+    },
+    "outro_carnival_6": {
+      "bg": "fair", "music": "music_romance_cheerful",
+      "narration": ["You line the paths with flower boxes and bricks and tie balloons to every post."],
+      "lines": {
+        "3": {"music": "music_romance_upbeat"},
+        "12": {"bg": "fair/night", "music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_carnival_7": {
+      "music": "music_romance_hijinks"
+    },
+    "intro_carnival_8": {
+      "music": "music_romance_romcom"
+    },
+    "outro_carnival_8": {
+      "lines": {
+        "13": {"fix": {"and and": "and"}},
+        "35": {"music": "music_romance_action_fun"},
+        "51": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_carnival_9": {
+      "music": "music_romance_hijinks"
+    },
+    "outro_carnival_9": {
+      "music": "music_romance_upbeat"
+    },
+    "intro_carnival_10": {
+      "music": "music_romance_action_fun"
+    },
+    "outro_carnival_11": {
+      "bg": "fair/night", "music": "music_romance_cheerful",
+      "narration": ["You make a quick run into town for more prizes."],
+      "lines": {
+        "2": {"music": "music_romance_upbeat"},
+        "24": {"music": "music_romance_tense_brewing"},
+        "27": {"skip": true},
+        "28": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Mia hurries off to call her cousin back."]}
+}
