@@ -596,6 +596,52 @@ class StagingTests(unittest.TestCase):
         self.assertFalse(any(re.search(p, 'Wait... what?! B.A.N.G.? No!') and k != 'punctuation doubled'
                              for p, k in hss_staging.TYPO_PATTERNS))
 
+    def test_a_detour_plays_a_side_story_whose_outcome_the_main_story_reads_later(self):
+        # (ROADMAP 4.5a, owner 2026-12-04: a side story the game branched to from a scene, played there as a choice;
+        # going plays its quests and "back", staying the scene's "after"; a later scene reads what was played here)
+        SCRIPTS['main.lua'] = '''require "hss"
+function outro_main_1(co)
+hss.dlg(co,"COACH","Will you help?")
+end
+function outro_main_2(co)
+if (hss.getGameProperty("one_1", "ran") == 1) then
+hss.evt(co,"You ran, back then.", "")
+else
+hss.evt(co,"You stayed, back then.", "")
+end
+end
+hss.runOpt()
+'''
+        self.addCleanup(SCRIPTS.pop, 'main.lua')
+        game = FakeGame()
+        game.config['quest_chain_list'].append(dict(id='main', quest_list=[
+            dict(id=f'main_{n}', title=f'Main, Part {n}', quote='', end_script=dict(script_name='main.lua',
+                                                                                  scene_name=f'outro_main_{n}'))
+            for n in (1, 2)]))
+        keys = keys_for(game)
+        staging = {'scenes': {'outro_main_1': {
+            'after': ['You say no.'],
+            'detour': {'chain': 'one', 'go': 'Sure.', 'stay': 'Not now.', 'back': ['Back at last.']}}}}
+        project, _ = hss.translate(game, 'main', keys=keys, art=False, staging=staging)
+        detour = next(n for n in project.nodes if n.kind == 'choice' and n.text == 'What do you say?')
+        self.assertEqual([o.text for o in detour.options], ['Sure.', 'Not now.'])
+
+        def lines(answers):
+            record = play(project, answers)
+            self.assertEqual(record[-1], dict(kind='exit'))
+            return [e['text'] for e in record if e['kind'] == 'line']
+        # setup: Guy, Prep, the fourth look, Autumn; Sure; the side story: Run, the pick Autumn, Jump
+        went = lines([1, 2, 3, 0, 0, 0, 0, 1])
+        self.assertIn('Run, then!', went)
+        self.assertEqual(went[-2:], ['Back at last.', 'You ran, back then.'])
+        self.assertNotIn('You say no.', went)
+        stayed = lines([1, 2, 3, 0, 1])
+        self.assertEqual(stayed[-2:], ['You say no.', 'You stayed, back then.'])
+        self.assertNotIn('Run, then!', stayed)
+        import hss_staging
+        self.assertTrue(hss_staging.check({'scenes': {'outro_main_1': {'detour': {'chain': 'one', 'go': 'Sure.'}}}},
+                                          {'outro_main_1': 1}))
+
     def test_a_prologue_keeps_the_story_of_another_script_and_requests_can_be_reworded(self):
         # (a script's functions played first, its lines and menus only: no UI steps, no how-to-play notes; and a quest's
         # request in the story's words, or none: '' as the game's "Buy a Party Central" requests)

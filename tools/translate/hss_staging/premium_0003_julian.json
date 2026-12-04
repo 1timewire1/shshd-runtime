@@ -1,0 +1,34 @@
+{
+  "about": "The Ambush (side story, 2026-12-04): a detour from School Overnight (outro_overnight_3), where Max holds the Homecoming trophy for ransom at Hearst Quarry. Scouting, Nishan's paintball plan, and the quarry. Its helped_julian changes the overnight's bonfire scene.",
+  "scenes": {
+    "outro_julian_1_1": {
+      "music": "music_romance_tense_brewing",
+      "narration": ["Payton sighs and heads off to greet the campers. Julian, Nishan and Autumn stay by the fire pit with you."]
+    },
+    "intro_julian_1_2": {
+      "bg": "parking_lot", "music": "music_romance_hijinks",
+      "narration": ["Julian jingles his keys by his car while {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} pile in."]
+    },
+    "outro_julian_1_2": {
+      "bg": "campsite", "music": "music_romance_tense_brewing",
+      "narration": ["An hour later, the scouting party pulls back in beside the campsite."]
+    },
+    "outro_julian_1_3": {
+      "bg": "garage", "music": "music_romance_comedy_mischief",
+      "narration": ["You hand over the money. By late afternoon, Nishan has turned the school garage into a workshop, and nobody is allowed to look under the tarp."]
+    },
+    "intro_julian_1_4": {
+      "bg": "parking_lot/sunset", "music": "music_romance_tense_new",
+      "narration": ["The sun is getting low. Nishan hauls a long duffel bag into Julian's trunk."]
+    },
+    "outro_julian_1_4": {
+      "bg": "cave/sunset", "music": "music_romance_tense_brewing",
+      "lines": {
+        "19": {"music": "music_romance_tense_action"},
+        "26": {"music": "music_romance_action_fun"},
+        "41": {"bg": "forest/sunset"},
+        "44": {"bg": "parking_lot/sunset", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "about": "School Overnight (batch 1, 2026-12-03): fifteen students, the campout on the new lot, ghost stories, the stolen trophy and the ipecac cupcakes.",
-  "revision": 1,
-  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
+  "revision": 2,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.", "2 (2026-12-04): the stolen trophy as a detour at Julian's question (premium_0003_julian, ROADMAP 4.5a); its helped_julian picks the bonfire scene's lines; the after narration is the stay answer's."],
   "scenes": {
     "outro_overnight_1": {
       "bg": "quad", "music": "music_romance_upbeat",
@@ -21,8 +21,11 @@
     "outro_overnight_3": {
       "bg": "campsite/night", "music": "music_adventure_chill",
       "narration": ["Julian builds a stone fire pit on the new lot. By evening, the tents are up and the bonfire is roaring."],
-      "after": ["Before you can answer, the first carload of students arrives, arms full of sleeping bags.",
-                "Whatever happens with the trophy, somebody has to show them where to go."],
+      "after": ["Julian scowls, but before he can argue, the first carload of students arrives, arms full of sleeping bags.",
+                "Somebody has to show them where to go."],
+      "detour": {"chain": "premium_0003_julian", "go": "Let's go get it back.", "stay": "Payton's right. Let it go.",
+                 "back": ["By the time you get back from the quarry, carloads of students are pulling in, arms full of sleeping bags.",
+                          "Somebody has to show them where to go."]},
       "lines": {
         "7": {"music": "music_romance_tense_new", "narration": ["Before you can go find them, Julian comes running."]}
       }

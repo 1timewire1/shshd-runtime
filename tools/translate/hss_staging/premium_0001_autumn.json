@@ -1,0 +1,37 @@
+{
+  "about": "The Last Minute Birthday (side story, 2026-12-04): a detour from The First Party (outro_homecoming_2), where Julian finds out it's Autumn's birthday. A gift, a two-hour drive for her favorite cake, and a surprise in the art room.",
+  "scenes": {
+    "outro_autumn_1": {
+      "music": "music_romance_friendly"
+    },
+    "outro_autumn_2": {
+      "bg": "mall",
+      "narration": ["You chip in from your own savings, and after school you and Julian head to the mall to buy the gift."]
+    },
+    "intro_autumn_3": {
+      "bg": "parking_lot", "music": "music_romance_hijinks",
+      "narration": ["Julian waits by his car in the school lot, keys in hand."]
+    },
+    "outro_autumn_3": {
+      "bg": "car",
+      "narration": ["Two hours of highway and sports talk radio later, Julian pulls up outside For Goodness Cake."],
+      "lines": {
+        "3": {"bg": "bakery"},
+        "5": {"bg": "car"},
+        "13": {"music": "music_romance_sentimental"},
+        "24": {"bg": "parking_lot/sunset", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_autumn_4": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_hijinks",
+      "narration": ["Julian texts Autumn to meet him in the art room. Streamers go up, the lights go down, and {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} squeeze in behind the easels."]
+    },
+    "outro_autumn_4": {
+      "narration": ["The door creaks open."],
+      "lines": {
+        "2": {"music": "music_romance_upbeat"},
+        "31": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

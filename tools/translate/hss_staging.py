@@ -7,7 +7,9 @@ A staging file, hss_staging/<chain id>.json:
 
     {"scenes": {"<scene>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...], "after": ["...", ...],
                             "lines": {"<n>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...],
-                                              "skip": true, "text": "...", "fix": {"..": "."}}}}},
+                                              "skip": true, "text": "...", "fix": {"..": "."}}},
+                            "detour": {"chain": SIDE CHAIN, "ask": "What do you say?", "go": "...", "stay": "...",
+                                       "back": ["...", ...]}}},
      "end": {"narration": ["...", ...]},
      "picks": {"<quest id>": {"<slot>": {"gender": "male" | "female"}}},
      "prologue": [{"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions"}, ...],
@@ -16,7 +18,9 @@ A staging file, hss_staging/<chain id>.json:
 
 A scene is a quest's intro or outro (its function's name, as `dump` lists it). Its "bg", "music" and "narration" apply as
 it starts (narration over its picture, before its first line); "after" is narration past its last line (before the next quest's
-picks are asked); "lines" apply before its line n (counted from 0 in the
+picks are asked). "detour", at the scene's end, is a choice: "go" plays a side story there (another chain the game
+branched to from this scene, ROADMAP 4.5a: its quests, staged by its own file, as part of this episode), then "back"
+narration and the picture and track from before it; "stay" plays the scene's "after" instead. "lines" apply before its line n (counted from 0 in the
 order the script is written, as `dump` numbers them; a line inside an `if` arm changes only that arm). A line's "skip" leaves
 it out (its cue still plays) and "text" is said instead of it, by the same speaker, in our own words: for lines about the
 game's quests and buildings rather than the story. "fix" corrects a typo in the line: the smallest piece around it and
@@ -45,7 +49,8 @@ STAGING_DIR = Path(__file__).with_name('hss_staging')
 
 
 CUE_KEYS = {'bg', 'music', 'narration', 'skip', 'text', 'fix'}         # (a line's; a scene's: SCENE_KEYS)
-SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines'}
+SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines', 'detour'}
+DETOUR_KEYS = {'chain', 'ask', 'go', 'stay', 'back'}
 
 
 class StagingError(ValueError):
@@ -102,6 +107,12 @@ def check(staging, scenes):
                     problems.append(f'{scene}: unknown {", ".join(sorted(unknown))}')
                 if cue.get('skip') and cue.get('text'):
                     problems.append(f'{scene}: a line both left out and replaced')
+                if cue is entry and cue.get('detour') is not None:
+                    detour = cue['detour']
+                    if set(detour) - DETOUR_KEYS:
+                        problems.append(f'{scene}: unknown detour {", ".join(sorted(set(detour) - DETOUR_KEYS))}')
+                    if not all(detour.get(k) for k in ('chain', 'go', 'stay')):
+                        problems.append(f'{scene}: a detour needs its "chain", "go" and "stay"')
             except StagingError as error:
                 problems.append(f'{scene}: {error}')
     return problems
@@ -143,8 +154,14 @@ def dump(chain_id, apk, out=sys.stdout):
                     elif cue.get('fix'):
                         text = f"{text}   (fixed: {cue['fix']})"
                 out.write(f"{n if n is not None else '':>4} {'  ' * depth}{(who + ': ') if who else ''}{text}\n")
+        detour = entry.get('detour')
+        if detour:
+            out.write(f"     DETOUR {detour.get('ask') or 'What do you say?'} [{detour.get('go')} -> "
+                      f"{detour.get('chain')} | {detour.get('stay')}]   (dump {detour.get('chain')} for its scenes)\n")
+            for text in detour.get('back') or ():
+                out.write(f'       back >> {text}\n')
         for text in entry.get('after') or ():
-            out.write(f'     >> {text}\n')
+            out.write(f"     {'stay ' if detour else ''}>> {text}\n")
 
     for scene, auto in episode.scene_auto.items():
         if auto['quest'] == 'prologue':
@@ -193,7 +210,10 @@ def typos(chain_id, apk=None, game=None):
     prologue = {'prologue': staging['prologue']} if staging.get('prologue') else {}
     _, info = hss.translate(game, chain_id, art=False, staging=prologue, keep_episode=True)
     found = []
+    own = {q.get('id') for q in game.quests(game.chain(chain_id))} | {'prologue'}
     for scene, n, _, who, text in info['episode'].line_log:
+        if info['episode'].scene_auto.get(scene, {}).get('quest') not in own:
+            continue                    # (a detour's side story: `typos` it by its own chain)
         cue = (((staging.get('scenes') or {}).get(scene) or {}).get('lines') or {}).get(str(n)) or {}
         if cue.get('skip') or cue.get('text') or cue.get('fix'):
             continue                    # (handled in the staging already)

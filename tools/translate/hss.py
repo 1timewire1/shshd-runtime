@@ -1732,59 +1732,105 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     if own:
         body.tracks.add(own)
     prologue(body, episode, staged, own is not None)
-    for index, quest in enumerate(episode.quests):
-        quest_id = quest.get('id', '')
-        episode.quest, episode.quest_id, episode.quest_index = quest, quest_id, index
-        episode.date_refs = date_refs(quest, episode)
-        if episode.asks_couples:
-            # (asked again each quest: the switch, turned in the pause menu, counts from the next one)
-            body.add('minigames_available', params={'for': 'cast_couples', 'result': COUPLES_VAR})
-        place_picks(body, episode, quest)
-        request = request_text(quest.get('quote'))
-        if episode.staging:
-            # (a staged chain leaves its quest cards' captions out, which the scenes after them say again; owner,
-            # 2026-12-03, on The Mean Girl. One the story needs is the staging's own, in story words)
-            request = (episode.staging.get('requests') or {}).get(quest_id, '')
-        giver = quest.get('quest_giver_reference_name')
-        if request:
-            character, name = episode.person(giver) if giver else ('', '')
-            body.add('dialogue', text=story_text(request, episode.tokens()), character=character,
-                     speaker='' if character else name, theme=episode.named_themes.get(name, THEME_FEMALE))
-        place, quest_track = None, own
-        for invocation, kind in ((quest.get('start_script'), 'intro'), (quest.get('end_script'), 'outro')):
-            name = scene_name(invocation, quest_id, kind)
-            if name is None:
-                continue
-            if name not in episode.functions:
-                missing.append(name)
-                continue
-            picture, place, how = scene_background(episode, name, episode.functions[name][1], quest.get('title') or '',
-                                                   place)
-            mood = hss_music.mood_of(*scene_texts(episode.functions[name][1]), place, how) if own is not None else None
-            quest_track = hss_music.resource(hss_music.track_of(mood)) if mood else quest_track
-            episode.scene_auto[name] = dict(quest=quest_id, place=place, how=how,
-                                            track=hss_music.MUSIC_TRACKS[quest_track - hss_music.MUSIC_BASE]
-                                            if quest_track else None)
+
+    def detour(spec, cue):
+        """A scene's detour (hss_staging): at its end, a choice between going with another chain (a side story the main
+        story branches to, ROADMAP 4.5a) and staying. Going plays that chain's quests here, staged by its own file, then
+        the detour's "back" narration and the picture and track from before it; staying, the scene's "after". Both go
+        on to the next quest. The side chain's quests join this one's (chain_quests), so what the main story reads of
+        them later (getGameProperty) is what was played here."""
+        side = game.chain(spec['chain'])
+        side_quests = game.quests(side)
+        go, stay = body.choice(latin(spec.get('ask') or 'What do you say?'), [latin(spec['go']), latin(spec['stay'])])
+        shown, playing = body.shown, body.playing
+        body.pending = stay
+        for text in cue.get('after') or ():
+            body.add('dialogue', text=story_text(text, episode.tokens()))
+        stayed = body.pending
+        body.pending = go
+        saved = episode.staging, episode.functions, episode.connected, episode.asks_couples
+        episode.staging = hss_staging.load(spec['chain'])
+        episode.functions = {**episode.functions, **game.chain_functions(side)}
+        connected = side.get('connected_reference_name')
+        episode.connected = ALIASES.get(connected, connected) if connected else None
+        episode.asks_couples = saved[3] or calls_any(game.chain_functions(side), DATING_CALLS)
+        for quest in side_quests:
+            episode.chain_quests.setdefault(quest.get('id'), len(episode.chain_quests))
+        play(side_quests)
+        counts = {}
+        for scene, n, *_ in episode.line_log:
+            if n is not None:
+                counts[scene] = max(counts.get(scene, 0), n + 1)
+        problems = hss_staging.check(episode.staging, counts)
+        if problems:
+            raise TranslateError(f"staging ({spec['chain']}): " + '; '.join(problems))
+        episode.staging, episode.functions, episode.connected, episode.asks_couples = saved
+        body.stage({'narration': spec.get('back') or []})
+        body.show(shown)
+        body.play(playing)
+        body.pending += stayed
+
+    def play(quests):
+        for quest in quests:
+            quest_id = quest.get('id', '')
+            index = episode.chain_quests.get(quest_id, 0)
+            staged = episode.staging.get('scenes') or {}
+            episode.quest, episode.quest_id, episode.quest_index = quest, quest_id, index
+            episode.date_refs = date_refs(quest, episode)
+            if episode.asks_couples:
+                # (asked again each quest: the switch, turned in the pause menu, counts from the next one)
+                body.add('minigames_available', params={'for': 'cast_couples', 'result': COUPLES_VAR})
+            place_picks(body, episode, quest)
+            request = request_text(quest.get('quote'))
             if episode.staging:
-                # (a staged chain is set by hand throughout: a scene with no cue keeps what's shown and playing)
-                cue = staged.get(name) or {}
-                picture = hss_staging.picture_id(cue['bg'], episode.table is not None) if cue.get('bg') else None
-                quest_track = hss_staging.track_id(cue['music']) if cue.get('music') and own is not None else None
-            else:
-                cue = {}
-            body.show(picture)
-            body.play(quest_track)
-            episode.scene, body.scene_line = name, 0
-            for text in cue.get('narration') or ():
-                body.add('dialogue', text=story_text(text, episode.tokens()))
-            body.returns.append([])
-            body.block(episode.functions[name][1])
-            body.pending += body.returns.pop()
-            episode.scene = None
-            for text in cue.get('after') or ():
-                body.add('dialogue', text=story_text(text, episode.tokens()))
-        if quest_id in keys.finished:
-            body.store(keys.finished[quest_id], '1')
+                # (a staged chain leaves its quest cards' captions out, which the scenes after them say again; owner,
+                # 2026-12-03, on The Mean Girl. One the story needs is the staging's own, in story words)
+                request = (episode.staging.get('requests') or {}).get(quest_id, '')
+            giver = quest.get('quest_giver_reference_name')
+            if request:
+                character, name = episode.person(giver) if giver else ('', '')
+                body.add('dialogue', text=story_text(request, episode.tokens()), character=character,
+                         speaker='' if character else name, theme=episode.named_themes.get(name, THEME_FEMALE))
+            place, quest_track = None, own
+            for invocation, kind in ((quest.get('start_script'), 'intro'), (quest.get('end_script'), 'outro')):
+                name = scene_name(invocation, quest_id, kind)
+                if name is None:
+                    continue
+                if name not in episode.functions:
+                    missing.append(name)
+                    continue
+                picture, place, how = scene_background(episode, name, episode.functions[name][1], quest.get('title') or '',
+                                                       place)
+                mood = hss_music.mood_of(*scene_texts(episode.functions[name][1]), place, how) if own is not None else None
+                quest_track = hss_music.resource(hss_music.track_of(mood)) if mood else quest_track
+                episode.scene_auto[name] = dict(quest=quest_id, place=place, how=how,
+                                                track=hss_music.MUSIC_TRACKS[quest_track - hss_music.MUSIC_BASE]
+                                                if quest_track else None)
+                if episode.staging:
+                    # (a staged chain is set by hand throughout: a scene with no cue keeps what's shown and playing)
+                    cue = staged.get(name) or {}
+                    picture = hss_staging.picture_id(cue['bg'], episode.table is not None) if cue.get('bg') else None
+                    quest_track = hss_staging.track_id(cue['music']) if cue.get('music') and own is not None else None
+                else:
+                    cue = {}
+                body.show(picture)
+                body.play(quest_track)
+                episode.scene, body.scene_line = name, 0
+                for text in cue.get('narration') or ():
+                    body.add('dialogue', text=story_text(text, episode.tokens()))
+                body.returns.append([])
+                body.block(episode.functions[name][1])
+                body.pending += body.returns.pop()
+                episode.scene = None
+                if cue.get('detour'):
+                    detour(cue['detour'], cue)
+                    continue
+                for text in cue.get('after') or ():
+                    body.add('dialogue', text=story_text(text, episode.tokens()))
+            if quest_id in keys.finished:
+                body.store(keys.finished[quest_id], '1')
+
+    play(episode.quests)
     if episode.staging.get('end'):
         body.stage(episode.staging['end'])
     date_question(body, episode)

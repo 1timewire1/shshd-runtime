@@ -1,7 +1,7 @@
 {
   "about": "The First Party (batch 1, 2026-12-03): Julian enrolls, Payton plans the school's first party, Autumn's forgotten birthday.",
-  "revision": 1,
-  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
+  "revision": 2,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.", "2 (2026-12-04): Autumn's birthday as a detour at Julian's question (premium_0001_autumn, ROADMAP 4.5a); the after narration is the stay answer's."],
   "scenes": {
     "outro_homecoming_1": {
       "bg": "quad", "music": "music_romance_friendly",
@@ -15,7 +15,9 @@
       "bg": "gym",
       "narration": ["You spend the next few days shopping for decorations, and two new preps enroll, eager to help.",
                     "With everyone pitching in, the gym starts to look ready for a party."],
-      "after": ["You promise Julian you'll come up with something for Autumn. But there's still a party to plan, and Payton is waving you over."],
+      "after": ["You promise Julian you'll come up with something for Autumn later. But there's still a party to plan, and Payton is waving you over."],
+      "detour": {"chain": "premium_0001_autumn", "go": "Let's do it.", "stay": "Later. We've got a party to plan.",
+                 "back": ["Autumn's birthday ends with cake all over the art room. The next morning, Payton is waiting for you with her party plans."]},
       "lines": {
         "17": {"music": "music_romance_thoughtful"}
       }
