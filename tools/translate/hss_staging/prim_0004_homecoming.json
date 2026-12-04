@@ -1,5 +1,8 @@
 {
   "about": "Homecoming: the H6b pilot, staged by hand (2026-12-03). Pictures and tracks per scene and at the story's turns; narration for what the game had you build or do between parts.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): Payton's scene keeps the happy track after her thanks; the game's two picked players are guys (locker room, field)."],
+  "picks": {"prim_0004_homecoming_10": {"2": {"gender": "male"}, "3": {"gender": "male"}}},
   "scenes": {
     "outro_homecoming_1": {
       "bg": "quad", "music": "music_romance_upbeat",
@@ -50,8 +53,7 @@
       "narration": ["You scrape the money together: a bake sale, a car wash, and a little from the school's own budget.",
                     "You find Payton in the parking lot behind the school, where the floats are kept, picking glitter off the broken one."],
       "lines": {
-        "3": {"music": "music_romance_cheerful"},
-        "4": {"music": "music_romance_thoughtful"}
+        "3": {"music": "music_romance_cheerful"}
       }
     },
     "outro_homecoming_7": {

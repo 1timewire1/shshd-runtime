@@ -7,12 +7,16 @@ A staging file, hss_staging/<chain id>.json:
 
     {"scenes": {"<scene>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...],
                             "lines": {"<n>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...]}}}},
-     "end": {"narration": ["...", ...]}}
+     "end": {"narration": ["...", ...]},
+     "picks": {"<quest id>": {"<slot>": {"gender": "male" | "female"}}},
+     "revision": N}
 
 A scene is a quest's intro or outro (its function's name, as `dump` lists it). Its "bg", "music" and "narration" apply as
 it starts (narration over its picture, before its first line); "lines" apply before its line n (counted from 0 in the
 order the script is written, as `dump` numbers them; a line inside an `if` arm changes only that arm). "end": after the
-chain's last scene.
+chain's last scene. "picks": a quest's classmate slot (1-3, $HSS_Qn) in the gender the story needs (Homecoming's football
+players). "revision": raised with each change after the episode has been played, so a newer build replaces the copy
+players have (the episode's version is hss.EPISODE_VERSION + it).
 
 PICTURE: a place of hss_backgrounds.PLACES, with "/night" or "/sunset" for that time ("hallway/night"), or a Choices
 background by name ("ch:bgz_romance_int_school_hallway_neutral"), which must be in hss_backgrounds.ADDON_BACKGROUNDS.

@@ -1413,7 +1413,9 @@ def quest_classmate(episode, quest_id, n, spec):
     if memo in episode.quest_picks:
         return episode.quest_picks[memo]
     seed = f'{quest_id}/{n}'
-    gender = (spec.get('gender') or '').lower() or generic_gender(seed)
+    # (the staging's gender for this slot, where the story needs one: Homecoming's football players; owner, 2026-12-03)
+    staged = ((episode.staging.get('picks') or {}).get(quest_id) or {}).get(str(n)) or {}
+    gender = staged.get('gender') or (spec.get('gender') or '').lower() or generic_gender(seed)
     type_code = episode.type_code(spec['type']) if spec['kind'] == 'typed' else 0
     if spec['kind'] == 'typed':
         episode.typed_picks.append((quest_id, spec['type'], gender))
@@ -1639,7 +1641,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     episode.staging = hss_staging.load(chain_id) if staging is None else staging
     staged = episode.staging.get('scenes') or {}
     project = Project(title=chain_title(episode.quests), game='shs', pack_id=PACK_ID, episode_id=episode_id,
-                      episode_version=EPISODE_VERSION, nodes=[])
+                      episode_version=EPISODE_VERSION + int(episode.staging.get('revision', 0)), nodes=[])
     body = Builder(episode, 'n')
     missing = []
     opening_picture = opening_background(episode)
