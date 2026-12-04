@@ -13,12 +13,12 @@
       "narration": ["Julian waits by his car in the school lot, keys in hand."]
     },
     "outro_autumn_3": {
-      "bg": "car",
+      "bg": "ch:bgz_romance_int_car_lake_town_day",
       "narration": ["Two hours of highway and sports talk radio later, Julian pulls up outside For Goodness Cake."],
       "lines": {
         "3": {"bg": "bakery"},
-        "5": {"bg": "car"},
-        "13": {"music": "music_romance_sentimental"},
+        "5": {"bg": "ch:bgz_romance_int_car_lake_town_day"},
+        "13": {"bg": "car", "music": "music_romance_sentimental"},
         "24": {"bg": "parking_lot/sunset", "music": "music_romance_friendly"}
       }
     },

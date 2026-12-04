@@ -14,8 +14,8 @@
       "narration": ["An hour later, the scouting party pulls back in beside the campsite."]
     },
     "outro_julian_1_3": {
-      "bg": "garage", "music": "music_romance_comedy_mischief",
-      "narration": ["You hand over the money. By late afternoon, Nishan has turned the school garage into a workshop, and nobody is allowed to look under the tarp."]
+      "bg": "ch:bgz_layered_romance_garage_mechanical_neutral", "music": "music_romance_comedy_mischief",
+      "narration": ["You hand over the money. By late afternoon, Nishan has taken over the auto shop classroom, and nobody is allowed to look under the tarp."]
     },
     "intro_julian_1_4": {
       "bg": "parking_lot/sunset", "music": "music_romance_tense_new",

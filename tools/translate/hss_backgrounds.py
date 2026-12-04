@@ -120,7 +120,10 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bg_romance_int_stables_fancy_day', 'ch:bg_crime_ext_trailerpark_entrance_night',
                      'ch:bgz_romance_ext_planet_tough_day', 'ch:bgz_reg_modern_int_hall_grand_neutral',
                      'ch:bg_ill_ext_stadium_gfu_gameday_day', 'ch:bg_romance_int_dance_studio_neutral',
-                     'ch:bg_romance_int_home_living_room_warm_day')
+                     'ch:bg_romance_int_home_living_room_warm_day',
+                     # revision 9 (owner's play of the detours): Julian's car parked on a small-town street (the cake
+                     # stop) and a school auto shop's garage bays (Nishan's workshop)
+                     'ch:bgz_romance_int_car_lake_town_day', 'ch:bgz_layered_romance_garage_mechanical_neutral')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).
