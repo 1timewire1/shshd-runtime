@@ -1,0 +1,50 @@
+{
+  "about": "Slumber Party (side story, 2026-12-04): a detour from The School Play (outro_play_10), Autumn's first slumber party: nail art, a rom-com, first-kiss stories, the werewolf prank, Julian's phone, and cupcakes at dawn.",
+  "scenes": {
+    "outro_premium_0006_slumber_1": {
+      "bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_cheerful",
+      "lines": {
+        "8": {"music": "music_romance_comedy_mischief"},
+        "13": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0006_slumber_2": {
+      "music": "music_romance_friendly"
+    },
+    "outro_premium_0006_slumber_2": {
+      "lines": {
+        "11": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0006_slumber_3": {
+      "music": "music_romance_romcom"
+    },
+    "outro_premium_0006_slumber_3": {
+      "lines": {
+        "19": {"music": "music_romance_wistful"},
+        "31": {"music": "music_romance_romcom"},
+        "32": {"music": "music_romance_tense_brewing"},
+        "37": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0006_slumber_4": {
+      "bg": "backyard/night", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0006_slumber_4": {
+      "lines": {
+        "11": {"music": "music_romance_hijinks"},
+        "38": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_friendly"},
+        "42": {"music": "music_romance_sentimental"},
+        "48": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_premium_0006_slumber_5": {
+      "bg": "kitchen/night", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0006_slumber_5": {
+      "lines": {
+        "10": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

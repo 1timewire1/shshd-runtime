@@ -136,7 +136,9 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_int_boutique_cosmetic_neutral', 'ch:bgz_romance_int_museum_louvre_neutral',
                      'ch:bgz_romance_ext_street_paris_day', 'ch:bg_romance_int_restaurant_parisian_day',
                      'ch:bgz_romance_int_backstage_fashion_neutral', 'ch:bgz_romance_int_apartment_paris_day',
-                     'ch:bgz_romance_ext_balcony_paris_eiffel_day', 'ch:bgz_romance_int_catwalk_fashion_neutral')
+                     'ch:bgz_romance_ext_balcony_paris_eiffel_day', 'ch:bgz_romance_int_catwalk_fashion_neutral',
+                     # revision 11 (the School Play's slumber party detour): Autumn's bedroom at night, an artist's room
+                     'ch:bgz_romance_int_bedroom_cozy_night')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

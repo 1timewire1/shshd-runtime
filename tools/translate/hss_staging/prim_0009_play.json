@@ -1,7 +1,8 @@
 {
   "about": "The Show Must Go On (batch 1, 2026-12-03): Romeo and Juliet for the first board member, method acting, an open-air stage, a musical finale.",
-  "revision": 1,
-  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in."],
+  "revision": 2,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.",
+                     "2 (2026-12-04): Autumn's slumber party invitation is a detour to the Slumber Party side story (premium_0006_slumber)."],
   "scenes": {
     "intro_play_1": {
       "bg": "auditorium", "music": "music_romance_action_fun",
@@ -77,6 +78,10 @@
     "outro_play_10": {
       "bg": "party/night", "music": "music_romance_electronic_dance_party",
       "narration": ["The after-party goes on until well past midnight."],
+      "after": ["Autumn shrugs and smiles. There'll be other parties, and the next board member still needs winning over."],
+      "detour": {"chain": "premium_0006_slumber", "go": "Count me in!", "stay": "I'd better sit this one out.",
+                 "back": ["On Monday, you're back at school, yawning through first period and still smelling faintly of frosting.", "Two board members still need convincing."],
+                 "back_bg": "quad", "back_music": "music_romance_cheerful"},
       "lines": {
         "3": {"music": "music_romance_friendly"}
       }

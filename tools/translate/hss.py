@@ -53,8 +53,9 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # 3 the typed picks' looks (the second portrait range: 102, skin tones mixed by clique) and the in-episode music; 4 the
 # backgrounds filled and panned as Claire Hart's scenes (hss_addon.SLICES); 5 HSS's own music from its IPA, the pilot's
 # staged tracks and pictures (hss_staging); 6 the first main-story batch's places (the empty lot, Hearst High's field,
-# campsite, alley, robotics, computer lab, outdoor stage, backstage) and music_adventure_chill.
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 10
+# campsite, alley, robotics, computer lab, outdoor stage, backstage) and music_adventure_chill; 7-10 batch 2's places
+# and side stories; 11 Autumn's bedroom at night (the School Play's slumber party detour).
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 11
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
