@@ -1,7 +1,7 @@
 {
   "about": "Spring Fling (Events batch H2, 2026-12-05): Autumn takes over the Spring Fling from Payton and makes it 'Try a New Thing': nerds decorate (with Zurich's Boog), jocks make the food, a wallflower DJs, a gamer sells tickets and a cheerleader runs the photo booth; Payton panics, then saves the night by getting the party going. Your dance partner and the King and Queen are the player's choice. Default place kept (after ch. 5): Autumn speaks of Hearst and of coming to your school, which she has by then.",
   "picks": {
-    "premium_0135_spring2018_8": {"1": {"choose": true, "ask": "Who do you dance with?"}},
+    "premium_0135_spring2018_8": {"1": {"choose": true, "speakers": true, "ask": "Who do you dance with?"}},
     "premium_0135_spring2018_9": {
       "1": {"choose": true, "ask": "Who do you pick for Spring Fling King?"},
       "2": {"choose": true, "ask": "And who do you pick for Spring Fling Queen?"}

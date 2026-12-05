@@ -2,7 +2,7 @@
   "about": "School Carnival (batch 2, 2026-12-04): Payton's binder, the rides, Mia's gourmet food, Sakura's games, the Tunnel of Love.",
   "revision": 2,
   "revision_notes": ["1 (2026-12-04): the game's 'One quick trip to the toy store later...' restored (the translator took a story 'store' for the game's Store and dropped it), so the narration that said the same is gone and this scene's cues move down a line.", "2 (owner, 2026-12-04): who goes into the Tunnel of Love is the player's choice now (picks 'choose'), not a classmate picked for them."],
-  "picks": {"prim_0016_carnival_8": {"2": {"choose": true, "ask": "Who do you take into the Tunnel of Love?"}}},
+  "picks": {"prim_0016_carnival_8": {"2": {"choose": true, "speakers": true, "ask": "Who do you take into the Tunnel of Love?"}}},
   "scenes": {
     "outro_carnival_1": {
       "bg": "quad", "music": "music_romance_upbeat",

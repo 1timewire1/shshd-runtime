@@ -1,7 +1,7 @@
 {
   "about": "Valentine's Day (Events batch H1, 2026-12-05): Payton throws the perfect Valentine's dance: glitter in the gym, matchmaking dates when too many buy solo tickets, red velvet cupcakes with Autumn, dressing up, Payton's speech that turns the night into a pressure cooker, Julian's tie crisis, break-ups, Payton's story of her first Valentine's Day, her apology on a table, and a slow dance. Default place kept (ch. 3): it needs only Payton, Autumn and Julian.",
   "picks": {
-    "seasonal_0089_valentines2018_11": {"1": {"choose": true, "ask": "Who do you slow dance with?"}}
+    "seasonal_0089_valentines2018_11": {"1": {"choose": true, "speakers": true, "ask": "Who do you slow dance with?"}}
   },
   "scenes": {
     "inter_preview": {

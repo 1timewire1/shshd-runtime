@@ -5,7 +5,7 @@
       "1": {"choose": true, "ask": "Who do you sit next to at dinner?"},
       "2": {"choose": true, "ask": "And on your other side?"}
     },
-    "seasonal_0087_newyears2018_8": {"1": {"choose": true, "ask": "Who do you kiss at midnight?"}}
+    "seasonal_0087_newyears2018_8": {"1": {"choose": true, "speakers": true, "ask": "Who do you kiss at midnight?"}}
   },
   "scenes": {
     "inter_preview": {

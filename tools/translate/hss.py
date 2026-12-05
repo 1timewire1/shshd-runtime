@@ -60,8 +60,8 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # Dare); 14-21 batches 4-11's places (hss_backgrounds); 22 the lists by kind and Story Order (hss_lists, in its manifest);
 # 23 side batch S1's places; 24 S2's; 25 S3-S4's; 26 S5-S6's; 27 the named dates' (and Story Order puts a guest's date
 # after their guest story); 28 the guest stories'; 29 the story premiums'; 30 the
-# holidays'.
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 30
+# holidays'; 31 the Lincoln Memorial (ch. 67) and partner picks that offer friends who speak in the quest.
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 31
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -1638,8 +1638,9 @@ def pick_choices(episode, quest_id, n, spec, candidates=()):
     chosen = [c for c in dict.fromkeys(candidates) if c not in spec['except']]     # (as the unstaged choice offers them)
     for reference in people:
         entry = episode.cast.get(reference)
+        # (a partner pick, "speakers": also those who talk in the pick's quest, as HSS let you send them: owner, 2026-12-05)
         if reference in chosen or reference == 'YOU' or reference in spec['except'] or entry is None \
-                or reference in own:
+                or (reference in own and not staged.get('speakers')):
             continue
         if gender and (entry.get('gender') or '').lower() not in ('', gender):
             continue

@@ -10,13 +10,13 @@
       "1": {"choose": true, "ask": "Who should get the jet ski date?"},
       "2": {"choose": true, "ask": "And who rides with them?"}
     },
-    "premium_0128_valentines2018_5": {"1": {"choose": true, "ask": "Who do you take on the gondola ride?"}},
+    "premium_0128_valentines2018_5": {"1": {"choose": true, "speakers": true, "ask": "Who do you take on the gondola ride?"}},
     "premium_0128_valentines2018_6": {"2": {"choose": true, "ask": "Who goes on the football date with Julian?"}},
     "premium_0128_valentines2018_7": {
       "1": {"choose": true, "ask": "Who should get the spa date?"},
       "2": {"choose": true, "ask": "And who goes with them?"}
     },
-    "premium_0128_valentines2018_8": {"1": {"choose": true, "ask": "Who do you take to the French restaurant?"}}
+    "premium_0128_valentines2018_8": {"1": {"choose": true, "speakers": true, "ask": "Who do you take to the French restaurant?"}}
   },
   "scenes": {
     "inter_preview": {

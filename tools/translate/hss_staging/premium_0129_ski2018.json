@@ -4,7 +4,7 @@
     "premium_0129_ski2018_2": {"2": {"gender": "female"}},
     "premium_0129_ski2018_3": {"1": {"as": "premium_0129_ski2018_2/2"}, "2": {"gender": "male"}},
     "premium_0129_ski2018_8": {"1": {"as": "premium_0129_ski2018_3/1"}, "2": {"as": "premium_0129_ski2018_3/2"}},
-    "premium_0129_ski2018_10": {"1": {"choose": true, "ask": "Who do you sit with by the fire?"}}
+    "premium_0129_ski2018_10": {"1": {"choose": true, "speakers": true, "ask": "Who do you sit with by the fire?"}}
   },
   "scenes": {
     "inter_preview": {

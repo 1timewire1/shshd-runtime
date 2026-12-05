@@ -5,7 +5,7 @@
             "premium_0120_harvest2017_3": {"1": {"as": "premium_0120_harvest2017_2/1"},
                                           "2": {"as": "premium_0120_harvest2017_2/2"}},
             "premium_0120_harvest2017_5": {"1": {"as": "premium_0120_harvest2017_2/2"}},
-            "premium_0120_harvest2017_8": {"2": {"choose": true, "ask": "Who do you ask to dance?"}}},
+            "premium_0120_harvest2017_8": {"2": {"choose": true, "speakers": true, "ask": "Who do you ask to dance?"}}},
   "scenes": {
     "inter_preview": {
       "bg": "quad", "music": "music_romance_friendly",

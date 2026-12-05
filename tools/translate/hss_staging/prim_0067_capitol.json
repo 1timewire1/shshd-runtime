@@ -30,10 +30,10 @@
       "bg": "ch:bg_romance_ext_campus_park_spring_day", "music": "music_crime_chill_long"
     },
     "intro_prim_0067_capitol_4": {
-      "bg": "ch:bgz_romance_ext_temple_ceres_day", "music": "music_romance_adventurous"
+      "bg": "ch:bgz_romance_ext_memorial_lincoln_night", "music": "music_romance_adventurous"
     },
     "outro_prim_0067_capitol_4": {
-      "bg": "ch:bgz_romance_ext_temple_ceres_day", "music": "music_romance_hijinks",
+      "bg": "ch:bgz_romance_ext_memorial_lincoln_night", "music": "music_romance_hijinks",
       "lines": {
         "7": {"music": "music_crime_chill_long"}
       }

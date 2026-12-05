@@ -2,7 +2,7 @@
   "about": "The Cotillion (batch 2, 2026-12-04): Lacey asks Julian, the Grand Hall, the dais, Chic Boutique and Pandora's black roses, the waltz, the limos, the vote and the paint.",
   "revision": 2,
   "revision_notes": ["1 (2026-12-04): the game's 'At the store...' restored (the translator took a story 'store' for the game's Store and dropped it).", "2 (owner, 2026-12-04): who rides in the limo and who your date is are the player's choice now (picks 'choose'), not a classmate picked for them."],
-  "picks": {"prim_0018_cotillion_9": {"1": {"choose": true, "ask": "Who rides in the limo with you?"}, "2": {"choose": true, "ask": "And who else?"}}, "prim_0018_cotillion_10": {"2": {"choose": true, "ask": "Who is your date to the Cotillion?"}}},
+  "picks": {"prim_0018_cotillion_9": {"1": {"choose": true, "ask": "Who rides in the limo with you?"}, "2": {"choose": true, "ask": "And who else?"}}, "prim_0018_cotillion_10": {"2": {"choose": true, "speakers": true, "ask": "Who is your date to the Cotillion?"}}},
   "scenes": {
     "outro_cotillion_1": {
       "bg": "quad", "music": "music_romance_hijinks",

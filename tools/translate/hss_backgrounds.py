@@ -342,7 +342,9 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bg_romance_ext_hottub_snowy_day', 'ch:bgz_romance_int_bus_charter_luxury_day',
                      'ch:bgz_romance_ext_ornate_pirate_ship_day', 'ch:bgz_romance_ext_hotel_pool_day',
                      'ch:bgz_romance_ext_movie_lawn_sunset_night', 'ch:bgz_romance_ext_festival_fall_day',
-                     'ch:bgz_historical_int_blacksmith_pirate_neutral')
+                     'ch:bgz_historical_int_blacksmith_pirate_neutral',
+                     # revision 31 (owner, 2026-12-05): the real Lincoln Memorial, at night, for ch. 67
+                     'ch:bgz_romance_ext_memorial_lincoln_night')
 ADDON_BG_BASE = 28000
 # The add-on's background ids: the first 400 from 28000, then (2026-12-05, the story premiums) on from 28500, past the
 # music (hss_music: 28400 on). A picture keeps its id once given, as its place in ADDON_BACKGROUNDS does.
