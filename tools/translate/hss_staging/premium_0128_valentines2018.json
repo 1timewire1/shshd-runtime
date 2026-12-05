@@ -1,0 +1,121 @@
+{
+  "about": "Playing Cupid (Events batch H1, 2026-12-05): a date company sends Payton seven Valentine's dates to try, and you help her pick who goes: a hot air balloon at dawn, Payton's catamaran, scuba and horseback day, jet skis and a tiki dinner, your gondola ride, Julian's day with a pro football team, a spa night, and your Paris-themed dinner that ends with a tablecloth fire and crepes, then the reviews over peppermint lattes. Default place kept (ch. 4).",
+  "picks": {
+    "premium_0128_valentines2018_2": {
+      "1": {"choose": true, "ask": "Who should go up in the hot air balloon?"},
+      "2": {"choose": true, "ask": "And who goes with them?"}
+    },
+    "premium_0128_valentines2018_3": {"2": {"choose": true, "ask": "Who goes on the sea date with Payton?"}},
+    "premium_0128_valentines2018_4": {
+      "1": {"choose": true, "ask": "Who should get the jet ski date?"},
+      "2": {"choose": true, "ask": "And who rides with them?"}
+    },
+    "premium_0128_valentines2018_5": {"1": {"choose": true, "ask": "Who do you take on the gondola ride?"}},
+    "premium_0128_valentines2018_6": {"2": {"choose": true, "ask": "Who goes on the football date with Julian?"}},
+    "premium_0128_valentines2018_7": {
+      "1": {"choose": true, "ask": "Who should get the spa date?"},
+      "2": {"choose": true, "ask": "And who goes with them?"}
+    },
+    "premium_0128_valentines2018_8": {"1": {"choose": true, "ask": "Who do you take to the French restaurant?"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["One afternoon in early February, Payton comes running up to you on the quad."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0128_valentines2018_1": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "intro_premium_0128_valentines2018_2": {
+      "bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_friendly"
+    },
+    "outro_premium_0128_valentines2018_2": {
+      "bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_upbeat",
+      "lines": {
+        "3": {"bg": "ch:bg_timeline_romance_ext_balloon_air_day"},
+        "14": {"music": "music_romance_sentimental"},
+        "18": {"bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_hijinks"},
+        "24": {"bg": "quad", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_premium_0128_valentines2018_3": {
+      "bg": "beach", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0128_valentines2018_3": {
+      "bg": "beach", "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"bg": "ch:bgz_romance_ext_coral_reef_day", "music": "music_romance_sentimental"},
+        "20": {"bg": "ch:bgz_romance_int_cave_bioluminescent_neutral", "music": "music_romance_romcom"},
+        "24": {"fix": {"Mmmm....": "Mmmm..."}},
+        "31": {"bg": "beach", "music": "music_romance_cheerful"},
+        "34": {"bg": "stable"},
+        "37": {"bg": "beach/sunset", "music": "music_romance_sentimental"},
+        "49": {"bg": "quad", "music": "music_romance_cheerful", "narration": ["Back at school, you track Payton down to hear how it went."]}
+      }
+    },
+    "intro_premium_0128_valentines2018_4": {
+      "bg": "marina", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0128_valentines2018_4": {
+      "bg": "beach", "music": "music_romance_action_fun",
+      "lines": {
+        "15": {"bg": "island/sunset", "music": "music_romance_romcom"},
+        "20": {"bg": "quad", "music": "music_romance_cheerful", "narration": ["Later, Payton tells you all about the jet ski date."]}
+      }
+    },
+    "intro_premium_0128_valentines2018_5": {
+      "bg": "ch:bgz_romance_ext_neighborhood_quaint_day", "music": "music_romance_romcom"
+    },
+    "outro_premium_0128_valentines2018_5": {
+      "bg": "ch:bgz_romance_ext_canal_romantic_day", "music": "music_romance_romcom",
+      "lines": {
+        "17": {"music": "music_romance_sentimental"},
+        "33": {"bg": "cafe", "music": "music_romance_friendly"},
+        "39": {"bg": "quad", "music": "music_romance_cheerful", "narration": ["Payton is waiting when you get back to school, her date offers in hand."]}
+      }
+    },
+    "intro_premium_0128_valentines2018_6": {
+      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0128_valentines2018_6": {
+      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_romance_action_fun",
+      "lines": {
+        "18": {"music": "music_romance_friendly"},
+        "30": {"bg": "quad", "music": "music_romance_cheerful", "narration": ["That evening, you and Payton compare notes on Julian's big day."]}
+      }
+    },
+    "intro_premium_0128_valentines2018_7": {
+      "bg": "ch:bg_ill_int_spa_relaxation_lounge_day", "music": "music_crime_chill_long"
+    },
+    "outro_premium_0128_valentines2018_7": {
+      "bg": "ch:bg_ill_int_spa_relaxation_lounge_day", "music": "music_crime_chill_long",
+      "lines": {
+        "3": {"bg": "cafe"},
+        "5": {"music": "music_romance_comedy_mischief"},
+        "21": {"bg": "ch:bgz_romance_ext_hottub_forest_night", "music": "music_romance_sentimental"},
+        "32": {"bg": "quad", "music": "music_romance_cheerful", "narration": ["Payton comes bouncing up to you the following morning."]}
+      }
+    },
+    "intro_premium_0128_valentines2018_8": {
+      "bg": "ch:bg_romance_int_restaurant_parisian_day", "music": "music_romance_romcom"
+    },
+    "outro_premium_0128_valentines2018_8": {
+      "bg": "ch:bg_romance_int_restaurant_parisian_day", "music": "music_romance_romcom",
+      "lines": {
+        "12": {"music": "music_romance_hijinks"},
+        "36": {"music": "music_romance_comedy_mischief"},
+        "45": {"bg": "street/night", "music": "music_romance_romcom"},
+        "60": {"bg": "quad", "music": "music_romance_cheerful", "narration": ["The next day, Payton can't wait to hear about your evening."]}
+      }
+    },
+    "outro_premium_0128_valentines2018_9": {
+      "bg": "cafe", "music": "music_romance_friendly",
+      "lines": {
+        "21": {"bg": "hallway", "music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

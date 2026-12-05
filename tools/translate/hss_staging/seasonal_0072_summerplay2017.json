@@ -1,0 +1,58 @@
+{
+  "about": "Summer Splash (Events batch H3, 2026-12-05): Payton's free tickets to Splash Palace Waterpark: the first one in the pool, two towel thieves, the Sharknado waterslide, a rescue, and a light show on a wall of mist.",
+  "picks": {"seasonal_0072_summerplay2017_2": {"1": {"choose": true, "ask": "Who goes in the water first?", "people": []}},
+            "seasonal_0072_summerplay2017_3": {"1": {"choose": true, "ask": "Who chases the towel thieves?", "people": []}},
+            "seasonal_0072_summerplay2017_4": {"1": {"choose": true, "ask": "Who rides the Sharknado first?", "people": []}},
+            "seasonal_0072_summerplay2017_5": {"1": {"choose": true, "ask": "Who dives in to save the boy?", "people": []}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0072_summerplay2017_1": {
+      "bg": "parking_lot", "music": "music_romance_upbeat",
+      "lines": {
+        "25": {"bg": "ch:bgz_romance_ext_hotel_pool_day", "music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_seasonal_0072_summerplay2017_2": {
+      "bg": "ch:bgz_romance_ext_hotel_pool_day", "music": "music_romance_hijinks"
+    },
+    "outro_seasonal_0072_summerplay2017_2": {
+      "bg": "ch:bgz_romance_ext_hotel_pool_day", "music": "music_romance_action_fun",
+      "lines": {
+        "21": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_seasonal_0072_summerplay2017_3": {
+      "bg": "ch:bgz_romance_ext_hotel_pool_day", "music": "music_romance_action_fun"
+    },
+    "outro_seasonal_0072_summerplay2017_3": {
+      "bg": "ch:bgz_romance_ext_hotel_pool_day", "music": "music_romance_action_fun",
+      "lines": {
+        "24": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_seasonal_0072_summerplay2017_4": {
+      "bg": "ch:bgz_romance_ext_hotel_pool_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0072_summerplay2017_4": {
+      "bg": "ch:bgz_romance_ext_hotel_pool_day", "music": "music_romance_action_fun",
+      "lines": {
+        "66": {"music": "music_romance_upbeat"},
+        "74": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_seasonal_0072_summerplay2017_5": {
+      "bg": "ch:bgz_romance_ext_hotel_pool_day", "music": "music_romance_tense_action"
+    },
+    "outro_seasonal_0072_summerplay2017_5": {
+      "bg": "ch:bgz_romance_ext_hotel_pool_day", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"bg": "ch:bgz_romance_ext_movie_lawn_sunset_night", "music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

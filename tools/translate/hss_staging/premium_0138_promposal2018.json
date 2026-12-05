@@ -1,0 +1,72 @@
+{
+  "about": "The Prom-posal (Events batch H2, 2026-12-05): Payton recruits you for the most epic Prom ever; you plan a Prom-posal (rose petals and the marching band, a treasure hunt, or being asked yourself), decorate the hall as the Seven Wonders, shop at Prom Palace, find Autumn at the sale rack worried about money, and fill the school with flowers. It leads straight into The Perfect Prom (premium_0139_prom2018, its unlock), so it is placed with it, after ch. 16 (HSS: after ch. 8).",
+  "place": "prim_0016_carnival",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"skip": true},
+        "1": {"skip": true}
+      }
+    },
+    "outro_premium_0138_promposal2018_1": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0138_promposal2018_2": {
+      "bg": "hallway", "music": "music_romance_romcom",
+      "narration": ["That evening, you go out on a date."]
+    },
+    "intro_premium_0138_promposal2018_3": {
+      "bg": "hallway", "music": "music_romance_romcom"
+    },
+    "outro_premium_0138_promposal2018_3": {
+      "bg": "hallway", "music": "music_romance_sentimental",
+      "lines": {
+        "0": {"bg": "field"},
+        "13": {"bg": "quad", "music": "music_romance_romcom"},
+        "15": {"bg": "computer_lab"},
+        "18": {"bg": "garden", "music": "music_romance_sentimental"},
+        "40": {"bg": "quad", "music": "music_romance_upbeat"},
+        "48": {"bg": "dance"}
+      }
+    },
+    "inter_decorate": {
+      "bg": "dance", "music": "music_romance_upbeat",
+      "narration": ["You chip in to pay for the decorations."]
+    },
+    "outro_premium_0138_promposal2018_4": {
+      "bg": "dance", "music": "music_romance_upbeat"
+    },
+    "intro_premium_0138_promposal2018_5": {
+      "bg": "boutique", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0138_promposal2018_5": {
+      "bg": "boutique", "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"},
+        "12": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_premium_0138_promposal2018_6": {
+      "bg": "boutique", "music": "music_romance_cheerful",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0138_promposal2018_7": {
+      "bg": "boutique", "music": "music_romance_thoughtful"
+    },
+    "outro_premium_0138_promposal2018_7": {
+      "bg": "boutique", "music": "music_romance_sentimental",
+      "lines": {
+        "15": {"bg": "quad", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_premium_0138_promposal2018_8": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"skip": true}
+      }
+    }
+  }
+}

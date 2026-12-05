@@ -1,0 +1,85 @@
+{
+  "about": "Grad Party (Events batch H2, 2026-12-05): Payton heads the underclassmen's party for the seniors; you pick the theme in the Artist Hangout, run the photo booth with Autumn, bowl in giant hamster balls at Julian's games, hear the valedictorian, sign yearbooks with Nishan, and ride the Ferris wheel with a special senior (the player's choice of two seniors). Placed after ch. 7 (HSS: after ch. 6): one of its branches asks after Payton's plans from Summer Road Trip (premium_0114_roadtrip2017, after ch. 6), so this comes after it.",
+  "place": "prim_0007_mystery",
+  "picks": {
+    "seasonal_0096_gradparty2018_7": {"1": {"choose": true, "ask": "Who do you ride the Ferris wheel with?", "people": []}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"skip": true},
+        "15": {"skip": true}
+      }
+    },
+    "outro_seasonal_0096_gradparty2018_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_int_classroom_art_neutral"}
+      }
+    },
+    "intro_seasonal_0096_gradparty2018_2": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0096_gradparty2018_2": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "26": {"music": "music_romance_thoughtful"},
+        "38": {"bg": "fair/sunset", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0096_gradparty2018_3": {
+      "bg": "ch:bgz_romance_int_booth_photo_generic_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0096_gradparty2018_3": {
+      "bg": "ch:bgz_romance_int_booth_photo_generic_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"},
+        "25": {"music": "music_romance_upbeat"},
+        "29": {"bg": "ch:bg_romance_ext_campus_modern_night"},
+        "30": {"bg": "field/night", "music": "music_romance_action_fun"}
+      }
+    },
+    "intro_seasonal_0096_gradparty2018_4": {
+      "bg": "field/night", "music": "music_romance_action_fun",
+      "lines": {
+        "3": {"narration": ["{QUEST_CHAR_2_NAME}, one of the seniors, comes over to watch."]}
+      }
+    },
+    "outro_seasonal_0096_gradparty2018_4": {
+      "bg": "field/night", "music": "music_romance_action_fun",
+      "lines": {
+        "17": {"music": "music_romance_friendly"},
+        "28": {"music": "music_romance_thoughtful"},
+        "40": {"bg": "ch:bg_romance_ext_campus_modern_night", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0096_gradparty2018_5": {
+      "bg": "ch:bg_romance_ext_campus_modern_night", "music": "music_romance_sentimental"
+    },
+    "outro_seasonal_0096_gradparty2018_5": {
+      "bg": "ch:bg_romance_ext_campus_modern_night", "music": "music_romance_sentimental",
+      "lines": {
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0096_gradparty2018_6": {
+      "bg": "ch:bg_romance_ext_campus_modern_night", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0096_gradparty2018_6": {
+      "bg": "ch:bg_romance_ext_campus_modern_night", "music": "music_romance_friendly",
+      "lines": {
+        "32": {"bg": "fair/night", "music": "music_romance_wistful"}
+      }
+    },
+    "intro_seasonal_0096_gradparty2018_7": {
+      "bg": "ch:bgz_romance_ext_wheel_ferris_view_night", "music": "music_romance_sentimental"
+    },
+    "outro_seasonal_0096_gradparty2018_7": {
+      "bg": "ch:bgz_romance_ext_wheel_ferris_view_night", "music": "music_romance_sentimental",
+      "lines": {
+        "22": {"bg": "ch:bg_romance_ext_campus_modern_night", "music": "music_romance_wistful"}
+      }
+    }
+  }
+}

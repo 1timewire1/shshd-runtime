@@ -1,0 +1,67 @@
+{
+  "about": "Friendsgiving (Events batch H4, 2026-12-05): Autumn, Julian and Payton want to thank the school for what it has given them, so you all throw the first Friendsgiving: the cheering crowd of volunteers, the jocks and nerds cooking in the school kitchen and your pick of entree, the cheerleaders' tables and centerpieces, the dinner, Payton's tiny pies and the pie-eating contest, and your speech. Kept at HSS's place (after ch. 5): only Autumn, Julian and Payton speak, and nothing needs a later chapter.",
+  "picks": {
+    "seasonal_0083_friendsgiving2017_6": {
+      "3": {"choose": true, "ask": "Who do you sit across from?"}
+    }
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Thanksgiving is coming up, and you're hanging out on the quad with Autumn, Julian and Payton."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0083_friendsgiving2017_1": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "intro_seasonal_0083_friendsgiving2017_2": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0083_friendsgiving2017_2": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "intro_seasonal_0083_friendsgiving2017_3": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_seasonal_0083_friendsgiving2017_3": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "17": {"bg": "quad", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_seasonal_0083_friendsgiving2017_4": {
+      "bg": "cafeteria", "music": "music_romance_cheerful"
+    },
+    "outro_seasonal_0083_friendsgiving2017_4": {
+      "bg": "cafeteria", "music": "music_romance_cheerful"
+    },
+    "outro_seasonal_0083_friendsgiving2017_5": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "32": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_seasonal_0083_friendsgiving2017_6": {
+      "bg": "cafeteria", "music": "music_romance_hijinks"
+    },
+    "outro_seasonal_0083_friendsgiving2017_6": {
+      "bg": "cafeteria", "music": "music_romance_hijinks",
+      "lines": {
+        "50": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_seasonal_0083_friendsgiving2017_7": {
+      "bg": "cafeteria", "music": "music_romance_wistful"
+    },
+    "outro_seasonal_0083_friendsgiving2017_7": {
+      "bg": "cafeteria", "music": "music_romance_sentimental",
+      "lines": {
+        "19": {"music": "music_romance_upbeat"},
+        "23": {"music": "music_romance_friendly"},
+        "34": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

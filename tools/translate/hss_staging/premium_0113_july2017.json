@@ -1,0 +1,90 @@
+{
+  "about": "Independence Day (Events batch H3, 2026-12-05): General George Nishangton's Fourth of July on campus: his Student Gov assistants, Payton's couples' games and three-legged race, Julian's hot dog eating contest, a fried firing system, a 500-firework salute and a picnic blanket with your date (a classmate if you're single).",
+  "picks": {"premium_0113_july2017_4": {"1": {"as": "premium_0113_july2017_3/1"}},
+            "premium_0113_july2017_7": {"1": {"as": "premium_0113_july2017_2/2"},
+                                        "2": {"as": "premium_0113_july2017_2/3"}},
+            "premium_0113_july2017_8": {"1": {"as": "premium_0113_july2017_3/1"}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"skip": true},
+        "1": {"narration": ["It's early July."]},
+        "19": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_premium_0113_july2017_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0113_july2017_2": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0113_july2017_2": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "12": {"music": "music_romance_friendly"},
+        "16": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0113_july2017_3": {
+      "bg": "quad", "music": "music_romance_romcom"
+    },
+    "outro_premium_0113_july2017_3": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "lines": {
+        "6": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0113_july2017_4": {
+      "bg": "quad", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0113_july2017_4": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "21": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0113_july2017_5": {
+      "bg": "quad", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0113_july2017_5": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "38": {"bg": "quad/sunset", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0113_july2017_6": {
+      "bg": "quad/sunset", "music": "music_romance_thoughtful"
+    },
+    "outro_premium_0113_july2017_6": {
+      "bg": "quad/sunset", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"},
+        "20": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0113_july2017_7": {
+      "bg": "quad/night", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0113_july2017_7": {
+      "bg": "quad/night", "music": "music_romance_upbeat",
+      "lines": {
+        "33": {"music": "music_romance_romcom"},
+        "35": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_premium_0113_july2017_8": {
+      "bg": "park/night", "music": "music_romance_sentimental"
+    },
+    "outro_premium_0113_july2017_8": {
+      "bg": "park/night", "music": "music_romance_sentimental",
+      "lines": {
+        "4": {"bg": "quad/night"},
+        "5": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

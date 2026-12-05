@@ -1,0 +1,105 @@
+{
+  "about": "Spring Fling (Events batch H2, 2026-12-05): Autumn takes over the Spring Fling from Payton and makes it 'Try a New Thing': nerds decorate (with Zurich's Boog), jocks make the food, a wallflower DJs, a gamer sells tickets and a cheerleader runs the photo booth; Payton panics, then saves the night by getting the party going. Your dance partner and the King and Queen are the player's choice. Default place kept (after ch. 5): Autumn speaks of Hearst and of coming to your school, which she has by then.",
+  "picks": {
+    "premium_0135_spring2018_8": {"1": {"choose": true, "ask": "Who do you dance with?"}},
+    "premium_0135_spring2018_9": {
+      "1": {"choose": true, "ask": "Who do you pick for Spring Fling King?"},
+      "2": {"choose": true, "ask": "And who do you pick for Spring Fling Queen?"}
+    }
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0135_spring2018_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "12": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0135_spring2018_2": {
+      "bg": "gym", "music": "music_romance_comedy_mischief",
+      "narration": ["In the gym, Autumn rounds up two of the school's nerds, {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}."]
+    },
+    "outro_premium_0135_spring2018_2": {
+      "bg": "gym", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "9": {"music": "music_romance_hijinks"},
+        "15": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0135_spring2018_3": {
+      "bg": "gym", "music": "music_romance_friendly",
+      "narration": ["You and Payton fill the room with boxes of flowers."]
+    },
+    "intro_premium_0135_spring2018_4": {
+      "bg": "gym", "music": "music_romance_hijinks",
+      "narration": ["Next, Autumn brings over two jocks, {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}."]
+    },
+    "outro_premium_0135_spring2018_4": {
+      "bg": "gym", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"music": "music_romance_tense_brewing"},
+        "21": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0135_spring2018_5": {
+      "bg": "gym", "music": "music_romance_comedy_mischief",
+      "narration": ["Before long, three more classmates, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}, come looking for Autumn."]
+    },
+    "outro_premium_0135_spring2018_5": {
+      "bg": "gym", "music": "music_romance_hijinks",
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_premium_0135_spring2018_6": {
+      "bg": "gym/night", "music": "music_romance_upbeat",
+      "narration": ["At your suggestion, a nerd, a prep and a jock trade their usual looks for something new."],
+      "lines": {
+        "2": {"music": "music_romance_tense_new"},
+        "9": {"fix": {"It's feels": "It feels"}},
+        "19": {"fix": {"the nerd's decorations": "the nerds' decorations"}},
+        "32": {"music": "music_romance_thoughtful"},
+        "38": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0135_spring2018_7": {
+      "bg": "dance", "music": "music_romance_tense_brewing",
+      "lines": {
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0135_spring2018_7": {
+      "bg": "dance", "music": "music_romance_electronic_dance_party"
+    },
+    "intro_premium_0135_spring2018_8": {
+      "bg": "dance", "music": "music_romance_upbeat",
+      "lines": {
+        "9": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_premium_0135_spring2018_8": {
+      "bg": "dance", "music": "music_romance_romcom",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0135_spring2018_9": {
+      "bg": "dance", "music": "music_romance_marching"
+    },
+    "outro_premium_0135_spring2018_9": {
+      "bg": "dance", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"fix": {"Wow!\tI": "Wow! I"}},
+        "9": {"fix": {"Wow!\tI": "Wow! I"}},
+        "15": {"music": "music_romance_hijinks"},
+        "25": {"bg": "field/night", "music": "music_romance_sentimental"},
+        "42": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

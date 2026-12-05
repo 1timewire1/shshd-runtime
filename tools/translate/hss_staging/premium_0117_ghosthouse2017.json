@@ -1,0 +1,90 @@
+{
+  "about": "Ghost House (Events batch H3, 2026-12-05): trick-or-treating on Halloween night; a mummy prank, Nishan's dare that Julian stay in haunted Whitechapel Manor until midnight, a projector hidden in the greenhouse, lights out at midnight, two lace-sheeted ghosts, and floating candelabras nobody can explain.",
+  "picks": {"premium_0117_ghosthouse2017_8": {"1": {"as": "premium_0117_ghosthouse2017_2/1"},
+                                            "2": {"as": "premium_0117_ghosthouse2017_2/2"},
+                                            "3": {"as": "premium_0117_ghosthouse2017_2/3"}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0117_ghosthouse2017_1": {
+      "bg": "street/night", "music": "music_romance_upbeat"
+    },
+    "intro_premium_0117_ghosthouse2017_2": {
+      "bg": "house/night", "music": "music_romance_upbeat",
+      "narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} show up in costume to join you."],
+      "lines": {
+        "24": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_0117_ghosthouse2017_2": {
+      "bg": "house/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "18": {"music": "music_horror_mellow"}
+      }
+    },
+    "intro_premium_0117_ghosthouse2017_3": {
+      "bg": "haunted", "music": "music_horror_mellow",
+      "narration": ["Nishan's tour guide friend, {QUEST_CHAR_1_NAME}, agrees to squeeze your group in."],
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_int_hallway_haunted_neutral"}
+      }
+    },
+    "outro_premium_0117_ghosthouse2017_3": {
+      "bg": "ch:bgz_romance_int_hallway_haunted_neutral", "music": "music_horror_mellow",
+      "lines": {
+        "9": {"bg": "garden/night", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0117_ghosthouse2017_4": {
+      "bg": "garden/night", "music": "music_romance_comedy_mischief",
+      "narration": ["You help Nishan set up a row of tall hedges along the greenhouse."],
+      "lines": {
+        "9": {"fix": {"carnival fill the room": "carnival fills the room"}}
+      }
+    },
+    "intro_premium_0117_ghosthouse2017_5": {
+      "bg": "ch:bgz_romance_int_hallway_haunted_neutral", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0117_ghosthouse2017_5": {
+      "bg": "garden/night", "music": "music_horror_mellow",
+      "lines": {
+        "12": {"skip": true}
+      }
+    },
+    "outro_premium_0117_ghosthouse2017_6": {
+      "bg": "security", "music": "music_romance_comedy_mischief",
+      "narration": ["You lead Julian to the security office to find Nishan."],
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0117_ghosthouse2017_7": {
+      "bg": "ch:bgz_romance_int_hallway_haunted_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "25": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_0117_ghosthouse2017_7": {
+      "bg": "ch:bgz_romance_int_hallway_haunted_neutral", "music": "music_romance_tense_action",
+      "lines": {
+        "13": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0117_ghosthouse2017_8": {
+      "bg": "house/night", "music": "music_romance_friendly"
+    },
+    "outro_premium_0117_ghosthouse2017_8": {
+      "bg": "house/night", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_horror_mellow"},
+        "13": {"skip": true},
+        "15": {"music": "music_romance_comedy_mischief"},
+        "21": {"bg": "ch:bgz_romance_int_hallway_haunted_neutral", "music": "music_horror_mellow"}
+      }
+    }
+  }
+}

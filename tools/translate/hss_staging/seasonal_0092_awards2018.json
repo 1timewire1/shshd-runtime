@@ -1,0 +1,100 @@
+{
+  "about": "The Besties (Events batch H2, 2026-12-05): the Drama Club and the Student Government pitch a school awards show; you dress for the red carpet, two classmates open with a comedy routine, and the student body's votes (yours, here) crown the MVP, Best Dressed, Rising Star, the zombie-apocalypse survivor and the Cutest Couple, before your friends give you Best Supporting Friend. Default place kept (after ch. 5): Autumn, Payton and Julian host, and nothing needs a later cast.",
+  "picks": {
+    "seasonal_0092_awards2018_5": {"2": {"choose": true, "ask": "Your vote for school MVP goes to..."}},
+    "seasonal_0092_awards2018_6": {"2": {"choose": true, "ask": "Your vote for Best Dressed goes to..."}},
+    "seasonal_0092_awards2018_7": {"2": {"choose": true, "ask": "Your vote for Rising Star goes to..."}},
+    "seasonal_0092_awards2018_8": {"2": {"choose": true, "ask": "Your vote for Most Likely to Survive a Zombie Apocalypse goes to..."}},
+    "seasonal_0092_awards2018_9": {
+      "2": {"choose": true, "ask": "Your vote for Cutest Couple goes to..."},
+      "3": {"choose": true, "ask": "...and the other half of the couple is..."}
+    }
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["One afternoon between classes, Autumn hurries across the quad to find you."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0092_awards2018_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "1": {"narration": ["Before long, the money is set aside and the auditorium is booked for the big night."]}
+      }
+    },
+    "intro_seasonal_0092_awards2018_2": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "narration": ["Autumn brings {QUEST_CHAR_1_NAME} from the Drama Club to meet you, with {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} from the Student Government close behind."]
+    },
+    "outro_seasonal_0092_awards2018_2": {
+      "bg": "classroom", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"bg": "quad", "music": "music_romance_cheerful"}
+      }
+    },
+    "outro_seasonal_0092_awards2018_3": {
+      "bg": "bedroom/night", "music": "music_romance_cheerful",
+      "narration": ["On the night of the show, you change into your red-carpet outfit, and Payton is the first to see it."],
+      "lines": {
+        "4": {"bg": "ch:bgz_romance_ext_premiere_carpet_red_night", "music": "music_romance_upbeat"},
+        "9": {"bg": "auditorium"}
+      }
+    },
+    "intro_seasonal_0092_awards2018_4": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0092_awards2018_4": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0092_awards2018_5": {
+      "bg": "auditorium", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0092_awards2018_5": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "lines": {
+        "6": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0092_awards2018_6": {
+      "bg": "auditorium", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0092_awards2018_6": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0092_awards2018_7": {
+      "bg": "auditorium", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0092_awards2018_7": {
+      "bg": "auditorium", "music": "music_romance_upbeat",
+      "lines": {
+        "9": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_seasonal_0092_awards2018_8": {
+      "bg": "auditorium", "music": "music_romance_action_fun"
+    },
+    "outro_seasonal_0092_awards2018_8": {
+      "bg": "auditorium", "music": "music_romance_action_fun",
+      "lines": {
+        "7": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_seasonal_0092_awards2018_9": {
+      "bg": "auditorium", "music": "music_romance_romcom"
+    },
+    "outro_seasonal_0092_awards2018_9": {
+      "bg": "auditorium", "music": "music_romance_romcom",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

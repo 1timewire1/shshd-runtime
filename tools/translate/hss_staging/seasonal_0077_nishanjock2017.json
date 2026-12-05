@@ -1,0 +1,77 @@
+{
+  "about": "Nishan the Jock (Events batch H3, 2026-12-05): needing an athletics credit for college, Nishan invents Nishball with you and Sakura; it takes off, the district approves it, and Nishan goes full jock (Mia ragequits, study period skipped, a flunked chem quiz) until your team beats him and Julian and Mia teach him balance.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0077_nishanjock2017_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "15": {"bg": "field", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0077_nishanjock2017_2": {
+      "bg": "field", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0077_nishanjock2017_2": {
+      "bg": "field", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0077_nishanjock2017_3": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "lines": {
+        "35": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0077_nishanjock2017_4": {
+      "bg": "field", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0077_nishanjock2017_4": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "lines": {
+        "22": {"music": "music_romance_tense_new"},
+        "30": {"bg": "hallway", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_seasonal_0077_nishanjock2017_5": {
+      "bg": "hallway", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0077_nishanjock2017_5": {
+      "bg": "weight_room", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "18": {"bg": "library", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_seasonal_0077_nishanjock2017_6": {
+      "bg": "lab", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_seasonal_0077_nishanjock2017_6": {
+      "bg": "hallway", "music": "music_romance_thoughtful",
+      "lines": {
+        "16": {"bg": "field", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "inter_nishanball": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "after": ["Before long, the final whistle blows."]
+    },
+    "outro_seasonal_0077_nishanjock2017_7": {
+      "bg": "field", "music": "music_romance_thoughtful"
+    },
+    "intro_seasonal_0077_nishanjock2017_8": {
+      "bg": "library", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0077_nishanjock2017_8": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "21": {"music": "music_romance_sentimental"},
+        "24": {"bg": "field", "music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

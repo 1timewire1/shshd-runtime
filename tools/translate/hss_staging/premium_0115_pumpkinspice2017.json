@@ -1,0 +1,75 @@
+{
+  "about": "Pumpkin Spice Everything (Events batch H3, 2026-12-05): an autumn afternoon hunting Payton's first pumpkin spice latte of the season with you and Autumn: sold out at Coffee Espress, a knock-off at a convenience store, Asher's latte auction and a bakery riot, Payton seeing pumpkins, and one last latte at Autumn's bookstore cafe.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true},
+        "2": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0115_pumpkinspice2017_1": {
+      "bg": "street", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "6": {"bg": "cafe"},
+        "9": {"music": "music_romance_hijinks"},
+        "19": {"bg": "street", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0115_pumpkinspice2017_2": {
+      "bg": "parking_lot", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "1": {"bg": "store"},
+        "6": {"bg": "parking_lot"}
+      }
+    },
+    "outro_premium_0115_pumpkinspice2017_2": {
+      "bg": "parking_lot", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "23": {"bg": "street", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0115_pumpkinspice2017_3": {
+      "bg": "bakery", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0115_pumpkinspice2017_3": {
+      "bg": "bakery", "music": "music_romance_hijinks",
+      "lines": {
+        "13": {"music": "music_romance_marching"},
+        "25": {"fix": {"We're backing down!": "We're not backing down!"}},
+        "30": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_premium_0115_pumpkinspice2017_4": {
+      "bg": "street", "music": "music_romance_tense_action",
+      "lines": {
+        "3": {"music": "music_romance_wistful"},
+        "7": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0115_pumpkinspice2017_4": {
+      "bg": "street", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"},
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0115_pumpkinspice2017_5": {
+      "bg": "car", "music": "music_romance_action_fun",
+      "lines": {
+        "4": {"bg": "ch:bg_flat_int_bookshop_quaint_day"},
+        "9": {"music": "music_romance_sentimental"},
+        "16": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0115_pumpkinspice2017_6": {
+      "bg": "ch:bg_flat_int_bookshop_quaint_day", "music": "music_romance_thoughtful"
+    },
+    "outro_premium_0115_pumpkinspice2017_6": {
+      "bg": "ch:bg_flat_int_bookshop_quaint_day", "music": "music_romance_sentimental",
+      "lines": {
+        "16": {"bg": "street/sunset", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}

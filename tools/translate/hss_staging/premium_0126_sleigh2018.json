@@ -1,0 +1,91 @@
+{
+  "about": "Sleigh Ride (Events batch H1, 2026-12-05): a first-snow date with your partner: mistletoe on your door, a one-horse open sleigh, ice skating on a frozen lake, roasted chestnuts, a snow sculpture ruined by two classmates and the snowball fight to get even, and an evening by the fire (Julian's house, Wes's trailer, or your partner's place) with a mistletoe kiss. Default place kept (ch. 8): Wes speaks only in the branch for players dating him.",
+  "picks": {
+    "premium_0126_sleigh2018_3": {"1": {"as": "premium_0126_sleigh2018_2/1"}},
+    "premium_0126_sleigh2018_4": {"1": {"as": "premium_0126_sleigh2018_2/1"}},
+    "premium_0126_sleigh2018_5": {"1": {"as": "premium_0126_sleigh2018_2/1"}},
+    "premium_0126_sleigh2018_6": {"1": {"as": "premium_0126_sleigh2018_2/1"}},
+    "premium_0126_sleigh2018_7": {"1": {"as": "premium_0126_sleigh2018_2/1"}},
+    "premium_0126_sleigh2018_8": {"1": {"as": "premium_0126_sleigh2018_2/1"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_winter_day", "music": "music_romance_cheerful",
+      "lines": {
+        "0": {"skip": true},
+        "4": {"bg": "ch:bgz_romance_ext_house_suburban_winter_day"},
+        "10": {"skip": true},
+        "11": {"skip": true}
+      }
+    },
+    "outro_premium_0126_sleigh2018_1": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_winter_day", "music": "music_romance_romcom",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_ext_house_suburban_winter_day"}
+      }
+    },
+    "intro_premium_0126_sleigh2018_2": {
+      "bg": "ch:bgz_romance_ext_house_suburban_winter_day", "music": "music_romance_romcom"
+    },
+    "outro_premium_0126_sleigh2018_2": {
+      "bg": "ch:bgz_romance_ext_house_suburban_winter_day", "music": "music_romance_romcom",
+      "lines": {
+        "22": {"bg": "ch:bgz_romance_ext_park_carriage_winter_day"},
+        "33": {"bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_premium_0126_sleigh2018_3": {
+      "bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0126_sleigh2018_3": {
+      "bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_romcom"
+    },
+    "intro_premium_0126_sleigh2018_4": {
+      "bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_friendly",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_ext_forest_snow_generic_day"}
+      }
+    },
+    "outro_premium_0126_sleigh2018_4": {
+      "bg": "ch:bgz_romance_ext_forest_snow_generic_day", "music": "music_romance_romcom"
+    },
+    "intro_premium_0126_sleigh2018_5": {
+      "bg": "ch:bgz_romance_ext_forest_snow_generic_day", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0126_sleigh2018_5": {
+      "bg": "ch:bgz_romance_ext_forest_snow_generic_day", "music": "music_romance_cheerful",
+      "lines": {
+        "42": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_premium_0126_sleigh2018_6": {
+      "bg": "ch:bgz_romance_ext_forest_snow_generic_day", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0126_sleigh2018_6": {
+      "bg": "ch:bgz_romance_ext_forest_snow_generic_day", "music": "music_romance_comedy_mischief"
+    },
+    "intro_premium_0126_sleigh2018_7": {
+      "bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0126_sleigh2018_7": {
+      "bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_action_fun",
+      "lines": {
+        "51": {"music": "music_romance_friendly"},
+        "59": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_premium_0126_sleigh2018_8": {
+      "bg": "ch:bgz_romance_ext_house_suburban_winter_night", "music": "music_romance_sentimental"
+    },
+    "outro_premium_0126_sleigh2018_8": {
+      "bg": "ch:bgz_romance_ext_house_suburban_winter_night", "music": "music_romance_sentimental",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral"},
+        "12": {"bg": "ch:bgz_romance_int_trailer_bedroom_modest_night"},
+        "17": {"bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral"},
+        "81": {"skip": true},
+        "82": {"skip": true}
+      }
+    }
+  }
+}

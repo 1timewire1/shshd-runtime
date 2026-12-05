@@ -1,0 +1,68 @@
+{
+  "about": "The Birthday Bash (Events batch H3, 2026-12-05): Payton takes over Nishan's quiet birthday routine: Pete E. Pepperoni's instead of Retro Arcade, Teen Time Travel Musical instead of Back to the Future, a broken telescope, Payton's backup plan at the planetarium, and a party with a model rocket and a Big Dipper cake.",
+  "picks": {"seasonal_0074_bday2017_6": {"2": {"choose": true, "ask": "Who sits next to Nishan?"}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0074_bday2017_1": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "intro_seasonal_0074_bday2017_2": {
+      "bg": "parking_lot/night", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0074_bday2017_2": {
+      "bg": "pizza", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"bg": "arcade"},
+        "11": {"music": "music_romance_action_fun"},
+        "41": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0074_bday2017_3": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0074_bday2017_3": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_hijinks",
+      "lines": {
+        "10": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0074_bday2017_4": {
+      "bg": "backyard/night", "music": "music_romance_sentimental",
+      "narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} have come over to Payton's to join the celebration."]
+    },
+    "outro_seasonal_0074_bday2017_4": {
+      "bg": "backyard/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "7": {"bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night"},
+        "22": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_seasonal_0074_bday2017_5": {
+      "bg": "ch:bgz_romance_int_planetarium_romantic_neutral", "music": "music_romance_sentimental",
+      "lines": {
+        "6": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_seasonal_0074_bday2017_6": {
+      "bg": "ch:bgz_romance_int_planetarium_romantic_neutral", "music": "music_romance_sentimental"
+    },
+    "outro_seasonal_0074_bday2017_6": {
+      "bg": "ch:bgz_romance_int_planetarium_romantic_neutral", "music": "music_romance_sentimental",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_seasonal_0074_bday2017_7": {
+      "bg": "backyard/night", "music": "music_romance_upbeat",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"},
+        "16": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

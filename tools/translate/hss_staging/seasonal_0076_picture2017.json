@@ -1,0 +1,59 @@
+{
+  "about": "Picture Day (Events batch H3, 2026-12-05): helping Payton and Autumn run Picture Day in the library: Koh refuses to smile, your own portrait, a buddy picture with the classmate of your choice, the whole school forming your idea in the quad, and one last photo of the crew.",
+  "picks": {"seasonal_0076_picture2017_4": {"2": {"choose": true, "ask": "Who do you want in your picture?"}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true},
+        "3": {"bg": "library"}
+      }
+    },
+    "outro_seasonal_0076_picture2017_1": {
+      "bg": "library", "music": "music_romance_upbeat",
+      "lines": {
+        "15": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_seasonal_0076_picture2017_2": {
+      "bg": "library", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"},
+        "10": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_seasonal_0076_picture2017_2": {
+      "bg": "library", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "36": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_seasonal_0076_picture2017_3": {
+      "bg": "library", "music": "music_romance_upbeat"
+    },
+    "intro_seasonal_0076_picture2017_4": {
+      "bg": "ch:bgz_romance_int_set_photoshoot_neutral", "music": "music_romance_romcom"
+    },
+    "outro_seasonal_0076_picture2017_4": {
+      "bg": "ch:bgz_romance_int_set_photoshoot_neutral", "music": "music_romance_romcom",
+      "lines": {
+        "96": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0076_picture2017_5": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0076_picture2017_5": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "41": {"bg": "parking_lot", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_seasonal_0076_picture2017_6": {
+      "bg": "parking_lot", "music": "music_romance_friendly",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

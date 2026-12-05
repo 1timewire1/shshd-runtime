@@ -1,0 +1,77 @@
+{
+  "about": "The Heat Wave (Events batch H2, 2026-12-05): stuck at school in a scorching heat wave, you and your friends set out on foot for a new ice cream parlor: the football field sprinklers, Payton's above-ground pool (until three classmates and their friends burst it), a grocery store freezer, a blackout, a flooded street, and finally ice cream, then Nishan's liquid-nitrogen ice cream for the whole neighborhood and a summer downpour. Default place kept (after ch. 13): the cast is the first friends.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "school_front", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0073_heatwave2017_1": {
+      "bg": "parking_lot", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "18": {"bg": "field"}
+      }
+    },
+    "intro_seasonal_0073_heatwave2017_2": {
+      "bg": "field", "music": "music_romance_hijinks"
+    },
+    "outro_seasonal_0073_heatwave2017_2": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "lines": {
+        "19": {"music": "music_romance_comedy_mischief"},
+        "26": {"bg": "street"},
+        "31": {"music": "music_romance_upbeat"},
+        "33": {"bg": "backyard"}
+      }
+    },
+    "intro_seasonal_0073_heatwave2017_3": {
+      "bg": "backyard", "music": "music_romance_hijinks"
+    },
+    "outro_seasonal_0073_heatwave2017_3": {
+      "bg": "backyard", "music": "music_romance_hijinks",
+      "lines": {
+        "12": {"bg": "street", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_seasonal_0073_heatwave2017_4": {
+      "bg": "store", "music": "music_romance_cheerful"
+    },
+    "outro_seasonal_0073_heatwave2017_4": {
+      "bg": "store", "music": "music_romance_cheerful",
+      "lines": {
+        "12": {"music": "music_romance_tense_new"},
+        "14": {"bg": "street", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_seasonal_0073_heatwave2017_5": {
+      "bg": "street", "music": "music_romance_thoughtful"
+    },
+    "outro_seasonal_0073_heatwave2017_5": {
+      "bg": "street", "music": "music_romance_thoughtful",
+      "lines": {
+        "12": {"music": "music_romance_marching"},
+        "26": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_seasonal_0073_heatwave2017_6": {
+      "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_cheerful",
+      "lines": {
+        "19": {"narration": ["You pick up the tab for the whole group."]},
+        "25": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_seasonal_0073_heatwave2017_7": {
+      "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0073_heatwave2017_7": {
+      "bg": "lab", "music": "music_romance_hijinks"
+    },
+    "outro_seasonal_0073_heatwave2017_8": {
+      "bg": "street", "music": "music_romance_cheerful",
+      "lines": {
+        "15": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

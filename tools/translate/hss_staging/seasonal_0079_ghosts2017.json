@@ -1,0 +1,90 @@
+{
+  "about": "Ghost Blasters (Events batch H4, 2026-12-05): a ghost crashes Payton's party, Wes joins Nishan and Autumn's ghost-fighting team, gadget and artifact training in the Nerd Hangout, jumpsuits, GhostPro cameras and a team name; the Admiral Burger and Marky Mart jobs, the marshmallow avalanche and the security footage of Wes staging the hauntings; the fight over tricking clients, and the chemistry classroom where Wes has to read the spell. Kept at HSS's place (after ch. 13): Sakura's gaming system is one of the jobs, and nothing in it needs a later chapter.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "house/night", "music": "music_horror_mellow",
+      "lines": {
+        "0": {"skip": true},
+        "8": {"bg": "party/night"},
+        "40": {"music": "music_romance_upbeat"},
+        "49": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_seasonal_0079_ghosts2017_1": {
+      "bg": "party/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "5": {"bg": "computer_lab", "music": "music_romance_action_fun"}
+      }
+    },
+    "inter_gadgets": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "after": ["After a few more rounds, everyone has had a turn in the blindfold."]
+    },
+    "inter_artifacts": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"music": "music_horror_mellow"}
+      }
+    },
+    "outro_seasonal_0079_ghosts2017_2": {
+      "bg": "computer_lab", "music": "music_romance_action_fun"
+    },
+    "intro_seasonal_0079_ghosts2017_3": {
+      "bg": "pizza", "music": "music_horror_mellow",
+      "lines": {
+        "18": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_seasonal_0079_ghosts2017_3": {
+      "bg": "pizza", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "14": {"music": "music_romance_action_fun"},
+        "39": {"bg": "computer_lab", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0079_ghosts2017_4": {
+      "bg": "computer_lab", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0079_ghosts2017_4": {
+      "bg": "computer_lab", "music": "music_romance_tense_brewing",
+      "lines": {
+        "13": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_seasonal_0079_ghosts2017_5": {
+      "bg": "store", "music": "music_horror_mellow"
+    },
+    "outro_seasonal_0079_ghosts2017_5": {
+      "bg": "store", "music": "music_romance_hijinks",
+      "lines": {
+        "26": {"music": "music_crime_chill_long"},
+        "36": {"bg": "security"},
+        "45": {"bg": "store", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_seasonal_0079_ghosts2017_6": {
+      "bg": "computer_lab", "music": "music_romance_tense_sad"
+    },
+    "outro_seasonal_0079_ghosts2017_6": {
+      "bg": "computer_lab", "music": "music_romance_tense_sad",
+      "lines": {
+        "33": {"music": "music_romance_thoughtful"},
+        "36": {"music": "music_romance_tense_new"},
+        "41": {"bg": "lab", "music": "music_horror_mellow"}
+      }
+    },
+    "outro_seasonal_0079_ghosts2017_7": {
+      "bg": "lab", "music": "music_horror_mellow",
+      "lines": {
+        "5": {"music": "music_romance_tense_action"},
+        "28": {"music": "music_horror_mellow"}
+      }
+    },
+    "outro_seasonal_0079_ghosts2017_8": {
+      "bg": "lab", "music": "music_romance_thoughtful",
+      "lines": {
+        "18": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

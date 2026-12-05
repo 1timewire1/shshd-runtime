@@ -1,0 +1,94 @@
+{
+  "about": "Gift Exchange (Events batch H4, 2026-12-05): Student Government's school-wide gift exchange: you draw Autumn and write her a poem with a drama student's help, help Autumn paint Nishan's heroic portrait, talk Nishan into the Coffoomba for Payton, sound out Julian's favorite cookie for Payton, buy Nishan's wrapping paper, and the exchange itself, ending with Julian's framed photos of the whole school around you. The game's pitch line is cut. The same two Student Government members run the drawing and open the exchange. Kept at HSS's place (after ch. 6): only Autumn, Julian, Nishan and Payton speak.",
+  "picks": {
+    "seasonal_0085_gift2017_7": {
+      "2": {"as": "seasonal_0085_gift2017_2/2"},
+      "3": {"as": "seasonal_0085_gift2017_2/3"}
+    }
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0085_gift2017_1": {
+      "bg": "quad", "music": "music_holiday_cheery"
+    },
+    "intro_seasonal_0085_gift2017_2": {
+      "bg": "quad", "music": "music_holiday_cheery"
+    },
+    "outro_seasonal_0085_gift2017_2": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "lines": {
+        "9": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_seasonal_0085_gift2017_3": {
+      "bg": "auditorium", "music": "music_romance_hijinks"
+    },
+    "outro_seasonal_0085_gift2017_3": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "lines": {
+        "23": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0085_gift2017_4": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0085_gift2017_4": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_seasonal_0085_gift2017_5": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "1": {"bg": "computer_lab"}
+      }
+    },
+    "outro_seasonal_0085_gift2017_5": {
+      "bg": "computer_lab", "music": "music_romance_upbeat"
+    },
+    "intro_seasonal_0085_gift2017_6": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0085_gift2017_6": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "intro_seasonal_0085_gift2017_7": {
+      "bg": "quad", "music": "music_holiday_cheery"
+    },
+    "outro_seasonal_0085_gift2017_7": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "lines": {
+        "14": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_seasonal_0085_gift2017_8": {
+      "bg": "quad", "music": "music_holiday_cheery"
+    },
+    "intro_seasonal_0085_gift2017_9": {
+      "bg": "quad", "music": "music_holiday_cheery"
+    },
+    "outro_seasonal_0085_gift2017_9": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "lines": {
+        "4": {"music": "music_romance_wistful"},
+        "7": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_seasonal_0085_gift2017_10": {
+      "bg": "quad", "music": "music_romance_sentimental"
+    },
+    "outro_seasonal_0085_gift2017_10": {
+      "bg": "quad", "music": "music_romance_sentimental",
+      "lines": {
+        "6": {"fix": {"did you you": "did you"}},
+        "17": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

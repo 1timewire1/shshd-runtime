@@ -1,0 +1,107 @@
+{
+  "about": "Secret Santas (Events batch H4, 2026-12-05): Wes, doing community service as the mall Santa, promises a foster boy, Caleb, a perfect Christmas for his siblings: Caroling Idol in the Musician Hangout, Nishan and Sakura's chimney rig, Payton's shopping spree and her own foster memories, the tree farm and Wes's Christmases with Matt, Max trading the sold-out Scarlet Justice figure for the Santa suit, the night at the foster home and the morning after, with a sleigh bell nobody planted. The game's pitch line is cut. Placed after ch. 27 (Presumed Guilty) rather than HSS's ch. 14: Wes says he visits Matt every year now, and Matt in prison first comes out there.",
+  "place": "prim_0027_presumed",
+  "scenes": {
+    "inter_preview": {
+      "bg": "mall_inside", "music": "music_holiday_cheery",
+      "lines": {
+        "0": {"skip": true},
+        "3": {"bg": "santa"},
+        "11": {"music": "music_romance_tense_brewing"},
+        "28": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_seasonal_0086_mallsanta2017_1": {
+      "bg": "santa", "music": "music_romance_thoughtful",
+      "lines": {
+        "3": {"music": "music_romance_sentimental"},
+        "10": {"music": "music_romance_friendly"},
+        "16": {"bg": "computer_lab", "music": "music_holiday_cheery"}
+      }
+    },
+    "intro_seasonal_0086_mallsanta2017_2": {
+      "bg": "band_room", "music": "music_romance_hijinks"
+    },
+    "outro_seasonal_0086_mallsanta2017_2": {
+      "bg": "band_room", "music": "music_romance_hijinks",
+      "menu_fix": {"hard....": "hard..."},
+      "lines": {
+        "1": {"music": "music_holiday_cheery"},
+        "4": {"music": "music_romance_hijinks"},
+        "23": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0086_mallsanta2017_3": {
+      "bg": "computer_lab", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0086_mallsanta2017_3": {
+      "bg": "computer_lab", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"},
+        "11": {"bg": "mall_inside", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_seasonal_0086_mallsanta2017_4": {
+      "bg": "boutique", "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "12": {"bg": "computer_lab", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0086_mallsanta2017_5": {
+      "bg": "ch:bgz_romance_ext_forest_snow_generic_day", "music": "music_holiday_cheery"
+    },
+    "outro_seasonal_0086_mallsanta2017_5": {
+      "bg": "ch:bgz_romance_ext_forest_snow_generic_day", "music": "music_holiday_cheery",
+      "lines": {
+        "4": {"music": "music_romance_sentimental"},
+        "13": {"bg": "computer_lab", "music": "music_holiday_cheery"}
+      }
+    },
+    "intro_seasonal_0086_mallsanta2017_6": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "19": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_seasonal_0086_mallsanta2017_6": {
+      "bg": "computer_lab", "music": "music_romance_tense_brewing",
+      "lines": {
+        "14": {"music": "music_romance_sentimental"},
+        "20": {"bg": "ch:bgz_romance_ext_house_suburban_winter_night", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "inter_tree": {
+      "bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_holiday_cheery"
+    },
+    "inter_chimney": {
+      "bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_romance_comedy_mischief"
+    },
+    "inter_stockings": {
+      "bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "4": {"music": "music_romance_tense_new"},
+        "31": {"music": "music_holiday_cheery"}
+      }
+    },
+    "outro_seasonal_0086_mallsanta2017_7": {
+      "bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"bg": "ch:bgz_romance_ext_house_suburban_winter_night"},
+        "9": {"music": "music_romance_hijinks"},
+        "22": {"bg": "ch:bgz_romance_ext_house_suburban_winter_day", "music": "music_holiday_cheery"}
+      }
+    },
+    "intro_seasonal_0086_mallsanta2017_8": {
+      "bg": "ch:bgz_romance_ext_house_suburban_winter_day", "music": "music_holiday_cheery"
+    },
+    "outro_seasonal_0086_mallsanta2017_8": {
+      "bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"},
+        "16": {"bg": "ch:bgz_romance_ext_house_suburban_winter_day", "music": "music_holiday_cheery"},
+        "26": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "about": "April Fools (Events batch H2, 2026-12-05): you help Julian film a day of pranks (desks glued to the ceiling, a hidden mud pit, a runaway 'poisonous spider', a trip back to 1885) and a honey picnic for the whole school with Julian in a bear suit, until the bear turns out to be Autumn, and later Payton. The three prank victims are the player's choice. Default place kept (after ch. 4): the cast is the first friends.",
+  "picks": {
+    "premium_0133_aprilfools2018_3": {"1": {"choose": true, "ask": "Who loves jumping in mud puddles?"}},
+    "premium_0133_aprilfools2018_5": {"1": {"choose": true, "ask": "Who really, really hates spiders?"}},
+    "premium_0133_aprilfools2018_6": {"1": {"choose": true, "ask": "Who is gullible enough to believe they've gone back in time?"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_comedy_mischief",
+      "narration": ["On the morning of April Fools' Day, Julian pulls you aside on your way to class."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0133_aprilfools2018_1": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "6": {"music": "music_romance_hijinks"},
+        "16": {"bg": "ch:bgz_romance_ext_field_grassy_green_day"}
+      }
+    },
+    "outro_premium_0133_aprilfools2018_2": {
+      "bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_hijinks"
+    },
+    "intro_premium_0133_aprilfools2018_3": {
+      "bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0133_aprilfools2018_3": {
+      "bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0133_aprilfools2018_4": {
+      "bg": "lab", "music": "music_romance_comedy_mischief",
+      "narration": ["You scrub off the mud and change into clean clothes. Meanwhile, the school's newest classroom is finished, and it opens as the Biology lab."]
+    },
+    "intro_premium_0133_aprilfools2018_5": {
+      "bg": "lab", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0133_aprilfools2018_5": {
+      "bg": "lab", "music": "music_romance_tense_brewing",
+      "lines": {
+        "12": {"music": "music_romance_hijinks"},
+        "17": {"bg": "hallway", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0133_aprilfools2018_6": {
+      "bg": "school_front", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0133_aprilfools2018_6": {
+      "bg": "school_front", "music": "music_romance_hijinks",
+      "lines": {
+        "16": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0133_aprilfools2018_7": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "intro_premium_0133_aprilfools2018_8": {
+      "bg": "ch:bgz_romance_ext_campus_park_day", "music": "music_romance_cheerful",
+      "lines": {
+        "1": {"narration": ["You make sure to sit down beside {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]},
+        "6": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_premium_0133_aprilfools2018_8": {
+      "bg": "ch:bgz_romance_ext_campus_park_day", "music": "music_romance_tense_new",
+      "lines": {
+        "9": {"music": "music_romance_hijinks"},
+        "17": {"bg": "classroom", "music": "music_romance_upbeat"},
+        "25": {"music": "music_romance_tense_new"},
+        "28": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

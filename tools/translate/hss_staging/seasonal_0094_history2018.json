@@ -1,0 +1,81 @@
+{
+  "about": "Class Act (Events batch H3, 2026-12-05): a history skit assignment; you and Payton (as Professor Thomas Hunt) shop a thrift store for costumes, Julian and Wes play Caesar and Houdini, Nishan and Mia Fleming and Marie Antoinette, and Autumn and Sakura, paired against their wishes, turn Frida Kahlo meets Genghis Khan into a real fight and a friendship.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "classroom", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0094_history2018_1": {
+      "bg": "classroom", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_comedy_mischief"},
+        "19": {"music": "music_romance_friendly"},
+        "33": {"bg": "hallway", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_seasonal_0094_history2018_2": {
+      "bg": "ch:bgz_stylized_int_shop_thrift_clothes_trinkets_rustic_neutral", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0094_history2018_3": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "18": {"music": "music_romance_thoughtful"},
+        "27": {"bg": "auditorium", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0094_history2018_4": {
+      "bg": "auditorium", "music": "music_romance_romcom",
+      "lines": {
+        "12": {"bg": "backstage", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_seasonal_0094_history2018_4": {
+      "bg": "backstage", "music": "music_romance_tense_brewing",
+      "lines": {
+        "8": {"bg": "auditorium"},
+        "15": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0094_history2018_5": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0094_history2018_5": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief"
+    },
+    "intro_seasonal_0094_history2018_6": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0094_history2018_6": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "33": {"bg": "backstage", "music": "music_romance_friendly"},
+        "45": {"bg": "auditorium", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_seasonal_0094_history2018_7": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"bg": "backstage", "music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_seasonal_0094_history2018_7": {
+      "bg": "backstage", "music": "music_romance_thoughtful",
+      "lines": {
+        "25": {"bg": "auditorium", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_seasonal_0094_history2018_8": {
+      "bg": "auditorium", "music": "music_romance_tense_brewing"
+    },
+    "outro_seasonal_0094_history2018_8": {
+      "bg": "auditorium", "music": "music_romance_tense_action",
+      "lines": {
+        "19": {"music": "music_romance_sentimental"},
+        "29": {"music": "music_romance_upbeat"},
+        "36": {"bg": "classroom", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}

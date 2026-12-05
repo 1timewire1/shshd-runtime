@@ -1,0 +1,92 @@
+{
+  "about": "Holiday Party (Events batch H4, 2026-12-05): Payton's yearly holiday party for the kids of her Little Buddy program: the date you bring, the buffet, the giant gingerbread build, the mistletoe and the sleigh ride, judging the cookie contest, snapping toy halves together, a classmate standing in as Santa when the hired one's car breaks down, and Payton's tears of joy. The closing thanks and 'Happy Holidays' notes are cut. Your date carries from Part 2 to the mistletoe in Part 4. Kept at HSS's place (after ch. 4): only Payton, Autumn and Julian speak, and Payton's adoption is her own story.",
+  "picks": {
+    "premium_0121_holiday2017_2": {"2": {"choose": true, "ask": "Who do you ask to Payton's holiday party?"}},
+    "premium_0121_holiday2017_4": {"2": {"as": "premium_0121_holiday2017_2/2"}},
+    "premium_0121_holiday2017_5": {"2": {"choose": true, "ask": "Who judges the cookies with you?", "gender": "male"}},
+    "premium_0121_holiday2017_7": {"1": {"gender": "female"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "narration": ["It's the holiday season, and you're crossing the quad when Payton catches up with you."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0121_holiday2017_1": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "lines": {
+        "3": {"music": "music_romance_sentimental"},
+        "7": {"music": "music_holiday_cheery"}
+      }
+    },
+    "intro_premium_0121_holiday2017_2": {
+      "bg": "snow/night", "music": "music_romance_romcom"
+    },
+    "outro_premium_0121_holiday2017_2": {
+      "bg": "holiday", "music": "music_romance_romcom",
+      "lines": {
+        "25": {"music": "music_holiday_cheery"}
+      }
+    },
+    "intro_premium_0121_holiday2017_3": {
+      "bg": "holiday", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0121_holiday2017_3": {
+      "bg": "holiday", "music": "music_holiday_cheery"
+    },
+    "intro_premium_0121_holiday2017_4": {
+      "bg": "holiday", "music": "music_romance_romcom"
+    },
+    "outro_premium_0121_holiday2017_4": {
+      "bg": "holiday", "music": "music_romance_romcom",
+      "lines": {
+        "29": {"bg": "snow/night", "music": "music_romance_sentimental"},
+        "39": {"bg": "holiday", "music": "music_holiday_cheery"}
+      }
+    },
+    "intro_premium_0121_holiday2017_5": {
+      "bg": "holiday", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0121_holiday2017_5": {
+      "bg": "holiday", "music": "music_romance_hijinks",
+      "lines": {
+        "14": {"music": "music_holiday_cheery"}
+      }
+    },
+    "intro_premium_0121_holiday2017_6": {
+      "bg": "holiday", "music": "music_romance_action_fun",
+      "narration": ["You round up {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to help."]
+    },
+    "outro_premium_0121_holiday2017_6": {
+      "bg": "holiday", "music": "music_romance_action_fun",
+      "lines": {
+        "13": {"fix": {"Hmm....": "Hmm..."}},
+        "28": {"music": "music_romance_tense_new"},
+        "35": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_premium_0121_holiday2017_7": {
+      "bg": "holiday", "music": "music_romance_hijinks",
+      "narration": ["{QUEST_CHAR_1_NAME} volunteers to play Santa, with {QUEST_CHAR_2_NAME} as an elf, and Payton finds them costumes."]
+    },
+    "outro_premium_0121_holiday2017_7": {
+      "bg": "holiday", "music": "music_holiday_cheery",
+      "lines": {
+        "18": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0121_holiday2017_8": {
+      "bg": "holiday", "music": "music_romance_sentimental"
+    },
+    "outro_premium_0121_holiday2017_8": {
+      "bg": "holiday", "music": "music_romance_sentimental",
+      "lines": {
+        "9": {"music": "music_holiday_cheery"},
+        "21": {"skip": true},
+        "22": {"skip": true}
+      }
+    }
+  }
+}

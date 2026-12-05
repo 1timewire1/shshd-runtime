@@ -1,0 +1,73 @@
+{
+  "about": "Thanksgiving Parade (Events batch H4, 2026-12-05): the homecoming court will ride the best float in the spirit rally's Thanksgiving Parade, so you help settle each clique's float: the preps' party theme, the artists' Round Table and its Hamlet-or-dance fight, the nerds' surveys, and Mia, bullhorn in hand, tearing down the jocks' float until you follow her to the craft store; then the parade, the court's vote and the clean-up. Kept at HSS's place (after ch. 9): Mia cheers for your school, as since ch. 8.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true},
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_seasonal_0082_parade2017_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "3": {"music": "music_romance_indie_upbeat"},
+        "9": {"music": "music_romance_action_fun"},
+        "11": {"bg": "school_front"}
+      }
+    },
+    "intro_seasonal_0082_parade2017_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0082_parade2017_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "26": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_seasonal_0082_parade2017_3": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_seasonal_0082_parade2017_3": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "23": {"music": "music_romance_friendly"},
+        "24": {"bg": "quad"}
+      }
+    },
+    "intro_seasonal_0082_parade2017_4": {
+      "bg": "computer_lab", "music": "music_romance_action_fun"
+    },
+    "outro_seasonal_0082_parade2017_4": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "28": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0082_parade2017_5": {
+      "bg": "weight_room", "music": "music_romance_tense_brewing"
+    },
+    "outro_seasonal_0082_parade2017_5": {
+      "bg": "weight_room", "music": "music_romance_tense_sad",
+      "lines": {
+        "21": {"bg": "street", "music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_seasonal_0082_parade2017_6": {
+      "bg": "store", "music": "music_romance_thoughtful",
+      "lines": {
+        "21": {"bg": "weight_room", "music": "music_romance_sentimental"},
+        "28": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0082_parade2017_7": {
+      "bg": "field", "music": "music_romance_marching"
+    },
+    "outro_seasonal_0082_parade2017_7": {
+      "bg": "field", "music": "music_romance_marching",
+      "lines": {
+        "83": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

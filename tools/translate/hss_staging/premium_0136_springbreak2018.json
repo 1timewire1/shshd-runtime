@@ -1,0 +1,107 @@
+{
+  "about": "Spring Break (Events batch H1, 2026-12-05): Payton's one-day Cancun trip: the itinerary meeting, two days on Payton's Cancun Party Bus, a pirate galleon cruise with cutlass duels and plank walking, the Cave of the Sleeping Sharks, a jet ski race with Julian and Ezra, a beach party, DJ DangerRatt's show, Payton asleep in a hammock before the sunrise she planned for, and Autumn's slideshow on the ride home. Placed after ch. 8 (The Mean Girl), not the default after ch. 7: Mia is one of the friends on the trip, and she speaks first in ch. 8; Ezra's band series is before it.",
+  "place": "prim_0008_mia",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["Spring is here, and so is the last day of school before the break. Payton finds you on the quad after class."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0136_springbreak2018_1": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "intro_premium_0136_springbreak2018_2": {
+      "bg": "parking_lot", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} have signed up for the trip too."]},
+        "6": {"bg": "ch:bgz_romance_int_bus_charter_luxury_day"}
+      }
+    },
+    "outro_premium_0136_springbreak2018_2": {
+      "bg": "ch:bgz_romance_int_bus_charter_luxury_day", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "9": {"bg": "marina", "music": "music_romance_friendly"},
+        "19": {"music": "music_romance_adventurous"},
+        "20": {"bg": "ch:bgz_romance_ext_ornate_pirate_ship_day"}
+      }
+    },
+    "intro_premium_0136_springbreak2018_3": {
+      "bg": "ch:bgz_romance_ext_ornate_pirate_ship_day", "music": "music_romance_adventurous",
+      "lines": {
+        "3": {"narration": ["Nearby, {QUEST_CHAR_2_NAME} has already gotten into the spirit of the cruise."]}
+      }
+    },
+    "outro_premium_0136_springbreak2018_3": {
+      "bg": "ch:bgz_romance_ext_ornate_pirate_ship_day", "music": "music_romance_action_fun",
+      "lines": {
+        "80": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0136_springbreak2018_4": {
+      "bg": "ch:bgz_romance_ext_ornate_pirate_ship_day", "music": "music_romance_adventurous",
+      "lines": {
+        "2": {"narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} crowd around Nishan to hear more."]}
+      }
+    },
+    "outro_premium_0136_springbreak2018_4": {
+      "bg": "ch:bgz_romance_ext_ornate_pirate_ship_day", "music": "music_romance_adventurous",
+      "lines": {
+        "8": {"bg": "ch:bgz_romance_ext_coral_reef_day", "music": "music_crime_chill_long"},
+        "29": {"bg": "ch:bgz_romance_ext_ornate_pirate_ship_day", "music": "music_romance_friendly"},
+        "40": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0136_springbreak2018_5": {
+      "bg": "beach", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0136_springbreak2018_5": {
+      "bg": "beach", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0136_springbreak2018_6": {
+      "bg": "beach", "music": "music_romance_cheerful",
+      "lines": {
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0136_springbreak2018_7": {
+      "bg": "ch:bgz_romance_ext_festival_music_california_sunset_day", "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "outro_premium_0136_springbreak2018_7": {
+      "bg": "beach/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "6": {"music": "music_romance_friendly"},
+        "13": {"music": "music_romance_tense_brewing"},
+        "18": {"bg": "island/night"}
+      }
+    },
+    "intro_premium_0136_springbreak2018_8": {
+      "bg": "island/night", "music": "music_romance_hijinks",
+      "lines": {
+        "3": {"narration": ["You give Payton's shoulder a gentle shake, but she just brushes you away and mumbles for a glass of water!"]}
+      }
+    },
+    "outro_premium_0136_springbreak2018_8": {
+      "bg": "island/night", "music": "music_romance_hijinks",
+      "lines": {
+        "25": {"bg": "beach/night"},
+        "34": {"music": "music_romance_friendly"},
+        "41": {"bg": "island/night"},
+        "46": {"bg": "island", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_premium_0136_springbreak2018_9": {
+      "bg": "island", "music": "music_romance_friendly"
+    },
+    "outro_premium_0136_springbreak2018_9": {
+      "bg": "ch:bgz_romance_int_bus_charter_luxury_day", "music": "music_romance_friendly",
+      "lines": {
+        "21": {"skip": true}
+      }
+    }
+  }
+}

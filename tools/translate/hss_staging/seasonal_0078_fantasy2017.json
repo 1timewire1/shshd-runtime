@@ -1,0 +1,81 @@
+{
+  "about": "Fantasy Football (Events batch H3, 2026-12-05): Julian and Wes's fantasy league becomes a fantasy league of classmates: a draft night at Sakura's, then your picks against the other coaches' at the M.U.N. conference (Koh), the art showcase (Autumn), the talent show (Ezra), the pep rally (Mia) and the obstacle course (Max), and the final tally.",
+  "place": "prim_0068_leaders",
+  "picks": {"seasonal_0078_fantasy2017_2": {"3": {"choose": true, "ask": "Who did you draft for the M.U.N. conference?", "people": []}},
+            "seasonal_0078_fantasy2017_3": {"3": {"choose": true, "ask": "Who did you draft for the art showcase?", "people": []}},
+            "seasonal_0078_fantasy2017_4": {"3": {"choose": true, "ask": "Who did you draft for the talent show?", "people": []}},
+            "seasonal_0078_fantasy2017_5": {"3": {"choose": true, "ask": "Who did you draft for the pep rally?", "people": []}},
+            "seasonal_0078_fantasy2017_6": {"2": {"choose": true, "ask": "Who did you draft for the obstacle course?", "people": []}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true},
+        "15": {"music": "music_romance_upbeat"},
+        "27": {"skip": true},
+        "28": {"skip": true},
+        "29": {"skip": true}
+      }
+    },
+    "outro_seasonal_0078_fantasy2017_1": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "19": {"bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0078_fantasy2017_2": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0078_fantasy2017_2": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "32": {"bg": "quad", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0078_fantasy2017_3": {
+      "bg": "gallery", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0078_fantasy2017_3": {
+      "bg": "gallery", "music": "music_romance_thoughtful",
+      "lines": {
+        "0": {"fix": {"poloroid": "polaroid"}},
+        "40": {"bg": "quad", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0078_fantasy2017_4": {
+      "bg": "backstage", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0078_fantasy2017_4": {
+      "bg": "backstage", "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"bg": "auditorium", "music": "music_romance_indie_upbeat"},
+        "43": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0078_fantasy2017_5": {
+      "bg": "gym", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0078_fantasy2017_5": {
+      "bg": "gym", "music": "music_romance_marching",
+      "lines": {
+        "43": {"bg": "quad", "music": "music_romance_friendly"},
+        "49": {"bg": "field", "music": "music_romance_tense_new"}
+      }
+    },
+    "intro_seasonal_0078_fantasy2017_6": {
+      "bg": "field", "music": "music_romance_tense_new"
+    },
+    "outro_seasonal_0078_fantasy2017_6": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "lines": {
+        "59": {"bg": "weight_room", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_seasonal_0078_fantasy2017_7": {
+      "bg": "weight_room", "music": "music_romance_upbeat",
+      "lines": {
+        "65": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

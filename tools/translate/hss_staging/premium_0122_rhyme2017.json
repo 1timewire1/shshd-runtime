@@ -1,0 +1,76 @@
+{
+  "about": "The Rhyme Before Xmas (Events batch H4, 2026-12-05): told in rhyme, the first snowy day of winter break as you deliver your gifts: a steampunk hat that wakes Nishan's snowbot FROST-E, fountain pens for Autumn just as the artists' soup kitchen decorations vanish on Jack Carver's sled, a puppy plushie for sick Payton, who navigates the blizzard to Julian's snowball war with Hearst, FROST-E brokering a cocoa truce, and the fireside party where Max and Kara get gifts too. The game's two pitch lines at each end of the preview are cut. Snowy pictures for the town, the school and the park. Placed after ch. 8 (The Mean Girl): Jack Carver, a known troublemaker here, first comes in with Ezra's band in Battle of the Bands (after ch. 7).",
+  "place": "prim_0008_mia",
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bgz_romance_int_bedroom_cozy_christmas_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "0": {"skip": true},
+        "1": {"skip": true},
+        "8": {"skip": true},
+        "9": {"skip": true}
+      }
+    },
+    "outro_premium_0122_rhyme2017_1": {
+      "bg": "ch:bg_romance_ext_town_center_winter_day", "music": "music_holiday_cheery",
+      "lines": {
+        "6": {"bg": "computer_lab"},
+        "8": {"bg": "ch:bgz_romance_ext_campus_modern_winter_day", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0122_rhyme2017_2": {
+      "bg": "ch:bgz_romance_ext_campus_modern_winter_day", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0122_rhyme2017_2": {
+      "bg": "ch:bgz_romance_ext_campus_modern_winter_day", "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"music": "music_romance_tense_action"},
+        "14": {"music": "music_romance_hijinks"},
+        "21": {"music": "music_holiday_cheery"},
+        "23": {"bg": "ch:bgz_romance_int_classroom_art_neutral"}
+      }
+    },
+    "intro_premium_0122_rhyme2017_3": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "10": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_premium_0122_rhyme2017_3": {
+      "bg": "hallway", "music": "music_romance_tense_brewing",
+      "lines": {
+        "5": {"bg": "ch:bg_romance_ext_town_center_winter_day", "music": "music_romance_comedy_mischief"},
+        "16": {"music": "music_romance_friendly"},
+        "20": {"bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral", "music": "music_holiday_cheery"},
+        "29": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0122_rhyme2017_4": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_premium_0122_rhyme2017_4": {
+      "bg": "ch:bg_romance_ext_town_center_winter_day", "music": "music_romance_adventurous",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_ext_campus_park_winter_day", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0122_rhyme2017_5": {
+      "bg": "ch:bgz_romance_ext_campus_park_winter_day", "music": "music_romance_tense_action"
+    },
+    "outro_premium_0122_rhyme2017_5": {
+      "bg": "ch:bgz_romance_ext_campus_park_winter_day", "music": "music_romance_action_fun",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0122_rhyme2017_6": {
+      "bg": "ch:bgz_romance_int_fireplace_modern_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "19": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

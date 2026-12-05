@@ -1,0 +1,96 @@
+{
+  "about": "The Schoolympics (Events batch H1, 2026-12-05): Autumn and Julian's summer games for the whole school, with a bet between them (a clubhouse mural against a season of 'Silly Little Gossips'): the opening ceremony, the nerds' egg drop, a fashion show you judge, hidden objects, packing and backflips, Julian's Jock-stacle course and the tray race down the hill, both bets paid, and the closing ceremony. Default place kept (ch. 6): Julian names his sister Hope, who comes in after ch. 4.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["Summer is in the air at school."],
+      "lines": {
+        "0": {"skip": true},
+        "1": {"skip": true}
+      }
+    },
+    "outro_seasonal_0049_schoolympics2016_1": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "22": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_seasonal_0049_schoolympics2016_2": {
+      "bg": "quad", "music": "music_romance_marching",
+      "narration": ["You spend the afternoon helping Autumn get the grounds ready for the opening ceremony."],
+      "lines": {
+        "10": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_seasonal_0049_schoolympics2016_3": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "lines": {
+        "3": {"narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are in the crowd gathered below."]}
+      }
+    },
+    "outro_seasonal_0049_schoolympics2016_3": {
+      "bg": "quad", "music": "music_romance_hijinks"
+    },
+    "intro_seasonal_0049_schoolympics2016_4": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_seasonal_0049_schoolympics2016_4": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "9": {"fix": {"Hmmm....": "Hmmm..."}}
+      }
+    },
+    "intro_seasonal_0049_schoolympics2016_5": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "1": {"bg": "classroom"},
+        "13": {"bg": "gym"}
+      }
+    },
+    "outro_seasonal_0049_schoolympics2016_5": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "5": {"bg": "quad", "music": "music_romance_comedy_mischief"},
+        "9": {"bg": "field"}
+      }
+    },
+    "intro_seasonal_0049_schoolympics2016_6": {
+      "bg": "field", "music": "music_romance_action_fun"
+    },
+    "outro_seasonal_0049_schoolympics2016_6": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "lines": {
+        "1": {"fix": {"hff....": "hff..."}},
+        "3": {"fix": {"your Classmates": "your classmates"}}
+      }
+    },
+    "intro_seasonal_0049_schoolympics2016_7": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "lines": {
+        "6": {"bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_action_fun"}
+      }
+    },
+    "outro_seasonal_0049_schoolympics2016_7": {
+      "bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_action_fun",
+      "lines": {
+        "41": {"fix": {"Your veer right": "You veer right"}}
+      }
+    },
+    "intro_seasonal_0049_schoolympics2016_8": {
+      "bg": "field", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "10": {"bg": "locker_room"},
+        "14": {"bg": "field"}
+      }
+    },
+    "outro_seasonal_0049_schoolympics2016_8": {
+      "bg": "quad/sunset", "music": "music_romance_sentimental",
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"}
+      }
+    }
+  }
+}

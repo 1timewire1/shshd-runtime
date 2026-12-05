@@ -1,0 +1,79 @@
+{
+  "about": "Midnight Blockbuster (Events batch H2, 2026-12-05): to win tickets to the advance screening of Revengers: Eternal Battle, you and Nishan assemble a team (Julian and Payton from the weight room, Mia and Wes mid-argument at Clothes Call) for a paintball melee downtown; you win, Max picks Nishan's pocket outside the theater, and Nishan's nerd rage gets the tickets back for the movie and the cast meet-and-greet. Default place kept (after ch. 13): Wes and Mia are at your school and Max is Mia's brother from Hearst.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"skip": true},
+        "8": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_seasonal_0093_midnight2018_1": {
+      "bg": "quad", "music": "music_adventure_exciting"
+    },
+    "intro_seasonal_0093_midnight2018_2": {
+      "bg": "weight_room", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0093_midnight2018_2": {
+      "bg": "weight_room", "music": "music_romance_hijinks"
+    },
+    "intro_seasonal_0093_midnight2018_3": {
+      "bg": "boutique", "music": "music_romance_tense_brewing"
+    },
+    "outro_seasonal_0093_midnight2018_3": {
+      "bg": "boutique", "music": "music_romance_thoughtful",
+      "lines": {
+        "27": {"music": "music_romance_upbeat"},
+        "32": {"bg": "street", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_seasonal_0093_midnight2018_4": {
+      "bg": "street", "music": "music_adventure_exciting",
+      "lines": {
+        "5": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_seasonal_0093_midnight2018_4": {
+      "bg": "street", "music": "music_romance_tense_new",
+      "lines": {
+        "17": {"music": "music_romance_thoughtful"},
+        "25": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "inter_paintball": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_day", "music": "music_romance_tense_action",
+      "lines": {
+        "42": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_seasonal_0093_midnight2018_5": {
+      "bg": "street/sunset", "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"bg": "ch:bgz_romance_ext_theater_front_city_night"}
+      }
+    },
+    "intro_seasonal_0093_midnight2018_6": {
+      "bg": "ch:bgz_romance_ext_theater_front_city_night", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_seasonal_0093_midnight2018_6": {
+      "bg": "ch:bgz_romance_ext_theater_front_city_night", "music": "music_romance_tense_new",
+      "lines": {
+        "15": {"music": "music_romance_tense_brewing"},
+        "27": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_seasonal_0093_midnight2018_7": {
+      "bg": "ch:bgz_romance_ext_theater_front_city_night", "music": "music_romance_tense_action",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"},
+        "20": {"bg": "ch:bgz_romance_int_theater_movie_neutral", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_seasonal_0093_midnight2018_8": {
+      "bg": "ch:bgz_romance_int_theater_movie_neutral", "music": "music_romance_upbeat"
+    }
+  }
+}

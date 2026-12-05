@@ -1,0 +1,101 @@
+{
+  "about": "Happy New Year (Events batch H1, 2026-12-05): New Year's Eve with Payton, Autumn and Julian: a new outfit, dinner at Carlisle's on the wharf and your toast, Payton's forgotten tickets and her vow to be serious, dancing on the yacht, resolutions under the fireworks, a midnight kiss, and everyone jumping into the bay to bring the old Payton back. Default place kept (ch. 4): Julian names his sister Hope, who comes in after ch. 4.",
+  "picks": {
+    "seasonal_0087_newyears2018_3": {
+      "1": {"choose": true, "ask": "Who do you sit next to at dinner?"},
+      "2": {"choose": true, "ask": "And on your other side?"}
+    },
+    "seasonal_0087_newyears2018_8": {"1": {"choose": true, "ask": "Who do you kiss at midnight?"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["It's the last day of the year, and Payton comes rushing across the quad to find you."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0087_newyears2018_1": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "outro_seasonal_0087_newyears2018_2": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "narration": ["You change into something brand new and come back to find Autumn waiting with Payton."]
+    },
+    "intro_seasonal_0087_newyears2018_3": {
+      "bg": "ch:bgz_romance_ext_restaurant_pier_night", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0087_newyears2018_3": {
+      "bg": "ch:bgz_romance_ext_restaurant_pier_night", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_seasonal_0087_newyears2018_4": {
+      "bg": "ch:bgz_romance_ext_restaurant_pier_night", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0087_newyears2018_4": {
+      "bg": "ch:bgz_romance_ext_restaurant_pier_night", "music": "music_romance_sentimental",
+      "lines": {
+        "41": {"music": "music_romance_cheerful"},
+        "44": {"music": "music_romance_comedy_mischief"},
+        "49": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_seasonal_0087_newyears2018_5": {
+      "bg": "marina/night", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"bg": "boat/night"},
+        "4": {"music": "music_romance_comedy_mischief"},
+        "9": {"music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "intro_seasonal_0087_newyears2018_6": {
+      "bg": "nightclub", "music": "music_romance_electronic_dance_party",
+      "narration": ["It doesn't take long to find a few classmates who are up for dancing."]
+    },
+    "outro_seasonal_0087_newyears2018_6": {
+      "bg": "nightclub", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "1": {"music": "music_romance_sentimental"},
+        "2": {"bg": "boat/night", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0087_newyears2018_7": {
+      "bg": "boat/night", "music": "music_romance_sentimental",
+      "narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} want a good view too, so they come along."],
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_ext_balcony_city_fireworks_night"}
+      }
+    },
+    "outro_seasonal_0087_newyears2018_7": {
+      "bg": "ch:bgz_romance_ext_balcony_city_fireworks_night", "music": "music_romance_sentimental",
+      "lines": {
+        "9": {"music": "music_romance_friendly"},
+        "29": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_seasonal_0087_newyears2018_8": {
+      "bg": "boat/night", "music": "music_romance_romcom"
+    },
+    "outro_seasonal_0087_newyears2018_8": {
+      "bg": "boat/night", "music": "music_romance_romcom",
+      "lines": {
+        "27": {"music": "music_romance_friendly"},
+        "35": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_seasonal_0087_newyears2018_9": {
+      "bg": "boat/night", "music": "music_romance_hijinks"
+    },
+    "outro_seasonal_0087_newyears2018_9": {
+      "bg": "boat/night", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "21": {"music": "music_romance_cheerful"},
+        "26": {"skip": true},
+        "27": {"skip": true}
+      }
+    }
+  }
+}

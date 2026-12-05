@@ -1,0 +1,53 @@
+{
+  "about": "Haunted Hearts (Events batch H3, 2026-12-05): Autumn thinks a ghost came with the new lamppost; a night camped out at school with a nerd, a buried silver locket, a cheerleader wearing its other half, the 1907 town records, and a drive to Jacob Smith's grave.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_horror_mellow",
+      "lines": {
+        "0": {"skip": true},
+        "1": {"narration": ["It's October, and Autumn finds you in the hallway at school."]}
+      }
+    },
+    "outro_premium_0118_ghost2017_1": {
+      "bg": "hallway", "music": "music_horror_mellow"
+    },
+    "intro_premium_0118_ghost2017_2": {
+      "bg": "quad/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "0": {"narration": ["You call {QUEST_CHAR_2_NAME}, and that evening the three of you meet at school to camp out."]}
+      }
+    },
+    "outro_premium_0118_ghost2017_2": {
+      "bg": "quad/night", "music": "music_horror_mellow",
+      "lines": {
+        "20": {"bg": "ch:bgz_horror_int_hallway_school_neutral", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0118_ghost2017_3": {
+      "bg": "quad", "music": "music_romance_tense_new",
+      "lines": {
+        "22": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_premium_0118_ghost2017_3": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "lines": {
+        "8": {"bg": "classroom"},
+        "16": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_premium_0118_ghost2017_4": {
+      "bg": "car/night", "music": "music_horror_mellow",
+      "lines": {
+        "0": {"narration": ["{QUEST_CHAR_2_NAME} agrees to come along as backup, and the three of you set off for the cemetery."]},
+        "4": {"bg": "ch:bgz_romance_ext_graveyard_foggy_night"}
+      }
+    },
+    "outro_premium_0118_ghost2017_4": {
+      "bg": "ch:bgz_romance_ext_graveyard_foggy_night", "music": "music_horror_mellow",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

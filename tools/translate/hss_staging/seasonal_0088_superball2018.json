@@ -1,0 +1,99 @@
+{
+  "about": "Superball Party (Events batch H1, 2026-12-05): Julian wants Nishan's help with a screen for the big game, they fall out and throw rival parties: game-day outfits and the cramped clubhouse, the nerds' projector on the side of the Nerd Hangout, Payton's grandma's riddle nachos, Autumn's decorations, your pick of party, the snacks-against-screen standoff, and the two parties joined. Default place kept (ch. 7).",
+  "picks": {
+    "seasonal_0088_superball2018_8": {
+      "1": {"as": "seasonal_0088_superball2018_7/1"},
+      "2": {"as": "seasonal_0088_superball2018_7/2"}
+    }
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0088_superball2018_1": {
+      "bg": "hallway", "music": "music_romance_upbeat"
+    },
+    "intro_seasonal_0088_superball2018_2": {
+      "bg": "computer_lab", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0088_superball2018_2": {
+      "bg": "computer_lab", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "11": {"music": "music_romance_tense_new"},
+        "16": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_seasonal_0088_superball2018_3": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "narration": ["Julian rounds up the jocks, and they change into their game-day gear."],
+      "lines": {
+        "5": {"bg": "locker_room"}
+      }
+    },
+    "intro_seasonal_0088_superball2018_4": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0088_superball2018_4": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"},
+        "17": {"music": "music_romance_friendly"}
+      }
+    },
+    "inter_nachos": {
+      "bg": "kitchen", "music": "music_romance_hijinks",
+      "after": ["One way or another, a giant bowl of nachos is ready before the game."]
+    },
+    "outro_seasonal_0088_superball2018_5": {
+      "bg": "locker_room", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_seasonal_0088_superball2018_6": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0088_superball2018_6": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0088_superball2018_7": {
+      "bg": "quad/sunset", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "7": {"narration": ["{QUEST_CHAR_2_NAME} has followed Julian over, and {QUEST_CHAR_1_NAME} steps up beside Nishan."]}
+      }
+    },
+    "outro_seasonal_0088_superball2018_7": {
+      "bg": "quad/sunset", "music": "music_romance_upbeat",
+      "lines": {
+        "18": {"bg": "locker_room"}
+      }
+    },
+    "intro_seasonal_0088_superball2018_8": {
+      "bg": "quad/sunset", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"bg": "locker_room", "fix": {"a few other people, watching": "a few other people are watching"}},
+        "27": {"music": "music_romance_tense_brewing"},
+        "29": {"bg": "quad/sunset"},
+        "50": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_seasonal_0088_superball2018_8": {
+      "bg": "field/sunset", "music": "music_romance_tense_action"
+    },
+    "intro_seasonal_0088_superball2018_9": {
+      "bg": "field/sunset", "music": "music_romance_tense_action"
+    },
+    "outro_seasonal_0088_superball2018_9": {
+      "bg": "field/sunset", "music": "music_romance_sentimental"
+    },
+    "outro_seasonal_0088_superball2018_10": {
+      "bg": "quad/night", "music": "music_romance_cheerful"
+    }
+  }
+}

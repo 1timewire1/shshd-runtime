@@ -1,0 +1,111 @@
+{
+  "about": "The Mild West (Events batch H2, 2026-12-05): an overnight field trip to an Old West recreation town where everyone plays a role: you are a humble cowhand, Nishan's general store has been robbed, Sheriff Julian blames the outlaw Wily Wes, and with bounty hunter Sakura, prospector Mia and blacksmith Autumn you find that the mayor stole the supplies, and settle it with a water-gun duel at high noon. Default place kept (after ch. 13): Sakura, Wes and Ezra (his band series runs from ch. 7) are all known by then.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_adventure_chill",
+      "lines": {
+        "0": {"skip": true},
+        "2": {"bg": "old_west", "fix": {"your arrive": "you arrive"}},
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_seasonal_0095_west2018_1": {
+      "bg": "old_west", "music": "music_romance_upbeat",
+      "lines": {
+        "3": {"bg": "stable", "music": "music_adventure_chill"},
+        "5": {"bg": "ch:bgz_romance_ext_paddock_horses_day"},
+        "23": {"bg": "ch:bgz_romance_int_store_woodshop_carvings_neutral"},
+        "28": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_seasonal_0095_west2018_2": {
+      "bg": "ch:bgz_romance_int_store_woodshop_carvings_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "5": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_seasonal_0095_west2018_2": {
+      "bg": "old_west", "music": "music_romance_tense_new",
+      "lines": {
+        "7": {"music": "music_adventure_exciting"},
+        "16": {"bg": "mansion", "music": "music_romance_tense_brewing"},
+        "34": {"bg": "old_west", "music": "music_adventure_chill"}
+      }
+    },
+    "intro_seasonal_0095_west2018_3": {
+      "bg": "saloon", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "12": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_seasonal_0095_west2018_3": {
+      "bg": "old_west", "music": "music_romance_tense_action",
+      "lines": {
+        "8": {"bg": "saloon", "music": "music_romance_indie_upbeat"},
+        "13": {"music": "music_adventure_exciting"},
+        "25": {"bg": "old_west", "music": "music_adventure_chill"},
+        "28": {"bg": "ch:bgz_romance_ext_stream_purified_day"}
+      }
+    },
+    "intro_seasonal_0095_west2018_4": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_adventure_chill",
+      "lines": {
+        "6": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_seasonal_0095_west2018_4": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "10": {"music": "music_adventure_chill"},
+        "33": {"bg": "cabin/night", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_seasonal_0095_west2018_5": {
+      "bg": "old_west/night", "music": "music_crime_chill_long",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_int_cell_prison_neutral"}
+      }
+    },
+    "outro_seasonal_0095_west2018_5": {
+      "bg": "ch:bgz_romance_int_cell_prison_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "27": {"music": "music_romance_tense_new"},
+        "41": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_seasonal_0095_west2018_6": {
+      "bg": "ch:bgz_historical_int_blacksmith_pirate_neutral", "music": "music_adventure_chill",
+      "lines": {
+        "28": {"bg": "mansion", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_seasonal_0095_west2018_7": {
+      "bg": "mansion", "music": "music_romance_tense_brewing"
+    },
+    "outro_seasonal_0095_west2018_7": {
+      "bg": "mansion", "music": "music_romance_action_fun",
+      "lines": {
+        "43": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_seasonal_0095_west2018_8": {
+      "bg": "mansion", "music": "music_romance_tense_new",
+      "lines": {
+        "28": {"bg": "old_west", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_seasonal_0095_west2018_8": {
+      "bg": "old_west", "music": "music_romance_tense_brewing",
+      "lines": {
+        "17": {"music": "music_romance_comedy_mischief"},
+        "19": {"music": "music_adventure_exciting"},
+        "33": {"music": "music_romance_upbeat"},
+        "37": {"fix": {"All's well that end's well": "All's well that ends well"}},
+        "40": {"bg": "saloon", "music": "music_romance_indie_upbeat"},
+        "50": {"bg": "old_west", "music": "music_adventure_chill"},
+        "55": {"music": "music_romance_sentimental"},
+        "61": {"bg": "ch:bgz_romance_ext_train_station_day"}
+      }
+    }
+  }
+}

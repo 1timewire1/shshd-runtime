@@ -1,0 +1,71 @@
+{
+  "about": "Special Valentines (Events batch H1, 2026-12-05): the classic re-release of Work of Heart, lightly reworded: Autumn's homemade valentines for the whole school (truffles for the preps, a Valentine's LARP treasure hunt for the nerds, a painted heart on the football field for the jocks), the cliques' valentine for you, and a framed photo for Autumn. Default place kept (ch. 4): it needs only Autumn and the cliques.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_cheerful",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0130_special2018_1": {
+      "bg": "hallway", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0130_special2018_2": {
+      "bg": "kitchen", "music": "music_romance_hijinks",
+      "narration": ["A trip to the store later, you have everything Autumn needs."]
+    },
+    "intro_premium_0130_special2018_3": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_premium_0130_special2018_3": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_premium_0130_special2018_4": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "intro_premium_0130_special2018_5": {
+      "bg": "computer_lab", "music": "music_romance_adventurous",
+      "lines": {
+        "16": {"bg": "rooftop"}
+      }
+    },
+    "outro_premium_0130_special2018_5": {
+      "bg": "quad", "music": "music_adventure_exciting",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_ext_field_grassy_green_day"},
+        "14": {"bg": "hallway", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_premium_0130_special2018_6": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "narration": ["The football field is empty for the afternoon, with all the room you could want."],
+      "lines": {
+        "9": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0130_special2018_7": {
+      "bg": "field", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0130_special2018_7": {
+      "bg": "field", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0130_special2018_8": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0130_special2018_8": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "lines": {
+        "25": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_premium_0130_special2018_9": {
+      "bg": "quad", "music": "music_romance_sentimental"
+    }
+  }
+}

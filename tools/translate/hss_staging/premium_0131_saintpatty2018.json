@@ -1,0 +1,73 @@
+{
+  "about": "St. Patrick's Day (Events batch H2, 2026-12-05): Autumn's four-leaf clover seems to bring Payton, Julian and Nishan all the luck they need (a Lit test, a half-court shot, a natural 20) until the three tear it apart, Autumn admits she made it, and Payton has one night of real studying before her final. Default place kept (after ch. 6): the cast is the first friends and nothing needs a later chapter.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0131_saintpatty2018_1": {
+      "bg": "quad", "music": "music_holiday_cheery"
+    },
+    "intro_premium_0131_saintpatty2018_2": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_premium_0131_saintpatty2018_2": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0131_saintpatty2018_3": {
+      "bg": "gym", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0131_saintpatty2018_3": {
+      "bg": "gym", "music": "music_romance_tense_brewing",
+      "lines": {
+        "5": {"music": "music_romance_upbeat"},
+        "8": {"bg": "parking_lot"}
+      }
+    },
+    "intro_premium_0131_saintpatty2018_4": {
+      "bg": "cafeteria", "music": "music_adventure_exciting",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_2_NAME} runs the game as its Game Master, with Nishan and {QUEST_CHAR_3_NAME} at the table as the heroes."]}
+      }
+    },
+    "outro_premium_0131_saintpatty2018_4": {
+      "bg": "cafeteria", "music": "music_adventure_exciting",
+      "lines": {
+        "14": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0131_saintpatty2018_5": {
+      "bg": "cafeteria", "music": "music_romance_tense_new"
+    },
+    "outro_premium_0131_saintpatty2018_5": {
+      "bg": "cafeteria", "music": "music_romance_tense_sad"
+    },
+    "intro_premium_0131_saintpatty2018_6": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_premium_0131_saintpatty2018_6": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0131_saintpatty2018_7": {
+      "bg": "hallway", "music": "music_romance_friendly"
+    },
+    "outro_premium_0131_saintpatty2018_7": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_premium_0131_saintpatty2018_8": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "narration": ["You and your friends round up the books Payton needs, and she spends the night before her final catching up on the reading."]
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "about": "Ski Trip (Events batch H1, 2026-12-05): a winter weekend at a ski lodge with Payton, Autumn and Julian: the train up, the ski shop, Julian's snowboarding lesson, crashing into Max, the bet, a hot tub talk with Julian, the helicopter to the Devil's Pitchfork, Max's dirty race and your run down the middle path, and an evening by the fire with someone special. Default place kept (ch. 4).",
+  "picks": {
+    "premium_0129_ski2018_2": {"2": {"gender": "female"}},
+    "premium_0129_ski2018_3": {"1": {"as": "premium_0129_ski2018_2/2"}, "2": {"gender": "male"}},
+    "premium_0129_ski2018_8": {"1": {"as": "premium_0129_ski2018_3/1"}, "2": {"as": "premium_0129_ski2018_3/2"}},
+    "premium_0129_ski2018_10": {"1": {"choose": true, "ask": "Who do you sit with by the fire?"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["It's a Friday in the middle of winter, and Payton comes running up to you on the quad after class."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0129_ski2018_1": {
+      "bg": "train_station", "music": "music_romance_upbeat"
+    },
+    "intro_premium_0129_ski2018_2": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0129_ski2018_2": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_ext_mountains_snow_hill_day"},
+        "11": {"bg": "ch:bgz_romance_ext_lodge_ski_day", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0129_ski2018_3": {
+      "bg": "ch:bgz_romance_int_winter_clothing_store_neutral", "music": "music_romance_upbeat",
+      "narration": ["{QUEST_CHAR_2_NAME} joins your group on the way to the ski shop."]
+    },
+    "outro_premium_0129_ski2018_3": {
+      "bg": "ch:bgz_romance_ext_lift_ski_snowy_day", "music": "music_romance_adventurous",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_ext_mountains_snow_hill_day"}
+      }
+    },
+    "intro_premium_0129_ski2018_4": {
+      "bg": "ch:bgz_romance_ext_mountains_snow_hill_day", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0129_ski2018_4": {
+      "bg": "ch:bgz_romance_ext_mountains_snow_hill_day", "music": "music_romance_action_fun",
+      "lines": {
+        "35": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0129_ski2018_5": {
+      "bg": "ch:bgz_romance_ext_mountains_snow_hill_day", "music": "music_romance_tense_new"
+    },
+    "outro_premium_0129_ski2018_5": {
+      "bg": "ch:bgz_romance_ext_mountains_snow_hill_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "20": {"bg": "ch:bgz_romance_int_lodge_ski_neutral", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0129_ski2018_6": {
+      "bg": "ch:bg_romance_ext_hottub_snowy_day", "music": "music_romance_thoughtful"
+    },
+    "outro_premium_0129_ski2018_6": {
+      "bg": "ch:bg_romance_ext_hottub_snowy_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "10": {"music": "music_romance_cheerful"},
+        "18": {"bg": "ch:bgz_romance_ext_lodge_ski_day", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0129_ski2018_7": {
+      "bg": "ch:bgz_romance_ext_lodge_ski_day", "music": "music_romance_tense_new",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_ext_mountains_snow_hill_day"}
+      }
+    },
+    "outro_premium_0129_ski2018_7": {
+      "bg": "ch:bgz_romance_ext_mountains_snow_hill_day", "music": "music_romance_tense_brewing"
+    },
+    "intro_premium_0129_ski2018_8": {
+      "bg": "ch:bgz_romance_ext_mountains_snow_hill_day", "music": "music_romance_tense_new"
+    },
+    "outro_premium_0129_ski2018_8": {
+      "bg": "ch:bgz_romance_ext_mountains_snow_hill_day", "music": "music_romance_tense_action",
+      "lines": {
+        "16": {"bg": "ch:bgz_romance_ext_forest_snow_generic_day"},
+        "27": {"bg": "ch:bgz_romance_ext_mountains_snow_hill_day"},
+        "34": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_premium_0129_ski2018_9": {
+      "bg": "ch:bgz_romance_ext_mountains_snow_hill_day", "music": "music_romance_tense_action"
+    },
+    "outro_premium_0129_ski2018_9": {
+      "bg": "ch:bgz_romance_ext_mountains_snow_hill_day", "music": "music_romance_tense_action",
+      "lines": {
+        "25": {"music": "music_romance_comedy_mischief"},
+        "31": {"music": "music_romance_friendly"},
+        "35": {"bg": "ch:bgz_romance_int_lodge_ski_neutral", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_premium_0129_ski2018_10": {
+      "bg": "ch:bgz_romance_int_lodge_ski_neutral", "music": "music_romance_sentimental"
+    },
+    "outro_premium_0129_ski2018_10": {
+      "bg": "ch:bgz_romance_int_lodge_ski_neutral", "music": "music_romance_romcom",
+      "lines": {
+        "15": {"bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "about": "All-Star Date (Events batch H2, 2026-12-05): an earlier telling of Boardwalk Romance (date_0001_boardwalk) and staged to match it: Julian asks you out at the football game, flowers at your door, carnival food and games on the boardwalk, the Fun House, fireworks from the top of the Ferris wheel, and a picnic on the football field when the dinner reservation is lost. Placed after ch. 3 (HSS: after ch. 2), as Boardwalk Romance is: Payton cheers with you as a classmate, and she joins the school in ch. 3.",
+  "place": "prim_0003_payton",
+  "scenes": {
+    "inter_preview": {
+      "bg": "field/night", "music": "music_romance_marching",
+      "menu_take": {"What do you say to Julian?": "I'd love to go out with you!"},
+      "lines": {
+        "0": {"skip": true},
+        "6": {"fix": {"touchdown to we win": "touchdown to win"}},
+        "10": {"fix": {"the clocks runs": "the clock runs"}},
+        "14": {"music": "music_romance_romcom"},
+        "15": {"fix": {"go on date": "go on a date"}},
+        "20": {"text": "This date is a \"what if\": playing it won't change who you're dating."},
+        "21": {"skip": true}
+      }
+    },
+    "outro_premium_0048_boardwalk_1": {
+      "bg": "bedroom", "music": "music_romance_cheerful",
+      "after": ["You pull on your nicest outfit and check the mirror one last time."]
+    },
+    "intro_premium_0048_boardwalk_2": {
+      "bg": "house", "music": "music_romance_romcom",
+      "lines": {
+        "5": {"bg": "boardwalk"}
+      }
+    },
+    "outro_premium_0048_boardwalk_2": {
+      "bg": "beach", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"bg": "boardwalk"}
+      }
+    },
+    "intro_premium_0048_boardwalk_3": {
+      "bg": "fair", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0048_boardwalk_3": {
+      "bg": "fair", "music": "music_romance_hijinks"
+    },
+    "inter_findjulian": {
+      "bg": "ch:bgz_romance_int_mirror_maze_carnival", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0048_boardwalk_4": {
+      "bg": "boardwalk", "music": "music_romance_romcom"
+    },
+    "intro_premium_0048_boardwalk_5": {
+      "bg": "fair/sunset", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"fix": {"where are going": "where are we going"}},
+        "3": {"bg": "ch:bgz_romance_ext_wheel_ferris_view_day"}
+      }
+    },
+    "outro_premium_0048_boardwalk_5": {
+      "bg": "ch:bgz_romance_ext_wheel_ferris_view_day", "music": "music_romance_sentimental",
+      "lines": {
+        "12": {"bg": "ch:bgz_romance_ext_wheel_ferris_view_night"},
+        "16": {"bg": "boardwalk/night", "music": "music_romance_romcom"},
+        "18": {"bg": "restaurant/night"},
+        "20": {"music": "music_romance_drama"},
+        "26": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0048_boardwalk_6": {
+      "bg": "car/night", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0048_boardwalk_6": {
+      "bg": "field/night", "music": "music_romance_sentimental",
+      "lines": {
+        "21": {"bg": "house/night"},
+        "25": {"skip": true},
+        "26": {"skip": true}
+      }
+    }
+  }
+}

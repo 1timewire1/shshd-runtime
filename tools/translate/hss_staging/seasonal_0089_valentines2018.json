@@ -1,0 +1,94 @@
+{
+  "about": "Valentine's Day (Events batch H1, 2026-12-05): Payton throws the perfect Valentine's dance: glitter in the gym, matchmaking dates when too many buy solo tickets, red velvet cupcakes with Autumn, dressing up, Payton's speech that turns the night into a pressure cooker, Julian's tie crisis, break-ups, Payton's story of her first Valentine's Day, her apology on a table, and a slow dance. Default place kept (ch. 3): it needs only Payton, Autumn and Julian.",
+  "picks": {
+    "seasonal_0089_valentines2018_11": {"1": {"choose": true, "ask": "Who do you slow dance with?"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["One February morning before class, you're hanging out on the quad with Autumn and Julian when Payton comes rushing over."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0089_valentines2018_1": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "14": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_seasonal_0089_valentines2018_2": {
+      "bg": "gym", "music": "music_romance_upbeat"
+    },
+    "outro_seasonal_0089_valentines2018_2": {
+      "bg": "gym", "music": "music_romance_upbeat",
+      "lines": {
+        "3": {"music": "music_romance_comedy_mischief"},
+        "5": {"bg": "quad"}
+      }
+    },
+    "outro_seasonal_0089_valentines2018_3": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "narration": ["You and Payton spend the day setting classmates up on dates."]
+    },
+    "outro_seasonal_0089_valentines2018_4": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["A few more dates later, Payton is beaming."],
+      "lines": {
+        "4": {"fix": {"single tickets sales": "single ticket sales"}}
+      }
+    },
+    "inter_bake": {
+      "bg": "kitchen", "music": "music_romance_hijinks",
+      "after": ["By the end of the day, a full batch of red velvet cupcakes is ready for the dance."]
+    },
+    "outro_seasonal_0089_valentines2018_5": {
+      "bg": "gym", "music": "music_romance_cheerful"
+    },
+    "intro_seasonal_0089_valentines2018_6": {
+      "bg": "quad", "music": "music_romance_romcom"
+    },
+    "outro_seasonal_0089_valentines2018_6": {
+      "bg": "quad", "music": "music_romance_romcom"
+    },
+    "outro_seasonal_0089_valentines2018_7": {
+      "bg": "school_front/night", "music": "music_romance_romcom",
+      "lines": {
+        "13": {"music": "music_romance_tense_brewing"},
+        "16": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_seasonal_0089_valentines2018_8": {
+      "bg": "parking_lot/night", "music": "music_romance_thoughtful"
+    },
+    "outro_seasonal_0089_valentines2018_8": {
+      "bg": "parking_lot/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "2": {"music": "music_romance_tense_new"},
+        "4": {"bg": "dance"}
+      }
+    },
+    "outro_seasonal_0089_valentines2018_9": {
+      "bg": "parking_lot/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "7": {"music": "music_romance_love_sad"},
+        "18": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_seasonal_0089_valentines2018_10": {
+      "bg": "school_front/night", "music": "music_romance_sentimental"
+    },
+    "outro_seasonal_0089_valentines2018_10": {
+      "bg": "school_front/night", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"bg": "dance", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_seasonal_0089_valentines2018_11": {
+      "bg": "dance", "music": "music_romance_sentimental"
+    },
+    "outro_seasonal_0089_valentines2018_11": {
+      "bg": "dance", "music": "music_romance_sentimental"
+    }
+  }
+}

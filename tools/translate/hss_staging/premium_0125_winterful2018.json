@@ -1,0 +1,99 @@
+{
+  "about": "It's a Winterful Life (Events batch H4, 2026-12-05): a dream of a world where you never came: the vacant lot set to become a Warren stadium, a hopeless Autumn, Julian benched as Max's water boy, Payton trashing your party and riding off with Jack Carver, Mia crying after Kara's put-downs, mad scientist Nishan's caged minions, Wes's one-man resistance under the library, Sakura lost in VR, and the ribbon-cutting where it all goes wrong, until you wake up in the Artist Hangout among your friends. The game's pitch lines and closing thanks are cut. Placed after ch. 13 (Sakura's first chapter) rather than HSS's ch. 12: even in the dream you know Sakura and go looking for her.",
+  "place": "prim_0013_sakura",
+  "scenes": {
+    "inter_preview": {
+      "bg": "empty_lot", "music": "music_romance_tense_new",
+      "lines": {
+        "0": {"skip": true},
+        "34": {"music": "music_romance_wistful"},
+        "41": {"skip": true},
+        "42": {"skip": true},
+        "43": {"skip": true}
+      }
+    },
+    "outro_premium_0125_winterful2018_1": {
+      "bg": "empty_lot", "music": "music_romance_wistful",
+      "lines": {
+        "14": {"bg": "hearst_field", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0125_winterful2018_2": {
+      "bg": "hearst_field", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0125_winterful2018_2": {
+      "bg": "hearst_field", "music": "music_romance_tense_brewing",
+      "lines": {
+        "17": {"bg": "hearst_front", "music": "music_romance_wistful"},
+        "32": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_premium_0125_winterful2018_3": {
+      "bg": "party", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "3": {"music": "music_romance_comedy_mischief"},
+        "27": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0125_winterful2018_4": {
+      "bg": "hearst_field", "music": "music_romance_tense_brewing",
+      "lines": {
+        "12": {"music": "music_romance_love_sad"}
+      }
+    },
+    "outro_premium_0125_winterful2018_4": {
+      "bg": "hearst_field", "music": "music_romance_love_sad",
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"},
+        "16": {"music": "music_romance_thoughtful"},
+        "21": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0125_winterful2018_5": {
+      "bg": "hearst_front", "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {"bg": "hearst_hallway", "music": "music_romance_tense_new"}
+      }
+    },
+    "outro_premium_0125_winterful2018_5": {
+      "bg": "lab", "music": "music_horror_mellow",
+      "lines": {
+        "15": {"music": "music_romance_tense_action"},
+        "18": {"music": "music_romance_tense_brewing"},
+        "26": {"music": "music_romance_thoughtful"},
+        "38": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_premium_0125_winterful2018_6": {
+      "bg": "hearst_hallway", "music": "music_romance_tense_brewing",
+      "lines": {
+        "6": {"bg": "library", "music": "music_romance_tense_new"}
+      }
+    },
+    "outro_premium_0125_winterful2018_6": {
+      "bg": "ch:bgz_romance_int_livingroom_safe_grundgy_dark_neutral", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "17": {"music": "music_romance_thoughtful"},
+        "22": {"bg": "computer_lab", "music": "music_romance_wistful"},
+        "36": {"bg": "alley", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "inter_fight": {
+      "bg": "ch:bgz_romance_int_livingroom_safe_grundgy_dark_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "9": {"bg": "empty_lot", "music": "music_romance_tense_action"},
+        "33": {"music": "music_romance_tense_electronic"},
+        "55": {"music": "music_horror_mellow"}
+      }
+    },
+    "outro_premium_0125_winterful2018_7": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "11": {"music": "music_romance_thoughtful"},
+        "27": {"music": "music_romance_sentimental"},
+        "31": {"skip": true},
+        "32": {"skip": true}
+      }
+    }
+  }
+}

@@ -317,7 +317,32 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bg_fantasy_int_airship_bridge_day', 'ch:bgz_romance_ext_space_ship_night',
                      'ch:bgz_half_historical_int_kitchen_castle', 'ch:bgz_romance_ext_sky_clouds_high_day',
                      'ch:bgz_historical_int_tower_romantic_night', 'ch:bgz_historical_int_ballroom_beautiful_night',
-                     'ch:bgz_romance_int_planetarium_romantic_neutral')
+                     'ch:bgz_romance_int_planetarium_romantic_neutral',
+                     # revision 30 (the holidays): winter campus, streets, parks, lake, forest and slopes, the ski
+                     # lodge and hot tubs, the masquerade, the sushi bar, the desert campground, the orchard and
+                     # hayloft, the medieval feast, throne room and potions lab, skydiving, Valentine's venues,
+                     # the spring break bus and pirate cruise, the water park, the outdoor movie and the forge
+                     'ch:bgz_romance_ext_lot_parking_winter_day', 'ch:bgz_romance_ext_desert_camping_night',
+                     'ch:bgz_romance_ext_desert_camping_day', 'ch:bgz_historical_int_room_dining_fancy_day',
+                     'ch:bgz_historical_int_chamber_throne_night', 'ch:bgz_historical_int_lab_wizard_neutral',
+                     'ch:bg_romance_ext_orchard_apple_day', 'ch:bgz_historical_int_hayloft_romantic_night',
+                     'ch:bg_romance_ext_town_center_winter_day', 'ch:bgz_romance_ext_campus_modern_winter_day',
+                     'ch:bgz_romance_ext_campus_park_winter_day', 'ch:bgz_romance_ext_park_carriage_winter_day',
+                     'ch:bgz_romance_int_restaurant_sushi_neutral', 'ch:bgz_romance_int_ballroom_masquerade_neutral',
+                     'ch:bgz_ill_int_balcony_ballroom_fancy_city_night',
+                     'ch:bgz_romance_int_lobby_skydiving_training_neutral', 'ch:bgz_romance_ext_sky_clouds_high_night',
+                     'ch:bgz_romance_int_bedroom_teen_winter_day', 'ch:bgz_romance_ext_house_suburban_winter_day',
+                     'ch:bgz_romance_ext_lake_frozen_day', 'ch:bgz_romance_ext_forest_snow_generic_day',
+                     'ch:bgz_romance_int_trailer_bedroom_modest_night',
+                     'ch:bgz_romance_ext_school_courtyard_winter_day', 'ch:bgz_romance_ext_mountains_snow_hill_day',
+                     'ch:bg_timeline_romance_ext_balloon_air_day', 'ch:bgz_romance_ext_coral_reef_day',
+                     'ch:bgz_romance_ext_canal_romantic_day', 'ch:bgz_romance_ext_hottub_forest_night',
+                     'ch:bgz_romance_ext_lodge_ski_day', 'ch:bgz_romance_int_winter_clothing_store_neutral',
+                     'ch:bgz_romance_ext_lift_ski_snowy_day', 'ch:bgz_romance_int_lodge_ski_neutral',
+                     'ch:bg_romance_ext_hottub_snowy_day', 'ch:bgz_romance_int_bus_charter_luxury_day',
+                     'ch:bgz_romance_ext_ornate_pirate_ship_day', 'ch:bgz_romance_ext_hotel_pool_day',
+                     'ch:bgz_romance_ext_movie_lawn_sunset_night', 'ch:bgz_romance_ext_festival_fall_day',
+                     'ch:bgz_historical_int_blacksmith_pirate_neutral')
 ADDON_BG_BASE = 28000
 # The add-on's background ids: the first 400 from 28000, then (2026-12-05, the story premiums) on from 28500, past the
 # music (hss_music: 28400 on). A picture keeps its id once given, as its place in ADDON_BACKGROUNDS does.

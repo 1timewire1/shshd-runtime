@@ -1,0 +1,64 @@
+{
+  "about": "Black Friday (Events batch H4, 2026-12-05): before sunrise in line outside Marky Mart with Mia's battle plan, the stampede inside, settling Nishan and Sakura's case design for Project Overclock, your own pick, Wes's Blurble the Turtle haul, Mia's bags, Payton helping Julian find a gift for Hope, Koh's deep fryer, and a sleepy morning in the Nerd Hangout where Julian thanks Payton with the scarf she wanted. Kept at HSS's place (after ch. 24): Koh is one of the friends, after Vandal Scandal (after ch. 23).",
+  "scenes": {
+    "inter_preview": {
+      "bg": "parking_lot/night", "music": "music_adventure_exciting",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0084_blackfriday2017_1": {
+      "bg": "parking_lot/night", "music": "music_adventure_exciting",
+      "lines": {
+        "18": {"music": "music_romance_tense_action"},
+        "24": {"bg": "store"},
+        "28": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_seasonal_0084_blackfriday2017_2": {
+      "bg": "store", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0084_blackfriday2017_2": {
+      "bg": "store", "music": "music_romance_friendly",
+      "lines": {
+        "35": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_seasonal_0084_blackfriday2017_3": {
+      "bg": "store", "music": "music_romance_comedy_mischief"
+    },
+    "outro_seasonal_0084_blackfriday2017_3": {
+      "bg": "store", "music": "music_romance_hijinks",
+      "lines": {
+        "32": {"music": "music_romance_action_fun"},
+        "39": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_seasonal_0084_blackfriday2017_4": {
+      "bg": "store", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0084_blackfriday2017_4": {
+      "bg": "store", "music": "music_romance_friendly"
+    },
+    "outro_seasonal_0084_blackfriday2017_5": {
+      "bg": "store", "music": "music_romance_hijinks",
+      "lines": {
+        "13": {"bg": "car", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_seasonal_0084_blackfriday2017_6": {
+      "bg": "parking_lot", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"bg": "computer_lab"}
+      }
+    },
+    "outro_seasonal_0084_blackfriday2017_6": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"music": "music_romance_friendly"},
+        "10": {"music": "music_romance_sentimental"},
+        "15": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

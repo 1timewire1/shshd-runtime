@@ -1,0 +1,74 @@
+{
+  "about": "Heart to Heart (Events batch H1, 2026-12-05): a secret admirer's basket leads you to Pier 12 and a Valentine's evening cruise with your partner: the mermaid mural, the jazz lounge and a serenade, dessert by candlelight, fairy lights on the deck with stargazing or the bow, framed-photo gifts (Wes, Julian or your partner), your own present, and 'Be mine?'. Default place kept (ch. 10): Wes speaks only in the branch for players dating him.",
+  "picks": {
+    "seasonal_0090_heart2018_3": {"1": {"as": "seasonal_0090_heart2018_2/1"}},
+    "seasonal_0090_heart2018_4": {"1": {"as": "seasonal_0090_heart2018_2/1"}},
+    "seasonal_0090_heart2018_5": {"1": {"as": "seasonal_0090_heart2018_2/1"}},
+    "seasonal_0090_heart2018_6": {"1": {"as": "seasonal_0090_heart2018_2/1"}},
+    "seasonal_0090_heart2018_7": {"1": {"as": "seasonal_0090_heart2018_2/1"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "classroom", "music": "music_romance_romcom",
+      "lines": {
+        "0": {"skip": true},
+        "11": {"skip": true},
+        "12": {"skip": true}
+      }
+    },
+    "outro_seasonal_0090_heart2018_1": {
+      "bg": "marina", "music": "music_romance_romcom",
+      "lines": {
+        "6": {"bg": "boat"}
+      }
+    },
+    "intro_seasonal_0090_heart2018_2": {
+      "bg": "boat", "music": "music_romance_romcom"
+    },
+    "outro_seasonal_0090_heart2018_2": {
+      "bg": "boat", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_seasonal_0090_heart2018_3": {
+      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_sentimental"
+    },
+    "outro_seasonal_0090_heart2018_3": {
+      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_romcom",
+      "lines": {
+        "22": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_seasonal_0090_heart2018_4": {
+      "bg": "restaurant/night", "music": "music_romance_romcom"
+    },
+    "outro_seasonal_0090_heart2018_4": {
+      "bg": "restaurant/night", "music": "music_romance_romcom",
+      "lines": {
+        "19": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_seasonal_0090_heart2018_5": {
+      "bg": "boat/night", "music": "music_romance_romcom"
+    },
+    "outro_seasonal_0090_heart2018_5": {
+      "bg": "boat/night", "music": "music_romance_sentimental",
+      "lines": {
+        "29": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_seasonal_0090_heart2018_6": {
+      "bg": "boat/night", "music": "music_romance_romcom"
+    },
+    "outro_seasonal_0090_heart2018_6": {
+      "bg": "boat/night", "music": "music_romance_sentimental"
+    },
+    "intro_seasonal_0090_heart2018_7": {
+      "bg": "boat/night", "music": "music_romance_sentimental"
+    },
+    "outro_seasonal_0090_heart2018_7": {
+      "bg": "boat/night", "music": "music_romance_sentimental"
+    }
+  }
+}

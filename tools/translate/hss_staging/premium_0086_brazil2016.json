@@ -1,0 +1,85 @@
+{
+  "about": "Welcome to Rio (Events batch H2, 2026-12-05): Nishan's cousins give him their Olympic tickets, and the friends fly to Rio de Janeiro, where Julian's budget plans (street food, a hostel, the bus) clash with Mia's upgrades (a churrascaria, a luxury hotel, box seats); an octopus hunt on the beach, a soccer match in the cheap seats where Mia finally joins the crowd, and a party on Copacabana beach. Default place kept (after ch. 10): Ezra (his band series runs from ch. 7) and Mia are friends by then.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["One afternoon, your friends come hurrying over to find you."],
+      "lines": {
+        "0": {"skip": true},
+        "1": {"skip": true},
+        "15": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0086_brazil2016_1": {
+      "bg": "plane", "music": "music_adventure_chill",
+      "narration": ["Everyone scrapes together the money for the trip."],
+      "lines": {
+        "1": {"bg": "city", "music": "music_romance_indie_upbeat"},
+        "15": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0086_brazil2016_2": {
+      "bg": "restaurant", "music": "music_romance_cheerful",
+      "narration": ["You cover the bill for lunch."],
+      "lines": {
+        "11": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0086_brazil2016_3": {
+      "bg": "ch:bgz_romance_int_dorm_bedroom_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0086_brazil2016_3": {
+      "bg": "ch:bgz_romance_int_dorm_bedroom_day", "music": "music_romance_tense_new",
+      "lines": {
+        "18": {"music": "music_romance_thoughtful"},
+        "23": {"bg": "ch:bgz_romance_int_dorm_bedroom_night", "music": "music_romance_indie_upbeat"},
+        "29": {"music": "music_romance_thoughtful"},
+        "34": {"bg": "hotel", "music": "music_romance_cheerful"},
+        "36": {"bg": "hotel_room/night"}
+      }
+    },
+    "intro_premium_0086_brazil2016_4": {
+      "bg": "beach", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0086_brazil2016_4": {
+      "bg": "beach", "music": "music_romance_hijinks",
+      "lines": {
+        "33": {"bg": "bus_stop", "music": "music_romance_upbeat"}
+      }
+    },
+    "inter_bus": {
+      "bg": "bus_stop", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0086_brazil2016_5": {
+      "bg": "city", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"music": "music_adventure_exciting"},
+        "5": {"bg": "ch:bg_ill_ext_stadium_gfu_gameday_day"},
+        "10": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0086_brazil2016_6": {
+      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_romance_tense_new"
+    },
+    "outro_premium_0086_brazil2016_6": {
+      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "14": {"music": "music_romance_action_fun"},
+        "24": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0086_brazil2016_7": {
+      "bg": "ch:bgz_romance_ext_beach_bonfire_night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "3": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_premium_0086_brazil2016_7": {
+      "bg": "ch:bgz_romance_ext_beach_bonfire_night", "music": "music_romance_sentimental",
+      "lines": {
+        "12": {"music": "music_romance_electronic_dance_party"},
+        "17": {"bg": "beach/sunset", "music": "music_romance_wistful"}
+      }
+    }
+  }
+}

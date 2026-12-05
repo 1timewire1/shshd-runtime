@@ -1,0 +1,47 @@
+{
+  "about": "World Water Day (Events batch H2, 2026-12-05): a drought on Autumn's family farm leads her to World Water Day; you print flyers, talk Payton out of her long showers and Nishan out of his power-hungry setup, and put on a school assembly about saving water and energy. The charity's own website notice at the end is left out (the assembly's mention of it stays). Default place kept (after ch. 10): the cast is the first friends.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "0": {"skip": true},
+        "15": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_premium_0134_waterday2018_1": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "intro_premium_0134_waterday2018_2": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0134_waterday2018_2": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"fix": {"I use already use": "I already use"}},
+        "13": {"music": "music_romance_thoughtful"},
+        "17": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0134_waterday2018_3": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "lines": {
+        "1": {"fix": {"hooked up to giant monitor": "hooked up to a giant monitor"}}
+      }
+    },
+    "outro_premium_0134_waterday2018_3": {
+      "bg": "computer_lab", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "22": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0134_waterday2018_4": {
+      "bg": "backstage", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0134_waterday2018_4": {
+      "bg": "auditorium", "music": "music_romance_sentimental",
+      "lines": {
+        "16": {"skip": true}
+      }
+    }
+  }
+}

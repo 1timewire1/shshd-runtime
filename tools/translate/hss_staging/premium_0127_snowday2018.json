@@ -1,0 +1,72 @@
+{
+  "about": "Snow Day (Events batch H1, 2026-12-05): classes are cancelled for snow and everyone is stuck at school: sweaters from the closet, a snowman on the lawn, tray sledding, skating on the frozen lake until Payton falls through the ice, the campus snowball war and Julian's 'sacrifice' at the Cold Gates, and hot cocoa in the cafeteria before the plows come. Default place kept (ch. 5).",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_cheerful",
+      "narration": ["Near the end of a winter school day, Autumn and Julian rush up to you in the hallway."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0127_snowday2018_1": {
+      "bg": "hallway", "music": "music_romance_friendly"
+    },
+    "outro_premium_0127_snowday2018_2": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "narration": ["Before long, a crowd of your classmates is bundled up in warm sweaters."]
+    },
+    "intro_premium_0127_snowday2018_3": {
+      "bg": "ch:bgz_romance_ext_school_courtyard_winter_day", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0127_snowday2018_3": {
+      "bg": "ch:bgz_romance_ext_school_courtyard_winter_day", "music": "music_romance_cheerful",
+      "lines": {
+        "20": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_premium_0127_snowday2018_4": {
+      "bg": "cafeteria", "music": "music_romance_hijinks",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_ext_mountains_snow_hill_day"}
+      }
+    },
+    "outro_premium_0127_snowday2018_4": {
+      "bg": "ch:bgz_romance_ext_mountains_snow_hill_day", "music": "music_romance_hijinks",
+      "lines": {
+        "30": {"bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_premium_0127_snowday2018_5": {
+      "bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_cheerful",
+      "lines": {
+        "10": {"music": "music_romance_tense_brewing"},
+        "18": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_0127_snowday2018_5": {
+      "bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_tense_action"
+    },
+    "intro_premium_0127_snowday2018_6": {
+      "bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_tense_action"
+    },
+    "outro_premium_0127_snowday2018_6": {
+      "bg": "ch:bgz_romance_ext_lake_frozen_day", "music": "music_romance_tense_action",
+      "lines": {
+        "9": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_premium_0127_snowday2018_7": {
+      "bg": "ch:bgz_romance_ext_school_courtyard_winter_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0127_snowday2018_7": {
+      "bg": "ch:bgz_romance_ext_school_courtyard_winter_day", "music": "music_romance_tense_action",
+      "lines": {
+        "1": {"bg": "gym"},
+        "13": {"music": "music_romance_sentimental"},
+        "15": {"music": "music_romance_cheerful"},
+        "24": {"bg": "cafeteria", "music": "music_romance_friendly"},
+        "37": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

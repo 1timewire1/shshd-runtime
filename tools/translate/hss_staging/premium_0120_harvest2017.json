@@ -1,0 +1,90 @@
+{
+  "about": "Harvest Festival (Events batch H3, 2026-12-05): a fall day at Autumn's uncle's farm: apple picking, your own cider recipe, piglets, lambs and Goatface, a trail ride spooked by a rattlesnake, a blue ribbon at the food fair, Autumn's dad at the barn dance, and a dance with a partner you ask.",
+  "picks": {"premium_0120_harvest2017_2": {"1": {"choose": true, "ask": "Who else do you bring along?"},
+                                          "2": {"choose": true, "ask": "And who else?"}},
+            "premium_0120_harvest2017_3": {"1": {"as": "premium_0120_harvest2017_2/1"},
+                                          "2": {"as": "premium_0120_harvest2017_2/2"}},
+            "premium_0120_harvest2017_5": {"1": {"as": "premium_0120_harvest2017_2/2"}},
+            "premium_0120_harvest2017_8": {"2": {"choose": true, "ask": "Who do you ask to dance?"}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0120_harvest2017_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "2": {"music": "music_romance_thoughtful"},
+        "6": {"bg": "car", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0120_harvest2017_2": {
+      "bg": "farm", "music": "music_romance_upbeat",
+      "narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} have come along too."],
+      "lines": {
+        "9": {"bg": "ch:bg_romance_ext_orchard_apple_day"}
+      }
+    },
+    "outro_premium_0120_harvest2017_2": {
+      "bg": "ch:bg_romance_ext_orchard_apple_day", "music": "music_romance_friendly"
+    },
+    "intro_premium_0120_harvest2017_3": {
+      "bg": "ch:bg_romance_int_stables_fancy_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0120_harvest2017_3": {
+      "bg": "ch:bg_romance_int_stables_fancy_day", "music": "music_romance_friendly"
+    },
+    "intro_premium_0120_harvest2017_4": {
+      "bg": "barn", "music": "music_romance_cheerful",
+      "lines": {
+        "6": {"fix": {"the the fencepost": "the fencepost"}}
+      }
+    },
+    "outro_premium_0120_harvest2017_4": {
+      "bg": "barn", "music": "music_romance_cheerful"
+    },
+    "intro_premium_0120_harvest2017_5": {
+      "bg": "ch:bg_romance_int_stables_fancy_day", "music": "music_romance_adventurous"
+    },
+    "outro_premium_0120_harvest2017_5": {
+      "bg": "ch:bg_romance_ext_orchard_apple_day", "music": "music_romance_adventurous",
+      "lines": {
+        "5": {"music": "music_romance_wistful"},
+        "11": {"music": "music_romance_tense_action"},
+        "37": {"bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0120_harvest2017_6": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_friendly"
+    },
+    "outro_premium_0120_harvest2017_6": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_upbeat"
+    },
+    "intro_premium_0120_harvest2017_7": {
+      "bg": "barn/night", "music": "music_romance_friendly",
+      "lines": {
+        "2": {"bg": "ch:bgz_historical_int_hayloft_romantic_night"},
+        "3": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_premium_0120_harvest2017_7": {
+      "bg": "ch:bgz_historical_int_hayloft_romantic_night", "music": "music_romance_sentimental",
+      "lines": {
+        "13": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_premium_0120_harvest2017_8": {
+      "bg": "ch:bgz_historical_int_hayloft_romantic_night", "music": "music_romance_romcom"
+    },
+    "outro_premium_0120_harvest2017_8": {
+      "bg": "ch:bgz_historical_int_hayloft_romantic_night", "music": "music_romance_romcom",
+      "lines": {
+        "17": {"fix": {"spins you slow": "spin you slow"}},
+        "31": {"bg": "barn/night", "music": "music_romance_friendly"},
+        "38": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

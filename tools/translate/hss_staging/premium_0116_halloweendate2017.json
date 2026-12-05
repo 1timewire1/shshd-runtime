@@ -1,0 +1,105 @@
+{
+  "about": "Love at First Fright (Events batch H3, 2026-12-05): a carved pumpkin invites you to Magic Frightland with your date (a classmate if you're single): rides, a fortune teller's prophecy that seems to come true sign by sign, a Grim Reaper chasing you into a maze, and who is under the robe.",
+  "picks": {"premium_0116_halloweendate2017_3": {"1": {"as": "premium_0116_halloweendate2017_2/1"}},
+            "premium_0116_halloweendate2017_4": {"1": {"as": "premium_0116_halloweendate2017_2/1"}},
+            "premium_0116_halloweendate2017_5": {"1": {"as": "premium_0116_halloweendate2017_2/1"}},
+            "premium_0116_halloweendate2017_6": {"1": {"as": "premium_0116_halloweendate2017_2/1"}},
+            "premium_0116_halloweendate2017_7": {"1": {"as": "premium_0116_halloweendate2017_2/1"}},
+            "premium_0116_halloweendate2017_8": {"1": {"as": "premium_0116_halloweendate2017_2/1"}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true},
+        "4": {"bg": "house", "music": "music_romance_romcom"},
+        "19": {"bg": "house", "music": "music_romance_romcom"},
+        "36": {"skip": true},
+        "37": {"skip": true}
+      }
+    },
+    "outro_premium_0116_halloweendate2017_1": {
+      "bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_romcom",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_horror_mellow"},
+        "8": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_premium_0116_halloweendate2017_2": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_romcom",
+      "lines": {
+        "0": {"fix": {"spine-chlling": "spine-chilling"}}
+      }
+    },
+    "outro_premium_0116_halloweendate2017_2": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_upbeat",
+      "lines": {
+        "30": {"bg": "haunted", "music": "music_horror_mellow"},
+        "32": {"fix": {"skeletal spectors": "skeletal specters"}},
+        "45": {"bg": "ch:bgz_historical_ext_tents_carnival_night", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0116_halloweendate2017_3": {
+      "bg": "ch:bgz_historical_ext_tents_carnival_night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "20": {"music": "music_horror_mellow"}
+      }
+    },
+    "outro_premium_0116_halloweendate2017_3": {
+      "bg": "ch:bgz_historical_ext_tents_carnival_night", "music": "music_horror_mellow",
+      "lines": {
+        "18": {"bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0116_halloweendate2017_4": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0116_halloweendate2017_4": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_action_fun",
+      "lines": {
+        "40": {"music": "music_horror_mellow"},
+        "60": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0116_halloweendate2017_5": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0116_halloweendate2017_5": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_action_fun",
+      "lines": {
+        "35": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0116_halloweendate2017_6": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_romcom",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_premium_0116_halloweendate2017_6": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "23": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_premium_0116_halloweendate2017_7": {
+      "bg": "maze/night", "music": "music_romance_tense_action"
+    },
+    "outro_premium_0116_halloweendate2017_7": {
+      "bg": "maze/night", "music": "music_romance_tense_action",
+      "lines": {
+        "16": {"music": "music_romance_comedy_mischief"},
+        "20": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0116_halloweendate2017_8": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_sentimental"
+    },
+    "outro_premium_0116_halloweendate2017_8": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_sentimental",
+      "lines": {
+        "8": {"skip": true},
+        "9": {"skip": true}
+      }
+    }
+  }
+}

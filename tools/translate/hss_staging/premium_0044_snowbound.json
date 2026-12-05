@@ -1,0 +1,69 @@
+{
+  "about": "Snowbound (Events batch H1, 2026-12-05): the day before winter break, Payton buys a snow globe at Madame Voclain's shop and you both get snow powers; Julian's soft landing, Payton's winter party, the blackout and the house snowed in, the ice fight upstairs, and Payton breaking the globe herself. Default place kept (ch. 5): Nishan is a friend at the party, and he joins in ch. 5.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "narration": ["Winter has settled over the school. After class one afternoon, Payton comes bouncing across the quad toward you."],
+      "lines": {
+        "0": {"skip": true},
+        "1": {"skip": true},
+        "2": {"skip": true},
+        "3": {"skip": true}
+      }
+    },
+    "outro_premium_0044_snowbound_1": {
+      "bg": "ch:bgz_stylized_int_shop_thrift_clothes_trinkets_rustic_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "8": {"music": "music_horror_mellow"},
+        "9": {"fix": {"It's....": "It's..."}},
+        "24": {"bg": "street", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0044_snowbound_2": {
+      "bg": "ch:bgz_romance_ext_lot_parking_winter_day", "music": "music_romance_friendly"
+    },
+    "outro_premium_0044_snowbound_2": {
+      "bg": "ch:bgz_romance_ext_lot_parking_winter_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "9": {"bg": "classroom", "narration": ["You and Julian make it to class on time and take your usual seats. Once you sit down, someone pokes your shoulder and you spin around."]}
+      }
+    },
+    "outro_premium_0044_snowbound_3": {
+      "bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "26": {"music": "music_romance_upbeat"},
+        "34": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0044_snowbound_4": {
+      "bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "11": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_premium_0044_snowbound_4": {
+      "bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_romance_tense_new",
+      "lines": {
+        "11": {"music": "music_romance_drama"},
+        "16": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_premium_0044_snowbound_5": {
+      "bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_romance_tense_action",
+      "lines": {
+        "7": {"bg": "ch:bgz_romance_int_bedroom_teen_day"}
+      }
+    },
+    "outro_premium_0044_snowbound_5": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_drama",
+      "lines": {
+        "8": {"music": "music_romance_tense_sad"},
+        "20": {"music": "music_romance_tense_action"},
+        "24": {"music": "music_romance_sentimental"},
+        "26": {"fix": {"sun peaks out": "sun peeks out"}},
+        "29": {"bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_romance_friendly"},
+        "37": {"music": "music_holiday_cheery"}
+      }
+    }
+  }
+}

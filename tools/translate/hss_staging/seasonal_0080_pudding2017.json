@@ -1,0 +1,92 @@
+{
+  "about": "Snack Attack (Events batch H4, 2026-12-05): a horror-movie sleepover at Payton's the Friday before Halloween and her orange-and-black pudding; then a dream: a Saturday at school where Autumn, the preps, Mia, Nishan and the whole cafeteria only want to study and eat pudding, Max and Kara pull you and Julian out, the chase down the halls, Max lost to the pudding, the boiler room and Julian's mom's jelly donut, until you wake on Payton's couch. Kept at HSS's place (after ch. 10): Mia is at your school and no longer at Hearst, as since ch. 8.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_seasonal_0080_pudding2017_1": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_horror_mellow"}
+      }
+    },
+    "intro_seasonal_0080_pudding2017_2": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_hijinks",
+      "lines": {
+        "11": {"music": "music_horror_mellow"}
+      }
+    },
+    "outro_seasonal_0080_pudding2017_2": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "6": {"bg": "quad"}
+      }
+    },
+    "intro_seasonal_0080_pudding2017_3": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_horror_mellow"
+    },
+    "outro_seasonal_0080_pudding2017_3": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_horror_mellow"
+    },
+    "intro_seasonal_0080_pudding2017_4": {
+      "bg": "hallway", "music": "music_horror_mellow",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral"}
+      }
+    },
+    "outro_seasonal_0080_pudding2017_4": {
+      "bg": "hallway", "music": "music_crime_chill_long"
+    },
+    "outro_seasonal_0080_pudding2017_5": {
+      "bg": "computer_lab", "music": "music_horror_mellow",
+      "lines": {
+        "27": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_seasonal_0080_pudding2017_6": {
+      "bg": "cafeteria", "music": "music_horror_mellow"
+    },
+    "outro_seasonal_0080_pudding2017_6": {
+      "bg": "cafeteria", "music": "music_horror_mellow",
+      "lines": {
+        "21": {"music": "music_romance_tense_action"},
+        "29": {"bg": "hallway"}
+      }
+    },
+    "intro_seasonal_0080_pudding2017_7": {
+      "bg": "hallway", "music": "music_romance_tense_brewing"
+    },
+    "outro_seasonal_0080_pudding2017_7": {
+      "bg": "hallway", "music": "music_romance_tense_brewing",
+      "lines": {
+        "4": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_seasonal_0080_pudding2017_8": {
+      "bg": "hallway", "music": "music_romance_tense_action"
+    },
+    "outro_seasonal_0080_pudding2017_8": {
+      "bg": "hallway", "music": "music_romance_tense_action",
+      "lines": {
+        "5": {"bg": "classroom"},
+        "14": {"bg": "ch:bgz_historical_int_room_boiler_neutral"}
+      }
+    },
+    "intro_seasonal_0080_pudding2017_9": {
+      "bg": "ch:bgz_historical_int_room_boiler_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"},
+        "21": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_seasonal_0080_pudding2017_9": {
+      "bg": "ch:bgz_historical_int_room_boiler_neutral", "music": "music_horror_mellow",
+      "lines": {
+        "20": {"bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "about": "Easter Egg Hunt (Events batch H2, 2026-12-05): a schoolwide egg hunt for a fifty-pound chocolate bunny; you team up with Payton against Julian on the lawn, at Party Central, among the classroom books, in the Tunnel of Love, at the Prep and Nerd Hangouts in disguise, and after a classmate in a bunny suit, and the winner shares the prize with everyone. Default place kept (after ch. 8): the cast is the first friends.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_premium_0132_easter2018_1": {
+      "bg": "quad", "music": "music_holiday_cheery",
+      "lines": {
+        "5": {"music": "music_romance_comedy_mischief"},
+        "13": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_premium_0132_easter2018_2": {
+      "bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_action_fun",
+      "lines": {
+        "1": {"narration": ["Among the hunters you spot {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]}
+      }
+    },
+    "outro_premium_0132_easter2018_2": {
+      "bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_action_fun",
+      "lines": {
+        "14": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_premium_0132_easter2018_3": {
+      "bg": "party", "music": "music_romance_electronic_dance_party",
+      "narration": ["You and Payton get a party going at Party Central, and the dance floor is soon packed."],
+      "lines": {
+        "31": {"music": "music_romance_friendly"},
+        "32": {"bg": "classroom"}
+      }
+    },
+    "outro_premium_0132_easter2018_4": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "31": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_premium_0132_easter2018_5": {
+      "bg": "garden", "music": "music_romance_romcom",
+      "narration": ["Payton goes on her date, keeping one eye out for eggs the whole time."],
+      "lines": {
+        "6": {"bg": "lake", "music": "music_romance_tense_brewing"},
+        "37": {"bg": "quad", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "inter_prep": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "narration": ["You throw on a disguise, and you and Payton split up to search the Hangouts."],
+      "lines": {
+        "3": {"bg": "ch:bg_romance_int_stables_fancy_day"}
+      }
+    },
+    "inter_nerd": {
+      "bg": "computer_lab", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0132_easter2018_6": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "intro_premium_0132_easter2018_7": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "lines": {
+        "9": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_premium_0132_easter2018_7": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_ext_field_grassy_green_day"},
+        "12": {"bg": "quad", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0132_easter2018_8": {
+      "bg": "quad", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0132_easter2018_8": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "36": {"music": "music_holiday_cheery"}
+      }
+    }
+  }
+}

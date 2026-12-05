@@ -1,0 +1,88 @@
+{
+  "about": "Medieval Murder (Events batch H4, 2026-12-05): Sakura's town crier announces her murder mystery party, 'killers in the queen's court'; at her house Queen Mia falls dead at the feast, and you, the court jester, question Lady Sakura and her seamstress, the handmaiden, the bard, Duke Julian and his duchess, the Captain of the Guard, the sword-for-hire and Wes the spymaster, name Nishan the potions master, then solve his murder from the Potions Lab clues. Sakura's dining room for the feast; a throne chamber and a wizard's study for the rooms she dressed as the throne room and the Potions Lab. Placed after ch. 83 (12 Angry Classmates): the translator plays every cameo the game gave to admitted characters (isCharacterAdmitted is always true), and Kallie, Duke Julian's duchess, first comes in there (Katherine, ch. 55, and Koh are in it too).",
+  "place": "prim_0083_jury",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_premium_0119_medievalmurder_1": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "lines": {
+        "10": {"bg": "house/night", "music": "music_romance_friendly"},
+        "11": {"bg": "ch:bgz_historical_int_room_dining_fancy_day"},
+        "19": {"music": "music_romance_tense_new"},
+        "35": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_premium_0119_medievalmurder_2": {
+      "bg": "ch:bgz_historical_int_room_dining_fancy_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0119_medievalmurder_2": {
+      "bg": "ch:bgz_historical_int_room_dining_fancy_day", "music": "music_crime_chill_long"
+    },
+    "intro_premium_0119_medievalmurder_3": {
+      "bg": "ch:bgz_historical_int_room_dining_fancy_day", "music": "music_crime_chill_long",
+      "lines": {
+        "29": {"bg": "ch:bgz_historical_int_chamber_throne_night"}
+      }
+    },
+    "outro_premium_0119_medievalmurder_3": {
+      "bg": "ch:bgz_historical_int_chamber_throne_night", "music": "music_crime_chill_long",
+      "lines": {
+        "29": {"fix": {"says..": "says..."}},
+        "32": {"bg": "ch:bgz_historical_int_room_dining_fancy_day"}
+      }
+    },
+    "intro_premium_0119_medievalmurder_4": {
+      "bg": "ch:bgz_historical_int_room_dining_fancy_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "22": {"music": "music_romance_romcom"},
+        "34": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_premium_0119_medievalmurder_4": {
+      "bg": "ch:bgz_historical_int_room_dining_fancy_day", "music": "music_crime_chill_long"
+    },
+    "inter_guess": {
+      "bg": "ch:bgz_historical_int_room_dining_fancy_day", "music": "music_romance_drama",
+      "lines": {
+        "12": {"fix": {"shows your her": "shows you her"}},
+        "24": {"fix": {"shows your his": "shows you his"}},
+        "43": {"music": "music_romance_upbeat"},
+        "44": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_premium_0119_medievalmurder_5": {
+      "bg": "ch:bgz_historical_int_room_dining_fancy_day", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_premium_0119_medievalmurder_6": {
+      "bg": "ch:bgz_historical_int_lab_wizard_neutral", "music": "music_crime_chill_long"
+    },
+    "outro_premium_0119_medievalmurder_6": {
+      "bg": "ch:bgz_historical_int_lab_wizard_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "16": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "inter_guesstwo": {
+      "bg": "ch:bgz_historical_int_room_dining_fancy_day", "music": "music_romance_drama",
+      "lines": {
+        "17": {"fix": {"it's says": "it says"}},
+        "36": {"fix": {"it's says": "it says"}}
+      }
+    },
+    "outro_premium_0119_medievalmurder_7": {
+      "bg": "ch:bgz_historical_int_room_dining_fancy_day", "music": "music_romance_drama",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"},
+        "18": {"music": "music_romance_indie_upbeat"}
+      }
+    }
+  }
+}

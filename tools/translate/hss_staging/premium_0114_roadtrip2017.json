@@ -1,0 +1,107 @@
+{
+  "about": "Summer Road Trip (Events batch H3, 2026-12-05): Payton plans one last week of summer together: the Football Hall of Fame's VR game, a night camping in the desert under the Crowned Warblers, Rutherford College, your own stop (a horror movie museum, the World's Largest Stick of Butter or whitewater rafting), lost without maps, and the Grand Canyon at sunset.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "park", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true},
+        "15": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0114_roadtrip2017_1": {
+      "bg": "park", "music": "music_romance_upbeat",
+      "lines": {
+        "2": {"bg": "cafe"},
+        "24": {"bg": "street"},
+        "29": {"bg": "car", "music": "music_romance_indie_upbeat"},
+        "40": {"bg": "car", "music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_premium_0114_roadtrip2017_2": {
+      "bg": "car", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "4": {"bg": "parking_lot"},
+        "7": {"bg": "ch:bgz_romance_int_museum_historical_statues_day", "music": "music_romance_adventurous"}
+      }
+    },
+    "outro_premium_0114_roadtrip2017_2": {
+      "bg": "ch:bgz_romance_int_museum_historical_statues_day", "music": "music_romance_action_fun",
+      "lines": {
+        "1": {"bg": "field"},
+        "38": {"bg": "ch:bgz_romance_int_museum_historical_statues_day", "music": "music_romance_thoughtful"},
+        "48": {"bg": "car", "music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_premium_0114_roadtrip2017_3": {
+      "bg": "car", "music": "music_romance_sentimental",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_ext_desert_camping_night"}
+      }
+    },
+    "outro_premium_0114_roadtrip2017_3": {
+      "bg": "ch:bgz_romance_ext_desert_camping_night", "music": "music_romance_friendly",
+      "lines": {
+        "13": {"bg": "ch:bgz_romance_ext_desert_camping_day", "music": "music_romance_sentimental"},
+        "22": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0114_roadtrip2017_4": {
+      "bg": "college", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0114_roadtrip2017_4": {
+      "bg": "college", "music": "music_romance_upbeat",
+      "lines": {
+        "19": {"music": "music_romance_thoughtful"},
+        "21": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0114_roadtrip2017_5": {
+      "bg": "car", "music": "music_romance_adventurous",
+      "lines": {
+        "0": {"bg": "haunted", "music": "music_romance_comedy_mischief"},
+        "8": {"bg": "cabin"},
+        "12": {"bg": "ch:bgz_romance_ext_rafting_rapids_day"}
+      }
+    },
+    "outro_premium_0114_roadtrip2017_5": {
+      "bg": "gallery", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "12": {"bg": "cabin", "music": "music_romance_hijinks"},
+        "25": {"bg": "ch:bgz_romance_ext_rafting_rapids_day", "music": "music_romance_action_fun"},
+        "34": {"bg": "lake"},
+        "43": {"bg": "parking_lot", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0114_roadtrip2017_6": {
+      "bg": "car", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "7": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_premium_0114_roadtrip2017_6": {
+      "bg": "car", "music": "music_romance_tense_new",
+      "lines": {
+        "16": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_premium_0114_roadtrip2017_7": {
+      "bg": "car", "music": "music_romance_thoughtful",
+      "lines": {
+        "19": {"music": "music_romance_adventurous"},
+        "29": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_premium_0114_roadtrip2017_8": {
+      "bg": "car", "music": "music_romance_action_fun",
+      "lines": {
+        "5": {"bg": "mountain/sunset", "music": "music_romance_sentimental"}
+      }
+    },
+    "outro_premium_0114_roadtrip2017_8": {
+      "bg": "mountain/sunset", "music": "music_romance_sentimental",
+      "lines": {
+        "9": {"bg": "library", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}
