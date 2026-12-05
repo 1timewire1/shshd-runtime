@@ -14,7 +14,7 @@ from .model import Asset, ProjectError, is_audio, is_image
 # SHS '11's Memory: with no add-on it's drawn from SHS HD's art, as Memory in a grid's place is (owner, 2026-11-17).
 NODE_ADDONS = {'shs11_reflex': 'shs11', 'x360_slot': 'shsx360', 'x360_leash': 'shsx360',
                'x360_puzzle': 'shsx360', 'x360_diss': 'shsx360', 'x360_battle': 'shsx360', 'brew_catch': 'shsbrew',
-               'nr_arena': 'shsnr'}
+               'nr_arena': 'shsnr', 'hss_bubbles': 'shshss'}
 # ...and the add-on a node plays from when the library has it, without needing it: SHS '11's Memory wears '11's own look with
 # its add-on, else SHS HD's art (owner, 2026-11-17). Added with the node when the library has it, and kept while the node is.
 OPTIONAL_NODE_ADDONS = {'shs11_memory': 'shs11', 'shs11_reflex': 'shs11', 'claire_round': 'chcrounds'}
@@ -67,7 +67,8 @@ MECHANIC_SERVICES = ((range(200, 214), "New Rules' minigame arena"), (range(214,
                      (range(218, 219), 'storyboard cutscenes'), (range(219, 221), "SHS '11's mini-games"),
                      (range(221, 222), "the BREW games' catch game"), (range(222, 223), 'the X360 mini-games'),
                      (range(223, 224), 'running a scene and coming back'), (range(224, 225), "the word grid's part score"),
-                     (range(225, 226), 'story-object pictures'), (range(226, 227), "Claire Hart's hidden-object rounds"))
+                     (range(225, 226), 'story-object pictures'), (range(226, 227), "Claire Hart's hidden-object rounds"),
+                     (range(227, 228), "High School Story's bubble game"))
 
 
 def node_addon(project, kind):

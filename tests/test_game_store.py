@@ -48,7 +48,7 @@ class GameStoreTests(unittest.TestCase):
         session.share_store(table)
         session.advance()
         saved = session.snapshot()
-        self.assertEqual((saved['version'], saved['engine']['store']), (52, {7: 2}))
+        self.assertEqual((saved['version'], saved['engine']['store']), (53, {7: 2}))
         table[7] = 1                                                    # a later episode changed it
         saved = json.loads(json.dumps(saved))                           # (as a save file reads back: string keys)
         saved['engine']['store']['9'] = 4                               # a key only the save holds

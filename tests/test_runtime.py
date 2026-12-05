@@ -82,7 +82,7 @@ class RuntimeTests(unittest.TestCase):
         action = answer_screen(s)
         self.assertEqual((action.details['text'], s.scene, len(s.nest_stack)), ('Inside.', 25003, 1))
         saved = s.snapshot()
-        self.assertEqual((saved['version'], [entry['scene'] for entry in saved['nested']]), (52, [25001]))
+        self.assertEqual((saved['version'], [entry['scene'] for entry in saved['nested']]), (53, [25001]))
         restored = Session.from_snapshot(r, copy.deepcopy(saved))
         self.assertEqual((restored.scene, len(restored.nest_stack)), (25003, 1))
         for session in (s, restored):
@@ -97,7 +97,7 @@ class RuntimeTests(unittest.TestCase):
         hss = copy.deepcopy(saved)
         hss['engine']['store'] = {'3': 1}
         restored = Session.from_snapshot(r, hss)
-        self.assertEqual((restored.scene, restored.snapshot()['version']), (25003, 52))
+        self.assertEqual((restored.scene, restored.snapshot()['version']), (25003, 53))
         self.assertEqual(restored.snapshot()['engine']['store'], {3: 1})        # (int keys, as JSON's strings read)
 
     def test_a_brew_menu_drops_a_blank_last_option_and_shs_keeps_it(self):

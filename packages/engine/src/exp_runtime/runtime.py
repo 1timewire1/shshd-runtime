@@ -643,7 +643,7 @@ class Session:
         if action.name == 'word_grid':
             return game.visual_ms == 0 and game.phase == -2 and game.phase_ms == 1000 and game.round == 1
         if action.name in ('x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle', 'shs11_memory', 'shs11_reflex',
-                           'brew_catch', 'claire_round'):
+                           'brew_catch', 'claire_round', 'hss_bubbles'):
             return not game.started
         return game.visual_ms == 0 and game.phase == 20 and game.phase_elapsed_ms == 0 and game.round == 0
 
@@ -693,6 +693,8 @@ class Session:
             return self._complete_minigame(result=10 if success else 0)     # the grade: the best, or none
         elif kind in ('shs11_memory', 'shs11_reflex'):
             return self._complete_minigame(result=getattr(game, 'best_result', 2) if success else 0)
+        elif kind == 'hss_bubbles':
+            return self._complete_minigame(result=game.spec['stars'][2] if success else 0)     # (three stars, or none)
         else:
             # Preserve starting scores where possible, adding enough points for
             # the requested side to win by a touchdown without signed overflow.
@@ -788,6 +790,42 @@ class Session:
             raise ValueError("There is no skippable SHS '11 game")
         self.start_minigame()
         return self._complete_minigame(result=result)
+
+    @_sound_batch
+    def skip_hss_bubbles(self, score: int):
+        """shshd-runtime: finish the pending bubble game with `score`, the skip prompt's outcome."""
+        if not self.pending or self.pending.name != 'hss_bubbles' or self.transitioning:
+            raise ValueError('There is no skippable bubble game')
+        if type(score) is not int or score < 0:
+            raise ValueError("A bubble game's score is a number")
+        self.start_minigame()
+        return self._complete_minigame(result=score)
+
+    # -- shshd-runtime: High School Story's bubble game (hss_bubbles.BubbleGame; the player finds what a touch takes) ---------
+    HSS_BUBBLE_MOVES = ('answer', 'tap', 'grab', 'drag', 'release', 'leave')
+
+    @_sound_batch
+    def hss_bubbles_move(self, move: str, *args):
+        """A move in the bubble game: answer(yes), tap(), grab(bubble), drag(bubble, dx, dy), release(bubble[, vx, vy]) in
+        points (a second) with y up, leave(); returns its outcome (whether a bubble moved, for the last four)."""
+        if not self.pending or self.pending.name != 'hss_bubbles' or self.transitioning:
+            raise ValueError('There is no bubble game')
+        if move not in self.HSS_BUBBLE_MOVES:
+            raise ValueError(f'No such bubble game move: {move}')
+        if any(type(a) not in (int, float, bool) for a in args):
+            raise ValueError("A bubble game move's arguments are numbers")
+        self.pending.details['minigame_started'] = True
+        game = self.engine.hss_bubbles
+        game.started = True
+        outcome = getattr(game, move)(*args)
+        self._hss_bubble_sounds(game)
+        return outcome
+
+    def _hss_bubble_sounds(self, game):
+        from .hss_bubbles import SOUNDS
+        if game.sounds:
+            self.engine.request_sound(*(SOUNDS[s] for s in game.sounds if s in SOUNDS))
+            game.sounds.clear()
 
     @_sound_batch
     def skip_x360_slot(self, points: int):
@@ -1951,6 +1989,11 @@ class Session:
             finished = self.engine.shs11_reflex.tick(min(elapsed_ms, ARENA_FRAME_CAP_MS), self.engine.random)
             self._shs11_sounds(self.engine.shs11_reflex)
             return self._complete_minigame() if finished else self.pending
+        if self.pending and self.pending.name == 'hss_bubbles':
+            game = self.engine.hss_bubbles
+            finished = game.tick(min(elapsed_ms, ARENA_FRAME_CAP_MS), self.engine.random)
+            self._hss_bubble_sounds(game)
+            return self._complete_minigame() if finished else self.pending
         if self.pending and self.pending.name == 'brew_catch':
             finished = self.engine.brew_catch.tick(min(elapsed_ms, ARENA_FRAME_CAP_MS), self.engine.random)
             return self._complete_minigame() if finished else self.pending
@@ -2039,7 +2082,7 @@ class Session:
         if asking:
             vm['pending'] = None
             engine['dialogue_animation'] = None         # (the line before it answered: no screen up in such a save)
-        return dict(format='shs-runtime-save', version=52,
+        return dict(format='shs-runtime-save', version=53,
                     content=self.resources.identity, scene=self.scene,
                     script_sha256=digest(self.vm.program.to_bytes()),
                     vm=vm, engine=engine,
@@ -2098,11 +2141,15 @@ class Session:
             # Version 46 joins the two lines that branched from 42: the Claire Hart branch's 43 (story-object pictures)
             # and 44 (hidden-object rounds), and v1.1.1's 45 (Text Animation). Each step below fills in what its own
             # line left out, so a 43 / 44 save gains the Text Animation and a 45 save the Claire Hart parts.
-            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 52):
+            if (state['format'] == 'shs-runtime-save' and type(state['version']) is int and state['version'] > 53):
                 raise NewerSaveError('This save was made by a newer version of SHSHD Runtime')
-            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 53):
+            if state['format'] != 'shs-runtime-save' or state['version'] not in range(1, 54):
                 raise SaveError('Unsupported save format or version')
             version = state['version']
+            # Version 53 adds High School Story's bubble game (EngineState.hss_bubbles); an older save has none under way.
+            if version < 53 and isinstance(state.get('engine'), dict):
+                state = deepcopy(state)
+                state['engine'].setdefault('hss_bubbles', None)
             # Version 52 adds the game store (EngineState.store, HSS_HU_PLAN.md H2); an older save's episode used none.
             if version < 52 and isinstance(state.get('engine'), dict):
                 state = deepcopy(state)
@@ -2544,6 +2591,11 @@ class Session:
                     engine.x360_slot.validate()
                 except ValueError as error:
                     raise SaveError(str(error)) from error
+            if engine.hss_bubbles is not None:
+                try:
+                    engine.hss_bubbles.validate()
+                except ValueError as error:
+                    raise SaveError(str(error)) from error
             if engine.shs11_reflex is not None:
                 try:
                     engine.shs11_reflex.validate()
@@ -2655,7 +2707,7 @@ class Session:
                            'finished': (None,), 'vm_pause': (None,),
                            'arena_frame': (208,), 'arena_menu': (210,), 'arena_info': (211,),
                            'arena_entrance': (200,), 'arena_exit': (202, 206, 207), 'arena_skip': (213,),
-                           'brew_catch': (221,), 'x360_slot': (214,), 'x360_leash': (215,), 'x360_puzzle': (216,), 'x360_diss': (217,), 'x360_battle': (222,), 'cutscene': (218,), 'shs11_memory': (219, 96), 'shs11_reflex': (220,), 'claire_round': (226,)}
+                           'brew_catch': (221,), 'x360_slot': (214,), 'x360_leash': (215,), 'x360_puzzle': (216,), 'x360_diss': (217,), 'x360_battle': (222,), 'cutscene': (218,), 'shs11_memory': (219, 96), 'shs11_reflex': (220,), 'claire_round': (226,), 'hss_bubbles': (227,)}
                 if game_id(resources) == 'cod':
                     for unsupported in ('word_grid', 'football', 'loading', 'survey_confirmation'):
                         allowed.pop(unsupported)

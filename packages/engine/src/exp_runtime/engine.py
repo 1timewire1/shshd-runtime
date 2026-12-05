@@ -5,6 +5,7 @@ handlers remain pending; episode exits are terminal application handoffs.
 See docs/ENGINE_ABI.md for native addresses and current limitations.
 """
 from copy import deepcopy
+import json
 import re
 from dataclasses import asdict, dataclass, field
 from typing import ClassVar
@@ -31,6 +32,7 @@ from .claire_round_services import CLAIRE_ROUND
 from .claire_rounds import ClaireRound
 from .claire_round_style import open_round
 from .shadows_rounds import ShadowsRound
+from .hss_bubbles import HSS_BUBBLES, BubbleGame
 from .shs11_games import MemoryGame, REFLEX_ROUND_WORDS, ReflexGame, ROUND_WORDS, SHS11_MEMORY, SHS11_REFLEX
 from .cutscene import CUTSCENE, Cutscene
 from .game_state import GameState
@@ -263,6 +265,7 @@ class EngineState:
     shs11_reflex: ReflexGame | None = None      # shshd-runtime: and its Reflex
     shs11_reflex_tutorial_seen: bool = False
     brew_catch: CatchGame | None = None         # shshd-runtime: the BREW games' catch game (brew_catch.py)
+    hss_bubbles: BubbleGame | None = None       # shshd-runtime: High School Story's bubble game (hss_bubbles.py)
     # shshd-runtime: Claire Hart's hidden-object round, under Classic's rules (claire_rounds.py) or the sequel's
     # (shadows_rounds.py): Round Style (claire_round_style.py)
     claire_round: ClaireRound | ShadowsRound | None = None
@@ -341,7 +344,7 @@ class EngineState:
         self.cutscene = None
         self.x360_diss = self.x360_battle = None
         self.shs11_memory = self.shs11_reflex = self.brew_catch = None
-        self.claire_round = None
+        self.claire_round = self.hss_bubbles = None
         self.character_picker = self.loading = self.message_panel = self.title_screen = None
         self.choice_builder = None
         self.choice_ms = 250
@@ -1355,6 +1358,15 @@ class EngineState:
                 style = 'own'
             self.claire_round = open_round(found, self.random, self.claire_powerups, style, self.unlimited_hints)
             return EngineAction('claire_round', request, False)
+        if y == HSS_BUBBLES:                                    # (likewise): the round (its text), the best so far, tutorial
+            need(3)
+            try:
+                spec = json.loads(self.read_text(vm, args[0]))
+                self.hss_bubbles = BubbleGame.opened(spec, self.random, high_score=max(0, signed16(args[1])),
+                                                     tutorial=bool(args[2]))
+            except ValueError as error:                         # (json's errors are ValueErrors)
+                return EngineAction('unhandled_yield', request, False, dict(reason=f'Bubble game: {error}'))
+            return EngineAction('hss_bubbles', request, False)
         if y == GRID_PART_SCORE:
             need(0)
             return complete('get_grid_part_score', self.grid_part_score)

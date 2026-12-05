@@ -769,6 +769,27 @@ outside it), drawn their own shape (`buttons`: `menu` and `hint` as [x, y, heigh
 level with the Menu by default; `bottom_art`: [{frame, x, width}] pictures behind the list, on the frame's foot), and `slices` (a 9-patch frame's insets, left, top, right, bottom); a frame neither add-on has
 is drawn as nothing.
 
+## 5.6d High School Story's bubble game (shshd-runtime service 227)
+
+Service **227** (`spec`, `best`, `tutorial`) plays a round of High School Story's vocabulary bubble game, Extra Credit's
+(`hss_bubbles.BubbleGame`; reference/Other Games/docs/HSS_BUBBLE_DECOMPILE.md, from libHSS.so's `BubbleGameState`). `spec` is a
+text holding the round as JSON: HSS's `minigame_config` (its word packs, spawn configs and timings, `hss_services.NUMBERS` and
+`OPTIONAL`) with `stars` (the three star scores) and `max_score`; `best` is the player's best so far, marked on the score bar;
+`tutorial` non-zero offers the tutorial first ("Would you like to learn how to play?"). The call completes with the score. A
+round that `hss_services.check_round` refuses, or a `spec` that isn't JSON, stops as an unhandled yield.
+
+The round is HSS's, fitted to the portrait screen (owner, 2026-12-05): a 384 × 512 point world at HSS's device scale 1, the
+targets in its corners, its physics a cut-down Box2D world stepped at a fixed 60 Hz. The session takes the player's moves
+(`Session.hss_bubbles_move`: `answer`, `tap`, `grab`, `drag`, `release`, `leave`, in points with y up from the screen's centre;
+`BubbleGame.bubble_at` finds what a touch takes) and plays the add-on's sounds (29480 a match, 29481 a touched wrong drop). The
+back arrow (`leave`) ends the round with its score so far. Ask to Skip completes it with the score the prompt picks
+(`Session.skip_hss_bubbles`); the explicit cheat skip gives the third star's score or 0. Saves keep the round whole (save
+version 53).
+
+A story asks **70 selector 212** (`hss_services.HSS_BUBBLES_QUERY`) first: 1 where Use Translated Mini-Games is on, as the other
+translated games' queries; native players and upstream exp-runtime answer 0, and High School Story's translations skip the
+round.
+
 ## 5.7 The BREW packs' text and menus
 
 In the BREW translations (profile `TRANSLATED_ARTICLE_PACKS`, `TRANSLATED_BREW_MENU_PACKS`, `TRANSLATED_THREE_WORD_PACKS`), and

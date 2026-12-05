@@ -95,7 +95,10 @@ def dispatch(self, vm, *, resource_exists=None):
         if selector == BREW_MINIGAMES_QUERY:
             # shshd-runtime: whether the BREW games' catch game plays here (the same switch); others take timed word choices.
             return complete('query_build', int(getattr(self, 'nr_arena_enabled', False)), selector=selector)
-        from ..hss_services import CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY
+        from ..hss_services import CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY, HSS_BUBBLES_QUERY
+        if selector == HSS_BUBBLES_QUERY:
+            # shshd-runtime: whether High School Story's bubble game plays here (the same switch); others skip its rounds.
+            return complete('query_build', int(getattr(self, 'nr_arena_enabled', False)), selector=selector)
         if selector == CAST_COUPLES_QUERY:
             # shshd-runtime: whether High School Story's cast couples date (the Cast Couples switch); others 0.
             return complete('query_build', int(getattr(self, 'cast_couples_enabled', False)), selector=selector)

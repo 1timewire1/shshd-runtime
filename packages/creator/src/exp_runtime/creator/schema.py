@@ -7,7 +7,7 @@ from .model import EMOTICONS, Node, ProjectError
 
 SHS_ONLY = frozenset(('football', 'grid', 'faceplace', 'faceplace_post', 'faceplace_link', 'tree', 'tree_node',
                       'tree_result', 'loading', 'survey', 'journal_updated', 'start_calendar', 'calendar_back', 'schedule_event', 'cancel_event', 'set_clock', 'skip_ahead', 'run_due', 'call_scene', 'return_scene', 'nr_arena', 'minigames_available', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss',
-                      'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch'))
+                      'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'hss_bubbles'))
 COD_ONLY = frozenset(('claire_round',))
 
 
@@ -22,7 +22,7 @@ FIELDS = {
     'start_calendar': (), 'calendar_back': (), 'return_scene': (), 'nr_arena': ('character', 'next'),
     'word_game': ('text', 'character', 'next'), 'grid': ('next',), 'football': ('next',),
     'shs11_memory': ('character', 'next'), 'shs11_reflex': ('character', 'next'), 'brew_catch': ('next',),
-    'claire_round': ('next',),
+    'claire_round': ('next',), 'hss_bubbles': ('next',),
     'flag': ('character', 'next'), 'speakers': ('next',), 'set_text': ('text', 'next'),
     'text_default': ('text', 'next'), 'expression_default': ('character', 'expression', 'next'),
     'character_art': ('character', 'asset', 'next'), 'character_name': ('character', 'text', 'next'),
@@ -151,6 +151,11 @@ NOTES = {
                   'is {value, picture, count}; the player and pictures are BREW picture numbers from the add-on (sizes are read '
                   'from it, or given as {picture: [width, height]}). Result: the score, 0 to target. Branches on it set the skip '
                   "prompt's stretches.",
+    'hss_bubbles': "shshd-runtime only, behind minigames_available asking for \"hss_bubbles\". High School Story's "
+                   'vocabulary bubble game: drag each word bubble to the corner target it is a synonym of. round is HSS\'s '
+                   'minigame_config (word_packs of {word, synonyms}, spawn_configs, its timings) with stars [one, two, '
+                   'three] and max_score; best and tutorial are expressions (the best so far, marked on the score bar, and '
+                   '1 to offer the tutorial). Result: the score. Needs the shshss add-on.',
     'shs11_reflex': "shshd-runtime only, behind minigames_available. SHS '11's Reflex: tap the right icons to fill a gauge. "
                     "right, wrong and skull are icons of '11's sheet (0-13), or the project's own pictures (26000 up: "
                     'asset_import_image); the four odds are out of 100. Result as Memory\'s. With every icon your own it '

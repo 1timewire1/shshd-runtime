@@ -14,7 +14,7 @@ from exp_runtime.x360_services import X360_BATTLE, X360_BATTLE_QUERY, X360_DISS,
 from exp_runtime.cutscene_spec import CUTSCENE, CUTSCENE_QUERY
 from exp_runtime.story_object_services import STORY_OBJECT, STORY_OBJECT_CLEAR, STORY_OBJECT_QUERY
 from exp_runtime.shs11_services import SHS11_MINIGAMES_QUERY
-from exp_runtime.hss_services import CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY
+from exp_runtime.hss_services import CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY, HSS_BUBBLES, HSS_BUBBLES_QUERY, check_round
 from exp_runtime.brew_services import BREW_MINIGAMES_QUERY
 from exp_runtime.claire_round_services import (ADDON_KEY_BASE, ADDON_ROUNDS_QUERY, CLAIRE2_ROUNDS_QUERY, CLAIRE_ROUND,
                                               CLAIRE_ROUNDS_QUERY, SHADOWS_KEY_BASE)
@@ -50,7 +50,7 @@ TEXT_BUFFER_WORDS = 512
 # (exp_runtime.shs.survey.CONNECTION_ERROR).
 SURVEY_FAILURE = 'Connection failed. Please try again later.'
 SHS_ONLY_KINDS = frozenset(('loading', 'survey', 'journal_updated', 'start_calendar', 'calendar_back', 'schedule_event', 'cancel_event', 'set_clock', 'skip_ahead', 'run_due', 'call_scene', 'return_scene', 'nr_arena', 'minigames_available', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss',
-                            'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch'))
+                            'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'hss_bubbles'))
 # (Storyboard cutscenes play in both games since F5, 2026-11-29: CoD's service 70 answers their query too.)
 # SHS HD's side panels: Faceplace (services 113-120) and the Decision Tree (101-112). CoD has neither.
 HD_KINDS = frozenset(('faceplace', 'faceplace_post', 'faceplace_link', 'tree', 'tree_node', 'tree_result'))
@@ -75,13 +75,16 @@ MINIGAME_QUERIES = {'': X360_MINIGAMES_QUERY, 'x360_battle': X360_BATTLE_QUERY, 
                     'brew_catch': BREW_MINIGAMES_QUERY, 'claire_round': CLAIRE_ROUNDS_QUERY,
                     'claire2_round': CLAIRE2_ROUNDS_QUERY, 'addon_round': ADDON_ROUNDS_QUERY,
                     # (not a mini-game: HSS's translations ask whether its cast couples date; hss_services)
-                    'cast_couples': CAST_COUPLES_QUERY, 'date_salvage': DATE_SALVAGE_QUERY}
+                    'cast_couples': CAST_COUPLES_QUERY, 'date_salvage': DATE_SALVAGE_QUERY,
+                    'hss_bubbles': HSS_BUBBLES_QUERY}
 QUERY_FOR = {'x360_slot': '', 'x360_leash': '', 'x360_puzzle': '', 'x360_diss': '', 'x360_battle': 'x360_battle',
-             'shs11_memory': 'shs11', 'shs11_reflex': 'shs11', 'brew_catch': 'brew_catch', 'claire_round': 'claire_round'}
+             'shs11_memory': 'shs11', 'shs11_reflex': 'shs11', 'brew_catch': 'brew_catch', 'claire_round': 'claire_round',
+             'hss_bubbles': 'hss_bubbles'}
 QUERY_NAMES = {'': 'the X360 games', 'x360_battle': 'the Diss Battle', 'shs11': "SHS '11's games",
                'brew_catch': 'the catch game', 'claire_round': "Claire Hart's rounds",
                'claire2_round': "Secret in the Shadows' rounds", 'addon_round': "an add-on's rounds",
-               'cast_couples': "High School Story's Cast Couples", 'date_salvage': "High School Story's Date Salvage"}
+               'cast_couples': "High School Story's Cast Couples", 'date_salvage': "High School Story's Date Salvage",
+               'hss_bubbles': "High School Story's bubble game"}
 # CoD's own: Claire Hart Classic's hidden-object round (claire_round_services; Claire Hart plan Stage 3), and the query for it.
 COD_ONLY_KINDS = frozenset(('claire_round',))
 # shshd-runtime presentation (SCHEMA.md "Presentation extension"): the SHS global numbers (service 54) a dialogue line
@@ -130,6 +133,8 @@ def _calendar_expressions(node):
         return [p['icon_expression']]
     if node.kind == 'score' and p['key_expression'].strip():
         return [p['key_expression']]
+    if node.kind == 'hss_bubbles':
+        return [p['best'], p['tutorial']]
     return []
 
 
@@ -154,7 +159,7 @@ def variable_names(project):
     names = {n.variable for n in project.nodes if n.kind in ('set', 'branch') and n.variable}
     for node in project.nodes:
         p = parameters(node)
-        if node.kind in ('random', 'minigames_available', 'cutscene_available', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle', 'word_game', 'football', 'grid', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round', 'relationship', 'score', 'picker'):
+        if node.kind in ('random', 'minigames_available', 'cutscene_available', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle', 'word_game', 'football', 'grid', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round', 'hss_bubbles', 'relationship', 'score', 'picker'):
             names.add(p['result'])
         if node.kind == 'football':
             names.update(name for name in (p['home_result'], p['away_result']) if name)
@@ -313,7 +318,7 @@ def validate_node(project, node, nodes, assets, characters):
         raise ProjectError(f'{label}: property operation must be set or add')
     if node.kind == 'relationship' and not node.character:
         raise ProjectError(f'{label}: choose a reusable character')
-    if node.kind in ('random', 'minigames_available', 'cutscene_available', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle', 'word_game', 'football', 'grid', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round', 'input', 'relationship',
+    if node.kind in ('random', 'minigames_available', 'cutscene_available', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle', 'word_game', 'football', 'grid', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round', 'hss_bubbles', 'input', 'relationship',
                      'score') and not p['result'].strip():
         raise ProjectError(f'{label}: enter a result variable')
     if node.kind == 'cutscene':
@@ -328,11 +333,18 @@ def validate_node(project, node, nodes, assets, characters):
         raise ProjectError('Random upper bound must be positive')
     if node.kind == 'minigames_available' and p['for'] not in MINIGAME_QUERIES:
         raise ProjectError('A minigames query is for the X360 games (empty), x360_battle, shs11, brew_catch, claire_round, '
-                           'claire2_round or addon_round')
+                           'claire2_round, addon_round or hss_bubbles')
     if node.kind == 'claire_round' and not 1 <= p['round'] <= 32767:
         raise ProjectError(f"{label}: the round is its original episode's number x 10 + the round (E018's third: 183), or "
                            "a Secret in the Shadows round's 20000 + case x 100 + part x 10 + round, or an add-on's "
                            f"from its declared range ({ADDON_KEY_BASE} up)")
+    if node.kind == 'hss_bubbles':
+        try:
+            check_round(p['round'])
+        except ValueError as error:
+            raise ProjectError(f'{label}: {error}') from error
+        if any(not isinstance(p[key], str) or not p[key].strip() for key in ('best', 'tutorial')):
+            raise ProjectError(f'{label}: best and tutorial are expressions (0 for none)')
     if node.kind == 'x360_diss' and p['tutorial'] not in (0, 1):
         raise ProjectError('Diss Practice tutorial is 0 or 1')
     if node.kind == 'x360_battle':
@@ -555,7 +567,7 @@ def _addon_members(project, record):
     """`record` with the members an episode made in the Creator declares for its mini-games and add-ons: `minigames` where
     it plays one (Use Translated Mini-Games then applies), its primary add-on, and its extras' aliases."""
     if any(node.kind in ('minigames_available', 'brew_catch', 'shs11_memory', 'shs11_reflex', 'x360_slot', 'x360_leash',
-                         'x360_puzzle', 'x360_diss', 'x360_battle', 'claire_round') for node in project.nodes):
+                         'x360_puzzle', 'x360_diss', 'x360_battle', 'claire_round', 'hss_bubbles') for node in project.nodes):
         record['minigames'] = True
     from .model import primary_addon
     primary = primary_addon(project)
@@ -1127,6 +1139,13 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
                 asm.emit(0x21); store_variable(p['result'])
             elif kind == 'claire_round':
                 asm.call(CLAIRE_ROUND, p['round']); asm.emit(0x21); store_variable(p['result'])
+            elif kind == 'hss_bubbles':
+                # Service 227: the round (its text, compact JSON), the best so far, whether to offer the tutorial.
+                spec = json.dumps(p['round'], separators=(',', ':'), ensure_ascii=True)
+                asm.emit(0x1a, asm.text(spec))                # (plain: JSON's braces are no placeholders)
+                expression(p['best']); expression(p['tutorial'])
+                asm.emit(0x1f, HSS_BUBBLES << 8 | 3)
+                asm.emit(0x21); store_variable(p['result'])
             elif kind == 'brew_catch':
                 branches = [(n.operator, n.value) for n in project.nodes
                             if n.kind == 'branch' and n.variable == p['result']]

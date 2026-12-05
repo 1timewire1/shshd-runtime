@@ -25,7 +25,7 @@ Everything here is the state a save keeps; how it's drawn is the player's (deskt
 from dataclasses import dataclass, field
 import math
 
-from .hss_services import HSS_BUBBLES  # noqa: F401
+from .hss_services import HSS_BUBBLES, check_round  # noqa: F401
 
 FRAME_W, FRAME_H = 384, 512             # the portrait screen, in points (the HD frame's units)
 PTM = 10.0                              # points a metre (HSS's PTM_RATIO)
@@ -60,6 +60,17 @@ PHASES = (ASK, SLIDE, READY, GOALS, INTRO, PLAY, TIME_UP, OVER)
 # and the clock's penalty.
 POP, FIZZLE, PULL, PIP, CLOSE, PENALTY = 'pop', 'fizzle', 'pull', 'pip', 'close', 'penalty'
 GOOD_SOUND, BAD_SOUND = 'good', 'bad'   # good_1.ogg, bad_2.ogg
+# Its pictures and sounds in High School Story's add-on (tools/translate/hss_addon.py, 29400-29499): the art at ART_BASE on
+# (desktop_hss_bubbles.py's ART), the three backgrounds, then the two sounds.
+ART_BASE = 29400
+BACKGROUND_BASE = 29470
+SOUNDS = {GOOD_SOUND: 29480, BAD_SOUND: 29481}
+# The pictures, ART_BASE on in this order: education_map's frames (HD), then three pictures of their own (-hd.png).
+ART = ('thought_bubble', 'thought_bubble_stroke', 'target', 'target_highlight', 'target_shadow', 'target_minibubble',
+       'target_minibubble_highlight', 'target_minibubble_shadow', 'target_minibubble_burst', 'explosion_starburst', 'times_up',
+       'minigame_3', 'minigame_2', 'minigame_1', 'minigame_go', 'arrow_red', 'icon_hand_point', 'minigame_arrow',
+       'explosion_bubble', 'particle_star', 'minigame_score_bar')
+OWN_FILES = ('explosion_bubble', 'particle_star', 'minigame_score_bar')
 
 TEXT = dict(
     tutorial='Tutorial',
@@ -82,58 +93,9 @@ STROKE = (59, 147, 208)
 TIMER_COLOUR, TIMER_WARNING_COLOUR = (255, 255, 255), (165, 26, 15)
 BACKGROUNDS = 3                         # bubble_minigame_01-03
 
-# A round's numbers, as the story gives them (HSS's minigame_config's names), and what each must be.
-NUMBERS = dict(num_targets=int, duration=int, points_per_bubble=int, target_max_matches=int, bad_match_penalty_time=int,
-               bubble_expiration_time=float, bubble_warning_time=float, wave_duration_initial=float,
-               wave_duration_multiplier=float, wave_duration_min=float, wave_burst_size_initial=float,
-               wave_burst_size_multiplier=float, wave_burst_size_max=int, wave_burst_delay=float, timer_warning_time=int)
-OPTIONAL = dict(bad_match_spawn_delay=float, additional_target_score=int, additional_wave_burst_size=int)
-
-
 def unit(random):
     """DKMath::randNormal(): dkrand() / 0xffffffff, uniform on [0, 1] (despite its name)."""
     return random.below(1_000_001) / 1_000_000
-
-
-def check_round(spec):
-    """A round as the story gives it (the translator's hss_bubble_round): raises ValueError if it can't be played."""
-    if not isinstance(spec, dict):
-        raise ValueError('A bubble round is a table')
-    for key, kind in NUMBERS.items():
-        value = spec.get(key)
-        if type(value) not in ((int,) if kind is int else (int, float)) or value < 0:
-            raise ValueError(f'A bubble round needs {key}')
-    for key, kind in OPTIONAL.items():
-        value = spec.get(key)
-        if value is not None and (type(value) not in ((int,) if kind is int else (int, float)) or value < 0):
-            raise ValueError(f"A bubble round's {key} is a number")
-    if not 1 <= spec['num_targets'] <= len(CORNERS) or spec['duration'] < 1 or not 1 <= spec['target_max_matches'] <= 4:
-        raise ValueError("A bubble round's targets, time or matches are out of range")
-    if spec['wave_duration_min'] <= 0 or spec['wave_burst_delay'] < 0:
-        raise ValueError("A bubble round's waves need a length")
-    packs = spec.get('word_packs')
-    if (not isinstance(packs, list) or len(packs) < spec['num_targets'] + (spec.get('additional_target_score') is not None)
-            or any(not isinstance(p, dict) or not isinstance(p.get('word'), str) or not isinstance(p.get('synonyms'), list)
-                   or not p['synonyms'] or any(not isinstance(w, str) or not w for w in p['synonyms']) for p in packs)):
-        raise ValueError("A bubble round needs a word pack for each target, each with its synonyms")
-    spawns = spec.get('spawn_configs')
-    if not isinstance(spawns, list) or not spawns:
-        raise ValueError('A bubble round needs somewhere to launch bubbles from')
-    for c in spawns:
-        if (not isinstance(c, dict) or not c.get('spawn_points') or not c.get('target_points')
-                or any(not _point(p) for p in c['spawn_points'] + c['target_points'])
-                or type(c.get('force_min')) not in (int, float) or type(c.get('force_max')) not in (int, float)
-                or type(c.get('probability', 0)) not in (int, float)
-                or (c.get('target_variance') is not None and not _point(c['target_variance']))):
-            raise ValueError("A bubble round's launch is malformed")
-    stars = spec.get('stars')
-    if (not isinstance(stars, list) or len(stars) != 3 or any(type(s) is not int or s < 0 for s in stars)
-            or type(spec.get('max_score')) is not int):
-        raise ValueError('A bubble round needs its three star scores and its most')
-
-
-def _point(p):
-    return isinstance(p, dict) and all(type(p.get(k, 0)) in (int, float) for k in ('x', 'y'))
 
 
 @dataclass

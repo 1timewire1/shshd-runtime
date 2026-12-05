@@ -16,7 +16,7 @@ NAMES = dict(dialogue='Dialogue', choice='Choice', background='Background', set=
              cancel_event='Cancel event', set_clock='Set the clock', skip_ahead='Skip ahead', run_due='Run due events',
              call_scene='Run a scene and come back', return_scene='Return', nr_arena='New Rules minigame',
              minigames_available='Real minigames?', cutscene_available='Cutscenes?', cutscene='Storyboard cutscene', x360_slot='X360 slot machine', x360_leash='X360 leash game', x360_puzzle='X360 jewel puzzle', x360_diss='X360 Diss Practice', x360_battle='X360 Diss Battle', word_game='Timed word choices', football='Football (SHS)',
-             grid='Word / picture grid (SHS)', shs11_memory="Memory (SHS '11)", shs11_reflex="Reflex (SHS '11)", brew_catch='Catch game (BREW)', claire_round='Hidden-object round (Claire Hart)', scene='Scene link',
+             grid='Word / picture grid (SHS)', shs11_memory="Memory (SHS '11)", shs11_reflex="Reflex (SHS '11)", brew_catch='Catch game (BREW)', claire_round='Hidden-object round (Claire Hart)', hss_bubbles='Bubble game (High School Story)', scene='Scene link',
              flag='Property flag', speakers='Player / narrator', set_text='Set text', text_default='Text default',
              expression_default='Default expression', character_art='Character art', character_name='Rename character',
              picker='Choose a look', vibrate='Vibrate',
@@ -106,6 +106,25 @@ DEFAULTS = {
     # shshd-runtime: Claire Hart Classic's hidden-object round (ENGINE_ABI.md 5.6c), by its key: the original episode's number
     # x 10 + the round, which the chcrounds add-on has (E001's first: 11). Its result is the round's score.
     'claire_round': {'round': 11, 'result': 'round_score'},
+    # shshd-runtime: High School Story's bubble game (ENGINE_ABI.md 5.6d): the round as HSS's minigame_config has it (with its
+    # star scores and most), the best so far (marked on its bar) and whether to offer the tutorial, as expressions. Result:
+    # the score. The shshss add-on draws it.
+    'hss_bubbles': {'round': {'word_packs': [{'word': 'Big', 'synonyms': ['Large', 'Huge', 'Giant']},
+                                             {'word': 'Small', 'synonyms': ['Tiny', 'Little', 'Wee']},
+                                             {'word': 'Fast', 'synonyms': ['Quick', 'Rapid', 'Swift']}],
+                              'spawn_configs': [{'spawn_points': [{'x': 0.2, 'y': 0.45}],
+                                                 'target_points': [{'x': 0.5, 'y': 1.0}, {'x': 1.0, 'y': 0.5}],
+                                                 'target_variance': {'x': 0.02, 'y': 0.02},
+                                                 'force_min': 7500.0, 'force_max': 15000.0, 'probability': 1.0}],
+                              'num_targets': 2, 'duration': 45, 'points_per_bubble': 5, 'target_max_matches': 3,
+                              'bad_match_penalty_time': 6, 'bubble_expiration_time': 7.0, 'bubble_warning_time': 5.0,
+                              'wave_duration_initial': 7.0, 'wave_duration_multiplier': 0.97, 'wave_duration_min': 3.0,
+                              'wave_burst_size_initial': 1.3, 'wave_burst_size_multiplier': 1.05,
+                              'wave_burst_size_max': 3, 'wave_burst_delay': 0.6, 'timer_warning_time': 5,
+                              'intro_text': "Match the thought bubbles to the targets with their synonyms! You'll have 45 seconds.",
+                              'bad_match_clear_bubbles': True, 'bad_match_spawn_delay': 1.0,
+                              'stars': [30, 65, 100], 'max_score': 100},
+                    'best': '0', 'tutorial': '1', 'result': 'bubble_score'},
     'scene': {},
     'flag': {'owner': 0, 'key': 400, 'bit': 0, 'value': True},
     'speakers': {'player': '', 'narrator': ''},
@@ -118,7 +137,7 @@ DEFAULTS = {
     'open_url': {'url': ''}, 'story_object': {'title': '', 'clear': False}, 'survey': {'poll_id': 1001, 'answers': ['rating'], 'results': []},
     'end': {}, 'native': {},
 }
-INPUT_GATES = frozenset(('dialogue', 'choice', 'input', 'title', 'message', 'word_game', 'football', 'grid', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round', 'picker'))
+INPUT_GATES = frozenset(('dialogue', 'choice', 'input', 'title', 'message', 'word_game', 'football', 'grid', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round', 'hss_bubbles', 'picker'))
 
 
 def parameters(node):

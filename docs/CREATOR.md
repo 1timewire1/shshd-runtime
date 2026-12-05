@@ -318,6 +318,13 @@ is the score, 0 to the target. Branches on it tell the skip prompt where the sto
 
 **New Rules' minigames.** The **New Rules minigame** node (SHS projects; it needs the `shsnr` add-on) plays a game of New Rules' minigame library in its arena, as King of Diss and Dancing Queen call them: Rhyme, Rhythm, Dance steps, Beat boxing or DJ Fever, with a target score (7, 6, 5, 7 and 3 in the stories) and an intro. It needs no **Real minigames?** node: a player without the arena (or with Use Translated Mini-Games off) plays the translators' fallback instead, a speed diss of timed choices from your rhyme families for Rhyme, an SHS word game with your good and bad words for the others. The score goes in its result variable either way, passed at the target or more (a word game gives the target when passed, one less otherwise). Ask to Skip Mini-Games offers its outcomes before an arena game. After time's up, the arena's score waits for OK, as New Rules' does. A scene running beside the library must stay under 26,942 instructions and 29,396 data words.
 
+**High School Story's bubble game.** The **Bubble game (High School Story)** node (SHS projects; it needs the `shshss`
+add-on) plays a round of HSS's vocabulary bubble game ([ENGINE_ABI.md](ENGINE_ABI.md) 5.6d): word bubbles float out in waves
+and the player drags each onto the corner target whose headword it is a synonym of. Its **round** is HSS's own round settings
+(word packs, launch points and timings) with the three star scores and the most; **best** (the player's best so far, marked on
+the score bar) and **tutorial** (1 to offer the tutorial) are expressions. The score goes in its result variable. Put it behind
+**Real minigames?** asking about the bubble game: a player without it answers 0.
+
 **Claire Hart's rounds.** The **Hidden-object round (Claire Hart)** node (CoD projects) plays one of Claire Hart Classic's
 hidden-object rounds from the `chcrounds` add-on, as its cases do ([ADDONS.md](ADDONS.md#chcrounds-claire-hart-classic-rounds)):
 12 objects to find in the round's scene, its story objects among them, the free hint and the power-ups (the player's Power-Ups
