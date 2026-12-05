@@ -1,0 +1,56 @@
+{
+  "about": "Banding Together (Guests batch G2, 2026-12-05): Calvin recruits you into the marching band for its prank war with the orchestra: swapped sheet music and a sneeze in the side room, the band's stolen shoes and a halftime show in socks, a day of prank research, and a face-off at the orchestra's dress rehearsal that ends in a truce. The Artist Hangout (the art room), the band room, a storage closet for the side room, the night field, and the auditorium. Default place kept (after ch. 8, after Bromantic Comedy).",
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly"
+    },
+    "outro_special_0018_calvin_1": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"bg": "hallway"}
+      }
+    },
+    "intro_special_0018_calvin_2": {
+      "bg": "hallway", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "33": {"bg": "ch:bgz_romance_int_closet_storage_boxes_neutral"}
+      }
+    },
+    "outro_special_0018_calvin_2": {
+      "bg": "ch:bgz_romance_int_closet_storage_boxes_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "27": {"bg": "hallway"},
+        "30": {"bg": "band_room", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0018_calvin_3": {
+      "bg": "band_room", "music": "music_romance_tense_brewing"
+    },
+    "outro_special_0018_calvin_3": {
+      "bg": "band_room", "music": "music_romance_marching",
+      "lines": {
+        "8": {"bg": "field/night"},
+        "41": {"bg": "band_room", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_special_0018_calvin_4": {
+      "bg": "band_room", "music": "music_romance_comedy_mischief"
+    },
+    "outro_special_0018_calvin_4": {
+      "bg": "band_room", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "35": {"bg": "hallway", "music": "music_romance_marching"}
+      }
+    },
+    "intro_special_0018_calvin_5": {
+      "bg": "auditorium", "music": "music_romance_marching"
+    },
+    "outro_special_0018_calvin_5": {
+      "bg": "auditorium", "music": "music_romance_action_fun",
+      "lines": {
+        "14": {"music": "music_romance_upbeat"},
+        "30": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

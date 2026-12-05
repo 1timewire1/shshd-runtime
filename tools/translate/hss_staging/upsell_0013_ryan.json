@@ -1,0 +1,65 @@
+{
+  "about": "Meow We're Talking (Guests batch G1, 2026-12-05): Autumn's sculptor friend Ryan invites you home to meet his eight cats; a birthday party for grumpy Felicia, a cat hunt and a tree rescue later, he admits he skipped his Statton show over its patronizing flier, and he transfers to your school.",
+  "scenes": {
+    "outro_upsell_0013_ryan_1": {
+      "bg": "parking_lot", "music": "music_romance_friendly",
+      "lines": {
+        "21": {"bg": "ch:bg_romance_int_home_living_room_warm_day"},
+        "24": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_upsell_0013_ryan_2": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day"
+    },
+    "outro_upsell_0013_ryan_2": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day",
+      "lines": {
+        "2": {"music": "music_romance_friendly"},
+        "28": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_upsell_0013_ryan_3": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "17": {"music": "music_romance_tense_new"},
+        "22": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_upsell_0013_ryan_4": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day",
+      "lines": {
+        "9": {"bg": "kitchen"}
+      }
+    },
+    "outro_upsell_0013_ryan_4": {
+      "bg": "kitchen",
+      "lines": {
+        "1": {"fix": {"were would": "where would"}},
+        "18": {"music": "music_romance_thoughtful"},
+        "25": {"bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_friendly"},
+        "32": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_upsell_0013_ryan_5": {
+      "bg": "house/night"
+    },
+    "outro_upsell_0013_ryan_5": {
+      "bg": "house/night",
+      "lines": {
+        "18": {"bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_friendly"},
+        "22": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_upsell_0013_ryan_6": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day",
+      "lines": {
+        "13": {"music": "music_romance_sentimental"},
+        "17": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_upsell_0014_ryanrecruit_1": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "narration": ["Ryan transfers from Statton to your school."]
+    }
+  }
+}

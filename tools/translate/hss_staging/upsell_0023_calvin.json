@@ -1,0 +1,74 @@
+{
+  "about": "Bromantic Comedy (Guests batch G2, 2026-12-05): Ryan introduces you to his best friend Calvin at Statton's gate; box-sled racing on the hill behind Calvin's house, pizzaritos and Alien Life, a surprise Crashathon on your football field, and Calvin's news that he's moving away, until he enrolls at your school (the joined recruit scene, which says so itself). Ryan's and Calvin's living rooms, Calvin's room and kitchen. The store note before the recruit scene is cut. Default place kept (after ch. 8): Ryan's story (after ch. 5) comes first.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_ext_school_elite_day"}
+      }
+    },
+    "outro_upsell_0023_calvin_1": {
+      "bg": "ch:bgz_romance_ext_school_elite_day", "music": "music_romance_friendly"
+    },
+    "inter_usual": {
+      "bg": "park", "music": "music_romance_action_fun"
+    },
+    "outro_upsell_0023_calvin_2": {
+      "bg": "park", "music": "music_romance_action_fun",
+      "lines": {
+        "33": {"bg": "ch:bg_ill_int_livingroom_modern_cozy_day", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_upsell_0023_calvin_3": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"bg": "ch:bg_ill_int_livingroom_modern_cozy_day"},
+        "9": {"music": "music_romance_sentimental"},
+        "18": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_upsell_0023_calvin_3": {
+      "bg": "ch:bg_ill_int_livingroom_modern_cozy_day", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"bg": "kitchen"},
+        "27": {"bg": "ch:bg_ill_int_livingroom_modern_cozy_day", "music": "music_romance_comedy_mischief"},
+        "37": {"bg": "hallway", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_upsell_0023_calvin_4": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"bg": "field", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_upsell_0023_calvin_5": {
+      "bg": "field", "music": "music_romance_action_fun"
+    },
+    "outro_upsell_0023_calvin_5": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "lines": {
+        "27": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_upsell_0023_calvin_6": {
+      "bg": "field", "music": "music_romance_tense_brewing",
+      "lines": {
+        "10": {"music": "music_adventure_sad"}
+      }
+    },
+    "outro_upsell_0023_calvin_6": {
+      "bg": "field", "music": "music_adventure_sad",
+      "lines": {
+        "23": {"music": "music_romance_friendly"},
+        "30": {"skip": true}
+      }
+    },
+    "outro_upsell_0024_calvinrecruit_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"bg": "quad"},
+        "9": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

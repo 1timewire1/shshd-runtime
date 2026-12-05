@@ -1,0 +1,63 @@
+{
+  "about": "Santa's Helper (Guests batch G2, 2026-12-05): Christmas Eve, Santa's sleigh breaks down in your backyard and you help him deliver Payton's, Julian's and Nishan's gifts, fix the sleigh and fly your friends and a date to the North Pole. The first line already sets the night, so no cold open. Christmas pictures for your room and Payton's and Nishan's houses, a plain living room for Julian's; the sky and Northern Lights for the flight; a machine workshop for the North Pole party. Placed after ch. 26 (lead, 2026-12-05): ch. 15 looks ahead to Christmas and ch. 27's trial is over a Christmas Eve theft.",
+  "place": "prim_0026_mocktrial",
+  "scenes": {
+    "outro_special_0009_santa_1": {
+      "bg": "ch:bgz_romance_int_bedroom_cozy_christmas_neutral", "music": "music_horror_mellow",
+      "lines": {
+        "5": {"music": "music_holiday_cheery"},
+        "8": {"bg": "backyard/night"}
+      }
+    },
+    "intro_special_0009_santa_2": {
+      "bg": "ch:bgz_romance_ext_house_suburban_winter_night", "music": "music_holiday_cheery",
+      "lines": {
+        "4": {"bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral"}
+      }
+    },
+    "outro_special_0009_santa_2": {
+      "bg": "ch:bgz_romance_int_apartment_livingroom_christmas_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "21": {"bg": "ch:bgz_romance_ext_house_suburban_winter_night"}
+      }
+    },
+    "intro_special_0009_santa_3": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_holiday_cheery"
+    },
+    "outro_special_0009_santa_3": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_holiday_cheery"
+    },
+    "intro_special_0009_santa_4": {
+      "bg": "ch:bgz_romance_ext_neighborhood_suburban_winter_night", "music": "music_holiday_cheery",
+      "lines": {
+        "4": {"bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night"}
+      }
+    },
+    "outro_special_0009_santa_4": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_holiday_cheery",
+      "lines": {
+        "20": {"bg": "garage/night"},
+        "26": {"bg": "backyard/night"},
+        "38": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_special_0009_santa_5": {
+      "bg": "house/night", "music": "music_romance_romcom"
+    },
+    "outro_special_0009_santa_5": {
+      "bg": "ch:bgz_romance_ext_sky_starry_snowy_night", "music": "music_romance_sentimental",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_ext_landscape_snow_aurora_night"},
+        "17": {"music": "music_holiday_cheery"}
+      }
+    },
+    "outro_special_0009_santa_6": {
+      "bg": "ch:bg_fantasy_int_workshop_steampunk_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "4": {"bg": "santa"},
+        "10": {"bg": "ch:bg_fantasy_int_workshop_steampunk_neutral"},
+        "12": {"bg": "ch:bgz_romance_int_bedroom_cozy_christmas_neutral", "music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

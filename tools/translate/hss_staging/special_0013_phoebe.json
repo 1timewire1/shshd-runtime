@@ -1,0 +1,71 @@
+{
+  "about": "This Means War (Guests batch G2, 2026-12-05): Max tries to buy Phoebe back to Hearst in the food court and spills a milkshake on Nishan; Phoebe's first prank war: the glitter bombs at Hearst, Hearst's fake spiders in the Prep Hangout, the cake at Mia's party that backfires, and the whoopee cushion that wins it. Placed after ch. 12 (prim_0012_wes): its \"Who goes?\" picks offer Calvin (Bromantic Comedy, ch. 8), Shane (his guest story, ch. 2) and Hannah (The Country Girl, after ch. 11), and Mia hosts as a friend; a place at ch. 11 would sort it before Hannah's story, since a guest series sits at its first part's place.",
+  "place": "prim_0012_wes",
+  "scenes": {
+    "outro_special_0013_phoebe_1": {
+      "bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_romance_tense_brewing"},
+        "40": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_special_0013_phoebe_2": {
+      "bg": "library", "music": "music_romance_comedy_mischief"
+    },
+    "outro_special_0013_phoebe_2": {
+      "bg": "library", "music": "music_romance_comedy_mischief"
+    },
+    "intro_special_0013_phoebe_3": {
+      "bg": "hearst_front", "music": "music_romance_hijinks",
+      "lines": {
+        "9": {"bg": "hearst_hallway"}
+      }
+    },
+    "outro_special_0013_phoebe_3": {
+      "bg": "hearst_hallway", "music": "music_romance_hijinks",
+      "lines": {
+        "13": {"bg": "hearst_front", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0013_phoebe_4": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "15": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral"},
+        "16": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_special_0013_phoebe_4": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "24": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_special_0013_phoebe_5": {
+      "bg": "mansion/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "5": {"bg": "party/night"},
+        "6": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_special_0013_phoebe_5": {
+      "bg": "party/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"},
+        "24": {"music": "music_romance_wistful"}
+      }
+    },
+    "intro_special_0013_phoebe_6": {
+      "bg": "mansion/night", "music": "music_romance_wistful",
+      "lines": {
+        "11": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_special_0013_phoebe_6": {
+      "bg": "party/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "24": {"music": "music_romance_hijinks"},
+        "33": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

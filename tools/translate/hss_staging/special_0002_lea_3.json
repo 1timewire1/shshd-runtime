@@ -1,0 +1,56 @@
+{
+  "about": "Break a Leg (Guests batch G3, 2026-12-05): opening night of Together: Payton stands up to Kara backstage, Lea's pep talk, the first act, a blackout before intermission, a candlelit second act with a piano, and a bow with Lea.",
+  "picks": {
+    "special_0002_lea_3_3": {
+      "1": {"as": "special_0001_lea_2_4/1"},
+      "2": {"as": "special_0001_lea_2_4/2"},
+      "3": {"as": "special_0001_lea_2_4/3"}
+    }
+  },
+  "scenes": {
+    "outro_special_0002_lea_3_1": {
+      "bg": "backstage", "music": "music_romance_wistful",
+      "narration": ["Weeks of rehearsals with Lea Michele are behind you."],
+      "lines": {
+        "0": {"skip": true},
+        "6": {"music": "music_romance_tense_brewing"},
+        "16": {"music": "music_romance_wistful"}
+      }
+    },
+    "outro_special_0002_lea_3_2": {
+      "bg": "backstage", "music": "music_romance_sentimental"
+    },
+    "intro_special_0002_lea_3_3": {
+      "bg": "ch:bgz_romance_int_stage_musical_crowded_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_special_0002_lea_3_3": {
+      "bg": "ch:bgz_romance_int_stage_musical_crowded_neutral",
+      "lines": {
+        "18": {"bg": "backstage", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_special_0002_lea_3_4": {
+      "bg": "ch:bgz_romance_int_stage_musical_crowded_neutral", "music": "music_romance_sentimental",
+      "lines": {
+        "13": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_special_0002_lea_3_4": {
+      "bg": "auditorium/night", "music": "music_romance_tense_new",
+      "lines": {
+        "8": {"music": "music_romance_hijinks"},
+        "20": {"music": "music_romance_tense_new"},
+        "21": {"bg": "backstage/night"}
+      }
+    },
+    "inter_scramble": {
+      "bg": "backstage/night", "music": "music_romance_adventurous"
+    },
+    "outro_special_0002_lea_3_5": {
+      "bg": "ch:bgz_romance_int_stage_musical_crowded_neutral", "music": "music_romance_sentimental",
+      "lines": {
+        "17": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

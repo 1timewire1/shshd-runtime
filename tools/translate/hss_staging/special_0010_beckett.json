@@ -1,0 +1,68 @@
+{
+  "about": "The Beckett List (Guests batch G1, 2026-12-05): before his 17th birthday, Beckett and you work through his bucket list (world records, living in a museum exhibit, acting out his dream, swapping places), and he ends it by making Payton's little sib Casey a superhero for a day.",
+  "place": "prim_0005_nishan",
+  "scenes": {
+    "intro_special_0010_beckett_1": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "narration": ["Beckett has been at your school for a while now."]
+    },
+    "outro_special_0010_beckett_1": {
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_special_0010_beckett_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "29": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_special_0010_beckett_3": {
+      "bg": "ch:bgz_romance_int_museum_historical_neutral", "music": "music_romance_thoughtful",
+      "narration": ["You and Beckett change into old-fashioned clothes for the trip."],
+      "lines": {
+        "7": {"music": "music_romance_comedy_mischief"},
+        "21": {"music": "music_romance_tense_action"},
+        "24": {"bg": "city", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_special_0010_beckett_4": {
+      "bg": "classroom", "music": "music_romance_hijinks"
+    },
+    "outro_special_0010_beckett_4": {
+      "lines": {
+        "34": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_special_0010_beckett_5": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "5": {"bg": "computer_lab"},
+        "10": {"bg": "auditorium"},
+        "14": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_special_0010_beckett_5": {
+      "bg": "hallway",
+      "lines": {
+        "11": {"bg": "ch:bgz_romance_int_classroom_kids_elementary_paints_neutral", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0010_beckett_6": {
+      "bg": "school_front", "music": "music_romance_adventurous",
+      "lines": {
+        "1": {"fix": {"five year-old": "five-year-old"}},
+        "5": {"fix": {"five year-old": "five-year-old"}}
+      }
+    },
+    "outro_special_0010_beckett_6": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"},
+        "19": {"bg": "computer_lab"},
+        "28": {"music": "music_romance_cheerful"},
+        "32": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

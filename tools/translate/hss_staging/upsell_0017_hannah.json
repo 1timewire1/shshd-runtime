@@ -1,0 +1,50 @@
+{
+  "about": "The Country Girl (Guests batch G2, 2026-12-05): Mia brings you and Payton to a horse ranch; lost in the woods, you meet Hannah under her pickup Charlene, race over the hills until the engine dies, watch her catch the runaway stallion Zodiac at sunset, and later she pulls up at your school as a new student (the joined recruit scene, bridged as her transfer). Mia's car, the stables and paddock, the woods, the garage and the farmhouse, as in her dates. The store notes about her free date are cut. Default place kept (after ch. 11): Mia is a friend by then.",
+  "scenes": {
+    "intro_upsell_0017_hannah_1": {
+      "bg": "car", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"bg": "ch:bg_romance_int_stables_fancy_day"},
+        "5": {"fix": {"fiesty": "feisty"}},
+        "8": {"bg": "forest"},
+        "10": {"music": "music_romance_thoughtful"},
+        "14": {"bg": "garage"},
+        "19": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_upsell_0017_hannah_1": {
+      "bg": "garage", "music": "music_romance_romcom",
+      "lines": {
+        "29": {"bg": "farm", "music": "music_romance_adventurous"}
+      }
+    },
+    "outro_upsell_0017_hannah_2": {
+      "bg": "farm", "music": "music_romance_action_fun",
+      "lines": {
+        "25": {"bg": "stable/sunset", "music": "music_romance_sentimental"},
+        "31": {"music": "music_romance_tense_action"}
+      }
+    },
+    "inter_lookout": {
+      "bg": "stable/sunset", "music": "music_romance_tense_action",
+      "lines": {
+        "31": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_upsell_0017_hannah_3": {
+      "bg": "farm", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_romcom"},
+        "27": {"skip": true}
+      }
+    },
+    "outro_upsell_0018_hannahrecruit_1": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"narration": ["Before long, Hannah's transfer to your school goes through."]},
+        "10": {"bg": "hallway"},
+        "24": {"skip": true}
+      }
+    }
+  }
+}

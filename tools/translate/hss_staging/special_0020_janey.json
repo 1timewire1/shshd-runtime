@@ -1,0 +1,75 @@
+{
+  "about": "Survival of the Fittest (Guests batch G2, 2026-12-05): Max dares you, Janey and Wes into the citywide Survival Challenge: the foraging salad, a night of fake coyotes, the fire-making race, the obstacle course, and Natalie's fall into the river, where you give up the lead to pull her out; Autumn, Payton and Mia win, and your team's kindness wins a trip to the Grand Canyon. The challenge's base camp and forest, the stream, a forest lodge for the finish line and the ceremony, and the canyon at sunset. The fire-making pass scene gets an \"after\" that fits a lit or an unlit torch. Default place kept (after ch. 15, after Into The Woods).",
+  "scenes": {
+    "outro_special_0020_janey_1": {
+      "bg": "park", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_romance_tense_brewing"},
+        "22": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_special_0020_janey_2": {
+      "bg": "campsite", "music": "music_romance_adventurous"
+    },
+    "outro_special_0020_janey_2": {
+      "bg": "campsite", "music": "music_romance_adventurous",
+      "lines": {
+        "2": {"fix": {"in forest": "in the forest"}},
+        "12": {"bg": "forest"},
+        "14": {"bg": "campsite"},
+        "21": {"bg": "campsite"},
+        "28": {"bg": "campsite"}
+      }
+    },
+    "intro_special_0020_janey_3": {
+      "bg": "campsite/night", "music": "music_horror_mellow"
+    },
+    "outro_special_0020_janey_3": {
+      "bg": "campsite/night", "music": "music_horror_mellow",
+      "lines": {
+        "13": {"music": "music_romance_tense_brewing"},
+        "21": {"bg": "campsite", "music": "music_romance_adventurous"}
+      }
+    },
+    "inter_fire": {
+      "bg": "campsite", "music": "music_romance_action_fun",
+      "after": ["One way or another, your team gets its torch burning."],
+      "lines": {
+        "1": {"fix": {"as fast you can": "as fast as you can"}}
+      }
+    },
+    "outro_special_0020_janey_4": {
+      "bg": "forest", "music": "music_adventure_exciting",
+      "lines": {
+        "29": {"bg": "ch:bgz_romance_ext_stream_purified_day"}
+      }
+    },
+    "intro_special_0020_janey_5": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_adventure_exciting",
+      "lines": {
+        "11": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_special_0020_janey_5": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_tense_action",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"},
+        "22": {"music": "music_romance_friendly"},
+        "25": {"bg": "ch:bg_ill_ext_campground_forest_lodge_day"}
+      }
+    },
+    "intro_special_0020_janey_6": {
+      "bg": "ch:bg_ill_ext_campground_forest_lodge_day", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_special_0020_janey_6": {
+      "bg": "ch:bg_ill_ext_campground_forest_lodge_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "1": {"music": "music_romance_upbeat"},
+        "14": {"bg": "mountain/sunset", "music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

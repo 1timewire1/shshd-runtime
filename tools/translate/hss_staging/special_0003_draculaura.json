@@ -1,0 +1,61 @@
+{
+  "about": "Draculaura's Story (Guests batch G3, 2026-12-05): after her first day of normie school, Draculaura holds a creepover at your place: Graveyard Brownies, monster makeovers, a selfie she can't show up in, and Autumn's painted group portrait, which brings back another page of Clara's diary (every arm of the page staged, the game's notes skipped).",
+  "scenes": {
+    "outro_special_0003_draculaura_1": {
+      "bg": "parking_lot", "music": "music_romance_friendly",
+      "narration": ["Clara's diary still has missing pages, and the four ghouls from Monster High are spending a term at your school to find them."]
+    },
+    "intro_special_0003_draculaura_2": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"bg": "kitchen/night"}
+      }
+    },
+    "outro_special_0003_draculaura_2": {
+      "bg": "kitchen/night",
+      "lines": {
+        "17": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "outro_special_0003_draculaura_3": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_indie_upbeat"
+    },
+    "intro_special_0003_draculaura_4": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_cheerful",
+      "lines": {
+        "10": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_special_0003_draculaura_4": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_thoughtful",
+      "lines": {
+        "21": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_special_0003_draculaura_5": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_sentimental",
+      "lines": {
+        "5": {"fix": {"promise paint yourself": "promise to paint yourself"}},
+        "15": {"music": "music_horror_mellow"}
+      }
+    },
+    "intro_special_0003_draculaura_6": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_horror_mellow"
+    },
+    "outro_special_0003_draculaura_6": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night",
+      "lines": {
+        "28": {"skip": true},
+        "43": {"skip": true},
+        "44": {"skip": true},
+        "45": {"skip": true},
+        "57": {"skip": true},
+        "58": {"skip": true},
+        "59": {"skip": true},
+        "70": {"skip": true},
+        "71": {"skip": true},
+        "72": {"skip": true}
+      }
+    }
+  }
+}

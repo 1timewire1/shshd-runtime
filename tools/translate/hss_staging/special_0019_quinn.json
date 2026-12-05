@@ -1,0 +1,61 @@
+{
+  "about": "Blooper Reel (Guests batch G2, 2026-12-05): Quinn shoots a jocks-versus-nerds short with you, Julian and Nishan for the Odair Student Comedy Film Fest; at the fest your classmates' films, Kimi's, Hearst's and Max and Kara's play, Quinn meets her idol Andrea Perez and places fourth. The fest's screenings in a cinema, the awards on a curtained stage. Placed after ch. 14 (prim_0014_heist): the program names Kimi of Twin Branches as someone you know, and she is met in Just Dance-A-Thon (tert_shs_1, after ch. 14), which this follows in Story Order.",
+  "place": "prim_0014_heist",
+  "scenes": {
+    "intro_special_0019_quinn_1": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "outro_special_0019_quinn_1": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "39": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0019_quinn_2": {
+      "bg": "movies", "music": "music_romance_friendly"
+    },
+    "outro_special_0019_quinn_2": {
+      "bg": "movies", "music": "music_romance_hijinks",
+      "lines": {
+        "30": {"music": "music_romance_friendly"}
+      }
+    },
+    "inter_kimi": {
+      "bg": "movies", "music": "music_romance_comedy_mischief"
+    },
+    "inter_hearst": {
+      "bg": "movies", "music": "music_romance_tense_new",
+      "lines": {
+        "7": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_special_0019_quinn_3": {
+      "bg": "movies", "music": "music_romance_comedy_mischief"
+    },
+    "intro_special_0019_quinn_4": {
+      "bg": "movies", "music": "music_romance_action_fun"
+    },
+    "outro_special_0019_quinn_4": {
+      "bg": "movies", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "23": {"music": "music_romance_tense_brewing"},
+        "25": {"bg": "ch:bgz_romance_ext_theater_front_city_night"}
+      }
+    },
+    "outro_special_0019_quinn_5": {
+      "bg": "ch:bgz_romance_ext_theater_front_city_night", "music": "music_romance_thoughtful",
+      "lines": {
+        "17": {"bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_special_0019_quinn_6": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_tense_brewing"
+    },
+    "outro_special_0019_quinn_6": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_sentimental",
+      "lines": {
+        "16": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

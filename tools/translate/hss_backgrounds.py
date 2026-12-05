@@ -275,7 +275,27 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_int_tunnel_rink_neutral', 'ch:bgz_romance_int_rink_hockey_neutral',
                      'ch:bgz_romance_int_cathedral_colorful_day', 'ch:bgz_romance_ext_cathedral_royal_day',
                      'ch:bgz_romance_ext_meadow_beautiful_night', 'ch:bg_romance_ext_racetrack_grassy_day',
-                     'ch:bgz_romance_ext_castle_orchard_night')
+                     'ch:bgz_romance_ext_castle_orchard_night',
+                     # revision 28 (the guest stories): Monster High's clock tower, gothic castle and hallway, the
+                     # Halloween carnival and its prize tents, the Born This Way art studio, Santa's Christmas homes,
+                     # winter streets, snowy sky, aurora and workshop, the kids' art class, the theme park and candy
+                     # shop, the storage closet, the theater front, stage and pageant greenroom, the night
+                     # construction site, the tailor's, the modern fireplace, the podcast studio, the playground and
+                     # Calvin's living room
+                     'ch:bgz_romance_int_tower_clock_night', 'ch:bgz_horror_ext_castle_gothic_night',
+                     'ch:bgz_romance_int_hallway_school_campus_gothic_day', 'ch:bgz_romance_ext_festival_halloween_night',
+                     'ch:bgz_historical_ext_tents_carnival_night', 'ch:bg_ill_int_penthouse_art_studio_day',
+                     'ch:bgz_romance_int_bedroom_cozy_christmas_neutral', 'ch:bgz_romance_ext_house_suburban_winter_night',
+                     'ch:bgz_romance_int_apartment_livingroom_christmas_neutral',
+                     'ch:bgz_romance_ext_neighborhood_suburban_winter_night', 'ch:bgz_romance_ext_sky_starry_snowy_night',
+                     'ch:bgz_romance_ext_landscape_snow_aurora_night', 'ch:bg_fantasy_int_workshop_steampunk_neutral',
+                     'ch:bgz_romance_int_classroom_kids_elementary_paints_neutral', 'ch:bgz_romance_ext_park_theme_extreme_day',
+                     'ch:bgz_romance_int_shop_candy_neutral', 'ch:bgz_romance_int_closet_storage_boxes_neutral',
+                     'ch:bgz_romance_ext_theater_front_city_night', 'ch:bgz_romance_int_theater_night',
+                     'ch:bgz_romance_int_greenroom_backstage_mirrors_pageant_neutral',
+                     'ch:bgz_romance_ext_construction_site_night', 'ch:bgz_romance_int_shop_tailor_neutral',
+                     'ch:bgz_romance_int_fireplace_modern_neutral', 'ch:bg_ill_int_podcast_studio_neutral',
+                     'ch:bgz_romance_ext_playground_metal_day', 'ch:bg_ill_int_livingroom_modern_cozy_day')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

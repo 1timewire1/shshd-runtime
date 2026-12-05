@@ -1,0 +1,79 @@
+{
+  "about": "Double Trouble (Guests batch G1, 2026-12-05): ousted teen moguls Talia and Tariq turn your school into a sponsored, profit-sharing business until you fire them; their reworked, people-first plan wins back investors, and they enroll for real and join student government.",
+  "place": "prim_0005_nishan",
+  "scenes": {
+    "inter_bell": {
+      "bg": "library", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0009_twins_1": {
+      "bg": "library",
+      "lines": {
+        "11": {"fix": {"Freshmen year": "Freshman year"}},
+        "14": {"music": "music_romance_thoughtful"},
+        "26": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_upsell_0009_twins_2": {
+      "bg": "hallway", "music": "music_romance_action_fun",
+      "lines": {
+        "1": {"bg": "computer_lab"},
+        "5": {"bg": "gym"},
+        "9": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral"}
+      }
+    },
+    "outro_upsell_0009_twins_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral",
+      "lines": {
+        "15": {"music": "music_romance_upbeat"},
+        "24": {"bg": "cafeteria"}
+      }
+    },
+    "outro_upsell_0009_twins_3": {
+      "bg": "parking_lot", "music": "music_romance_upbeat",
+      "lines": {
+        "14": {"bg": "hallway"},
+        "31": {"music": "music_romance_thoughtful"},
+        "33": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_upsell_0009_twins_4": {
+      "bg": "school_front", "music": "music_romance_tense_brewing"
+    },
+    "outro_upsell_0009_twins_4": {
+      "bg": "school_front",
+      "lines": {
+        "13": {"music": "music_romance_thoughtful"},
+        "15": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_upsell_0009_twins_5": {
+      "bg": "school_front", "music": "music_romance_tense_sad",
+      "lines": {
+        "13": {"bg": "hallway", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_upsell_0009_twins_6": {
+      "bg": "school_front", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0009_twins_6": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "15": {"bg": "library", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_upsell_0009_twins_7": {
+      "bg": "library",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "21": {"skip": true}
+      }
+    },
+    "outro_upsell_0010_twinsrecruit_1": {
+      "bg": "auditorium", "music": "music_romance_upbeat",
+      "narration": ["Tariq and Talia enroll at your school."],
+      "lines": {
+        "10": {"bg": "hallway", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}

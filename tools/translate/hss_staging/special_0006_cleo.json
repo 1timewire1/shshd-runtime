@@ -1,0 +1,70 @@
+{
+  "about": "Cleo's Story (Guests batch G3, 2026-12-05): Cleo, fed up with being treated like a peasant on your cheerleading team, falls in with Kara: a house party where Kara gets you in and partygoers wait on them, then Hearst's football game, where Kara humiliates her own squad and Draculaura until Cleo stands up for her friends, which brings back another page of Clara's diary (every arm of the page staged, the game's notes skipped).",
+  "scenes": {
+    "outro_special_0006_cleo_1": {
+      "bg": "field", "music": "music_romance_friendly",
+      "narration": ["Football season is in full swing at your school."],
+      "lines": {
+        "7": {"fix": {"I'm mean, come on": "I mean, come on"}},
+        "18": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_special_0006_cleo_2": {
+      "bg": "field", "music": "music_romance_tense_brewing"
+    },
+    "outro_special_0006_cleo_2": {
+      "bg": "field",
+      "lines": {
+        "6": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_special_0006_cleo_3": {
+      "bg": "house/night", "music": "music_romance_electronic_dance_party"
+    },
+    "outro_special_0006_cleo_3": {
+      "bg": "house/night",
+      "lines": {
+        "4": {"bg": "party/night"}
+      }
+    },
+    "intro_special_0006_cleo_4": {
+      "bg": "hearst_field", "music": "music_romance_tense_brewing"
+    },
+    "outro_special_0006_cleo_4": {
+      "bg": "hearst_field", "music": "music_romance_marching",
+      "lines": {
+        "6": {"fix": {"know better to be": "know better than to be"}},
+        "10": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_special_0006_cleo_5": {
+      "bg": "hearst_field", "music": "music_romance_marching",
+      "lines": {
+        "5": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_special_0006_cleo_5": {
+      "bg": "hearst_field", "music": "music_romance_drama",
+      "lines": {
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_special_0006_cleo_6": {
+      "bg": "hearst_field", "music": "music_horror_mellow",
+      "lines": {
+        "17": {"fix": {"welling his eyes": "welling in his eyes"}},
+        "28": {"skip": true},
+        "39": {"fix": {"as I lied awake": "as I lay awake"}},
+        "43": {"skip": true},
+        "44": {"skip": true},
+        "45": {"skip": true},
+        "57": {"skip": true},
+        "58": {"skip": true},
+        "59": {"skip": true},
+        "70": {"skip": true},
+        "71": {"skip": true},
+        "72": {"skip": true}
+      }
+    }
+  }
+}

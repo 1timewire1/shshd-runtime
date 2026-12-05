@@ -1,0 +1,60 @@
+{
+  "about": "Movie Madness (Guests batch G2, 2026-12-05): you meet Sebastian Drake, the TV star who plays Rumors' Bruce Vance, at a shoot at the mall, and he shadows you for a day: improv in theater class, a cafeteria debate, a soccer game crashed by Hearst, detention with Professor Edwin and paper airplanes, until his agent calls him back to set; a week later he films outside and starts at your school (the joined recruit scene, bridged as his enrollment). Default place kept (after ch. 11): Julian recalls building a basketball team to save the school, and Edwin is a teacher by then.",
+  "scenes": {
+    "intro_upsell_0029_sebastian_1": {
+      "bg": "cafe", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0029_sebastian_1": {
+      "bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0029_sebastian_2": {
+      "bg": "auditorium", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_drama"},
+        "26": {"music": "music_romance_friendly"},
+        "29": {"bg": "hallway"}
+      }
+    },
+    "intro_upsell_0029_sebastian_3": {
+      "bg": "cafeteria", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0029_sebastian_3": {
+      "bg": "cafeteria", "music": "music_romance_friendly"
+    },
+    "intro_upsell_0029_sebastian_4": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "lines": {
+        "20": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_upsell_0029_sebastian_4": {
+      "bg": "field", "music": "music_romance_tense_brewing",
+      "lines": {
+        "32": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_upsell_0029_sebastian_5": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "31": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_upsell_0029_sebastian_6": {
+      "bg": "classroom", "music": "music_romance_thoughtful"
+    },
+    "outro_upsell_0029_sebastian_6": {
+      "bg": "classroom", "music": "music_romance_thoughtful",
+      "lines": {
+        "15": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_upsell_0030_sebastianrecruit_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"narration": ["Sebastian decides to come back for good, and his enrollment at your school goes through."]},
+        "8": {"music": "music_romance_drama"},
+        "11": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

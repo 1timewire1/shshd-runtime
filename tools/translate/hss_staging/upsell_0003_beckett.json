@@ -1,0 +1,54 @@
+{
+  "about": "The Hedgehog (Guests batch G1, 2026-12-05): you meet Beckett on the beach and help him take his late dog Denver's chew toy on a last tour of their old spots, from Antonio's pizza to the park that turns out to be a condo site; he adopts a new puppy and transfers to your school.",
+  "scenes": {
+    "outro_upsell_0003_beckett_1": {
+      "bg": "beach", "music": "music_romance_friendly"
+    },
+    "intro_upsell_0003_beckett_2": {
+      "bg": "city", "music": "music_romance_thoughtful"
+    },
+    "outro_upsell_0003_beckett_2": {
+      "bg": "city", "music": "music_romance_friendly",
+      "lines": {
+        "35": {"bg": "pizza"}
+      }
+    },
+    "outro_upsell_0003_beckett_3": {
+      "bg": "pizza"
+    },
+    "outro_upsell_0003_beckett_4": {
+      "bg": "ch:bgz_romance_int_store_pet_day",
+      "lines": {
+        "9": {"music": "music_adventure_sad"},
+        "26": {"bg": "street/sunset", "music": "music_romance_wistful"}
+      }
+    },
+    "intro_upsell_0003_beckett_5": {
+      "bg": "street/night",
+      "lines": {
+        "10": {"music": "music_romance_adventurous"},
+        "16": {"bg": "ch:bgz_romance_ext_construction_site_night"},
+        "17": {"music": "music_adventure_sad"}
+      }
+    },
+    "outro_upsell_0003_beckett_5": {
+      "bg": "ch:bgz_romance_ext_construction_site_night",
+      "lines": {
+        "10": {"music": "music_romance_thoughtful"},
+        "13": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_upsell_0003_beckett_6": {
+      "bg": "ch:bgz_romance_ext_construction_site_night",
+      "lines": {
+        "4": {"music": "music_romance_wistful"},
+        "17": {"bg": "bus_stop/night"},
+        "22": {"bg": "beach", "music": "music_romance_cheerful"}
+      }
+    },
+    "outro_upsell_0004_beckettrecruit_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Beckett enrolls at your school."]
+    }
+  }
+}

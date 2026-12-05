@@ -1,0 +1,75 @@
+{
+  "about": "Who's That Girl? (Guests batch G1, 2026-12-05): you meet Ellie, the Dinos' famous mascot, who never takes off her dinosaur head; after Kara's jabs and a week of trying to coax out 'the real Ellie', she explains the dino is who she is, and her 'Be Yourself' party ends with her transferring to your school.",
+  "scenes": {
+    "intro_upsell_0021_ellie_1": {
+      "bg": "ch:bgz_romance_ext_field_baseball_day", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_upsell_0021_ellie_1": {
+      "bg": "ch:bgz_romance_ext_field_baseball_day",
+      "lines": {
+        "13": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_upsell_0021_ellie_2": {
+      "bg": "mall", "music": "music_romance_upbeat"
+    },
+    "outro_upsell_0021_ellie_2": {
+      "bg": "mall",
+      "lines": {
+        "12": {"bg": "mall_inside", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_upsell_0021_ellie_3": {
+      "bg": "ch:bgz_crime_int_shop_fashion_neutral",
+      "lines": {
+        "11": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_upsell_0021_ellie_3": {
+      "bg": "ch:bgz_crime_int_shop_fashion_neutral",
+      "lines": {
+        "15": {"music": "music_romance_hijinks"},
+        "26": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "inter_poolparty": {
+      "bg": "ch:bgz_romance_ext_frat_backyard_pool_day", "music": "music_romance_indie_upbeat"
+    },
+    "inter_formaldance": {
+      "bg": "ch:bg_romance_ext_campus_quad_dance_night", "music": "music_romance_electronic_dance_party"
+    },
+    "inter_dinner": {
+      "bg": "pizza/night", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0021_ellie_4": {
+      "bg": "rec_room", "music": "music_romance_thoughtful"
+    },
+    "intro_upsell_0021_ellie_5": {
+      "bg": "cafe"
+    },
+    "outro_upsell_0021_ellie_5": {
+      "bg": "cafe",
+      "lines": {
+        "5": {"music": "music_romance_cheerful"},
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_upsell_0021_ellie_6": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "20": {"music": "music_romance_sentimental"},
+        "29": {"skip": true}
+      }
+    },
+    "outro_upsell_0022_ellierecruit_1": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "narration": ["Ellie transfers to your school."],
+      "lines": {
+        "11": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

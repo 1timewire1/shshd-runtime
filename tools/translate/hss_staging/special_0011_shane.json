@@ -1,0 +1,62 @@
+{
+  "about": "Say It Again, Shane (Guests batch G1, 2026-12-05): Payton's thrift-shop video makes Shane's 'Take. Out. The trash!' go viral; t-shirts, a talk show and a catchphrase slump later, he drops the fame and lets Autumn have hers.",
+  "place": "prim_0068_leaders",
+  "scenes": {
+    "outro_special_0011_shane_1": {
+      "bg": "ch:bgz_stylized_int_shop_thrift_clothes_trinkets_rustic_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "26": {"bg": "hallway", "music": "music_romance_friendly"},
+        "33": {"bg": "quad"}
+      }
+    },
+    "intro_special_0011_shane_2": {
+      "bg": "quad"
+    },
+    "outro_special_0011_shane_2": {
+      "lines": {
+        "4": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0011_shane_3": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "lines": {
+        "14": {"bg": "library"}
+      }
+    },
+    "outro_special_0011_shane_3": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"bg": "school_front"},
+        "13": {"bg": "hallway"},
+        "18": {"music": "music_romance_thoughtful"},
+        "25": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_special_0011_shane_4": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly"
+    },
+    "outro_special_0011_shane_4": {
+      "bg": "ch:bgz_romance_int_room_television_studio_news_cameras_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"music": "music_romance_tense_electronic"},
+        "15": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_special_0011_shane_5": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral",
+      "lines": {
+        "10": {"music": "music_adventure_sad"},
+        "30": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_special_0011_shane_6": {
+      "bg": "computer_lab", "music": "music_romance_indie_upbeat"
+    },
+    "outro_special_0011_shane_6": {
+      "bg": "computer_lab",
+      "lines": {
+        "17": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

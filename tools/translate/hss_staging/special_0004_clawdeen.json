@@ -1,0 +1,58 @@
+{
+  "about": "Clawdeen's Story (Guests batch G3, 2026-12-05): Clawdeen discovers normie fashion at the mall, a classmate interning for designer Cici Beckham signs you both up for a runway show at the Maygold Hotel, Clawdeen nearly walks out over the other models, and her walk brings back another page of Clara's diary (every arm of the page staged, the game's notes skipped).",
+  "scenes": {
+    "outro_special_0004_clawdeen_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["The Monster High ghouls are still getting used to life at a normie school."],
+      "lines": {
+        "11": {"bg": "mall_inside", "music": "music_romance_upbeat"},
+        "16": {"bg": "ch:bgz_crime_int_shop_fashion_neutral"}
+      }
+    },
+    "intro_special_0004_clawdeen_2": {
+      "bg": "ch:bgz_crime_int_shop_fashion_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_special_0004_clawdeen_2": {
+      "bg": "mall_inside",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_int_boutique_upscale_closet_neutral"}
+      }
+    },
+    "intro_special_0004_clawdeen_3": {
+      "bg": "ch:bgz_romance_int_boutique_upscale_closet_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_special_0004_clawdeen_3": {
+      "bg": "hotel", "music": "music_adventure_exciting",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_int_backstage_fashion_neutral"},
+        "14": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_special_0004_clawdeen_4": {
+      "bg": "ch:bgz_romance_int_backstage_fashion_neutral", "music": "music_romance_thoughtful"
+    },
+    "outro_special_0004_clawdeen_4": {
+      "bg": "ch:bgz_romance_int_backstage_fashion_neutral",
+      "lines": {
+        "9": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_special_0004_clawdeen_5": {
+      "bg": "ch:bgz_romance_int_catwalk_fashion_neutral", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "11": {"bg": "ch:bgz_romance_int_backstage_fashion_neutral"},
+        "14": {"music": "music_horror_mellow"},
+        "36": {"skip": true},
+        "51": {"skip": true},
+        "52": {"skip": true},
+        "53": {"skip": true},
+        "65": {"skip": true},
+        "66": {"skip": true},
+        "67": {"skip": true},
+        "78": {"skip": true},
+        "79": {"skip": true},
+        "80": {"skip": true}
+      }
+    }
+  }
+}

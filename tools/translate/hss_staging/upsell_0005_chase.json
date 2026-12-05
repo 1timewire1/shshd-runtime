@@ -1,0 +1,103 @@
+{
+  "about": "You're All That (Guests batch G1, 2026-12-05): heir Chase Cunningham makes you his guest of honor for the Oxford Club's Gold and White Gala, then confesses it's a contest to humiliate the guests; together you turn the mud prank on the Oxfords, and Chase leaves Statton for your school.",
+  "scenes": {
+    "outro_upsell_0005_chase_1": {
+      "bg": "cafe", "music": "music_romance_friendly",
+      "lines": {
+        "35": {"bg": "train_station", "music": "music_romance_upbeat"}
+      }
+    },
+    "inter_tailor": {
+      "bg": "ch:bgz_romance_int_shop_tailor_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_tense_brewing"},
+        "18": {"music": "music_romance_thoughtful"},
+        "26": {"music": "music_romance_tense_electronic"},
+        "42": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "inter_dinner": {
+      "bg": "restaurant", "music": "music_romance_romcom",
+      "lines": {
+        "13": {"music": "music_romance_hijinks"},
+        "19": {"music": "music_romance_tense_electronic"},
+        "25": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_upsell_0005_chase_2": {
+      "bg": "ch:bgz_romance_int_coffee_shop_day", "music": "music_romance_friendly",
+      "lines": {
+        "15": {"bg": "train_station/sunset"}
+      }
+    },
+    "outro_upsell_0005_chase_3": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_romcom",
+      "lines": {
+        "19": {"music": "music_romance_hijinks"},
+        "45": {"fix": {"following along to the music": "following along to the music."}},
+        "57": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_upsell_0005_chase_4": {
+      "bg": "train_station", "music": "music_romance_tense_brewing",
+      "lines": {
+        "6": {"bg": "ch:bgz_romance_int_fireplace_modern_neutral"}
+      }
+    },
+    "outro_upsell_0005_chase_4": {
+      "bg": "ch:bgz_romance_int_fireplace_modern_neutral",
+      "lines": {
+        "4": {"music": "music_romance_drama"},
+        "19": {"music": "music_romance_thoughtful"},
+        "32": {"fix": {"mantle": "mantel"}},
+        "38": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_upsell_0005_chase_5": {
+      "bg": "city/night", "music": "music_romance_wistful",
+      "lines": {
+        "12": {"bg": "ch:bgz_romance_int_gala_formal_neutral", "music": "music_adventure_exciting"}
+      }
+    },
+    "outro_upsell_0005_chase_5": {
+      "bg": "ch:bgz_romance_int_gala_formal_neutral",
+      "lines": {
+        "10": {"music": "music_romance_romcom"},
+        "18": {"music": "music_crime_chill_long"},
+        "35": {"music": "music_romance_hijinks"},
+        "51": {"music": "music_crime_chill_long"}
+      }
+    },
+    "inter_banquet": {
+      "bg": "ch:bgz_romance_int_gala_formal_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"},
+        "18": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_upsell_0005_chase_6": {
+      "bg": "ch:bgz_romance_int_gala_formal_neutral",
+      "lines": {
+        "4": {"music": "music_romance_hijinks"},
+        "12": {"music": "music_romance_tense_action"},
+        "14": {"music": "music_romance_hijinks"},
+        "22": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_upsell_0005_chase_7": {
+      "bg": "ch:bgz_romance_int_gala_formal_neutral", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "4": {"music": "music_romance_tense_new"},
+        "12": {"music": "music_romance_wistful"},
+        "19": {"bg": "ch:bgz_romance_int_coffee_shop_day", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_upsell_0006_chaserecruit_1": {
+      "bg": "classroom", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"bg": "school_front"},
+        "20": {"skip": true}
+      }
+    }
+  }
+}

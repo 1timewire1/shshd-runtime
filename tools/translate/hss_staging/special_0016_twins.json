@@ -1,0 +1,77 @@
+{
+  "about": "It Takes Two (Guests batch G1, 2026-12-05): Tariq and Talia split the student council and the whole school over the Katze Referendum; after rallies, a slap fight and advice from Ace or Julian, the twins make up and unveil the compromise: a wildcat statue with folded arms and wings.",
+  "place": "prim_0068_leaders",
+  "scenes": {
+    "intro_special_0016_twins_1": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_special_0016_twins_1": {
+      "lines": {
+        "5": {"music": "music_romance_hijinks"},
+        "26": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_special_0016_twins_2": {
+      "bg": "quad", "music": "music_romance_tense_brewing"
+    },
+    "outro_special_0016_twins_2": {
+      "bg": "quad",
+      "lines": {
+        "6": {"fix": {"Detailed-oriented": "Detail-oriented"}},
+        "10": {"music": "music_romance_hijinks"},
+        "23": {"music": "music_romance_thoughtful"},
+        "30": {"bg": "school_front", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_special_0016_twins_3": {
+      "bg": "school_front", "music": "music_romance_marching",
+      "lines": {
+        "9": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_special_0016_twins_3": {
+      "bg": "school_front",
+      "lines": {
+        "25": {"music": "music_romance_hijinks"},
+        "27": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_special_0016_twins_4": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_friendly",
+      "lines": {
+        "12": {"bg": "house"}
+      }
+    },
+    "outro_special_0016_twins_4": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day",
+      "lines": {
+        "14": {"bg": "house"},
+        "37": {"bg": "hallway", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_special_0016_twins_5": {
+      "bg": "classroom",
+      "lines": {
+        "11": {"music": "music_romance_hijinks"},
+        "18": {"music": "music_romance_drama"},
+        "20": {"bg": "quad", "music": "music_romance_friendly"},
+        "24": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_special_0016_twins_6": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"bg": "school_front", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_special_0016_twins_6": {
+      "bg": "school_front",
+      "lines": {
+        "5": {"fix": {"I wanted for something": "I wanted something"}},
+        "8": {"music": "music_romance_hijinks"},
+        "11": {"fix": {"the the perfect": "the perfect"}},
+        "22": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

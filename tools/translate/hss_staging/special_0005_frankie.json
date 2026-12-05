@@ -1,0 +1,72 @@
+{
+  "about": "Frankie's Story (Guests batch G3, 2026-12-05): overloaded Frankie comes to your town's Halloween Carnival, loses a hand on the Perilous Python, hunts it with you from the carousel to the Ghost Ship while hiding it from her friends, admits she's struggling, and finds it in the prize tent, which brings back another page of Clara's diary (every arm of the page staged, the game's notes skipped).",
+  "scenes": {
+    "outro_special_0005_frankie_1": {
+      "bg": "cafe", "music": "music_romance_friendly",
+      "narration": ["The hunt for the missing pages of Clara's diary goes on."],
+      "lines": {
+        "22": {"bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_special_0005_frankie_2": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_action_fun"
+    },
+    "outro_special_0005_frankie_2": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night",
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "inter_carousel": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_hijinks"
+    },
+    "inter_popsicles": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_hijinks"
+    },
+    "inter_pirate": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_hijinks"
+    },
+    "outro_special_0005_frankie_3": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_thoughtful",
+      "lines": {
+        "3": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_special_0005_frankie_4": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_comedy_mischief"
+    },
+    "outro_special_0005_frankie_4": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_hijinks",
+      "lines": {
+        "22": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_special_0005_frankie_5": {
+      "bg": "ch:bgz_romance_ext_festival_halloween_night", "music": "music_romance_thoughtful",
+      "lines": {
+        "25": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0005_frankie_6": {
+      "bg": "ch:bgz_historical_ext_tents_carnival_night", "music": "music_romance_hijinks",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_special_0005_frankie_6": {
+      "bg": "ch:bgz_historical_ext_tents_carnival_night", "music": "music_horror_mellow",
+      "lines": {
+        "28": {"skip": true},
+        "43": {"skip": true},
+        "44": {"skip": true},
+        "45": {"skip": true},
+        "57": {"skip": true},
+        "58": {"skip": true},
+        "59": {"skip": true},
+        "70": {"skip": true},
+        "71": {"skip": true},
+        "72": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "about": "The Triple Tiara (Guests batch G2, 2026-12-05): Phoebe, Hearst's prom and homecoming queen, brings the Winter Pageant to your school; behind her flawless act is a goofy martial artist, and at the pageant she breaks boards instead of playing piano, loses the tiara to Kara and transfers to your school (the joined recruit scene, bridged as her transfer). The pageant on a theater stage, its backstage and mirror room; the Jock Hangout's punching bag in the weight room. Placed after ch. 10 (prim_0010_fair): Professor Edwin runs your school's assembly and the pageant, and she is first met at the Science Fair (as The Dance Battle, date_0032_dance, is placed).",
+  "place": "prim_0010_fair",
+  "scenes": {
+    "intro_upsell_0011_phoebe_1": {
+      "bg": "gym", "music": "music_romance_friendly",
+      "lines": {
+        "25": {"bg": "weight_room", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_upsell_0011_phoebe_1": {
+      "bg": "weight_room", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"music": "music_romance_friendly"},
+        "20": {"bg": "backstage"}
+      }
+    },
+    "inter_interview": {
+      "bg": "backstage", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"bg": "ch:bgz_romance_int_theater_night"},
+        "21": {"bg": "backstage"},
+        "27": {"bg": "backstage"},
+        "32": {"bg": "backstage"},
+        "37": {"bg": "ch:bgz_romance_int_theater_night"}
+      }
+    },
+    "inter_talents": {
+      "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_comedy_mischief"
+    },
+    "outro_upsell_0011_phoebe_2": {
+      "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_int_greenroom_backstage_mirrors_pageant_neutral", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_upsell_0011_phoebe_3": {
+      "bg": "party/night", "music": "music_romance_upbeat"
+    },
+    "outro_upsell_0011_phoebe_3": {
+      "bg": "party/night", "music": "music_romance_upbeat",
+      "lines": {
+        "26": {"bg": "backstage", "music": "music_romance_friendly"},
+        "36": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_upsell_0011_phoebe_4": {
+      "bg": "backstage", "music": "music_romance_wistful",
+      "lines": {
+        "27": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_upsell_0011_phoebe_5": {
+      "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} are among the contestants."]},
+        "10": {"bg": "backstage"}
+      }
+    },
+    "outro_upsell_0011_phoebe_5": {
+      "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_action_fun",
+      "lines": {
+        "19": {"bg": "backstage", "music": "music_romance_friendly"},
+        "32": {"music": "music_romance_tense_brewing"},
+        "49": {"bg": "ch:bgz_romance_int_theater_night"}
+      }
+    },
+    "outro_upsell_0011_phoebe_6": {
+      "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "0": {"narration": ["You change into your best outfit for the crowning."]},
+        "14": {"music": "music_romance_sentimental"},
+        "17": {"bg": "ch:bgz_romance_ext_theater_front_city_night"},
+        "25": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_upsell_0012_phoeberecruit_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"narration": ["Phoebe leaves Hearst behind, and her transfer to your school goes through."]},
+        "15": {"music": "music_romance_comedy_mischief"}
+      }
+    }
+  }
+}

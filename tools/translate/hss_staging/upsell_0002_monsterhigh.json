@@ -1,0 +1,82 @@
+{
+  "about": "Monster High School Story (Guests batch G3, 2026-12-05): at Halloween, four real monsters from Monster High come looking for the cause of a heartbreak curse; Autumn's old book is Clara's enchanted diary, the clock tower at Hearst gives back its first missing page, Max outs the ghouls at the Ghoulish Gala, everyone declares themselves a monster, and the ghouls enroll at your school.",
+  "picks": {
+    "upsell_0002_monsterhigh_6": {
+      "1": {"as": "upsell_0002_monsterhigh_5/1"},
+      "2": {"as": "upsell_0002_monsterhigh_5/2"},
+      "3": {"as": "upsell_0002_monsterhigh_5/3"}
+    }
+  },
+  "scenes": {
+    "outro_upsell_0002_monsterhigh_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"bg": "quad"},
+        "13": {"music": "music_horror_mellow"}
+      }
+    },
+    "intro_upsell_0002_monsterhigh_2": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "outro_upsell_0002_monsterhigh_2": {
+      "bg": "quad",
+      "lines": {
+        "15": {"music": "music_horror_mellow"}
+      }
+    },
+    "intro_upsell_0002_monsterhigh_3": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0002_monsterhigh_3": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_horror_mellow",
+      "lines": {
+        "30": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_upsell_0002_monsterhigh_4": {
+      "bg": "house/night", "music": "music_romance_hijinks",
+      "lines": {
+        "5": {"bg": "limo"},
+        "8": {"bg": "hearst_front/night"}
+      }
+    },
+    "outro_upsell_0002_monsterhigh_4": {
+      "bg": "hearst_front/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "20": {"bg": "dance/night", "music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "intro_upsell_0002_monsterhigh_5": {
+      "bg": "dance/night", "music": "music_romance_electronic_dance_party"
+    },
+    "outro_upsell_0002_monsterhigh_5": {
+      "bg": "hearst_front/night", "music": "music_horror_mellow",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_int_tower_clock_night"},
+        "18": {"bg": "dance/night"},
+        "21": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_upsell_0002_monsterhigh_6": {
+      "bg": "dance/night", "music": "music_romance_tense_brewing"
+    },
+    "outro_upsell_0002_monsterhigh_6": {
+      "bg": "dance/night",
+      "lines": {
+        "31": {"music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "intro_upsell_0002_monsterhigh_7": {
+      "bg": "dance/night", "music": "music_horror_mellow"
+    },
+    "outro_upsell_0002_monsterhigh_7": {
+      "bg": "dance/night",
+      "lines": {
+        "8": {"music": "music_romance_upbeat"},
+        "18": {"skip": true},
+        "19": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Before long, Frankie, Draculaura, Clawdeen and Cleo are exchange students at your school."]}
+}

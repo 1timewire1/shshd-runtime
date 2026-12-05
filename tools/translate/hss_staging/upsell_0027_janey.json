@@ -1,0 +1,66 @@
+{
+  "about": "Into The Woods (Guests batch G2, 2026-12-05): a documentary at Mia's house leads to a night hunt for the Gloombrute in the woods north of town with Max along; Janey, a girl who lives in the woods, guides you to a wrecked campsite and the tracks lead to her family's mansion: she is Janice Rousseau, a boarding-school runaway who spread the legend, and security takes her home; the next week she is touring your school (the joined recruit scene, bridged as her transfer). Mia's house is the rec room, as in the main story; the night forest, the stream, the campsite and the estate. Default place kept (after ch. 15): Sakura is known by then.",
+  "scenes": {
+    "intro_upsell_0027_janey_1": {
+      "bg": "rec_room", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0027_janey_1": {
+      "bg": "forest/night", "music": "music_horror_mellow",
+      "lines": {
+        "10": {"bg": "ch:bgz_romance_ext_stream_purified_night"},
+        "12": {"music": "music_romance_tense_action"},
+        "40": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_upsell_0027_janey_2": {
+      "bg": "forest/night", "music": "music_romance_adventurous",
+      "lines": {
+        "24": {"music": "music_horror_mellow"},
+        "26": {"bg": "campsite/night"}
+      }
+    },
+    "intro_upsell_0027_janey_3": {
+      "bg": "campsite/night", "music": "music_horror_mellow",
+      "lines": {
+        "6": {"fix": {"this! the Gloombrute": "this! The Gloombrute"}}
+      }
+    },
+    "outro_upsell_0027_janey_3": {
+      "bg": "campsite/night", "music": "music_horror_mellow",
+      "lines": {
+        "4": {"fix": {"that that the ashes": "that the ashes"}},
+        "31": {"music": "music_romance_tense_action"},
+        "34": {"bg": "mansion/night", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_upsell_0027_janey_4": {
+      "bg": "mansion/night", "music": "music_romance_tense_brewing"
+    },
+    "outro_upsell_0027_janey_4": {
+      "bg": "mansion/night", "music": "music_romance_wistful",
+      "lines": {
+        "22": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_upsell_0027_janey_5": {
+      "bg": "mansion/night", "music": "music_romance_tense_brewing"
+    },
+    "outro_upsell_0027_janey_5": {
+      "bg": "mansion/night", "music": "music_romance_sentimental",
+      "lines": {
+        "19": {"music": "music_romance_tense_brewing"},
+        "27": {"music": "music_romance_wistful"}
+      }
+    },
+    "outro_upsell_0028_janeyrecruit_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"narration": ["Janey's parents give in, and she transfers to your school."]},
+        "7": {"bg": "arcade"},
+        "8": {"fix": {"the the next roof": "the next roof"}},
+        "13": {"bg": "rooftop", "music": "music_romance_action_fun"},
+        "19": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

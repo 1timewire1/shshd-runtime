@@ -1,0 +1,43 @@
+{
+  "about": "Born This Way (Guests batch G3, 2026-12-05): Autumn takes you and the Monster High ghouls downtown in Draculaura's roadster to meet her sculptor friend Ryan before his show, 'Born This Way', about growing up with one arm; his studio tour and the premiere. The Born This Way Foundation pitch and its website button at the end are cut.",
+  "scenes": {
+    "intro_special_0007_bornthisway_1": {
+      "bg": "parking_lot", "music": "music_romance_friendly"
+    },
+    "outro_special_0007_bornthisway_1": {
+      "bg": "car/sunset", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "1": {"bg": "street/sunset"},
+        "5": {"bg": "gallery"},
+        "10": {"bg": "ch:bg_ill_int_penthouse_art_studio_day"}
+      }
+    },
+    "intro_special_0007_bornthisway_2": {
+      "bg": "ch:bg_ill_int_penthouse_art_studio_day", "music": "music_romance_friendly"
+    },
+    "outro_special_0007_bornthisway_2": {
+      "bg": "ch:bg_ill_int_penthouse_art_studio_day",
+      "lines": {
+        "10": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_special_0007_bornthisway_3": {
+      "bg": "ch:bg_ill_int_penthouse_art_studio_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "2": {"fix": {"about the feeling alienated": "about feeling alienated"}},
+        "25": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_special_0007_bornthisway_4": {
+      "bg": "gallery", "music": "music_adventure_exciting",
+      "lines": {
+        "9": {"music": "music_romance_sentimental"},
+        "15": {"skip": true},
+        "16": {"skip": true},
+        "17": {"skip": true},
+        "18": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["The art show goes on late into the night."]}
+}

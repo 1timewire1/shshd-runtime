@@ -1,0 +1,54 @@
+{
+  "about": "The Musical (Guests batch G3, 2026-12-05): Autumn's essay brings Lea Michele to your school for six weeks to start a musical theater program; auditions for Together, your own audition for Alex, and Payton, shaken by Kara, redoing hers on the bleachers until she wins Nikki.",
+  "scenes": {
+    "outro_upsell_0001_lea_1": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "lines": {
+        "10": {"bg": "parking_lot"}
+      }
+    },
+    "intro_upsell_0001_lea_2": {
+      "bg": "auditorium", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0001_lea_2": {
+      "bg": "auditorium", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_upsell_0001_lea_3": {
+      "bg": "auditorium",
+      "lines": {
+        "4": {"music": "music_romance_sentimental"},
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_upsell_0001_lea_4": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"music": "music_romance_tense_brewing"},
+        "26": {"bg": "auditorium"}
+      }
+    },
+    "intro_upsell_0001_lea_5": {
+      "bg": "field", "music": "music_romance_thoughtful"
+    },
+    "outro_upsell_0001_lea_5": {
+      "bg": "field",
+      "lines": {
+        "13": {"music": "music_romance_sentimental"},
+        "21": {"bg": "auditorium", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_upsell_0001_lea_6": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"bg": "auditorium"},
+        "11": {"music": "music_romance_cheerful"},
+        "19": {"skip": true},
+        "20": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["You tell Lea you're ready."]}
+}

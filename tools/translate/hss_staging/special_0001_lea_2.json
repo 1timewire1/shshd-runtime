@@ -1,0 +1,60 @@
+{
+  "about": "Practice Makes Perfect (Guests batch G3, 2026-12-05): rehearsing Together with Lea Michele: building sets and a Prom theme, costumes, the line-reading, a rocky finale run, pizza and breathing on the fake Prom set, and the finale's high note at last.",
+  "picks": {
+    "special_0001_lea_2_5": {
+      "1": {"as": "special_0001_lea_2_4/1"},
+      "2": {"as": "special_0001_lea_2_4/2"},
+      "3": {"as": "special_0001_lea_2_4/3"}
+    }
+  },
+  "scenes": {
+    "outro_special_0001_lea_2_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["Lea Michele has come to your school to start a musical theater program, and its first show is the musical Together."],
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_special_0001_lea_2_2": {
+      "bg": "auditorium", "music": "music_romance_action_fun",
+      "narration": ["You show up in your oldest clothes, ready to work."],
+      "lines": {
+        "21": {"bg": "dressing_room", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_special_0001_lea_2_3": {
+      "bg": "auditorium", "music": "music_romance_friendly"
+    },
+    "outro_special_0001_lea_2_3": {
+      "bg": "auditorium",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"},
+        "19": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0001_lea_2_4": {
+      "bg": "auditorium", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"fix": {"at last..": "at last..."}},
+        "4": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} take their places as the finale's dancers."]},
+        "7": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_special_0001_lea_2_4": {
+      "bg": "auditorium", "music": "music_romance_friendly",
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_special_0001_lea_2_5": {
+      "bg": "auditorium", "music": "music_romance_upbeat"
+    },
+    "outro_special_0001_lea_2_5": {
+      "bg": "auditorium",
+      "lines": {
+        "8": {"music": "music_romance_cheerful"},
+        "13": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "about": "Schooled (Guests batch G3, 2026-12-05): you find new girl Dizzy winning rap battles in the library basement and help her fight the closing of her old middle school in Greenport: a track with a DJ friend, a silly radio interview, a visit to Chapman's playground, a heartfelt battle, and the rally at Greenport City Hall that saves the school; she enrolls at your school (Part 7, the joined recruit scene, her rap lessons for Payton and Nishan).",
+  "place": "prim_0011_game",
+  "picks": {
+    "upsell_0015_dizzy_5": {
+      "2": {"as": "upsell_0015_dizzy_1/1"}
+    }
+  },
+  "scenes": {
+    "intro_upsell_0015_dizzy_1": {
+      "bg": "library", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"bg": "ch:bgz_historical_int_room_boiler_neutral", "music": "music_romance_tense_electronic"},
+        "5": {"fix": {"a large room is packed": "a large room packed"}}
+      }
+    },
+    "outro_upsell_0015_dizzy_1": {
+      "bg": "ch:bgz_historical_int_room_boiler_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "3": {"fix": {"can't phase me": "can't faze me"}},
+        "12": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_upsell_0015_dizzy_2": {
+      "bg": "ch:bgz_romance_int_loft_garage_posters_day", "music": "music_romance_indie_upbeat"
+    },
+    "outro_upsell_0015_dizzy_2": {
+      "bg": "ch:bgz_romance_int_loft_garage_posters_day",
+      "lines": {
+        "19": {"bg": "street", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_upsell_0015_dizzy_3": {
+      "bg": "ch:bg_ill_int_podcast_studio_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_upsell_0015_dizzy_3": {
+      "bg": "ch:bg_ill_int_podcast_studio_neutral",
+      "lines": {
+        "10": {"music": "music_romance_tense_sad"},
+        "11": {"bg": "parking_lot"}
+      }
+    },
+    "outro_upsell_0015_dizzy_4": {
+      "bg": "city", "music": "music_romance_wistful",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_ext_playground_metal_day"},
+        "18": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_upsell_0015_dizzy_5": {
+      "bg": "ch:bgz_historical_int_room_boiler_neutral", "music": "music_romance_tense_electronic"
+    },
+    "outro_upsell_0015_dizzy_5": {
+      "bg": "ch:bgz_historical_int_room_boiler_neutral",
+      "lines": {
+        "10": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_upsell_0015_dizzy_6": {
+      "bg": "ch:bgz_romance_ext_entrance_courthouse_intimidating_day", "music": "music_romance_adventurous",
+      "lines": {
+        "19": {"bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_cheerful"}
+      }
+    },
+    "outro_upsell_0016_dizzyrecruit_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["You give Dizzy the tour, and before long she has enrolled at your school."],
+      "lines": {
+        "6": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

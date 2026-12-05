@@ -1,0 +1,56 @@
+{
+  "about": "Star-Studded (Guests batch G2, 2026-12-05): you help Sebastian with an audition tape for the indie romcom Double Dare and both get cast; on set his nerves about leaving his bad-boy image show, you talk him round on a bench outside, finish the bedroom or prom scene, and the whole school watches the film at a special screening before milkshakes at the diner. An empty classroom, the studio lot, the restaurant set, a bedroom set and a prom, the cinema and the diner. Default place kept (after ch. 11, after Movie Madness).",
+  "scenes": {
+    "outro_special_0021_sebastian_1": {
+      "bg": "classroom", "music": "music_romance_friendly"
+    },
+    "intro_special_0021_sebastian_2": {
+      "bg": "classroom", "music": "music_romance_friendly"
+    },
+    "outro_special_0021_sebastian_2": {
+      "bg": "classroom", "music": "music_romance_romcom",
+      "lines": {
+        "19": {"music": "music_romance_friendly"},
+        "23": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0021_sebastian_3": {
+      "bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_romance_upbeat"
+    },
+    "outro_special_0021_sebastian_3": {
+      "bg": "restaurant", "music": "music_romance_romcom",
+      "lines": {
+        "21": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_special_0021_sebastian_4": {
+      "bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "14": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_special_0021_sebastian_5": {
+      "bg": "film_set", "music": "music_romance_friendly"
+    },
+    "outro_special_0021_sebastian_5": {
+      "bg": "film_set", "music": "music_romance_romcom",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_int_bedroom_teen_day"},
+        "9": {"bg": "dance"},
+        "35": {"bg": "parking_lot", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_special_0021_sebastian_6": {
+      "bg": "movies", "music": "music_romance_friendly"
+    },
+    "outro_special_0021_sebastian_6": {
+      "bg": "movies", "music": "music_romance_drama",
+      "lines": {
+        "3": {"fix": {"I'm the who blabbed": "I'm the one who blabbed"}},
+        "10": {"music": "music_romance_upbeat"},
+        "20": {"bg": "diner/night"},
+        "24": {"bg": "parking_lot/night", "music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

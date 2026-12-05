@@ -1,0 +1,61 @@
+{
+  "about": "Breaking Routine (Guests batch G1, 2026-12-05): you meet Hearst cheerleader Shane at a college game; Kara steals the routine he choreographed, so he walks across the field at halftime, leads your squad through it and transfers to your school.",
+  "place": "prim_0003_payton",
+  "scenes": {
+    "outro_upsell_0007_shane_1": {
+      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_adventure_exciting",
+      "lines": {
+        "10": {"music": "music_romance_tense_brewing"},
+        "23": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_upsell_0007_shane_2": {
+      "bg": "boutique", "music": "music_romance_upbeat",
+      "lines": {
+        "26": {"music": "music_romance_thoughtful"},
+        "35": {"bg": "mall", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_upsell_0007_shane_3": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0007_shane_3": {
+      "lines": {
+        "13": {"music": "music_romance_thoughtful"},
+        "21": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_upsell_0007_shane_4": {
+      "bg": "hearst_front", "music": "music_romance_tense_brewing",
+      "lines": {
+        "5": {"bg": "hearst_field"},
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_upsell_0007_shane_4": {
+      "bg": "hearst_field/night", "music": "music_adventure_exciting",
+      "lines": {
+        "11": {"music": "music_romance_drama"},
+        "22": {"music": "music_romance_thoughtful"},
+        "31": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_upsell_0007_shane_5": {
+      "bg": "hearst_field/night"
+    },
+    "outro_upsell_0007_shane_5": {
+      "music": "music_romance_action_fun",
+      "lines": {
+        "16": {"music": "music_romance_tense_brewing"},
+        "45": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_upsell_0008_shanerecruit_1": {
+      "bg": "office", "music": "music_romance_friendly",
+      "narration": ["Shane's transfer from Hearst goes through."],
+      "lines": {
+        "4": {"bg": "hallway"}
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "about": "Weekend Warrior (Guests batch G3, 2026-12-05): you talk busy Ace into a weekend of doing nothing: the pool with Julian and Autumn, shopping with Mia and Payton at Chez Chic, DDR against Sakura and Nishan, Wes's river spot, where Wes gives him another chance, and the sleepover Ace throws at Payton's to thank everyone.",
+  "scenes": {
+    "outro_special_0022_ace_1": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "intro_special_0022_ace_2": {
+      "bg": "pool_outdoor", "music": "music_romance_hijinks",
+      "lines": {
+        "17": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_special_0022_ace_2": {
+      "bg": "pool_outdoor", "music": "music_romance_hijinks",
+      "lines": {
+        "38": {"bg": "street", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0022_ace_3": {
+      "bg": "boutique", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"fix": {"pulls off a large beach hat off": "pulls a large beach hat off"}}
+      }
+    },
+    "outro_special_0022_ace_3": {
+      "bg": "boutique",
+      "lines": {
+        "14": {"bg": "street", "music": "music_romance_action_fun"}
+      }
+    },
+    "intro_special_0022_ace_4": {
+      "bg": "arcade", "music": "music_romance_action_fun"
+    },
+    "outro_special_0022_ace_4": {
+      "bg": "arcade", "music": "music_romance_hijinks",
+      "lines": {
+        "34": {"bg": "street", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_special_0022_ace_5": {
+      "bg": "forest", "music": "music_romance_tense_brewing"
+    },
+    "outro_special_0022_ace_5": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "31": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_special_0022_ace_6": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_thoughtful"
+    },
+    "outro_special_0022_ace_6": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "12": {"bg": "bedroom/night", "music": "music_romance_friendly"},
+        "16": {"bg": "rec_room/night"}
+      }
+    },
+    "inter_karaoke": {
+      "bg": "rec_room/night", "music": "music_romance_hijinks"
+    },
+    "inter_truth": {
+      "bg": "rec_room/night", "music": "music_romance_comedy_mischief"
+    },
+    "outro_special_0022_ace_7": {
+      "bg": "rec_room/night", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"fix": {"I'll give a try": "I'll give it a try"}},
+        "23": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

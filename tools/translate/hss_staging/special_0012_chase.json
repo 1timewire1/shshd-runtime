@@ -1,0 +1,97 @@
+{
+  "about": "That's Rich (Guests batch G1, 2026-12-05): Chase's sushi detention, a private movie night and a football tryout go sour when Secret Socialite leaks his old Oxford-era interview; a makeover flops, he owns up on the morning announcements, and Julian puts him on the team.",
+  "place": "prim_0004_homecoming",
+  "scenes": {
+    "intro_special_0012_chase_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["Chase has been at your school for a little while now."],
+      "lines": {
+        "9": {"bg": "classroom", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_special_0012_chase_1": {
+      "bg": "classroom",
+      "lines": {
+        "18": {"music": "music_romance_tense_electronic"},
+        "25": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0012_chase_2": {
+      "bg": "movies", "music": "music_romance_indie_upbeat",
+      "narration": ["You pass the invitation on to {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}."],
+      "lines": {
+        "19": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_special_0012_chase_2": {
+      "bg": "movies", "music": "music_romance_tense_brewing"
+    },
+    "intro_special_0012_chase_3": {
+      "music": "music_romance_tense_electronic"
+    },
+    "outro_special_0012_chase_3": {
+      "bg": "hallway",
+      "lines": {
+        "5": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_special_0012_chase_4": {
+      "bg": "field", "music": "music_romance_adventurous",
+      "lines": {
+        "10": {"music": "music_romance_tense_electronic"},
+        "13": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_special_0012_chase_4": {
+      "bg": "field",
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"},
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0012_chase_5": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "33": {"fix": {"in the Barcelona": "in Barcelona"}}
+      }
+    },
+    "outro_special_0012_chase_5": {
+      "bg": "quad",
+      "lines": {
+        "11": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral"},
+        "23": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral"},
+        "26": {"music": "music_adventure_sad"},
+        "28": {"bg": "hallway", "music": "music_romance_tense_new"},
+        "32": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_special_0012_chase_6": {
+      "bg": "bedroom/night",
+      "lines": {
+        "1": {"bg": "house/night"}
+      }
+    },
+    "outro_special_0012_chase_6": {
+      "bg": "house/night",
+      "lines": {
+        "8": {"fix": {"White and Gold Gala": "Gold and White Gala"}},
+        "9": {"music": "music_romance_thoughtful"},
+        "22": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_special_0012_chase_7": {
+      "bg": "classroom", "music": "music_romance_tense_brewing",
+      "lines": {
+        "6": {"music": "music_romance_sentimental"},
+        "10": {"fix": {"Mr. Williams.": "Mr. Williams.`"}},
+        "12": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_special_0012_chase_8": {
+      "bg": "classroom", "music": "music_romance_wistful",
+      "lines": {
+        "8": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

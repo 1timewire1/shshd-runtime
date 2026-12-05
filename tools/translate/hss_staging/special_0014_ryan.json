@@ -1,0 +1,66 @@
+{
+  "about": "Along for the Ride (Guests batch G1, 2026-12-05): stuck on his first big sculpture at your school, Ryan takes you to Seven Pines amusement park for inspiration (coasters, a candy shop, the Scrambler, a lost map) and turns the day into 'Adrenaline Rush', dedicated to you.",
+  "place": "prim_0009_play",
+  "scenes": {
+    "outro_special_0014_ryan_1": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"},
+        "12": {"bg": "ch:bgz_romance_ext_park_theme_extreme_day", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_special_0014_ryan_2": {
+      "bg": "ch:bgz_romance_ext_park_theme_extreme_day", "music": "music_romance_adventurous"
+    },
+    "outro_special_0014_ryan_2": {
+      "bg": "ch:bgz_romance_ext_park_theme_extreme_day",
+      "lines": {
+        "5": {"music": "music_romance_tense_action"},
+        "18": {"music": "music_romance_upbeat"},
+        "30": {"music": "music_romance_friendly"},
+        "32": {"bg": "ch:bgz_romance_int_shop_candy_neutral"}
+      }
+    },
+    "outro_special_0014_ryan_3": {
+      "bg": "ch:bgz_romance_int_shop_candy_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "2": {"fix": {"further into shop": "further into the shop"}},
+        "15": {"bg": "ch:bgz_romance_ext_park_theme_extreme_day"},
+        "19": {"bg": "ch:bgz_romance_ext_park_theme_extreme_day"},
+        "24": {"bg": "ch:bgz_romance_ext_park_theme_extreme_day"}
+      }
+    },
+    "intro_special_0014_ryan_4": {
+      "bg": "ch:bgz_romance_ext_park_theme_extreme_day", "music": "music_romance_action_fun"
+    },
+    "outro_special_0014_ryan_4": {
+      "bg": "ch:bgz_romance_ext_park_theme_extreme_day",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"},
+        "16": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_special_0014_ryan_5": {
+      "bg": "ch:bgz_romance_ext_park_theme_extreme_day",
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_special_0014_ryan_5": {
+      "bg": "ch:bgz_romance_ext_park_theme_extreme_day", "music": "music_romance_adventurous",
+      "lines": {
+        "30": {"bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral", "music": "music_romance_friendly"},
+        "38": {"bg": "parking_lot/sunset", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_special_0014_ryan_6": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly"
+    },
+    "outro_special_0014_ryan_6": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral",
+      "lines": {
+        "9": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

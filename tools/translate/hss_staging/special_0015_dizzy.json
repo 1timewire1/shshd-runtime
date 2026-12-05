@@ -1,0 +1,55 @@
+{
+  "about": "Our Anthem (Guests batch G3, 2026-12-05): when a fire leaves the families of a nearby apartment complex homeless, Dizzy and you open the school to them: Nishan's lunch formula, Payton's gym-wide slumber party, Dizzy's doubts on the school steps, and a fundraiser festival on campus where Dizzy raps and the mayor's thanks arrive through Natalie.",
+  "scenes": {
+    "outro_special_0015_dizzy_1": {
+      "bg": "school_front", "music": "music_romance_tense_brewing",
+      "lines": {
+        "11": {"bg": "gym", "music": "music_romance_action_fun"}
+      }
+    },
+    "intro_special_0015_dizzy_2": {
+      "bg": "cafeteria", "music": "music_romance_action_fun"
+    },
+    "outro_special_0015_dizzy_2": {
+      "bg": "cafeteria",
+      "lines": {
+        "29": {"music": "music_romance_tense_sad"},
+        "52": {"music": "music_romance_action_fun"},
+        "54": {"bg": "school_front"},
+        "59": {"bg": "gym/night"}
+      }
+    },
+    "intro_special_0015_dizzy_3": {
+      "bg": "gym/night", "music": "music_romance_friendly"
+    },
+    "outro_special_0015_dizzy_3": {
+      "bg": "gym/night",
+      "lines": {
+        "15": {"fix": {"Fuschia": "Fuchsia"}},
+        "33": {"music": "music_romance_thoughtful"},
+        "34": {"bg": "school_front/night"}
+      }
+    },
+    "outro_special_0015_dizzy_4": {
+      "bg": "school_front/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "20": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_special_0015_dizzy_5": {
+      "bg": "ch:bg_romance_int_stables_fancy_day", "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"bg": "fair", "music": "music_romance_action_fun"}
+      }
+    },
+    "intro_special_0015_dizzy_6": {
+      "bg": "outdoor_stage", "music": "music_romance_indie_upbeat"
+    },
+    "outro_special_0015_dizzy_6": {
+      "bg": "outdoor_stage",
+      "lines": {
+        "15": {"bg": "fair", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "about": "Here to Cheer (Guests batch G1, 2026-12-05): you and your friends help Ellie film her audition for the regional Mascot Cheer-Off (a mascot makeover, a paint-splatter cheer, a football-team pyramid and a big finale); she makes it in and thanks you all from the stadium jumbotron.",
+  "scenes": {
+    "outro_special_0017_ellie_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0017_ellie_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_cheerful"
+    },
+    "outro_special_0017_ellie_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral",
+      "lines": {
+        "7": {"music": "music_romance_indie_upbeat"},
+        "17": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_special_0017_ellie_3": {
+      "bg": "quad",
+      "lines": {
+        "10": {"music": "music_romance_action_fun"},
+        "19": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_special_0017_ellie_4": {
+      "bg": "field", "music": "music_romance_adventurous"
+    },
+    "outro_special_0017_ellie_4": {
+      "bg": "field",
+      "lines": {
+        "1": {"fix": {"Payton, and Autumn": "Payton and Autumn"}},
+        "12": {"fix": {"You knee": "Your knee"}},
+        "34": {"bg": "computer_lab", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_special_0017_ellie_5": {
+      "bg": "computer_lab",
+      "lines": {
+        "1": {"music": "music_romance_action_fun"},
+        "5": {"bg": "quad"},
+        "16": {"bg": "quad"},
+        "31": {"music": "music_romance_friendly"},
+        "37": {"bg": "hallway", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_special_0017_ellie_6": {
+      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_adventure_exciting"
+    },
+    "outro_special_0017_ellie_6": {
+      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_romance_sentimental",
+      "lines": {
+        "14": {"music": "music_romance_action_fun"},
+        "17": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

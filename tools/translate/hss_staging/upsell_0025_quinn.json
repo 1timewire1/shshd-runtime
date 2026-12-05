@@ -1,0 +1,74 @@
+{
+  "about": "The Making Of (Guests batch G2, 2026-12-05): Quinn, a Statton film student, shoots a documentary on your school, Hearst and Statton, fails it for being funny, and transfers to your school (the joined recruit scene, bridged as her transfer). Hearst's field and lot, Statton's front, art room, editing bay (the computer lab) and screening room. The store note before the recruit scene is cut. Default place kept (after ch. 6): Hope is known from Hope's Story.",
+  "scenes": {
+    "outro_upsell_0025_quinn_1": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "intro_upsell_0025_quinn_2": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0025_quinn_2": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"bg": "cafeteria"},
+        "10": {"music": "music_romance_hijinks"},
+        "20": {"bg": "field"},
+        "25": {"music": "music_romance_electronic_dance_party"},
+        "36": {"bg": "quad", "music": "music_romance_hijinks"},
+        "43": {"bg": "school_front", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_upsell_0025_quinn_3": {
+      "bg": "hearst_field", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_upsell_0025_quinn_3": {
+      "bg": "hearst_field", "music": "music_romance_tense_brewing",
+      "lines": {
+        "37": {"music": "music_romance_friendly"},
+        "39": {"bg": "parking_lot"}
+      }
+    },
+    "intro_upsell_0025_quinn_4": {
+      "bg": "ch:bgz_romance_ext_school_elite_day", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"bg": "ch:bgz_romance_int_classroom_art_neutral"}
+      }
+    },
+    "outro_upsell_0025_quinn_4": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "49": {"bg": "computer_lab"}
+      }
+    },
+    "outro_upsell_0025_quinn_5": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"narration": ["The pizza arrives, and so do Quinn's cupcakes."]},
+        "7": {"music": "music_romance_thoughtful"},
+        "21": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_upsell_0025_quinn_6": {
+      "bg": "movies", "music": "music_romance_friendly"
+    },
+    "outro_upsell_0025_quinn_6": {
+      "bg": "movies", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"fix": {"The audiences starts": "The audience starts"}},
+        "10": {"music": "music_romance_tense_brewing"},
+        "26": {"music": "music_romance_upbeat"},
+        "33": {"skip": true}
+      }
+    },
+    "outro_upsell_0026_quinnrecruit_1": {
+      "bg": "classroom", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"narration": ["Quinn leaves Statton, and her transfer papers go through."]},
+        "12": {"music": "music_romance_comedy_mischief"}
+      }
+    }
+  }
+}
