@@ -1,0 +1,25 @@
+{
+  "about": "Extra Credit 7: at the all-star football game, you teach Kallie to cheer as Julian scores, then is tackled and gets up to win it; Kallie's parents let her transfer, and in the parking lot the rival quarterback, Connor, turns out to be her long-lost childhood friend.",
+  "scenes": {
+    "script_challenge_7_intro": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "lines": {
+        "21": {"music": "music_romance_tense_new"},
+        "30": {"music": "music_romance_marching"},
+        "47": {"music": "music_romance_action_fun"},
+        "65": {"music": "music_romance_tense_brewing"},
+        "73": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "script_challenge_7_outro": {
+      "bg": "field", "music": "music_romance_tense_sad",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "16": {"music": "music_adventure_exciting"},
+        "41": {"music": "music_romance_cheerful"},
+        "52": {"bg": "parking_lot", "music": "music_romance_tense_brewing"},
+        "77": {"music": "music_romance_love_sad"}
+      }
+    }
+  }
+}

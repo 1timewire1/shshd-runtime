@@ -1,0 +1,25 @@
+{
+  "about": "Extra Credit 13 (Extras, 2026-12-05): Kallie survives the locker room and plays tennis doubles with Julian in gym until her serve hits Autumn; Payton lends her a peppermint latte to apologize at the nurse's office, a group hug follows, and Connor invites everyone to the rodeo.",
+  "scenes": {
+    "script_challenge_13_intro": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "2": {"bg": "hallway", "music": "music_romance_tense_brewing"},
+        "18": {"bg": "gym"},
+        "24": {"bg": "field", "music": "music_romance_upbeat"},
+        "52": {"music": "music_romance_action_fun"},
+        "75": {"music": "music_romance_tense_new"}
+      }
+    },
+    "script_challenge_13_outro": {
+      "bg": "field", "music": "music_romance_tense_sad",
+      "lines": {
+        "16": {"bg": "hallway", "music": "music_romance_tense_brewing"},
+        "30": {"music": "music_romance_hijinks"},
+        "42": {"bg": "nurse", "music": "music_romance_sentimental"},
+        "56": {"music": "music_romance_cheerful"},
+        "64": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

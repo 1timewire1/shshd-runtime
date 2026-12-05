@@ -1,0 +1,22 @@
+{
+  "about": "Extra Credit 18: at Payton's writing party Kallie helps everyone find their pieces for Cafe Night, but when it is her turn to read her own story to her friends, she panics and runs out.",
+  "scenes": {
+    "script_challenge_18_intro": {
+      "bg": "rec_room", "music": "music_romance_upbeat",
+      "lines": {
+        "41": {"music": "music_romance_comedy_mischief"},
+        "68": {"music": "music_romance_thoughtful"},
+        "84": {"music": "music_romance_upbeat"}
+      }
+    },
+    "script_challenge_18_outro": {
+      "bg": "rec_room", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"music": "music_romance_sentimental"},
+        "25": {"music": "music_romance_wistful"},
+        "48": {"music": "music_romance_tense_brewing"},
+        "53": {"music": "music_romance_tense_sad"}
+      }
+    }
+  }
+}

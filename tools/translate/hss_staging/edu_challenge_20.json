@@ -1,0 +1,22 @@
+{
+  "about": "Extra Credit 20: at Cafe Night in the auditorium Julian and Nishan read their stories, Kallie freezes at the podium until you help her start, her story earns a standing ovation, and Mr. Olson asks her to start a literary magazine.",
+  "scenes": {
+    "script_challenge_20_intro": {
+      "bg": "auditorium/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "35": {"music": "music_romance_thoughtful"},
+        "46": {"music": "music_crime_chill_long"},
+        "53": {"music": "music_romance_comedy_mischief"},
+        "69": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "script_challenge_20_outro": {
+      "bg": "auditorium/night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "24": {"music": "music_romance_cheerful"},
+        "46": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

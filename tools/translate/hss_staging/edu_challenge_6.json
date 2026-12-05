@@ -1,0 +1,27 @@
+{
+  "about": "Extra Credit 6: working on your Hamlet project at Kallie's house, then over late coffee, Julian suggests she transfer to your school; she asks her parents, who say they'll think about it, and the next day your presentation earns the A+ Julian needed.",
+  "scenes": {
+    "script_challenge_6_intro": {
+      "bg": "house", "music": "music_hss_bgm",
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"},
+        "11": {"bg": "bedroom", "music": "music_romance_thoughtful"},
+        "33": {"bg": "cafe/night", "music": "music_romance_friendly"},
+        "57": {"music": "music_romance_wistful"},
+        "69": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "script_challenge_6_outro": {
+      "bg": "bedroom/night", "music": "music_romance_cheerful",
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"},
+        "14": {"bg": "rec_room/night", "music": "music_romance_tense_new"},
+        "40": {"music": "music_romance_tense_sad"},
+        "46": {"bg": "house/night", "music": "music_romance_wistful"},
+        "50": {"bg": "classroom", "music": "music_hss_bgm"},
+        "51": {"bg": "hallway"},
+        "57": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

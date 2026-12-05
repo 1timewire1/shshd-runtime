@@ -1,0 +1,19 @@
+{
+  "about": "Extra Credit 21: Kallie gets approval for the literary magazine, the team picks roles and settles on love as the first issue's theme, and Payton talks Kallie and Connor into an interview for her dating article.",
+  "scenes": {
+    "script_challenge_21_intro": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "24": {"music": "music_romance_wistful"},
+        "26": {"music": "music_romance_friendly"},
+        "54": {"music": "music_romance_romcom"}
+      }
+    },
+    "script_challenge_21_outro": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "lines": {
+        "23": {"music": "music_romance_comedy_mischief"}
+      }
+    }
+  }
+}

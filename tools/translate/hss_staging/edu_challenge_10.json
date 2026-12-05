@@ -1,0 +1,29 @@
+{
+  "about": "Extra Credit 10 (Extras, 2026-12-05): Connor and Julian pitch the tents and lead a hike to the summit and a race back down; at the campfire Connor plays guitar, Kallie admits she stopped writing songs after he left, and a storm brings the tent down as a flash flood rises.",
+  "scenes": {
+    "script_challenge_10_intro": {
+      "bg": "campsite", "music": "music_adventure_chill",
+      "lines": {
+        "16": {"music": "music_romance_upbeat"},
+        "33": {"bg": "forest", "music": "music_adventure_chill"},
+        "49": {"bg": "mountain", "music": "music_romance_sentimental"},
+        "62": {"music": "music_romance_tense_new"},
+        "67": {"bg": "forest", "music": "music_adventure_exciting"},
+        "76": {"music": "music_romance_action_fun"},
+        "84": {"bg": "campsite", "music": "music_romance_cheerful"}
+      }
+    },
+    "script_challenge_10_outro": {
+      "bg": "campsite/sunset", "music": "music_romance_cheerful",
+      "lines": {
+        "18": {"music": "music_romance_friendly"},
+        "30": {"music": "music_romance_comedy_mischief"},
+        "41": {"music": "music_romance_love_sad"},
+        "55": {"music": "music_romance_friendly"},
+        "57": {"bg": "campsite/night", "music": "music_romance_wistful"},
+        "72": {"music": "music_romance_tense_brewing"},
+        "75": {"music": "music_romance_tense_action"}
+      }
+    }
+  }
+}

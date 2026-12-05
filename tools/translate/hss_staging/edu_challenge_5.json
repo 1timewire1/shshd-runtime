@@ -1,0 +1,22 @@
+{
+  "about": "Extra Credit 5: in Payton's pool, Kallie pulls Julian in after her, plays Pool Truth or Dare and dives off the high board, loses a chicken fight, and under the night sky Julian plans a real camping trip as Kallie thanks her new friends.",
+  "scenes": {
+    "script_challenge_5_intro": {
+      "bg": "pool_outdoor/sunset", "music": "music_romance_hijinks",
+      "lines": {
+        "23": {"music": "music_romance_comedy_mischief"},
+        "71": {"music": "music_romance_tense_new"},
+        "78": {"music": "music_romance_upbeat"},
+        "85": {"music": "music_romance_friendly"}
+      }
+    },
+    "script_challenge_5_outro": {
+      "bg": "pool_outdoor/sunset", "music": "music_romance_action_fun",
+      "lines": {
+        "21": {"bg": "pool_outdoor/night", "music": "music_romance_thoughtful"},
+        "33": {"music": "music_romance_comedy_mischief"},
+        "52": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

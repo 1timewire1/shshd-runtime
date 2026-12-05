@@ -1,0 +1,27 @@
+{
+  "about": "Extra Credit 15 (Extras, 2026-12-05): at the rodeo you watch mutton busting, learn to rope hay bales from Connor, chase down Channing the goat and sign up with Kallie for barrel racing; after the race you meet Autumn's friend Kaya at the jewelry stalls as the bull riding is called.",
+  "scenes": {
+    "script_challenge_15_intro": {
+      "bg": "ch:bgz_romance_ext_arena_rodeo_day", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"music": "music_romance_action_fun"},
+        "17": {"music": "music_romance_friendly"},
+        "21": {"bg": "barn"},
+        "57": {"music": "music_romance_cheerful"},
+        "62": {"music": "music_romance_sentimental"},
+        "72": {"bg": "fair", "music": "music_romance_hijinks"},
+        "79": {"music": "music_adventure_exciting"}
+      }
+    },
+    "script_challenge_15_outro": {
+      "bg": "ch:bgz_romance_ext_arena_rodeo_day", "music": "music_romance_tense_new",
+      "lines": {
+        "54": {"music": "music_romance_tense_action"},
+        "60": {"music": "music_romance_cheerful"},
+        "71": {"bg": "fair", "music": "music_romance_friendly"},
+        "87": {"music": "music_romance_comedy_mischief"},
+        "93": {"music": "music_adventure_exciting"}
+      }
+    }
+  }
+}

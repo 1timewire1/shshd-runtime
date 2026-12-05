@@ -1,0 +1,26 @@
+{
+  "about": "Extra Credit 12 (Extras, 2026-12-05): Kallie's first official day at school: nerves on the front steps, a glare from Ms. Young in Biology, a frozen moment and a dropped tray in the cafeteria, and lunch with friends on the quad before the dreaded gym class.",
+  "scenes": {
+    "script_challenge_12_intro": {
+      "bg": "school_front", "music": "music_hss_firstday",
+      "lines": {
+        "47": {"music": "music_romance_hijinks"},
+        "54": {"bg": "classroom", "music": "music_romance_friendly"},
+        "68": {"music": "music_romance_tense_new"},
+        "81": {"music": "music_romance_thoughtful"},
+        "85": {"bg": "hallway", "music": "music_hss_bgm"}
+      }
+    },
+    "script_challenge_12_outro": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "lines": {
+        "12": {"bg": "cafeteria", "music": "music_romance_tense_new"},
+        "21": {"music": "music_romance_comedy_mischief"},
+        "40": {"music": "music_romance_hijinks"},
+        "46": {"bg": "quad", "music": "music_romance_friendly"},
+        "61": {"music": "music_romance_thoughtful"},
+        "74": {"music": "music_romance_tense_brewing"}
+      }
+    }
+  }
+}

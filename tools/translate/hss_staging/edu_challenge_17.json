@@ -1,0 +1,20 @@
+{
+  "about": "Extra Credit 17: Mr. Olson announces Cafe Night, the creative writing reading, and over coffee after school Kallie meets Nishan and bonds with him over the Mary Attwater books before Payton invites everyone to a study party.",
+  "scenes": {
+    "script_challenge_17_intro": {
+      "bg": "classroom", "music": "music_hss_bgm",
+      "lines": {
+        "37": {"bg": "hallway", "music": "music_romance_friendly"}
+      }
+    },
+    "script_challenge_17_outro": {
+      "bg": "hallway", "music": "music_hss_bgm",
+      "lines": {
+        "3": {"bg": "school_front"},
+        "7": {"bg": "cafe", "music": "music_romance_cheerful"},
+        "36": {"music": "music_romance_indie_upbeat"},
+        "62": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

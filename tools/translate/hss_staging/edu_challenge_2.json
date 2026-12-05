@@ -1,0 +1,23 @@
+{
+  "about": "Extra Credit 2: at Kallie's house, you help her hide her childish stuffed animals before Julian arrives for their study session; Julian studies beside Kallie, and the next day, outside school, he tells you both he passed and is going to Payton's party.",
+  "scenes": {
+    "script_challenge_3": {
+      "bg": "house", "music": "music_romance_cheerful",
+      "lines": {
+        "10": {"bg": "bedroom"},
+        "13": {"music": "music_romance_comedy_mischief"},
+        "30": {"music": "music_romance_hijinks"},
+        "48": {"music": "music_romance_action_fun"}
+      }
+    },
+    "script_challenge_4": {
+      "bg": "bedroom", "music": "music_romance_hijinks",
+      "lines": {
+        "17": {"music": "music_romance_romcom"},
+        "40": {"music": "music_romance_thoughtful"},
+        "48": {"bg": "school_front", "music": "music_romance_sentimental"},
+        "54": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

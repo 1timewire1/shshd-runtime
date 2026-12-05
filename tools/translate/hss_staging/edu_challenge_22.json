@@ -1,0 +1,28 @@
+{
+  "about": "Extra Credit 22: Payton interviews Kallie and Connor about dating at Jesse's Cafe and poses them for photos on its garden patio, where Connor admits he always liked Kallie, and Kallie comes home late to angry parents.",
+  "scenes": {
+    "script_challenge_22_intro": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"bg": "street"},
+        "22": {"bg": "cafe", "music": "music_romance_cheerful"},
+        "52": {"music": "music_romance_indie_upbeat"},
+        "81": {"music": "music_romance_wistful"},
+        "85": {"music": "music_romance_hijinks"}
+      }
+    },
+    "script_challenge_22_outro": {
+      "bg": "cafe", "music": "music_romance_hijinks",
+      "lines": {
+        "5": {"bg": "garden", "music": "music_romance_cheerful"},
+        "27": {"music": "music_romance_sentimental"},
+        "34": {"music": "music_romance_romcom"},
+        "70": {"music": "music_romance_love_sad"},
+        "82": {"music": "music_romance_friendly"},
+        "93": {"music": "music_romance_tense_brewing"},
+        "103": {"bg": "house/sunset"},
+        "108": {"music": "music_romance_tense_sad"}
+      }
+    }
+  }
+}

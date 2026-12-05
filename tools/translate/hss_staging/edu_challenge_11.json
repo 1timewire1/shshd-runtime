@@ -1,0 +1,25 @@
+{
+  "about": "Extra Credit 11 (Extras, 2026-12-05): the four of you flee the flooding campsite in Connor's truck, hit a mudslide and hike through the woods at night; Kallie sprains her ankle, Julian carries her to the ranger's station, and Payton picks everyone up for a meal at a diner, where Connor invites you all to the rodeo.",
+  "scenes": {
+    "script_challenge_11_intro": {
+      "bg": "campsite/night", "music": "music_romance_tense_action",
+      "lines": {
+        "6": {"bg": "car/night", "music": "music_romance_tense_brewing"},
+        "14": {"music": "music_romance_tense_action"},
+        "24": {"bg": "mountain/night", "music": "music_romance_tense_new"},
+        "46": {"bg": "forest/night", "music": "music_adventure_exciting"},
+        "56": {"music": "music_romance_tense_action"}
+      }
+    },
+    "script_challenge_11_outro": {
+      "bg": "forest/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "23": {"music": "music_adventure_exciting"},
+        "29": {"bg": "cabin/night", "music": "music_adventure_chill"},
+        "33": {"music": "music_romance_friendly"},
+        "42": {"bg": "diner", "music": "music_romance_cheerful"},
+        "57": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

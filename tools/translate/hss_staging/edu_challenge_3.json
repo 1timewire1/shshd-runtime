@@ -1,0 +1,22 @@
+{
+  "about": "Extra Credit 3: Kallie arrives right on time for her first party at Payton's, gets a makeover in Payton's room, then, nervous among the guests, meets Autumn and learns from you to just be herself before Julian finds her.",
+  "scenes": {
+    "script_challenge_3_intro": {
+      "bg": "pool_outdoor/sunset", "music": "music_romance_upbeat",
+      "lines": {
+        "11": {"bg": "rec_room", "music": "music_romance_comedy_mischief"},
+        "32": {"bg": "bedroom", "music": "music_romance_hijinks"},
+        "52": {"music": "music_romance_cheerful"}
+      }
+    },
+    "script_challenge_3_outro": {
+      "bg": "bedroom", "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"bg": "party", "music": "music_romance_tense_new"},
+        "24": {"music": "music_adventure_sad"},
+        "29": {"music": "music_romance_sentimental"},
+        "44": {"music": "music_romance_romcom"}
+      }
+    }
+  }
+}

@@ -1026,6 +1026,93 @@ class DateNightTests(unittest.TestCase):
                           staging={'scenes': {'outro_meet_1': {'date_night': {}}}})
 
 
+class ExtraCreditTests(unittest.TestCase):
+    """Extra Credit (D10): a vocab question asks again after a wrong answer, scores by the try, and the part's stars are
+    said at its end."""
+    SCRIPT = '''require "hss"
+function script_challenge_1_intro(co)
+hss.startChallenge()
+local score = 0
+score = hss.showChallenge(co, score,
+"AUTUMN", "That was ^redundant^.", hss.ANIMATION_HAPPY,
+"YOU", "You mean it was...", "repetitive", "sad", "new", "icy")
+score = hss.showChallenge(co, score,
+"AUTUMN", "A ^paragon^!", hss.ANIMATION_HAPPY,
+"YOU", "A __ of style.", "model", "ghost", "leech", "polygon")
+hss.endChallenge(score)
+end
+'''
+
+    def setUp(self):
+        SCRIPTS['edu.lua'] = self.SCRIPT
+        self.addCleanup(SCRIPTS.pop, 'edu.lua')
+        self.game = FakeGame()
+        self.game.config['education_config'] = {'map_configs': [{'node_configs': [
+            {'challenge_script': {'script_name': 'edu.lua', 'scene_name': 'script_challenge_1_intro'},
+             'star_1_score': 12, 'star_2_score': 24, 'star_3_score': 40, 'max_score': 40},
+            {'type': 'MINIGAME'}]}]}
+        self.game._parsed[('drafts',)] = hss.extra_credit_chains(self.game.config)
+
+    def play(self, picks):
+        """Plays the episode answering each quiz question with the next of `picks` (by its text), anything else 0."""
+        import playthrough
+        from exp_runtime.creator import compile_project
+        project, report = hss.translate(self.game, 'edu_challenge_1', keys=keys_for(self.game), art=False,
+                                          staging={})
+        self.assertEqual(report['missing'], [])
+        record, picks = [], list(picks)
+
+        class Answers(list):
+            def pop(self, index=0):
+                options = [o if isinstance(o, str) else o.get('text') for o in record[-1].get('options') or []]
+                if picks and picks[0] in options:
+                    return options.index(picks.pop(0))
+                return 0
+
+        session = playthrough.session(compile_project(project))
+        session.share_store({})
+        playthrough.steps(session, Answers([0] * 50), 'Sam', 5000, record)
+        self.assertEqual(picks, [])
+        return project, record
+
+    def test_the_chain_is_titled_and_its_part_carries_the_stars(self):
+        chain = self.game.chain('edu_challenge_1')
+        quest = chain['quest_list']['quests'][0]
+        self.assertEqual(quest['title'], 'Extra Credit 1, Part 1')
+        self.assertEqual(quest['challenge'], {'stars': [12, 24, 40], 'most': 40})
+
+    def test_a_wrong_answer_asks_again_for_fewer_points_and_the_stars_are_said(self):
+        project, record = self.play(['sad', 'repetitive', 'model'])          # 12 + 20
+        texts = [e.get('text') for e in record]
+        self.assertIn('That was `redundant`.', texts)                        # (the ^word^ emphasised)
+        self.assertEqual(texts.count(hss.TRY_AGAIN), 1)
+        self.assertIn('You mean it was... repetitive.', texts)
+        self.assertIn('A model of style.', texts)
+        notices = {n.text for n in project.nodes if n.kind == 'notice'}
+        self.assertEqual(notices, {f'+{p} points!' for p in hss.CHALLENGE_POINTS})
+        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '2 stars!'))
+
+    @staticmethod
+    def result(record):
+        shown = [(e['title'], e['text']) for e in record if e['kind'] == 'message']
+        return shown[-1] if len(shown) == 1 else shown
+
+    def test_all_right_first_time_is_three_stars_and_the_most(self):
+        _, record = self.play(['repetitive', 'model'])
+        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '3 stars! A perfect 40 points!'))
+
+    def test_wrong_four_times_still_asks_until_it_is_right(self):
+        _, record = self.play(['sad', 'new', 'icy', 'sad', 'new', 'repetitive', 'ghost', 'model'])   # 6 + 12
+        self.assertEqual([e.get('text') for e in record].count(hss.TRY_AGAIN), 6)
+        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '1 star!'))
+
+    def test_right_only_on_the_last_try_still_scores_its_points(self):
+        _, record = self.play(['sad', 'new', 'icy', 'repetitive', 'ghost', 'leech', 'polygon', 'model'])   # 6 + 6
+        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '1 star!'))
+        _, record = self.play(['sad', 'new', 'icy', 'sad', 'repetitive', 'ghost', 'leech', 'polygon', 'ghost', 'model'])
+        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '1 star!'))
+
+
 class SelectTests(unittest.TestCase):
     def test_reruns_join_their_first_run_and_the_last_run_is_the_episode(self):
         game = FakeGame()

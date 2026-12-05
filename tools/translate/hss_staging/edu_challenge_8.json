@@ -1,0 +1,22 @@
+{
+  "about": "Extra Credit 8 (Extras, 2026-12-05): Kallie brings you and Payton along to meet Connor at the arcade, where she sets a skee ball record and Connor finally explains why he moved away without a word.",
+  "scenes": {
+    "script_challenge_08_intro": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "18": {"music": "music_romance_thoughtful"},
+        "25": {"bg": "arcade", "music": "music_romance_upbeat"},
+        "58": {"music": "music_romance_action_fun"},
+        "72": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "script_challenge_08_outro": {
+      "bg": "arcade", "music": "music_romance_wistful",
+      "lines": {
+        "23": {"music": "music_romance_sentimental"},
+        "27": {"music": "music_romance_cheerful"},
+        "41": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

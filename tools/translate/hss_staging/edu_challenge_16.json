@@ -1,0 +1,22 @@
+{
+  "about": "Extra Credit 16: the gang watches Connor ride his bull at the rodeo, Connor saves his rival Mike from a charging bull, and Channing the goat finds a new home on Connor's farm.",
+  "scenes": {
+    "script_challenge_16_intro": {
+      "bg": "ch:bgz_romance_ext_arena_rodeo_day", "music": "music_romance_upbeat",
+      "lines": {
+        "25": {"music": "music_adventure_exciting"},
+        "34": {"music": "music_romance_friendly"},
+        "59": {"music": "music_romance_tense_action"}
+      }
+    },
+    "script_challenge_16_outro": {
+      "bg": "ch:bgz_romance_ext_arena_rodeo_day", "music": "music_romance_tense_action",
+      "lines": {
+        "13": {"music": "music_romance_cheerful"},
+        "23": {"bg": "fair", "music": "music_romance_friendly"},
+        "46": {"music": "music_romance_hijinks"},
+        "54": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

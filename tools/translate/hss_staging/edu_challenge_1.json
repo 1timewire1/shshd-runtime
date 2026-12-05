@@ -1,0 +1,22 @@
+{
+  "about": "Extra Credit 1: Kallie, a homeschooled girl with a big vocabulary, joins your English class; you, Julian and Payton welcome her and show her the gym, and Julian admits he'll miss Payton's party to study after flunking his vocab quizzes, so Kallie offers to tutor him.",
+  "scenes": {
+    "script_challenge_1": {
+      "bg": "classroom", "music": "music_hss_firstday",
+      "lines": {
+        "28": {"music": "music_romance_comedy_mischief"},
+        "38": {"bg": "hallway", "music": "music_romance_friendly"},
+        "54": {"bg": "gym", "music": "music_romance_hijinks"}
+      }
+    },
+    "script_challenge_2": {
+      "bg": "gym", "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"bg": "hallway", "music": "music_hss_bgm"},
+        "31": {"music": "music_romance_tense_sad"},
+        "37": {"music": "music_romance_friendly"},
+        "50": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "about": "Extra Credit 19: you comfort Kallie at school and secretly plan a practice reading with Payton, then walk her home to find your friends waiting in her backyard with an audience of stuffed animals, where she reads her story about two sisters.",
+  "scenes": {
+    "script_challenge_19_intro": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "lines": {
+        "27": {"bg": "classroom", "music": "music_romance_comedy_mischief"},
+        "38": {"bg": "hallway"},
+        "43": {"bg": "classroom", "music": "music_romance_hijinks"},
+        "75": {"bg": "hallway", "music": "music_romance_comedy_mischief"},
+        "87": {"bg": "street", "music": "music_romance_tense_brewing"},
+        "100": {"bg": "house", "music": "music_romance_upbeat"}
+      }
+    },
+    "script_challenge_19_outro": {
+      "bg": "backyard", "music": "music_romance_friendly",
+      "lines": {
+        "37": {"music": "music_romance_tense_brewing"},
+        "46": {"music": "music_romance_sentimental"},
+        "56": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

@@ -63,8 +63,8 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # holidays'; 31 the Lincoln Memorial (ch. 67) and partner picks that offer friends who speak in the quest; 32 the pool
 # hall and Cinderella's hearth from Choices' new pictures; 33 the clique stories'; 34 the unused draft of Soccer Sabotage
 # in Extras (DRAFT_CHAINS); 35 the promos marked for Skip Promos (episode_groups.promos) and five clique stories placed
-# in Story Order.
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 35
+# in Story Order; 36 the 22 Extra Credit quizzes in Extras (extra_credit_chains).
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 36
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -212,6 +212,39 @@ def draft_chain(chains, chain_id, source, parts, script, title, no_outro=(), ext
             'quest_list': {'quests': quests}}
 
 
+# Extra Credit (D10; owner, 2026-12-05: the Extras before the bubble game): the config's SAT Vocab map has 22 challenge
+# scripts, each an intro and an outro challenge (44 scored scenes, star thresholds each) with two bubble rounds between
+# them and a boss round after some (the bubble game, H7b). Each script is an Extras episode, "Extra Credit N": its
+# challenges as its parts, a part's vocab questions a choice of four that loops back on a wrong answer, worth
+# CHALLENGE_POINTS by the try it was got on (the config's guess scores), the part's stars said at its end.
+CHALLENGE_POINTS = (20, 12, 8, 6)
+EXTRA_CREDIT_TITLE = 'Extra Credit {n}'
+TRY_AGAIN = 'Not quite. Try again!'
+CHALLENGE_DONE = 'Challenge Complete'
+NO_STARS = 'No stars this time. Play again to earn some!'
+
+
+def extra_credit_chains(config):
+    """The Extra Credit chains (edu_challenge_1...22) from the config's education map: each script's challenge nodes in
+    map order as its quests, each quest's `challenge` its stars' scores and its most."""
+    nodes = ((((config.get('education_config') or {}).get('map_configs') or [{}])[0]).get('node_configs') or [])
+    scripts = {}
+    for node in nodes:
+        invocation = node.get('challenge_script') or {}
+        if invocation.get('script_name') and invocation.get('scene_name'):
+            scripts.setdefault(invocation['script_name'], []).append((invocation, node))
+    chains = []
+    for n, (script, parts) in enumerate(sorted(scripts.items()), 1):
+        chain_id, title = f'edu_challenge_{n}', EXTRA_CREDIT_TITLE.format(n=n)
+        quests = [{'id': f'{chain_id}_{k}', 'title': f'{title}, Part {k}',
+                   'start_script': {'script_name': script, 'scene_name': invocation['scene_name']},
+                   'challenge': {'stars': [node.get(f'star_{s}_score', 0) for s in (1, 2, 3)],
+                                 'most': node.get('max_score', 100)}}
+                  for k, (invocation, node) in enumerate(parts, 1)]
+        chains.append({'id': chain_id, 'display_priority': 0, 'quest_list': {'quests': quests}})
+    return chains
+
+
 @dataclass
 class Game:
     """A High School Story (or Hollywood U) APK's extracted folder: its config's chains and cast, its scripts and renders;
@@ -243,12 +276,15 @@ class Game:
         return value or []
 
     def chains(self):
-        """The config's chains, then the DRAFT_CHAINS whose script the game has."""
+        """The config's chains, then the DRAFT_CHAINS whose script the game has, then Extra Credit's (EXTRA_CREDIT)."""
         found = self._list(self.config.get('quest_chain_list'))
         if ('drafts',) not in self._parsed:
             self._parsed[('drafts',)] = [draft_chain(found, chain_id, **spec) for chain_id, spec in DRAFT_CHAINS.items()
                                          if (self.apk / 'assets' / spec['script']).exists()
                                          and any(c.get('id') == spec['source'] for c in found)]
+            self._parsed[('drafts',)] += [c for c in extra_credit_chains(self.config)
+                                          if all((self.apk / 'assets' / q['start_script']['script_name']).exists()
+                                                 for q in self._list(c['quest_list']))]
         return found + self._parsed[('drafts',)]
 
     def chain(self, chain_id):
@@ -848,6 +884,9 @@ class Builder:
             raise TranslateError(f'statement {kind}')
 
     def assign(self, name, value):
+        if value[0] == 'callx' and lua_subset.dotted(value[1]) == 'hss.showChallenge':
+            self.challenge(value[2], name)
+            return
         if value[0] == 'callx' and lua_subset.dotted(value[1]) in ('hss.showTextMenu', 'hss.showPremiumTextMenu'):
             self.text_menu(value[2], name, premium=lua_subset.dotted(value[1]) == 'hss.showPremiumTextMenu')
             return
@@ -919,6 +958,10 @@ class Builder:
             return                      # (the builder's date outcome cards)
         elif name in ('hss.showTextMenu', 'hss.showPremiumTextMenu'):
             self.text_menu(args, None, premium=name == 'hss.showPremiumTextMenu')
+        elif name == 'hss.startChallenge':
+            return                      # (Extra Credit's score bar: each right answer's points are noticed instead)
+        elif name == 'hss.endChallenge':
+            self.challenge_end(args[0])
         elif name in ('hss.setQuestProperty', 'hss.addToQuestProperty'):
             self.set_property(episode.quest_id, string(args[0]), args[1], add=name == 'hss.addToQuestProperty')
         elif name in ('hss.setGameProperty', 'hss.addToGameProperty'):
@@ -966,6 +1009,64 @@ class Builder:
             # (no portrait: a named line, as the creator writes one)
             self.add('dialogue', text=shown, speaker=name,
                      theme=self.episode.named_themes.get(name, THEME_FEMALE))
+
+    def challenge(self, args, result):
+        """Extra Credit's question (hss.showChallenge(co, score, top character, top text, animation, bottom character,
+        bottom text, right answer, three wrong ones)): the top line, its `^word^` emphasised; then the bottom text as a
+        choice of the four answers, shuffled; a wrong one says TRY_AGAIN and asks again, the right one adds its try's
+        CHALLENGE_POINTS to `result` with a notice and the bottom character says the line with it filled in."""
+        episode = self.episode
+        if len(args) != 11 or any(a[0] != 'str' for a in (args[3], args[6], *args[7:])):
+            raise TranslateError('showChallenge with unexpected arguments')
+        top_who, top_text, animation, bottom_who = args[2], args[3], args[4], args[5]
+        self.line(top_who, ('str', top_text[1].replace('^', '~')), animation)
+        prompt = episode.text(args[6])
+        answers = [episode.text(a) for a in args[7:]]
+        if episode.scene is not None:
+            episode.line_log.append((episode.scene, None, self.arm, 'CHOICE', f'{prompt} [{" | ".join(answers)}]'))
+        ends, wrong, retry = [], [], None
+        for k, points in enumerate(CHALLENGE_POINTS):
+            if k:
+                self.pending = wrong
+                node = self.add('dialogue', text=TRY_AGAIN)
+                retry = node.id
+            exits = self.choice(prompt, answers, shuffle=True)
+            self.pending = exits[0]
+            self.add('set', variable=variable(result), params={'expression': f'({variable(result)} + {points})'})
+            self.add('notice', text=f'+{points} points!')
+            ends += self.pending
+            wrong = [exit for pending in exits[1:] for exit in pending]
+        self.pending = wrong
+        self.link(retry)                # (wrong again on the last try: asked again for its points)
+        self.pending = ends
+        said = prompt.replace('__', answers[0]) if '__' in prompt else f'{prompt} {answers[0]}'
+        if said[-1:].isalnum():
+            said += '.'
+        character, name = episode.speaker(bottom_who)
+        if character:
+            self.add('dialogue', text=said, character=character, expression=0)
+        else:
+            self.add('dialogue', text=said, speaker=name, theme=episode.named_themes.get(name, THEME_FEMALE))
+
+    def challenge_end(self, score):
+        """A challenge's end (hss.endChallenge(score)): its stars by the quest's thresholds (the config's), on a panel
+        (CHALLENGE_DONE; a notice waits for a next line, and the last part has none)."""
+        spec = (self.episode.quest or {}).get('challenge')
+        if spec is None:
+            raise TranslateError('endChallenge outside an Extra Credit challenge')
+        total, (one, two, three), most = self.episode.expression(score), spec['stars'], spec['most']
+        lines = [(f'{total} >= {three}', f'3 stars! A perfect {most} points!' if three >= most else '3 stars!'),
+                 (f'{total} >= {two}', '2 stars!'),
+                 (f'{total} >= {one}', '1 star!')]
+        ends = []
+        for condition, text in lines:
+            yes, no = self.branch(condition)
+            self.pending = yes
+            self.add('message', text=text, params={'title': CHALLENGE_DONE, 'flag': 0})
+            ends += self.pending
+            self.pending = no
+        self.add('message', text=NO_STARS, params={'title': CHALLENGE_DONE, 'flag': 0})
+        self.pending += ends
 
     def text_menu(self, args, result, premium=False):
         """A menu: a choice whose answers each set the result (0-based, as hss.showTextMenu returns) and go on; a timed
@@ -2627,7 +2728,8 @@ def select(game: Game):
         except (TranslateError, lua_subset.LuaSyntaxError):
             mine = set()
         closest, best = None, 0
-        for earlier, theirs in (lines.items() if chain_id not in DRAFT_CHAINS else ()):   # (a draft: never a rerun)
+        for earlier, theirs in (lines.items() if chain_id not in DRAFT_CHAINS and not chain_id.startswith('edu_challenge_')
+                                else ()):           # (a draft or an Extra Credit story: never a rerun)
             shared = len(mine & theirs)
             if shared > best:
                 closest, best = earlier, shared

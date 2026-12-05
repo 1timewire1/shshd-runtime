@@ -1,0 +1,27 @@
+{
+  "about": "Extra Credit 14 (Extras, 2026-12-05): Julian drives you and Kallie to the rodeo, where Payton and Autumn join you; Kallie explains rodeo clowns, Payton adopts a stubborn goat named Channing at the petting zoo, and Connor's rival Mike tackles him at the food tents.",
+  "scenes": {
+    "script_challenge_14_intro": {
+      "bg": "car", "music": "music_romance_upbeat",
+      "lines": {
+        "19": {"bg": "parking_lot"},
+        "23": {"bg": "fair", "music": "music_romance_cheerful"},
+        "28": {"music": "music_adventure_exciting"},
+        "39": {"music": "music_romance_hijinks"},
+        "48": {"music": "music_romance_tense_brewing"},
+        "55": {"music": "music_romance_cheerful"},
+        "61": {"bg": "barn"}
+      }
+    },
+    "script_challenge_14_outro": {
+      "bg": "barn", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "26": {"bg": "fair", "music": "music_romance_friendly"},
+        "30": {"music": "music_romance_hijinks"},
+        "43": {"music": "music_romance_tense_action"},
+        "52": {"music": "music_romance_friendly"},
+        "79": {"music": "music_romance_comedy_mischief"}
+      }
+    }
+  }
+}
