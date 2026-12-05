@@ -44,6 +44,7 @@ TITLE_MUSIC, STORY_MUSIC = 26990, 26991
 # Revision 4: the backgrounds as Claire Hart's scenes are drawn (owner, 2026-12-01, on the g54, where Choices' 1688 x 2048
 # pictures sat short of a tall phone's bottom): as tall as the frame, panned with the speaker (backdrop_slices, upright).
 SLICES = 26998
+from exp_runtime.hss_bubbles import BACKGROUND_BASE as BUBBLE_BACKGROUND, SOUNDS as BUBBLE_SOUNDS  # noqa: E402
 PHOTO_WIDTH, PHOTO_CENTRE = 640, (384, 420)     # the loading screen as a photo, points (the menu's buttons below it)
 CAMPUS_FOCUS = (0.4, 0.6)       # (a tall phone's cover keeps the tree and the café in view)
 BACKGROUNDS = Path(r'D:\SHSHD\portrait-catalog-2026-11\bg-hd')     # (the owner's catalogues: --backgrounds,
@@ -263,6 +264,39 @@ def music(folder=CHOICES_MUSIC, ipa=HSS_IPA):
             for resource, name in hss_music.addon_music().items()}
 
 
+def bubble_art(game):
+    """{resource: bytes} of the bubble game's art and sounds (engine hss_bubbles: ART at ART_BASE on as PNG, its three
+    backgrounds at BACKGROUND_BASE as JPEG, its two sounds as MP3). HSS's backgrounds are landscape (1136 x 720): each is
+    cropped to its middle at the portrait screen's shape and scaled to its 768 x 1024 (owner, 2026-12-05: Portrait fit)."""
+    import subprocess
+    import tempfile
+    from PIL import Image
+    from exp_runtime.hss_bubbles import ART, ART_BASE, BACKGROUND_BASE, BACKGROUNDS as COUNT, OWN_FILES, SOUNDS
+    import hss_art
+    assets = game.apk / 'assets'
+    frames = hss_art.Rig.of(game).atlas('education_map.png')
+    out = {}
+    for index, name in enumerate(ART):
+        picture = (Image.open(assets / f'{name}-hd.png').convert('RGBA') if name in OWN_FILES else frames[f'{name}.png'])
+        out[ART_BASE + index] = png(picture)
+    for index in range(COUNT):
+        picture = Image.open(assets / f'bubble_minigame_{index + 1:02d}-hd.png').convert('RGB')
+        width = round(picture.height * 768 / 1024)
+        left = (picture.width - width) // 2
+        picture = picture.crop((left, 0, left + width, picture.height)).resize((768, 1024), Image.LANCZOS)
+        data = io.BytesIO()
+        picture.save(data, 'JPEG', quality=JPEG_QUALITY)
+        out[BACKGROUND_BASE + index] = data.getvalue()
+    for sound, resource in SOUNDS.items():
+        name = {'good': 'good_1', 'bad': 'bad_2'}[sound]
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / f'{name}.mp3'
+            subprocess.run(['ffmpeg', '-v', 'error', '-i', str(assets / f'{name}.ogg'), '-c:a', 'libmp3lame', '-q:a', '2',
+                            str(target)], capture_output=True, check=True)
+            out[resource] = target.read_bytes()
+    return out
+
+
 def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folder=SD_BACKGROUNDS,
           choices_folder=CHOICES_BACKGROUNDS, music_folder=CHOICES_MUSIC, ipa=HSS_IPA):
     """The add-on's bytes."""
@@ -281,9 +315,11 @@ def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folde
     resources[SLICES] = json.dumps(slices(pictures), separators=(',', ':')).encode()
     tracks = music(music_folder, ipa)
     resources.update(tracks)
+    resources.update(bubble_art(game))                  # (revision 38: the bubble game's)
     suffix = {hss_dialogue_skin.SPEC: '.json', LOOK: '.json', ICON_SPEC: '.json', SLICES: '.json',
               hss_dialogue_skin.NAME_FACE: '.ttf',
-              TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3', **{n: '.jpg' for n in pictures}, **{n: '.mp3' for n in tracks}}
+              TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3', **{n: '.jpg' for n in pictures}, **{n: '.mp3' for n in tracks},
+              **{BUBBLE_BACKGROUND + n: '.jpg' for n in range(3)}, **{n: '.mp3' for n in BUBBLE_SOUNDS.values()}}
     files = {n: (f'{n}{suffix.get(n, ".png")}', data) for n, data in resources.items()}
     about = {'id': hss.ADDON_ID, 'title': hss.ADDON_TITLE, 'revision': hss.ADDON_REVISION, 'pack': hss.PACK_ID}
     data, _, _ = pack_resources(json.dumps(about).encode(), files, json.dumps(manifest(game), separators=(',', ':')).encode())

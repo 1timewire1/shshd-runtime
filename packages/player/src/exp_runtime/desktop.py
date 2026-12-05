@@ -47,6 +47,7 @@ from .desktop_x360_puzzle import X360PuzzleRenderer, cell_at, on_board
 from .desktop_x360_slot import X360SlotRenderer
 from .desktop_shs11_memory import Shs11MemoryRenderer, memory_spec
 from .desktop_brew_catch import BrewCatchRenderer
+from .desktop_hss_bubbles import HssBubblesRenderer, K as BUBBLE_K
 from .desktop_claire_round import ClaireRoundRenderer, SOUND_BUTTON as CLAIRE_BUTTON
 from .desktop_shadows_round import ShadowsRoundRenderer, SOUND_BUTTON as SHADOWS_BUTTON
 from .desktop_shs11_reflex import Shs11ReflexRenderer
@@ -814,6 +815,7 @@ class Desktop:
         self._warm_claire_rounds(session)
         self.x360_leash_renderer = X360LeashRenderer(session.resources)
         self.x360_puzzle_renderer = X360PuzzleRenderer(session.resources)
+        self.hss_bubbles_renderer = HssBubblesRenderer(session.resources)
         self.cutscene_renderer = CutsceneRenderer(session.resources)
         self.x360_diss_renderer = X360DissRenderer(session.resources)
         self.x360_battle_renderer = X360BattleRenderer(session.resources)
@@ -1614,6 +1616,11 @@ class Desktop:
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             prompt = self._open_prompt(action, 'Skip this mini-game?', 'A hidden-object round. Its score changes nothing that '
                                        'follows.', ('Skip', 'Play'), lambda index: self._resolve_claire_round(action, index))
+        if (prompt is None and self.skip_minigames and action is not None and action.name == 'hss_bubbles'
+                and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
+            stars = self.session.engine.hss_bubbles.spec['stars']
+            prompt = self._open_prompt(action, 'Skip this mini-game?', f'A word bubble round. Skipping scores {stars[1]}: '
+                                       'two stars.', ('Skip', 'Play'), lambda index: self._resolve_hss_bubbles(action, index))
         if (prompt is None and self.skip_minigames and action is not None and action.name == 'x360_puzzle'
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             prompt = self._open_prompt(action, 'Skip this mini-game?', 'A jewel puzzle. Its score changes nothing that follows.',
@@ -1991,6 +1998,17 @@ class Desktop:
         for renderer in (getattr(self, 'classic_round_renderer', None), getattr(self, 'shadows_round_renderer', None)):
             if renderer is not None and event.key in self.CLAIRE_LEFT + self.CLAIRE_RIGHT:
                 renderer.held = 0
+
+    def _resolve_hss_bubbles(self, action, index):
+        """The bubble game's skip prompt: Skip scores its two-star mark (a middling score: HSS_BUBBLE_PLAN.md), Play plays."""
+        if self.session.pending is not action:
+            return
+        if index == 1:
+            self.minigame_played = action
+            self.session.start_minigame()
+            return
+        score = self.session.engine.hss_bubbles.spec['stars'][1]
+        self._attempt(lambda: self.session.skip_hss_bubbles(score))
 
     def _resolve_x360_puzzle(self, action, index):
         """The jewel puzzle's skip prompt: Skip goes straight on, Play plays it."""
@@ -2468,7 +2486,7 @@ class Desktop:
                      getattr(self, 'x360_slot_renderer', None), getattr(self, 'x360_leash_renderer', None),
                      getattr(self, 'x360_puzzle_renderer', None), getattr(self, 'x360_diss_renderer', None),
                      getattr(self, 'x360_battle_renderer', None), getattr(self, 'classic_round_renderer', None),
-                     getattr(self, 'shadows_round_renderer', None)):
+                     getattr(self, 'shadows_round_renderer', None), getattr(self, 'hss_bubbles_renderer', None)):
             if card is not None:
                 card.frame_units = (width, tall)        # drawn over the whole frame, its shape (desktop_title)
         scale = STORY_SCALE * FRAME_UNITS[0] / width
@@ -2748,7 +2766,7 @@ class Desktop:
             except (ContentError, pygame.error, OSError, ValueError) as error:
                 self.error = str(error)
                 logging.error('Cutscene rendering stopped: %s', error)
-        if (action and action.name in ('x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round') and not ask and not closed
+        if (action and action.name in ('x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round', 'hss_bubbles') and not ask and not closed
                 and not self.error):
             try:
                 engine = self.session.engine
@@ -2756,7 +2774,7 @@ class Desktop:
                             'x360_slot': self.x360_slot_renderer, 'x360_diss': self.x360_diss_renderer,
                             'x360_battle': self.x360_battle_renderer, 'brew_catch': self.brew_catch_renderer,
                             'shs11_memory': self.shs11_renderer(action), 'shs11_reflex': self.shs11_renderer(action),
-                            'claire_round': self.claire_round_renderer}[action.name]
+                            'claire_round': self.claire_round_renderer, 'hss_bubbles': self.hss_bubbles_renderer}[action.name]
                 if action.name in ('shs11_memory', 'shs11_reflex', 'x360_diss', 'x360_battle'):
                     self._warm_shs11_sounds(getattr(engine, action.name), action.name)
                 if action.name == 'x360_leash':
@@ -5600,6 +5618,11 @@ class Desktop:
                      or (event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP) and event.button == 1))):
             self._leash_pointer(event)
             return True
+        if (action and action.name == 'hss_bubbles' and not self.menu_open and not self.error and not asking
+                and (event.type == pygame.MOUSEMOTION
+                     or (event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP) and event.button == 1))):
+            self._bubbles_pointer(event)
+            return True
         if (action and action.name == 'x360_puzzle' and not self.menu_open and not self.error and not asking
                 and (event.type == pygame.MOUSEMOTION
                      or (event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP) and event.button == 1))):
@@ -6311,6 +6334,63 @@ class Desktop:
                 left = REPEAT_MS
             self.puzzle_key = (key, direction, left)
 
+    bubble_hold = None              # the bubble game: (bubble id, [(ms, x, y) of the finger lately, frame pixels])
+
+    def _bubbles_pointer(self, event):
+        """The bubble game's mouse and touch: a press on a bubble holds it, a drag carries it and letting go throws it at the
+        finger's speed of its last tenth of a second; a press on a dialog's button or a slide answers it; the gear."""
+        x, y, height = self._game_point(event.pos, self.hss_bubbles_renderer)
+        game, renderer = self.session.engine.hss_bubbles, self.hss_bubbles_renderer
+        now = pygame.time.get_ticks()
+        if event.type == pygame.MOUSEBUTTONUP:
+            self._bubble_let_go(x, y, now)
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            if 0 <= x < 150 and height - 144 <= y <= height:
+                self._bubble_let_go(None, None, now)
+                self.command(('menu',))
+            elif game.phase == 'play':
+                bubble = game.bubble_at(x / BUBBLE_K - 192, 256 - y / BUBBLE_K)
+                if bubble is not None:
+                    self._attempt(lambda: self.session.hss_bubbles_move('grab', bubble))
+                    self.bubble_hold = (bubble, [(now, x, y)])
+            elif game.phase in ('ask', 'ready', 'goals', 'slide'):
+                move = renderer.move_at(x, y)
+                if move is None:
+                    self._attempt(lambda: self.session.hss_bubbles_move('tap'))
+                elif move in (True, False):
+                    self._attempt(lambda: self.session.hss_bubbles_move('answer', move))
+        elif self.bubble_hold is not None:
+            bubble, trail = self.bubble_hold
+            last = trail[-1]
+            self._attempt(lambda: self.session.hss_bubbles_move('drag', bubble, (x - last[1]) / BUBBLE_K,
+                                                                 (last[2] - y) / BUBBLE_K))
+            self.bubble_hold = (bubble, [p for p in trail if now - p[0] <= 100] + [(now, x, y)])
+
+    def _bubble_let_go(self, x, y, now):
+        """Lets the held bubble go: thrown at the finger's speed over its last 100 ms (points a second, y up), or dropped
+        still when there is no finger (the menu, the round gone)."""
+        if self.bubble_hold is None:
+            return
+        bubble, trail = self.bubble_hold
+        self.bubble_hold = None
+        action = self.session.pending
+        if action is None or action.name != 'hss_bubbles':
+            return
+        first = trail[0]
+        seconds = (now - first[0]) / 1000
+        if x is None or seconds <= 0:
+            self._attempt(lambda: self.session.hss_bubbles_move('release', bubble))
+            return
+        vx, vy = (x - first[1]) / BUBBLE_K / seconds, (first[2] - y) / BUBBLE_K / seconds
+        self._attempt(lambda: self.session.hss_bubbles_move('release', bubble, vx, vy))
+
+    def _bubbles_frame(self):
+        """A held bubble is let go when the round stops taking the finger (the pause menu, a prompt, the round over)."""
+        action = self.session.pending
+        if self.bubble_hold is not None and (action is None or action.name != 'hss_bubbles' or self.menu_open
+                                             or self.error or self.host_prompt is not None):
+            self._bubble_let_go(None, None, 0)
+
     def _puzzle_pointer(self, event):
         """The jewel puzzle's mouse and touch: a press on a jewel holds it and a drag takes its row or column along; off
         the board a press is OK, or the gear; a mouse over the board with its button up points the cursor."""
@@ -6841,6 +6921,7 @@ class Desktop:
             self._grid_hold(elapsed_ms)
             self._leash_stick()
             self._puzzle_frame(elapsed_ms)
+            self._bubbles_frame()
             self._x360_tutorial_sounds()
         self.tree_zoom.advance(elapsed_ms)
         if self.hint_discount_ms:
