@@ -1,0 +1,62 @@
+{
+  "about": "Drama King (side batch S1, 2026-12-05): Payton's friend Nick and Improv Night at Cafe Espress, the science fair scene and your hospital scene with Nick, fries at Lord of the Fries, Max and Kara at the booth, opening night of Nick's play 'Knights', and backstage after the show.",
+  "place": "prim_0009_play",
+  "scenes": {
+    "intro_tert_0075_nick_1": {
+      "bg": "hallway", "music": "music_romance_friendly"
+    },
+    "outro_tert_0075_nick_1": {
+      "bg": "club_stage", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "0": {"fix": {"sideroom": "side room"}}
+      }
+    },
+    "inter_improv": {
+      "bg": "club_stage", "music": "music_romance_hijinks"
+    },
+    "outro_tert_0075_nick_2": {
+      "bg": "club_stage", "music": "music_romance_romcom",
+      "lines": {
+        "45": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_tert_0075_nick_3": {
+      "bg": "diner/night", "music": "music_romance_friendly",
+      "lines": {
+        "25": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0075_nick_4": {
+      "bg": "diner/night", "music": "music_romance_drama"
+    },
+    "outro_tert_0075_nick_4": {
+      "lines": {
+        "10": {"music": "music_romance_sentimental"},
+        "18": {"bg": "street/night", "music": "music_romance_friendly"},
+        "28": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_tert_0075_nick_5": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_adventure_exciting",
+      "lines": {
+        "4": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_tert_0075_nick_5": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night",
+      "lines": {
+        "12": {"music": "music_romance_drama"},
+        "19": {"music": "music_romance_wistful"},
+        "25": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_tert_0075_nick_6": {
+      "bg": "backstage", "music": "music_romance_romcom",
+      "lines": {
+        "19": {"music": "music_romance_wistful"},
+        "26": {"skip": true},
+        "27": {"skip": true}
+      }
+    }
+  }
+}

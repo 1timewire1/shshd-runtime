@@ -1,0 +1,69 @@
+{
+  "about": "Girls Who Code (side batch S1, 2026-12-05): Payton's New4U app and the Code Jam, Nishan's friend Capybara11 turns out to be Gabriela, Hello World at Girls Who Code, pizza and nail polish at Gabriela's, months of training, Razor's taunts, the five-minute bug and the Grand Prize.",
+  "place": "prim_0007_mystery",
+  "scenes": {
+    "outro_tert_0067_gwc_1": {
+      "bg": "cafeteria", "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"music": "music_romance_hijinks"},
+        "15": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_0067_gwc_2": {
+      "bg": "cafe", "music": "music_romance_friendly"
+    },
+    "outro_tert_0067_gwc_2": {
+      "lines": {
+        "2": {"music": "music_romance_thoughtful"},
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0067_gwc_3": {
+      "bg": "ch:bgz_horror_int_hallway_school_neutral", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_0067_gwc_3": {
+      "bg": "computer_lab",
+      "lines": {
+        "9": {"fix": {"stares at in blankly": "stares at it blankly"}},
+        "12": {"music": "music_romance_friendly"},
+        "17": {"fix": {"alert(''Hello, World!'')": "alert('Hello, World!')"}},
+        "21": {"music": "music_romance_upbeat"},
+        "22": {"bg": "ch:bgz_horror_int_hallway_school_neutral"},
+        "26": {"fix": {"This first time": "The first time"}}
+      }
+    },
+    "outro_tert_0067_gwc_4": {
+      "bg": "street/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "2": {"bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night"},
+        "8": {"music": "music_romance_thoughtful"},
+        "16": {"music": "music_romance_sentimental"}
+      }
+    },
+    "inter_train": {
+      "bg": "computer_lab", "music": "music_romance_upbeat"
+    },
+    "outro_tert_0067_gwc_5": {
+      "bg": "auditorium", "music": "music_adventure_exciting",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"},
+        "19": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_0067_gwc_6": {
+      "bg": "auditorium", "music": "music_romance_action_fun"
+    },
+    "outro_tert_0067_gwc_6": {
+      "menu_take": {"Check out Girls Who Code?": "Not now."},
+      "lines": {
+        "6": {"music": "music_romance_tense_action"},
+        "15": {"music": "music_romance_upbeat"},
+        "16": {"music": "music_adventure_exciting"},
+        "22": {"music": "music_romance_cheerful"},
+        "29": {"skip": true},
+        "30": {"skip": true},
+        "31": {"skip": true}
+      }
+    }
+  }
+}

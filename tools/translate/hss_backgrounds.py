@@ -218,7 +218,15 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_int_storage_saddles_neutral', 'ch:bg_romance_ext_path_campus_walkway_day',
                      'ch:bg_flat_int_bookshop_quaint_day', 'ch:bgz_romance_int_room_television_studio_news_cameras_neutral',
                      # revision 21 (batch 11): Max's gym and the outdoor dance floor of The Final Tally's party
-                     'ch:bgz_romance_int_gym_workout_generic_neutral', 'ch:bg_romance_ext_campus_quad_dance_night')
+                     'ch:bgz_romance_int_gym_workout_generic_neutral', 'ch:bg_romance_ext_campus_quad_dance_night',
+                     # revision 23 (side batch S1; 22 was the lists by kind): Gabriela's school hallway and living room
+                     # (Girls Who Code); Hope's Story's bowling alley, the alley behind the studio, Hope's bedroom, the
+                     # rainy search downtown, the stormy beach, the drive in the rain and the Cybersmile office
+                     'ch:bgz_horror_int_hallway_school_neutral', 'ch:bgz_ill_int_livingroom_home_cozy_simple_night',
+                     'ch:bgz_romance_int_bowling_retro_neutral', 'ch:bgz_romance_ext_alleyway_city_day',
+                     'ch:bgz_romance_int_bedroom_teen_day', 'ch:bgz_romance_ext_downtown_studio_rainy_day',
+                     'ch:bgz_romance_ext_ocean_shore_storm', 'ch:bgz_ill_int_car_generic_rain_night',
+                     'ch:bg_ill_int_office_cubicles_modern_neutral')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

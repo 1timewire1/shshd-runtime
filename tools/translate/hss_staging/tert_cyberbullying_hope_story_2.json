@@ -1,0 +1,65 @@
+{
+  "about": "Hope's Story II (side batch S1, 2026-12-05): Hope's diary posted on the Gossip Board, Julian tries to talk and gets it wrong, two classmates who were bullied online talk with her, Asher brushes her off, and while you face Chelsea at the studio, Hope runs away.",
+  "picks": {"tert_cyberbullying_hope_story_2_3": {"1": {"gender": "female"}, "2": {"gender": "male"}}},
+  "scenes": {
+    "intro_hopes_story_2_1": {
+      "bg": "kitchen", "music": "music_romance_tense_sad",
+      "narration": ["At Julian and Hope's kitchen table, you and Julian watch Hope scroll through the new posts on her Gossip Board page."]
+    },
+    "outro_hopes_story_2_1": {
+      "music": "music_crime_sad_long",
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_hopes_story_2_2": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_tense_sad",
+      "narration": ["You and Julian go and knock on Hope's door."]
+    },
+    "outro_hopes_story_2_2": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"bg": "ch:bgz_romance_int_bedroom_teen_day"},
+        "23": {"music": "music_crime_sad_long"}
+      }
+    },
+    "intro_hopes_story_2_3": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "narration": ["Back at school, you catch {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} in the courtyard."]
+    },
+    "outro_hopes_story_2_3": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "23": {"music": "music_romance_sentimental"},
+        "28": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_hopes_story_2_4": {
+      "narration": ["Hope opens her laptop and logs in to chat."]
+    },
+    "outro_hopes_story_2_4": {
+      "lines": {
+        "6": {"music": "music_romance_tense_sad"},
+        "11": {"music": "music_adventure_sad"},
+        "20": {"bg": "quad"},
+        "27": {"bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_crime_sad_long"}
+      }
+    },
+    "intro_hopes_story_2_5": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_drama",
+      "narration": ["You bring {QUEST_CHAR_1_NAME} along for backup."],
+      "lines": {
+        "14": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_hopes_story_2_5": {
+      "lines": {
+        "12": {"skip": true},
+        "13": {"skip": true},
+        "14": {"skip": true},
+        "15": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Together, the three of you hurry out to look for Hope."]}
+}

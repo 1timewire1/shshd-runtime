@@ -1,0 +1,39 @@
+{
+  "about": "Ask Payton Again (side batch S1, 2026-12-05): more tweets for @AskPayton: a classmate's nerves before a history test, a night out to show a newcomer the town, and 238 questions answered over hot chocolate.",
+  "scenes": {
+    "outro_ask_payton_2_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["@AskPayton, the school paper's advice column on Twitter, has been keeping Payton busy."],
+      "lines": {
+        "8": {"skip": true}
+      }
+    },
+    "intro_ask_payton_2_2": {
+      "bg": "hallway", "music": "music_romance_action_fun",
+      "narration": ["The next morning, Payton's phone buzzes."],
+      "lines": {
+        "3": {"bg": "classroom", "music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_ask_payton_2_2": {
+      "bg": "hallway", "music": "music_romance_cheerful",
+      "lines": {
+        "4": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_ask_payton_2_3": {
+      "bg": "street/night", "music": "music_romance_indie_upbeat",
+      "narration": ["Hours later, the night out finally winds down."]
+    },
+    "intro_ask_payton_2_4": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "narration": ["The next day after school, Payton finds you on the quad."]
+    },
+    "outro_ask_payton_2_4": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_friendly",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

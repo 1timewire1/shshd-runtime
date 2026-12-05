@@ -1,0 +1,31 @@
+{
+  "about": "Ask Payton (side batch S1, 2026-12-05): Payton needs an extracurricular and takes over the school paper's advice column on Twitter; a party to meet new people, more parties for the Mock Trial team's missing guys, and a 'cele-date' for a new driver.",
+  "scenes": {
+    "outro_ask_payton_1_1": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "7": {"music": "music_romance_upbeat"},
+        "10": {"narration": ["Payton signs up for the column, and @AskPayton goes live."]},
+        "13": {"skip": true}
+      }
+    },
+    "outro_ask_payton_1_2": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["So you throw the party. By the end of the night, the place is full of new faces."],
+      "lines": {
+        "9": {"skip": true}
+      }
+    },
+    "outro_ask_payton_1_3": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Over the next couple of weeks, you throw two more parties."],
+      "lines": {
+        "6": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_ask_payton_1_4": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["A few days later, you find Payton on the quad."]
+    }
+  }
+}

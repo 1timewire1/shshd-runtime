@@ -1,0 +1,58 @@
+{
+  "about": "The Cybersmiler (side batch S1, 2026-12-05): Hope and Chelsea volunteer for Cybersmile and invite you to its new office's party; you and your friends take calls, One Direction turns up, autographs, and the signed dolls Hope wants to share.",
+  "scenes": {
+    "intro_hope_4_android_1": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "narration": ["Out in front of school, students are streaming toward the buses."]
+    },
+    "outro_hope_4_android_1": {
+      "bg": "ch:bg_ill_int_office_cubicles_modern_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_hope_4_android_2": {
+      "music": "music_romance_upbeat"
+    },
+    "outro_hope_4_android_2": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "16": {"fix": {"webpage....": "webpage..."}},
+        "45": {"music": "music_romance_upbeat"},
+        "50": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_hope_4_android_3": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "4": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_hope_4_android_3": {
+      "music": "music_romance_cheerful",
+      "lines": {
+        "32": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_hope_4_android_4": {
+      "bg": "party/night", "music": "music_romance_hijinks"
+    },
+    "outro_hope_4_android_4": {
+      "menu_take": {"Do you want to go to our site and enter the contest now?": "No, thank you."},
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "17": {"music": "music_romance_upbeat"},
+        "27": {"skip": true},
+        "28": {"skip": true},
+        "29": {"skip": true},
+        "30": {"skip": true},
+        "31": {"skip": true},
+        "32": {"skip": true},
+        "33": {"skip": true},
+        "34": {"skip": true},
+        "35": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["The three of you put your heads together and start planning the giveaway."]}
+}

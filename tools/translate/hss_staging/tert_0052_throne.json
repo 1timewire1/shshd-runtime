@@ -1,0 +1,25 @@
+{
+  "about": "The Prom Throne (side batch S1, 2026-12-05): Julian, Autumn and Payton's sketches for a jeweled throne with a treasure chest at its foot, and a puppy and a kitten crowned while the school waits for prom royalty.",
+  "place": "prim_0007_mystery",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["One afternoon, Julian, Autumn and Payton come looking for you on the quad."],
+      "lines": {
+        "13": {"skip": true},
+        "14": {"skip": true}
+      }
+    },
+    "outro_tert_0052_throne_1": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["You give the plan your blessing, and before long, the throne is built."],
+      "lines": {
+        "4": {"music": "music_romance_hijinks"},
+        "10": {"narration": ["Soon enough, a puppy and a kitten are ready for their coronation."], "music": "music_romance_cheerful"},
+        "21": {"text": "Really? But think of everything we could do with it!"},
+        "23": {"skip": true},
+        "24": {"skip": true}
+      }
+    }
+  }
+}

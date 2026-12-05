@@ -1,0 +1,83 @@
+{
+  "about": "Hope's Story (side batch S1, 2026-12-05): Julian's little sister Hope, a freshman at Statton, won't say what's wrong; bowling and a milkshake, her Gossip Board page in the computer lab, the kiss with Asher, Chelsea at the dance studio, the stolen laptop and the new posts.",
+  "scenes": {
+    "outro_cyberbullying_hopes_story_1_1": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "narration": ["Homecoming is behind you, and fall has settled over campus. After class one day, you're out in the courtyard."]
+    },
+    "intro_cyberbullying_hopes_story_1_2": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_thoughtful"
+    },
+    "outro_cyberbullying_hopes_story_1_2": {
+      "bg": "ch:bgz_romance_int_bowling_retro_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_romance_tense_sad"},
+        "13": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_cyberbullying_hopes_story_1_3": {
+      "bg": "ch:bgz_romance_int_diner_50s_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "2": {"music": "music_adventure_sad"},
+        "6": {"music": "music_romance_tense_sad"},
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_cyberbullying_hopes_story_1_4": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "narration": ["You and Julian round up {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} to help."],
+      "lines": {
+        "4": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_cyberbullying_hopes_story_1_5": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_adventure_sad"
+    },
+    "outro_cyberbullying_hopes_story_1_5": {
+      "music": "music_romance_wistful",
+      "lines": {
+        "6": {"music": "music_crime_sad_long"},
+        "17": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_cyberbullying_hopes_story_1_6": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_cyberbullying_hopes_story_1_6": {
+      "bg": "street",
+      "lines": {
+        "7": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_cyberbullying_hopes_story_1_7": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_tense_brewing"
+    },
+    "outro_cyberbullying_hopes_story_1_7": {
+      "bg": "street", "music": "music_romance_tense_electronic",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"},
+        "12": {"bg": "ch:bg_romance_int_home_living_room_warm_day"},
+        "17": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_cyberbullying_hopes_story_1_8": {
+      "bg": "street", "music": "music_romance_tense_brewing",
+      "narration": ["{QUEST_CHAR_1_NAME} offers you and Hope a ride back."],
+      "lines": {
+        "1": {"bg": "ch:bg_romance_int_dance_studio_neutral"}
+      }
+    },
+    "outro_cyberbullying_hopes_story_1_8": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_day",
+      "lines": {
+        "4": {"bg": "kitchen"},
+        "6": {"music": "music_romance_tense_new"},
+        "12": {"music": "music_crime_sad_long"},
+        "15": {"skip": true},
+        "16": {"skip": true},
+        "17": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Hope can't take her eyes off the screen."]}
+}

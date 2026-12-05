@@ -1,0 +1,69 @@
+{
+  "about": "Hope's Story III (side batch S1, 2026-12-05): the search for Hope, the beach in the rain, Chelsea's apology, Chelsea leaves Asher, the steps from Cybersmile's list, the screenshots, the principal, and milkshakes with Hope a week later.",
+  "scenes": {
+    "intro_cyberbullying_hopes_story_3_1": {
+      "bg": "house", "music": "music_romance_tense_action",
+      "narration": ["The next day, you, Chelsea and {QUEST_CHAR_1_NAME} meet Julian outside his house."]
+    },
+    "outro_cyberbullying_hopes_story_3_1": {
+      "bg": "street", "music": "music_adventure_sad",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_ext_downtown_studio_rainy_day"},
+        "11": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_cyberbullying_hopes_story_3_2": {
+      "bg": "ch:bgz_romance_ext_ocean_shore_storm", "music": "music_romance_tense_action"
+    },
+    "outro_cyberbullying_hopes_story_3_2": {
+      "lines": {
+        "0": {"fix": {"yells back at them": "yells back at you"}},
+        "4": {"music": "music_crime_sad_long"},
+        "14": {"music": "music_romance_sentimental"},
+        "20": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_cyberbullying_hopes_story_3_3": {
+      "bg": "ch:bgz_ill_int_car_generic_rain_night", "music": "music_romance_tense_brewing"
+    },
+    "outro_cyberbullying_hopes_story_3_3": {
+      "bg": "party/night", "music": "music_romance_drama",
+      "lines": {
+        "18": {"bg": "house/night", "music": "music_romance_tense_sad"},
+        "23": {"bg": "quad", "music": "music_romance_tense_brewing"},
+        "26": {"bg": "car"},
+        "32": {"music": "music_romance_thoughtful"},
+        "40": {"bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_cyberbullying_hopes_story_3_4": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "narration": ["You take Hope and Chelsea to {QUEST_CHAR_2_NAME} in the school computer lab."]
+    },
+    "outro_cyberbullying_hopes_story_3_4": {
+      "lines": {
+        "3": {"bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_cyberbullying_hopes_story_3_5": {
+      "bg": "office", "music": "music_romance_tense_electronic"
+    },
+    "outro_cyberbullying_hopes_story_3_5": {
+      "music": "music_romance_sentimental",
+      "lines": {
+        "7": {"bg": "ch:bgz_romance_int_bowling_retro_neutral", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_cyberbullying_hopes_story_3_6": {
+      "bg": "ch:bgz_romance_int_diner_50s_day", "music": "music_romance_sentimental",
+      "menu_take": {"What do you say?": "No, thank you."},
+      "lines": {
+        "13": {"skip": true},
+        "14": {"skip": true},
+        "15": {"skip": true},
+        "16": {"skip": true},
+        "17": {"skip": true}
+      }
+    }
+  }
+}

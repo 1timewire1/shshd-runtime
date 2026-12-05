@@ -1,0 +1,66 @@
+{
+  "about": "The Other You (side batch S1, 2026-12-05): Nick turns up everywhere, as a backup dancer at the studio downtown, painting film sets in the Artist Hangout and talking down the art showcase's price; Kara's needling, clearing the air with Nick over coffee, Derek and the baseball team at Hearst, and the pep rally sketch. Placed after ch. 10 so Much Ado About Nick (the date Drama King unlocks, also at ch. 9) comes first in Story Order and this episode's romantic ending can play.",
+  "place": "prim_0010_fair",
+  "scenes": {
+    "intro_tert_0078_helping_1": {
+      "bg": "hallway", "music": "music_romance_friendly"
+    },
+    "outro_tert_0078_helping_1": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "10": {"fix": {"cool.\tI'm": "cool. I'm"}},
+        "17": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0078_helping_2": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_tert_0078_helping_2": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"music": "music_romance_tense_electronic"},
+        "20": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_0078_helping_3": {
+      "bg": "gallery", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"music": "music_romance_tense_electronic"},
+        "15": {"bg": "street", "music": "music_romance_tense_brewing"},
+        "30": {"fix": {"belive": "believe"}}
+      }
+    },
+    "outro_tert_0078_helping_4": {
+      "bg": "cafe", "music": "music_romance_tense_electronic",
+      "lines": {
+        "24": {"music": "music_romance_friendly"},
+        "25": {"bg": "hearst_front"}
+      }
+    },
+    "outro_tert_0078_helping_5": {
+      "bg": "hearst_front", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"bg": "gym"},
+        "4": {"bg": "gym"},
+        "13": {"music": "music_romance_upbeat"},
+        "32": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_tert_0078_helping_6": {
+      "bg": "gym", "music": "music_romance_marching",
+      "narration": ["{QUEST_CHAR_1_NAME}, who has been rehearsing the sketch with you and Nick, slips in beside you."],
+      "lines": {
+        "3": {"music": "music_romance_drama", "fix": {"music players over": "music plays over"}}
+      }
+    },
+    "outro_tert_0078_helping_6": {
+      "bg": "gym",
+      "lines": {
+        "53": {"music": "music_romance_marching"},
+        "60": {"bg": "hearst_front", "music": "music_romance_romcom"},
+        "76": {"skip": true},
+        "81": {"skip": true}
+      }
+    }
+  }
+}

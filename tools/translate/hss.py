@@ -57,8 +57,9 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # campsite, alley, robotics, computer lab, outdoor stage, backstage) and music_adventure_chill; 7-10 batch 2's places
 # and side stories; 11 Autumn's bedroom at night (the School Play's slumber party detour); 12 batch 3's places
 # (Athena's soccer pitch, the country club, Greece, the courthouse...); 13 Payton's backyard pool and bathroom (Truth or
-# Dare); 14-21 batches 4-11's places (hss_backgrounds); 22 the lists by kind and Story Order (hss_lists, in its manifest).
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 22
+# Dare); 14-21 batches 4-11's places (hss_backgrounds); 22 the lists by kind and Story Order (hss_lists, in its manifest);
+# 23 side batch S1's places.
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 23
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
