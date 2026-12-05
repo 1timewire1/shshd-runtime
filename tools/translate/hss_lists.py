@@ -140,8 +140,18 @@ def episode_groups(game, episodes=None, staging=hss_staging.load):
     for k in range(len(LISTS)):
         members = sorted((e for e in episodes if kind[e['chain']] == k), key=lambda e: keys[e['chain']])
         in_list.update((e['chain'], n) for n, e in enumerate(members))
-    story = sorted(episodes, key=lambda e: (place[e['chain']], kind[e['chain']] != MAIN, kind[e['chain']],
-                                            in_list[e['chain']]))
+    def crossings(e, seen=()):
+        """How many times the episodes that unlocked it at its own place change list (a guest's date after their guest
+        story: 1), so that at one place it follows them; a series within one list stays together (0)."""
+        if kind[e['chain']] == MAIN:
+            return 0
+        after = unlock[e['chain']][1]
+        if after is None or after['chain'] in seen or place[after['chain']] != place[e['chain']]:
+            return 0
+        return crossings(after, (*seen, e['chain'])) + (kind[after['chain']] != kind[e['chain']])
+
+    story = sorted(episodes, key=lambda e: (place[e['chain']], kind[e['chain']] != MAIN, crossings(e),
+                                            kind[e['chain']], in_list[e['chain']]))
     in_story = {e['chain']: n for n, e in enumerate(story)}
     used = sorted({kind[e['chain']] for e in episodes})
     index = {k: n for n, k in enumerate(used)}           # (only the lists that have episodes)

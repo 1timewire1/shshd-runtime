@@ -1,0 +1,51 @@
+{
+  "about": "Written in the Stars (Dates batch D3, 2026-12-05): Raleigh brings you Beckett's origami invitation, then a ride on Siegfried's pegs to Beckett's secret hill, rolling down it after Raleigh, a water fight in the stream, the notes inside the origami in a wildflower meadow, and stargazing.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_romcom"
+    },
+    "outro_date_0033_stars_1": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "intro_date_0033_stars_2": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "outro_date_0033_stars_2": {
+      "bg": "street", "music": "music_romance_upbeat",
+      "lines": {
+        "16": {"bg": "forest", "music": "music_romance_romcom"}
+      }
+    },
+    "outro_date_0033_stars_3": {
+      "bg": "forest", "music": "music_romance_romcom",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_ext_field_grassy_green_day", "fix": {"Your open your eyes": "You open your eyes", "as far your eye": "as far as your eye"}},
+        "9": {"music": "music_romance_hijinks"},
+        "25": {"music": "music_romance_sentimental"},
+        "29": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_date_0033_stars_4": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_thoughtful"
+    },
+    "outro_date_0033_stars_4": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_romcom",
+      "lines": {
+        "7": {"music": "music_romance_hijinks"},
+        "25": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_date_0033_stars_5": {
+      "bg": "forest/sunset", "music": "music_romance_wistful",
+      "lines": {
+        "4": {"bg": "ch:bgz_romance_ext_meadow_beautiful_night"}
+      }
+    },
+    "outro_date_0033_stars_5": {
+      "bg": "ch:bgz_romance_ext_meadow_beautiful_night", "music": "music_romance_sentimental"
+    },
+    "outro_date_0033_stars_6": {
+      "bg": "ch:bgz_romance_ext_meadow_beautiful_night", "music": "music_romance_sentimental"
+    }
+  }
+}

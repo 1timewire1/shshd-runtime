@@ -1,0 +1,77 @@
+{
+  "about": "Tongue-Tied (Dates batch D1, 2026-12-05): Kallie asks you out at your locker with Payton coaching; tea and a gentle Truth or Dare at Two Sugars, a Q&A with her favorite author Sadie Kim, Payton caught feeding her lines, a stroll through the Green Thumbs nursery, and a movie on her couch before curfew. Placed after ch. 83 (2026-12-05): Kallie first appears in 12 Angry Classmates, and the date says you've hung out before.",
+  "place": "prim_0083_jury",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "menu_take": {"What do you say to Kallie?": "I'd love to go out with you!"},
+      "lines": {
+        "10": {"music": "music_romance_romcom"},
+        "15": {"fix": {"mnenomic": "mnemonic"}},
+        "26": {"text": "This date is a \"what if\": playing it won't change who you're dating."},
+        "27": {"skip": true},
+        "44": {"fix": {"gives Kallie high-five": "gives Kallie a high-five"}}
+      }
+    },
+    "outro_date_0019_kallie_1": {
+      "bg": "house", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "2": {"fix": {"can saying anything": "can say anything"}},
+        "12": {"bg": "street", "music": "music_romance_friendly"},
+        "16": {"bg": "cafe"}
+      }
+    },
+    "intro_date_0019_kallie_2": {
+      "bg": "cafe", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_date_0019_kallie_2": {
+      "bg": "cafe", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "11": {"fix": {"Uh....": "Uh..."}},
+        "30": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_date_0019_kallie_3": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_upbeat",
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"},
+        "28": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_date_0019_kallie_4": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_comedy_mischief"
+    },
+    "outro_date_0019_kallie_4": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0019_kallie_5": {
+      "bg": "garden", "music": "music_romance_friendly",
+      "lines": {
+        "15": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_date_0019_kallie_5": {
+      "bg": "garden", "music": "music_romance_thoughtful",
+      "lines": {
+        "9": {"music": "music_romance_sentimental"},
+        "27": {"bg": "house/night"}
+      }
+    },
+    "outro_date_0019_kallie_6": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_romcom",
+      "lines": {
+        "16": {"music": "music_romance_sentimental"},
+        "25": {"music": "music_romance_cheerful"},
+        "31": {"skip": true},
+        "32": {"skip": true},
+        "33": {"skip": true}
+      }
+    }
+  }
+}

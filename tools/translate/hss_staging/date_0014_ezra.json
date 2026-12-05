@@ -1,0 +1,73 @@
+{
+  "about": "The Rock Star (Dates batch D3, 2026-12-05): Ezra serenades you in Mr. Olson's English class, Payton picks your outfit, then Smuggler's Cove (the password, Malcolm's drinks, Ezra on stage, the rumba), Agave Dragon and the truth about his first dates, the swings in the park, and a run home through the rain.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "classroom", "music": "music_romance_romcom",
+      "lines": {
+        "1": {"narration": ["This date is a \"what if\": playing it won't change who you're dating."]},
+        "22": {"skip": true},
+        "23": {"skip": true}
+      },
+      "menu_take": {"What do you say to Ezra?": "Yes!"}
+    },
+    "outro_date_0014_ezra_1": {
+      "bg": "classroom", "music": "music_romance_cheerful",
+      "lines": {
+        "6": {"bg": "ch:bgz_romance_int_bedroom_teen_day"}
+      }
+    },
+    "intro_date_0014_ezra_2": {
+      "bg": "house/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "5": {"bg": "city/night"},
+        "12": {"bg": "ch:bgz_romance_ext_alleyway_city_night", "music": "music_romance_hijinks"},
+        "19": {"fix": {"wrong.... but": "wrong... but"}}
+      }
+    },
+    "outro_date_0014_ezra_2": {
+      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "37": {"music": "music_adventure_exciting"}
+      }
+    },
+    "inter_dance": {
+      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_romcom",
+      "lines": {
+        "9": {"fix": {"he pull you back": "he pulls you back"}},
+        "23": {"fix": {"he pull you back": "he pulls you back"}}
+      }
+    },
+    "outro_date_0014_ezra_3": {
+      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_romcom"
+    },
+    "intro_date_0014_ezra_4": {
+      "bg": "restaurant/night", "music": "music_romance_cheerful",
+      "lines": {
+        "15": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_date_0014_ezra_4": {
+      "bg": "restaurant/night", "music": "music_romance_tense_electronic",
+      "lines": {
+        "22": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0014_ezra_5": {
+      "bg": "city/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"bg": "park/night"},
+        "9": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0014_ezra_6": {
+      "bg": "park/night", "music": "music_romance_action_fun"
+    },
+    "outro_date_0014_ezra_6": {
+      "bg": "house/night", "music": "music_romance_romcom",
+      "lines": {
+        "23": {"skip": true},
+        "24": {"skip": true}
+      }
+    }
+  }
+}

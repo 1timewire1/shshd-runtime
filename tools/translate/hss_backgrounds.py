@@ -256,7 +256,26 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_int_salon_nail_neutral', 'ch:bgz_romance_int_store_pet_day',
                      'ch:bgz_romance_ext_backyard_wedding_simple_day',
                      'ch:bgz_ill_int_study_work_desk_table_modern_neutral', 'ch:bgz_romance_ext_school_rural_day',
-                     'ch:bgz_romance_ext_market_farmers_day', 'ch:bgz_romance_ext_zoo_petting_day')
+                     'ch:bgz_romance_ext_market_farmers_day', 'ch:bgz_romance_ext_zoo_petting_day',
+                     # revision 27 (the named dates): the boardwalk's mirror maze and Ferris wheel, Lake Plynt, the
+                     # steampunk faire, the quinceanera ballroom, the Mexican restaurant, the museum opening, the radio
+                     # station roof, the country club at night, the pool hall, mini golf, the VR world's armory, plains,
+                     # mountain castle and waterfall, the rapids and glowing cave, the hockey arena, Barcelona's
+                     # cathedrals, the stargazing meadow, the Derby racetrack and the orchard
+                     'ch:bgz_romance_int_mirror_maze_carnival', 'ch:bgz_romance_ext_wheel_ferris_view_day',
+                     'ch:bgz_romance_ext_wheel_ferris_view_night', 'ch:bgz_romance_ext_beach_lake_day',
+                     'ch:bgz_romance_ext_lake_cove_hidden_waterfall_day', 'ch:bgz_romance_ext_fair_town_square_day',
+                     'ch:bg_romance_int_hotel_ballroom_neutral_wedding', 'ch:bgz_romance_int_restaurant_mexican_neutral',
+                     'ch:bgz_romance_int_gala_museum_neutral', 'ch:bg_romance_ext_rooftop_city_day',
+                     'ch:bgz_romance_ext_club_country_fancy_night', 'ch:bgz_romance_int_billiards_room_neutral',
+                     'ch:bgz_romance_ext_park_theme_golf_day', 'ch:bgz_romance_int_armory_sword_bows_neutral',
+                     'ch:bg_fantasy_ext_grasslands_empty_day', 'ch:bg_fantasy_ext_mountains_castle_day',
+                     'ch:bgz_romance_ext_waterfall_beautiful_night', 'ch:bgz_romance_ext_rafting_rapids_day',
+                     'ch:bgz_romance_int_cave_bioluminescent_neutral', 'ch:bgz_romance_ext_stadium_hockey_day',
+                     'ch:bgz_romance_int_tunnel_rink_neutral', 'ch:bgz_romance_int_rink_hockey_neutral',
+                     'ch:bgz_romance_int_cathedral_colorful_day', 'ch:bgz_romance_ext_cathedral_royal_day',
+                     'ch:bgz_romance_ext_meadow_beautiful_night', 'ch:bg_romance_ext_racetrack_grassy_day',
+                     'ch:bgz_romance_ext_castle_orchard_night')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

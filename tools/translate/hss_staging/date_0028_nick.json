@@ -1,0 +1,53 @@
+{
+  "about": "Much Ado About Nick (Dates batch D3, 2026-12-05): you rescue Nick from a reporter at the 'Knights' cast party, then secret-menu tacos at Hot Tamale, a bad movie and a starstruck fan, shaved snow at Snozen and a review on the wall, and Nick's fear of being a fraud in the car outside your house.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "party/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "8": {"music": "music_romance_comedy_mischief"}
+      },
+      "menu_take": {"What do you do?": "Play along with Nick!"}
+    },
+    "outro_date_0028_nick_1": {
+      "bg": "street/night", "music": "music_romance_romcom"
+    },
+    "intro_date_0028_nick_2": {
+      "bg": "ch:bgz_romance_int_restaurant_mexican_neutral", "music": "music_romance_friendly"
+    },
+    "outro_date_0028_nick_2": {
+      "bg": "ch:bgz_romance_int_restaurant_mexican_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "28": {"music": "music_romance_tense_electronic"},
+        "33": {"bg": "city/night", "music": "music_romance_romcom"},
+        "36": {"bg": "movies"}
+      }
+    },
+    "intro_date_0028_nick_3": {
+      "bg": "movies", "music": "music_romance_romcom"
+    },
+    "outro_date_0028_nick_3": {
+      "bg": "movies", "music": "music_romance_friendly",
+      "lines": {
+        "15": {"music": "music_romance_comedy_mischief"},
+        "29": {"bg": "parking_lot/night", "music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_date_0028_nick_4": {
+      "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_cheerful",
+      "lines": {
+        "6": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_date_0028_nick_5": {
+      "bg": "car/night", "music": "music_romance_thoughtful"
+    },
+    "outro_date_0028_nick_5": {
+      "bg": "car/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"},
+        "29": {"skip": true},
+        "30": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "about": "The Friend Test (Dates batch D2, 2026-12-05): you bring Max to Autumn's first Creatures and Caverns game as Cavern Master at Nishan's house; Maximus the Barbarian steals the Honor Scroll, a fight on the porch, his return to save the party, and ice cream downtown.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "mall_inside", "music": "music_romance_friendly"
+    },
+    "outro_date_0020_dungeons_1": {
+      "lines": {
+        "17": {"bg": "house/night", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_date_0020_dungeons_2": {
+      "lines": {
+        "6": {"bg": "rec_room", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_date_0020_dungeons_2": {
+      "lines": {
+        "0": {"fix": {"characters cards": "character cards"}},
+        "37": {"music": "music_adventure_chill"}
+      }
+    },
+    "outro_date_0020_dungeons_3": {
+      "lines": {
+        "13": {"music": "music_romance_comedy_mischief"},
+        "32": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_date_0020_dungeons_4": {
+      "music": "music_romance_tense_brewing"
+    },
+    "outro_date_0020_dungeons_4": {
+      "bg": "house/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "15": {"bg": "rec_room", "music": "music_romance_wistful"}
+      }
+    },
+    "intro_date_0020_dungeons_5": {
+      "music": "music_adventure_exciting",
+      "lines": {
+        "18": {"fix": {"many a solider": "many a soldier"}},
+        "36": {"fix": {"as your swing": "as you swing"}},
+        "41": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_date_0020_dungeons_5": {
+      "lines": {
+        "9": {"fix": {"Lady's Capheteria's": "Lady Capheteria's"}},
+        "33": {"music": "music_romance_friendly"},
+        "46": {"bg": "house/night"}
+      }
+    },
+    "outro_date_0020_dungeons_6": {
+      "bg": "city/night", "music": "music_romance_sentimental",
+      "lines": {
+        "25": {"skip": true},
+        "26": {"skip": true}
+      }
+    }
+  }
+}

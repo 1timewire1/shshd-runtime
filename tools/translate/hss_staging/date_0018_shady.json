@@ -1,0 +1,69 @@
+{
+  "about": "Dealing In Love (Dates batch D2, 2026-12-05): Wes gets school canceled and calls in his favors: the empty hockey arena, a French restaurant before its opening, a face-off with Kara downtown, a talk about his deals, and B-movie dialogue at the drive-in, until a text from his dad.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_date_0018_shady_1": {
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_ext_stadium_hockey_day"},
+        "5": {"bg": "ch:bgz_romance_int_tunnel_rink_neutral"},
+        "8": {"bg": "ch:bgz_romance_int_rink_hockey_neutral"}
+      }
+    },
+    "intro_date_0018_shady_2": {
+      "lines": {
+        "6": {"fix": {"music fill the": "music fills the"}, "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_date_0018_shady_2": {
+      "lines": {
+        "38": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_date_0018_shady_3": {
+      "bg": "city", "music": "music_crime_chill_long",
+      "lines": {
+        "8": {"bg": "restaurant"}
+      }
+    },
+    "outro_date_0018_shady_3": {
+      "music": "music_romance_romcom",
+      "lines": {
+        "24": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_date_0018_shady_4": {
+      "bg": "city", "music": "music_romance_wistful",
+      "lines": {
+        "9": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_date_0018_shady_4": {
+      "lines": {
+        "28": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_date_0018_shady_5": {
+      "lines": {
+        "13": {"fix": {"Every since": "Ever since"}}
+      }
+    },
+    "intro_date_0018_shady_6": {
+      "bg": "ch:bgz_romance_ext_theater_drivein_night", "music": "music_romance_friendly"
+    },
+    "outro_date_0018_shady_6": {
+      "music": "music_romance_comedy_mischief",
+      "lines": {
+        "44": {"bg": "car/night", "music": "music_romance_sentimental"},
+        "51": {"music": "music_romance_tense_sad"},
+        "61": {"skip": true},
+        "62": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Wes puts his phone away without replying. Neither of you says much on the drive home."]}
+}

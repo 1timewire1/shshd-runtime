@@ -1,0 +1,64 @@
+{
+  "about": "The Question (Dates batch D1, 2026-12-05): a date in the city with Julian; a rowboat on the park lake and a love song from the bridge, a couples cooking class, dessert in a penthouse restaurant, and a hot air balloon ride that ends with PROM? lit up in a skyscraper's windows. Placed after ch. 7 (2026-12-05): its \"Who goes?\" picks offer Ezra (who joins in Ready to Rock) and Chase.",
+  "place": "prim_0007_mystery",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"bg": "classroom"}
+      }
+    },
+    "outro_date_0025_question_1": {
+      "bg": "parking_lot", "music": "music_romance_romcom",
+      "lines": {
+        "6": {"bg": "car"},
+        "10": {"bg": "park"}
+      }
+    },
+    "intro_date_0025_question_2": {
+      "bg": "park", "music": "music_romance_cheerful",
+      "lines": {
+        "3": {"bg": "lake"}
+      }
+    },
+    "outro_date_0025_question_2": {
+      "bg": "lake", "music": "music_romance_romcom"
+    },
+    "intro_date_0025_question_3": {
+      "bg": "lake", "music": "music_romance_romcom"
+    },
+    "outro_date_0025_question_3": {
+      "bg": "lake", "music": "music_romance_sentimental",
+      "lines": {
+        "22": {"music": "music_romance_romcom"}
+      }
+    },
+    "inter_cook": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_date_0025_question_4": {
+      "bg": "restaurant", "music": "music_romance_cheerful",
+      "lines": {
+        "15": {"bg": "city/sunset", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0025_question_5": {
+      "bg": "restaurant/night", "music": "music_romance_sentimental"
+    },
+    "outro_date_0025_question_5": {
+      "bg": "restaurant/night", "music": "music_romance_sentimental"
+    },
+    "outro_date_0025_question_6": {
+      "bg": "city/night", "music": "music_romance_sentimental",
+      "lines": {
+        "14": {"music": "music_romance_tense_new"},
+        "20": {"music": "music_romance_sentimental"},
+        "24": {"skip": true},
+        "25": {"skip": true}
+      }
+    }
+  },
+  "end": {
+    "narration": ["Far below, the city glitters while Julian waits for your answer."]
+  }
+}

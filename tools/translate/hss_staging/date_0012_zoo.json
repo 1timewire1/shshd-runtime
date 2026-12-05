@@ -1,0 +1,60 @@
+{
+  "about": "Zoo for Two (Dates batch D1, 2026-12-05): Payton paints a date invitation on the Prep Hangout windows; the zoo's grand re-opening with manta rays, a safari ride, a soaking elephant show, animal ears from the gift shop, butterflies in the rainforest dome, and the Sky Tram at sunset, while she waits to hear from her sister Preston. Follows More Than Friends in its series (after ch. 3); Preston is only talked about and phoned.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_date_0012_zoo_1": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "lines": {
+        "6": {"bg": "car", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_date_0012_zoo_2": {
+      "bg": "zoo", "music": "music_romance_cheerful"
+    },
+    "outro_date_0012_zoo_2": {
+      "bg": "aquarium", "music": "music_romance_cheerful",
+      "lines": {
+        "21": {"bg": "zoo"}
+      }
+    },
+    "inter_safari": {
+      "bg": "zoo", "music": "music_romance_adventurous"
+    },
+    "outro_date_0012_zoo_3": {
+      "bg": "zoo", "music": "music_romance_hijinks"
+    },
+    "outro_date_0012_zoo_4": {
+      "bg": "toy_store", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "44": {"bg": "zoo", "music": "music_romance_cheerful"},
+        "46": {"bg": "jungle"}
+      }
+    },
+    "intro_date_0012_zoo_5": {
+      "bg": "jungle", "music": "music_adventure_chill",
+      "lines": {
+        "5": {"music": "music_romance_wistful"}
+      }
+    },
+    "outro_date_0012_zoo_5": {
+      "bg": "jungle", "music": "music_romance_wistful",
+      "lines": {
+        "16": {"music": "music_romance_sentimental"},
+        "30": {"fix": {"brillant": "brilliant"}}
+      }
+    },
+    "outro_date_0012_zoo_6": {
+      "bg": "zoo/sunset", "music": "music_romance_sentimental",
+      "lines": {
+        "24": {"music": "music_romance_cheerful"},
+        "29": {"skip": true},
+        "30": {"skip": true}
+      }
+    }
+  }
+}

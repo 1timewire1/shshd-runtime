@@ -1,0 +1,61 @@
+{
+  "about": "Last Dance (Dates batch D3, 2026-12-05): an eviction notice on the Groove Squad's warehouse, so you and Logan enter the Ballroom Connection Competition: choreography videos with the crew, lessons at Dance to It Studio, a fall in rehearsal and a talk on the studio roof, the competition itself, and the victory party.",
+  "place": "prim_0010_fair",
+  "scenes": {
+    "inter_preview": {
+      "bg": "street/night", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_tense_new"},
+        "11": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_date_0032_dance_1": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "18": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_date_0032_dance_2": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_date_0032_dance_2": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_romcom",
+      "lines": {
+        "26": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_date_0032_dance_3": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_tense_electronic"
+    },
+    "outro_date_0032_dance_3": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "23": {"music": "music_romance_romcom"},
+        "31": {"bg": "rooftop"},
+        "34": {"bg": "rooftop"}
+      }
+    },
+    "outro_date_0032_dance_4": {
+      "bg": "rooftop", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"},
+        "14": {"bg": "ch:bg_romance_int_dance_studio_neutral"}
+      }
+    },
+    "intro_date_0032_dance_5": {
+      "bg": "ballroom", "music": "music_adventure_exciting"
+    },
+    "outro_date_0032_dance_5": {
+      "bg": "ballroom", "music": "music_romance_drama",
+      "lines": {
+        "33": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_date_0032_dance_6": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "12": {"bg": "rooftop/night", "music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

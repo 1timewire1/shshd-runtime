@@ -1,0 +1,89 @@
+{
+  "about": "The Cheerleader (Dates batch D2, 2026-12-05): Mia takes you to her father's country club fundraiser; Asher's taunts on the veranda, croquet against him, her old horses in the stables, a ride that ends with Mia in tears in the firefly woods, and the dinner where you tell them all off.",
+  "place": "prim_0008_mia",
+  "scenes": {
+    "inter_date_0010_mia_1": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "menu_take": {"What do you say?": "Good."},
+      "lines": {
+        "18": {"skip": true},
+        "19": {"skip": true}
+      }
+    },
+    "outro_date_0010_mia_1": {
+      "bg": "mansion", "music": "music_romance_romcom",
+      "lines": {
+        "13": {"bg": "car"},
+        "16": {"bg": "ch:bgz_romance_ext_club_country_fancy_day"}
+      }
+    },
+    "intro_date_0010_mia_2": {
+      "bg": "golf", "music": "music_romance_cheerful",
+      "lines": {
+        "12": {"music": "music_romance_tense_brewing"},
+        "18": {"fix": {"A chiding voices calls": "A chiding voice calls"}}
+      }
+    },
+    "outro_date_0010_mia_2": {
+      "lines": {
+        "0": {"skip": true},
+        "6": {"skip": true},
+        "7": {"skip": true},
+        "30": {"music": "music_romance_comedy_mischief"},
+        "37": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0010_mia_3": {
+      "music": "music_romance_hijinks"
+    },
+    "outro_date_0010_mia_3": {
+      "lines": {
+        "17": {"music": "music_adventure_exciting"},
+        "41": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_date_0010_mia_4": {
+      "bg": "ch:bg_romance_int_stables_fancy_day", "music": "music_romance_sentimental",
+      "lines": {
+        "24": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_date_0010_mia_5": {
+      "music": "music_romance_adventurous",
+      "lines": {
+        "4": {"bg": "stable"},
+        "18": {"music": "music_romance_tense_brewing"},
+        "27": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_date_0010_mia_6": {
+      "lines": {
+        "2": {"bg": "forest/sunset", "music": "music_romance_tense_new"},
+        "8": {"bg": "forest/night", "music": "music_romance_love_sad"}
+      }
+    },
+    "outro_date_0010_mia_6": {
+      "lines": {
+        "21": {"music": "music_romance_sentimental"},
+        "29": {"bg": "ch:bgz_romance_ext_club_country_fancy_night"},
+        "30": {"bg": "ch:bg_ill_int_ballroom_stage_tables_fancy_night", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_date_0010_mia_7": {
+      "lines": {
+        "3": {"fix": {"fills in the air": "fills the air"}},
+        "16": {"skip": true},
+        "17": {"skip": true}
+      }
+    },
+    "outro_date_0010_mia_7": {
+      "music": "music_romance_drama",
+      "lines": {
+        "21": {"bg": "ch:bgz_romance_ext_club_country_fancy_night", "music": "music_romance_love_sad"},
+        "24": {"music": "music_romance_sentimental"},
+        "46": {"skip": true},
+        "47": {"skip": true}
+      }
+    }
+  }
+}

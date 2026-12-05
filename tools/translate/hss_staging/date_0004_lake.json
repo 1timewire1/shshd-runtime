@@ -1,0 +1,68 @@
+{
+  "about": "Love on the Run (Dates batch D2, 2026-12-05): Wes drives you to his old hideaway at Lake Plynt; swimming and the waterfall jump, a scraped leg patched up in an abandoned cabin, a run from its owners through the woods, and the city lights from a vista point.",
+  "scenes": {
+    "preview": {
+      "bg": "parking_lot", "music": "music_romance_upbeat",
+      "menu_take": {"What do you say to Wes?": "I'd love to go with you!"},
+      "lines": {
+        "0": {"narration": ["This date is a \"what if\": playing it won't change who you're dating."]},
+        "24": {"skip": true},
+        "25": {"skip": true},
+        "33": {"narration": ["You tell Wes you'd love to go."]}
+      }
+    },
+    "outro_date_0004_lake_1": {
+      "bg": "car", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "10": {"bg": "ch:bgz_romance_ext_beach_lake_day"}
+      }
+    },
+    "intro_date_0004_lake_2": {
+      "music": "music_romance_friendly"
+    },
+    "outro_date_0004_lake_2": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "33": {"bg": "ch:bgz_romance_ext_lake_cove_hidden_waterfall_day", "music": "music_romance_adventurous"}
+      }
+    },
+    "outro_date_0004_lake_3": {
+      "music": "music_romance_action_fun",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_ext_beach_lake_day", "music": "music_romance_sentimental"},
+        "16": {"music": "music_romance_tense_brewing"},
+        "21": {"bg": "ch:bgz_romance_ext_cabin_spooky_day"},
+        "29": {"bg": "ch:bgz_romance_int_cabin_wooden_neutral", "music": "music_horror_mellow"}
+      }
+    },
+    "intro_date_0004_lake_4": {
+      "music": "music_romance_sentimental"
+    },
+    "outro_date_0004_lake_4": {
+      "lines": {
+        "9": {"music": "music_romance_wistful"},
+        "13": {"fix": {"It was lot": "It was a lot"}},
+        "33": {"music": "music_romance_tense_action"}
+      }
+    },
+    "inter_run": {
+      "bg": "forest/sunset", "music": "music_romance_tense_action"
+    },
+    "outro_date_0004_lake_5": {
+      "music": "music_romance_friendly"
+    },
+    "intro_date_0004_lake_6": {
+      "bg": "car/night", "music": "music_romance_sentimental",
+      "lines": {
+        "3": {"bg": "mountain/night"}
+      }
+    },
+    "outro_date_0004_lake_6": {
+      "lines": {
+        "12": {"bg": "house/night"},
+        "19": {"skip": true},
+        "20": {"skip": true}
+      }
+    }
+  }
+}

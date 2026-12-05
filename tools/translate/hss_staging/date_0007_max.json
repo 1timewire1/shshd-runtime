@@ -1,0 +1,71 @@
+{
+  "about": "The Bad Boy (Dates batch D2, 2026-12-05): Max Warren talks you into one date; a gift at Bergdorf Goodman, a bowling grudge match against your friends, Mia's pool party where he throws a freshman in the pool, his disappearance, and the flowers he went out to buy.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "menu_take": {"What do you say to Max?": "Fine. One date."},
+      "lines": {
+        "22": {"skip": true},
+        "23": {"skip": true}
+      }
+    },
+    "outro_date_0007_max_1": {
+      "lines": {
+        "4": {"bg": "house", "music": "music_romance_romcom"},
+        "14": {"bg": "car"}
+      }
+    },
+    "intro_date_0007_max_2": {
+      "bg": "mall_inside",
+      "lines": {
+        "7": {"bg": "boutique"}
+      }
+    },
+    "outro_date_0007_max_2": {
+      "lines": {
+        "40": {"bg": "ch:bgz_romance_int_bowling_retro_neutral", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_date_0007_max_3": {
+      "lines": {
+        "37": {"bg": "car", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_date_0007_max_4": {
+      "bg": "mansion", "music": "music_romance_upbeat",
+      "lines": {
+        "9": {"bg": "pool_outdoor"}
+      }
+    },
+    "outro_date_0007_max_4": {
+      "music": "music_romance_hijinks"
+    },
+    "outro_date_0007_max_5": {
+      "lines": {
+        "0": {"skip": true},
+        "1": {"skip": true},
+        "2": {"skip": true},
+        "3": {"music": "music_romance_tense_new"},
+        "28": {"music": "music_romance_hijinks"},
+        "31": {"music": "music_romance_wistful"},
+        "37": {"bg": "ch:bg_romance_int_home_living_room_warm_day"}
+      }
+    },
+    "intro_date_0007_max_6": {
+      "bg": "mansion/sunset",
+      "lines": {
+        "9": {"bg": "car/night", "music": "music_romance_tense_brewing"},
+        "17": {"skip": true},
+        "18": {"skip": true}
+      }
+    },
+    "outro_date_0007_max_6": {
+      "lines": {
+        "2": {"music": "music_romance_sentimental"},
+        "23": {"bg": "house/night"},
+        "29": {"skip": true},
+        "30": {"skip": true}
+      }
+    }
+  }
+}

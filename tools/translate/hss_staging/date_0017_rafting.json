@@ -1,0 +1,60 @@
+{
+  "about": "Rapid Romance (Dates batch D2, 2026-12-05): Max's second date: baby pictures at the Warrens' house, whitewater rafting at the preserve his family donated, rescuing two classmates from the rocks, a picnic he cooked himself, and his secret underwater cave.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "menu_take": {"What do you say?": "Really fun!"},
+      "lines": {
+        "11": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_date_0017_rafting_1": {
+      "bg": "mansion", "music": "music_romance_romcom",
+      "lines": {
+        "10": {"bg": "ch:bg_romance_int_home_living_room_warm_day"}
+      }
+    },
+    "outro_date_0017_rafting_2": {
+      "lines": {
+        "17": {"bg": "car", "music": "music_romance_upbeat"},
+        "32": {"bg": "lake"}
+      }
+    },
+    "intro_date_0017_rafting_3": {
+      "lines": {
+        "16": {"bg": "ch:bgz_romance_ext_rafting_rapids_day", "music": "music_romance_adventurous"},
+        "31": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_date_0017_rafting_3": {
+      "lines": {
+        "17": {"bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_date_0017_rafting_4": {
+      "bg": "ch:bgz_romance_ext_rafting_rapids_day", "music": "music_adventure_exciting"
+    },
+    "outro_date_0017_rafting_4": {
+      "lines": {
+        "37": {"bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_romcom"}
+      }
+    },
+    "outro_date_0017_rafting_5": {
+      "music": "music_romance_friendly",
+      "lines": {
+        "23": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0017_rafting_6": {
+      "music": "music_romance_adventurous"
+    },
+    "outro_date_0017_rafting_6": {
+      "lines": {
+        "8": {"bg": "ch:bgz_romance_int_cave_bioluminescent_neutral", "music": "music_romance_sentimental"},
+        "39": {"bg": "car/night"},
+        "45": {"skip": true},
+        "46": {"skip": true}
+      }
+    }
+  }
+}

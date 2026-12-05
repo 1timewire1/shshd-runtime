@@ -1,0 +1,59 @@
+{
+  "about": "Wanderlust (Dates batch D3, 2026-12-05): Beckett crosses the cafeteria tabletops to ask you out, then a train to wherever it goes: stories for strangers on the train, the Portside Chalk Festival, notes for future readers at Page Turners, crashing a gallery opening, the rain washing the chalk away, and the ride home.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"music": "music_romance_romcom"},
+        "22": {"text": "This date is a \"what if\": playing it won't change who you're dating."},
+        "23": {"skip": true}
+      },
+      "menu_take": {"What do you say to Beckett?": "I'd love to go out with you!"}
+    },
+    "outro_date_0026_beckett_1": {
+      "bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_romcom",
+      "lines": {
+        "7": {"bg": "train_station", "music": "music_romance_adventurous"}
+      }
+    },
+    "intro_date_0026_beckett_2": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_romance_thoughtful"
+    },
+    "outro_date_0026_beckett_2": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "23": {"bg": "ch:bgz_romance_ext_town_fountain_generic_day", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_date_0026_beckett_3": {
+      "bg": "ch:bgz_romance_ext_town_fountain_generic_day", "music": "music_romance_cheerful"
+    },
+    "intro_date_0026_beckett_4": {
+      "bg": "ch:bg_flat_int_bookshop_quaint_day", "music": "music_romance_thoughtful"
+    },
+    "outro_date_0026_beckett_4": {
+      "bg": "ch:bg_flat_int_bookshop_quaint_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "24": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0026_beckett_5": {
+      "bg": "ch:bgz_romance_ext_town_fountain_generic_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_date_0026_beckett_5": {
+      "bg": "gallery", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "17": {"fix": {"aside.The two": "aside. The two"}},
+        "19": {"music": "music_romance_thoughtful"},
+        "33": {"bg": "ch:bgz_romance_ext_downtown_studio_rainy_day", "music": "music_romance_wistful"}
+      }
+    },
+    "outro_date_0026_beckett_6": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_romance_sentimental",
+      "lines": {
+        "18": {"skip": true},
+        "19": {"skip": true}
+      }
+    }
+  }
+}

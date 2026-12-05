@@ -1,0 +1,72 @@
+{
+  "about": "Making It Work (Dates batch D3, 2026-12-05): Ace announces he's 'in the running for love' over the morning announcements, then a date planned to the minute: his mom at the door, a sunset overlook, a rowboat at the new country club's ribbon cutting, Sugar and Ice Dessert Club, the plan falling through, and the orchard behind the library.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "7": {"music": "music_romance_romcom"}
+      },
+      "menu_take": {"What do you say?": "Yes, absolutely!"}
+    },
+    "outro_date_0035_acedate_1": {
+      "bg": "house/night", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"bg": "car/night", "music": "music_romance_romcom"}
+      }
+    },
+    "intro_date_0035_acedate_2": {
+      "bg": "car/sunset", "music": "music_romance_romcom",
+      "lines": {
+        "4": {"bg": "mountain/sunset"},
+        "17": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_date_0035_acedate_2": {
+      "bg": "car/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "14": {"bg": "golf/night", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_date_0035_acedate_3": {
+      "bg": "lake/night", "music": "music_romance_cheerful"
+    },
+    "outro_date_0035_acedate_3": {
+      "bg": "lake/night", "music": "music_romance_romcom",
+      "lines": {
+        "29": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_date_0035_acedate_4": {
+      "bg": "restaurant/night", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"fix": {"the the entrance": "the entrance"}}
+      }
+    },
+    "outro_date_0035_acedate_4": {
+      "bg": "restaurant/night", "music": "music_romance_romcom",
+      "lines": {
+        "22": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_date_0035_acedate_5": {
+      "bg": "restaurant/night", "music": "music_romance_tense_electronic",
+      "lines": {
+        "23": {"music": "music_romance_sentimental"},
+        "31": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_date_0035_acedate_6": {
+      "bg": "car/night", "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"bg": "parking_lot/night"}
+      }
+    },
+    "outro_date_0035_acedate_6": {
+      "bg": "ch:bgz_romance_ext_castle_orchard_night", "music": "music_romance_sentimental",
+      "lines": {
+        "4": {"fix": {"Since I was kid": "Since I was a kid"}},
+        "21": {"fix": {"You skin tingles": "Your skin tingles"}}
+      }
+    }
+  }
+}

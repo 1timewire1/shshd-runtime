@@ -1,0 +1,70 @@
+{
+  "about": "Falling For You (Dates batch D2, 2026-12-05): Principal Warren catches you and Max on the porch, and Max breaks up with you the next morning; your friends rally, Payton's movie night, Max's apology at your door, then Mia brings you to his game for the Terman scout, where Max leaves the field to win you back.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "mansion/night", "music": "music_romance_sentimental",
+      "lines": {
+        "0": {"fix": {"the Warren's porch": "the Warrens' porch"}},
+        "17": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_date_0029_breakup_1": {
+      "bg": "school_front",
+      "lines": {
+        "9": {"music": "music_romance_love_sad"},
+        "37": {"bg": "hallway", "music": "music_romance_wistful"}
+      }
+    },
+    "outro_date_0029_breakup_2": {
+      "lines": {
+        "10": {"bg": "classroom"},
+        "26": {"music": "music_romance_friendly"},
+        "29": {"bg": "parking_lot"}
+      }
+    },
+    "intro_date_0029_breakup_3": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night",
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_date_0029_breakup_3": {
+      "bg": "house/night", "music": "music_romance_drama",
+      "lines": {
+        "10": {"fix": {"runs this fingers": "runs his fingers"}},
+        "33": {"fix": {"runs this fingers": "runs his fingers"}},
+        "53": {"bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_love_sad"},
+        "61": {"music": "music_romance_wistful"},
+        "62": {"bg": "cafeteria"}
+      }
+    },
+    "intro_date_0029_breakup_4": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_date_0029_breakup_4": {
+      "lines": {
+        "16": {"bg": "car/night"}
+      }
+    },
+    "outro_date_0029_breakup_5": {
+      "bg": "hearst_field/night", "music": "music_romance_tense_action",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"},
+        "16": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_date_0029_breakup_6": {
+      "lines": {
+        "8": {"music": "music_romance_love_sad"},
+        "24": {"skip": true},
+        "25": {"skip": true}
+      }
+    },
+    "outro_date_0029_breakup_6": {
+      "music": "music_romance_drama",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

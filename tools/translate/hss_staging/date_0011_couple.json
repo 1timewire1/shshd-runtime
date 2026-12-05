@@ -1,0 +1,58 @@
+{
+  "about": "The It Couple (Dates batch D1, 2026-12-05): roses in class and flowers on your car, Payton's big party (Danielle, Truth or Dare), a zombie movie, dinner at Chez Coeur, and Julian's class ring on a quiet downtown street. Follows Boardwalk Romance in its series (after ch. 3).",
+  "scenes": {
+    "inter_preview": {
+      "bg": "classroom", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"bg": "parking_lot", "music": "music_romance_romcom"}
+      }
+    },
+    "outro_date_0011_couple_1": {
+      "bg": "parking_lot", "music": "music_romance_cheerful",
+      "lines": {
+        "4": {"bg": "house/night"}
+      }
+    },
+    "intro_date_0011_couple_2": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party"
+    },
+    "outro_date_0011_couple_2": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "30": {"music": "music_romance_tense_new"},
+        "51": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_date_0011_couple_3": {
+      "bg": "party/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "34": {"music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "intro_date_0011_couple_4": {
+      "bg": "movies", "music": "music_romance_romcom"
+    },
+    "outro_date_0011_couple_4": {
+      "bg": "movies", "music": "music_horror_mellow",
+      "lines": {
+        "9": {"music": "music_romance_romcom"},
+        "13": {"bg": "street/night"}
+      }
+    },
+    "intro_date_0011_couple_5": {
+      "bg": "restaurant/night", "music": "music_romance_sentimental"
+    },
+    "outro_date_0011_couple_5": {
+      "bg": "restaurant/night", "music": "music_romance_sentimental"
+    },
+    "inter_walk": {
+      "bg": "street/night", "music": "music_romance_romcom",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0011_couple_6": {
+      "bg": "street/night", "music": "music_romance_sentimental"
+    }
+  }
+}

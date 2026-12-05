@@ -1,0 +1,62 @@
+{
+  "about": "Boardwalk Romance (Dates batch D1, 2026-12-05): Julian asks you out in front of the whole stadium; roses at your door, carnival food and games on the boardwalk, the Fun House, fireworks from the top of the Ferris wheel, and a picnic on the football field when the dinner reservation falls through. Default place kept (after ch. 3): Julian talks about the field you built for him and Payton is a classmate.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "field/night", "music": "music_romance_marching",
+      "menu_take": {"What do you say to Julian?": "I'd love to go out with you!"},
+      "lines": {
+        "14": {"music": "music_romance_romcom"},
+        "20": {"text": "This date is a \"what if\": playing it won't change who you're dating."},
+        "21": {"skip": true}
+      }
+    },
+    "outro_date_0001_boardwalk_1": {
+      "bg": "bedroom", "music": "music_romance_cheerful"
+    },
+    "intro_date_0001_boardwalk_2": {
+      "bg": "house", "music": "music_romance_romcom",
+      "lines": {
+        "9": {"bg": "boardwalk"}
+      }
+    },
+    "outro_date_0001_boardwalk_2": {
+      "bg": "boardwalk", "music": "music_romance_upbeat"
+    },
+    "intro_date_0001_boardwalk_3": {
+      "bg": "fair", "music": "music_romance_action_fun"
+    },
+    "outro_date_0001_boardwalk_3": {
+      "bg": "fair", "music": "music_romance_hijinks"
+    },
+    "inter_julian": {
+      "bg": "ch:bgz_romance_int_mirror_maze_carnival", "music": "music_romance_comedy_mischief"
+    },
+    "outro_date_0001_boardwalk_4": {
+      "bg": "boardwalk", "music": "music_romance_romcom"
+    },
+    "intro_date_0001_boardwalk_5": {
+      "bg": "fair/sunset", "music": "music_romance_upbeat"
+    },
+    "outro_date_0001_boardwalk_5": {
+      "bg": "ch:bgz_romance_ext_wheel_ferris_view_day", "music": "music_romance_sentimental",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_ext_wheel_ferris_view_night"},
+        "14": {"bg": "boardwalk/night", "music": "music_romance_romcom"},
+        "17": {"bg": "restaurant/night"},
+        "18": {"music": "music_romance_drama"},
+        "25": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_date_0001_boardwalk_6": {
+      "bg": "car/night", "music": "music_romance_hijinks"
+    },
+    "outro_date_0001_boardwalk_6": {
+      "bg": "field/night", "music": "music_romance_sentimental",
+      "lines": {
+        "24": {"bg": "house/night"},
+        "28": {"skip": true},
+        "29": {"skip": true}
+      }
+    }
+  }
+}

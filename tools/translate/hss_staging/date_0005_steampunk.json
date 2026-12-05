@@ -1,0 +1,63 @@
+{
+  "about": "Steam Come True (Dates batch D3, 2026-12-05): Sakura's bet over Dragon Blades IV in the Nerd Hangout, then the steampunk faire: the costume booth, the dragon ride and the bartitsu demo, faire snacks, airship bumper cars, root beer and Sakura's siblings, and the Steampunk Ball.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "computer_lab", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "17": {"music": "music_romance_romcom"},
+        "27": {"text": "This date is a \"what if\": playing it won't change who you're dating."},
+        "28": {"skip": true}
+      },
+      "menu_take": {"What do you say to Sakura?": "I'm in. Let's do it!"}
+    },
+    "outro_date_0005_steampunk_1": {
+      "bg": "ch:bgz_romance_ext_fair_town_square_day", "music": "music_romance_upbeat",
+      "lines": {
+        "11": {"bg": "ch:bgz_romance_int_backstage_storage_props_costumes_neutral"}
+      }
+    },
+    "intro_date_0005_steampunk_2": {
+      "bg": "ch:bgz_romance_int_backstage_storage_props_costumes_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_date_0005_steampunk_2": {
+      "bg": "ch:bgz_romance_int_backstage_storage_props_costumes_neutral", "music": "music_romance_hijinks"
+    },
+    "inter_ride": {
+      "bg": "ch:bgz_romance_ext_fair_town_square_day", "music": "music_adventure_exciting",
+      "lines": {
+        "10": {"music": "music_romance_romcom"}
+      }
+    },
+    "inter_bartistu": {
+      "bg": "ch:bgz_romance_ext_fair_town_square_day", "music": "music_romance_action_fun"
+    },
+    "outro_date_0005_steampunk_3": {
+      "bg": "ch:bgz_romance_ext_fair_town_square_day", "music": "music_romance_cheerful"
+    },
+    "intro_date_0005_steampunk_4": {
+      "bg": "ch:bgz_romance_ext_fair_town_square_day", "music": "music_romance_action_fun"
+    },
+    "outro_date_0005_steampunk_4": {
+      "bg": "ch:bgz_romance_ext_fair_town_square_day", "music": "music_romance_action_fun",
+      "lines": {
+        "8": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_date_0005_steampunk_5": {
+      "bg": "ch:bgz_romance_ext_fair_town_square_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "22": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_date_0005_steampunk_6": {
+      "bg": "ch:bgz_romance_ext_fair_town_square_day", "music": "music_romance_upbeat"
+    },
+    "outro_date_0005_steampunk_6": {
+      "bg": "ch:bgz_romance_ext_fair_town_square_day", "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "25": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

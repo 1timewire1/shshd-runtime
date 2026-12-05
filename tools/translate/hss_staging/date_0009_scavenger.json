@@ -1,0 +1,63 @@
+{
+  "about": "A Hint of Romance (Dates batch D1, 2026-12-05): Autumn takes you on a radio station's town-wide scavenger hunt; rules on a cafe napkin, dressing up the zoo's lion statue, bluffing into a black-tie museum opening, serenading a couple in the library, a leap between rooftops at sundown, and one last item on the list at her door. Follows The Art of Love in its series (it also needs ch. 5 part 2, so after ch. 5).",
+  "scenes": {
+    "inter_preview": {
+      "bg": "street", "music": "music_romance_friendly"
+    },
+    "outro_date_0009_scavenger_1": {
+      "bg": "cafe", "music": "music_romance_cheerful",
+      "lines": {
+        "9": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_date_0009_scavenger_2": {
+      "bg": "cafe", "music": "music_romance_comedy_mischief"
+    },
+    "outro_date_0009_scavenger_2": {
+      "bg": "zoo", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"fix": {"I'll dressed up": "I'll dress up"}},
+        "17": {"music": "music_romance_thoughtful"},
+        "26": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_date_0009_scavenger_3": {
+      "bg": "ch:bgz_romance_ext_gala_museum_day", "music": "music_romance_hijinks"
+    },
+    "outro_date_0009_scavenger_3": {
+      "bg": "ch:bgz_romance_int_gala_museum_neutral", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "17": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_date_0009_scavenger_4": {
+      "bg": "library", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "18": {"music": "music_romance_electronic_dance_party"},
+        "26": {"music": "music_romance_hijinks"},
+        "29": {"bg": "quad/sunset", "music": "music_romance_sentimental"},
+        "35": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_date_0009_scavenger_5": {
+      "bg": "ch:bg_romance_ext_rooftop_city_day", "music": "music_romance_adventurous"
+    },
+    "outro_date_0009_scavenger_5": {
+      "bg": "ch:bg_romance_ext_rooftop_city_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "6": {"fix": {"meets you gaze": "meets your gaze"}},
+        "13": {"music": "music_romance_upbeat"},
+        "22": {"bg": "street/sunset"}
+      }
+    },
+    "outro_date_0009_scavenger_6": {
+      "bg": "street/night", "music": "music_romance_sentimental",
+      "lines": {
+        "16": {"bg": "house/night"},
+        "32": {"skip": true},
+        "33": {"skip": true}
+      }
+    }
+  }
+}

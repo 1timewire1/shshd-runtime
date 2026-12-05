@@ -1,0 +1,57 @@
+{
+  "about": "The Art of Love (Dates batch D1, 2026-12-05): Autumn's five paintings of her happiest memories become a day around town; a sundae at her childhood ice cream parlor, the view from her tree in the woods, dancing through the plaza fountains, the spot at school where you met, and a moonlit lake when the skating rink is closed. Default place kept (after ch. 3).",
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bgz_romance_int_parlor_gallery_day", "music": "music_romance_friendly",
+      "menu_take": {"What do you say?": "Saturday sounds great!", "What do you say to Autumn?": "Autumn, relax... I like you too."},
+      "lines": {
+        "28": {"text": "This date is a \"what if\": playing it won't change who you're dating."},
+        "29": {"skip": true}
+      }
+    },
+    "outro_date_0002_memory_1": {
+      "bg": "bedroom", "music": "music_romance_cheerful",
+      "lines": {
+        "2": {"bg": "house"},
+        "6": {"bg": "ch:bgz_romance_int_shop_icecream_day"}
+      }
+    },
+    "intro_date_0002_memory_2": {
+      "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_cheerful"
+    },
+    "outro_date_0002_memory_2": {
+      "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"fix": {"I've been years": "It's been years"}},
+        "42": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0002_memory_3": {
+      "bg": "forest", "music": "music_romance_adventurous",
+      "lines": {
+        "10": {"bg": "mountain", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0002_memory_4": {
+      "bg": "ch:bgz_romance_ext_town_fountain_generic_day", "music": "music_romance_hijinks"
+    },
+    "outro_date_0002_memory_4": {
+      "bg": "ch:bgz_romance_ext_town_fountain_generic_day", "music": "music_romance_upbeat"
+    },
+    "outro_date_0002_memory_5": {
+      "bg": "quad", "music": "music_romance_sentimental"
+    },
+    "intro_date_0002_memory_6": {
+      "bg": "street", "music": "music_romance_friendly"
+    },
+    "outro_date_0002_memory_6": {
+      "bg": "street", "music": "music_romance_wistful",
+      "lines": {
+        "4": {"music": "music_romance_adventurous"},
+        "9": {"bg": "lake/night", "music": "music_romance_sentimental"},
+        "28": {"skip": true},
+        "29": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "about": "The Quinceanera (Dates batch D1, 2026-12-05): Julian takes you to Hope's quinceanera in a hotel ballroom; Hope's backstage panic, a chilly welcome from his family, the toast, two dancers short for the waltz, and one last dance under a heart-shaped spotlight. Placed after ch. 4 (2026-12-05) so it comes after the Hope's Story side stories it reads (Hope's Story III: \"you helped her so much with her problems at school\").",
+  "place": "prim_0004_homecoming",
+  "scenes": {
+    "inter_preview": {
+      "bg": "mall_inside", "music": "music_romance_friendly",
+      "lines": {
+        "15": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_date_0006_quinceanera_1": {
+      "bg": "mall_inside", "music": "music_romance_romcom",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_date_0006_quinceanera_2": {
+      "bg": "house", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding"},
+        "16": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_date_0006_quinceanera_2": {
+      "bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding", "music": "music_romance_tense_new",
+      "lines": {
+        "9": {"bg": "dressing_room"},
+        "23": {"music": "music_romance_thoughtful"},
+        "27": {"bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding", "music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0006_quinceanera_3": {
+      "bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_tense_brewing"},
+        "24": {"music": "music_romance_sentimental"},
+        "45": {"fix": {"Oh, hardly, It was": "Oh, hardly. It was"}},
+        "50": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_date_0006_quinceanera_4": {
+      "bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding", "music": "music_romance_tense_sad"
+    },
+    "outro_date_0006_quinceanera_4": {
+      "bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding", "music": "music_romance_tense_sad",
+      "lines": {
+        "6": {"music": "music_romance_adventurous"}
+      }
+    },
+    "inter_waltz": {
+      "bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding", "music": "music_romance_sentimental",
+      "lines": {
+        "11": {"fix": {"pull you in": "pulls you in"}}
+      }
+    },
+    "outro_date_0006_quinceanera_5": {
+      "bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding", "music": "music_romance_cheerful",
+      "lines": {
+        "19": {"fix": {"happy to keeping talking": "happy to keep talking"}}
+      }
+    },
+    "intro_date_0006_quinceanera_6": {
+      "bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding", "music": "music_romance_sentimental"
+    },
+    "outro_date_0006_quinceanera_6": {
+      "bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding", "music": "music_romance_sentimental",
+      "lines": {
+        "0": {"fix": {"heart-sharped": "heart-shaped"}},
+        "18": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

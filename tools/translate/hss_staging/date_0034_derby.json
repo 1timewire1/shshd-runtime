@@ -1,0 +1,67 @@
+{
+  "about": "Derby Dreams (Dates batch D2, 2026-12-05): Mia flies you first class to the Kentucky Derby; the Stallions and Medallions Gala, a bet and a photobomb at the races, grooming horses on a private stable tour, her fear of giving horses up, and a sunset ride.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "classroom", "music": "music_romance_romcom"
+    },
+    "outro_date_0034_derby_1": {
+      "bg": "ch:bgz_romance_int_plane_firstclass_seats_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "9": {"music": "music_romance_wistful"},
+        "16": {"bg": "ch:bgz_romance_ext_gala_museum_day", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_date_0034_derby_2": {
+      "bg": "ballroom",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0034_derby_2": {
+      "lines": {
+        "21": {"bg": "hotel_room", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_date_0034_derby_3": {
+      "bg": "ch:bg_romance_ext_racetrack_grassy_day", "music": "music_romance_cheerful",
+      "lines": {
+        "21": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_date_0034_derby_3": {
+      "lines": {
+        "3": {"music": "music_romance_hijinks"},
+        "19": {"music": "music_romance_romcom"},
+        "28": {"bg": "ch:bg_romance_int_stables_fancy_day"}
+      }
+    },
+    "inter_tour": {
+      "music": "music_romance_friendly",
+      "lines": {
+        "4": {"bg": "ch:bgz_romance_int_storage_saddles_neutral"}
+      }
+    },
+    "outro_date_0034_derby_4": {
+      "lines": {
+        "5": {"bg": "ch:bg_romance_int_stables_fancy_day"},
+        "18": {"music": "music_romance_wistful"}
+      }
+    },
+    "intro_date_0034_derby_5": {
+      "music": "music_romance_love_sad"
+    },
+    "outro_date_0034_derby_5": {
+      "lines": {
+        "23": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0034_derby_6": {
+      "bg": "stable/sunset", "music": "music_romance_adventurous",
+      "lines": {
+        "5": {"bg": "forest"},
+        "8": {"fix": {"Woah": "Whoa"}},
+        "25": {"bg": "stable/sunset", "music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

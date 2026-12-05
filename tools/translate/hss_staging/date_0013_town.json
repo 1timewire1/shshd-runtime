@@ -1,0 +1,70 @@
+{
+  "about": "Paint the Town (Dates batch D3, 2026-12-05): Koh asks you out in the hallway, then White Hot Wings at Wings Atomica, Monster Monday's 'Hivemind' at the old dollar theater, hustling two jerks at Jackie's Pool Hall, the brawl and the fight after it, and Koh letting you drive her motorcycle home.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "19": {"text": "This date is a \"what if\": playing it won't change who you're dating."},
+        "20": {"skip": true}
+      },
+      "menu_take": {"What do you say to Koh?": "I'm in!"}
+    },
+    "outro_date_0013_town_1": {
+      "bg": "hallway", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "12": {"bg": "street"}
+      }
+    },
+    "outro_date_0013_town_2": {
+      "bg": "diner", "music": "music_romance_hijinks"
+    },
+    "intro_date_0013_town_3": {
+      "bg": "city", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"bg": "movies"}
+      }
+    },
+    "outro_date_0013_town_3": {
+      "bg": "movies", "music": "music_romance_comedy_mischief"
+    },
+    "intro_date_0013_town_4": {
+      "bg": "street/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_int_billiards_room_neutral"},
+        "7": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_date_0013_town_4": {
+      "bg": "ch:bgz_romance_int_billiards_room_neutral", "music": "music_romance_comedy_mischief"
+    },
+    "intro_date_0013_town_5": {
+      "bg": "ch:bgz_romance_int_billiards_room_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "6": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_date_0013_town_5": {
+      "bg": "street/night", "music": "music_romance_action_fun",
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"},
+        "13": {"music": "music_romance_drama"},
+        "25": {"music": "music_romance_love_sad"}
+      }
+    },
+    "intro_date_0013_town_6": {
+      "bg": "street/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "15": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_date_0013_town_6": {
+      "bg": "street/night", "music": "music_romance_romcom",
+      "lines": {
+        "10": {"bg": "house/night"},
+        "15": {"fix": {"handing back to Koh": "handing it back to Koh"}},
+        "19": {"skip": true},
+        "20": {"skip": true}
+      }
+    }
+  }
+}

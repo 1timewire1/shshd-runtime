@@ -1145,6 +1145,22 @@ class ListsTests(unittest.TestCase):
         self.assertEqual(hss_lists.list_of('v0049_tert_ezra_6'), hss_lists.SIDE)
         self.assertEqual(hss_lists.list_of('upsell_0003_beckett'), hss_lists.GUESTS)
 
+    def test_at_one_place_a_date_follows_the_guest_story_that_unlocked_it(self):
+        # (Dates list before Guest Stories, but a guest's date comes after their story; a one-list series stays whole)
+        base = self.game
+
+        def game():
+            g = base()
+            g.config['quest_chain_list'] += [
+                dict(id='upsell_0001_g', quest_list=[dict(id='g_1', viewing_requirements=dict(completed_quests=['a_1']))]),
+                dict(id='date_0002_g', quest_list=[dict(id='dg_1', viewing_requirements=dict(completed_quests=['g_1']))])]
+            return g
+        self.game = game
+        _, lists, story = self.groups()
+        self.assertEqual(lists['Dates'], ['date_0001_d', 'date_0002_g'])
+        self.assertEqual(story[story.index('prim_0001_a'):story.index('prim_0002_b')],
+                         ['prim_0001_a', 'date_0001_d', 'upsell_0001_g', 'premium_0001_story', 'date_0002_g'])
+
     def test_a_side_story_a_staging_detours_to_is_no_episode(self):
         game = FakeGame()
         game.config['quest_chain_list'] = [dict(id=c, quest_list=[]) for c in ('prim_0006_overnight', 'premium_0003_julian')]

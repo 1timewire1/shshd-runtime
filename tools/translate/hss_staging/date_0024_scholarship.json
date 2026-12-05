@@ -1,0 +1,53 @@
+{
+  "about": "Miss Independent (Dates batch D2, 2026-12-05): Mia's second date: a road trip in her convertible to the McDermon Scholarship Gala, a waltz, the winning essay she has to read aloud, and her plan to pay her own way, in the hotel garden at night.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_upbeat"
+    },
+    "outro_date_0024_scholarship_1": {
+      "bg": "house", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "6": {"bg": "car"}
+      }
+    },
+    "intro_date_0024_scholarship_2": {
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_date_0024_scholarship_2": {
+      "music": "music_romance_indie_upbeat"
+    },
+    "outro_date_0024_scholarship_3": {
+      "bg": "hotel", "music": "music_romance_romcom",
+      "lines": {
+        "4": {"bg": "ballroom"},
+        "11": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0024_scholarship_4": {
+      "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_date_0024_scholarship_4": {
+      "lines": {
+        "4": {"music": "music_romance_wistful"}
+      }
+    },
+    "outro_date_0024_scholarship_5": {
+      "bg": "garden/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "16": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0024_scholarship_6": {
+      "lines": {
+        "26": {"bg": "car/night"},
+        "33": {"skip": true},
+        "34": {"skip": true}
+      }
+    }
+  }
+}

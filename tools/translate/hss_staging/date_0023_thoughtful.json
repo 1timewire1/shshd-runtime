@@ -1,0 +1,55 @@
+{
+  "about": "Change of Heart (Dates batch D1, 2026-12-05): a second date with Kara, planned around her; fusion food at Bamboo Burgers, trampoline dodgeball against your friends, lemonade and a Clarissa Brooke mug, and the next day her lumpy hand-knit scarf. Follows Queen of Hearst in its series (after ch. 58).",
+  "scenes": {
+    "inter_preview": {
+      "bg": "gym", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_date_0023_thoughtful_1": {
+      "bg": "house/night", "music": "music_romance_romcom",
+      "lines": {
+        "5": {"bg": "car/night"},
+        "12": {"bg": "alley/night"}
+      }
+    },
+    "intro_date_0023_thoughtful_2": {
+      "bg": "diner/night", "music": "music_romance_cheerful"
+    },
+    "outro_date_0023_thoughtful_2": {
+      "bg": "diner/night", "music": "music_romance_cheerful",
+      "lines": {
+        "10": {"bg": "street/night", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0023_thoughtful_3": {
+      "bg": "gym/night", "music": "music_romance_action_fun"
+    },
+    "outro_date_0023_thoughtful_3": {
+      "bg": "gym/night", "music": "music_romance_action_fun",
+      "lines": {
+        "18": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_date_0023_thoughtful_4": {
+      "bg": "cafe/night", "music": "music_romance_friendly",
+      "lines": {
+        "21": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_date_0023_thoughtful_4": {
+      "bg": "cafe/night", "music": "music_romance_tense_new",
+      "lines": {
+        "7": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_date_0023_thoughtful_5": {
+      "bg": "house", "music": "music_romance_romcom",
+      "lines": {
+        "37": {"skip": true},
+        "38": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "about": "More Than Friends (Dates batch D1, 2026-12-05): Payton asks you out over lattes; a new roller rink, Mexican tapas at Casa Corazon, a packed froyo shop, and a Rainbow Lights concert, where she runs up to the roof afraid a date could cost your friendship. Default place kept (after ch. 3).",
+  "scenes": {
+    "inter_preview": {
+      "bg": "mall_inside", "music": "music_romance_friendly",
+      "menu_take": {"What do you say to Payton?": "It sounds like a date!"},
+      "lines": {
+        "7": {"bg": "cafe", "fix": {"everyone walk inside": "everyone walks inside"}},
+        "25": {"music": "music_romance_romcom"},
+        "35": {"skip": true},
+        "36": {"skip": true}
+      }
+    },
+    "outro_date_0008_friends_1": {
+      "bg": "house/night", "music": "music_romance_romcom"
+    },
+    "intro_date_0008_friends_2": {
+      "bg": "arcade", "music": "music_romance_upbeat"
+    },
+    "outro_date_0008_friends_2": {
+      "bg": "arcade", "music": "music_romance_upbeat",
+      "lines": {
+        "43": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0008_friends_3": {
+      "bg": "ch:bgz_romance_int_restaurant_mexican_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0008_friends_4": {
+      "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_upbeat"
+    },
+    "outro_date_0008_friends_4": {
+      "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_upbeat",
+      "lines": {
+        "31": {"music": "music_romance_comedy_mischief"},
+        "41": {"bg": "street/night", "music": "music_romance_romcom"}
+      }
+    },
+    "intro_date_0008_friends_5": {
+      "bg": "ch:bgz_romance_int_venue_concert_vibrant_neutral", "music": "music_romance_electronic_dance_party"
+    },
+    "outro_date_0008_friends_5": {
+      "bg": "ch:bgz_romance_int_venue_concert_vibrant_neutral", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "9": {"music": "music_romance_sentimental"},
+        "15": {"music": "music_romance_tense_sad"},
+        "23": {"fix": {"things gets too romantic": "things get too romantic"}}
+      }
+    },
+    "intro_date_0008_friends_6": {
+      "bg": "rooftop/night", "music": "music_romance_tense_sad"
+    },
+    "outro_date_0008_friends_6": {
+      "bg": "rooftop/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "6": {"music": "music_romance_sentimental"},
+        "15": {"bg": "ch:bgz_romance_int_venue_concert_vibrant_neutral", "music": "music_romance_electronic_dance_party"},
+        "21": {"skip": true},
+        "22": {"skip": true}
+      }
+    }
+  }
+}

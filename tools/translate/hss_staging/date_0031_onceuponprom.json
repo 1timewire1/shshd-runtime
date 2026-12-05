@@ -1,0 +1,73 @@
+{
+  "about": "Once Upon A Prom (Dates batch D1, 2026-12-05): your answer in the balloon, prom shopping, dinner by limo, Prom at Winterrun Mansion (photo booth, dance floor, the hedge maze, the Royal Couple vote), Julian's \"I love you\", and an After Prom by Payton's fire pit until sunrise. Follows The Question in its series (after ch. 7).",
+  "scenes": {
+    "inter_preview": {
+      "bg": "city/night", "music": "music_romance_sentimental",
+      "menu_take": {"What do you say?": "Yes!"},
+      "lines": {
+        "5": {"bg": "field/night"},
+        "7": {"bg": "ch:bg_romance_int_hotel_ballroom_neutral_wedding"},
+        "10": {"bg": "street/night"},
+        "14": {"bg": "city/night"}
+      }
+    },
+    "outro_date_0031_onceuponprom_1": {
+      "bg": "boutique", "music": "music_romance_upbeat",
+      "lines": {
+        "14": {"bg": "cafe"}
+      }
+    },
+    "outro_date_0031_onceuponprom_2": {
+      "bg": "house/night", "music": "music_romance_romcom",
+      "lines": {
+        "14": {"bg": "diner/night"},
+        "16": {"bg": "restaurant/night"},
+        "18": {"bg": "restaurant/night"},
+        "29": {"bg": "mansion/night", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0031_onceuponprom_3": {
+      "bg": "mansion/night", "music": "music_romance_sentimental"
+    },
+    "outro_date_0031_onceuponprom_3": {
+      "bg": "ch:bg_romance_int_staircase_grand_neutral", "music": "music_romance_sentimental",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_int_booth_photo_generic_neutral", "music": "music_romance_romcom"},
+        "37": {"fix": {"need them....": "need them..."}},
+        "40": {"bg": "ballroom", "music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "intro_date_0031_onceuponprom_4": {
+      "bg": "ballroom", "music": "music_romance_electronic_dance_party"
+    },
+    "outro_date_0031_onceuponprom_4": {
+      "bg": "ballroom", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "20": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0031_onceuponprom_5": {
+      "bg": "maze/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "34": {"music": "music_romance_adventurous"},
+        "35": {"bg": "ballroom"}
+      }
+    },
+    "intro_date_0031_onceuponprom_6": {
+      "bg": "ballroom", "music": "music_romance_tense_brewing"
+    },
+    "outro_date_0031_onceuponprom_6": {
+      "bg": "ballroom", "music": "music_romance_tense_brewing",
+      "lines": {
+        "15": {"music": "music_romance_sentimental"},
+        "34": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_date_0031_onceuponprom_7": {
+      "bg": "backyard/night", "music": "music_romance_sentimental",
+      "lines": {
+        "14": {"bg": "rooftop"}
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "about": "Siren Song (Dates batch D3, 2026-12-05): your three-month anniversary with Ezra: Mia and Payton's hints in the hallway, a new song in the Musician Hangout and a band gig Mia never booked, questioning Payton at Oh La La Boutique, the duet at the Third Street coffee shop, and the candlelit rooftop.",
+  "place": "prim_0009_play",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "13": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_date_0030_anniversary_1": {
+      "bg": "hallway", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "11": {"music": "music_romance_romcom"},
+        "13": {"bg": "band_room", "fix": {"Musican": "Musician"}}
+      }
+    },
+    "intro_date_0030_anniversary_2": {
+      "bg": "band_room", "music": "music_romance_romcom"
+    },
+    "outro_date_0030_anniversary_2": {
+      "bg": "band_room", "music": "music_romance_thoughtful",
+      "lines": {
+        "26": {"music": "music_romance_romcom"},
+        "32": {"bg": "parking_lot", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_date_0030_anniversary_3": {
+      "bg": "boutique", "music": "music_romance_comedy_mischief"
+    },
+    "outro_date_0030_anniversary_3": {
+      "bg": "boutique", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "21": {"music": "music_romance_sentimental"},
+        "25": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_wistful"}
+      }
+    },
+    "intro_date_0030_anniversary_4": {
+      "bg": "street/night", "music": "music_romance_wistful",
+      "lines": {
+        "4": {"bg": "cafe/night"},
+        "7": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_date_0030_anniversary_4": {
+      "bg": "cafe/night", "music": "music_romance_cheerful",
+      "lines": {
+        "31": {"fix": {"four..`.": "four...`"}},
+        "33": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0030_anniversary_5": {
+      "bg": "rooftop/night", "music": "music_romance_sentimental",
+      "lines": {
+        "21": {"skip": true},
+        "22": {"skip": true}
+      }
+    }
+  }
+}

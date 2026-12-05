@@ -1,0 +1,74 @@
+{
+  "about": "Romantic Chemistry (Dates batch D2, 2026-12-05): Nishan asks you out through a microscope; a fancy dinner at Argent he's too nervous to enjoy, then the date he'd really choose: laser tag and DDR at the arcade, sugar balloons in the science lab, and stargazing at the lookout.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "menu_take": {"What do you say to Nishan?": "Let's do it!"},
+      "lines": {
+        "5": {"bg": "computer_lab"},
+        "8": {"music": "music_romance_romcom"},
+        "20": {"text": "This date is a \"what if\": playing it won't change who you're dating."},
+        "21": {"skip": true},
+        "25": {"narration": ["You tell Nishan yes."]}
+      }
+    },
+    "outro_date_0003_firsts_1": {
+      "bg": "house/sunset", "music": "music_romance_romcom",
+      "lines": {
+        "7": {"bg": "restaurant/night"}
+      }
+    },
+    "intro_date_0003_firsts_2": {
+      "bg": "restaurant/night", "music": "music_romance_sentimental",
+      "lines": {
+        "13": {"music": "music_romance_comedy_mischief"},
+        "17": {"skip": true},
+        "18": {"skip": true}
+      }
+    },
+    "outro_date_0003_firsts_2": {
+      "lines": {
+        "10": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_date_0003_firsts_3": {
+      "bg": "arcade", "music": "music_romance_action_fun"
+    },
+    "outro_date_0003_firsts_3": {
+      "music": "music_adventure_exciting",
+      "lines": {
+        "39": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_date_0003_firsts_4": {
+      "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "7": {"fix": {"know the `just`": "know `just`"}},
+        "19": {"skip": true},
+        "20": {"skip": true}
+      }
+    },
+    "outro_date_0003_firsts_4": {
+      "music": "music_romance_sentimental",
+      "lines": {
+        "16": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_date_0003_firsts_5": {
+      "bg": "lab", "music": "music_romance_hijinks",
+      "lines": {
+        "25": {"bg": "car/night"}
+      }
+    },
+    "intro_date_0003_firsts_6": {
+      "bg": "mountain/night", "music": "music_romance_sentimental"
+    },
+    "outro_date_0003_firsts_6": {
+      "lines": {
+        "23": {"fix": {"didn't meant": "didn't mean"}},
+        "39": {"skip": true},
+        "40": {"skip": true}
+      }
+    }
+  }
+}

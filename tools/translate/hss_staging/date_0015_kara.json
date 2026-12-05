@@ -1,0 +1,69 @@
+{
+  "about": "Queen of Hearst (Dates batch D1, 2026-12-05): you run into Kara at the mall just after her breakup with Max; mini golf, her favorite used bookstore and a rare Clarissa Brooke novel, a Hearst bonfire where Max shows up, a hard talk on the rocks, and a dance on the beach. Placed after ch. 58 (2026-12-05): Kara and Max date until she breaks up with him at the Victory Banquet, the preview reads that chapter's ending (\"Just because Max and I broke up...\"), and Max's \"new girl\" fits Lacey.",
+  "place": "prim_0058_banquet",
+  "scenes": {
+    "inter_preview": {
+      "bg": "boutique", "music": "music_romance_comedy_mischief",
+      "menu_take": {"What do you say to Kara?": "Yup! I'll pick you up tomorrow."}
+    },
+    "outro_date_0015_kara_1": {
+      "bg": "house", "music": "music_romance_romcom",
+      "lines": {
+        "4": {"bg": "car"},
+        "10": {"bg": "ch:bgz_romance_ext_park_theme_golf_day"}
+      }
+    },
+    "intro_date_0015_kara_2": {
+      "bg": "ch:bgz_romance_ext_park_theme_golf_day", "music": "music_romance_action_fun"
+    },
+    "outro_date_0015_kara_2": {
+      "bg": "ch:bgz_romance_ext_park_theme_golf_day", "music": "music_romance_action_fun",
+      "lines": {
+        "35": {"bg": "parking_lot", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_date_0015_kara_3": {
+      "bg": "street", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"bg": "ch:bg_flat_int_bookshop_quaint_day"}
+      }
+    },
+    "outro_date_0015_kara_3": {
+      "bg": "ch:bg_flat_int_bookshop_quaint_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"fix": {"more of classic lit": "more of a classic lit"}},
+        "15": {"music": "music_romance_sentimental"},
+        "42": {"bg": "ch:bgz_romance_ext_beach_bonfire_night", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_date_0015_kara_4": {
+      "bg": "ch:bgz_romance_ext_beach_bonfire_night", "music": "music_romance_friendly",
+      "lines": {
+        "17": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_date_0015_kara_4": {
+      "bg": "ch:bgz_romance_ext_beach_bonfire_night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "28": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_date_0015_kara_5": {
+      "bg": "beach/night", "music": "music_romance_tense_sad"
+    },
+    "outro_date_0015_kara_5": {
+      "bg": "beach/night", "music": "music_romance_love_sad",
+      "lines": {
+        "45": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0015_kara_6": {
+      "bg": "beach/night", "music": "music_romance_sentimental",
+      "lines": {
+        "9": {"bg": "house/night"},
+        "16": {"skip": true},
+        "17": {"skip": true}
+      }
+    }
+  }
+}

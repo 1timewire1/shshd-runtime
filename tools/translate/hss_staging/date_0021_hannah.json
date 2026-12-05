@@ -1,0 +1,65 @@
+{
+  "about": "Cross My Heart (Dates batch D3, 2026-12-05): Hannah flirts over horseshoes at a tailgate, then chicken and waffles and line dancing at Stampede, BB shooting at her ranch, freeing a foal from a barbed wire fence, and Hannah's song in the bed of her truck.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "parking_lot", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "12": {"music": "music_romance_romcom"}
+      },
+      "menu_take": {"What do you say?": "Let's go out tomorrow!"}
+    },
+    "outro_date_0021_hannah_1": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_cheerful",
+      "lines": {
+        "1": {"bg": "house"},
+        "8": {"bg": "saloon"}
+      }
+    },
+    "intro_date_0021_hannah_2": {
+      "bg": "saloon", "music": "music_romance_friendly"
+    },
+    "outro_date_0021_hannah_2": {
+      "bg": "saloon", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"},
+        "15": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_date_0021_hannah_3": {
+      "bg": "saloon", "music": "music_romance_action_fun"
+    },
+    "outro_date_0021_hannah_3": {
+      "bg": "saloon", "music": "music_romance_action_fun",
+      "lines": {
+        "14": {"music": "music_romance_romcom"}
+      }
+    },
+    "inter_shoot": {
+      "bg": "farm/sunset", "music": "music_romance_adventurous"
+    },
+    "outro_date_0021_hannah_4": {
+      "bg": "farm/sunset", "music": "music_romance_adventurous",
+      "lines": {
+        "15": {"music": "music_romance_sentimental"},
+        "25": {"bg": "stable/sunset", "music": "music_romance_tense_new"}
+      }
+    },
+    "intro_date_0021_hannah_5": {
+      "bg": "stable/sunset", "music": "music_romance_tense_action"
+    },
+    "outro_date_0021_hannah_5": {
+      "bg": "stable/sunset", "music": "music_romance_tense_action",
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"},
+        "23": {"bg": "stable/night", "music": "music_romance_sentimental"},
+        "28": {"bg": "farm/night"}
+      }
+    },
+    "outro_date_0021_hannah_6": {
+      "bg": "farm/night", "music": "music_romance_sentimental",
+      "lines": {
+        "14": {"fix": {"case.... thanks": "case... thanks"}}
+      }
+    }
+  }
+}

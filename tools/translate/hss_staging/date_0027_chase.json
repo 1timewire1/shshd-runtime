@@ -1,0 +1,69 @@
+{
+  "about": "From Spain With Love (Dates batch D3, 2026-12-05): Chase asks you to Spain at the school gates, then first class to Barcelona, La Rambla and tapas, the running of the bulls in Pamplona, the Sagrada Familia and Chase's failing deal, the lunch where he saves it his own way, and a sail on the Mediterranean.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "school_front", "music": "music_romance_romcom",
+      "lines": {
+        "15": {"text": "This date is a \"what if\": playing it won't change who you're dating."},
+        "16": {"skip": true}
+      },
+      "menu_take": {"What do you say to Chase?": "Absolutely! I'd love to go to Spain with you!"}
+    },
+    "outro_date_0027_chase_1": {
+      "bg": "ch:bgz_romance_int_plane_firstclass_seats_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"},
+        "19": {"bg": "hotel_room", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_date_0027_chase_2": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_upbeat"
+    },
+    "outro_date_0027_chase_2": {
+      "bg": "restaurant", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"bg": "ch:bgz_romance_ext_market_farmers_day"},
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_date_0027_chase_3": {
+      "bg": "ch:bgz_historical_ext_streets_renaissance_day", "music": "music_romance_tense_action"
+    },
+    "outro_date_0027_chase_3": {
+      "bg": "ch:bgz_historical_ext_streets_renaissance_day", "music": "music_romance_tense_action",
+      "lines": {
+        "8": {"music": "music_adventure_exciting"},
+        "11": {"bg": "hotel_room", "music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_date_0027_chase_4": {
+      "bg": "ch:bgz_historical_ext_streets_renaissance_day", "music": "music_romance_cheerful",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_int_cathedral_colorful_day"},
+        "5": {"bg": "ch:bgz_historical_ext_streets_renaissance_day"},
+        "10": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_date_0027_chase_4": {
+      "bg": "ch:bgz_romance_ext_cathedral_royal_day", "music": "music_romance_tense_electronic",
+      "lines": {
+        "8": {"fix": {"I thinks this deal": "I think this deal", "Father forbid me": "Father forbade me"}},
+        "20": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_date_0027_chase_5": {
+      "bg": "restaurant", "music": "music_romance_tense_electronic",
+      "lines": {
+        "15": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_date_0027_chase_6": {
+      "bg": "boat", "music": "music_romance_cheerful",
+      "lines": {
+        "10": {"music": "music_romance_romcom"},
+        "36": {"skip": true},
+        "37": {"skip": true}
+      }
+    }
+  }
+}

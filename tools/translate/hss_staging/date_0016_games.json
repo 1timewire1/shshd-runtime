@@ -1,0 +1,62 @@
+{
+  "about": "Love Games (Dates batch D3, 2026-12-05): Sakura's treasure chest in your locker, then a VR quest in Stone Sky from her living room couch: the statues on the mountain, sneaking into King Moonblade's castle, the Dread Beast of Mothangar, a blackout by candlelight, and the Treasure of Al'vynna.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_romcom"
+    },
+    "outro_date_0016_games_1": {
+      "bg": "hallway", "music": "music_romance_romcom",
+      "lines": {
+        "8": {"bg": "ch:bg_romance_int_home_living_room_warm_day"},
+        "11": {"bg": "ch:bgz_romance_int_armory_sword_bows_neutral", "music": "music_romance_adventurous"},
+        "19": {"fix": {"etherial": "ethereal"}},
+        "21": {"bg": "ch:bg_fantasy_ext_grasslands_empty_day"}
+      }
+    },
+    "intro_date_0016_games_2": {
+      "bg": "ch:bg_fantasy_ext_mountains_castle_day", "music": "music_romance_adventurous",
+      "lines": {
+        "6": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_date_0016_games_2": {
+      "bg": "ch:bg_fantasy_ext_mountains_castle_day", "music": "music_romance_tense_action",
+      "lines": {
+        "6": {"music": "music_romance_wistful"},
+        "32": {"bg": "castle", "music": "music_romance_adventurous"}
+      }
+    },
+    "inter_sneak": {
+      "bg": "garden", "music": "music_romance_hijinks"
+    },
+    "outro_date_0016_games_3": {
+      "bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "29": {"bg": "castle", "music": "music_romance_romcom"}
+      }
+    },
+    "intro_date_0016_games_4": {
+      "bg": "ch:bg_fantasy_ext_grasslands_empty_day", "music": "music_romance_tense_action"
+    },
+    "outro_date_0016_games_4": {
+      "bg": "ch:bg_fantasy_ext_grasslands_empty_day", "music": "music_romance_tense_action",
+      "lines": {
+        "26": {"music": "music_romance_comedy_mischief"},
+        "29": {"bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night"}
+      }
+    },
+    "outro_date_0016_games_5": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_sentimental",
+      "lines": {
+        "24": {"music": "music_romance_romcom"},
+        "31": {"bg": "ch:bg_fantasy_ext_grasslands_empty_day"}
+      }
+    },
+    "intro_date_0016_games_6": {
+      "bg": "ch:bg_fantasy_ext_grasslands_empty_day", "music": "music_romance_adventurous"
+    },
+    "outro_date_0016_games_6": {
+      "bg": "ch:bgz_romance_ext_waterfall_beautiful_night", "music": "music_romance_sentimental"
+    }
+  }
+}
