@@ -1,0 +1,106 @@
+{
+  "about": "Soccer Sabotage: The Unused Draft (bonus, 2026-12-05): test_requirements.lua's earlier draft of chapter 20, parts 5-15, played as Extras' last episode (hss.DRAFT_CHAINS). Pictures and music follow the real chapter's staging; the tournament reads the position you played in ch. 20.",
+  "picks": {"test_requirements_13": {"2": {"choose": true, "ask": "Who takes the first penalty?"}, "3": {"choose": true, "ask": "And the second?"}}},
+  "scenes": {
+    "intro_test_requirements_5": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "narration": ["What follows is an unused early draft of chapter 20, Soccer Sabotage, found in the game's files. Some of it changed before release, and some never made it in.",
+                    "Early one morning, your brand-new soccer team lines up on the practice field to meet its coaches."]
+    },
+    "intro_test_requirements_6": {
+      "bg": "lab", "music": "music_romance_thoughtful"
+    },
+    "outro_test_requirements_7": {
+      "bg": "rec_room", "music": "music_romance_comedy_mischief",
+      "narration": ["The tests point to a woodworking shop across town. Nishan calls in Wes, and you hand him an envelope of the school's money."]
+    },
+    "intro_test_requirements_8": {
+      "bg": "ch:bgz_romance_int_store_woodshop_carvings_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_test_requirements_8": {
+      "music": "music_romance_comedy_mischief",
+      "lines": {
+        "3": {"bg": "computer_lab"},
+        "5": {"bg": "ch:bgz_romance_int_store_woodshop_carvings_neutral"},
+        "9": {"bg": "computer_lab", "music": "music_crime_chill_long"},
+        "11": {"fix": {"crossreferenced": "cross-referenced"}},
+        "14": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_test_requirements_9": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "narration": ["You follow Autumn out to the soccer field at a run."]
+    },
+    "outro_test_requirements_9": {
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_test_requirements_10": {
+      "bg": "skate_park", "music": "music_romance_action_fun"
+    },
+    "outro_test_requirements_10": {
+      "music": "music_romance_adventurous",
+      "lines": {
+        "6": {"bg": "field"},
+        "13": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_test_requirements_11": {
+      "bg": "ch:bgz_romance_ext_field_soccer_day", "music": "music_romance_marching",
+      "narration": ["Mia spends the rest of the day rounding up fans, and the next morning, busloads of your classmates head for Athena Academy."],
+      "lines": {
+        "2": {"music": "music_romance_adventurous"},
+        "22": {"skip": true},
+        "23": {"music": "music_romance_tense_brewing"},
+        "31": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_test_requirements_12": {
+      "music": "music_romance_tense_sad",
+      "lines": {
+        "6": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_test_requirements_12": {
+      "lines": {
+        "25": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_test_requirements_13": {
+      "music": "music_romance_drama",
+      "narration": ["It all comes down to the shootout, and Athena kicks first."]
+    },
+    "outro_test_requirements_13": {
+      "lines": {
+        "0": {"fix": {"a piece": "apiece"}},
+        "24": {"music": "music_romance_upbeat"},
+        "31": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "outro_test_requirements_14": {
+      "bg": "pool_outdoor/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["That night, the celebration runs in three places at once: you throw one party with a slacker, Nishan another with the student council, and Payton the last with her gamer friends."],
+      "lines": {
+        "4": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_test_requirements_15": {
+      "bg": "bedroom/night", "music": "music_adventure_sad",
+      "lines": {
+        "2": {"fix": {"crosslegged": "cross-legged"}},
+        "8": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_test_requirements_15": {
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "13": {"bg": "house/night", "music": "music_romance_tense_brewing"},
+        "20": {"music": "music_crime_sad_long"},
+        "27": {"skip": true},
+        "28": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Here the draft ends."]}
+}

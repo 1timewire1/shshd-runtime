@@ -61,8 +61,9 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # 23 side batch S1's places; 24 S2's; 25 S3-S4's; 26 S5-S6's; 27 the named dates' (and Story Order puts a guest's date
 # after their guest story); 28 the guest stories'; 29 the story premiums'; 30 the
 # holidays'; 31 the Lincoln Memorial (ch. 67) and partner picks that offer friends who speak in the quest; 32 the pool
-# hall and Cinderella's hearth from Choices' new pictures; 33 the clique stories'.
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 33
+# hall and Cinderella's hearth from Choices' new pictures; 33 the clique stories'; 34 the unused draft of Soccer Sabotage
+# in Extras (DRAFT_CHAINS).
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 34
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -172,6 +173,42 @@ def prop(key):
 # "Chemical Reaction" again).
 ORIGINAL_SCRIPTS = {'tert_0052_throne.lua', 'building_trigger_scripts.lua'}
 ORIGINAL_TITLES = {'prim_0086_trial'}
+# Unused drafts the game's files keep with no quest chain of their own, played as a bonus episode (HSS_HU_PLAN.md
+# "Leftovers", 2026-11-30; owner, 2026-12-05): test_requirements.lua, a requirements test harness built on an earlier
+# draft of Soccer Sabotage (ch. 20) parts 5-15 (Wes's distraction at the wood shop, Sakura's fear of the ball and the
+# skaters' pep talk, the final, Autumn's locket). Each part is the real quest (its giver, its picks) playing the draft's
+# scenes; its parts 1-4 and "inter_test" scenes are only test messages, and so are the outros of parts 5 and 6
+# (`no_outro`). `extra_picks`: parts whose draft names one more pick than the real quest sends (part 5's shake).
+DRAFT_CHAINS = {'test_requirements': dict(source='prim_0020_soccer', parts=range(5, 16), script='test_requirements.lua',
+                                           title='Soccer Sabotage: The Unused Draft', no_outro={5, 6},
+                                           extra_picks={5: 1})}
+# A draft reads its own part's property where the real chapter sets it: the position you played in ch. 20.
+PROPERTY_QUESTS = {'test_requirements_5': 'prim_0020_soccer_5'}
+GENERIC_SEND = {'type': 'COMPLETION_REQUIREMENT_SENT_CHARACTER',
+                'sent_character_requirement': {'requirement_type': 'CHAR_REQUIREMENT_TYPE_SEND_ON_QUEST_GENERIC',
+                                               'min_count': 1}}
+
+
+def draft_chain(chains, chain_id, source, parts, script, title, no_outro=(), extra_picks=None):
+    """A DRAFT_CHAINS chain, from its source chain's quests: each part renumbered from 1 under `chain_id` (its scenes
+    auto-named from the draft's own numbers, intro_test_requirements_5...), its scripts the draft's."""
+    real = next(c for c in chains if c.get('id') == source)
+    by_number = {int(q['id'].rsplit('_', 1)[1]): q for q in Game._list(real.get('quest_list'))}
+    quests = []
+    for k, n in enumerate(parts, 1):
+        q = {key: value for key, value in by_number[n].items() if key not in ('viewing_requirements', 'end_script')}
+        q.update(id=f'{chain_id}_{n}', title=f'{title}, Part {k}')
+        if by_number[n].get('end_script') and n not in no_outro:
+            q['end_script'] = by_number[n]['end_script']
+        for key in ('start_script', 'end_script'):
+            if q.get(key):
+                q[key] = {'script_name': script, 'quest_autoname': True}
+        requirements = list((q.get('completion_requirements_list') or {}).get('requirements') or [])
+        requirements += [GENERIC_SEND] * (extra_picks or {}).get(n, 0)
+        q['completion_requirements_list'] = {'requirements': requirements}
+        quests.append(q)
+    return {'id': chain_id, 'icon_image': real.get('icon_image'), 'display_priority': 0,
+            'quest_list': {'quests': quests}}
 
 
 @dataclass
@@ -205,7 +242,13 @@ class Game:
         return value or []
 
     def chains(self):
-        return self._list(self.config.get('quest_chain_list'))
+        """The config's chains, then the DRAFT_CHAINS whose script the game has."""
+        found = self._list(self.config.get('quest_chain_list'))
+        if ('drafts',) not in self._parsed:
+            self._parsed[('drafts',)] = [draft_chain(found, chain_id, **spec) for chain_id, spec in DRAFT_CHAINS.items()
+                                         if (self.apk / 'assets' / spec['script']).exists()
+                                         and any(c.get('id') == spec['source'] for c in found)]
+        return found + self._parsed[('drafts',)]
 
     def chain(self, chain_id):
         chain = next((c for c in self.chains() if c.get('id') == chain_id), None)
@@ -590,8 +633,9 @@ def scan(game: Game):
                     args = node[2]
                     if name in ('hss.getGameProperty', 'hss.hasGameProperty') and len(args) >= 2 \
                             and args[0][0] == 'str' and args[1][0] == 'str':
-                        if chain_of.get(args[0][1], chain_id) != chain_id:
-                            result.flags.add((args[0][1], args[1][1]))
+                        quest = PROPERTY_QUESTS.get(args[0][1], args[0][1])
+                        if chain_of.get(quest, chain_id) != chain_id:
+                            result.flags.add((quest, args[1][1]))
                     elif name == 'hss.tutorialIsQuestFinished' and args and args[0][0] == 'str':
                         if chain_of.get(args[0][1], chain_id) != chain_id:
                             result.finished.add(args[0][1])
@@ -1199,6 +1243,7 @@ class Episode:
         return self.properties[(quest, key)]
 
     def game_property(self, quest, key):
+        quest = PROPERTY_QUESTS.get(quest, quest)
         if quest in self.chain_quests:
             return self.property_variable(quest, key)
         flag = self.keys.flag(quest, key)
@@ -2581,7 +2626,7 @@ def select(game: Game):
         except (TranslateError, lua_subset.LuaSyntaxError):
             mine = set()
         closest, best = None, 0
-        for earlier, theirs in lines.items():
+        for earlier, theirs in (lines.items() if chain_id not in DRAFT_CHAINS else ()):   # (a draft: never a rerun)
             shared = len(mine & theirs)
             if shared > best:
                 closest, best = earlier, shared

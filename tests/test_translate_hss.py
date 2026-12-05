@@ -176,6 +176,27 @@ class HssTextTests(unittest.TestCase):
         self.assertEqual(hss.scene_name(dict(quest_autoname=True), 'one_2', 'intro'), 'intro_one_2')
         self.assertIsNone(hss.scene_name(None, 'q', 'intro'))
 
+    def test_a_draft_chain_is_its_sources_quests_playing_the_drafts_scenes(self):
+        send = {'type': 'COMPLETION_REQUIREMENT_SENT_CHARACTER',
+                'sent_character_requirement': {'requirement_type': 'CHAR_REQUIREMENT_TYPE_SEND_ON_QUEST_NAMED',
+                                               'character_reference_name': 'YOU', 'min_count': 1}}
+        script = {'script_name': 'real.lua', 'quest_autoname': True}
+        real = {'id': 'real', 'quest_list': {'quests': [
+            dict(id=f'real_{n}', title=f'Real, Part {n}', start_script=script, end_script=script,
+                 viewing_requirements={'completed_quests': [f'real_{n - 1}']},
+                 completion_requirements_list={'requirements': [send]}) for n in (1, 2, 3)]}}
+        draft = hss.draft_chain([real], 'draft', 'real', range(2, 4), 'draft.lua', 'The Draft', no_outro={2},
+                                extra_picks={3: 1})
+        first, second = draft['quest_list']['quests']
+        self.assertEqual((first['id'], first['title'], second['title']), ('draft_2', 'The Draft, Part 1', 'The Draft, Part 2'))
+        self.assertEqual(first['start_script'], {'script_name': 'draft.lua', 'quest_autoname': True})
+        self.assertNotIn('end_script', first)
+        self.assertNotIn('viewing_requirements', first)
+        self.assertEqual(hss.scene_name(second['end_script'], second['id'], 'outro'), 'outro_draft_3')
+        self.assertEqual(len(second['completion_requirements_list']['requirements']), 2)
+        self.assertEqual(len(real['quest_list']['quests'][2]['completion_requirements_list']['requirements']), 1)
+        self.assertEqual(hss.chain_title(draft['quest_list']['quests']), 'The Draft')
+
     def test_a_classmates_name_is_the_same_every_build(self):
         names = {'female': ['Ann', 'Bea'], 'male': ['Cal', 'Dov']}
         first = hss.classmate_name('one_2/1', 'male', names)
