@@ -1,0 +1,89 @@
+{
+  "about": "Red Carpet Getaway (Events batch P1, 2026-12-05): Payton wins a Hollywood trip and takes you, Autumn and Julian: a limo, the penthouse suite, sightseeing and dinner, the premiere, Dean Marcus at the after-party, and a room service party back at the hotel.",
+  "scenes": {
+    "outro_premium_0011_red_carpet_getaway_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["One afternoon, Payton comes running up to you on the quad."]
+    },
+    "intro_premium_0011_red_carpet_getaway_2": {
+      "bg": "airport", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"bg": "limo"}
+      }
+    },
+    "outro_premium_0011_red_carpet_getaway_2": {
+      "bg": "limo", "music": "music_romance_action_fun",
+      "lines": {
+        "16": {"music": "music_romance_comedy_mischief"},
+        "22": {"music": "music_romance_upbeat"},
+        "23": {"bg": "hotel"}
+      }
+    },
+    "intro_premium_0011_red_carpet_getaway_3": {
+      "bg": "hotel", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0011_red_carpet_getaway_3": {
+      "bg": "hotel_room", "music": "music_romance_cheerful"
+    },
+    "intro_premium_0011_red_carpet_getaway_4": {
+      "bg": "ch:bgz_romance_ext_sign_hollywood_day", "music": "music_romance_upbeat",
+      "narration": ["{QUEST_CHAR_1_NAME} tags along for the sightseeing."]
+    },
+    "outro_premium_0011_red_carpet_getaway_4": {
+      "bg": "ch:bgz_romance_int_boutique_upscale_closet_neutral", "music": "music_romance_romcom",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_romance_action_fun", "fix": {"a on-location": "an on-location"}},
+        "16": {"bg": "city/sunset", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0011_red_carpet_getaway_5": {
+      "bg": "restaurant/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "10": {"bg": "diner/night"}
+      }
+    },
+    "outro_premium_0011_red_carpet_getaway_5": {
+      "bg": "restaurant/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "11": {"bg": "diner/night"},
+        "15": {"bg": "hotel_room/night", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0011_red_carpet_getaway_6": {
+      "bg": "ch:bgz_romance_ext_premiere_carpet_red_night", "music": "music_romance_upbeat",
+      "lines": {
+        "25": {"bg": "movies/night"}
+      }
+    },
+    "outro_premium_0011_red_carpet_getaway_6": {
+      "bg": "movies/night", "music": "music_romance_romcom"
+    },
+    "intro_premium_0011_red_carpet_getaway_7": {
+      "bg": "ch:bgz_romance_ext_pool_hollywood_night", "music": "music_romance_romcom",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_int_house_party_generic_neutral"}
+      }
+    },
+    "outro_premium_0011_red_carpet_getaway_7": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_love_sad",
+      "lines": {
+        "16": {"music": "music_romance_comedy_mischief"},
+        "20": {"bg": "limo/night"},
+        "24": {"bg": "hotel_room/night", "music": "music_romance_wistful"}
+      }
+    },
+    "intro_premium_0011_red_carpet_getaway_8": {
+      "bg": "hotel_room/night", "music": "music_romance_sentimental",
+      "lines": {
+        "8": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_premium_0011_red_carpet_getaway_8": {
+      "bg": "hotel_room/night", "music": "music_romance_cheerful",
+      "lines": {
+        "4": {"fix": {"Thanks you, guys.": "Thank you, guys."}},
+        "6": {"bg": "ch:bgz_romance_int_plane_firstclass_seats_neutral", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}

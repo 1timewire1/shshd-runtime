@@ -1,0 +1,75 @@
+{
+  "about": "Couples Challenge (Events batch P2, 2026-12-05): at a Saturday schoolwide picnic you and your partner enter the Couples Challenge: a blindfolded obstacle course, a three-legged race, a scraped knee at the medic tent, the swan boats around the Isle of Love, and a prize dinner at a 1950s diner.",
+  "picks": {
+    "premium_0085_challenge_3": {"1": {"as": "premium_0085_challenge_2/1"}},
+    "premium_0085_challenge_4": {"1": {"as": "premium_0085_challenge_2/1"}},
+    "premium_0085_challenge_5": {"1": {"as": "premium_0085_challenge_2/1"}},
+    "premium_0085_challenge_6": {"1": {"as": "premium_0085_challenge_2/1"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "lines": {
+        "2": {"fix": {"there's game of volleyball": "there's a game of volleyball"}}
+      }
+    },
+    "outro_premium_0085_challenge_1": {
+      "bg": "field", "music": "music_romance_upbeat"
+    },
+    "intro_premium_0085_challenge_2": {
+      "bg": "field", "music": "music_romance_friendly",
+      "lines": {
+        "11": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_premium_0085_challenge_2": {
+      "bg": "field", "music": "music_romance_adventurous",
+      "lines": {
+        "23": {"music": "music_romance_hijinks"},
+        "27": {"music": "music_romance_romcom"},
+        "32": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_premium_0085_challenge_3": {
+      "bg": "field", "music": "music_romance_adventurous"
+    },
+    "outro_premium_0085_challenge_3": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "lines": {
+        "27": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0085_challenge_4": {
+      "bg": "field", "music": "music_romance_thoughtful"
+    },
+    "outro_premium_0085_challenge_4": {
+      "bg": "field",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0085_challenge_5": {
+      "bg": "lake", "music": "music_romance_adventurous"
+    },
+    "outro_premium_0085_challenge_5": {
+      "bg": "lake",
+      "lines": {
+        "2": {"music": "music_romance_romcom"},
+        "6": {"music": "music_romance_adventurous"},
+        "22": {"music": "music_romance_cheerful"},
+        "27": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_premium_0085_challenge_6": {
+      "bg": "diner/sunset", "music": "music_romance_romcom"
+    },
+    "outro_premium_0085_challenge_6": {
+      "bg": "diner/night", "music": "music_romance_romcom",
+      "lines": {
+        "22": {"music": "music_romance_sentimental"},
+        "23": {"bg": "house/night"}
+      }
+    }
+  }
+}

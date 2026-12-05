@@ -1,0 +1,91 @@
+{
+  "about": "Nishan's Fanfiction 2.0 (Events batch P2, 2026-12-05): Book Two of Nishan's fanfiction: Deadeye Wes's tip, the heist on Baron von Max's airship, a rescue from the cells, a battle with Ace's mind-controlled guards, a detour through Galaxy Nine, Nishan's writer's block, and the duel in a desert ghost town, read to your friends on the quad. Placed after The Jury (ch. 83): the fiction names Ace, Kallie, Koh, Ryan and Shane, \"a few of our newest friends\".",
+  "place": "prim_0083_jury",
+  "scenes": {
+    "inter_preview": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "23": {"skip": true},
+        "24": {"skip": true}
+      }
+    },
+    "outro_premium_0084_fanfiction2_1": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "11": {"bg": "ch:bgz_romance_ext_alleyway_city_night", "music": "music_crime_chill_long"},
+        "21": {"bg": "library", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0084_fanfiction2_2": {
+      "bg": "library", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"music": "music_romance_adventurous"},
+        "16": {"bg": "ch:bg_fantasy_int_airship_bridge_day"},
+        "20": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_premium_0084_fanfiction2_2": {
+      "bg": "library", "music": "music_romance_tense_brewing",
+      "lines": {
+        "1": {"bg": "ch:bg_fantasy_int_airship_bridge_day"},
+        "15": {"music": "music_romance_tense_action"},
+        "22": {"bg": "library", "music": "music_romance_hijinks"},
+        "25": {"bg": "ch:bg_fantasy_int_airship_bridge_day", "music": "music_romance_tense_action"},
+        "33": {"bg": "library", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0084_fanfiction2_3": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"bg": "ch:bg_fantasy_int_airship_bridge_day", "music": "music_crime_chill_long"},
+        "14": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_0084_fanfiction2_3": {
+      "bg": "ch:bg_fantasy_int_airship_bridge_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "10": {"fix": {"get away this": "get away with this"}},
+        "13": {"bg": "prison", "music": "music_romance_tense_new"},
+        "24": {"music": "music_romance_adventurous"},
+        "28": {"bg": "library", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0084_fanfiction2_4": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"bg": "ch:bg_fantasy_int_airship_bridge_day", "music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_0084_fanfiction2_4": {
+      "bg": "ch:bg_fantasy_int_airship_bridge_day", "music": "music_romance_tense_action",
+      "lines": {
+        "44": {"bg": "library", "music": "music_romance_friendly"},
+        "47": {"bg": "computer_lab", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0084_fanfiction2_5": {
+      "bg": "computer_lab", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"bg": "security", "music": "music_romance_tense_electronic"},
+        "8": {"bg": "ch:bgz_romance_ext_space_ship_night", "music": "music_romance_hijinks"},
+        "25": {"bg": "security", "music": "music_romance_comedy_mischief"},
+        "39": {"bg": "computer_lab"},
+        "44": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0084_fanfiction2_6": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"bg": "old_west", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_premium_0084_fanfiction2_6": {
+      "bg": "old_west", "music": "music_romance_tense_brewing",
+      "lines": {
+        "10": {"music": "music_romance_tense_action"},
+        "18": {"music": "music_adventure_exciting"},
+        "21": {"bg": "quad", "music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

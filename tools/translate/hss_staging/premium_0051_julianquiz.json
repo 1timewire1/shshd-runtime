@@ -1,0 +1,89 @@
+{
+  "about": "Do You Know Julian? (Events batch P3, 2026-12-05): Julian goes home sick, and your friends sneak soup and medicine in with a Know Your Friends quiz all about him: the shopping trip, his sports, the talent show skit, his favorite scary movie, Hearst, the carnival, why he joined your school, and the soup he finally sees through.",
+  "place": "prim_0021_art_festival",
+  "scenes": {
+    "inter_preview": {
+      "bg": "parking_lot", "music": "music_romance_thoughtful",
+      "lines": {
+        "12": {"bg": "cafeteria", "music": "music_romance_friendly"},
+        "19": {"music": "music_romance_upbeat"},
+        "32": {"skip": true},
+        "33": {"skip": true}
+      }
+    },
+    "outro_premium_0051_julianquiz_1": {
+      "bg": "cafeteria", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"bg": "store", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0051_julianquiz_2": {
+      "bg": "house", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"bg": "ch:bg_romance_int_home_living_room_warm_day"}
+      }
+    },
+    "outro_premium_0051_julianquiz_2": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0051_julianquiz_3": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0051_julianquiz_3": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day",
+      "lines": {
+        "18": {"music": "music_romance_comedy_mischief"},
+        "21": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0051_julianquiz_4": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0051_julianquiz_4": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day",
+      "lines": {
+        "22": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0051_julianquiz_5": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0051_julianquiz_5": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day",
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"},
+        "16": {"music": "music_romance_friendly"},
+        "19": {"music": "music_romance_comedy_mischief"},
+        "26": {"fix": {"if no else": "if no one else"}}
+      }
+    },
+    "intro_premium_0051_julianquiz_6": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0051_julianquiz_6": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day",
+      "lines": {
+        "41": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0051_julianquiz_7": {
+      "bg": "kitchen", "music": "music_romance_friendly",
+      "lines": {
+        "16": {"music": "music_romance_sentimental"},
+        "23": {"music": "music_romance_tense_brewing"},
+        "31": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_premium_0051_julianquiz_8": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_upbeat",
+      "lines": {
+        "24": {"music": "music_romance_friendly"},
+        "30": {"bg": "hallway"},
+        "37": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

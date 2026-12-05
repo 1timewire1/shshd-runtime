@@ -1,0 +1,46 @@
+{
+  "about": "The Perfect Prank (Events batch P1, 2026-12-05): the night of Payton's welcome party, Julian talks you and Payton into revenge on Kara: supplies for the prank, judo lessons for Payton, Kara's car, and a run for the fence.",
+  "scenes": {
+    "outro_premium_payton_1": {
+      "bg": "party/night", "music": "music_romance_comedy_mischief",
+      "narration": ["At Payton's welcome party, Kara has knocked a latte all over Payton's outfit, and Julian wants revenge tonight. He's asked if you're in."]
+    },
+    "outro_premium_payton_2": {
+      "bg": "cafe/night", "music": "music_romance_hijinks",
+      "lines": {
+        "11": {"bg": "store/night"},
+        "21": {"bg": "forest/night"},
+        "35": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_payton_3": {
+      "bg": "ch:bgz_romance_int_dojo_simple_neutral", "music": "music_romance_action_fun",
+      "narration": ["You call {QUEST_CHAR_2_NAME}, and she's happy to come along."]
+    },
+    "outro_premium_payton_3": {
+      "bg": "ch:bgz_romance_int_dojo_simple_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_payton_4": {
+      "bg": "house/night", "music": "music_romance_comedy_mischief",
+      "narration": ["You bring {QUEST_CHAR_1_NAME} in on the prank."]
+    },
+    "outro_premium_payton_4": {
+      "bg": "house/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "4": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_premium_payton_5": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_night", "music": "music_romance_tense_action"
+    },
+    "outro_premium_payton_5": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_night", "music": "music_romance_tense_action",
+      "lines": {
+        "17": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

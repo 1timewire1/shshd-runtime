@@ -1,0 +1,100 @@
+{
+  "about": "Great Eggspectations (Events batch P1, 2026-12-05): the Home Ec final project pairs you with your partner (a classmate if you're single) to raise an egg baby: naming and dressing it, planning its life, a day care and an In-Q-Bator, a lunchroom fumble, a raccoon, and Wes's lost egg in the school dumpsters.",
+  "picks": {"premium_0030_eggbaby_3": {"1": {"as": "premium_0030_eggbaby_2/1"}},
+            "premium_0030_eggbaby_4": {"1": {"as": "premium_0030_eggbaby_2/1"}},
+            "premium_0030_eggbaby_5": {"1": {"as": "premium_0030_eggbaby_2/1"}},
+            "premium_0030_eggbaby_6": {"1": {"as": "premium_0030_eggbaby_2/1"}},
+            "premium_0030_eggbaby_9": {"2": {"as": "premium_0030_eggbaby_2/1"}}},
+  "scenes": {
+    "preview_premium_0030_1": {
+      "bg": "hallway", "music": "music_romance_cheerful",
+      "narration": ["One morning, you're walking down the hallway before class."],
+      "lines": {
+        "21": {"skip": true},
+        "22": {"skip": true}
+      }
+    },
+    "outro_premium_0030_1": {
+      "bg": "hallway", "music": "music_romance_romcom",
+      "lines": {
+        "20": {"bg": "classroom"}
+      }
+    },
+    "intro_premium_0030_2": {
+      "bg": "classroom", "music": "music_romance_romcom"
+    },
+    "outro_premium_0030_2": {
+      "bg": "classroom", "music": "music_romance_cheerful"
+    },
+    "intro_premium_0030_3": {
+      "bg": "classroom", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0030_3": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "lines": {
+        "31": {"bg": "hallway"}
+      }
+    },
+    "intro_premium_0030_4": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0030_4": {
+      "bg": "classroom", "music": "music_romance_friendly",
+      "lines": {
+        "36": {"music": "music_romance_thoughtful"},
+        "48": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0030_5": {
+      "bg": "quad", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0030_5": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "19": {"bg": "cafeteria", "music": "music_romance_action_fun"}
+      }
+    },
+    "intro_premium_0030_6": {
+      "bg": "cafeteria", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0030_6": {
+      "bg": "cafeteria", "music": "music_romance_action_fun",
+      "lines": {
+        "19": {"bg": "quad", "music": "music_romance_friendly"},
+        "26": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_premium_0030_7": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "9": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_premium_0030_7": {
+      "bg": "quad", "music": "music_romance_tense_new",
+      "lines": {
+        "17": {"bg": "ch:bgz_romance_ext_dumpster_back_day", "music": "music_romance_comedy_mischief"},
+        "23": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0030_8": {
+      "bg": "ch:bgz_romance_ext_dumpster_back_day", "music": "music_romance_thoughtful"
+    },
+    "outro_premium_0030_8": {
+      "bg": "ch:bgz_romance_ext_dumpster_back_day", "music": "music_romance_sentimental",
+      "lines": {
+        "17": {"music": "music_romance_upbeat"},
+        "32": {"bg": "hallway", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_premium_0030_9": {
+      "bg": "classroom", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0030_9": {
+      "bg": "classroom", "music": "music_romance_romcom",
+      "lines": {
+        "47": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

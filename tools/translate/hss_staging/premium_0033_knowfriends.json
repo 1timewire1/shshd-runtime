@@ -1,0 +1,78 @@
+{
+  "about": "Know Your Friends (Events batch P1, 2026-12-05): Payton's Friday party quiz, with rounds on Payton, Julian, Autumn, Nishan and Mia, a falling-out between Payton and Julian over their lab partner days, and Julian's toast.",
+  "place": "prim_0021_art_festival",
+  "scenes": {
+    "inter_preview": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "16": {"skip": true},
+        "17": {"skip": true}
+      }
+    },
+    "outro_premium_0033_knowfriends_1": {
+      "bg": "house/night", "music": "music_romance_upbeat",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_int_house_party_generic_neutral"}
+      }
+    },
+    "intro_premium_0033_knowfriends_2": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0033_knowfriends_2": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_hijinks"
+    },
+    "intro_premium_0033_knowfriends_3": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0033_knowfriends_3": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "14": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0033_knowfriends_4": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0033_knowfriends_4": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "17": {"music": "music_romance_tense_brewing"},
+        "27": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0033_knowfriends_5": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0033_knowfriends_5": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_hijinks"
+    },
+    "intro_premium_0033_knowfriends_6": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0033_knowfriends_6": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_hijinks"
+    },
+    "intro_premium_0033_knowfriends_7": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0033_knowfriends_7": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "23": {"fix": {"lined with ipecac": "laced with ipecac"}},
+        "27": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0033_knowfriends_8": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0033_knowfriends_8": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "24": {"music": "music_romance_sentimental"},
+        "36": {"music": "music_romance_friendly"},
+        "45": {"skip": true},
+        "46": {"skip": true}
+      }
+    }
+  }
+}

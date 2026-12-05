@@ -1,0 +1,119 @@
+{
+  "about": "The Water War (Events batch P2, 2026-12-05): a water balloon trap on the quad sets the cliques at war; you and Sakura win over King Julian's Jocks, Payton's Preps, Nishan's Nerds and General Ezra's marching band, Wes sells balloons from his poolside safe zone, Sakura turns on you, and the sunset battle for the quad ends with Wes in the pool.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_tense_new"},
+        "26": {"music": "music_romance_hijinks"},
+        "37": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_premium_0029_waterwar_1": {
+      "bg": "quad", "music": "music_romance_tense_brewing",
+      "lines": {
+        "11": {"music": "music_crime_chill_long"},
+        "22": {"bg": "field"}
+      }
+    },
+    "intro_premium_0029_waterwar_2": {
+      "bg": "field", "music": "music_romance_tense_brewing",
+      "lines": {
+        "9": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_premium_0029_waterwar_2": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "lines": {
+        "16": {"music": "music_romance_tense_action"},
+        "37": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_premium_0029_waterwar_3": {
+      "bg": "quad", "music": "music_crime_chill_long",
+      "lines": {
+        "4": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_0029_waterwar_3": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "28": {"music": "music_crime_chill_long"},
+        "29": {"fix": {"you...the": "you... the"}}
+      }
+    },
+    "intro_premium_0029_waterwar_4": {
+      "bg": "quad", "music": "music_crime_chill_long",
+      "lines": {
+        "4": {"bg": "computer_lab", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_premium_0029_waterwar_4": {
+      "bg": "computer_lab", "music": "music_romance_tense_action",
+      "lines": {
+        "14": {"music": "music_romance_comedy_mischief"},
+        "33": {"bg": "quad", "music": "music_romance_adventurous"}
+      }
+    },
+    "intro_premium_0029_waterwar_5": {
+      "bg": "quad", "music": "music_romance_adventurous",
+      "lines": {
+        "3": {"music": "music_romance_marching"},
+        "7": {"skip": true}
+      }
+    },
+    "outro_premium_0029_waterwar_5": {
+      "bg": "quad", "music": "music_romance_marching",
+      "lines": {
+        "21": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_premium_0029_waterwar_6": {
+      "bg": "hallway", "music": "music_romance_tense_action",
+      "lines": {
+        "0": {"fix": {"wartorn": "war-torn"}},
+        "9": {"bg": "pool", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0029_waterwar_6": {
+      "bg": "pool", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"music": "music_crime_chill_long"},
+        "32": {"music": "music_romance_drama"},
+        "35": {"fix": {"nothing to with it": "nothing to do with it"}},
+        "39": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0029_waterwar_7": {
+      "bg": "quad/sunset", "music": "music_romance_tense_brewing",
+      "narration": ["As the sun goes down, you ask {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} from the student council to be your lieutenants."],
+      "lines": {
+        "17": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_0029_waterwar_7": {
+      "bg": "quad/sunset", "music": "music_romance_tense_action",
+      "lines": {
+        "39": {"music": "music_romance_tense_new"},
+        "42": {"fix": {"do we determined": "do we determine"}},
+        "46": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0029_waterwar_8": {
+      "bg": "pool", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0029_waterwar_8": {
+      "bg": "pool", "music": "music_romance_hijinks",
+      "lines": {
+        "18": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_premium_0029_waterwar_9": {
+      "bg": "pool", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "17": {"music": "music_romance_cheerful"},
+        "24": {"skip": true}
+      }
+    }
+  }
+}

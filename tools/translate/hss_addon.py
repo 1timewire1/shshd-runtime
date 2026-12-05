@@ -9,7 +9,7 @@ APK folder: what every HSS episode (pack 31650) needs and the game it makes in S
   as a photo over HSS's own campus picture without its logo, `campus`) and title music (26990: the game's
   background.mp3; first_day.mp3 at 26991 for the stories), all keyed `hss`, which the manifest's pack (31650) then
   belongs to (game_chooser.library_games).
-- Backgrounds (revision 2): every place's pictures (hss_backgrounds: 28000 on), JPEG: Choices' (1688 x 2048, a
+- Backgrounds (revision 2): every place's pictures (hss_backgrounds: 28000-28399, then 28500 on), JPEG: Choices' (1688 x 2048, a
   panorama's middle screen) from the player's Choices mirror (`--choices-backgrounds`: its assets/backgrounds/large);
   where Choices has none, SHS HD's from the SHS background catalogue's bg-hd folder (`--backgrounds`) or an SHS
   episode's SD one (its bg-sd, `--sd-backgrounds`). The campus title backdrop comes from bg-sd too.

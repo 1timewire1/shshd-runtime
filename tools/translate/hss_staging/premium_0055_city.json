@@ -1,0 +1,91 @@
+{
+  "about": "Love and the City (Events batch P1, 2026-12-05): a heart-shaped card on your locker, and a Saturday in the city with your date (a classmate if you're single): lunch at the top of The Tower, the zoo, a thrift store, the botanical gardens, a lost date on the subway, the Zephyr Bridge at night, and Phantom of the Opera.",
+  "picks": {"premium_0055_city_3": {"1": {"as": "premium_0055_city_2/1"}},
+            "premium_0055_city_4": {"1": {"as": "premium_0055_city_2/1"}},
+            "premium_0055_city_5": {"1": {"as": "premium_0055_city_2/1"}},
+            "premium_0055_city_7": {"1": {"as": "premium_0055_city_2/1"}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"music": "music_romance_romcom"},
+        "42": {"skip": true},
+        "43": {"skip": true}
+      }
+    },
+    "outro_premium_0055_city_1": {
+      "bg": "hallway", "music": "music_romance_romcom",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_int_station_subway_neutral", "music": "music_romance_upbeat"},
+        "4": {"bg": "city"}
+      }
+    },
+    "intro_premium_0055_city_2": {
+      "bg": "city", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"bg": "ch:bgz_romance_ext_tower_city_day"},
+        "14": {"fix": {"beautiful view..": "beautiful view..."}}
+      }
+    },
+    "outro_premium_0055_city_2": {
+      "bg": "restaurant", "music": "music_romance_romcom",
+      "lines": {
+        "34": {"bg": "city"}
+      }
+    },
+    "intro_premium_0055_city_3": {
+      "bg": "zoo", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0055_city_3": {
+      "bg": "zoo", "music": "music_romance_upbeat",
+      "lines": {
+        "24": {"bg": "ch:bgz_romance_ext_zoo_habitat_day", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_premium_0055_city_4": {
+      "bg": "city", "music": "music_romance_indie_upbeat"
+    },
+    "outro_premium_0055_city_4": {
+      "bg": "ch:bgz_stylized_int_shop_thrift_clothes_trinkets_rustic_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "24": {"bg": "city", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0055_city_5": {
+      "bg": "garden", "music": "music_romance_sentimental"
+    },
+    "outro_premium_0055_city_5": {
+      "bg": "maze", "music": "music_romance_romcom",
+      "lines": {
+        "25": {"bg": "ch:bgz_romance_ext_garden_flowers_day", "music": "music_romance_sentimental"},
+        "38": {"bg": "city/sunset", "music": "music_romance_friendly"},
+        "41": {"bg": "ch:bgz_romance_int_station_subway_neutral"},
+        "44": {"music": "music_romance_tense_new"}
+      }
+    },
+    "inter_date": {
+      "bg": "ch:bgz_romance_int_station_subway_neutral", "music": "music_romance_tense_new",
+      "lines": {
+        "4": {"bg": "city/night"},
+        "12": {"bg": "restaurant/night"},
+        "16": {"bg": "city/night"}
+      }
+    },
+    "outro_premium_0055_city_6": {
+      "bg": "ch:bgz_romance_ext_bridge_harbor_night", "music": "music_romance_wistful"
+    },
+    "intro_premium_0055_city_7": {
+      "bg": "ch:bgz_romance_ext_bridge_harbor_night", "music": "music_romance_sentimental"
+    },
+    "outro_premium_0055_city_7": {
+      "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_thoughtful",
+      "lines": {
+        "14": {"bg": "ch:bgz_romance_ext_theater_front_city_night", "music": "music_romance_sentimental"},
+        "19": {"fix": {"Aww..": "Aww..."}},
+        "26": {"bg": "ch:bgz_romance_int_station_subway_neutral"},
+        "31": {"skip": true},
+        "32": {"skip": true}
+      }
+    }
+  }
+}

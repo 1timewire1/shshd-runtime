@@ -577,7 +577,9 @@ class MusicTests(unittest.TestCase):
         self.assertEqual(len(set(hm.MUSIC_TRACKS)), len(hm.MUSIC_TRACKS))
         self.assertTrue(all(track in hm.MUSIC_TRACKS for track, _, _ in hm.MOODS.values()))
         import hss_backgrounds as bg
-        self.assertGreater(hm.MUSIC_BASE, max(bg.addon_backgrounds()))         # (past the backgrounds)
+        ids = bg.addon_backgrounds()                                           # (between the backgrounds' spans)
+        self.assertFalse(set(ids) & set(range(hm.MUSIC_BASE, hm.MUSIC_BASE + len(hm.MUSIC_TRACKS))))
+        self.assertTrue(all(any(a <= i < b for a, b in bg.ADDON_BG_SPANS) for i in ids))
         self.assertTrue(all(place in bg.PLACES for _, places, _ in hm.MOODS.values() for place in places))
 
     @unittest.skipUnless(HAS_PIL, 'Pillow')

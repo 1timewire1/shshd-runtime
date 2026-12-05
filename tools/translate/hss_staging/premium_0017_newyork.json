@@ -1,0 +1,95 @@
+{
+  "about": "Autumn in New York (Events batch P1, 2026-12-05): Autumn's photograph is a finalist in Georgina Ikemura's contest, and Payton turns the trip into a class trip: the Statue of Liberty, Central Park, the Film Forum and the ballet, Cronuts, a Broadway show, a wild cab ride, the gallery show, and a mentor.",
+  "place": "prim_0027_presumed",
+  "picks": {"premium_0017_newyork_8": {"2": {"as": "premium_0017_newyork_7/2"}}},
+  "scenes": {
+    "outro_premium_0017_newyork_1": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "narration": ["One spring afternoon, Autumn catches up with you outside school."],
+      "lines": {
+        "13": {"bg": "ch:bgz_romance_int_bus_school_day", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_premium_0017_newyork_2": {
+      "bg": "ch:bgz_romance_int_bus_school_day", "music": "music_romance_cheerful"
+    },
+    "outro_premium_0017_newyork_2": {
+      "bg": "marina", "music": "music_romance_adventurous",
+      "lines": {
+        "11": {"bg": "boat", "music": "music_romance_friendly"},
+        "17": {"fix": {"This where": "This is where"}}
+      }
+    },
+    "intro_premium_0017_newyork_3": {
+      "bg": "ch:bgz_romance_ext_park_central_nyc_day", "music": "music_romance_indie_upbeat"
+    },
+    "outro_premium_0017_newyork_3": {
+      "bg": "movies", "music": "music_romance_romcom",
+      "lines": {
+        "4": {"bg": "opera"},
+        "7": {"bg": "city/sunset"},
+        "11": {"fix": {"gossipping": "gossiping"}}
+      }
+    },
+    "intro_premium_0017_newyork_4": {
+      "bg": "cafe/sunset", "music": "music_romance_romcom"
+    },
+    "outro_premium_0017_newyork_4": {
+      "bg": "cafe/sunset", "music": "music_romance_romcom",
+      "lines": {
+        "4": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0017_newyork_5": {
+      "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_upbeat",
+      "narration": ["You hand the extra seats to Autumn, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+    },
+    "outro_premium_0017_newyork_5": {
+      "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"music": "music_romance_thoughtful"},
+        "10": {"bg": "ch:bgz_romance_ext_nyc_streets_night", "music": "music_romance_tense_new"}
+      }
+    },
+    "inter_premium_0017_newyork_6": {
+      "bg": "ch:bgz_romance_ext_nyc_streets_night", "music": "music_romance_hijinks",
+      "after": ["Soon, the whole group is packed into a cab."]
+    },
+    "outro_premium_0017_newyork_6": {
+      "bg": "car/night", "music": "music_romance_action_fun",
+      "lines": {
+        "11": {"bg": "gallery/night"}
+      }
+    },
+    "intro_premium_0017_newyork_7": {
+      "bg": "gallery/night", "music": "music_romance_upbeat",
+      "lines": {
+        "2": {"narration": ["You, {QUEST_CHAR_2_NAME} and the others follow her in."]}
+      }
+    },
+    "outro_premium_0017_newyork_7": {
+      "bg": "gallery/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0017_newyork_8": {
+      "bg": "gallery/night", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0017_newyork_8": {
+      "bg": "gallery/night", "music": "music_romance_tense_sad"
+    },
+    "intro_premium_0017_newyork_9": {
+      "bg": "gallery/night", "music": "music_romance_wistful",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_premium_0017_newyork_9": {
+      "bg": "gallery/night", "music": "music_romance_sentimental",
+      "lines": {
+        "8": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

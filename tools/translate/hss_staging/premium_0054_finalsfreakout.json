@@ -1,0 +1,82 @@
+{
+  "about": "Finals Freakout (Events batch P3, 2026-12-05): with finals near, Julian takes you on everyone's study break traditions while Nishan refuses to leave the Nerd Hangout: screaming from the bleachers, Mia's spa, Payton's puppies, Sakura's blueberry scones, Autumn's paint balloons and Wes's water tower at sunset; then you bring the study break party to Nishan, who solves his problem mid-throw.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "computer_lab", "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0054_finalsfreakout_1": {
+      "bg": "computer_lab", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"bg": "field", "music": "music_romance_action_fun"},
+        "24": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0054_finalsfreakout_2": {
+      "bg": "field", "music": "music_romance_friendly"
+    },
+    "outro_premium_0054_finalsfreakout_2": {
+      "bg": "ch:bg_ill_int_spa_relaxation_lounge_day", "music": "music_adventure_chill",
+      "lines": {
+        "43": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0054_finalsfreakout_3": {
+      "bg": "library", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0054_finalsfreakout_3": {
+      "bg": "ch:bgz_romance_int_store_pet_day", "music": "music_romance_cheerful",
+      "lines": {
+        "17": {"bg": "house", "music": "music_romance_friendly"},
+        "19": {"bg": "kitchen"}
+      }
+    },
+    "inter_bake": {
+      "bg": "kitchen", "music": "music_romance_indie_upbeat",
+      "after": ["Eventually, a tray of blueberry scones goes into the oven."]
+    },
+    "outro_premium_0054_finalsfreakout_4": {
+      "bg": "kitchen", "music": "music_romance_friendly"
+    },
+    "intro_premium_0054_finalsfreakout_5": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0054_finalsfreakout_5": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "13": {"bg": "quad", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0054_finalsfreakout_6": {
+      "bg": "car", "music": "music_romance_thoughtful"
+    },
+    "outro_premium_0054_finalsfreakout_6": {
+      "bg": "ch:bgz_romance_ext_lot_empty_dirt_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "9": {"bg": "ch:bgz_ill_ext_title_house_historical_city_sunset", "music": "music_romance_wistful"},
+        "18": {"bg": "car", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0054_finalsfreakout_7": {
+      "bg": "quad", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0054_finalsfreakout_7": {
+      "bg": "quad", "music": "music_romance_tense_brewing",
+      "lines": {
+        "4": {"bg": "computer_lab", "music": "music_romance_comedy_mischief"},
+        "14": {"music": "music_romance_thoughtful"},
+        "27": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0054_finalsfreakout_8": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "narration": ["Before long, the study break party is in full swing in the Nerd Hangout."],
+      "lines": {
+        "12": {"music": "music_romance_upbeat"},
+        "19": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

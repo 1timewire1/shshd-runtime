@@ -1,0 +1,113 @@
+{
+  "about": "Your Date: What If? (Events batch P3, 2026-12-05): now you plan the surprise date: asking your date out with flair, a gift at their door, dinner, a ball game, the aquarium or the circus, a song with two musician friends on a street corner, a breakdown on the highway, and a meteor shower, a helicopter ride or a puppy parade to finish.",
+  "picks": {
+    "premium_0032_yourdatewhatif_3": {"1": {"as": "premium_0032_yourdatewhatif_2/1"}},
+    "premium_0032_yourdatewhatif_4": {"1": {"as": "premium_0032_yourdatewhatif_2/1"}},
+    "premium_0032_yourdatewhatif_5": {"1": {"as": "premium_0032_yourdatewhatif_2/1"}},
+    "premium_0032_yourdatewhatif_6": {"1": {"as": "premium_0032_yourdatewhatif_2/1"}},
+    "premium_0032_yourdatewhatif_7": {"1": {"as": "premium_0032_yourdatewhatif_2/1"}},
+    "premium_0032_yourdatewhatif_8": {"1": {"as": "premium_0032_yourdatewhatif_2/1"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "cafeteria", "music": "music_romance_romcom",
+      "lines": {
+        "17": {"skip": true},
+        "31": {"skip": true}
+      }
+    },
+    "outro_premium_0032_yourdatewhatif_1": {
+      "bg": "hallway", "music": "music_romance_romcom",
+      "lines": {
+        "2": {"bg": "school_front"},
+        "5": {"bg": "school_front"}
+      }
+    },
+    "intro_premium_0032_yourdatewhatif_2": {
+      "bg": "hallway", "music": "music_romance_romcom",
+      "lines": {
+        "8": {"bg": "school_front"},
+        "17": {"bg": "school_front"}
+      }
+    },
+    "outro_premium_0032_yourdatewhatif_2": {
+      "bg": "house/night", "music": "music_romance_romcom",
+      "lines": {
+        "1": {"fix": {"to to see": "to see"}}
+      }
+    },
+    "intro_premium_0032_yourdatewhatif_3": {
+      "bg": "car/night", "music": "music_romance_romcom"
+    },
+    "outro_premium_0032_yourdatewhatif_3": {
+      "bg": "car/night",
+      "lines": {
+        "7": {"bg": "restaurant/night", "music": "music_romance_upbeat"},
+        "19": {"bg": "house/night"},
+        "21": {"bg": "kitchen/night"},
+        "28": {"bg": "city/night", "music": "music_romance_upbeat"},
+        "35": {"bg": "car/night", "music": "music_romance_romcom"}
+      }
+    },
+    "intro_premium_0032_yourdatewhatif_4": {
+      "bg": "car/night", "music": "music_romance_romcom"
+    },
+    "outro_premium_0032_yourdatewhatif_4": {
+      "bg": "car/night",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_ext_field_baseball_night", "music": "music_romance_action_fun"},
+        "27": {"bg": "aquarium", "music": "music_romance_sentimental"},
+        "41": {"bg": "ch:bgz_historical_int_tent_circus_vintage_neutral", "music": "music_romance_cheerful"},
+        "56": {"music": "music_romance_romcom"},
+        "60": {"bg": "street/night"}
+      }
+    },
+    "intro_premium_0032_yourdatewhatif_5": {
+      "bg": "street/night", "music": "music_romance_indie_upbeat"
+    },
+    "outro_premium_0032_yourdatewhatif_5": {
+      "bg": "street/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "44": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_premium_0032_yourdatewhatif_6": {
+      "bg": "car/night", "music": "music_romance_romcom",
+      "lines": {
+        "4": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_premium_0032_yourdatewhatif_6": {
+      "bg": "ch:bgz_romance_ext_road_montana_night", "music": "music_romance_tense_sad",
+      "lines": {
+        "5": {"music": "music_romance_adventurous"},
+        "13": {"bg": "limo"},
+        "39": {"bg": "city/night", "music": "music_romance_romcom"}
+      }
+    },
+    "intro_premium_0032_yourdatewhatif_7": {
+      "bg": "city/night", "music": "music_romance_romcom"
+    },
+    "outro_premium_0032_yourdatewhatif_7": {
+      "bg": "city/night",
+      "lines": {
+        "7": {"bg": "ch:bgz_romance_ext_observatory_griffith_night", "music": "music_romance_sentimental"},
+        "18": {"music": "music_romance_adventurous"},
+        "25": {"music": "music_romance_sentimental"},
+        "32": {"bg": "street/night", "music": "music_romance_cheerful"},
+        "45": {"bg": "street/night", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_premium_0032_yourdatewhatif_8": {
+      "bg": "street/night", "music": "music_romance_sentimental"
+    },
+    "outro_premium_0032_yourdatewhatif_8": {
+      "bg": "street/night", "music": "music_romance_sentimental",
+      "lines": {
+        "16": {"skip": true},
+        "17": {"skip": true},
+        "18": {"skip": true}
+      }
+    }
+  }
+}

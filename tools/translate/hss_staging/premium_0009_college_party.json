@@ -1,0 +1,53 @@
+{
+  "about": "College Party (Events batch P1, 2026-12-05): Payton drives you, Autumn and Julian to her sister's sorority party: karaoke or video games, the dance floor, a college guy hitting on Autumn, Julian's worries about college on the back porch, and Payton's choice at the end of the night.",
+  "scenes": {
+    "outro_premium_0009_college_party_1": {
+      "bg": "school_front/sunset", "music": "music_romance_upbeat",
+      "narration": ["One evening, Payton finds you outside school."],
+      "lines": {
+        "9": {"bg": "car/sunset"}
+      }
+    },
+    "intro_premium_0009_college_party_2": {
+      "bg": "car/night", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0009_college_party_2": {
+      "bg": "college/night", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"bg": "ch:bgz_romance_ext_house_sorority_night"}
+      }
+    },
+    "intro_premium_0009_college_party_3": {
+      "bg": "ch:bgz_romance_int_livingroom_frat_party_neutral", "music": "music_romance_electronic_dance_party"
+    },
+    "outro_premium_0009_college_party_3": {
+      "bg": "party/night", "music": "music_romance_hijinks",
+      "lines": {
+        "39": {"bg": "ch:bgz_romance_int_livingroom_frat_party_neutral", "music": "music_romance_electronic_dance_party"}
+      },
+      "menu_fix": {"What do you sing": "What do you sing?"}
+    },
+    "intro_premium_0009_college_party_4": {
+      "bg": "ch:bgz_romance_int_livingroom_frat_party_neutral", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0009_college_party_4": {
+      "bg": "ch:bgz_romance_int_livingroom_frat_party_neutral", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "24": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_premium_0009_college_party_5": {
+      "bg": "backyard/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "24": {"music": "music_romance_friendly"},
+        "28": {"music": "music_romance_wistful"}
+      }
+    },
+    "outro_premium_0009_college_party_5": {
+      "bg": "car/night", "music": "music_romance_sentimental",
+      "lines": {
+        "7": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "about": "RoboZombiePocalypse (Events batch P1, 2026-12-05): Nishan can't get past the security AI guarding his files, so you log into his virtual Hearst with him: zombies, Big Boss Julian, the KaraMax DigiGod, and the files he was guarding.",
+  "scenes": {
+    "outro_premium_nishan_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["After class, Nishan asks you to meet him on the quad. He says he needs your help."],
+      "lines": {
+        "14": {"bg": "computer_lab", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_nishan_2": {
+      "bg": "computer_lab", "music": "music_romance_adventurous",
+      "lines": {
+        "1": {"bg": "hearst_front"},
+        "10": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_nishan_2": {
+      "bg": "classroom", "music": "music_romance_tense_action",
+      "lines": {
+        "6": {"bg": "ch:bgz_horror_int_hallway_school_neutral", "music": "music_horror_mellow"},
+        "9": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_premium_nishan_3": {
+      "bg": "computer_lab", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"bg": "ch:bgz_horror_int_hallway_school_neutral"},
+        "11": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_nishan_3": {
+      "bg": "ch:bgz_romance_int_servers_generic_neutral", "music": "music_horror_mellow",
+      "lines": {
+        "10": {"music": "music_romance_tense_electronic"},
+        "22": {"fix": {"a idea": "an idea"}}
+      }
+    },
+    "intro_premium_nishan_4": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_premium_nishan_4": {
+      "bg": "ch:bgz_romance_int_servers_generic_neutral", "music": "music_romance_tense_action",
+      "lines": {
+        "27": {"music": "music_romance_upbeat"},
+        "31": {"bg": "hearst_front", "music": "music_romance_love_sad"},
+        "34": {"music": "music_romance_friendly"},
+        "37": {"bg": "ch:bgz_romance_int_servers_generic_neutral"},
+        "38": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

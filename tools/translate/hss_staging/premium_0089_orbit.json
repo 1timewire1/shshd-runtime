@@ -1,0 +1,67 @@
+{
+  "about": "Into Orbit (Events batch P3, 2026-12-05): you, Nishan and Wes team up for Mrs. Garcia's exoplanet project, find the idea at the observatory, and present it as a Nebula Ride-style voyage across the classroom: Julian and Autumn's slime planet, a crash landing among two volunteer aliens, Sakura's Orion Rebellion, the hologram of the Milky Way, and an A+.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "classroom", "music": "music_romance_friendly",
+      "lines": {
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0089_orbit_1": {
+      "bg": "classroom", "music": "music_romance_upbeat"
+    },
+    "intro_premium_0089_orbit_2": {
+      "bg": "ch:bgz_romance_int_planetarium_romantic_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0089_orbit_2": {
+      "bg": "ch:bgz_romance_ext_observatory_griffith_night", "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"bg": "classroom", "music": "music_romance_adventurous"}
+      }
+    },
+    "intro_premium_0089_orbit_3": {
+      "bg": "classroom", "music": "music_romance_adventurous"
+    },
+    "outro_premium_0089_orbit_3": {
+      "bg": "classroom",
+      "lines": {
+        "22": {"music": "music_romance_tense_action", "fix": {"head's up": "heads up"}}
+      }
+    },
+    "intro_premium_0089_orbit_4": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0089_orbit_4": {
+      "bg": "classroom",
+      "lines": {
+        "19": {"fix": {"a interplanetary": "an interplanetary"}},
+        "29": {"music": "music_romance_adventurous"},
+        "33": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_premium_0089_orbit_5": {
+      "bg": "classroom", "music": "music_romance_tense_action",
+      "lines": {
+        "2": {"fix": {"Episilon": "Epsilon"}}
+      }
+    },
+    "outro_premium_0089_orbit_5": {
+      "bg": "classroom",
+      "lines": {
+        "5": {"fix": {"outmanuever": "outmaneuver"}},
+        "25": {"music": "music_romance_hijinks"},
+        "34": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_premium_0089_orbit_6": {
+      "bg": "classroom", "music": "music_romance_wistful",
+      "lines": {
+        "9": {"music": "music_romance_cheerful"},
+        "17": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

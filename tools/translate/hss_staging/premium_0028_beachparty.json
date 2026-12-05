@@ -1,0 +1,89 @@
+{
+  "about": "Ultimate Beach Party (Events batch P3, 2026-12-05): a bottle in your locker holds a treasure map to the beach, where your date is waiting to take you to your friends' beach party: swimming, burying each other in the sand, a volleyball doubles match, lunch off the grill, the sunset from a hilltop, a bonfire, and the rain that sends you both under a lifeguard tower.",
+  "picks": {
+    "premium_0028_beachparty_3": {"1": {"as": "premium_0028_beachparty_2/1"}},
+    "premium_0028_beachparty_4": {"1": {"as": "premium_0028_beachparty_2/1"}},
+    "premium_0028_beachparty_5": {"1": {"as": "premium_0028_beachparty_2/1"}},
+    "premium_0028_beachparty_6": {"1": {"as": "premium_0028_beachparty_2/1"}},
+    "premium_0028_beachparty_7": {"1": {"as": "premium_0028_beachparty_2/1"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"music": "music_romance_romcom"},
+        "8": {"skip": true}
+      }
+    },
+    "outro_premium_0026_beachparty_1": {
+      "bg": "hallway", "music": "music_romance_romcom",
+      "lines": {
+        "2": {"bg": "beach"}
+      }
+    },
+    "intro_premium_0026_beachparty_2": {
+      "bg": "beach", "music": "music_romance_romcom",
+      "lines": {
+        "7": {"fix": {"buried treasure ?": "buried treasure?"}}
+      }
+    },
+    "outro_premium_0026_beachparty_2": {
+      "bg": "beach", "music": "music_romance_upbeat",
+      "lines": {
+        "14": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_premium_0026_beachparty_3": {
+      "bg": "beach", "music": "music_romance_romcom"
+    },
+    "outro_premium_0026_beachparty_3": {
+      "bg": "beach",
+      "lines": {
+        "33": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0026_beachparty_4": {
+      "bg": "beach", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0026_beachparty_4": {
+      "bg": "beach", "music": "music_romance_action_fun",
+      "lines": {
+        "0": {"fix": {"back-and forth": "back-and-forth"}},
+        "38": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0026_beachparty_5": {
+      "bg": "beach", "music": "music_romance_friendly"
+    },
+    "outro_premium_0026_beachparty_5": {
+      "bg": "beach", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"fix": {"The barbecue give": "The barbecue gives"}},
+        "12": {"fix": {"too perfection": "to perfection"}}
+      }
+    },
+    "intro_premium_0026_beachparty_6": {
+      "bg": "beach", "music": "music_romance_romcom"
+    },
+    "outro_premium_0026_beachparty_6": {
+      "bg": "beach", "music": "music_romance_romcom",
+      "lines": {
+        "21": {"bg": "ch:bgz_romance_ext_sunset_cliffs_day", "music": "music_romance_sentimental"},
+        "33": {"bg": "beach/night", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0026_beachparty_7": {
+      "bg": "beach/night", "music": "music_romance_friendly"
+    },
+    "outro_premium_0026_beachparty_7": {
+      "bg": "ch:bgz_romance_ext_beach_bonfire_night", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"fix": {"You friends": "Your friends"}},
+        "10": {"bg": "ch:bgz_romance_ext_ocean_shore_storm", "music": "music_romance_comedy_mischief"},
+        "51": {"music": "music_romance_sentimental"},
+        "66": {"bg": "beach/night"},
+        "72": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "about": "Anti-Prom (Events batch P2, 2026-12-05): a week before Prom, Wes throws your friends an Anti-Prom: whatever you want to wear, odd corsages, motorcycles, Segways or golf carts downtown, dinner your way, the arcade photo booth, paintball, bowling or go-karts, write-in Anti-Prom royalty, and a slow dance on the roof. Placed after The Presumed (ch. 27): Prom is in spring, after Christmas.",
+  "place": "prim_0027_presumed",
+  "picks": {"premium_0053_antiprom_7": {"1": {"choose": true, "ask": "Your write-in vote for Anti-Prom royalty goes to..."}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_premium_0053_antiprom_1": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0053_antiprom_2": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_cheerful",
+      "narration": ["That evening, you pick out your Anti-Prom outfit and figure out your hair."],
+      "lines": {
+        "20": {"music": "music_romance_hijinks"},
+        "42": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0053_antiprom_3": {
+      "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0053_antiprom_3": {
+      "lines": {
+        "1": {"bg": "house/night", "music": "music_romance_action_fun"},
+        "6": {"fix": {"take the kart": "take the cart"}},
+        "11": {"bg": "street/night"},
+        "15": {"bg": "street/night"},
+        "20": {"bg": "street/night"},
+        "25": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_premium_0053_antiprom_4": {
+      "bg": "street/night", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"bg": "pizza/night"},
+        "12": {"bg": "diner/night"},
+        "17": {"bg": "bakery/night"},
+        "25": {"music": "music_romance_wistful"},
+        "39": {"music": "music_romance_friendly"},
+        "41": {"bg": "street/night", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0053_antiprom_5": {
+      "bg": "street/night", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0053_antiprom_5": {
+      "bg": "arcade", "music": "music_romance_hijinks",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_int_booth_photo_generic_neutral"},
+        "36": {"music": "music_romance_friendly"},
+        "40": {"bg": "street/night", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0053_antiprom_6": {
+      "bg": "street/night", "music": "music_adventure_exciting"
+    },
+    "outro_premium_0053_antiprom_6": {
+      "lines": {
+        "4": {"bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_action_fun"},
+        "29": {"bg": "ch:bgz_romance_int_bowling_retro_neutral", "music": "music_romance_action_fun"},
+        "52": {"bg": "ch:bgz_romance_int_track_kart_go_neutral", "music": "music_romance_action_fun"},
+        "69": {"music": "music_romance_upbeat"},
+        "82": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0053_antiprom_7": {
+      "music": "music_romance_upbeat"
+    },
+    "outro_premium_0053_antiprom_7": {
+      "lines": {
+        "6": {"bg": "rooftop/night", "music": "music_romance_romcom"},
+        "11": {"music": "music_romance_sentimental"},
+        "14": {"music": "music_romance_electronic_dance_party"},
+        "17": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_premium_0053_antiprom_8": {
+      "music": "music_romance_sentimental"
+    },
+    "outro_premium_0053_antiprom_8": {
+      "lines": {
+        "17": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

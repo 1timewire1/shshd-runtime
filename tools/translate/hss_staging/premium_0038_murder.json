@@ -1,0 +1,92 @@
+{
+  "about": "Murder Mystery (Events batch P2, 2026-12-05): Sakura's Murder Mystery party in the cafeteria: Lady Autumn Oldmoney is poisoned at her wedding reception, you and Sakura interview Mia, Doctor Ezra, Wes, Julian, Payton and Nishan the butler, name the killer, and share a blood-red wedding cake.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "lines": {
+        "9": {"bg": "cafeteria"},
+        "14": {"fix": {"Sterling`'": "Sterling'`"}},
+        "28": {"music": "music_romance_tense_new"},
+        "37": {"skip": true},
+        "38": {"skip": true}
+      }
+    },
+    "outro_premium_0038_murder_1": {
+      "bg": "cafeteria", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"music": "music_romance_comedy_mischief"},
+        "9": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_premium_0038_murder_2": {
+      "bg": "cafeteria", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0038_murder_2": {
+      "bg": "cafeteria", "music": "music_crime_chill_long",
+      "lines": {
+        "8": {"music": "music_romance_comedy_mischief"},
+        "14": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_premium_0038_murder_3": {
+      "bg": "cafeteria", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0038_murder_3": {
+      "bg": "cafeteria",
+      "lines": {
+        "11": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_premium_0038_murder_4": {
+      "bg": "cafeteria", "music": "music_crime_chill_long",
+      "lines": {
+        "5": {"fix": {"Juian": "Julian"}}
+      }
+    },
+    "outro_premium_0038_murder_4": {
+      "bg": "cafeteria",
+      "lines": {
+        "3": {"music": "music_romance_comedy_mischief"},
+        "8": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_premium_0038_murder_5": {
+      "bg": "cafeteria", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0038_murder_5": {
+      "bg": "cafeteria",
+      "lines": {
+        "13": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_premium_0038_murder_6": {
+      "bg": "cafeteria", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "7": {"music": "music_crime_chill_long"},
+        "10": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_premium_0038_murder_6": {
+      "bg": "cafeteria",
+      "lines": {
+        "4": {"music": "music_crime_chill_long"},
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0038_murder_7": {
+      "bg": "cafeteria", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0038_murder_7": {
+      "bg": "cafeteria", "music": "music_romance_drama",
+      "lines": {
+        "64": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_premium_0038_murder_8": {
+      "bg": "cafeteria", "music": "music_romance_tense_action"
+    },
+    "outro_premium_0038_murder_8": {
+      "bg": "cafeteria", "music": "music_romance_cheerful"
+    }
+  }
+}

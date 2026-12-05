@@ -1,0 +1,61 @@
+{
+  "about": "Hearst School Story (Events batch P1, 2026-12-05): a game day at Hearst as Max Warren lives it: breakfast with Mia, a father who might not come, lunch with Derek and Natalie, the big game against Julian's team, a talk with you in the parking lot, and pizza with Derek.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_indie_upbeat",
+      "narration": ["This story is Max Warren's: for one day at Hearst, you are Max."],
+      "lines": {
+        "0": {"skip": true},
+        "1": {"skip": true},
+        "5": {"bg": "ch:bgz_romance_int_bathroom_fancy_neutral"},
+        "12": {"bg": "ch:bgz_romance_int_bathroom_fancy_neutral"}
+      }
+    },
+    "outro_premium_0083_hearst_1": {
+      "bg": "kitchen", "music": "music_romance_friendly",
+      "lines": {
+        "19": {"music": "music_romance_thoughtful"},
+        "24": {"bg": "parking_lot", "music": "music_romance_indie_upbeat"},
+        "30": {"bg": "hearst_hallway"}
+      }
+    },
+    "intro_premium_0083_hearst_2": {
+      "bg": "classroom", "music": "music_romance_upbeat",
+      "lines": {
+        "2": {"fix": {"feet on up on": "feet up on"}}
+      }
+    },
+    "outro_premium_0083_hearst_2": {
+      "bg": "cafeteria", "music": "music_romance_friendly"
+    },
+    "outro_premium_0083_hearst_3": {
+      "bg": "ch:bg_ill_int_stadium_tunnel_night", "music": "music_romance_marching",
+      "lines": {
+        "2": {"bg": "hearst_field/night"},
+        "12": {"music": "music_romance_tense_action"},
+        "18": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0083_hearst_4": {
+      "bg": "locker_room/night", "music": "music_romance_adventurous",
+      "lines": {
+        "5": {"fix": {"teammates gazes": "teammates' gazes"}}
+      }
+    },
+    "outro_premium_0083_hearst_4": {
+      "bg": "hearst_field/night", "music": "music_romance_tense_action",
+      "lines": {
+        "35": {"music": "music_romance_wistful"}
+      }
+    },
+    "intro_premium_0083_hearst_5": {
+      "bg": "parking_lot/night", "music": "music_romance_wistful"
+    },
+    "outro_premium_0083_hearst_5": {
+      "bg": "parking_lot/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "57": {"bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}

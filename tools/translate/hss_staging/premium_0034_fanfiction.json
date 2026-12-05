@@ -1,0 +1,106 @@
+{
+  "about": "Nishan's Fanfiction (Events batch P2, 2026-12-05): on the quad you help Nishan finish his fanfiction about the school: Agent Nishan, Baron von Max and Baroness Kara, StarSailor Payton, Captain Julian, Ice Queen Mia and SakuraBot; Sakura rewrites her chapter, the two fall out over who saves the day, make up, and read the revised finale to your friends.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "19": {"skip": true},
+        "20": {"skip": true}
+      }
+    },
+    "outro_premium_0034_fanfiction_1": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "intro_premium_0034_fanfiction_2": {
+      "bg": "quad",
+      "lines": {
+        "1": {"bg": "ch:bg_fantasy_int_workshop_steampunk_neutral", "music": "music_romance_tense_electronic"},
+        "9": {"bg": "quad", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_premium_0034_fanfiction_2": {
+      "bg": "quad",
+      "lines": {
+        "1": {"bg": "ch:bg_fantasy_int_workshop_steampunk_neutral", "music": "music_romance_tense_action"},
+        "12": {"bg": "quad", "music": "music_romance_hijinks"},
+        "16": {"bg": "ch:bg_fantasy_int_workshop_steampunk_neutral", "music": "music_romance_tense_action"},
+        "48": {"music": "music_romance_comedy_mischief"},
+        "66": {"bg": "quad", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0034_fanfiction_3": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0034_fanfiction_3": {
+      "bg": "quad",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_ext_castle_ice_day", "music": "music_adventure_exciting"},
+        "7": {"fix": {"from above!`": "from above!'"}},
+        "27": {"fix": {"porcelain cheeks.": "porcelain cheeks.'"}},
+        "35": {"bg": "quad", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0034_fanfiction_4": {
+      "bg": "quad",
+      "lines": {
+        "1": {"bg": "ch:bg_fantasy_ext_volcano_rim_day", "music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_0034_fanfiction_4": {
+      "bg": "ch:bg_fantasy_ext_volcano_rim_day", "music": "music_romance_tense_action",
+      "lines": {
+        "25": {"fix": {"passionate ballad!": "passionate ballad!'"}},
+        "31": {"fix": {"taking aim...": "taking aim...'"}},
+        "42": {"music": "music_adventure_exciting"},
+        "43": {"bg": "quad", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0034_fanfiction_5": {
+      "bg": "quad",
+      "lines": {
+        "4": {"bg": "security", "music": "music_romance_tense_electronic"},
+        "19": {"bg": "quad", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0034_fanfiction_5": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "7": {"bg": "security", "music": "music_romance_tense_action"},
+        "31": {"bg": "quad", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0034_fanfiction_6": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "12": {"bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_romance_tense_brewing"},
+        "13": {"bg": "quad", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0034_fanfiction_6": {
+      "bg": "quad",
+      "lines": {
+        "2": {"bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_romance_tense_action"},
+        "43": {"bg": "quad", "music": "music_romance_drama"}
+      }
+    },
+    "intro_premium_0034_fanfiction_7": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_premium_0034_fanfiction_7": {
+      "bg": "quad",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0034_fanfiction_8": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Nishan prints a few copies, and your friends gather on the quad for the reading."],
+      "lines": {
+        "1": {"bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_romance_tense_action"},
+        "29": {"music": "music_adventure_exciting"},
+        "30": {"bg": "quad", "music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "about": "Camp Pineridge (Events batch P3, 2026-12-05): a summer weekend retreat run by Mia's cousin Brigette, where you, Julian and Sakura lead rival cabins: cabin cheers, decorating (and silly string), an obstacle course that ends with everyone in the lake, ghost stories at the campfire, monsters at the cabin windows, the footprints that lead to the counselors' cabin, a team prank on the counselors, and a hike to the summit at sunset.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "gym", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0058_camp_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "1": {"bg": "ch:bg_ill_ext_campground_forest_lodge_day", "music": "music_adventure_chill"},
+        "18": {"music": "music_romance_action_fun"},
+        "23": {"bg": "forest", "music": "music_adventure_chill"}
+      }
+    },
+    "intro_premium_0058_camp_2": {
+      "bg": "forest", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0058_camp_2": {
+      "bg": "ch:bg_ill_ext_campground_forest_lodge_day", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_int_cabin_wooden_neutral"},
+        "17": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0058_camp_3": {
+      "bg": "ch:bgz_romance_ext_course_ropes_day", "music": "music_romance_action_fun"
+    },
+    "outro_premium_0058_camp_3": {
+      "bg": "ch:bgz_romance_ext_course_ropes_day", "music": "music_romance_tense_action",
+      "lines": {
+        "6": {"music": "music_romance_action_fun"},
+        "7": {"bg": "forest"},
+        "13": {"bg": "lake", "music": "music_romance_hijinks"},
+        "33": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0058_camp_4": {
+      "bg": "campsite/night", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_horror_mellow"},
+        "30": {"music": "music_romance_thoughtful"},
+        "33": {"bg": "cabin/night"},
+        "34": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_premium_0058_camp_5": {
+      "bg": "cabin/night", "music": "music_horror_mellow"
+    },
+    "outro_premium_0058_camp_5": {
+      "bg": "cabin/night", "music": "music_horror_mellow",
+      "lines": {
+        "13": {"bg": "ch:bgz_romance_ext_cabin_spooky_night", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0058_camp_6": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_night", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0058_camp_6": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_night", "music": "music_horror_mellow",
+      "lines": {
+        "15": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0058_camp_7": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "0": {"fix": {"figure it out who pranked us": "figure out who pranked us"}},
+        "8": {"bg": "forest/night"}
+      }
+    },
+    "outro_premium_0058_camp_7": {
+      "bg": "forest/night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_ext_cabin_spooky_night"},
+        "3": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0058_camp_8": {
+      "bg": "forest/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "14": {"bg": "ch:bgz_romance_ext_cabin_spooky_night"}
+      }
+    },
+    "outro_premium_0058_camp_8": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_night", "music": "music_romance_hijinks",
+      "lines": {
+        "31": {"music": "music_romance_thoughtful"},
+        "39": {"music": "music_romance_sentimental"},
+        "44": {"bg": "mountain", "music": "music_adventure_chill"},
+        "50": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

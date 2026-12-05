@@ -1,0 +1,89 @@
+{
+  "about": "The Perfect Prom (Events batch P3, 2026-12-05): Prom night from start to finish: the salon and makeup at Payton's (or video games at Nishan's), the limo, burgers or Italian, the red carpet and the photographer, the world-wonders decorations, a dance circle with friends who came stag, your votes for Prom King and Queen, the last dance, and one more photo with everyone; placed after Presumed Innocent with Anti-Prom, since Prom falls in the spring after the main story's Christmas.",
+  "place": "prim_0028_innovation",
+  "picks": {
+    "premium_0139_prom2018_3": {"1": {"as": "premium_0139_prom2018_2/1"}},
+    "premium_0139_prom2018_4": {"1": {"as": "premium_0139_prom2018_2/1"}},
+    "premium_0139_prom2018_7": {"1": {"as": "premium_0139_prom2018_2/1"}},
+    "premium_0139_prom2018_6": {
+      "1": {"choose": true, "ask": "Your first vote for Prom Court goes to..."},
+      "2": {"choose": true, "ask": "And your second vote goes to..."}
+    }
+  },
+  "scenes": {
+    "inter_girls": {
+      "bg": "ch:bgz_flat_int_salon_city_fancy_day", "music": "music_romance_cheerful",
+      "lines": {
+        "14": {"bg": "ch:bgz_romance_int_bedroom_teen_day"}
+      }
+    },
+    "inter_guys": {
+      "bg": "house", "music": "music_romance_friendly",
+      "lines": {
+        "1": {"bg": "rec_room"}
+      }
+    },
+    "outro_premium_0139_prom2018_1": {
+      "bg": "house", "music": "music_romance_upbeat"
+    },
+    "intro_premium_0139_prom2018_2": {
+      "bg": "limo", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0139_prom2018_2": {
+      "bg": "limo", "music": "music_romance_romcom",
+      "lines": {
+        "7": {"music": "music_romance_electronic_dance_party"},
+        "11": {"bg": "diner/night", "music": "music_romance_friendly"},
+        "13": {"bg": "restaurant/night", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0139_prom2018_3": {
+      "music": "music_romance_romcom"
+    },
+    "outro_premium_0139_prom2018_3": {
+      "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "13": {"bg": "limo", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0139_prom2018_4": {
+      "bg": "school_front/night", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0139_prom2018_4": {
+      "bg": "school_front/night", "music": "music_romance_romcom",
+      "lines": {
+        "6": {"bg": "dance"},
+        "29": {"music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "intro_premium_0139_prom2018_5": {
+      "bg": "dance", "music": "music_romance_electronic_dance_party"
+    },
+    "outro_premium_0139_prom2018_5": {
+      "bg": "dance", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "24": {"music": "music_romance_marching"}
+      }
+    },
+    "intro_premium_0139_prom2018_6": {
+      "bg": "dance", "music": "music_romance_marching"
+    },
+    "outro_premium_0139_prom2018_6": {
+      "bg": "dance", "music": "music_romance_cheerful",
+      "lines": {
+        "18": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0139_prom2018_7": {
+      "bg": "dance", "music": "music_romance_sentimental"
+    },
+    "outro_premium_0139_prom2018_7": {
+      "bg": "dance", "music": "music_romance_sentimental",
+      "lines": {
+        "8": {"bg": "school_front/night", "music": "music_romance_friendly"},
+        "31": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "about": "The Wes Test (Events batch P3, 2026-12-05): Payton's Saturday party is a Know Your Friends quiz all about Wes, who says no one really knows him: his superhero, how you met, the Hearst heist, the basketball game, his dog, his shampoo, and who has known him longest; on the front porch he admits he doesn't mind being known anymore.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "cafe", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"},
+        "24": {"skip": true},
+        "25": {"skip": true}
+      }
+    },
+    "outro_premium_0039_westest_1": {
+      "bg": "party", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0039_westest_2": {
+      "bg": "party", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0039_westest_2": {
+      "bg": "party"
+    },
+    "intro_premium_0039_westest_3": {
+      "bg": "party", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0039_westest_3": {
+      "bg": "party"
+    },
+    "intro_premium_0039_westest_4": {
+      "bg": "party", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0039_westest_4": {
+      "bg": "party",
+      "lines": {
+        "10": {"fix": {"How could have have played": "How could he have played"}}
+      }
+    },
+    "intro_premium_0039_westest_5": {
+      "bg": "party", "music": "music_romance_upbeat"
+    },
+    "outro_premium_0039_westest_5": {
+      "bg": "party",
+      "lines": {
+        "39": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0039_westest_6": {
+      "bg": "party", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"music": "music_romance_wistful"}
+      }
+    },
+    "outro_premium_0039_westest_6": {
+      "bg": "house/night", "music": "music_romance_sentimental",
+      "lines": {
+        "24": {"bg": "party", "music": "music_romance_friendly"},
+        "28": {"music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "outro_premium_0039_westest_7": {
+      "bg": "party", "music": "music_romance_upbeat",
+      "lines": {
+        "24": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

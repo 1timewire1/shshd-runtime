@@ -1,0 +1,105 @@
+{
+  "about": "Magic Funland (Events batch P3, 2026-12-05): a school trip to a theme park with Wes, who has never been: the Storybook Express and a chair-kicking kid, the Haunted Castle's Ghost Chair, Splashdown Falls and the Terrifying Tower, Wes walking off the stalled pirate ride, the gondola he always wanted to ride, the Moosey Bar he gives away, and the fireworks.",
+  "picks": {
+    "premium_0024_themepark_8": {"1": {"as": "premium_0024_themepark_3/1"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["On the quad, Payton spots you and hurries over with the rest of your friends."],
+      "lines": {
+        "22": {"music": "music_romance_thoughtful"},
+        "27": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_premium_0024_themepark_1": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_ext_park_theme_castle_day", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_premium_0024_themepark_2": {
+      "bg": "ch:bgz_romance_ext_park_theme_castle_day", "music": "music_romance_friendly"
+    },
+    "outro_premium_0024_themepark_2": {
+      "bg": "ch:bgz_romance_ext_park_theme_castle_day", "music": "music_romance_hijinks",
+      "lines": {
+        "11": {"bg": "forest/night", "music": "music_romance_comedy_mischief"},
+        "42": {"bg": "ch:bgz_romance_ext_park_theme_castle_day", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0024_themepark_3": {
+      "bg": "ch:bgz_horror_ext_castle_gothic_night", "music": "music_horror_mellow"
+    },
+    "outro_premium_0024_themepark_3": {
+      "bg": "ch:bgz_romance_int_hallway_haunted_neutral", "music": "music_horror_mellow",
+      "lines": {
+        "4": {"music": "music_romance_romcom"},
+        "18": {"music": "music_romance_hijinks"},
+        "33": {"bg": "ch:bgz_romance_ext_park_theme_castle_day", "music": "music_romance_friendly"}
+      }
+    },
+    "inter_splashdown": {
+      "bg": "ch:bgz_romance_ext_park_theme_extreme_day", "music": "music_romance_action_fun"
+    },
+    "inter_tower": {
+      "bg": "ch:bgz_romance_ext_park_theme_extreme_day", "music": "music_romance_action_fun",
+      "lines": {
+        "20": {"music": "music_romance_tense_brewing"},
+        "23": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_premium_0024_themepark_4": {
+      "bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral", "music": "music_romance_friendly"
+    },
+    "intro_premium_0024_themepark_5": {
+      "bg": "ch:bgz_fantasy_ext_city_port_medieval_night", "music": "music_romance_adventurous"
+    },
+    "outro_premium_0024_themepark_5": {
+      "bg": "jungle/night", "music": "music_romance_adventurous",
+      "lines": {
+        "3": {"music": "music_romance_comedy_mischief"},
+        "15": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_premium_0024_themepark_6": {
+      "bg": "jungle/night", "music": "music_romance_adventurous"
+    },
+    "outro_premium_0024_themepark_6": {
+      "bg": "ch:bg_int_pirate_tunnel_dark", "music": "music_romance_tense_brewing",
+      "lines": {
+        "12": {"bg": "ch:bgz_historical_int_tavern_pirate_neutral", "music": "music_romance_hijinks"},
+        "38": {"bg": "ch:bg_int_pirate_tunnel_chamber", "music": "music_romance_thoughtful"},
+        "57": {"music": "music_romance_friendly"},
+        "60": {"bg": "ch:bgz_romance_ext_park_theme_castle_day"}
+      }
+    },
+    "intro_premium_0024_themepark_7": {
+      "bg": "ch:bgz_romance_ext_wheel_ferris_view_night", "music": "music_romance_friendly",
+      "narration": ["As evening falls, the whole group squeezes into one of the gondola cars."],
+      "lines": {
+        "6": {"music": "music_romance_wistful"},
+        "15": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0024_themepark_7": {
+      "bg": "ch:bgz_romance_ext_park_theme_colorful_night", "music": "music_romance_upbeat",
+      "lines": {
+        "3": {"music": "music_romance_sentimental"},
+        "13": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_premium_0024_themepark_8": {
+      "bg": "ch:bgz_romance_ext_park_theme_colorful_night", "music": "music_romance_romcom"
+    },
+    "outro_premium_0024_themepark_8": {
+      "bg": "ch:bgz_romance_ext_park_theme_colorful_night", "music": "music_romance_romcom",
+      "lines": {
+        "12": {"music": "music_romance_cheerful"},
+        "23": {"bg": "parking_lot/night", "music": "music_romance_friendly"},
+        "34": {"music": "music_romance_sentimental"},
+        "39": {"skip": true}
+      }
+    }
+  }
+}

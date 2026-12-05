@@ -1,0 +1,79 @@
+{
+  "about": "Family Tree (Events batch P2, 2026-12-05): a family history assignment: Julian's burnt plantains, Autumn's code-talker grandfather, Mia's tailor ancestor, Ezra's choir cousin, Nishan's printed genome and Sakura's grandparents, while Payton, adopted, comes to research the family that raised her; Wes's secret at the multicultural party.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "25": {"skip": true},
+        "26": {"skip": true}
+      }
+    },
+    "outro_premium_0057_family_1": {
+      "bg": "hallway", "music": "music_romance_thoughtful",
+      "lines": {
+        "8": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0057_family_2": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "14": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_premium_0057_family_2": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "14": {"fix": {"supposed to take like": "supposed to taste like"}},
+        "16": {"fix": {"It's kind of tastes": "It kind of tastes"}},
+        "26": {"music": "music_romance_friendly"},
+        "35": {"bg": "hallway"}
+      }
+    },
+    "intro_premium_0057_family_3": {
+      "bg": "library", "music": "music_romance_friendly"
+    },
+    "outro_premium_0057_family_3": {
+      "bg": "library",
+      "lines": {
+        "8": {"music": "music_romance_comedy_mischief"},
+        "16": {"music": "music_romance_friendly"},
+        "28": {"bg": "hallway", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0057_family_4": {
+      "bg": "lab", "music": "music_romance_hijinks"
+    },
+    "outro_premium_0057_family_4": {
+      "bg": "lab",
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"},
+        "10": {"fix": {"When Ezra looking into": "When Ezra looked into"}},
+        "18": {"music": "music_romance_friendly"},
+        "29": {"bg": "hallway"}
+      }
+    },
+    "intro_premium_0057_family_5": {
+      "bg": "library", "music": "music_adventure_sad"
+    },
+    "outro_premium_0057_family_5": {
+      "bg": "library",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_premium_0057_family_6": {
+      "bg": "library", "music": "music_romance_sentimental",
+      "lines": {
+        "16": {"bg": "hallway", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0057_family_7": {
+      "bg": "gym", "music": "music_romance_thoughtful",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"},
+        "16": {"music": "music_romance_electronic_dance_party"},
+        "20": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

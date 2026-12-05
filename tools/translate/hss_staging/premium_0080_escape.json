@@ -1,0 +1,79 @@
+{
+  "about": "The Great Escape (Events batch P2, 2026-12-05): on the Friday before a long break, Mr. Phillips leaves Autumn, Julian and Sakura in charge of your psychology class while the pizza party goes on; the TAs crack down, Wes plans a jailbreak, you smoke-bomb your way out of the supply room, and Mr. Phillips meets you all on the quad.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "lines": {
+        "36": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_premium_0080_escape_1": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief"
+    },
+    "intro_premium_0080_escape_2": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_premium_0080_escape_2": {
+      "bg": "classroom", "music": "music_romance_tense_brewing"
+    },
+    "intro_premium_0080_escape_3": {
+      "bg": "classroom", "music": "music_romance_tense_brewing",
+      "lines": {
+        "14": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_premium_0080_escape_3": {
+      "bg": "classroom", "music": "music_romance_tense_brewing",
+      "lines": {
+        "23": {"music": "music_romance_comedy_mischief"},
+        "32": {"music": "music_romance_tense_brewing"},
+        "37": {"music": "music_romance_tense_action"},
+        "45": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_premium_0080_escape_4": {
+      "bg": "classroom", "music": "music_romance_tense_brewing",
+      "lines": {
+        "2": {"fix": {"keep on eye": "keep an eye"}},
+        "17": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_premium_0080_escape_4": {
+      "bg": "classroom", "music": "music_crime_chill_long",
+      "lines": {
+        "8": {"music": "music_romance_comedy_mischief"},
+        "12": {"music": "music_crime_chill_long"}
+      }
+    },
+    "inter_nextphase": {
+      "bg": "classroom", "music": "music_crime_chill_long",
+      "lines": {
+        "3": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_premium_0080_escape_5": {
+      "bg": "ch:bgz_romance_int_closet_storage_boxes_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "12": {"bg": "hallway", "music": "music_romance_tense_action"}
+      }
+    },
+    "intro_premium_0080_escape_6": {
+      "bg": "hallway", "music": "music_romance_tense_action",
+      "lines": {
+        "4": {"bg": "quad"}
+      }
+    },
+    "outro_premium_0080_escape_6": {
+      "bg": "quad", "music": "music_romance_tense_action",
+      "lines": {
+        "5": {"music": "music_romance_tense_new"},
+        "10": {"music": "music_romance_comedy_mischief"},
+        "20": {"music": "music_romance_thoughtful"},
+        "27": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "about": "Wes vs Julian (Events batch P3, 2026-12-05): Wes and Julian have stopped speaking after the weekend and neither will say why; you ask Julian on the quad, Wes in the library and three gossiping classmates, then your friends drag both of them to Pizza Shack, where a missed text about their Saturday football tradition comes out, and they make up at Payton's fantasy football party.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"},
+        "20": {"skip": true},
+        "21": {"skip": true}
+      }
+    },
+    "outro_premium_0046_wesjulian_1": {
+      "bg": "cafeteria", "music": "music_romance_thoughtful",
+      "lines": {
+        "13": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0046_wesjulian_2": {
+      "bg": "quad", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0046_wesjulian_2": {
+      "bg": "quad",
+      "lines": {
+        "24": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_premium_0046_wesjulian_3": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_premium_0046_wesjulian_3": {
+      "bg": "library", "music": "music_romance_tense_brewing",
+      "lines": {
+        "9": {"fix": {"all you to need to know": "all you need to know"}},
+        "15": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_premium_0046_wesjulian_4": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0046_wesjulian_4": {
+      "bg": "quad",
+      "lines": {
+        "28": {"music": "music_romance_thoughtful"},
+        "29": {"fix": {"there's only way": "there's only one way"}}
+      }
+    },
+    "intro_premium_0046_wesjulian_5": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_thoughtful"
+    },
+    "outro_premium_0046_wesjulian_5": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral",
+      "lines": {
+        "13": {"fix": {"stubborn some times": "stubborn sometimes"}},
+        "18": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_premium_0046_wesjulian_6": {
+      "bg": "city/night", "music": "music_romance_comedy_mischief"
+    },
+    "outro_premium_0046_wesjulian_6": {
+      "bg": "pizza", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "3": {"music": "music_romance_hijinks"},
+        "13": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_premium_0046_wesjulian_7": {
+      "bg": "pizza", "music": "music_romance_tense_action"
+    },
+    "outro_premium_0046_wesjulian_7": {
+      "bg": "pizza", "music": "music_romance_tense_new",
+      "lines": {
+        "15": {"music": "music_romance_sentimental"},
+        "34": {"music": "music_romance_sentimental"},
+        "42": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_premium_0046_wesjulian_8": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_romance_upbeat",
+      "lines": {
+        "14": {"music": "music_romance_friendly"},
+        "20": {"skip": true},
+        "21": {"skip": true}
+      }
+    }
+  }
+}

@@ -295,8 +295,33 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_int_greenroom_backstage_mirrors_pageant_neutral',
                      'ch:bgz_romance_ext_construction_site_night', 'ch:bgz_romance_int_shop_tailor_neutral',
                      'ch:bgz_romance_int_fireplace_modern_neutral', 'ch:bg_ill_int_podcast_studio_neutral',
-                     'ch:bgz_romance_ext_playground_metal_day', 'ch:bg_ill_int_livingroom_modern_cozy_day')
+                     'ch:bgz_romance_ext_playground_metal_day', 'ch:bg_ill_int_livingroom_modern_cozy_day',
+                     # revision 29 (the story premiums): the dojo, Hollywood and its pool, the sorority house, New
+                     # York's park, streets, subway and bridge, the server room, the dumpsters, Magic Funland and
+                     # its pirate ride, the observatory and planetarium, the fan fictions' and fairy tale's worlds,
+                     # the spa, the ropes course, the circus, the ballpark, the highway and the fireworks balcony
+                     'ch:bgz_romance_int_dojo_simple_neutral', 'ch:bgz_romance_int_servers_generic_neutral',
+                     'ch:bgz_romance_ext_house_sorority_night', 'ch:bgz_romance_ext_sign_hollywood_day',
+                     'ch:bgz_romance_ext_pool_hollywood_night', 'ch:bgz_romance_ext_park_central_nyc_day',
+                     'ch:bgz_romance_ext_nyc_streets_night', 'ch:bgz_romance_ext_park_theme_castle_day',
+                     'ch:bgz_romance_int_hallway_haunted_neutral', 'ch:bgz_fantasy_ext_city_port_medieval_night',
+                     'ch:bg_int_pirate_tunnel_dark', 'ch:bgz_historical_int_tavern_pirate_neutral',
+                     'ch:bg_int_pirate_tunnel_chamber', 'ch:bgz_romance_ext_park_theme_colorful_night',
+                     'ch:bgz_romance_ext_sunset_cliffs_day', 'ch:bgz_romance_ext_dumpster_back_day',
+                     'ch:bgz_romance_ext_field_baseball_night', 'ch:bgz_historical_int_tent_circus_vintage_neutral',
+                     'ch:bgz_romance_ext_road_montana_night', 'ch:bgz_romance_ext_observatory_griffith_night',
+                     'ch:bgz_romance_ext_castle_ice_day', 'ch:bg_fantasy_ext_volcano_rim_day',
+                     'ch:bg_ill_int_spa_relaxation_lounge_day', 'ch:bgz_ill_ext_title_house_historical_city_sunset',
+                     'ch:bgz_romance_int_station_subway_neutral', 'ch:bgz_romance_ext_bridge_harbor_night',
+                     'ch:bgz_romance_ext_course_ropes_day', 'ch:bgz_romance_ext_balcony_city_fireworks_night',
+                     'ch:bg_fantasy_int_airship_bridge_day', 'ch:bgz_romance_ext_space_ship_night',
+                     'ch:bgz_half_historical_int_kitchen_castle', 'ch:bgz_romance_ext_sky_clouds_high_day',
+                     'ch:bgz_historical_int_tower_romantic_night', 'ch:bgz_historical_int_ballroom_beautiful_night',
+                     'ch:bgz_romance_int_planetarium_romantic_neutral')
 ADDON_BG_BASE = 28000
+# The add-on's background ids: the first 400 from 28000, then (2026-12-05, the story premiums) on from 28500, past the
+# music (hss_music: 28400 on). A picture keeps its id once given, as its place in ADDON_BACKGROUNDS does.
+ADDON_BG_SPANS = ((ADDON_BG_BASE, 28400), (28500, 29100))
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).
 PLACES = {
@@ -836,7 +861,16 @@ def choose(narration, lines, title='', addon=True):
 
 def resource_id(picture):
     """A picture's resource id: a bank id as it is, an add-on background at its add-on id."""
-    return picture if isinstance(picture, int) else ADDON_BG_BASE + ADDON_BACKGROUNDS.index(picture)
+    return picture if isinstance(picture, int) else addon_id(ADDON_BACKGROUNDS.index(picture))
+
+
+def addon_id(k):
+    """The add-on resource id of ADDON_BACKGROUNDS[k]: its place in the spans, in order."""
+    for first, end in ADDON_BG_SPANS:
+        if k < end - first:
+            return first + k
+        k -= end - first
+    raise ValueError('the add-on background spans are full')
 
 
 def bank_id(place, time='day', addon=True):
@@ -846,7 +880,7 @@ def bank_id(place, time='day', addon=True):
 
 def addon_backgrounds():
     """{add-on resource id: picture} for every background the add-on carries."""
-    return {ADDON_BG_BASE + k: n for k, n in enumerate(ADDON_BACKGROUNDS)}
+    return {addon_id(k): n for k, n in enumerate(ADDON_BACKGROUNDS)}
 
 
 def overrides(path=OVERRIDES_FILE):

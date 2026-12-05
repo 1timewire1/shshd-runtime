@@ -1,0 +1,61 @@
+{
+  "about": "Surprise Date Night (Events batch P3, 2026-12-05): your date texts you to the window one evening and whisks you away blindfolded: dinner at the fanciest steakhouse in town (or the vegetarian bistro across the street), a drive-in movie, and your favorite dessert under the stars at Lookout Point.",
+  "picks": {
+    "premium_0025_megadate_3": {"1": {"as": "premium_0025_megadate_2/1"}},
+    "premium_0025_megadate_4": {"1": {"as": "premium_0025_megadate_2/1"}},
+    "premium_0025_megadate_5": {"1": {"as": "premium_0025_megadate_2/1"}}
+  },
+  "scenes": {
+    "inter_preview": {
+      "bg": "bedroom/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "6": {"music": "music_romance_romcom"},
+        "7": {"skip": true}
+      }
+    },
+    "outro_premium_0025_megadate_1": {
+      "bg": "bedroom/night", "music": "music_romance_romcom"
+    },
+    "intro_premium_0025_megadate_2": {
+      "bg": "house/night", "music": "music_romance_romcom"
+    },
+    "outro_premium_0025_megadate_2": {
+      "bg": "house/night",
+      "lines": {
+        "38": {"bg": "car/night"}
+      }
+    },
+    "intro_premium_0025_megadate_3": {
+      "bg": "car/night", "music": "music_romance_romcom"
+    },
+    "outro_premium_0025_megadate_3": {
+      "bg": "restaurant/night", "music": "music_romance_romcom",
+      "lines": {
+        "25": {"fix": {"each you": "each of you"}},
+        "48": {"bg": "car/night"}
+      }
+    },
+    "intro_premium_0025_megadate_4": {
+      "bg": "ch:bgz_romance_ext_theater_drivein_night", "music": "music_romance_upbeat",
+      "lines": {
+        "2": {"fix": {"what I think is?!": "what I think it is?!"}}
+      }
+    },
+    "outro_premium_0025_megadate_4": {
+      "bg": "ch:bgz_romance_ext_theater_drivein_night", "music": "music_romance_romcom",
+      "lines": {
+        "28": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_premium_0025_megadate_5": {
+      "bg": "car/night", "music": "music_romance_wistful"
+    },
+    "outro_premium_0025_megadate_5": {
+      "bg": "mountain/night", "music": "music_romance_sentimental",
+      "lines": {
+        "38": {"bg": "house/night"},
+        "46": {"skip": true}
+      }
+    }
+  }
+}

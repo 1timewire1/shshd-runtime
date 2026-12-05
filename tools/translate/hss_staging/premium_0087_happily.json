@@ -1,0 +1,93 @@
+{
+  "about": "Happily Ever After (Events batch P2, 2026-12-05): dozing off over a Brothers Grimm essay before the school dance, you dream a fairy tale: fairy godmother Payton, a pumpkin carriage, the highwayman Weston Hood, Nishan's beanstalk and the giants, Princess Mia and her dragon Sakura, Prince Julian's ball and a dance at midnight, then wake in the library.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "library", "music": "music_romance_thoughtful",
+      "menu_take": {"What do you say?": "Yes! I want to go to the ball!"},
+      "lines": {
+        "10": {"bg": "ch:bgz_half_historical_int_kitchen_castle"},
+        "13": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_premium_0087_happily_1": {
+      "bg": "ch:bgz_half_historical_int_kitchen_castle", "music": "music_romance_romcom",
+      "lines": {
+        "13": {"music": "music_romance_adventurous"},
+        "18": {"bg": "ch:bg_fantasy_ext_grasslands_empty_day"}
+      }
+    },
+    "intro_premium_0087_happily_2": {
+      "bg": "ch:bg_fantasy_ext_grasslands_empty_day", "music": "music_romance_adventurous",
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_premium_0087_happily_2": {
+      "bg": "ch:bg_fantasy_ext_grasslands_empty_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "9": {"music": "music_romance_action_fun"},
+        "20": {"music": "music_romance_action_fun"},
+        "30": {"fix": {"a orchestral": "an orchestral"}},
+        "32": {"music": "music_romance_action_fun"},
+        "43": {"music": "music_romance_friendly"},
+        "47": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_premium_0087_happily_3": {
+      "bg": "ch:bg_fantasy_ext_grasslands_empty_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "6": {"music": "music_romance_adventurous"},
+        "13": {"bg": "ch:bgz_romance_ext_sky_clouds_high_day"},
+        "14": {"fix": {"I think see": "I think I see"}}
+      }
+    },
+    "outro_premium_0087_happily_3": {
+      "bg": "ch:bgz_romance_ext_sky_clouds_high_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "6": {"bg": "castle/day"},
+        "9": {"music": "music_romance_comedy_mischief"},
+        "14": {"music": "music_romance_tense_action"},
+        "17": {"bg": "ch:bgz_romance_ext_sky_clouds_high_day"},
+        "38": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_premium_0087_happily_4": {
+      "bg": "ch:bgz_romance_ext_sky_clouds_high_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "11": {"bg": "ch:bgz_historical_int_tower_romantic_night"},
+        "15": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_premium_0087_happily_4": {
+      "bg": "ch:bgz_historical_int_tower_romantic_night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "8": {"music": "music_romance_comedy_mischief"},
+        "18": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_premium_0087_happily_5": {
+      "bg": "castle/night", "music": "music_romance_adventurous",
+      "lines": {
+        "4":{"bg": "ch:bgz_historical_int_ballroom_beautiful_night", "music": "music_romance_cheerful"},
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_premium_0087_happily_5": {
+      "bg": "ch:bgz_historical_int_ballroom_beautiful_night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "28": {"music": "music_romance_cheerful"},
+        "32": {"music": "music_romance_friendly"},
+        "41": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_premium_0087_happily_6": {
+      "bg": "ch:bgz_historical_int_ballroom_beautiful_night", "music": "music_romance_romcom"
+    },
+    "outro_premium_0087_happily_6": {
+      "bg": "ch:bgz_historical_int_ballroom_beautiful_night", "music": "music_romance_sentimental",
+      "lines": {
+        "30": {"bg": "library", "music": "music_romance_cheerful"}
+      }
+    }
+  }
+}
