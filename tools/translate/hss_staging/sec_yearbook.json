@@ -1,0 +1,73 @@
+{
+  "about": "Person of the Year (Cliques batch C4, 2026-12-05): the yearbook photographer's week of candids, from the science-class egg drop through the bake sale, the pep rally and the space-themed dance, to the yearbook nobody put them in, the picnic in the park and the dedication page you, Autumn and the others make for them.",
+  "scenes": {
+    "intro_sec_yearbook_1": {
+      "bg": "ch:bgz_romance_int_classroom_science_day", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_sec_yearbook_1": {
+      "bg": "ch:bgz_romance_int_classroom_science_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "20": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_sec_yearbook_2": {
+      "bg": "ch:bgz_romance_int_school_cafeteria_day", "music": "music_romance_cheerful",
+      "lines": {
+        "19": {"music": "music_romance_sentimental"},
+        "26": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_sec_yearbook_3": {
+      "bg": "track", "music": "music_romance_marching",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_sec_yearbook_3": {
+      "bg": "track", "music": "music_romance_hijinks",
+      "lines": {
+        "7": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_sec_yearbook_4": {
+      "bg": "dance", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "41": {"bg": "hallway", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_yearbook_5": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "1": {"narration": ["$HSS_YEARBOOK is there with {QUEST_CHAR_2_NAME} from the yearbook staff."]}
+      }
+    },
+    "outro_sec_yearbook_5": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_thoughtful"},
+        "19": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_yearbook_6": {
+      "bg": "park", "music": "music_romance_upbeat"
+    },
+    "outro_sec_yearbook_6": {
+      "bg": "park", "music": "music_romance_hijinks",
+      "lines": {
+        "37": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_yearbook_7": {
+      "bg": "computer_lab", "music": "music_romance_friendly"
+    },
+    "outro_sec_yearbook_7": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

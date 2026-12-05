@@ -1,0 +1,69 @@
+{
+  "about": "Rhymes and Reason (Cliques batch C2, 2026-12-05): Payton introduces $HSS_HIP_HOP, a hip hop dance for the student council, the four elements: DJs learning to scratch vinyl, breakdancers learning the 6-step, a classical player and a glee singer turned emcees, graffiti on a banner, the show in the gym, and the afterparty.",
+  "scenes": {
+    "outro_hiphop_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Payton waves you over in the quad, someone new at her side."],
+      "lines": {
+        "13": {"music": "music_romance_thoughtful"},
+        "17": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_hiphop_2": {
+      "bg": "gym", "music": "music_romance_indie_upbeat"
+    },
+    "outro_hiphop_2": {
+      "bg": "gym", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "8": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_hiphop_3": {
+      "bg": "gym", "music": "music_romance_hijinks"
+    },
+    "outro_hiphop_3": {
+      "bg": "gym", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "10": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_hiphop_4": {
+      "bg": "gym", "music": "music_romance_hijinks"
+    },
+    "outro_hiphop_4": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"bg": "gym", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_hiphop_5": {
+      "bg": "gym", "music": "music_romance_upbeat"
+    },
+    "intro_hiphop_6": {
+      "bg": "quad", "music": "music_romance_indie_upbeat"
+    },
+    "outro_hiphop_6": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "intro_hiphop_7": {
+      "bg": "ch:bgz_reg_modern_int_gym_school_rave_night", "music": "music_adventure_exciting",
+      "lines": {
+        "3": {"music": "music_romance_electronic_dance_party"},
+        "5": {"narration": ["Out in the crowd, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are right up front."]}
+      }
+    },
+    "outro_hiphop_7": {
+      "bg": "ch:bgz_reg_modern_int_gym_school_rave_night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "13": {"bg": "school_front/night", "music": "music_romance_cheerful"}
+      }
+    },
+    "outro_hiphop_8": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["You help $HSS_HIP_HOP throw the afterparty."],
+      "lines": {
+        "4": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

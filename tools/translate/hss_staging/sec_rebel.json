@@ -1,0 +1,91 @@
+{
+  "about": "Rebel With a Cause (Cliques batch C2, 2026-12-05): the district's uniform order, $HSS_REBEL's speech on the stairs and Operation Stinkbottom stopped, the student government's petition plan and the compromise, Autumn suspended because her uniform money hasn't come, the board's 'next school year', the rally in the quad, everyone changing clothes for the news crew, the repeal, and $HSS_REBEL's party.",
+  "picks": {
+    "sec_rebel_5": {"2": {"as": "sec_rebel_3/2"}, "3": {"as": "sec_rebel_3/3"}},
+    "sec_rebel_6": {"2": {"as": "sec_rebel_3/2"}, "3": {"as": "sec_rebel_3/3"}},
+    "sec_rebel_7": {"2": {"as": "sec_rebel_2/2"}, "3": {"as": "sec_rebel_2/3"}}
+  },
+  "scenes": {
+    "outro_rebel_1": {
+      "bg": "hallway", "music": "music_romance_tense_brewing"
+    },
+    "intro_rebel_2": {
+      "bg": "hallway", "music": "music_romance_tense_electronic",
+      "lines": {
+        "19": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_rebel_2": {
+      "bg": "hallway", "music": "music_romance_drama",
+      "lines": {
+        "1": {"music": "music_romance_tense_electronic"},
+        "14": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_rebel_3": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "22": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_rebel_3": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_rebel_4": {
+      "bg": "quad", "music": "music_adventure_sad"
+    },
+    "outro_rebel_4": {
+      "bg": "quad", "music": "music_adventure_sad",
+      "lines": {
+        "6": {"music": "music_romance_sentimental"},
+        "28": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_rebel_5": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_tense_electronic"
+    },
+    "outro_rebel_5": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_rebel_6": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "18": {"bg": "quad", "music": "music_adventure_exciting"}
+      }
+    },
+    "outro_rebel_6": {
+      "bg": "quad", "music": "music_adventure_exciting",
+      "lines": {
+        "11": {"music": "music_romance_tense_electronic"},
+        "18": {"music": "music_romance_drama"},
+        "28": {"music": "music_romance_marching"}
+      }
+    },
+    "intro_rebel_7": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "outro_rebel_7": {
+      "bg": "quad", "music": "music_adventure_exciting",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"},
+        "21": {"music": "music_romance_sentimental"},
+        "25": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_rebel_8": {
+      "bg": "party/night", "music": "music_romance_friendly",
+      "narration": ["You throw the party for $HSS_REBEL anyway."],
+      "lines": {
+        "11": {"music": "music_romance_sentimental"},
+        "19": {"text": "I'm guessing it isn't the cafeteria food..."},
+        "26": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

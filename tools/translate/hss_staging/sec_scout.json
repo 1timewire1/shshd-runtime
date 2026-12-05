@@ -1,0 +1,61 @@
+{
+  "about": "Gotta Scout Them All (Cliques batch C4, 2026-12-05): the scout's last three badges before Liberty Scout rank: tracking a deer with Nishan and Wes, building a treehouse in the park, and a ghost-story night around a bonfire; then the ceremony at City Hall and a Friendship Badge for you.",
+  "scenes": {
+    "outro_sec_scout_1": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "lines": {
+        "16": {"fix": {"with the some of these badges": "with some of these badges"}}
+      }
+    },
+    "intro_sec_scout_2": {
+      "bg": "forest", "music": "music_adventure_chill",
+      "lines": {
+        "14": {"bg": "ch:bgz_romance_ext_stream_purified_day"}
+      }
+    },
+    "outro_sec_scout_2": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_adventure_chill",
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"},
+        "16": {"music": "music_romance_friendly"},
+        "18": {"bg": "empty_lot"},
+        "31": {"bg": "forest", "music": "music_romance_sentimental"},
+        "36": {"bg": "park", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_scout_3": {
+      "bg": "park", "music": "music_romance_upbeat"
+    },
+    "outro_sec_scout_3": {
+      "bg": "park", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"bg": "treehouse"},
+        "38": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_sec_scout_4": {
+      "bg": "park/sunset", "music": "music_romance_friendly",
+      "lines": {
+        "15": {"bg": "park/night", "music": "music_horror_mellow"}
+      }
+    },
+    "intro_sec_scout_5": {
+      "bg": "park/night", "music": "music_horror_mellow"
+    },
+    "outro_sec_scout_5": {
+      "bg": "park/night", "music": "music_horror_mellow",
+      "lines": {
+        "2": {"music": "music_romance_comedy_mischief"},
+        "8": {"music": "music_horror_mellow"},
+        "38": {"music": "music_romance_comedy_mischief"},
+        "41": {"bg": "hallway", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_sec_scout_6": {
+      "bg": "ch:bgz_romance_int_convention_stage_modern_spotlights_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "about": "Promising Beginnings (Cliques batch C3, 2026-12-05): hallway cold open, cafeteria serenade, prom-posals around campus, the field under the shooting stars, library brainstorm, the drama department's movie shoot, the screening and the after-party.",
+  "scenes": {
+    "outro_sec_prom_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["Between classes, $HSS_PROM falls into step beside you in the hallway."]
+    },
+    "intro_sec_prom_2": {
+      "bg": "cafeteria", "music": "music_romance_comedy_mischief"
+    },
+    "outro_sec_prom_2": {
+      "bg": "cafeteria", "music": "music_romance_sentimental"
+    },
+    "intro_sec_prom_3": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "narration": ["{QUEST_CHAR_1_NAME} comes up to you and $HSS_PROM in the hallway."]
+    },
+    "outro_sec_prom_3": {
+      "bg": "hallway", "music": "music_romance_romcom"
+    },
+    "intro_sec_prom_4": {
+      "bg": "quad", "music": "music_romance_hijinks"
+    },
+    "outro_sec_prom_4": {
+      "bg": "classroom", "music": "music_romance_romcom",
+      "lines": {
+        "7": {"bg": "quad"},
+        "10": {"bg": "quad/sunset"},
+        "17": {"bg": "field/night", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_sec_prom_5": {
+      "bg": "field/night", "music": "music_romance_sentimental"
+    },
+    "outro_sec_prom_5": {
+      "bg": "library", "music": "music_romance_thoughtful",
+      "lines": {
+        "12": {"music": "music_romance_upbeat"},
+        "13": {"bg": "computer_lab"}
+      }
+    },
+    "intro_sec_prom_6": {
+      "bg": "auditorium", "music": "music_romance_hijinks"
+    },
+    "outro_sec_prom_6": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "lines": {
+        "30": {"bg": "hallway"},
+        "35": {"bg": "hallway"}
+      }
+    },
+    "intro_sec_prom_7": {
+      "bg": "movies", "music": "music_romance_romcom"
+    },
+    "outro_sec_prom_7": {
+      "bg": "movies", "music": "music_romance_sentimental"
+    },
+    "outro_sec_prom_8": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "3": {"music": "music_romance_sentimental"},
+        "7": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

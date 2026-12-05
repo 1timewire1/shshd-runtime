@@ -1,0 +1,88 @@
+{
+  "about": "The Entourage (Cliques batch C2, 2026-12-05): $HSS_MOVIESTAR's limo in the parking lot, a wish granted and a place in the entourage, a disguise to research a nerd role, the hunt for nerds in dumpsters and lockers, board games and Star Trek at the Nerd Hangout, your ad-lib on the set of 'A Nerd at Cool High', the VIP lounge at The Beverly, a real high school party, the party scene, the Jenga movie turned down, a new agent, and the screening.",
+  "picks": {
+    "sec_moviestar_2_5": {"1": {"as": "sec_moviestar_2_4/2"}}
+  },
+  "scenes": {
+    "outro_moviestar_1": {
+      "bg": "parking_lot", "music": "music_romance_hijinks",
+      "lines": {
+        "5": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_moviestar_2": {
+      "bg": "limo", "music": "music_romance_cheerful"
+    },
+    "outro_moviestar_2": {
+      "bg": "limo", "music": "music_romance_upbeat"
+    },
+    "outro_moviestar_3": {
+      "bg": "hallway", "music": "music_romance_hijinks"
+    },
+    "intro_moviestar_4": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_moviestar_4": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"},
+        "13": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_moviestar_5": {
+      "bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_adventure_exciting",
+      "lines": {
+        "5": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_moviestar_5": {
+      "bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_romance_action_fun",
+      "lines": {
+        "4": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_moviestar_6": {
+      "bg": "city/night", "music": "music_adventure_exciting",
+      "lines": {
+        "6": {"bg": "nightclub", "music": "music_romance_indie_upbeat"}
+      }
+    },
+    "outro_moviestar_6": {
+      "bg": "nightclub", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "21": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_moviestar_7": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "4": {"music": "music_romance_hijinks"},
+        "17": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_moviestar_8": {
+      "bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_adventure_exciting"
+    },
+    "outro_moviestar_8": {
+      "bg": "party", "music": "music_romance_wistful",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_romance_upbeat"},
+        "7": {"music": "music_adventure_sad"},
+        "10": {"fix": {"How it that": "How is that"}},
+        "17": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_moviestar_9": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_moviestar_9": {
+      "bg": "movies", "music": "music_romance_cheerful",
+      "lines": {
+        "5": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

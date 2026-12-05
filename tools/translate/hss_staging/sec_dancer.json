@@ -1,0 +1,52 @@
+{
+  "about": "Step Up 2 Dance (Cliques batch C1, 2026-12-05): $HSS_DANCER's crew on High School Dance Heroes: recruits, a new studio, ballroom moves from two actors, a tango against an ex, and a routine for the whole school.",
+  "scenes": {
+    "outro_dancer_1_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["$HSS_DANCER spots you crossing the courtyard and hurries over."]
+    },
+    "outro_dancer_1_2": {
+      "bg": "classroom", "music": "music_romance_upbeat",
+      "narration": ["Over the next week, you recruit a few dancers to the school, and they join $HSS_DANCER's crew. You stop by one of their practices to watch."]
+    },
+    "outro_dancer_1_3": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_upbeat",
+      "narration": ["You find a bigger space on campus and pay to have it fitted out for the crew."],
+      "lines": {
+        "4": {"narration": ["A few days later, $HSS_DANCER finds you at the new studio."]},
+        "7": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_dancer_1_4": {
+      "music": "music_romance_hijinks",
+      "narration": ["You bring two actors, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}, to the studio and let them take a turn on the floor."]
+    },
+    "outro_dancer_1_4": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "7": {"music": "music_romance_tense_electronic"},
+        "15": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_dancer_1_5": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_romcom",
+      "narration": ["You set $HSS_DANCER up on a date with a classmate. The next day, $HSS_DANCER comes dancing into the studio."],
+      "lines": {
+        "5": {"bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_electronic_dance_party"},
+        "9": {"music": "music_romance_upbeat"},
+        "12": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_dancer_1_6": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_upbeat",
+      "narration": ["You round up help from every corner of the school and bring them to the studio, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} among them."]
+    },
+    "outro_dancer_1_6": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "7": {"music": "music_romance_cheerful"},
+        "12": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

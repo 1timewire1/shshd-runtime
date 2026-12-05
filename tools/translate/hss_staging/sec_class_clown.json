@@ -1,0 +1,128 @@
+{
+  "about": "Funny Business (Cliques batch C1, 2026-12-05): $HSS_CLASS_CLOWN's cat jokes fall flat on the morning announcements, so you help find new material, some charm, a final joke and an audition tape for the Chuckle Shack's Comedy Showdown, and a friendly crowd for the show.",
+  "scenes": {
+    "outro_class_clown_1_1": {
+      "bg": "classroom",
+      "music": "music_hss_bgm",
+      "narration": [
+        "First period: you take your seat between Nishan and Julian."
+      ],
+      "lines": {
+        "13": {
+          "bg": "hallway",
+          "music": "music_romance_thoughtful"
+        },
+        "19": {
+          "music": "music_romance_upbeat"
+        }
+      }
+    },
+    "intro_class_clown_1_2": {
+      "bg": "quad",
+      "music": "music_romance_friendly",
+      "narration": [
+        "You bring {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to meet $HSS_CLASS_CLOWN."
+      ]
+    },
+    "outro_class_clown_1_2": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "4": {
+          "bg": "rec_room"
+        },
+        "8": {
+          "bg": "mall_inside"
+        },
+        "12": {
+          "bg": "quad"
+        },
+        "18": {
+          "music": "music_romance_upbeat"
+        }
+      },
+      "bg": "field"
+    },
+    "intro_class_clown_1_3": {
+      "music": "music_romance_comedy_mischief"
+    },
+    "outro_class_clown_1_3": {
+      "music": "music_romance_upbeat"
+    },
+    "outro_class_clown_1_4": {
+      "bg": "classroom",
+      "music": "music_romance_hijinks",
+      "narration": [
+        "$HSS_CLASS_CLOWN spends the next few days working on that final joke, and you stop by to hear how it's going."
+      ]
+    },
+    "intro_class_clown_1_5": {
+      "bg": "auditorium",
+      "narration": [
+        "You bring in {QUEST_CHAR_2_NAME}, a filmmaker, and {QUEST_CHAR_3_NAME}, an actor, to shoot the audition tape."
+      ]
+    },
+    "outro_class_clown_1_5": {
+      "bg": "quad",
+      "music": "music_romance_cheerful",
+      "narration": [
+        "A few days later, $HSS_CLASS_CLOWN comes running up to the three of you."
+      ],
+      "lines": {
+        "7": {
+          "music": "music_romance_thoughtful"
+        }
+      }
+    },
+    "intro_class_clown_1_6": {
+      "bg": "ch:bgz_romance_ext_theater_front_city_night",
+      "music": "music_adventure_exciting",
+      "narration": [
+        "That evening, {QUEST_CHAR_3_NAME} gives the two of you a ride downtown."
+      ],
+      "lines": {
+        "2": {
+          "fix": {
+            "This a huge": "This is a huge"
+          }
+        },
+        "3": {
+          "music": "music_romance_tense_new"
+        },
+        "7": {
+          "music": "music_romance_tense_action"
+        }
+      }
+    },
+    "outro_class_clown_1_6": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {
+          "music": "music_romance_upbeat"
+        }
+      }
+    },
+    "outro_class_clown_1_7": {
+      "bg": "ch:bgz_romance_int_club_comedy_neutral",
+      "music": "music_adventure_exciting",
+      "narration": [
+        "Word spreads fast, and by showtime the Chuckle Shack is packed with your classmates."
+      ],
+      "lines": {
+        "4": {
+          "music": "music_romance_hijinks"
+        },
+        "17": {
+          "skip": true
+        },
+        "20": {
+          "bg": "backstage",
+          "music": "music_romance_cheerful"
+        },
+        "24": {
+          "bg": "classroom",
+          "music": "music_hss_bgm"
+        }
+      }
+    }
+  }
+}

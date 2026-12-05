@@ -1,0 +1,54 @@
+{
+  "about": "The Debutante Debacle (Cliques batch C1, 2026-12-05): Mia's dad cancels her debutante ball, so she throws her own: two dresses, a caterer fooled by an actor, waltz lessons, a garden for the ball, the cancelled credit card, and the simple ball her friends put on for her.",
+  "scenes": {
+    "outro_mia_1": {
+      "bg": "quad", "music": "music_romance_tense_brewing",
+      "narration": ["Mia comes storming across the courtyard toward you."],
+      "lines": {
+        "15": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_mia_2": {
+      "bg": "mall", "music": "music_romance_action_fun",
+      "narration": ["You, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} meet Mia outside the mall."]
+    },
+    "outro_mia_2": {
+      "bg": "boutique", "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_mia_3": {
+      "bg": "hallway", "music": "music_romance_comedy_mischief",
+      "narration": ["Back at school, you find {QUEST_CHAR_3_NAME}, an actor who's great with voices."]
+    },
+    "outro_mia_3": {
+      "music": "music_romance_hijinks"
+    },
+    "intro_mia_4": {
+      "bg": "gym", "music": "music_romance_hijinks",
+      "narration": ["You round up {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} for Mia's emergency dance lessons."]
+    },
+    "outro_mia_4": {
+      "music": "music_romance_cheerful"
+    },
+    "outro_mia_5": {
+      "bg": "ch:bgz_romance_ext_park_gazebo_garden_day", "music": "music_romance_upbeat",
+      "narration": ["You lay brick paths and set out flower boxes and benches, turning a quiet corner of campus into a place fit for a ball."],
+      "lines": {
+        "3": {"music": "music_romance_tense_new"},
+        "5": {"music": "music_adventure_sad"},
+        "8": {"narration": ["Autumn comes up beside you, watching Mia go."]}
+      }
+    },
+    "outro_mia_6": {
+      "bg": "ch:bg_romance_ext_campus_quad_dance_night", "music": "music_romance_wistful",
+      "narration": ["While Mia's away, you rally your friends from every corner of the school and get to work. That evening, you go to find her."],
+      "lines": {
+        "10": {"music": "music_romance_cheerful"},
+        "11": {"narration": ["Before long, the ball is in full swing."]},
+        "17": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

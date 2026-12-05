@@ -1,0 +1,66 @@
+{
+  "about": "A Tale of Two Clubs (Cliques batch C3, 2026-12-05): hallway cold open, turned away outside Club Carissima, building the club in the gym, opening night, and the party moved out to the quad.",
+  "scenes": {
+    "outro_sec_club_1": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "narration": ["$HSS_CLUB finds you in the hallway."]
+    },
+    "intro_sec_club_2": {
+      "bg": "ch:bgz_romance_ext_nightclub_entrance_valet_night", "music": "music_romance_indie_upbeat"
+    },
+    "outro_sec_club_2": {
+      "bg": "ch:bgz_romance_ext_nightclub_entrance_valet_night", "music": "music_romance_tense_electronic",
+      "lines": {
+        "11": {"bg": "parking_lot/night", "music": "music_romance_thoughtful"},
+        "18": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_club_3": {
+      "bg": "gym", "music": "music_romance_hijinks"
+    },
+    "outro_sec_club_3": {
+      "bg": "gym", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"bg": "dance"}
+      }
+    },
+    "intro_sec_club_4": {
+      "bg": "library", "music": "music_romance_indie_upbeat"
+    },
+    "outro_sec_club_4": {
+      "bg": "library", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"bg": "dance"},
+        "10": {"music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "intro_sec_club_5": {
+      "bg": "school_front", "music": "music_romance_friendly"
+    },
+    "outro_sec_club_5": {
+      "bg": "school_front", "music": "music_romance_friendly"
+    },
+    "intro_sec_club_6": {
+      "bg": "school_front/night", "music": "music_romance_upbeat"
+    },
+    "outro_sec_club_6": {
+      "bg": "dance", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"},
+        "21": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_sec_club_7": {
+      "bg": "dance", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_sec_club_7": {
+      "bg": "dance", "music": "music_romance_upbeat"
+    },
+    "outro_sec_club_8": {
+      "bg": "ch:bg_romance_ext_campus_quad_dance_night", "music": "music_romance_electronic_dance_party"
+    }
+  }
+}

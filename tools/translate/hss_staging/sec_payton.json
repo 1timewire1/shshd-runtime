@@ -1,0 +1,53 @@
+{
+  "about": "Party Animals (Cliques batch C1, 2026-12-05): Payton visits the new animal shelter and adopts a few too many: a play area on campus, runaway kittens, grooming, an adoption fair party, and what Julian knows about Payton.",
+  "scenes": {
+    "outro_payton_1": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["Payton comes running across the courtyard to you."]
+    },
+    "intro_payton_2": {
+      "bg": "ch:bgz_romance_int_shelter_animal_neutral",
+      "narration": ["You ask {QUEST_CHAR_2_NAME} to go along with Payton to the shelter."]
+    },
+    "outro_payton_2": {
+      "lines": {
+        "3": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_payton_3": {
+      "bg": "park", "music": "music_romance_cheerful",
+      "narration": ["Back at school, you plant trees and hedges around a quiet corner of the grounds."],
+      "lines": {
+        "2": {"narration": ["Just then, Julian comes strolling across the grass."]},
+        "3": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_payton_4": {
+      "music": "music_romance_comedy_mischief",
+      "narration": ["You bring {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} over to Payton."]
+    },
+    "outro_payton_4": {
+      "music": "music_romance_cheerful",
+      "narration": ["An hour later, the search party comes back."],
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_payton_5": {
+      "music": "music_romance_action_fun",
+      "narration": ["You round up {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to help get the animals ready."]
+    },
+    "outro_payton_5": {
+      "music": "music_romance_cheerful"
+    },
+    "outro_payton_6": {
+      "bg": "park/sunset", "music": "music_romance_cheerful",
+      "narration": ["That weekend, you and Payton throw the adoption fair party. As the last guests head home, you find Payton with Julian."],
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "11": {"music": "music_romance_thoughtful"}
+      }
+    }
+  }
+}

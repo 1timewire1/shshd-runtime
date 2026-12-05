@@ -1,0 +1,42 @@
+{
+  "about": "Portrait of an Artist (Cliques batch C1, 2026-12-05): $HSS_ARTIST's collection for a gallery contest: new supplies, a painting inspired by a date, a sculpture by a party, a photograph by a breakup, and the theme you explain to the judges.",
+  "scenes": {
+    "outro_artist_1_1": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly",
+      "narration": ["$HSS_ARTIST waves you into the art room."]
+    },
+    "outro_artist_1_2": {
+      "music": "music_romance_upbeat",
+      "narration": ["You pay for a box of new supplies, and $HSS_ARTIST spends a few days brushing up on technique."],
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_artist_1_3": {
+      "music": "music_romance_romcom",
+      "narration": ["You set $HSS_ARTIST up on a date with a classmate."]
+    },
+    "outro_artist_1_4": {
+      "music": "music_romance_indie_upbeat",
+      "narration": ["That weekend, you throw a party and make sure $HSS_ARTIST is there. On Monday, you stop by the art room."],
+      "lines": {
+        "5": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_artist_1_5": {
+      "music": "music_adventure_sad",
+      "narration": ["You break up a pair of classmates whose romance wasn't working out, with $HSS_ARTIST watching from nearby."],
+      "lines": {
+        "5": {"music": "music_romance_upbeat"},
+        "6": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_artist_1_6": {
+      "bg": "gallery", "music": "music_romance_tense_electronic"
+    },
+    "outro_artist_1_6": {
+      "music": "music_romance_cheerful",
+      "narration": ["$HSS_ARTIST comes hurrying back from talking with the judges."]
+    }
+  }
+}

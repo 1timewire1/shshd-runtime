@@ -347,7 +347,31 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_ext_memorial_lincoln_night',
                      # revision 32 (from Choices' new pictures, 2026-12-05): Jackie's Pool Hall, a neon-lit dive
                      # (date_0013_town), and Cinderella's hearth at night (premium_0087_happily)
-                     'ch:bg_ill_int_bar_blue_roan_pool_table_night', 'ch:bg_ill_int_castle_kitchen_hearth_night')
+                     'ch:bg_ill_int_bar_blue_roan_pool_table_night', 'ch:bg_ill_int_castle_kitchen_hearth_night',
+                     # revision 33 (the clique stories): the desert race track, an attic, a nightclub's entrance, a
+                     # school gym dance, a greenhouse, paddocks and a rodeo arena, an ice-cream truck, a family
+                     # restaurant, a music festival and its stage, an animal shelter, a boxing gym, a climbing wall,
+                     # a cliff and a peak, surfing, a lighthouse
+                     'ch:bg_ill_ext_track_race_abudhabi_day',
+                     'ch:bg_ill_int_attic_house_old_day',
+                     'ch:bgz_romance_ext_nightclub_entrance_valet_night',
+                     'ch:bgz_reg_modern_int_gym_school_rave_night',
+                     'ch:bgz_romance_int_greenhouse_cozy_day',
+                     'ch:bgz_romance_ext_training_paddock_day',
+                     'ch:bgz_romance_ext_pasture_paddock_day',
+                     'ch:bgz_romance_ext_arena_rodeo_day',
+                     'ch:bgz_romance_ext_food_truck_icecream_day',
+                     'ch:bgz_romance_int_food_truck_icecream_neutral',
+                     'ch:bgz_romance_int_restaurant_family_neutral',
+                     'ch:bg_romance_ext_festival_music_day',
+                     'ch:bgz_romance_ext_stage_festival_bright_night',
+                     'ch:bgz_romance_int_shelter_animal_neutral',
+                     'ch:bgz_romance_int_gym_boxing_day',
+                     'ch:bgz_romance_int_wall_climbing_neutral',
+                     'ch:bgz_romance_ext_rockcliff_high_green_day',
+                     'ch:bgz_romance_ext_pine_peak_day',
+                     'ch:bgz_romance_ext_ocean_surfboard_day',
+                     'ch:bgz_romance_ext_lighthouse_florida_day')
 ADDON_BG_BASE = 28000
 # The add-on's background ids: the first 400 from 28000, then (2026-12-05, the story premiums) on from 28500, past the
 # music (hss_music: 28400 on). A picture keeps its id once given, as its place in ADDON_BACKGROUNDS does.

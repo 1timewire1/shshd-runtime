@@ -1,0 +1,53 @@
+{
+  "about": "Game On (Cliques batch C1, 2026-12-05): $HSS_GAMER plays the Ultrathon at the Mega Play Expo: the entry fee, Street Tek Fighters, a crash course in other games, a diplomat's advice, and a starship crew for the final.",
+  "picks": {
+    "sec_gamer_5": {"1": {"as": "sec_gamer_3/1"}}
+  },
+  "scenes": {
+    "outro_gamer_1_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["$HSS_GAMER waves you over in the courtyard."]
+    },
+    "outro_gamer_1_2": {
+      "music": "music_romance_upbeat",
+      "narration": ["After a week of fundraising, you and $HSS_GAMER count up the cash."]
+    },
+    "intro_gamer_1_3": {
+      "bg": "ch:bgz_romance_int_convention_floor_day", "music": "music_adventure_exciting",
+      "narration": ["You invite {QUEST_CHAR_1_NAME} along, and the three of you hit the road."]
+    },
+    "outro_gamer_1_3": {
+      "music": "music_romance_action_fun",
+      "lines": {
+        "3": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_gamer_1_4": {
+      "bg": "arcade", "music": "music_romance_upbeat",
+      "narration": ["Between rounds, you drag $HSS_GAMER from one game to the next all over the expo."],
+      "lines": {
+        "5": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_gamer_1_5": {
+      "bg": "ch:bgz_romance_int_convention_floor_day", "music": "music_romance_comedy_mischief",
+      "narration": ["{QUEST_CHAR_3_NAME} from student government answers your call for help and meets you at the expo."]
+    },
+    "outro_gamer_1_5": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_gamer_1_6": {
+      "bg": "ch:bgz_romance_int_convention_stage_modern_spotlights_neutral", "music": "music_romance_adventurous",
+      "narration": ["You round up two more friends, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}, to crew the starship."]
+    },
+    "outro_gamer_1_6": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "5": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

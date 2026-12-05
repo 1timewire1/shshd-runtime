@@ -1,0 +1,51 @@
+{
+  "about": "Concrete Canvas (Cliques batch C3, 2026-12-05): chalk art in the parking lot, the vandalized community center, out on the street, the party, and the empty lot.",
+  "scenes": {
+    "outro_streetartist_1": {
+      "bg": "parking_lot", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_streetartist_2": {
+      "bg": "parking_lot", "music": "music_romance_indie_upbeat"
+    },
+    "outro_streetartist_2": {
+      "bg": "parking_lot", "music": "music_romance_indie_upbeat"
+    },
+    "intro_streetartist_3": {
+      "bg": "street", "music": "music_romance_friendly"
+    },
+    "outro_streetartist_3": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_tense_brewing"
+    },
+    "intro_streetartist_4": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_streetartist_4": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "16": {"music": "music_romance_wistful"},
+        "25": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_streetartist_5": {
+      "bg": "street", "music": "music_romance_comedy_mischief"
+    },
+    "intro_streetartist_6": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_streetartist_6": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_streetartist_7": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party"
+    },
+    "intro_streetartist_8": {
+      "bg": "street", "music": "music_romance_thoughtful"
+    },
+    "outro_streetartist_8": {
+      "bg": "ch:bgz_romance_ext_lot_empty_dirt_day", "music": "music_romance_sentimental"
+    }
+  }
+}

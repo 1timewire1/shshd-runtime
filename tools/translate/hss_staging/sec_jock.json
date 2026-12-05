@@ -1,0 +1,46 @@
+{
+  "about": "The Iron Warrior (Cliques batch C1, 2026-12-05): $HSS_JOCK trains for the Iron Warrior Challenge: a race on the track, new archery targets, fencing practice in the gym, last year's injury, and the challenge itself.",
+  "scenes": {
+    "outro_jock_1_1": {
+      "bg": "weight_room", "music": "music_romance_friendly",
+      "narration": ["$HSS_JOCK is finishing a workout in the weight room when you stop by."]
+    },
+    "intro_jock_1_2": {
+      "bg": "track", "music": "music_romance_adventurous",
+      "narration": ["The next morning, you meet $HSS_JOCK at the track."]
+    },
+    "outro_jock_1_2": {
+      "music": "music_romance_friendly"
+    },
+    "outro_jock_1_3": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "narration": ["You pick up a few new targets for $HSS_JOCK and haul them out to the field."]
+    },
+    "intro_jock_1_4": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "narration": ["You round up {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} and meet $HSS_JOCK in the gym."]
+    },
+    "outro_jock_1_4": {
+      "lines": {
+        "4": {"music": "music_romance_hijinks"},
+        "41": {"music": "music_romance_thoughtful"},
+        "57": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_jock_1_5": {
+      "bg": "weight_room", "music": "music_romance_upbeat",
+      "narration": ["You spend the next few days training with $HSS_JOCK."]
+    },
+    "intro_jock_1_6": {
+      "bg": "field", "music": "music_romance_adventurous",
+      "narration": ["On the day of the Iron Warrior Challenge, you bring {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to cheer $HSS_JOCK on."]
+    },
+    "outro_jock_1_6": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "4": {"music": "music_romance_cheerful"},
+        "9": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "about": "Sold Out (Cliques batch C3, 2026-12-05): hallway and garage practice, the pillared Club L'Homme, the Musician Hangout, the drive to the gig, Rumpus Riot on stage, and the show at The Stench.",
+  "scenes": {
+    "intro_sec_punkrock_1": {
+      "bg": "hallway", "music": "music_romance_indie_upbeat"
+    },
+    "outro_sec_punkrock_1": {
+      "bg": "garage", "music": "music_romance_indie_upbeat"
+    },
+    "intro_sec_punkrock_2": {
+      "bg": "garage", "music": "music_romance_hijinks"
+    },
+    "outro_sec_punkrock_2": {
+      "bg": "garage", "music": "music_romance_hijinks",
+      "lines": {
+        "11": {"bg": "quad"}
+      }
+    },
+    "intro_sec_punkrock_3": {
+      "bg": "ch:bgz_romance_ext_gala_museum_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_sec_punkrock_3": {
+      "bg": "ch:bgz_romance_ext_gala_museum_day", "music": "music_romance_upbeat",
+      "lines": {
+        "9": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_sec_punkrock_4": {
+      "bg": "band_room", "music": "music_romance_thoughtful"
+    },
+    "outro_sec_punkrock_4": {
+      "bg": "band_room", "music": "music_romance_thoughtful"
+    },
+    "inter_sec_punkrock_5": {
+      "bg": "garage", "music": "music_romance_indie_upbeat"
+    },
+    "outro_sec_punkrock_5": {
+      "bg": "garage", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "9": {"bg": "hallway"}
+      }
+    },
+    "intro_sec_punkrock_6": {
+      "bg": "car", "music": "music_romance_adventurous"
+    },
+    "outro_sec_punkrock_6": {
+      "bg": "car", "music": "music_romance_adventurous",
+      "lines": {
+        "15": {"bg": "backstage", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_sec_punkrock_7": {
+      "bg": "ch:bgz_romance_int_concert_venue_neutral", "music": "music_romance_wistful",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} take their places beside $HSS_PUNKROCK."]}
+      }
+    },
+    "outro_sec_punkrock_7": {
+      "bg": "ch:bgz_romance_int_concert_venue_neutral", "music": "music_romance_tense_sad",
+      "lines": {
+        "20": {"bg": "garage", "music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_sec_punkrock_8": {
+      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_action_fun"
+    }
+  }
+}

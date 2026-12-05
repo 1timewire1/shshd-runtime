@@ -1,0 +1,78 @@
+{
+  "about": "Team Earth (Cliques batch C4, 2026-12-05): you team up with the Earth Club member for the Team Earth fair's green-schools contest: the saplings behind the school, picking a project, the TMI Squad's research, the poster, Payton and Julian's closet swap app, Zero and Brigette's entries, the presentation, the loss, and Zero's offer to make your plan happen together.",
+  "scenes": {
+    "outro_sec_earthclub_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "22": {"bg": "empty_lot"},
+        "25": {"music": "music_romance_thoughtful"},
+        "27": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_earthclub_2": {
+      "bg": "ch:bgz_romance_int_greenhouse_cozy_day", "music": "music_romance_friendly"
+    },
+    "outro_sec_earthclub_2": {
+      "bg": "ch:bgz_romance_int_greenhouse_cozy_day", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"fix": {"e-waste cause all": "e-waste causes all"}}
+      }
+    },
+    "intro_sec_earthclub_3": {
+      "bg": "library", "music": "music_romance_hijinks"
+    },
+    "outro_sec_earthclub_3": {
+      "bg": "library", "music": "music_romance_thoughtful",
+      "lines": {
+        "17": {"music": "music_romance_hijinks"},
+        "22": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_earthclub_4": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_friendly"
+    },
+    "outro_sec_earthclub_4": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "21": {"bg": "ch:bgz_romance_ext_zoo_petting_day", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_sec_earthclub_5": {
+      "bg": "ch:bgz_romance_int_academy_bernhardt_sciencefair_neutral", "music": "music_romance_cheerful"
+    },
+    "outro_sec_earthclub_5": {
+      "bg": "ch:bgz_romance_int_academy_bernhardt_sciencefair_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"},
+        "21": {"fix": {"when I was middle school": "when I was in middle school"}},
+        "25": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "inter_present": {
+      "bg": "ch:bgz_romance_int_academy_bernhardt_sciencefair_neutral", "music": "music_romance_tense_brewing"
+    },
+    "outro_sec_earthclub_6": {
+      "bg": "ch:bgz_romance_int_academy_bernhardt_sciencefair_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "10": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_sec_earthclub_7": {
+      "bg": "ch:bgz_romance_int_academy_bernhardt_sciencefair_neutral", "music": "music_romance_wistful"
+    },
+    "outro_sec_earthclub_7": {
+      "bg": "ch:bgz_romance_int_academy_bernhardt_sciencefair_neutral", "music": "music_romance_wistful",
+      "lines": {
+        "25": {"music": "music_romance_sentimental"},
+        "30": {"bg": "garden", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_sec_earthclub_8": {
+      "bg": "garden", "music": "music_romance_friendly",
+      "lines": {
+        "13": {"music": "music_romance_upbeat"},
+        "15": {"bg": "ch:bgz_romance_int_greenhouse_cozy_day"}
+      }
+    }
+  }
+}

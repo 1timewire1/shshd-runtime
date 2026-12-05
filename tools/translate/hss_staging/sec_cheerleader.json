@@ -1,0 +1,41 @@
+{
+  "about": "Bring The Cheer (Cliques batch C1, 2026-12-05): $HSS_CHEERLEADER builds a squad for a cheerleading competition: a tryout space, a recruitment party, a date auction, who goes on top of the pyramid, and the routine itself.",
+  "picks": {
+    "sec_cheerleader_5": {"3": {"gender": "male"}},
+    "sec_cheerleader_6": {"3": {"as": "sec_cheerleader_5/3"}}
+  },
+  "scenes": {
+    "outro_cheerleader_1_1": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["$HSS_CHEERLEADER bounces up to you in the courtyard."]
+    },
+    "outro_cheerleader_1_2": {
+      "bg": "empty_lot", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_cheerleader_1_3": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "outro_cheerleader_1_4": {
+      "music": "music_romance_cheerful"
+    },
+    "intro_cheerleader_1_5": {
+      "bg": "empty_lot", "music": "music_romance_comedy_mischief",
+      "narration": ["$HSS_CHEERLEADER takes you to practice, where {QUEST_CHAR_3_NAME} from the squad is waiting."]
+    },
+    "outro_cheerleader_1_5": {
+      "bg": "field", "music": "music_adventure_exciting"
+    },
+    "intro_cheerleader_1_6": {
+      "music": "music_romance_marching",
+      "narration": ["The squad takes the field, {QUEST_CHAR_1_NAME} and {QUEST_CHAR_3_NAME} among them."]
+    },
+    "outro_cheerleader_1_6": {
+      "lines": {
+        "7": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

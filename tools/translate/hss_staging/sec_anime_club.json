@@ -1,0 +1,72 @@
+{
+  "about": "Catch Them All (Cliques batch C3, 2026-12-05): the hallway, a classroom, volleyball in the gym, the quad and the cherry blossoms, the computer lab, a bedroom, the city and The Complex, and back to class.",
+  "picks": {
+    "sec_anime_club_8": {
+      "2": {"as": "sec_anime_club_4/1"},
+      "3": {"as": "sec_anime_club_3/2"}
+    }
+  },
+  "scenes": {
+    "outro_sec_anime_club_1": {
+      "bg": "hallway", "music": "music_romance_comedy_mischief"
+    },
+    "intro_sec_anime_club_2": {
+      "bg": "classroom", "music": "music_romance_hijinks"
+    },
+    "outro_sec_anime_club_2": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "lines": {
+        "30": {"bg": "quad"}
+      }
+    },
+    "intro_sec_anime_club_3": {
+      "bg": "gym", "music": "music_romance_action_fun"
+    },
+    "outro_sec_anime_club_3": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "43": {"bg": "quad"}
+      }
+    },
+    "intro_sec_anime_club_4": {
+      "bg": "quad", "music": "music_romance_romcom"
+    },
+    "outro_sec_anime_club_4": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "lines": {
+        "4": {"bg": "ch:bg_romance_ext_campus_park_spring_day"}
+      }
+    },
+    "intro_sec_anime_club_5": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_sec_anime_club_5": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "intro_sec_anime_club_6": {
+      "bg": "house", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_int_bedroom_teen_day"}
+      }
+    },
+    "outro_sec_anime_club_6": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_indie_upbeat"
+    },
+    "outro_sec_anime_club_7": {
+      "bg": "city", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "2": {"bg": "ch:bg_flat_int_bookshop_quaint_day"},
+        "25": {"bg": "street"}
+      }
+    },
+    "intro_sec_anime_club_8": {
+      "bg": "classroom", "music": "music_romance_cheerful"
+    },
+    "outro_sec_anime_club_8": {
+      "bg": "classroom", "music": "music_romance_cheerful",
+      "lines": {
+        "14": {"bg": "hallway"}
+      }
+    }
+  }
+}

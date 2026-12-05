@@ -1,0 +1,60 @@
+{
+  "about": "Daughter of Anarchy (Cliques batch C3, 2026-12-05): Koh missing from class, the Rebel Hangout garage, the Nerd Hangout, a gaming showdown, the junkyard, and the ride out at sunset.",
+  "picks": {
+    "sec_koh_4": {
+      "2": {"as": "sec_koh_3/2"},
+      "3": {"as": "sec_koh_3/3"}
+    }
+  },
+  "scenes": {
+    "intro_sec_koh_1": {
+      "bg": "hallway", "music": "music_romance_thoughtful"
+    },
+    "outro_sec_koh_1": {
+      "bg": "hallway", "music": "music_romance_thoughtful"
+    },
+    "outro_sec_koh_2": {
+      "bg": "garage", "music": "music_romance_tense_new",
+      "lines": {
+        "23": {"bg": "quad"}
+      }
+    },
+    "intro_sec_koh_3": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_sec_koh_3": {
+      "bg": "garage", "music": "music_romance_hijinks"
+    },
+    "intro_sec_koh_4": {
+      "bg": "garage", "music": "music_romance_hijinks"
+    },
+    "outro_sec_koh_4": {
+      "bg": "rec_room", "music": "music_romance_action_fun",
+      "lines": {
+        "32": {"bg": "garage"}
+      }
+    },
+    "intro_sec_koh_5": {
+      "bg": "garage", "music": "music_romance_friendly"
+    },
+    "outro_sec_koh_5": {
+      "bg": "ch:bgz_romance_ext_junkyard_cars_old_day", "music": "music_romance_hijinks"
+    },
+    "intro_sec_koh_6": {
+      "bg": "garage", "music": "music_romance_upbeat"
+    },
+    "outro_sec_koh_6": {
+      "bg": "garage", "music": "music_romance_upbeat"
+    },
+    "intro_sec_koh_7": {
+      "bg": "hallway", "music": "music_romance_friendly"
+    },
+    "outro_sec_koh_7": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"bg": "garage"},
+        "20": {"bg": "street/sunset", "music": "music_romance_adventurous"}
+      }
+    }
+  }
+}

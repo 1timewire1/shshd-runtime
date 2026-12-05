@@ -1,0 +1,75 @@
+{
+  "about": "Horsing Around (Cliques batch C4, 2026-12-05): the equestrian's job at Dolores Stables and Percy, the horse they raised; a training ride, the win at the Pineridge Derby, Percy sold to Cunningham Stables, Chase's offer once Percy will let no one else ride him, and third place at the Riverton All-State Tournament.",
+  "scenes": {
+    "outro_sec_equestrian_1": {
+      "bg": "gym", "music": "music_romance_friendly",
+      "lines": {
+        "15": {"bg": "stable", "music": "music_romance_cheerful"},
+        "17": {"bg": "ch:bg_romance_int_stables_fancy_day"}
+      }
+    },
+    "inter_train": {
+      "bg": "ch:bgz_romance_ext_training_paddock_day", "music": "music_romance_adventurous",
+      "lines": {
+        "9": {"music": "music_romance_sentimental"},
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_sec_equestrian_2": {
+      "bg": "ch:bgz_romance_ext_training_paddock_day", "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"fix": {"The sound of hoofbeats fill the air": "The sound of hoofbeats fills the air"}},
+        "21": {"music": "music_romance_friendly"},
+        "24": {"bg": "ch:bg_romance_int_stables_fancy_day"}
+      }
+    },
+    "intro_sec_equestrian_3": {
+      "bg": "ch:bg_romance_ext_racetrack_grassy_day", "music": "music_romance_upbeat",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_sec_equestrian_3": {
+      "bg": "ch:bg_romance_ext_racetrack_grassy_day", "music": "music_romance_action_fun",
+      "lines": {
+        "12": {"music": "music_romance_tense_brewing"},
+        "14": {"music": "music_romance_cheerful"},
+        "23": {"bg": "hallway", "music": "music_romance_wistful"}
+      }
+    },
+    "intro_sec_equestrian_4": {
+      "bg": "hallway", "music": "music_romance_love_sad"
+    },
+    "outro_sec_equestrian_4": {
+      "bg": "hallway", "music": "music_romance_love_sad",
+      "lines": {
+        "16": {"bg": "ch:bg_romance_int_stables_fancy_day"},
+        "25": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_equestrian_5": {
+      "bg": "ch:bgz_romance_ext_pasture_paddock_day", "music": "music_romance_tense_brewing"
+    },
+    "outro_sec_equestrian_5": {
+      "bg": "ch:bgz_romance_int_storage_saddles_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "22": {"bg": "ch:bgz_romance_ext_pasture_paddock_day", "music": "music_romance_sentimental"},
+        "28": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_equestrian_6": {
+      "bg": "ch:bgz_romance_ext_arena_rodeo_day", "music": "music_romance_cheerful",
+      "lines": {
+        "31": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_sec_equestrian_6": {
+      "bg": "ch:bgz_romance_ext_arena_rodeo_day", "music": "music_romance_action_fun",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"},
+        "10": {"music": "music_romance_cheerful"},
+        "18": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

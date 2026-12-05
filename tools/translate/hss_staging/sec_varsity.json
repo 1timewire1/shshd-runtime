@@ -1,0 +1,62 @@
+{
+  "about": "Oh Captain, My Captain (Cliques batch C3, 2026-12-05): basketball games in the gym, the pizza place, the nurse's office, and the hallway.",
+  "picks": {
+    "sec_varsity_7": {
+      "2": {"as": "sec_varsity_5/2"},
+      "3": {"as": "sec_varsity_5/3"}
+    }
+  },
+  "scenes": {
+    "outro_sec_varsity_1": {
+      "bg": "gym", "music": "music_romance_adventurous",
+      "lines": {
+        "28": {"bg": "pizza", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_varsity_2": {
+      "bg": "pizza", "music": "music_romance_thoughtful"
+    },
+    "outro_sec_varsity_2": {
+      "bg": "pizza", "music": "music_romance_thoughtful"
+    },
+    "intro_sec_varsity_3": {
+      "bg": "gym", "music": "music_romance_tense_new"
+    },
+    "outro_sec_varsity_3": {
+      "bg": "gym", "music": "music_romance_tense_brewing",
+      "lines": {
+        "23": {"bg": "hallway"}
+      }
+    },
+    "intro_sec_varsity_4": {
+      "bg": "nurse", "music": "music_romance_thoughtful"
+    },
+    "outro_sec_varsity_4": {
+      "bg": "nurse", "music": "music_romance_thoughtful"
+    },
+    "intro_sec_varsity_5": {
+      "bg": "gym", "music": "music_romance_tense_new",
+      "lines": {
+        "3": {"narration": ["Your teammates {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are warming up nearby."]}
+      }
+    },
+    "outro_sec_varsity_5": {
+      "bg": "gym", "music": "music_romance_tense_action"
+    },
+    "outro_sec_varsity_6": {
+      "bg": "gym", "music": "music_romance_marching"
+    },
+    "intro_sec_varsity_7": {
+      "bg": "gym", "music": "music_romance_adventurous"
+    },
+    "outro_sec_varsity_7": {
+      "bg": "gym", "music": "music_adventure_exciting"
+    },
+    "outro_sec_varsity_8": {
+      "bg": "pizza", "music": "music_romance_cheerful",
+      "lines": {
+        "8": {"bg": "gym", "music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

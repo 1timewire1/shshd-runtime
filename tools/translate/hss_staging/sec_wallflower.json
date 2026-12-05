@@ -1,0 +1,91 @@
+{
+  "about": "Shy of the Beholder (Cliques batch C1, 2026-12-05): you help $HSS_WALLFLOWER make friends for a birthday gathering: getting loud at a basketball game, caring less at karaoke, thinking fast at improv, a date, a party, a lighthouse, and a Japanese tea garden.",
+  "scenes": {
+    "outro_wallflower_1": {
+      "bg": "gym", "music": "music_romance_thoughtful",
+      "narration": ["You're crossing the gym between classes."],
+      "lines": {
+        "13": {"music": "music_romance_friendly"},
+        "24": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_wallflower_2": {
+      "bg": "gym/night", "music": "music_romance_marching",
+      "narration": ["That night, {QUEST_CHAR_2_NAME} comes along to the game, and {QUEST_CHAR_3_NAME} is cheering on the sidelines."]
+    },
+    "outro_wallflower_2": {
+      "music": "music_romance_action_fun",
+      "lines": {
+        "10": {"music": "music_romance_tense_action"},
+        "37": {"music": "music_romance_cheerful"},
+        "48": {"bg": "school_front/night", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_wallflower_3": {
+      "bg": "house/night", "music": "music_romance_hijinks",
+      "narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are happy to host a karaoke night."],
+      "lines": {
+        "3": {"bg": "ch:bg_romance_int_home_living_room_warm_day"}
+      }
+    },
+    "outro_wallflower_3": {
+      "music": "music_romance_comedy_mischief",
+      "lines": {
+        "36": {"music": "music_romance_friendly"},
+        "39": {"music": "music_romance_sentimental"},
+        "55": {"bg": "street/night", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_wallflower_4": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "narration": ["You ask {QUEST_CHAR_3_NAME}, who coaches improv, to teach the two of you."]
+    },
+    "outro_wallflower_4": {
+      "music": "music_romance_comedy_mischief",
+      "lines": {
+        "36": {"music": "music_romance_friendly"},
+        "52": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_wallflower_5": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "narration": ["$HSS_WALLFLOWER goes on a quiet date, away from any crowds."],
+      "lines": {
+        "6": {"music": "music_romance_sentimental"},
+        "11": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_wallflower_6": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["That weekend, $HSS_WALLFLOWER throws a party, and the house fills up with classmates."],
+      "lines": {
+        "8": {"music": "music_romance_tense_new"},
+        "10": {"bg": "street/night"}
+      }
+    },
+    "intro_wallflower_7": {
+      "bg": "car", "music": "music_romance_tense_brewing",
+      "narration": ["You call {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to help you look."]
+    },
+    "outro_wallflower_7": {
+      "bg": "beach", "music": "music_romance_tense_new",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_ext_lighthouse_florida_day"},
+        "8": {"music": "music_romance_thoughtful"},
+        "24": {"music": "music_romance_sentimental"},
+        "41": {"music": "music_romance_wistful"}
+      }
+    },
+    "intro_wallflower_8": {
+      "bg": "garden", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_wallflower_8": {
+      "lines": {
+        "22": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "about": "Model Students (Cliques batch C1, 2026-12-05): $HSS_STUDENT_GOV's Model UN: a diverse student body, a resolution, Belgium's war, games for the gamers, a date for Switzerland, and the vote.",
+  "picks": {
+    "sec_stu_gov_6": {"1": {"as": "sec_stu_gov_3/1"}, "2": {"as": "sec_stu_gov_3/2"}}
+  },
+  "scenes": {
+    "outro_stu_gov_1_1": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "narration": ["$HSS_STUDENT_GOV finds you in the cafeteria at lunch."]
+    },
+    "outro_stu_gov_1_2": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["You spend the next week recruiting new students with all sorts of interests."]
+    },
+    "intro_stu_gov_1_3": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_romance_action_fun",
+      "narration": ["You sign up {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} as delegates and bring them to the first session of the Model UN."]
+    },
+    "outro_stu_gov_1_3": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "2": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_stu_gov_1_5": {
+      "bg": "quad", "music": "music_romance_romcom"
+    },
+    "intro_stu_gov_1_6": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_stu_gov_1_6": {
+      "narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} take their seats as Belgium and Switzerland."]
+    }
+  }
+}

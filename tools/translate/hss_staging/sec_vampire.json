@@ -1,0 +1,79 @@
+{
+  "about": "Stake Out (Cliques batch C1, 2026-12-05): Julian is sure the new classmate $HSS_VAMPIRE is a vampire: a garlic dinner at Julian's, a party, a blood drive and its juice, a talk in the school basement, and a shelf only $HSS_VAMPIRE can lift.",
+  "scenes": {
+    "outro_sec_vampire_1_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["At lunchtime, Autumn finds you and Julian in the courtyard with a new classmate in tow."],
+      "lines": {
+        "17": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_sec_vampire_1_2": {
+      "bg": "house/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_3_NAME}, whom you invited along, is right behind you."]},
+        "11": {"bg": "kitchen/night"},
+        "18": {"fix": {"air .": "air."}},
+        "20": {"skip": true},
+        "25": {"bg": "house/night"}
+      }
+    },
+    "outro_sec_vampire_1_2": {
+      "lines": {
+        "10": {"bg": "kitchen/night"},
+        "21": {"skip": true},
+        "24": {"music": "music_romance_tense_brewing"},
+        "29": {"music": "music_adventure_sad"}
+      }
+    },
+    "outro_sec_vampire_1_3": {
+      "bg": "party/night", "music": "music_romance_indie_upbeat",
+      "narration": ["That weekend, you throw a party in $HSS_VAMPIRE's honor."],
+      "lines": {
+        "15": {"fix": {"Any way look at it": "Any way you look at it"}},
+        "23": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_sec_vampire_1_4": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"music": "music_horror_mellow"},
+        "8": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_vampire_1_5": {
+      "music": "music_romance_action_fun",
+      "narration": ["You round up three volunteers: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+    },
+    "outro_sec_vampire_1_5": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "19": {"music": "music_romance_tense_action"},
+        "24": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_sec_vampire_1_6": {
+      "music": "music_romance_tense_sad",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_int_closet_storage_boxes_neutral"},
+        "4": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_sec_vampire_1_6": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "6": {"music": "music_romance_sentimental"},
+        "11": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_sec_vampire_1_7": {
+      "lines": {
+        "1": {"music": "music_romance_cheerful"},
+        "5": {"music": "music_romance_sentimental"},
+        "8": {"bg": "quad", "music": "music_romance_upbeat"},
+        "15": {"music": "music_horror_mellow"},
+        "18": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

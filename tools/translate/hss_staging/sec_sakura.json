@@ -1,0 +1,61 @@
+{
+  "about": "Game of Life (Cliques batch C1, 2026-12-05): Sakura loses Payton's High School Experience quiz and speed-runs the list: a date, a breakup, a dance-skate-viral video, a talk at the arcade with Payton, and an all-night party.",
+  "scenes": {
+    "outro_sec_sakura_1": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "23": {"music": "music_romance_romcom"},
+        "35": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_sakura_2": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "outro_sec_sakura_3": {
+      "music": "music_romance_romcom",
+      "narration": ["You find Sakura a date, and the two of them spend the afternoon together."],
+      "lines": {
+        "3": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_sec_sakura_4": {
+      "bg": "skate_park", "music": "music_romance_hijinks",
+      "narration": ["You break up a couple whose romance wasn't working out, with Sakura watching from nearby."],
+      "lines": {
+        "5": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_sec_sakura_5": {
+      "music": "music_romance_action_fun",
+      "narration": ["You bring Sakura the best you can find: {QUEST_CHAR_1_NAME}, a dancer, {QUEST_CHAR_2_NAME}, a skater, and {QUEST_CHAR_3_NAME}, a filmmaker."]
+    },
+    "outro_sec_sakura_5": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "6": {"music": "music_romance_electronic_dance_party"},
+        "17": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_sec_sakura_6": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_sec_sakura_6": {
+      "bg": "arcade", "music": "music_romance_thoughtful",
+      "lines": {
+        "9": {"music": "music_romance_wistful"},
+        "17": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_sec_sakura_7": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["That night, your friends pile in for Sakura's party."],
+      "lines": {
+        "5": {"music": "music_romance_cheerful"},
+        "22": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

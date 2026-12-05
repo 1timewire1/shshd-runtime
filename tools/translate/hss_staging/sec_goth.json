@@ -1,0 +1,58 @@
+{
+  "about": "Black Mettle (Cliques batch C3, 2026-12-05): the hallway, the club fair booth, a fashion shop, the Artist Hangout, a walk to the cemetery, the edge of the woods, and the gym.",
+  "scenes": {
+    "outro_sec_goth_1": {
+      "bg": "hallway", "music": "music_romance_wistful",
+      "lines": {
+        "4": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_sec_goth_2": {
+      "bg": "gym", "music": "music_romance_comedy_mischief"
+    },
+    "outro_sec_goth_2": {
+      "bg": "ch:bgz_crime_int_shop_fashion_neutral", "music": "music_romance_hijinks"
+    },
+    "intro_sec_goth_3": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly"
+    },
+    "outro_sec_goth_3": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "25": {"bg": "hallway"}
+      }
+    },
+    "intro_sec_goth_4": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["You, Payton and Julian find $HSS_GOTH by the lockers."]
+    },
+    "outro_sec_goth_4": {
+      "bg": "street", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"bg": "cemetery", "music": "music_horror_mellow"},
+        "13": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_sec_goth_5": {
+      "bg": "forest", "music": "music_romance_love_sad"
+    },
+    "outro_sec_goth_5": {
+      "bg": "forest", "music": "music_romance_thoughtful"
+    },
+    "outro_sec_goth_6": {
+      "bg": "cemetery", "music": "music_horror_mellow",
+      "lines": {
+        "18": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_goth_7": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "outro_sec_goth_7": {
+      "bg": "gym", "music": "music_romance_hijinks"
+    },
+    "outro_sec_goth_8": {
+      "bg": "gym", "music": "music_romance_cheerful"
+    }
+  }
+}

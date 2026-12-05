@@ -1,0 +1,89 @@
+{
+  "about": "Summer Job Hijinks (Cliques batch C4, 2026-12-05): the Admiral Burger sailor left in charge for a weekend: the stolen secret recipe, the prank war with Burger Baron across the street, a new burger cooked up with Nishan, the ad campaign, the Sunday rush and the Captain's verdict.",
+  "scenes": {
+    "outro_sec_fast_food_1": {
+      "bg": "car/night", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"bg": "diner/night"},
+        "20": {"music": "music_romance_tense_brewing", "fix": {"A patter of footsteps follow.": "A patter of footsteps follows."}}
+      }
+    },
+    "intro_sec_fast_food_2": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "2": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_sec_fast_food_2": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_tense_action",
+      "lines": {
+        "15": {"music": "music_romance_tense_brewing"},
+        "18": {"bg": "office"},
+        "25": {"bg": "diner", "music": "music_romance_thoughtful"}
+      }
+    },
+    "inter_prank": {
+      "bg": "diner", "music": "music_romance_hijinks",
+      "lines": {
+        "5": {"bg": "street"},
+        "13": {"bg": "street"},
+        "20": {"bg": "street"}
+      }
+    },
+    "outro_sec_fast_food_3": {
+      "bg": "diner", "music": "music_romance_upbeat",
+      "lines": {
+        "11": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_sec_fast_food_4": {
+      "bg": "diner", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_sec_fast_food_4": {
+      "bg": "diner", "music": "music_romance_thoughtful",
+      "lines": {
+        "17": {"music": "music_romance_upbeat"},
+        "19": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral"}
+      }
+    },
+    "intro_sec_fast_food_5": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_sec_fast_food_5": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_cheerful"
+    },
+    "intro_sec_fast_food_6": {
+      "bg": "diner", "music": "music_romance_upbeat"
+    },
+    "outro_sec_fast_food_6": {
+      "bg": "diner", "music": "music_romance_upbeat",
+      "lines": {
+        "29": {"music": "music_romance_cheerful"},
+        "34": {"bg": "office", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_sec_fast_food_7": {
+      "bg": "office", "music": "music_romance_thoughtful",
+      "lines": {
+        "10": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_adventurous"}
+      }
+    },
+    "intro_sec_fast_food_8": {
+      "bg": "diner", "music": "music_romance_action_fun",
+      "lines": {
+        "2": {"narration": ["{QUEST_CHAR_2_NAME} is on today's crew."]},
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_sec_fast_food_8": {
+      "bg": "diner", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"fix": {"salad.... coming": "salad... coming"}},
+        "13": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

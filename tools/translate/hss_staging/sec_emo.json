@@ -1,0 +1,58 @@
+{
+  "about": "Finding Emo (Cliques batch C1, 2026-12-05): $HSS_EMO feels nobody at school can relate to the poetry; breakups show the heartache is shared, a road trip to the Bleeding Heart Festival, and a poetry contest won with a dancer, an artist and a hipster.",
+  "scenes": {
+    "outro_emo_1_1": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "narration": ["You spot $HSS_EMO writing in a notebook on a bench in the courtyard."],
+      "lines": {
+        "13": {"music": "music_romance_wistful"}
+      }
+    },
+    "outro_emo_1_2": {
+      "music": "music_romance_friendly",
+      "narration": ["You break up two couples whose romances weren't working out, and $HSS_EMO goes to find them."],
+      "lines": {
+        "1": {"fix": {"feel little bit": "feel a little bit"}},
+        "6": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "outro_emo_1_3": {
+      "music": "music_romance_indie_upbeat",
+      "narration": ["A few days later, you find $HSS_EMO in the courtyard."]
+    },
+    "intro_emo_1_4": {
+      "bg": "street", "music": "music_romance_indie_upbeat",
+      "narration": ["You ask {QUEST_CHAR_3_NAME} to drive the two of you to the festival."]
+    },
+    "outro_emo_1_4": {
+      "bg": "car", "music": "music_romance_adventurous",
+      "lines": {
+        "4": {"bg": "fair", "music": "music_romance_indie_upbeat"},
+        "14": {"bg": "outdoor_stage"},
+        "16": {"music": "music_romance_wistful"},
+        "21": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_emo_1_5": {
+      "bg": "fair", "music": "music_romance_sentimental",
+      "narration": ["$HSS_EMO finds a quiet corner of the fairgrounds and works on a poem for the contest."],
+      "lines": {
+        "6": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_emo_1_6": {
+      "bg": "backstage", "music": "music_romance_indie_upbeat",
+      "narration": ["You call in three creative friends: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+    },
+    "outro_emo_1_6": {
+      "bg": "outdoor_stage", "music": "music_romance_wistful",
+      "lines": {
+        "21": {"music": "music_romance_upbeat"},
+        "23": {"fix": {"$HSS_Q2 bounds": "$HSS_Q1 bounds", "as $HSS_Q1 spreads": "as $HSS_Q2 spreads"}},
+        "30": {"music": "music_romance_cheerful"},
+        "34": {"bg": "fair", "music": "music_romance_sentimental"},
+        "42": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

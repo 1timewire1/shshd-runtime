@@ -1,0 +1,58 @@
+{
+  "about": "The Guitar Job (Cliques batch C1, 2026-12-05): Wes tracks down a guitar from a pawn shop to Jack Carver in Cooper's Point, you con it out of him, and Wes tells you about his brother Matt.",
+  "scenes": {
+    "outro_wes_1": {
+      "bg": "parking_lot", "music": "music_crime_chill_long",
+      "narration": ["Wes waves you over to a quiet corner of the parking lot."]
+    },
+    "intro_wes_2": {
+      "bg": "car"
+    },
+    "outro_wes_2": {
+      "bg": "street",
+      "lines": {
+        "5": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_wes_3": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_wes_4": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_day",
+      "narration": ["You round up the toughest-looking classmates you can find."],
+      "lines": {
+        "8": {"music": "music_romance_hijinks"},
+        "11": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_wes_5": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "narration": ["Back on campus, you bring {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to meet Wes."]
+    },
+    "outro_wes_5": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_day",
+      "lines": {
+        "28": {"bg": "quad", "music": "music_romance_thoughtful"},
+        "34": {"music": "music_romance_tense_new"},
+        "36": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_wes_6": {
+      "bg": "forest", "music": "music_adventure_sad",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_int_trailer_bedroom_modest_night"}
+      }
+    },
+    "outro_wes_6": {
+      "music": "music_crime_sad_long",
+      "lines": {
+        "19": {"music": "music_romance_sentimental"},
+        "27": {"music": "music_romance_sentimental"},
+        "36": {"bg": "forest", "music": "music_romance_wistful"}
+      }
+    }
+  }
+}

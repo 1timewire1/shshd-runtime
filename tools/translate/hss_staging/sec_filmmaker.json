@@ -1,0 +1,54 @@
+{
+  "about": "Frightmare the Thirteenth (Cliques batch C1, 2026-12-05): $HSS_FILMMAKER's horror movie: new AV gear, you as the monster, two cheerleaders, a couple on a date, a party's guests, and the leading lady's finale.",
+  "scenes": {
+    "outro_filmmaker_1_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["$HSS_FILMMAKER flags you down in the courtyard."],
+      "lines": {
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_filmmaker_1_2": {
+      "bg": "computer_lab", "music": "music_romance_upbeat",
+      "narration": ["You pay for a whole new set of gear for the AV lab, and $HSS_FILMMAKER spends a few days learning the ropes."],
+      "lines": {
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_filmmaker_1_3": {
+      "bg": "park", "music": "music_horror_mellow",
+      "narration": ["Out past the edge of campus, two cheerleaders are practicing a new routine. You wait out of sight in full costume while $HSS_FILMMAKER lines up the shot."],
+      "lines": {
+        "4": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_filmmaker_1_4": {
+      "bg": "park/night", "music": "music_romance_comedy_mischief",
+      "narration": ["That evening, you and $HSS_FILMMAKER catch up with {QUEST_CHAR_3_NAME} before her date."]
+    },
+    "outro_filmmaker_1_4": {
+      "music": "music_horror_mellow",
+      "lines": {
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_filmmaker_1_5": {
+      "bg": "house/night", "music": "music_horror_mellow",
+      "narration": ["You throw a party with guests from every corner of the school. As it winds down, you and $HSS_FILMMAKER take your places outside."],
+      "lines": {
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_filmmaker_1_6": {
+      "bg": "ch:bgz_romance_ext_dumpster_back_day", "music": "music_romance_hijinks",
+      "narration": ["You sign up {QUEST_CHAR_3_NAME}, an actress, as the leading lady, and everyone meets behind the school for the last scene."]
+    },
+    "outro_filmmaker_1_6": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "6": {"music": "music_romance_upbeat"},
+        "11": {"bg": "computer_lab", "music": "music_romance_cheerful", "narration": ["After school, $HSS_FILMMAKER plays you the finished cut."]}
+      }
+    }
+  }
+}

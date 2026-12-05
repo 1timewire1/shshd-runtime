@@ -1,0 +1,55 @@
+{
+  "about": "Dungeons and Dorkness (Cliques batch C1, 2026-12-05): Nishan runs a game of Creatures and Caverns for you, Julian and Payton: the pass and the troll cannibals, the innkeeper, the treasure map, and the Earthtremor Drake guarding the last fragment of the EverBlade.",
+  "picks": {
+    "sec_nishan_3": {"2": {"choose": true, "ask": "Who else should scout ahead?"},
+                     "3": {"choose": true, "ask": "And who goes with them?"}}
+  },
+  "scenes": {
+    "outro_nishan_1_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["Nishan comes hurrying down the hallway toward you."],
+      "lines": {
+        "6": {"fix": {"it's own": "its own"}},
+        "7": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_nishan_1_2": {
+      "bg": "cafeteria", "music": "music_romance_upbeat",
+      "narration": ["At lunch, a crowd of new players gathers around Nishan's table in the cafeteria, Julian and Payton among them."],
+      "lines": {
+        "11": {"fix": {"Everblade": "EverBlade"}},
+        "27": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_nishan_1_3": {
+      "music": "music_romance_adventurous"
+    },
+    "outro_nishan_1_3": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "3": {"music": "music_romance_hijinks"},
+        "19": {"music": "music_romance_comedy_mischief"},
+        "20": {"fix": {"peek hole": "peephole"}},
+        "25": {"fix": {"peek hole": "peephole"}}
+      }
+    },
+    "outro_nishan_1_4": {
+      "music": "music_romance_friendly",
+      "narration": ["The party scrapes together the gold for the innkeeper, and the game goes on."],
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"},
+        "14": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_nishan_1_5": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "3": {"music": "music_romance_hijinks"},
+        "7": {"music": "music_romance_tense_action"},
+        "17": {"music": "music_romance_drama"},
+        "21": {"music": "music_romance_sentimental"},
+        "25": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

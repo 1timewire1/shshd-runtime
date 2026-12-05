@@ -1,0 +1,52 @@
+{
+  "about": "The Greencoat Convention (Cliques batch C1, 2026-12-05): $HSS_NERD hosts a Lightning Bug fan convention at school: a venue, decorations, a remake of the finale's last scene, the show's cancellation, and the fans who come anyway.",
+  "scenes": {
+    "outro_nerd_1_1": {
+      "bg": "pizza", "music": "music_romance_friendly",
+      "narration": ["You're grabbing a slice at the pizza place when $HSS_NERD hurries over."],
+      "lines": {
+        "11": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_nerd_1_2": {
+      "bg": "empty_lot", "music": "music_romance_upbeat",
+      "narration": ["You buy a new plot of land for the school, with room for everything $HSS_NERD has in mind."]
+    },
+    "intro_nerd_1_3": {
+      "bg": "hallway", "music": "music_romance_comedy_mischief",
+      "narration": ["You find {QUEST_CHAR_2_NAME}, who knows a thing or two about decorating, to help $HSS_NERD."]
+    },
+    "outro_nerd_1_3": {
+      "bg": "gym", "music": "music_romance_cheerful"
+    },
+    "intro_nerd_1_4": {
+      "bg": "empty_lot", "music": "music_romance_hijinks",
+      "narration": ["You round up a cast: {QUEST_CHAR_1_NAME} as Axle, {QUEST_CHAR_2_NAME} as Milana and {QUEST_CHAR_3_NAME} as the captain."]
+    },
+    "outro_nerd_1_4": {
+      "music": "music_romance_adventurous",
+      "lines": {
+        "20": {"fix": {"Hold one sec": "Hold on one sec"}, "music": "music_romance_tense_new"},
+        "24": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_nerd_1_5": {
+      "bg": "quad", "music": "music_romance_tense_sad",
+      "narration": ["{QUEST_CHAR_1_NAME} goes to find $HSS_NERD in the courtyard."]
+    },
+    "outro_nerd_1_5": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "6": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_nerd_1_6": {
+      "bg": "gym", "music": "music_romance_cheerful",
+      "narration": ["Back at the convention hall, the doors are already open."],
+      "lines": {
+        "5": {"music": "music_romance_upbeat"},
+        "11": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

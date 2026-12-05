@@ -1,0 +1,80 @@
+{
+  "about": "Hardcore Parkour (Cliques batch C2, 2026-12-05): $HSS_PARKOUR vaults a bench for a class schedule, a dad who wants a track star, the brainstorm for a fake 'track meet', jocks chasing $HSS_PARKOUR across the quad, tumbling lessons from the cheerleaders, a campus full of benches and hedges, the viral video, nerves the night before, and the meet: hurdles vaulted, a backflip off the stadium wall, and a hug from Dad.",
+  "scenes": {
+    "outro_parkour_1": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "narration": ["You're crossing the crowded quad between classes."],
+      "lines": {
+        "9": {"fix": {"wanna get lose it": "wanna lose it"}},
+        "11": {"music": "music_romance_thoughtful"},
+        "27": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_parkour_2": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief"
+    },
+    "outro_parkour_2": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_parkour_3": {
+      "bg": "quad", "music": "music_romance_action_fun"
+    },
+    "outro_parkour_3": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "19": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_parkour_4": {
+      "bg": "gym", "music": "music_romance_upbeat"
+    },
+    "outro_parkour_4": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_parkour_5": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["You put in flower boxes, benches and hedges all around campus."],
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"},
+        "10": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_parkour_6": {
+      "bg": "quad", "music": "music_romance_adventurous",
+      "lines": {
+        "12": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_parkour_6": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_parkour_7": {
+      "bg": "quad/sunset", "music": "music_romance_thoughtful",
+      "narration": ["$HSS_PARKOUR trains on the quad until the sun goes down."],
+      "lines": {
+        "10": {"music": "music_romance_upbeat"},
+        "13": {"bg": "track", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_parkour_8": {
+      "bg": "track", "music": "music_adventure_exciting"
+    },
+    "outro_parkour_8": {
+      "bg": "track", "music": "music_romance_adventurous",
+      "lines": {
+        "28": {"music": "music_romance_sentimental"},
+        "32": {"bg": "quad", "music": "music_romance_friendly"},
+        "38": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

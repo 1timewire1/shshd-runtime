@@ -1,0 +1,86 @@
+{
+  "about": "Halftime Heroes (Cliques batch C2, 2026-12-05): a visiting school's huge marching band at last night's game, $HSS_MARCHING_BAND starts one of your own, a drummer, an arranger and a choreographer, your instrument, the student council's spreadsheets, the cheer squad's halftime, the formation practice, new uniforms, the rival band three times your size, a pep talk in the bleachers, a nerd's secret weapon in the press box, and the comeback win.",
+  "scenes": {
+    "outro_sec_marching_band_1": {
+      "bg": "hallway", "music": "music_romance_tense_electronic",
+      "narration": ["Before class, $HSS_MARCHING_BAND catches up with you in the hallway."],
+      "lines": {
+        "4": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_marching_band_2": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "narration": ["You and $HSS_MARCHING_BAND round up {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} in the quad."]
+    },
+    "outro_sec_marching_band_2": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "lines": {
+        "27": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_sec_marching_band_3": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_friendly",
+      "narration": ["You and $HSS_MARCHING_BAND find {QUEST_CHAR_3_NAME} from the student council in the council's meeting room."]
+    },
+    "outro_sec_marching_band_3": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"music": "music_romance_marching"},
+        "7": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_sec_marching_band_4": {
+      "bg": "field", "music": "music_romance_tense_brewing"
+    },
+    "outro_sec_marching_band_4": {
+      "bg": "field", "music": "music_romance_tense_brewing",
+      "lines": {
+        "2": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_sec_marching_band_5": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "narration": ["With the new sheet music in hand, the band heads out to the practice field."],
+      "after": ["Day after day, the band runs the routine again, until every step comes without thinking."]
+    },
+    "outro_sec_marching_band_5": {
+      "bg": "field", "music": "music_romance_marching",
+      "lines": {
+        "2": {"fix": {"The whole band fall into": "The whole band falls into"}},
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_sec_marching_band_6": {
+      "bg": "band_room", "music": "music_romance_cheerful",
+      "narration": ["You get the whole band fitted for matching uniforms."],
+      "lines": {
+        "4": {"bg": "ch:bg_ill_int_stadium_tunnel_night", "music": "music_adventure_exciting"},
+        "13": {"bg": "field/night", "music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_sec_marching_band_7": {
+      "bg": "field/night", "music": "music_adventure_sad"
+    },
+    "outro_sec_marching_band_7": {
+      "bg": "field/night", "music": "music_adventure_sad",
+      "lines": {
+        "5": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_sec_marching_band_8": {
+      "bg": "ch:bg_ill_int_stadium_tunnel_night", "music": "music_romance_tense_action",
+      "narration": ["You hurry into the stands and come back with {QUEST_CHAR_3_NAME}."],
+      "lines": {
+        "7": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_sec_marching_band_8": {
+      "bg": "field/night", "music": "music_romance_tense_electronic",
+      "lines": {
+        "10": {"music": "music_romance_marching"},
+        "39": {"music": "music_romance_upbeat"},
+        "43": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

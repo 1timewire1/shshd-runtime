@@ -1,0 +1,80 @@
+{
+  "about": "Lonely Hearts (Cliques batch C2, 2026-12-05): a meet cute in the hallway with $HSS_HEARTTHROB, who only wants friends, free coffee from a smitten barista, a gross-out comedy that turns into a rom-com, pizza by candlelight with a mariachi band, the nerds, jocks and cheerleaders fighting over who gets $HSS_HEARTTHROB, a talk on the beach at sunset, and the party that patches it up.",
+  "picks": {
+    "sec_heartthrob_4": {"2": {"as": "sec_heartthrob_2/2"}, "3": {"as": "sec_heartthrob_2/3"}},
+    "sec_heartthrob_5": {"2": {"as": "sec_heartthrob_2/2"}, "3": {"as": "sec_heartthrob_2/3"}}
+  },
+  "scenes": {
+    "outro_sec_heartthrob_1": {
+      "bg": "hallway", "music": "music_romance_romcom",
+      "lines": {
+        "9": {"music": "music_romance_thoughtful"},
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_heartthrob_2": {
+      "bg": "cafe", "music": "music_romance_romcom"
+    },
+    "outro_sec_heartthrob_2": {
+      "bg": "cafe", "music": "music_romance_romcom",
+      "lines": {
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_sec_heartthrob_3": {
+      "bg": "movies", "music": "music_romance_hijinks"
+    },
+    "intro_sec_heartthrob_4": {
+      "bg": "movies", "music": "music_romance_romcom",
+      "lines": {
+        "12": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_sec_heartthrob_4": {
+      "bg": "movies", "music": "music_romance_romcom",
+      "lines": {
+        "14": {"bg": "street/night", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_heartthrob_5": {
+      "bg": "pizza", "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_sec_heartthrob_5": {
+      "bg": "pizza", "music": "music_romance_romcom",
+      "lines": {
+        "10": {"bg": "parking_lot/night", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_heartthrob_6": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "10": {"bg": "field", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_sec_heartthrob_6": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "lines": {
+        "14": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_sec_heartthrob_7": {
+      "bg": "beach/sunset", "music": "music_romance_wistful"
+    },
+    "outro_sec_heartthrob_7": {
+      "bg": "beach/sunset", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_sec_heartthrob_8": {
+      "bg": "party/night", "music": "music_romance_friendly",
+      "narration": ["You throw a party for $HSS_HEARTTHROB and all of the new friends."],
+      "lines": {
+        "7": {"music": "music_romance_romcom"}
+      }
+    }
+  }
+}

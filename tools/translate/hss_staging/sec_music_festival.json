@@ -1,0 +1,68 @@
+{
+  "about": "Soul Song (Cliques batch C4, 2026-12-05): the festival-goer takes you and your friends to the Aurora music festival: the road trip, the first evening and night under the stars, a day of shows, art, food trucks and rides, the push to the front for Neon Daze and the dance on stage, and a last lazy day ending in fireworks.",
+  "scenes": {
+    "outro_sec_music_festival_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "16": {"music": "music_romance_upbeat"},
+        "25": {"bg": "car"},
+        "34": {"bg": "empty_lot"}
+      }
+    },
+    "intro_sec_music_festival_2": {
+      "bg": "empty_lot", "music": "music_romance_upbeat"
+    },
+    "outro_sec_music_festival_2": {
+      "bg": "ch:bg_romance_ext_festival_music_day", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "16": {"bg": "ch:bgz_romance_ext_festival_music_california_sunset_day", "music": "music_romance_friendly"},
+        "21": {"bg": "campsite/night", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_sec_music_festival_3": {
+      "bg": "campsite", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"bg": "ch:bg_romance_ext_festival_music_day", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_sec_music_festival_3": {
+      "bg": "ch:bg_romance_ext_festival_music_day", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "16": {"music": "music_romance_friendly"}
+      }
+    },
+    "inter_art": {
+      "bg": "ch:bg_romance_ext_festival_music_day", "music": "music_romance_thoughtful"
+    },
+    "inter_food": {
+      "bg": "ch:bg_romance_ext_festival_music_day", "music": "music_romance_friendly"
+    },
+    "inter_rides": {
+      "bg": "fair", "music": "music_romance_hijinks"
+    },
+    "outro_sec_music_festival_4": {
+      "bg": "ch:bg_romance_ext_festival_music_day", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "11": {"bg": "ch:bgz_romance_ext_festival_music_california_sunset_day", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_music_festival_5": {
+      "bg": "ch:bgz_romance_ext_stage_festival_bright_night", "music": "music_romance_hijinks",
+      "lines": {
+        "29": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_sec_music_festival_5": {
+      "bg": "ch:bgz_romance_ext_stage_festival_bright_night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "17": {"bg": "campsite/night", "music": "music_romance_sentimental"}
+      }
+    },
+    "outro_sec_music_festival_6": {
+      "bg": "ch:bg_romance_ext_festival_music_day", "music": "music_romance_friendly",
+      "lines": {
+        "20": {"bg": "ch:bgz_romance_ext_festival_music_california_sunset_day", "music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

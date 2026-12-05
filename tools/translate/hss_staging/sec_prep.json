@@ -1,0 +1,62 @@
+{
+  "about": "Fashion Passion (Cliques batch C1, 2026-12-05): $HSS_PREP's fashion show: a spot and a runway, the lights and red carpet, a nerd and a jock as models, the scout from Jean de Milan, and your own walk down the runway.",
+  "scenes": {
+    "outro_prep_1_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["$HSS_PREP catches up with you in the courtyard between classes."],
+      "lines": {
+        "5": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prep_1_2": {
+      "bg": "empty_lot", "music": "music_romance_action_fun",
+      "narration": ["You walk $HSS_PREP out to an empty lot at the edge of campus."],
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"},
+        "10": {"music": "music_romance_hijinks"},
+        "12": {"fix": {"Co..": "Co."}}
+      }
+    },
+    "outro_prep_1_3": {
+      "music": "music_romance_hijinks",
+      "narration": ["It takes a few afternoons of hard work, but the runway goes down across the lot."]
+    },
+    "outro_prep_1_4": {
+      "music": "music_romance_upbeat",
+      "narration": ["You pay for the lights and the red carpet, and the lot starts to look like a real venue."],
+      "lines": {
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prep_1_5": {
+      "bg": "ch:bgz_romance_int_backstage_fashion_neutral", "music": "music_romance_hijinks",
+      "narration": ["You bring {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} backstage, where $HSS_PREP is waiting for them."]
+    },
+    "outro_prep_1_5": {
+      "bg": "ch:bgz_romance_int_catwalk_fashion_neutral", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "4": {"fix": {"Coutre": "Couture"}},
+        "7": {"bg": "ch:bgz_romance_int_backstage_fashion_neutral"},
+        "8": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prep_1_6": {
+      "music": "music_romance_sentimental",
+      "narration": ["You leave $HSS_PREP alone for a few minutes to think it over."],
+      "lines": {
+        "5": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prep_1_7": {
+      "music": "music_romance_hijinks"
+    },
+    "outro_prep_1_7": {
+      "bg": "ch:bgz_romance_int_catwalk_fashion_neutral",
+      "lines": {
+        "23": {"fix": {"applauses": "applauds"}},
+        "38": {"bg": "ch:bgz_romance_int_backstage_fashion_neutral", "music": "music_romance_friendly"},
+        "42": {"music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "about": "Feel the Glee (Cliques batch C2, 2026-12-05): $HSS_GLEE misses the glee club from the old school, the one-name sign-up sheet (Payton), Julian talked into singing in the weight room, the lunchtime show that fills the chorus, outfits for the girls and a mall trip for the guys, the bus to sectionals, Payton's ice cream from the old team, and $HSS_GLEE's solo for first place.",
+  "scenes": {
+    "outro_glee_1": {
+      "bg": "hallway", "music": "music_romance_cheerful",
+      "narration": ["Between classes, $HSS_GLEE comes bouncing down the hallway toward you."],
+      "lines": {
+        "26": {"music": "music_romance_thoughtful"},
+        "29": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_glee_2": {
+      "bg": "hallway", "music": "music_romance_action_fun"
+    },
+    "outro_glee_2": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "lines": {
+        "7": {"bg": "band_room", "music": "music_romance_friendly"},
+        "20": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_glee_3": {
+      "bg": "weight_room", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_glee_3": {
+      "bg": "weight_room", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_glee_4": {
+      "bg": "cafeteria", "music": "music_adventure_exciting",
+      "lines": {
+        "1": {"narration": ["You've talked {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} into coming to watch."]}
+      }
+    },
+    "outro_glee_4": {
+      "bg": "cafeteria", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "14": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_glee_5": {
+      "bg": "band_room", "music": "music_romance_cheerful",
+      "narration": ["You find matching outfits for the girls in the chorus, and they try them on."],
+      "lines": {
+        "8": {"bg": "mall_inside", "music": "music_romance_action_fun"}
+      }
+    },
+    "outro_glee_6": {
+      "bg": "band_room", "music": "music_romance_cheerful",
+      "narration": ["Back at school, the guys in the chorus model the outfits Julian picked out."],
+      "lines": {
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_glee_7": {
+      "bg": "school_front", "music": "music_romance_adventurous",
+      "narration": ["On the morning of sectionals, the glee club gathers in front of the school, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} among them."]
+    },
+    "outro_glee_7": {
+      "bg": "ch:bgz_romance_int_bus_school_day", "music": "music_romance_hijinks",
+      "lines": {
+        "11": {"bg": "backstage", "music": "music_adventure_exciting"},
+        "13": {"fix": {"vocal chords": "vocal cords"}},
+        "16": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_glee_8": {
+      "bg": "backstage", "music": "music_romance_tense_action"
+    },
+    "outro_glee_8": {
+      "bg": "ch:bg_ill_int_lobby_banners_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"},
+        "6": {"fix": {"vocal chords": "vocal cords"}},
+        "11": {"music": "music_adventure_sad"},
+        "16": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_glee_9": {
+      "bg": "ch:bg_ill_int_lobby_banners_neutral", "music": "music_romance_tense_electronic",
+      "narration": ["The minutes tick by while $HSS_GLEE thinks it over."],
+      "lines": {
+        "10": {"music": "music_romance_tense_brewing"},
+        "14": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_glee_10": {
+      "bg": "ch:bgz_romance_int_theater_night", "music": "music_adventure_exciting"
+    },
+    "outro_glee_10": {
+      "bg": "ch:bgz_romance_int_theater_night", "music": "music_adventure_exciting",
+      "lines": {
+        "7": {"music": "music_romance_cheerful"},
+        "19": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

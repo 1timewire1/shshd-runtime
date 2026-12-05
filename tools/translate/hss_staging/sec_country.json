@@ -1,0 +1,67 @@
+{
+  "about": "Grillin' 'n' Chillin' (Cliques batch C3, 2026-12-05): the Nerd Hangout, the drive to the county fair, the fairground, pig pens and bull ride, the grilling contest, the woods, and the river.",
+  "scenes": {
+    "outro_sec_country_1": {
+      "bg": "computer_lab", "music": "music_romance_friendly"
+    },
+    "intro_sec_country_2": {
+      "bg": "car", "music": "music_romance_upbeat"
+    },
+    "outro_sec_country_2": {
+      "bg": "fair", "music": "music_romance_upbeat"
+    },
+    "intro_sec_country_3": {
+      "bg": "fair", "music": "music_romance_hijinks"
+    },
+    "outro_sec_country_3": {
+      "bg": "fair", "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"fix": {"milk bottle square": "milk bottles square"}},
+        "21": {"bg": "barn"},
+        "27": {"bg": "fair"}
+      }
+    },
+    "inter_bull": {
+      "bg": "fair", "music": "music_romance_action_fun"
+    },
+    "outro_sec_country_4": {
+      "bg": "fair", "music": "music_romance_upbeat"
+    },
+    "intro_sec_country_5": {
+      "bg": "fair", "music": "music_romance_comedy_mischief"
+    },
+    "outro_sec_country_5": {
+      "bg": "fair", "music": "music_romance_comedy_mischief"
+    },
+    "intro_sec_country_6": {
+      "bg": "fair", "music": "music_romance_hijinks"
+    },
+    "outro_sec_country_6": {
+      "bg": "fair", "music": "music_romance_tense_new",
+      "lines": {
+        "6": {"fix": {"with it's deep-fried": "with its deep-fried"}},
+        "12": {"bg": "forest", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_sec_country_7": {
+      "bg": "lake", "music": "music_romance_wistful"
+    },
+    "outro_sec_country_7": {
+      "bg": "lake", "music": "music_romance_wistful",
+      "lines": {
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_country_8": {
+      "bg": "lake", "music": "music_romance_friendly"
+    },
+    "outro_sec_country_8": {
+      "bg": "lake", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"bg": "fair", "music": "music_romance_sentimental"},
+        "13": {"music": "music_romance_upbeat"},
+        "21": {"bg": "fair/sunset", "music": "music_romance_cheerful"}
+      }
+    }
+  }
+}

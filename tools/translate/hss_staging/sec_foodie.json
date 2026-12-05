@@ -1,0 +1,89 @@
+{
+  "about": "Foodie-licious (Cliques batch C4, 2026-12-05): the food blogger's research tour before cooking for 'ruthless judges': Le Poelon and its head chef, the Earth Club's booth and the Taco Tuesday stand at the farmers' market, the chase after the Dessert Me food truck, a crisis of nerve in the kitchen, the risotto and turnovers, and the judges turning out to be a bloggers' potluck.",
+  "scenes": {
+    "outro_sec_foodie_1": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"fix": {"you're food-tography": "your food-tography"}},
+        "24": {"bg": "hallway"},
+        "30": {"bg": "restaurant", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_sec_foodie_2": {
+      "bg": "restaurant", "music": "music_romance_cheerful",
+      "lines": {
+        "4": {"fix": {"bernaise": "bearnaise"}}
+      }
+    },
+    "outro_sec_foodie_2": {
+      "bg": "restaurant", "music": "music_romance_cheerful",
+      "lines": {
+        "8": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_upbeat"},
+        "21": {"bg": "street", "music": "music_romance_friendly"},
+        "26": {"bg": "ch:bgz_romance_ext_market_farmers_day"}
+      }
+    },
+    "intro_sec_foodie_3": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_friendly"
+    },
+    "outro_sec_foodie_3": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_cheerful",
+      "lines": {
+        "21": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_sec_foodie_4": {
+      "bg": "library", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"bg": "car"},
+        "16": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_sec_foodie_4": {
+      "bg": "car", "music": "music_romance_tense_action",
+      "lines": {
+        "21": {"bg": "ch:bgz_romance_ext_food_truck_icecream_day", "music": "music_romance_cheerful"},
+        "24": {"bg": "ch:bgz_romance_int_food_truck_icecream_neutral"},
+        "45": {"bg": "kitchen", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_sec_foodie_5": {
+      "bg": "kitchen", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"fix": {"uh....": "uh..."}},
+        "9": {"music": "music_romance_tense_brewing"},
+        "24": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_cook": {
+      "bg": "kitchen", "music": "music_romance_hijinks",
+      "lines": {
+        "11": {"fix": {"Rachel Ray": "Rachael Ray"}},
+        "12": {"fix": {"Rachel Ray": "Rachael Ray"}}
+      },
+      "after": ["Before long, a tray of turnovers is in the oven."]
+    },
+    "outro_sec_foodie_6": {
+      "bg": "kitchen", "music": "music_romance_cheerful",
+      "lines": {
+        "5": {"fix": {"You take frame the shot": "You frame the shot"}},
+        "13": {"music": "music_romance_tense_brewing"},
+        "18": {"bg": "car"},
+        "19": {"bg": "street"},
+        "25": {"bg": "ch:bg_ill_int_livingroom_modern_cozy_day", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_sec_foodie_7": {
+      "bg": "ch:bg_ill_int_livingroom_modern_cozy_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "7": {"narration": ["Among the bloggers is {QUEST_CHAR_2_NAME}."], "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_sec_foodie_7": {
+      "bg": "ch:bg_ill_int_livingroom_modern_cozy_day", "music": "music_romance_upbeat",
+      "lines": {
+        "14": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

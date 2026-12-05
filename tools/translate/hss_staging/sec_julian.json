@@ -1,0 +1,61 @@
+{
+  "about": "Anger Management (Cliques batch C1, 2026-12-05): Julian needs to pass a math test to keep playing football; a tutoring session ends with a smashed desk, a talk about his dad, some studying, and a B+.",
+  "scenes": {
+    "outro_julian_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Julian catches up with you in the courtyard between classes."],
+      "lines": {
+        "6": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_julian_2": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief",
+      "narration": ["After school, {QUEST_CHAR_2_NAME} meets you and Julian in an empty classroom for a study session."]
+    },
+    "outro_julian_2": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"music": "music_romance_tense_action"},
+        "12": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_julian_3": {
+      "music": "music_romance_hijinks",
+      "narration": ["You spend the afternoon patching up the broken desk."],
+      "lines": {
+        "4": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_julian_4": {
+      "bg": "quad", "music": "music_romance_tense_new",
+      "narration": ["You ask {QUEST_CHAR_2_NAME}, who's good at getting people to open up, to come with you and talk to Julian."]
+    },
+    "outro_julian_4": {
+      "music": "music_romance_tense_sad",
+      "lines": {
+        "6": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_julian_5": {
+      "bg": "library", "music": "music_romance_upbeat",
+      "narration": ["Over the next few days, Julian hits the books."]
+    },
+    "intro_julian_6": {
+      "music": "music_romance_thoughtful",
+      "narration": ["{QUEST_CHAR_2_NAME} agrees to give tutoring Julian another try."],
+      "lines": {
+        "4": {"music": "music_romance_upbeat"},
+        "6": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_julian_6": {
+      "bg": "hallway", "music": "music_romance_cheerful",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"}
+      }
+    }
+  },
+  "picks": {
+    "sec_julian_6": {"2": {"as": "sec_julian_2/2"}}
+  }
+}

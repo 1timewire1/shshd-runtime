@@ -1,0 +1,67 @@
+{
+  "about": "New Heights (Cliques batch C4, 2026-12-05): the rock climber rappels off the library and recruits you for a new climbing club; Julian joins after a boxing bout, Payton after a trip to the mall for gear, and Nishan once you help him past his fear of heights (meditation on the gym roof, a VR climb, statistics, the Jock Hangout's rock wall); the club's dawn climb of Tower Rock and the sunrise at the top.",
+  "scenes": {
+    "outro_sec_rock_climber_1": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_rock_climber_2": {
+      "bg": "ch:bgz_romance_int_gym_boxing_day", "music": "music_romance_action_fun"
+    },
+    "outro_sec_rock_climber_2": {
+      "bg": "ch:bgz_romance_int_gym_boxing_day", "music": "music_romance_action_fun",
+      "lines": {
+        "18": {"music": "music_romance_friendly"},
+        "27": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_sec_rock_climber_3": {
+      "bg": "ch:bgz_romance_int_store_jewelry_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "17": {"bg": "store"},
+        "22": {"bg": "quad", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_rock_climber_4": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_sec_rock_climber_4": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"},
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_meditation": {
+      "bg": "rooftop", "music": "music_romance_thoughtful"
+    },
+    "inter_gaming": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "inter_research": {
+      "bg": "library", "music": "music_romance_comedy_mischief"
+    },
+    "outro_sec_rock_climber_5": {
+      "bg": "computer_lab", "music": "music_romance_thoughtful",
+      "lines": {
+        "10": {"bg": "ch:bgz_romance_int_wall_climbing_neutral", "music": "music_romance_adventurous"},
+        "20": {"music": "music_romance_tense_brewing"},
+        "26": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_sec_rock_climber_6": {
+      "bg": "ch:bgz_romance_ext_rockcliff_high_green_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_sec_rock_climber_6": {
+      "bg": "ch:bgz_romance_ext_rockcliff_high_green_day", "music": "music_romance_adventurous",
+      "lines": {
+        "14": {"music": "music_romance_tense_action"},
+        "24": {"fix": {"Your lose your grip!": "You lose your grip!"}},
+        "30": {"bg": "ch:bgz_romance_ext_pine_peak_day", "music": "music_romance_sentimental"},
+        "45": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "about": "The Art of Heart (Cliques batch C1, 2026-12-05): Autumn's photo series on four kinds of love for her internship's showcase: Payton's new shoes, a party, couples in a garden, her mother's things in the attic, and the showcase her dad can't bring himself to attend.",
+  "scenes": {
+    "outro_autumn_1": {
+      "bg": "parking_lot", "music": "music_romance_tense_new",
+      "narration": ["Autumn comes running across the school parking lot toward you."]
+    },
+    "intro_autumn_2": {
+      "bg": "car", "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {"music": "music_adventure_sad"}
+      }
+    },
+    "outro_autumn_2": {
+      "bg": "street",
+      "lines": {
+        "3": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_autumn_3": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["The next day, you make a trip to the shoe store while Autumn goes to find Payton."]
+    },
+    "outro_autumn_4": {
+      "bg": "party/night", "music": "music_romance_indie_upbeat",
+      "narration": ["That night, you and Payton throw a party, and Autumn brings her camera."],
+      "lines": {
+        "12": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_autumn_5": {
+      "bg": "garden", "music": "music_romance_romcom",
+      "narration": ["You find a spot on campus and plant trees and flower boxes all around it."],
+      "lines": {
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_autumn_6": {
+      "music": "music_romance_romcom",
+      "narration": ["You round up four couples from around school for the shoot."],
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"},
+        "8": {"music": "music_adventure_sad"},
+        "13": {"music": "music_crime_sad_long"}
+      }
+    },
+    "intro_autumn_7": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_autumn_7": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_sentimental"
+    },
+    "intro_autumn_8": {
+      "bg": "ch:bg_ill_int_attic_house_old_day", "music": "music_romance_sentimental"
+    },
+    "outro_autumn_8": {
+      "lines": {
+        "9": {"music": "music_crime_sad_long"},
+        "12": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_autumn_9": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "narration": ["Back at school, you find Julian and Payton."]
+    },
+    "outro_autumn_9": {
+      "bg": "gallery", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"},
+        "17": {"fix": {"Even if I my dad": "Even if my dad"}},
+        "23": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

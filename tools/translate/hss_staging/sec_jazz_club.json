@@ -1,0 +1,90 @@
+{
+  "about": "All That Jazz (Cliques batch C4, 2026-12-05): Ezra's new trumpet prodigy slips away after rehearsals; you and Ezra tail them to the Blue Mile and find a jazz player hiding it from parents set on a classical conservatory; a jam in the Musician Hangout, the recital, the Vivaldi solo that turns into jazz, and the parents' answer to the scout.",
+  "scenes": {
+    "intro_sec_jazz_club_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "16": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_sec_jazz_club_1": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "10": {"bg": "street"},
+        "13": {"bg": "ch:bgz_romance_int_restaurant_family_neutral", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_sec_jazz_club_2": {
+      "bg": "ch:bgz_romance_int_restaurant_family_neutral", "music": "music_crime_chill_long"
+    },
+    "outro_sec_jazz_club_2": {
+      "bg": "ch:bgz_romance_int_restaurant_family_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "14": {"fix": {"E.Z..": "E.Z."}}
+      }
+    },
+    "outro_sec_jazz_club_3": {
+      "bg": "ch:bgz_romance_int_restaurant_family_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "10": {"bg": "street/night", "music": "music_romance_thoughtful"},
+        "15": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_sec_jazz_club_4": {
+      "bg": "band_room", "music": "music_romance_friendly",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} are there, along with Ezra and $HSS_JAZZ_CLUB."]},
+        "12": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_sec_jazz_club_4": {
+      "bg": "band_room", "music": "music_romance_upbeat",
+      "lines": {
+        "22": {"music": "music_romance_tense_brewing"},
+        "35": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_sec_jazz_club_5": {
+      "bg": "band_room", "music": "music_romance_wistful"
+    },
+    "outro_sec_jazz_club_5": {
+      "bg": "band_room", "music": "music_romance_wistful"
+    },
+    "outro_sec_jazz_club_6": {
+      "bg": "backstage", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"},
+        "22": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_sec_jazz_club_7": {
+      "bg": "auditorium", "music": "music_romance_tense_brewing",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} are watching too."]},
+        "9": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_sec_jazz_club_7": {
+      "bg": "auditorium", "music": "music_romance_action_fun",
+      "lines": {
+        "11": {"bg": "backstage", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_sec_jazz_club_8": {
+      "bg": "auditorium", "music": "music_romance_tense_brewing"
+    },
+    "outro_sec_jazz_club_8": {
+      "bg": "auditorium", "music": "music_romance_tense_brewing",
+      "lines": {
+        "2": {"music": "music_romance_upbeat"},
+        "7": {"music": "music_romance_sentimental"}
+      }
+    }
+  },
+  "picks": {
+    "sec_jazz_club_7": {
+      "1": {"as": "sec_jazz_club_4/1"},
+      "2": {"as": "sec_jazz_club_4/2"}
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "about": "Hipster Hijinks (Cliques batch C1, 2026-12-05): $HSS_HIPSTER saves The Ironic Tonic, a coffee shop nobody has heard of: a makeover, a new menu from a prep and an artist, an ad campaign, a party speech, and a rush of customers.",
+  "scenes": {
+    "intro_hipster_1": {
+      "bg": "quad", "music": "music_romance_indie_upbeat",
+      "narration": ["You're crossing the courtyard when $HSS_HIPSTER catches up with you."]
+    },
+    "outro_hipster_1": {
+      "bg": "cafe"
+    },
+    "outro_hipster_2": {
+      "music": "music_romance_upbeat",
+      "narration": ["You show $HSS_HIPSTER around campus for ideas, from the jocks' dorm to the nerds'. A week later, you stop by the coffee shop to see how the makeover is going."],
+      "lines": {
+        "7": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_hipster_3": {
+      "narration": ["You bring {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to The Ironic Tonic to look over the menu."]
+    },
+    "outro_hipster_3": {
+      "music": "music_romance_upbeat"
+    },
+    "outro_hipster_4": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "narration": ["You hand over the money for an ad campaign and give $HSS_HIPSTER a few days to work on it."],
+      "lines": {
+        "1": {"fix": {"avante garde": "avant-garde"}}
+      }
+    },
+    "outro_hipster_5": {
+      "bg": "party/night", "music": "music_romance_indie_upbeat",
+      "narration": ["That Friday, you throw a party, with $HSS_HIPSTER and a crowd of classmates on the guest list."],
+      "lines": {
+        "3": {"music": "music_adventure_exciting"},
+        "7": {"music": "music_romance_cheerful"},
+        "9": {"bg": "quad", "music": "music_romance_tense_action", "narration": ["The next afternoon, $HSS_HIPSTER comes running up to you."]}
+      }
+    },
+    "intro_hipster_6": {
+      "bg": "cafe",
+      "narration": ["You grab {QUEST_CHAR_3_NAME} on the way, and the three of you race downtown to The Ironic Tonic."]
+    },
+    "outro_hipster_6": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "6": {"music": "music_romance_sentimental"},
+        "11": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

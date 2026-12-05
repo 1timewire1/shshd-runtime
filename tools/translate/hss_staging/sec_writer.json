@@ -1,0 +1,47 @@
+{
+  "about": "The Write Way (Cliques batch C3, 2026-12-05): Cafe Espress, the computer lab, the pizza place, the public library, the quad, and open mic night at the cafe.",
+  "scenes": {
+    "outro_sec_writer_1": {
+      "bg": "cafe", "music": "music_romance_thoughtful"
+    },
+    "intro_sec_writer_2": {
+      "bg": "computer_lab", "music": "music_romance_friendly"
+    },
+    "outro_sec_writer_2": {
+      "bg": "computer_lab", "music": "music_romance_friendly"
+    },
+    "intro_sec_writer_3": {
+      "bg": "pizza", "music": "music_romance_friendly"
+    },
+    "outro_sec_writer_3": {
+      "bg": "pizza", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "35": {"bg": "street"}
+      }
+    },
+    "outro_sec_writer_4": {
+      "bg": "ch:bgz_romance_int_congress_library_day", "music": "music_crime_chill_long"
+    },
+    "intro_sec_writer_5": {
+      "bg": "ch:bgz_romance_int_congress_library_day", "music": "music_romance_upbeat"
+    },
+    "outro_sec_writer_5": {
+      "bg": "ch:bgz_romance_int_congress_library_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "12": {"bg": "street", "music": "music_romance_wistful"}
+      }
+    },
+    "intro_sec_writer_6": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_sec_writer_6": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "intro_sec_writer_7": {
+      "bg": "cafe/night", "music": "music_romance_thoughtful"
+    },
+    "outro_sec_writer_7": {
+      "bg": "cafe/night", "music": "music_romance_sentimental"
+    }
+  }
+}

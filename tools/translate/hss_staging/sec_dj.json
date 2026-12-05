@@ -1,0 +1,82 @@
+{
+  "about": "Drop the Beat (Cliques batch C2, 2026-12-05): $HSS_DJ records your walk, the mixes at the hangout, the booing at the old school, a slot at next week's dance and a DJ name for the flyer, new turntables, the cheerleaders' hook, the drumline's beat, the gamers' and nerds' electronic sounds, stage fright at the dance, and the song's debut.",
+  "picks": {
+    "sec_dj_8": {"1": {"as": "sec_dj_5/2"}, "2": {"as": "sec_dj_6/2"}, "3": {"as": "sec_dj_7/3"}}
+  },
+  "scenes": {
+    "outro_dj_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["As you cross the quad, $HSS_DJ falls into step beside you."]
+    },
+    "intro_dj_2": {
+      "bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_indie_upbeat"
+    },
+    "outro_dj_2": {
+      "bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"},
+        "18": {"music": "music_adventure_sad"},
+        "26": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_dj_3": {
+      "bg": "office", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_dj_3": {
+      "bg": "office", "music": "music_romance_friendly",
+      "lines": {
+        "15": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_dj_4": {
+      "bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_upbeat",
+      "narration": ["You help $HSS_DJ pay for a new set of turntables."]
+    },
+    "intro_dj_5": {
+      "bg": "gym", "music": "music_romance_action_fun"
+    },
+    "outro_dj_5": {
+      "bg": "gym", "music": "music_romance_cheerful",
+      "lines": {
+        "24": {"bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_dj_6": {
+      "bg": "field", "music": "music_romance_marching"
+    },
+    "outro_dj_6": {
+      "bg": "field", "music": "music_romance_marching",
+      "lines": {
+        "1": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_dj_7": {
+      "bg": "classroom", "music": "music_romance_hijinks"
+    },
+    "outro_dj_7": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "lines": {
+        "14": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_dj_8": {
+      "bg": "ch:bgz_reg_modern_int_gym_school_rave_night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "8": {"music": "music_romance_tense_electronic"},
+        "10": {"music": "music_romance_tense_electronic"},
+        "19": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_dj_8": {
+      "bg": "ch:bgz_reg_modern_int_gym_school_rave_night", "music": "music_romance_tense_electronic",
+      "lines": {
+        "4": {"music": "music_romance_electronic_dance_party"},
+        "16": {"music": "music_romance_sentimental"},
+        "23": {"music": "music_romance_electronic_dance_party"}
+      }
+    }
+  }
+}

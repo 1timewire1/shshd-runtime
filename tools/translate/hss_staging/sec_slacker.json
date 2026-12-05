@@ -1,0 +1,38 @@
+{
+  "about": "Dude, Where's My Card (Cliques batch C1, 2026-12-05): $HSS_SLACKER retraces the day the Student ID went missing: Slushies at the Snack N' Drive, the lake in the woods, a session of doing nothing, and a party.",
+  "scenes": {
+    "outro_slacker_1_1": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "narration": ["You come across $HSS_SLACKER in the hallway after class."]
+    },
+    "outro_slacker_1_2": {
+      "bg": "store",
+      "narration": ["You scrape together some money and head down to the Snack N' Drive with $HSS_SLACKER."]
+    },
+    "outro_slacker_1_3": {
+      "bg": "forest", "music": "music_adventure_chill",
+      "narration": ["You follow $HSS_SLACKER off the beaten path and into the woods, taking it slow the whole way."],
+      "lines": {
+        "5": {"bg": "lake"},
+        "19": {"fix": {"do see": "do you see"}}
+      }
+    },
+    "intro_slacker_1_4": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day",
+      "narration": ["You head back to $HSS_SLACKER's place."]
+    },
+    "outro_slacker_1_4": {
+      "lines": {
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_slacker_1_5": {
+      "bg": "party/night", "music": "music_romance_indie_upbeat",
+      "narration": ["That night, you throw a party and invite $HSS_SLACKER along. It's late by the time the last guests head home."],
+      "lines": {
+        "12": {"music": "music_romance_hijinks"},
+        "13": {"fix": {"There's an already a note": "There's already a note"}}
+      }
+    }
+  }
+}

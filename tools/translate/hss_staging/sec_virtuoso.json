@@ -1,0 +1,97 @@
+{
+  "about": "Once More With Feeling (Cliques batch C2, 2026-12-05): $HSS_VIRTUOSO applies for Ella Stradavinsky's internship, busking in a shopping district for the fee, a music video at a waterfall or on a rollercoaster, the first letter (no emotion), the Glee Club's show and a backstage insult, serenading couples, the second letter, Ella's concert and the stranded violinist, playing with feeling, and the letter that bends the rules.",
+  "scenes": {
+    "outro_virtuoso_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "24": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_virtuoso_2": {
+      "bg": "street", "music": "music_romance_cheerful"
+    },
+    "outro_virtuoso_2": {
+      "bg": "street", "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {"music": "music_romance_hijinks"},
+        "17": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_virtuoso_3": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "18": {"bg": "ch:bgz_romance_ext_lake_cove_hidden_waterfall_day", "music": "music_romance_adventurous"},
+        "24": {"bg": "ch:bgz_romance_ext_park_theme_extreme_day", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_virtuoso_3": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"music": "music_romance_thoughtful"},
+        "20": {"fix": {"Stradavinksy": "Stradavinsky"}}
+      }
+    },
+    "intro_virtuoso_4": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "outro_virtuoso_4": {
+      "bg": "quad", "music": "music_romance_tense_brewing",
+      "lines": {
+        "7": {"music": "music_adventure_sad"},
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_virtuoso_5": {
+      "bg": "auditorium", "music": "music_romance_friendly"
+    },
+    "outro_virtuoso_5": {
+      "bg": "auditorium", "music": "music_romance_cheerful",
+      "lines": {
+        "2": {"bg": "backstage"},
+        "5": {"music": "music_romance_tense_sad"},
+        "14": {"bg": "hallway", "music": "music_romance_thoughtful"},
+        "18": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_virtuoso_6": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "narration": ["You help six couples around school get together, so $HSS_VIRTUOSO has someone to play for."]
+    },
+    "intro_virtuoso_7": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "outro_virtuoso_7": {
+      "bg": "quad", "music": "music_adventure_sad",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_virtuoso_8": {
+      "bg": "opera", "music": "music_romance_wistful",
+      "lines": {
+        "0": {"fix": {"Stradavinksy": "Stradavinsky"}},
+        "3": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_virtuoso_8": {
+      "bg": "backstage", "music": "music_romance_tense_action",
+      "lines": {
+        "5": {"music": "music_adventure_exciting"},
+        "27": {"bg": "opera", "music": "music_romance_wistful"},
+        "36": {"music": "music_romance_cheerful"},
+        "43": {"music": "music_romance_sentimental", "fix": {"The crowd burst into": "The crowd bursts into"}}
+      }
+    },
+    "intro_virtuoso_9": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "outro_virtuoso_9": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"music": "music_romance_cheerful"},
+        "17": {"music": "music_romance_sentimental"},
+        "28": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

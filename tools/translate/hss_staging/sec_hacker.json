@@ -1,0 +1,93 @@
+{
+  "about": "A Broken Code (Cliques batch C2, 2026-12-05): $HSS_HACKER's favors win over your friends at lunch, invites to a house party, the cancelled flight and the hacked grade come out, the party nobody comes to, Gene Mycroft visits Nishan, tutoring Wes on Pong, Mia's cheer video on Reddit, 'The Friend Zone' unveiled in the auditorium, and the party that fills up after all.",
+  "picks": {
+    "sec_hacker_7": {"1": {"as": "sec_hacker_2/1"}, "2": {"as": "sec_hacker_2/2"}, "3": {"as": "sec_hacker_2/3"}}
+  },
+  "scenes": {
+    "outro_sec_hacker_1": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "28": {"music": "music_romance_thoughtful"},
+        "30": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_hacker_2": {
+      "bg": "hallway", "music": "music_romance_upbeat"
+    },
+    "outro_sec_hacker_2": {
+      "bg": "school_front", "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"},
+        "10": {"music": "music_romance_drama"},
+        "29": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_sec_hacker_3": {
+      "bg": "house/night", "music": "music_romance_friendly",
+      "lines": {
+        "2": {"bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night"}
+      }
+    },
+    "outro_sec_hacker_3": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_adventure_sad",
+      "lines": {
+        "9": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_sec_hacker_4": {
+      "bg": "school_front", "music": "music_romance_tense_electronic",
+      "lines": {
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_sec_hacker_4": {
+      "bg": "school_front", "music": "music_romance_cheerful",
+      "lines": {
+        "15": {"bg": "hallway", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_sec_hacker_5": {
+      "bg": "computer_lab", "music": "music_romance_tense_electronic",
+      "lines": {
+        "13": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_sec_hacker_5": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_romance_tense_sad"},
+        "11": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_sec_hacker_6": {
+      "bg": "classroom", "music": "music_romance_tense_electronic"
+    },
+    "outro_sec_hacker_6": {
+      "bg": "classroom", "music": "music_romance_tense_electronic",
+      "lines": {
+        "5": {"music": "music_romance_sentimental"},
+        "19": {"bg": "hallway", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_hacker_7": {
+      "bg": "auditorium", "music": "music_romance_tense_brewing",
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_sec_hacker_7": {
+      "bg": "auditorium", "music": "music_romance_upbeat",
+      "lines": {
+        "11": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_sec_hacker_8": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {"music": "music_romance_cheerful"},
+        "24": {"music": "music_romance_electronic_dance_party"},
+        "35": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

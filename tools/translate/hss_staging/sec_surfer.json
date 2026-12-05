@@ -1,0 +1,41 @@
+{
+  "about": "Crushing Blue (Cliques batch C3, 2026-12-05): parking-lot send-off, paddling out on the ocean, the beach, the library, the hallway, the competition and the tiki restaurant.",
+  "scenes": {
+    "outro_sec_surfer_1": {
+      "bg": "parking_lot", "music": "music_romance_friendly"
+    },
+    "intro_sec_surfer_2": {
+      "bg": "beach", "music": "music_romance_indie_upbeat"
+    },
+    "outro_sec_surfer_2": {
+      "bg": "ch:bgz_romance_ext_ocean_surfboard_day", "music": "music_romance_indie_upbeat"
+    },
+    "inter_surf": {
+      "bg": "ch:bgz_romance_ext_ocean_surfboard_day", "music": "music_romance_action_fun"
+    },
+    "outro_sec_surfer_3": {
+      "bg": "beach", "music": "music_romance_thoughtful"
+    },
+    "outro_sec_surfer_4": {
+      "bg": "beach", "music": "music_romance_thoughtful"
+    },
+    "intro_sec_surfer_5": {
+      "bg": "library", "music": "music_romance_thoughtful"
+    },
+    "outro_sec_surfer_5": {
+      "bg": "library", "music": "music_romance_hijinks"
+    },
+    "outro_sec_surfer_6": {
+      "bg": "hallway", "music": "music_romance_friendly"
+    },
+    "intro_sec_surfer_7": {
+      "bg": "beach", "music": "music_romance_adventurous"
+    },
+    "outro_sec_surfer_7": {
+      "bg": "beach", "music": "music_romance_adventurous"
+    },
+    "outro_sec_surfer_8": {
+      "bg": "island", "music": "music_romance_cheerful"
+    }
+  }
+}

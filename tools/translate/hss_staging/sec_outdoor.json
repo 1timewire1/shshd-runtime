@@ -1,0 +1,78 @@
+{
+  "about": "The Morgan Trail (Cliques batch C4, 2026-12-05): an overnight class field trip in the mountains; your hiking group follows the pioneer Beatrice Morgan's trail and loses members one by one (a skunk, the river crossing, poison ivy) while the outdoorsy guide shows Mia a hidden lake; lost without the map, back by the creek to the bonfire, and the bus home.",
+  "scenes": {
+    "outro_sec_outdoor_1": {
+      "bg": "campsite", "music": "music_romance_friendly",
+      "lines": {
+        "37": {"bg": "forest", "music": "music_adventure_chill"}
+      }
+    },
+    "intro_sec_outdoor_2": {
+      "bg": "forest", "music": "music_adventure_chill",
+      "lines": {
+        "19": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_sec_outdoor_2": {
+      "bg": "forest", "music": "music_romance_hijinks",
+      "lines": {
+        "16": {"bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_adventurous"}
+      }
+    },
+    "intro_sec_outdoor_3": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_adventurous",
+      "lines": {
+        "22": {"music": "music_romance_tense_action"},
+        "34": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_sec_outdoor_3": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_tense_action",
+      "lines": {
+        "13": {"music": "music_romance_hijinks"},
+        "16": {"music": "music_romance_hijinks"},
+        "21": {"bg": "forest", "music": "music_adventure_chill"}
+      }
+    },
+    "intro_sec_outdoor_4": {
+      "bg": "forest", "music": "music_romance_friendly",
+      "lines": {
+        "18": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_sec_outdoor_4": {
+      "bg": "forest", "music": "music_romance_hijinks",
+      "lines": {
+        "20": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_sec_outdoor_5": {
+      "bg": "forest", "music": "music_romance_thoughtful"
+    },
+    "outro_sec_outdoor_5": {
+      "bg": "forest", "music": "music_romance_thoughtful",
+      "lines": {
+        "14": {"bg": "ch:bgz_romance_ext_lake_cove_hidden_waterfall_day", "music": "music_romance_sentimental"}
+      }
+    },
+    "intro_sec_outdoor_6": {
+      "bg": "forest/sunset", "music": "music_adventure_chill",
+      "lines": {
+        "5": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_sec_outdoor_6": {
+      "bg": "forest/sunset", "music": "music_romance_tense_brewing",
+      "lines": {
+        "4": {"bg": "campsite/sunset", "music": "music_romance_upbeat"},
+        "12": {"bg": "campsite/night", "music": "music_romance_sentimental"},
+        "19": {"bg": "ch:bgz_romance_int_bus_school_day"}
+      }
+    }
+  },
+  "picks": {
+    "sec_outdoor_3": {
+      "1": {"gender": "male"}
+    }
+  }
+}

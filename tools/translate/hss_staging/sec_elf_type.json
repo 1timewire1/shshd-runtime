@@ -1,0 +1,61 @@
+{
+  "about": "Elf Undercover (Cliques batch C4, 2026-12-05): the week before winter break, Payton is sure the new Christmas-mad classmate is one of Santa's elves; the gingerbread cathedral in art class, the school's sudden niceness, the letter at the festive mailbox, the elf's resignation, and the surprise party at Party Central that makes them stay.",
+  "scenes": {
+    "outro_sec_elf_type_1": {
+      "bg": "hallway", "music": "music_holiday_cheery",
+      "lines": {
+        "20": {"music": "music_romance_friendly"},
+        "28": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_sec_elf_type_2": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "3": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} are in the class too."]}
+      }
+    },
+    "outro_sec_elf_type_2": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_holiday_cheery",
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_sec_elf_type_3": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "lines": {
+        "3": {"narration": ["{QUEST_CHAR_1_NAME} is right beside $HSS_ELF_TYPE."]}
+      }
+    },
+    "outro_sec_elf_type_3": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"music": "music_romance_sentimental"},
+        "26": {"bg": "school_front", "music": "music_holiday_cheery"}
+      }
+    },
+    "outro_sec_elf_type_4": {
+      "bg": "parking_lot", "music": "music_holiday_cheery",
+      "lines": {
+        "5": {"music": "music_romance_comedy_mischief"},
+        "14": {"music": "music_romance_tense_sad"},
+        "23": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_sec_elf_type_5": {
+      "bg": "hallway", "music": "music_romance_wistful"
+    },
+    "outro_sec_elf_type_5": {
+      "bg": "hallway", "music": "music_romance_wistful",
+      "lines": {
+        "12": {"music": "music_romance_upbeat"},
+        "18": {"bg": "party"}
+      }
+    },
+    "outro_sec_elf_type_6": {
+      "bg": "party", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "9": {"bg": "party/night", "music": "music_holiday_cheery"}
+      }
+    }
+  }
+}

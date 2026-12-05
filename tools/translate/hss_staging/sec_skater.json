@@ -1,0 +1,53 @@
+{
+  "about": "Skate of Emergency (Cliques batch C1, 2026-12-05): $HSS_SKATEBOARDER goes after a Rawkster Energy Drinks sponsorship: a halfpipe on campus, a skate video, a new attitude for the scouts, a new board, and the big trick.",
+  "scenes": {
+    "outro_skater_1_1": {
+      "bg": "quad", "music": "music_romance_indie_upbeat",
+      "narration": ["$HSS_SKATEBOARDER skids to a stop beside you in the courtyard."]
+    },
+    "outro_skater_1_2": {
+      "bg": "skate_park", "music": "music_romance_action_fun",
+      "narration": ["A few days later, you bring $HSS_SKATEBOARDER to a corner of campus you've had set aside."]
+    },
+    "intro_skater_1_3": {
+      "music": "music_romance_hijinks",
+      "narration": ["You ask {QUEST_CHAR_3_NAME}, a filmmaker, to meet the two of you at the halfpipe."]
+    },
+    "outro_skater_1_3": {
+      "bg": "computer_lab", "music": "music_romance_upbeat",
+      "narration": ["Later, the three of you crowd around a screen in the computer lab."],
+      "lines": {
+        "8": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_skater_1_4": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "narration": ["You bring in {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to help $HSS_SKATEBOARDER get ready."]
+    },
+    "outro_skater_1_4": {
+      "bg": "skate_park",
+      "lines": {
+        "6": {"music": "music_romance_upbeat"},
+        "10": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_skater_1_5": {
+      "music": "music_romance_upbeat",
+      "narration": ["While $HSS_SKATEBOARDER keeps practicing, you run out to buy a new deck."],
+      "lines": {
+        "5": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_skater_1_6": {
+      "music": "music_romance_action_fun",
+      "narration": ["You bring {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} out to the halfpipe."]
+    },
+    "outro_skater_1_6": {
+      "music": "music_adventure_exciting",
+      "lines": {
+        "6": {"music": "music_romance_cheerful"},
+        "16": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

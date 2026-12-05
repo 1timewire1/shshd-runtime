@@ -1,0 +1,88 @@
+{
+  "about": "Masks and Mascots (Cliques batch C2, 2026-12-05): $HSS_MASCOT's disastrous halftime debut as the tiger, a wallflower's guess that leads to the gym roof, mascot class: poses and a signature move from an actor and a dancer, a nerd's t-shirt cannon with the cheerleaders, learning to fall at the park, the rival mascot's Jumbotron video, and the redemption show's head dunk.",
+  "scenes": {
+    "outro_mascot_1": {
+      "bg": "gym", "music": "music_adventure_exciting",
+      "lines": {
+        "12": {"music": "music_romance_hijinks"},
+        "31": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_mascot_2": {
+      "bg": "hallway", "music": "music_romance_thoughtful",
+      "narration": ["You track down {QUEST_CHAR_2_NAME} and explain what happened."],
+      "lines": {
+        "4": {"bg": "rooftop"}
+      }
+    },
+    "outro_mascot_2": {
+      "bg": "rooftop", "music": "music_adventure_sad",
+      "lines": {
+        "9": {"music": "music_romance_thoughtful"},
+        "18": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_mascot_3": {
+      "bg": "auditorium", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_mascot_3": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "lines": {
+        "33": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_mascot_4": {
+      "bg": "gym", "music": "music_romance_action_fun"
+    },
+    "outro_mascot_4": {
+      "bg": "gym", "music": "music_romance_hijinks",
+      "lines": {
+        "30": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_mascot_5": {
+      "bg": "park", "music": "music_romance_action_fun"
+    },
+    "outro_mascot_5": {
+      "bg": "park", "music": "music_romance_hijinks",
+      "lines": {
+        "26": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_mascot_6": {
+      "bg": "gym", "music": "music_adventure_exciting",
+      "lines": {
+        "7": {"music": "music_romance_tense_electronic"},
+        "16": {"music": "music_adventure_sad"}
+      }
+    },
+    "outro_mascot_6": {
+      "bg": "gym", "music": "music_romance_sentimental",
+      "lines": {
+        "10": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_mascot_7": {
+      "bg": "gym", "music": "music_romance_marching",
+      "lines": {
+        "21": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_mascot_8": {
+      "bg": "gym", "music": "music_romance_tense_action",
+      "lines": {
+        "2": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_mascot_8": {
+      "bg": "gym", "music": "music_romance_drama",
+      "lines": {
+        "3": {"music": "music_romance_upbeat"},
+        "14": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

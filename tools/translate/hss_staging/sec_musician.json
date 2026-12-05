@@ -1,0 +1,102 @@
+{
+  "about": "Atonement Tour (Cliques batch C2, 2026-12-05): $HSS_MUSICIAN's flyers for an after-school concert, the clubs invited, a sound check on a grandfather's antique amp that blacks out the school, then the Atonement Tour: a score for the Film Club, a Bard for the L33T Gamers Group's D&D game, a trash-barrel beat for the Dance Team, an anthem for Autumn's Fencing Team, the surprise concert with the amp fixed, and the afterparty.",
+  "picks": {
+    "sec_musician_3": {"2": {"as": "sec_musician_2/3"}},
+    "sec_musician_4": {"3": {"as": "sec_musician_2/2"}},
+    "sec_musician_7": {"1": {"as": "sec_musician_2/3"}, "2": {"as": "sec_musician_2/2"}, "3": {"as": "sec_musician_5/2"}}
+  },
+  "scenes": {
+    "outro_musician_1": {
+      "bg": "hallway", "music": "music_romance_indie_upbeat",
+      "narration": ["In the hallway, $HSS_MUSICIAN strides up to you and asks if you're ready to rock."],
+      "lines": {
+        "7": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_musician_2": {
+      "bg": "quad", "music": "music_romance_action_fun"
+    },
+    "outro_musician_2": {
+      "bg": "auditorium", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_action_fun"},
+        "23": {"music": "music_romance_tense_new"},
+        "34": {"music": "music_adventure_sad"},
+        "41": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_musician_3": {
+      "bg": "computer_lab", "music": "music_romance_tense_electronic",
+      "lines": {
+        "8": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_musician_3": {
+      "bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "2": {"music": "music_romance_cheerful"},
+        "6": {"bg": "hallway", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_musician_4": {
+      "bg": "classroom", "music": "music_romance_tense_electronic",
+      "lines": {
+        "9": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_musician_4": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "lines": {
+        "14": {"music": "music_romance_adventurous"},
+        "34": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_musician_5": {
+      "bg": "quad", "music": "music_romance_tense_electronic",
+      "lines": {
+        "10": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_musician_5": {
+      "bg": "quad", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "30": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_musician_6": {
+      "bg": "gym", "music": "music_romance_tense_brewing",
+      "lines": {
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_musician_6": {
+      "bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_indie_upbeat",
+      "narration": ["Five hours later, $HSS_MUSICIAN calls you into a recording studio."],
+      "lines": {
+        "9": {"bg": "gym", "music": "music_romance_hijinks"},
+        "30": {"music": "music_romance_sentimental"},
+        "36": {"bg": "hallway", "music": "music_romance_upbeat"},
+        "44": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_musician_7": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief"
+    },
+    "outro_musician_7": {
+      "bg": "auditorium", "music": "music_romance_cheerful",
+      "lines": {
+        "15": {"bg": "backstage", "music": "music_adventure_exciting"},
+        "30": {"bg": "auditorium", "music": "music_romance_indie_upbeat"},
+        "43": {"bg": "backstage", "music": "music_romance_cheerful"}
+      }
+    },
+    "outro_musician_8": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["That night, you throw an afterparty for $HSS_MUSICIAN and everyone who helped with the concert."],
+      "lines": {
+        "0": {"bg": "quad", "music": "music_romance_friendly"},
+        "7": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

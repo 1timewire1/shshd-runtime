@@ -1,0 +1,114 @@
+{
+  "about": "Fast and Curious (Cliques batch C4, 2026-12-05): you go undercover in the auto club for Autumn's school paper in a borrowed car (Julian's, Payton's or Mia's), win your way in at the desert track, ride out to the club's bonfire, take the photos that get you thrown out, then learn your car with Koh and Wes, win the Cup and write the real story.",
+  "scenes": {
+    "intro_sec_auto_club_1": {
+      "bg": "parking_lot", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_sec_auto_club_1": {
+      "bg": "parking_lot", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_auto_club_2": {
+      "bg": "parking_lot", "music": "music_romance_upbeat"
+    },
+    "outro_sec_auto_club_2": {
+      "bg": "parking_lot", "music": "music_romance_upbeat",
+      "lines": {
+        "20": {"bg": "car"},
+        "30": {"bg": "car"},
+        "39": {"bg": "car"},
+        "41": {"bg": "parking_lot"},
+        "44": {"music": "music_romance_tense_brewing"},
+        "53": {"bg": "car", "music": "music_romance_tense_action"}
+      }
+    },
+    "intro_sec_auto_club_3": {
+      "bg": "ch:bg_ill_ext_track_race_abudhabi_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "2": {"narration": ["Among them are {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]}
+      }
+    },
+    "outro_sec_auto_club_3": {
+      "bg": "ch:bg_ill_ext_track_race_abudhabi_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "3": {"music": "music_romance_tense_action"},
+        "9": {"music": "music_romance_friendly"},
+        "27": {"fix": {"and drive off, one by one": "and drives off, one by one"}}
+      }
+    },
+    "intro_sec_auto_club_4": {
+      "bg": "car/night", "music": "music_adventure_chill",
+      "lines": {
+        "15": {"bg": "campsite/night", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_sec_auto_club_4": {
+      "bg": "campsite/night", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"},
+        "29": {"bg": "hallway", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_sec_auto_club_5": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"music": "music_romance_tense_brewing"},
+        "9": {"bg": "ch:bg_ill_ext_track_race_abudhabi_day", "music": "music_romance_tense_action"}
+      }
+    },
+    "outro_sec_auto_club_5": {
+      "bg": "ch:bg_ill_ext_track_race_abudhabi_day", "music": "music_romance_tense_action",
+      "lines": {
+        "4": {"music": "music_romance_action_fun"},
+        "13": {"music": "music_romance_friendly"},
+        "18": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_sec_auto_club_6": {
+      "bg": "ch:bg_ill_ext_track_race_abudhabi_day", "music": "music_romance_tense_new"
+    },
+    "outro_sec_auto_club_6": {
+      "bg": "ch:bg_ill_ext_track_race_abudhabi_day", "music": "music_romance_tense_sad"
+    },
+    "intro_sec_auto_club_7": {
+      "bg": "library", "music": "music_romance_wistful"
+    },
+    "outro_sec_auto_club_7": {
+      "bg": "library", "music": "music_romance_wistful",
+      "lines": {
+        "10": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_sec_auto_club_8": {
+      "bg": "parking_lot", "music": "music_romance_upbeat",
+      "narration": ["You ask Wes and Koh to meet you after school."],
+      "lines": {
+        "30": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_sec_auto_club_9": {
+      "bg": "ch:bg_ill_ext_track_race_abudhabi_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "10": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_sec_auto_club_9": {
+      "bg": "ch:bg_ill_ext_track_race_abudhabi_day", "music": "music_romance_tense_action",
+      "lines": {
+        "1": {"fix": {"you car is faster": "your car is faster"}},
+        "13": {"music": "music_romance_tense_brewing"},
+        "18": {"music": "music_romance_upbeat"},
+        "21": {"bg": "hallway", "music": "music_romance_cheerful"},
+        "37": {"bg": "parking_lot"},
+        "44": {"bg": "parking_lot"},
+        "52": {"bg": "parking_lot"},
+        "63": {"skip": true}
+      }
+    }
+  }
+}

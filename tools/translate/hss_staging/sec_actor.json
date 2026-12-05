@@ -1,0 +1,52 @@
+{
+  "about": "The Audition (Cliques batch C1, 2026-12-05): $HSS_ACTOR auditions for The Starving Sports: lines in a new amphitheater, a costume from a prep, headshots from an artist, a location for the battle scene, and your own death scene as an extra.",
+  "scenes": {
+    "outro_actor_1_1": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "narration": ["$HSS_ACTOR rushes up to you in the hallway."]
+    },
+    "outro_actor_1_2": {
+      "bg": "ch:bgz_romance_ext_amphitheatre_roman_day", "music": "music_romance_hijinks",
+      "narration": ["You have a new space paved on campus and bring $HSS_ACTOR over to try it out."]
+    },
+    "intro_actor_1_3": {
+      "bg": "hallway", "music": "music_romance_action_fun",
+      "narration": ["{QUEST_CHAR_3_NAME} catches up with you and $HSS_ACTOR in the hallway."]
+    },
+    "outro_actor_1_3": {
+      "bg": "dressing_room", "music": "music_romance_upbeat"
+    },
+    "intro_actor_1_4": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_hijinks",
+      "narration": ["You ask {QUEST_CHAR_3_NAME}, an artist, to take the new headshots, and the three of you meet in the art room."],
+      "lines": {
+        "10": {"fix": {"You looks": "You look"}}
+      }
+    },
+    "outro_actor_1_4": {
+      "bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_romance_upbeat",
+      "narration": ["A few days later, you go along with $HSS_ACTOR to the audition."],
+      "lines": {
+        "4": {"narration": ["A while later, $HSS_ACTOR comes out of the audition."]},
+        "5": {"music": "music_romance_cheerful"},
+        "9": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_actor_1_5": {
+      "bg": "empty_lot", "music": "music_romance_upbeat",
+      "narration": ["You buy an empty plot of land at the edge of town, and $HSS_ACTOR spends a few days in acting classes."]
+    },
+    "intro_actor_1_6": {
+      "music": "music_romance_action_fun",
+      "narration": ["On the day of the shoot, you bring {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to the set to be extras."]
+    },
+    "outro_actor_1_6": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "7": {"music": "music_romance_hijinks"},
+        "11": {"music": "music_romance_hijinks"},
+        "15": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}
