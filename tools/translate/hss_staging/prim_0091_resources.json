@@ -1,0 +1,57 @@
+{
+  "about": "Learning the Ropes (batch 10, 2026-12-05): two stressed friends in the Artist Hangout, Autumn's idea for a student resource fair and the planning at Coffee Espress, the fair on the school steps, Nishan and Ezra's study-skills wheel, Koh's mock job interview at Kallie's Career Services booth, jumping jacks and brainpower smoothies on the field, Payton's Student Life booth and the Hearst visitors, and ice cream with Kara's cheerleaders.",
+  "scenes": {
+    "intro_prim_0091_resources_1": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly"
+    },
+    "outro_prim_0091_resources_1": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "19": {"music": "music_romance_upbeat"},
+        "22": {"bg": "cafe", "music": "music_romance_indie_upbeat",
+               "narration": ["Before long, your friends have crowded around a table at Coffee Espress."]},
+        "44": {"bg": "school_front", "music": "music_adventure_exciting"}
+      }
+    },
+    "outro_prim_0091_resources_2": {
+      "bg": "quad", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0091_resources_3": {
+      "bg": "quad", "music": "music_romance_hijinks"
+    },
+    "intro_prim_0091_resources_4": {
+      "bg": "field", "music": "music_romance_adventurous",
+      "lines": {
+        "0": {"fix": {"head over the field": "head over to the field"}},
+        "8": {"fix": {"jogs over you": "jogs over to you"}}
+      }
+    },
+    "outro_prim_0091_resources_4": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "lines": {
+        "28": {"bg": "quad", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0091_resources_5": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"narration": ["Payton's helpers, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}, are working the booth with her."]},
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0091_resources_5": {
+      "bg": "quad", "music": "music_romance_tense_electronic",
+      "lines": {
+        "10": {"fix": {"Uh....": "Uh..."}},
+        "30": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0091_resources_6": {
+      "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_cheerful",
+      "lines": {
+        "3": {"music": "music_romance_tense_electronic"},
+        "15": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

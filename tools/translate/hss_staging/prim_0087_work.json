@@ -1,0 +1,59 @@
+{
+  "about": "Work It (batch 10, 2026-12-05): the Helios Pro Deluxe Brush at Davenport Saddlery and Mia's declined cards, sorting paperwork at City Hall and quitting on its steps, the burger on Max's jacket at Admiral Burger, the flying wrench at Brake Out Auto Care, the drive back to the saddlery and Mia's call about the stables, Shadow and the job Mia keeps, and the plain brush she pays for herself.",
+  "scenes": {
+    "outro_prim_0087_work_1": {
+      "bg": "ch:bgz_romance_int_storage_saddles_neutral", "music": "music_romance_friendly",
+      "menu_fix": {"Seems like waste": "Seems like a waste"},
+      "lines": {
+        "13": {"music": "music_romance_tense_sad"},
+        "26": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0087_work_2": {
+      "bg": "office", "music": "music_romance_upbeat"
+    },
+    "outro_prim_0087_work_2": {
+      "bg": "office", "music": "music_romance_action_fun",
+      "lines": {
+        "43": {"bg": "ch:bgz_romance_ext_entrance_courthouse_intimidating_day", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0087_work_3": {
+      "bg": "diner", "music": "music_romance_friendly"
+    },
+    "outro_prim_0087_work_3": {
+      "bg": "diner", "music": "music_romance_action_fun",
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"},
+        "22": {"music": "music_romance_hijinks"},
+        "27": {"bg": "street", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0087_work_4": {
+      "bg": "ch:bgz_layered_romance_garage_mechanical_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0087_work_4": {
+      "bg": "ch:bgz_layered_romance_garage_mechanical_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "25": {"bg": "street", "music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0087_work_5": {
+      "bg": "street", "music": "music_romance_thoughtful",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"},
+        "12": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_prim_0087_work_6": {
+      "bg": "stable", "music": "music_romance_cheerful"
+    },
+    "outro_prim_0087_work_6": {
+      "bg": "stable", "music": "music_romance_cheerful",
+      "lines": {
+        "14": {"music": "music_romance_sentimental"},
+        "16": {"bg": "ch:bgz_romance_int_storage_saddles_neutral"}
+      }
+    }
+  }
+}

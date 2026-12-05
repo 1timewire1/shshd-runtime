@@ -1,0 +1,67 @@
+{
+  "about": "Speaking Up (batch 10, 2026-12-05): news of the public speaking competition at a lunch table on the quad and Wes's dare, writing speeches in the library with Julian, Nishan and Sakura, choosing your own topic, Wes stuck by the river, speech day in the auditorium, Wes's personal speech, the winners and the pizza Wes treats everyone to.",
+  "scenes": {
+    "intro_prim_0090_speeches_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "outro_prim_0090_speeches_1": {
+      "bg": "quad", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "23": {"bg": "library", "music": "music_romance_action_fun"}
+      }
+    },
+    "inter_research": {
+      "bg": "library", "music": "music_romance_action_fun"
+    },
+    "inter_word": {
+      "bg": "library", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0090_speeches_2": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "20": {"bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0090_speeches_3": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0090_speeches_3": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "18": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0090_speeches_4": {
+      "bg": "auditorium", "music": "music_adventure_exciting",
+      "lines": {
+        "4": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} are up first."]}
+      }
+    },
+    "outro_prim_0090_speeches_4": {
+      "bg": "auditorium", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"fix": {"It's certainly beats": "It certainly beats"}}
+      }
+    },
+    "outro_prim_0090_speeches_5": {
+      "bg": "auditorium", "music": "music_romance_sentimental"
+    },
+    "intro_prim_0090_speeches_6": {
+      "bg": "auditorium", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_prim_0090_speeches_6": {
+      "bg": "auditorium", "music": "music_adventure_exciting",
+      "lines": {
+        "1": {"music": "music_romance_cheerful"},
+        "11": {"music": "music_romance_sentimental"},
+        "16": {"bg": "pizza", "music": "music_romance_indie_upbeat"}
+      }
+    }
+  }
+}

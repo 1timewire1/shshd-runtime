@@ -1,0 +1,73 @@
+{
+  "about": "Hostile Territory (batch 10, 2026-12-05): Julian's list for the Hearst Open House, survival tips on the school steps, Mia's send-off at the bus, the speech in Hearst's theater, Lacey in first period, the badminton coach in the Hearst gym, the lunch line and Kara's table, and Kara's worry that things are about to change.",
+  "scenes": {
+    "intro_prim_0094_openhouse_1": {
+      "bg": "school_front", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0094_openhouse_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "25": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0094_openhouse_2": {
+      "bg": "hearst_front", "music": "music_adventure_exciting",
+      "lines": {
+        "3": {"bg": "opera"},
+        "12": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0094_openhouse_2": {
+      "bg": "opera", "music": "music_romance_tense_electronic",
+      "lines": {
+        "7": {"music": "music_romance_upbeat"},
+        "12": {"music": "music_romance_upbeat"},
+        "32": {"music": "music_romance_tense_brewing"},
+        "40": {"bg": "hearst_hallway"},
+        "47": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0094_openhouse_3": {
+      "bg": "classroom", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_romance_tense_electronic"},
+        "16": {"music": "music_romance_drama"},
+        "29": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0094_openhouse_4": {
+      "bg": "gym", "music": "music_romance_adventurous",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} are among them."]},
+        "14": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0094_openhouse_4": {
+      "bg": "gym", "music": "music_romance_tense_brewing",
+      "lines": {
+        "18": {"music": "music_romance_drama"},
+        "32": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0094_openhouse_5": {
+      "bg": "cafeteria", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0094_openhouse_5": {
+      "bg": "cafeteria", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "23": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0094_openhouse_6": {
+      "bg": "cafeteria", "music": "music_romance_friendly"
+    },
+    "outro_prim_0094_openhouse_6": {
+      "bg": "cafeteria", "music": "music_romance_thoughtful",
+      "lines": {
+        "23": {"music": "music_romance_tense_brewing"},
+        "28": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Before you can ask what she means, Kara hurries off to her meeting."]}
+}

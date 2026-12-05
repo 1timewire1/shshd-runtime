@@ -1,0 +1,53 @@
+{
+  "about": "The Note (batch 10, 2026-12-05): the note over Koh's fries in the cafeteria, the slime-covered Hearst gym at night, the escape through the window to Mia's car, Nishan's goo in the school lab, the suspects on the quad the next morning, and Derek's first day in Mrs. Garcia's class.",
+  "scenes": {
+    "intro_prim_0096_framing_1": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "18": {"bg": "hearst_front/night", "music": "music_romance_tense_brewing"},
+        "24": {"bg": "gym/night", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0096_framing_1": {
+      "bg": "gym/night", "music": "music_romance_hijinks",
+      "lines": {
+        "19": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_prim_0096_framing_2": {
+      "bg": "gym/night", "music": "music_romance_tense_action",
+      "lines": {
+        "6": {"bg": "hearst_front/night"}
+      }
+    },
+    "outro_prim_0096_framing_2": {
+      "bg": "hearst_front/night", "music": "music_romance_tense_action",
+      "lines": {
+        "15": {"bg": "car/night", "music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_prim_0096_framing_3": {
+      "bg": "lab", "music": "music_romance_comedy_mischief"
+    },
+    "outro_prim_0096_framing_3": {
+      "bg": "lab", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0096_framing_4": {
+      "bg": "quad", "music": "music_crime_chill_long"
+    },
+    "intro_prim_0096_framing_5": {
+      "bg": "quad", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0096_framing_5": {
+      "bg": "quad", "music": "music_crime_chill_long",
+      "lines": {
+        "7": {"bg": "classroom", "music": "music_romance_friendly"},
+        "11": {"music": "music_romance_tense_brewing"},
+        "20": {"fix": {"kthx'": "kthx'`"}},
+        "22": {"skip": true},
+        "23": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["First the note, then the goo, and now Derek. Whatever is going on at Hearst, it has followed you back to your own school."]}
+}

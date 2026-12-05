@@ -1,0 +1,71 @@
+{
+  "about": "The Mayor's Hammer (batch 10, 2026-12-05): Max picks you up at school, the drive and Principal Warren's hopes for a promotion, the banquet hall and Mayor Moreno's question, Max's idea of school, The Book Nook with Autumn, Kara's cancelled Chocolate Fountain Bonanza, Natalie's outburst, the scoop in the newspaper room, filming the NewsFlash segment, and the news on the school steps.",
+  "scenes": {
+    "outro_prim_0093_reelectionbanquet_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "11": {"bg": "car", "music": "music_romance_comedy_mischief"},
+        "32": {"music": "music_crime_chill_long"},
+        "39": {"bg": "ballroom", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0093_reelectionbanquet_2": {
+      "bg": "ballroom", "music": "music_romance_friendly"
+    },
+    "outro_prim_0093_reelectionbanquet_2": {
+      "bg": "ballroom", "music": "music_romance_sentimental",
+      "lines": {
+        "13": {"music": "music_romance_tense_electronic"},
+        "23": {"bg": "ch:bg_flat_int_bookshop_quaint_day", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0093_reelectionbanquet_3": {
+      "bg": "ch:bg_flat_int_bookshop_quaint_day", "music": "music_romance_friendly",
+      "lines": {
+        "18": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0093_reelectionbanquet_3": {
+      "bg": "ch:bg_flat_int_bookshop_quaint_day", "music": "music_romance_tense_electronic",
+      "lines": {
+        "16": {"music": "music_romance_tense_new", "fix": {"slams opens": "slams open"}}
+      }
+    },
+    "outro_prim_0093_reelectionbanquet_4": {
+      "bg": "ch:bg_flat_int_bookshop_quaint_day", "music": "music_romance_tense_new",
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"},
+        "27": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0093_reelectionbanquet_5": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_crime_chill_long"}
+      }
+    },
+    "outro_prim_0093_reelectionbanquet_5": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_film": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "5": {"music": "music_romance_upbeat"},
+        "7": {"fix": {"full-swing": "full swing"}}
+      }
+    },
+    "outro_prim_0093_reelectionbanquet_6": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"bg": "school_front"},
+        "12": {"music": "music_romance_thoughtful"},
+        "17": {"music": "music_romance_tense_new"},
+        "24": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["The school steps go quiet. A whole day at Hearst, right after your NewsFlash story about it."]}
+}

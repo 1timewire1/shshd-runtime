@@ -212,7 +212,11 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_ext_factory_abandoned_night', 'ch:bgz_romance_int_garage_tools_neutral',
                      'ch:bgz_romance_ext_stream_purified_day', 'ch:bgz_romance_ext_stream_purified_night',
                      'ch:bgz_romance_ext_cabin_spooky_day', 'ch:bgz_romance_ext_cabin_spooky_night',
-                     'ch:bgz_romance_int_cabin_wooden_neutral')
+                     'ch:bgz_romance_int_cabin_wooden_neutral',
+                     # revision 20 (batch 10): Davenport Saddlery's tack room, Preston's Paris campus path, the Book
+                     # Nook and Hearst's TV studio
+                     'ch:bgz_romance_int_storage_saddles_neutral', 'ch:bg_romance_ext_path_campus_walkway_day',
+                     'ch:bg_flat_int_bookshop_quaint_day', 'ch:bgz_romance_int_room_television_studio_news_cameras_neutral')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

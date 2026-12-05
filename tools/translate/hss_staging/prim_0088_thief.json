@@ -1,0 +1,82 @@
+{
+  "about": "Thief in the Night (batch 10, 2026-12-05): the community garden torn to pieces and the accusations, the clues in the dirt, the night camp-out with peppermint hot chocolate and Autumn's Shadow Stalker story, the rustling bush and the run to the Outdoor Hangout, Koh's bat and the rabbit with a strawberry, Wes's carrots at dawn, the chase through the library, band room and Nerd Hangout to the football field, and Sir Bunnington III's owner on the phone.",
+  "scenes": {
+    "intro_prim_0088_thief_1": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0088_thief_1": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "22": {"music": "music_crime_chill_long"}
+      }
+    },
+    "inter_investigate": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0088_thief_2": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_crime_chill_long",
+      "lines": {
+        "21": {"music": "music_romance_comedy_mischief"},
+        "28": {"bg": "garden/night", "music": "music_crime_chill_long"},
+        "32": {"fix": {"Now all to do": "Now all we have to do"}}
+      }
+    },
+    "intro_prim_0088_thief_3": {
+      "bg": "garden/night", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_horror_mellow"},
+        "11": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0088_thief_3": {
+      "bg": "garden/night", "music": "music_romance_tense_action",
+      "lines": {
+        "17": {"bg": "quad/night", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0088_thief_4": {
+      "bg": "garden/night", "music": "music_romance_tense_action",
+      "lines": {
+        "5": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0088_thief_4": {
+      "bg": "garden/night", "music": "music_romance_cheerful",
+      "lines": {
+        "9": {"music": "music_romance_action_fun"},
+        "11": {"bg": "quad"}
+      }
+    },
+    "inter_library": {
+      "bg": "library", "music": "music_romance_action_fun"
+    },
+    "inter_band": {
+      "bg": "band_room", "music": "music_romance_action_fun"
+    },
+    "inter_nerd": {
+      "bg": "computer_lab", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0088_thief_5": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_prim_0088_thief_6": {
+      "bg": "field", "music": "music_romance_cheerful",
+      "lines": {
+        "4": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0088_thief_6": {
+      "bg": "field", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"music": "music_romance_cheerful"},
+        "20": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

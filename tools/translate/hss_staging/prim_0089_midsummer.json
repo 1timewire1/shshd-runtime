@@ -1,0 +1,88 @@
+{
+  "about": "Midsummer Magic (batch 10, 2026-12-05): the rumor of Mr. Olson's retirement outside his classroom, planning a party and a modern A Midsummer Night's Dream over lattes, recruiting a crew and casting in the school theater, opening night and Payton's fall, Kallie's sneezer slip and Puck's emoji spell, the talk in the drama classroom and Koh's leather jacket, the duel and the spell undone, the royal blessing and Julian's hockey speech, and the cast party where Mr. Olson turns out not to be retiring.",
+  "scenes": {
+    "intro_prim_0089_midsummer_1": {
+      "bg": "hallway", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0089_midsummer_1": {
+      "bg": "hallway", "music": "music_romance_thoughtful",
+      "lines": {
+        "3": {"music": "music_romance_upbeat"},
+        "17": {"fix": {"that's sounds fun": "that sounds fun"}},
+        "28": {"fix": {"A Midsummer's Night Dream": "A Midsummer Night's Dream"}},
+        "33": {"bg": "cafe", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0089_midsummer_2": {
+      "bg": "auditorium", "music": "music_romance_action_fun",
+      "narration": ["Over the next few days, you talk up the play in your English lit classes, and {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} ask to hear more."]
+    },
+    "outro_prim_0089_midsummer_2": {
+      "bg": "auditorium", "music": "music_romance_friendly",
+      "lines": {
+        "20": {"music": "music_romance_romcom"},
+        "49": {"bg": "backstage", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0089_midsummer_3": {
+      "bg": "auditorium", "music": "music_romance_romcom"
+    },
+    "outro_prim_0089_midsummer_3": {
+      "bg": "backstage", "music": "music_romance_romcom",
+      "lines": {
+        "4": {"bg": "auditorium"},
+        "8": {"music": "music_romance_hijinks"},
+        "18": {"bg": "backstage"},
+        "21": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0089_midsummer_4": {
+      "bg": "auditorium", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "10": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0089_midsummer_4": {
+      "bg": "auditorium", "music": "music_romance_tense_new",
+      "lines": {
+        "7": {"music": "music_romance_comedy_mischief"},
+        "43": {"bg": "backstage", "music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0089_midsummer_5": {
+      "bg": "classroom", "music": "music_romance_thoughtful",
+      "lines": {
+        "21": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0089_midsummer_6": {
+      "bg": "auditorium", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_prim_0089_midsummer_6": {
+      "bg": "auditorium", "music": "music_romance_drama",
+      "lines": {
+        "4": {"music": "music_romance_comedy_mischief"},
+        "7": {"music": "music_romance_romcom"},
+        "8": {"fix": {"end's well": "ends well"}},
+        "14": {"bg": "backstage"}
+      }
+    },
+    "intro_prim_0089_midsummer_7": {
+      "bg": "auditorium", "music": "music_romance_romcom",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0089_midsummer_7": {
+      "bg": "party/night", "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "20": {"music": "music_romance_upbeat"}
+      },
+      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["When the cast party winds down, all that talk of love, magic and happy endings is still on your mind."], "after": ["You decide one night of romance on stage is plenty for now."]}
+    }
+  }
+}

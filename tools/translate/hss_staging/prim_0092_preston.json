@@ -1,0 +1,78 @@
+{
+  "about": "Preston in Paris (batch 10, 2026-12-05): Payton's news at Coffee Espress, Uno and wish-lists on the plane, Preston's restaurant and the coq au vin for the food critic, the critic's verdict and dinner with Desiree and Zoe at the next table, Max's texts, the tour of Preston's culinary school and her story, meeting Anjali, the Louvre and Payton's worries about the future, the flight home, and Max waiting at school.",
+  "scenes": {
+    "intro_prim_0092_preston_1": {
+      "bg": "cafe", "music": "music_romance_friendly",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0092_preston_1": {
+      "bg": "plane", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "17": {"music": "music_adventure_exciting"},
+        "19": {"fix": {"Next, to you Payton": "Next to you, Payton"}},
+        "21": {"bg": "ch:bg_romance_int_restaurant_parisian_day", "fix": {"maitre'd": "maitre d'"}},
+        "26": {"music": "music_romance_action_fun"}
+      }
+    },
+    "inter_cook": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0092_preston_2": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"music": "music_romance_thoughtful", "fix": {"not everyday": "not every day"}},
+        "14": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0092_preston_3": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0092_preston_3": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "11": {"bg": "ch:bg_romance_int_restaurant_parisian_day", "fix": {"seats at you at": "seats you at"}},
+        "26": {"music": "music_romance_romcom"},
+        "39": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0092_preston_4": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "5": {"bg": "ch:bg_romance_ext_path_campus_walkway_day"},
+        "7": {"music": "music_romance_sentimental"},
+        "11": {"fix": {"appreciate it everyday": "appreciate it every day"}},
+        "18": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0092_preston_4": {
+      "bg": "ch:bgz_romance_int_apartment_paris_day", "music": "music_romance_thoughtful",
+      "lines": {
+        "16": {"music": "music_romance_sentimental"},
+        "28": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_prim_0092_preston_5": {
+      "bg": "ch:bgz_romance_int_museum_louvre_neutral", "music": "music_romance_cheerful"
+    },
+    "outro_prim_0092_preston_5": {
+      "bg": "ch:bgz_romance_int_museum_louvre_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"music": "music_romance_thoughtful"},
+        "27": {"bg": "ch:bgz_romance_ext_shopping_paris_day", "music": "music_romance_upbeat"},
+        "36": {"bg": "ch:bgz_romance_ext_paris_aerial_day", "music": "music_romance_wistful"}
+      }
+    },
+    "outro_prim_0092_preston_6": {
+      "bg": "plane", "music": "music_romance_sentimental",
+      "lines": {
+        "11": {"music": "music_romance_friendly"},
+        "13": {"bg": "school_front"},
+        "16": {"music": "music_romance_tense_brewing"},
+        "25": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Paris is barely behind you, and already there's a banquet to get to."]}
+}

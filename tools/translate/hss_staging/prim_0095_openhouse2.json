@@ -1,0 +1,71 @@
+{
+  "about": "Know Thy Enemy (batch 10, 2026-12-05): improv in Hearst's drama class with Derek, Kara's apology overheard in a classroom, chips behind the south side bleachers with Koh and Kallie, the video survey in the film studio, the football players in the hallway and Max's rescue, and a strange note back at your own locker.",
+  "scenes": {
+    "intro_prim_0095_openhouse2_1": {
+      "bg": "hearst_hallway", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"bg": "opera"}
+      }
+    },
+    "outro_prim_0095_openhouse2_1": {
+      "bg": "opera", "music": "music_romance_hijinks",
+      "lines": {
+        "24": {"fix": {"continue you to shout": "continue to shout"}},
+        "41": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0095_openhouse2_2": {
+      "bg": "hearst_hallway", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_prim_0095_openhouse2_2": {
+      "bg": "hearst_hallway", "music": "music_romance_tense_sad",
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0095_openhouse2_3": {
+      "bg": "hearst_field", "music": "music_romance_friendly",
+      "lines": {
+        "22": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0095_openhouse2_3": {
+      "bg": "hearst_field", "music": "music_romance_thoughtful"
+    },
+    "inter_video": {
+      "bg": "ch:bgz_romance_int_room_television_studio_news_cameras_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0095_openhouse2_4": {
+      "bg": "ch:bgz_romance_int_room_television_studio_news_cameras_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "8": {"music": "music_romance_upbeat"},
+        "10": {"bg": "hearst_hallway"},
+        "13": {"skip": true},
+        "14": {"skip": true}
+      }
+    },
+    "intro_prim_0095_openhouse2_5": {
+      "bg": "hearst_hallway", "music": "music_romance_upbeat",
+      "lines": {
+        "3": {"fix": {"bump into few people": "bump into a few people"}},
+        "5": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0095_openhouse2_5": {
+      "bg": "hearst_hallway", "music": "music_romance_tense_new",
+      "lines": {
+        "7": {"music": "music_romance_friendly"},
+        "25": {"bg": "hearst_front"},
+        "28": {"bg": "hallway", "music": "music_crime_chill_long"},
+        "33": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["You read the note one more time, then tuck it into your backpack."]}
+}
