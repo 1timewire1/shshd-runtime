@@ -1,0 +1,128 @@
+{
+  "about": "Election Day (side batch S4, 2026-12-05): Ace's seven hours, the campaign team at the Prep Hangout, the bus loop and the club meet-and-greets, the TV interview with Max, the Guild's rally and its candidate's weak point, the Band's drumline in the cafeteria and the food fight, lunch duty and the rescued lunch, Ace's return, the last-second vote in the library, and the results at the viewing party on the quad.",
+  "scenes": {
+    "intro_tert_0057_election_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["After a week on the campaign trail, the day has come for your school to pick its district council rep."]
+    },
+    "outro_tert_0057_election_1": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "10": {"music": "music_crime_chill_long"},
+        "24": {"music": "music_romance_tense_action"}
+      }
+    },
+    "inter_campaign": {
+      "bg": "school_front", "music": "music_romance_upbeat"
+    },
+    "inter_meet": {
+      "bg": "school_front", "music": "music_romance_action_fun",
+      "lines": {
+        "3": {"bg": "garden"},
+        "7": {"bg": "computer_lab"},
+        "10": {"bg": "quad"}
+      }
+    },
+    "outro_tert_0057_election_2": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"bg": "ch:bgz_romance_int_room_television_studio_news_cameras_neutral", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_tert_0057_election_3": {
+      "bg": "ch:bgz_romance_int_room_television_studio_news_cameras_neutral", "music": "music_adventure_exciting",
+      "lines": {
+        "7": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_0057_election_3": {
+      "bg": "ch:bgz_romance_int_room_television_studio_news_cameras_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "44": {"bg": "city"},
+        "49": {"music": "music_romance_tense_action"},
+        "55": {"bg": "quad", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0057_election_4": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "lines": {
+        "19": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_0057_election_4": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "lines": {
+        "9": {"music": "music_crime_chill_long"},
+        "36": {"music": "music_romance_hijinks"},
+        "44": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_tert_0057_election_5": {
+      "bg": "cafeteria", "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"music": "music_romance_marching"}
+      }
+    },
+    "outro_tert_0057_election_5": {
+      "bg": "cafeteria", "music": "music_romance_marching",
+      "lines": {
+        "1": {"skip": true},
+        "9": {"music": "music_romance_hijinks"},
+        "17": {"music": "music_romance_tense_new"},
+        "28": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_tert_0057_election_6": {
+      "bg": "cafeteria", "music": "music_romance_thoughtful",
+      "lines": {
+        "10": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_0057_election_6": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "5": {"bg": "cafeteria"},
+        "9": {"music": "music_romance_cheerful"},
+        "15": {"bg": "hallway", "music": "music_romance_upbeat"},
+        "22": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0057_election_7": {
+      "bg": "hallway", "music": "music_romance_tense_sad",
+      "lines": {
+        "18": {"music": "music_romance_tense_action"},
+        "19": {"bg": "classroom"}
+      }
+    },
+    "outro_tert_0057_election_7": {
+      "bg": "classroom", "music": "music_romance_tense_action",
+      "lines": {
+        "3": {"bg": "quad"},
+        "8": {"bg": "library"},
+        "11": {"bg": "library"},
+        "16": {"bg": "library", "fix": {"Made it. that": "Made it. That"}},
+        "18": {"music": "music_romance_upbeat"},
+        "22": {"bg": "quad", "music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_tert_0057_election_8": {
+      "bg": "quad", "music": "music_romance_wistful",
+      "lines": {
+        "3": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} wander over to join you."]},
+        "7": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_tert_0057_election_8": {
+      "bg": "quad", "music": "music_adventure_exciting",
+      "lines": {
+        "2": {"music": "music_romance_cheerful"},
+        "19": {"music": "music_crime_chill_long"},
+        "28": {"music": "music_romance_sentimental"},
+        "38": {"music": "music_romance_tense_brewing"},
+        "40": {"skip": true},
+        "41": {"skip": true},
+        "42": {"skip": true}
+      }
+    }
+  }
+}

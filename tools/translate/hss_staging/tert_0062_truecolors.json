@@ -1,0 +1,95 @@
+{
+  "about": "True Colors (side batch S4, 2026-12-05): telling your friends about Ace in the library, Brigette and the impeachment petitions, your resignation speech, Julian's ice cream and the Statton house party, facing Ace and Max, Max and the Hearst team in the cafeteria over the stolen trophy, sneaking to Julian's football locker, returning the trophy to Hearst or planting it at Kepler, and Ace enrolling at your school.",
+  "scenes": {
+    "intro_tert_0062_truecolors_1": {
+      "bg": "library", "music": "music_romance_tense_sad"
+    },
+    "outro_tert_0062_truecolors_1": {
+      "bg": "library", "music": "music_romance_tense_sad",
+      "lines": {
+        "20": {"music": "music_romance_tense_electronic"},
+        "23": {"music": "music_romance_sentimental"},
+        "29": {"bg": "backstage", "music": "music_romance_wistful"}
+      }
+    },
+    "inter_resign": {
+      "bg": "auditorium", "music": "music_romance_wistful",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "13": {"bg": "backstage"},
+        "17": {"music": "music_romance_tense_electronic"},
+        "21": {"bg": "backstage"}
+      }
+    },
+    "outro_tert_0062_truecolors_2": {
+      "bg": "auditorium", "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_adventure_sad"},
+        "12": {"bg": "house", "music": "music_romance_sentimental"},
+        "24": {"music": "music_romance_tense_brewing"},
+        "28": {"bg": "party/night", "music": "music_romance_indie_upbeat"},
+        "32": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_tert_0062_truecolors_3": {
+      "bg": "party/night", "music": "music_romance_tense_electronic"
+    },
+    "outro_tert_0062_truecolors_3": {
+      "bg": "party/night", "music": "music_romance_tense_electronic",
+      "lines": {
+        "22": {"music": "music_romance_drama"},
+        "40": {"bg": "cafeteria", "music": "music_adventure_sad"},
+        "46": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_0062_truecolors_4": {
+      "bg": "cafeteria", "music": "music_romance_drama",
+      "lines": {
+        "4": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} get up from a nearby table to stand with you."]}
+      }
+    },
+    "outro_tert_0062_truecolors_4": {
+      "bg": "cafeteria", "music": "music_romance_drama",
+      "lines": {
+        "8": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_0062_truecolors_5": {
+      "bg": "hallway", "music": "music_romance_tense_action"
+    },
+    "outro_tert_0062_truecolors_5": {
+      "bg": "gym", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "37": {"bg": "locker_room"},
+        "42": {"bg": "parking_lot", "music": "music_romance_tense_action"}
+      }
+    },
+    "outro_tert_0062_truecolors_6": {
+      "bg": "parking_lot", "music": "music_crime_chill_long",
+      "lines": {
+        "14": {"bg": "hearst_front", "music": "music_romance_comedy_mischief"},
+        "18": {"bg": "gym"},
+        "24": {"bg": "college", "music": "music_romance_comedy_mischief"},
+        "28": {"bg": "gym"},
+        "32": {"bg": "quad", "music": "music_romance_tense_brewing"},
+        "38": {"music": "music_hss_bgm"}
+      }
+    },
+    "intro_tert_0062_truecolors_7": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_0062_truecolors_7": {
+      "bg": "school_front", "music": "music_romance_tense_electronic",
+      "lines": {
+        "41": {"bg": "hallway"},
+        "51": {"music": "music_romance_drama"},
+        "54": {"skip": true},
+        "55": {"skip": true},
+        "56": {"skip": true}
+      }
+    }
+  }
+}

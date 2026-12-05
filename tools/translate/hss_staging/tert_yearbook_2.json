@@ -1,0 +1,72 @@
+{
+  "about": "Mia's Story (side batch S3, 2026-12-05): the long night in the hospital waiting room, Mia sends her friends away, Max in the hall and what happened to Mia at Hearst, Payton's and Julian's own stories, Mia's eating disorder and her old therapist, the sticky notes on her walls, and lunch back at school.",
+  "scenes": {
+    "inter_preview": {
+      "bg": "ch:bg_romance_int_hospital_waiting_night", "music": "music_adventure_sad",
+      "narration": ["This story includes some details about body image issues and eating disorders.",
+                    "Mia collapsed during the yearbook photo shoot and was rushed away in an ambulance."],
+      "menu_take": {"Would you like to play this quest?": "Play this quest."},
+      "lines": {
+        "0": {"skip": true},
+        "1": {"skip": true},
+        "2": {"skip": true},
+        "12": {"skip": true},
+        "13": {"skip": true},
+        "14": {"skip": true}
+      }
+    },
+    "outro_yearbook_2_1": {
+      "bg": "ch:bg_romance_int_hospital_waiting_night", "music": "music_adventure_sad",
+      "lines": {
+        "5": {"bg": "hospital/night"},
+        "11": {"music": "music_romance_tense_sad"},
+        "15": {"bg": "ch:bgz_romance_int_hallway_hospital_generic_neutral"},
+        "18": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_yearbook_2_2": {
+      "bg": "ch:bgz_romance_int_hallway_hospital_generic_neutral", "music": "music_romance_tense_electronic"
+    },
+    "outro_yearbook_2_2": {
+      "bg": "ch:bgz_romance_int_hallway_hospital_generic_neutral", "music": "music_crime_sad_long",
+      "lines": {
+        "10": {"bg": "ch:bg_romance_int_hospital_waiting_night", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_yearbook_2_3": {
+      "bg": "hospital/night", "music": "music_romance_tense_sad"
+    },
+    "outro_yearbook_2_3": {
+      "bg": "hospital/night", "music": "music_romance_love_sad",
+      "lines": {
+        "11": {"fix": {"others guys": "other guys"}},
+        "13": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_yearbook_2_4": {
+      "bg": "hospital/night", "music": "music_crime_sad_long"
+    },
+    "outro_yearbook_2_4": {
+      "bg": "hospital/night", "music": "music_crime_sad_long",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "13": {"bg": "parking_lot", "music": "music_romance_thoughtful"},
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_yearbook_2_5": {
+      "bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_cheerful",
+      "narration": ["You chip in for Payton's supplies. When Mia comes home from the hospital, you're ready for her."],
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "23": {"bg": "cafeteria", "music": "music_romance_thoughtful"},
+        "30": {"music": "music_romance_sentimental"},
+        "32": {"skip": true},
+        "33": {"skip": true},
+        "34": {"skip": true},
+        "35": {"skip": true},
+        "36": {"skip": true}
+      }
+    }
+  }
+}

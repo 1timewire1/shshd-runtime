@@ -1,0 +1,90 @@
+{
+  "about": "Kimi's Sweet Sixteen (side batch S3, 2026-12-05): Kimi's invitation, makeup gifts from the mall, the party her mom planned for a ten-year-old, Twin Branches' food poisoning and Starlight the Clown, the unicorn cake and the pink bicycle, then the party on the road: a thrift-store outfit, a henna tattoo in the park, macaroons at La Belle Tarte, the go-kart track, and Kimi's story on the beach.",
+  "scenes": {
+    "outro_tert_shs_3_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["After school one day, Kimi turns up on campus."]
+    },
+    "outro_tert_shs_3_2": {
+      "bg": "mall_inside", "music": "music_romance_cheerful"
+    },
+    "intro_tert_shs_3_3": {
+      "bg": "house", "music": "music_romance_cheerful",
+      "lines": {
+        "9": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_tert_shs_3_3": {
+      "bg": "rec_room", "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"music": "music_romance_thoughtful"},
+        "16": {"music": "music_adventure_sad"},
+        "21": {"music": "music_horror_mellow"},
+        "43": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_shs_3_4": {
+      "bg": "kitchen", "music": "music_romance_cheerful",
+      "lines": {
+        "4": {"fix": {"box to the table": "box on the table"}}
+      }
+    },
+    "outro_tert_shs_3_4": {
+      "bg": "kitchen", "music": "music_romance_hijinks",
+      "lines": {
+        "6": {"bg": "house", "fix": {"ushers them outside": "ushers everyone outside"}},
+        "9": {"music": "music_adventure_sad"},
+        "11": {"bg": "rec_room"},
+        "19": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_shs_3_5": {
+      "bg": "ch:bgz_stylized_int_shop_thrift_clothes_trinkets_rustic_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_tert_shs_3_5": {
+      "bg": "ch:bgz_stylized_int_shop_thrift_clothes_trinkets_rustic_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "9": {"bg": "car", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_shs_3_6": {
+      "bg": "park", "music": "music_romance_friendly"
+    },
+    "outro_tert_shs_3_6": {
+      "bg": "park", "music": "music_romance_cheerful"
+    },
+    "intro_tert_shs_3_7": {
+      "bg": "bakery", "music": "music_romance_cheerful"
+    },
+    "outro_tert_shs_3_7": {
+      "bg": "bakery", "music": "music_romance_cheerful",
+      "lines": {
+        "14": {"music": "music_romance_thoughtful"},
+        "20": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_shs_3_8": {
+      "bg": "ch:bgz_romance_int_track_kart_go_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_tert_shs_3_8": {
+      "bg": "ch:bgz_romance_int_track_kart_go_neutral", "music": "music_romance_adventurous",
+      "lines": {
+        "9": {"music": "music_romance_tense_action"},
+        "35": {"music": "music_romance_cheerful"},
+        "36": {"bg": "boardwalk/sunset"}
+      }
+    },
+    "intro_tert_shs_3_9": {
+      "bg": "beach/night", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_shs_3_9": {
+      "bg": "beach/night", "music": "music_adventure_sad",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"},
+        "9": {"bg": "house/night"},
+        "22": {"skip": true},
+        "23": {"skip": true}
+      }
+    }
+  }
+}

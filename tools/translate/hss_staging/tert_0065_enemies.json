@@ -1,0 +1,117 @@
+{
+  "about": "Mutual Enemies (side batch S4, 2026-12-05): Ace at your door to make you call off Nishan, teaming up with Max in the Warrens' home gym, Asher and Jack Carver behind Wings Atomica, a charity ball at the museum, Ace's banquet photos on Principal Warren's computer, digging through Ace's trash, tailing Ace and his father's call, Wes and the Curie Elementary backpack, the plan to swap the photo at the Pioneers of the Future banquet, Wes outside, and switching the photos back.",
+  "scenes": {
+    "intro_tert_0065_enemies_1": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_crime_chill_long",
+      "lines": {
+        "8": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_0065_enemies_1": {
+      "bg": "kitchen/night", "music": "music_romance_tense_electronic",
+      "lines": {
+        "39": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_0065_enemies_2": {
+      "bg": "mansion/night", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_tert_0065_enemies_2": {
+      "bg": "ch:bgz_romance_int_gym_workout_generic_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "32": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_tert_0065_enemies_3": {
+      "bg": "car", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_ext_alleyway_city_day"}
+      }
+    },
+    "asher": {
+      "bg": "ch:bgz_romance_ext_gala_museum_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"bg": "ballroom"},
+        "11": {"fix": {"Warren Buffet": "Warren Buffett"}},
+        "26": {"music": "music_crime_chill_long"}
+      }
+    },
+    "max": {
+      "bg": "executive_office", "music": "music_crime_chill_long"
+    },
+    "jack": {
+      "bg": "house/night", "music": "music_romance_hijinks",
+      "lines": {
+        "9": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_tert_0065_enemies_4": {
+      "bg": "city", "music": "music_crime_chill_long",
+      "lines": {
+        "5": {"bg": "cafe/night"},
+        "8": {"bg": "street/night"},
+        "9": {"music": "music_romance_tense_sad"},
+        "17": {"bg": "ch:bgz_romance_int_bedroom_teen_day", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_0065_enemies_5": {
+      "bg": "house", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_tert_0065_enemies_5": {
+      "bg": "rec_room", "music": "music_crime_chill_long",
+      "lines": {
+        "19": {"music": "music_romance_tense_sad"},
+        "25": {"bg": "hotel", "music": "music_crime_chill_long"},
+        "30": {"bg": "ch:bg_ill_int_ballroom_stage_tables_fancy_night"}
+      }
+    },
+    "intro_tert_0065_enemies_6": {
+      "bg": "ch:bg_ill_int_ballroom_stage_tables_fancy_night", "music": "music_crime_chill_long",
+      "lines": {
+        "4": {"narration": ["Three of them are from your school: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]},
+        "12": {"music": "music_romance_comedy_mischief"},
+        "19": {"bg": "street/night", "music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_0065_enemies_6": {
+      "bg": "street/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "18": {"bg": "ch:bg_ill_int_ballroom_stage_tables_fancy_night", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0065_enemies_7": {
+      "bg": "ch:bg_ill_int_ballroom_stage_tables_fancy_night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_tert_0065_enemies_7": {
+      "bg": "ch:bg_ill_int_ballroom_stage_tables_fancy_night", "music": "music_romance_thoughtful",
+      "lines": {
+        "9": {"music": "music_romance_tense_action"},
+        "18": {"music": "music_romance_sentimental"},
+        "20": {"bg": "street/night"}
+      }
+    },
+    "intro_tert_0065_enemies_8": {
+      "bg": "street/night", "music": "music_romance_sentimental",
+      "lines": {
+        "6": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_0065_enemies_8": {
+      "bg": "street/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "14": {"music": "music_romance_thoughtful"},
+        "18": {"skip": true},
+        "19": {"skip": true}
+      }
+    }
+  }
+}

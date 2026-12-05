@@ -1,0 +1,86 @@
+{
+  "about": "Just Dance-A-Thon (side batch S3, 2026-12-05): Autumn and Julian race to enter the county charity dance-a-thon, the entry fee, Owen and Kimi from Autumn's old school Twin Branches at the sports store, Mr. Cole at Hardhat Hardware, practice with the dance team, Jack Carver at the registration table, the subs and the locked hallway door, Autumn dancing for Twin Branches with Owen, and the lake house prize shared.",
+  "scenes": {
+    "intro_tert_shs_1_1": {
+      "bg": "quad", "music": "music_romance_action_fun"
+    },
+    "outro_tert_shs_1_1": {
+      "bg": "quad",
+      "lines": {
+        "12": {"bg": "office", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_tert_shs_1_2": {
+      "bg": "office", "music": "music_romance_upbeat",
+      "narration": ["You come up with the money."],
+      "lines": {
+        "6": {"bg": "store"},
+        "24": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_tert_shs_1_3": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "narration": ["Back at school, you track down {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} and explain what you need."]
+    },
+    "outro_tert_shs_1_3": {
+      "bg": "store", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"bg": "street", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_shs_1_4": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_upbeat",
+      "narration": ["You, Autumn and Julian meet {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} from the dance team at the dance studio."]
+    },
+    "outro_tert_shs_1_4": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "22": {"bg": "parking_lot", "music": "music_romance_friendly"},
+        "29": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_shs_1_5": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_adventure_exciting",
+      "lines": {
+        "14": {"music": "music_romance_tense_brewing"},
+        "22": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_shs_1_5": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "6": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_shs_1_6": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "10": {"bg": "hallway"},
+        "16": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_shs_1_6": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"},
+        "8": {"bg": "hallway", "music": "music_romance_tense_action"},
+        "13": {"bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral"}
+      }
+    },
+    "intro_tert_shs_1_7": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_tert_shs_1_7": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_drama"},
+        "17": {"music": "music_romance_cheerful"},
+        "30": {"skip": true},
+        "31": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "about": "No Good Deed (side batch S4, 2026-12-05): the district film festival pitch in the council chambers, making up with Ace on City Hall's staircase, the Hamilton Internship gala at the state capitol and the governor, word of New Start, your classmate wins the internship, the New Start posters, venting to Ace in an empty classroom, the leaked tape on the morning announcements, and dinner at the bistro where Ace admits he leaked it.",
+  "scenes": {
+    "intro_tert_0061_nogood_1": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_thoughtful",
+      "narration": ["These days, your work as your school's rep on the district student council often keeps you at City Hall long after classes end."]
+    },
+    "outro_tert_0061_nogood_1": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "11": {"music": "music_romance_tense_electronic"},
+        "15": {"bg": "ch:bg_romance_int_staircase_grand_neutral"}
+      }
+    },
+    "outro_tert_0061_nogood_2": {
+      "bg": "ch:bg_romance_int_staircase_grand_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "14": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_tert_0061_nogood_3": {
+      "bg": "mansion/night", "music": "music_adventure_exciting",
+      "lines": {
+        "6": {"bg": "ballroom"},
+        "14": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_0061_nogood_3": {
+      "bg": "ballroom", "music": "music_romance_tense_brewing",
+      "lines": {
+        "23": {"music": "music_romance_wistful"}
+      }
+    },
+    "intro_tert_0061_nogood_4": {
+      "bg": "ballroom", "music": "music_adventure_exciting",
+      "lines": {
+        "10": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_0061_nogood_4": {
+      "bg": "ballroom", "music": "music_romance_tense_electronic",
+      "lines": {
+        "2": {"music": "music_romance_upbeat"},
+        "16": {"music": "music_romance_tense_electronic"},
+        "19": {"bg": "hallway", "music": "music_romance_friendly"},
+        "24": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0061_nogood_5": {
+      "bg": "hallway", "music": "music_romance_tense_brewing",
+      "lines": {
+        "7": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_0061_nogood_5": {
+      "bg": "hallway", "music": "music_romance_tense_sad",
+      "lines": {
+        "17": {"bg": "school_front"},
+        "19": {"bg": "classroom"}
+      }
+    },
+    "outro_tert_0061_nogood_6": {
+      "bg": "classroom", "music": "music_romance_tense_sad",
+      "lines": {
+        "28": {"music": "music_romance_thoughtful"},
+        "32": {"music": "music_hss_bgm"}
+      }
+    },
+    "intro_tert_0061_nogood_7": {
+      "bg": "classroom", "music": "music_hss_bgm",
+      "lines": {
+        "4": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_0061_nogood_7": {
+      "bg": "classroom", "music": "music_romance_tense_sad",
+      "lines": {
+        "18": {"bg": "parking_lot", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_0061_nogood_8": {
+      "bg": "restaurant", "music": "music_romance_tense_brewing",
+      "lines": {
+        "2": {"fix": {"setting already": "setting is already"}},
+        "8": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_tert_0061_nogood_8": {
+      "bg": "restaurant", "music": "music_romance_drama",
+      "lines": {
+        "33": {"music": "music_adventure_sad"},
+        "35": {"skip": true},
+        "36": {"skip": true}
+      }
+    }
+  }
+}

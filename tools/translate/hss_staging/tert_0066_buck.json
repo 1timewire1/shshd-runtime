@@ -1,0 +1,87 @@
+{
+  "about": "The Buck Stops Here (side batch S4, 2026-12-05): Wes outside the banquet, dinner with Ace's parents (chicken adobo and leche flan), Ace's refusal under the street lamp, your classmates' apology on City Hall's steps, the district board meeting where Ace confesses, the school-wide party, and your goodbye to Ace at the school entrance.",
+  "scenes": {
+    "outro_tert_0066_buck_1": {
+      "bg": "street/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "13": {"bg": "house/night", "music": "music_romance_tense_brewing"},
+        "14": {"fix": {"Your ring": "You ring"}},
+        "23": {"music": "music_romance_friendly"},
+        "28": {"bg": "kitchen/night"},
+        "32": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "interdinner": {
+      "bg": "kitchen/night", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_0066_buck_2": {
+      "bg": "kitchen/night", "music": "music_romance_tense_electronic",
+      "lines": {
+        "33": {"bg": "house/night", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_0066_buck_3": {
+      "bg": "house/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "15": {"music": "music_crime_sad_long"},
+        "37": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_tert_0066_buck_4": {
+      "bg": "ch:bgz_romance_ext_entrance_courthouse_intimidating_day", "music": "music_adventure_sad"
+    },
+    "outro_tert_0066_buck_4": {
+      "bg": "ch:bgz_romance_ext_entrance_courthouse_intimidating_day", "music": "music_romance_sentimental",
+      "lines": {
+        "20": {"music": "music_romance_tense_sad"},
+        "29": {"bg": "courtroom"},
+        "31": {"bg": "courtroom", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0066_buck_5": {
+      "bg": "courtroom", "music": "music_romance_tense_brewing",
+      "lines": {
+        "14": {"music": "music_romance_thoughtful"},
+        "26": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_tert_0066_buck_5": {
+      "bg": "courtroom", "music": "music_romance_drama",
+      "lines": {
+        "18": {"music": "music_romance_upbeat"},
+        "24": {"bg": "ch:bgz_romance_ext_entrance_courthouse_intimidating_day"},
+        "28": {"music": "music_romance_tense_sad"},
+        "34": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_tert_0066_buck_6": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "outro_tert_0066_buck_6": {
+      "bg": "quad", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "18": {"fix": {"o' clock": "o'clock"}}
+      }
+    },
+    "intro_tert_0066_buck_7": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "lines": {
+        "13": {"bg": "school_front"}
+      }
+    },
+    "outro_tert_0066_buck_7": {
+      "bg": "school_front", "music": "music_romance_thoughtful",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"},
+        "17": {"music": "music_romance_tense_sad"},
+        "21": {"music": "music_romance_sentimental"},
+        "36": {"skip": true},
+        "42": {"skip": true},
+        "43": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "about": "Heating Up (side batch S4, 2026-12-05): Ace meets your campaign team at the Prep Hangout, your platform and everyone's jobs, a new outfit and Ace's lessons in reading people, the march into the Coalition's rally, the debate challenge, debate boot camp, the debate in the auditorium and the Coalition's party announcement, flyers in town and Ace at the cafe with the Coalition's invites, the overcrowded party on the quad, and the new east wing opened for the night.",
+  "scenes": {
+    "intro_tert_0056_heatingup_1": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly",
+      "narration": ["Your run for the district student council has been sinking in the polls, but Ace, the Kepler student Wes introduced you to, has agreed to help."]
+    },
+    "outro_tert_0056_heatingup_1": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "12": {"music": "music_romance_action_fun"},
+        "21": {"music": "music_romance_thoughtful"},
+        "29": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_tert_0056_heatingup_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_romcom",
+      "narration": ["You change into your sharpest outfit."],
+      "lines": {
+        "5": {"bg": "quad", "music": "music_crime_chill_long"},
+        "20": {"bg": "hallway"},
+        "29": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_upbeat"},
+        "40": {"bg": "hallway", "music": "music_romance_adventurous"},
+        "43": {"bg": "quad", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0056_heatingup_3": {
+      "bg": "quad", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "10": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_0056_heatingup_3": {
+      "bg": "quad", "music": "music_romance_tense_electronic",
+      "lines": {
+        "19": {"music": "music_romance_drama"},
+        "29": {"music": "music_romance_indie_upbeat"},
+        "38": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_0056_heatingup_4": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_tert_0056_heatingup_4": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "11": {"music": "music_romance_hijinks"},
+        "31": {"bg": "backstage", "music": "music_adventure_exciting"},
+        "34": {"bg": "auditorium", "music": "music_romance_drama"}
+      }
+    },
+    "intro_tert_0056_heatingup_5": {
+      "bg": "backstage", "music": "music_romance_tense_electronic",
+      "lines": {
+        "16": {"bg": "auditorium", "music": "music_adventure_exciting"}
+      }
+    },
+    "outro_tert_0056_heatingup_5": {
+      "bg": "auditorium", "music": "music_adventure_exciting",
+      "lines": {
+        "11": {"music": "music_romance_tense_electronic"},
+        "21": {"bg": "backstage", "music": "music_adventure_sad"},
+        "29": {"bg": "hallway"}
+      }
+    },
+    "intro_tert_0056_heatingup_6": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_adventure_sad",
+      "lines": {
+        "9": {"bg": "street", "music": "music_romance_upbeat"},
+        "13": {"music": "music_romance_tense_brewing"},
+        "15": {"bg": "cafe"}
+      }
+    },
+    "outro_tert_0056_heatingup_6": {
+      "bg": "cafe", "music": "music_romance_tense_sad",
+      "lines": {
+        "9": {"bg": "ch:bg_romance_ext_campus_quad_dance_night", "music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "intro_tert_0056_heatingup_7": {
+      "bg": "ch:bg_romance_ext_campus_quad_dance_night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "7": {"narration": ["{QUEST_CHAR_3_NAME} and {QUEST_CHAR_1_NAME} are already at the table, looking glum."]},
+        "10": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_tert_0056_heatingup_7": {
+      "bg": "ch:bg_romance_ext_campus_quad_dance_night", "music": "music_romance_hijinks",
+      "lines": {
+        "12": {"music": "music_romance_tense_electronic"},
+        "23": {"music": "music_romance_upbeat"},
+        "25": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_tert_0056_heatingup_8": {
+      "bg": "quad/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["A few quick phone calls later, you have the go-ahead to open the new wing tonight."],
+      "lines": {
+        "10": {"music": "music_romance_friendly", "fix": {"to to you": "to you"}},
+        "17": {"music": "music_romance_tense_brewing"},
+        "24": {"music": "music_romance_upbeat"},
+        "34": {"skip": true},
+        "35": {"skip": true}
+      }
+    }
+  }
+}

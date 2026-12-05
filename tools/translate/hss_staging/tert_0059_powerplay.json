@@ -1,0 +1,103 @@
+{
+  "about": "Power Play (side batch S4, 2026-12-05): the first district council meeting at City Hall, Kara, Zero, Chelsea, Owen, Brigette and Remi, the fundraiser vote and the theater showcase, painting sets with the other schools, the showcase day, Nishan's history with Kepler, Ace's amendment, Chelsea quits, Asher takes her seat and his dress code deal, Wes and the old textbooks, and the new books in the library.",
+  "scenes": {
+    "intro_tert_0059_powerplay_1": {
+      "bg": "ch:bgz_romance_int_hallway_courthouse_neutral", "music": "music_romance_thoughtful",
+      "narration": ["Ace, who ran your campaign, has stayed on as your advisor."]
+    },
+    "outro_tert_0059_powerplay_1": {
+      "bg": "ch:bgz_romance_int_conference_circular_luxurious_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_romance_tense_electronic"},
+        "20": {"music": "music_romance_friendly"},
+        "38": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_0059_powerplay_2": {
+      "bg": "ch:bgz_romance_int_conference_circular_luxurious_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"},
+        "27": {"music": "music_romance_upbeat"},
+        "34": {"bg": "city", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_0059_powerplay_3": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "4": {"narration": ["{QUEST_CHAR_1_NAME} is painting alongside Autumn nearby."]},
+        "6": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_0059_powerplay_3": {
+      "bg": "quad", "music": "music_romance_tense_brewing",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "16": {"bg": "quad/night", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_0059_powerplay_4": {
+      "bg": "fair", "music": "music_adventure_exciting",
+      "lines": {
+        "10": {"bg": "backstage"},
+        "14": {"bg": "auditorium"}
+      }
+    },
+    "outro_tert_0059_powerplay_4": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"bg": "fair", "music": "music_romance_action_fun"},
+        "30": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_tert_0059_powerplay_5": {
+      "bg": "fair", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_tert_0059_powerplay_5": {
+      "bg": "fair", "music": "music_romance_thoughtful",
+      "lines": {
+        "20": {"bg": "quad", "music": "music_romance_friendly"},
+        "28": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_tert_0059_powerplay_6": {
+      "bg": "city", "music": "music_crime_chill_long",
+      "lines": {
+        "4": {"bg": "ch:bg_romance_int_dance_studio_neutral"},
+        "9": {"music": "music_romance_tense_brewing"},
+        "16": {"bg": "ch:bgz_romance_int_conference_circular_luxurious_neutral"},
+        "19": {"music": "music_romance_tense_new"},
+        "33": {"bg": "city", "music": "music_romance_sentimental"},
+        "37": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0059_powerplay_7": {
+      "bg": "ch:bgz_romance_int_conference_circular_luxurious_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "3": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_0059_powerplay_7": {
+      "bg": "ch:bgz_romance_int_conference_circular_luxurious_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "14": {"bg": "cafe", "music": "music_romance_thoughtful"},
+        "24": {"bg": "library", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_0059_powerplay_8": {
+      "bg": "library", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_0059_powerplay_8": {
+      "bg": "ch:bgz_romance_int_conference_circular_luxurious_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "6": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_upbeat"},
+        "12": {"bg": "library"},
+        "15": {"music": "music_romance_thoughtful"},
+        "23": {"skip": true},
+        "24": {"skip": true}
+      }
+    }
+  }
+}

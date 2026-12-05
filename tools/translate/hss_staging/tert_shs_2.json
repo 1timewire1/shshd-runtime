@@ -1,0 +1,90 @@
+{
+  "about": "Luxury Lake House (side batch S3, 2026-12-05): the hike up to the dance-a-thon's lake house with Owen and Kimi, the kayak race, the trail to the peak, fishing at sunrise and Autumn's homemade lures, the picnic and the ants, Julian and Owen's fire contest, constellations and talk of Wes, Autumn on Twin Branches, and the boys' thank-you breakfast.",
+  "scenes": {
+    "outro_tert_shs_2_1": {
+      "bg": "forest", "music": "music_romance_adventurous",
+      "narration": ["The weekend of the lake house trip arrives, and you pack your warmest clothes."],
+      "lines": {
+        "16": {"music": "music_romance_hijinks"},
+        "23": {"bg": "cabin", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_tert_shs_2_2": {
+      "bg": "lake", "music": "music_romance_hijinks"
+    },
+    "outro_tert_shs_2_2": {
+      "bg": "lake", "music": "music_romance_adventurous",
+      "lines": {
+        "27": {"music": "music_romance_friendly"},
+        "31": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_tert_shs_2_3": {
+      "bg": "forest", "music": "music_romance_friendly"
+    },
+    "outro_tert_shs_2_3": {
+      "bg": "forest", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"},
+        "11": {"bg": "mountain", "music": "music_romance_upbeat"},
+        "20": {"bg": "cabin/night"},
+        "22": {"bg": "cabin", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_tert_shs_2_4": {
+      "bg": "lake", "music": "music_romance_friendly"
+    },
+    "outro_tert_shs_2_4": {
+      "bg": "lake", "music": "music_romance_hijinks",
+      "lines": {
+        "6": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_tert_shs_2_5": {
+      "bg": "kitchen", "music": "music_romance_cheerful",
+      "lines": {
+        "11": {"bg": "forest"}
+      }
+    },
+    "outro_tert_shs_2_5": {
+      "bg": "forest", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"music": "music_romance_hijinks"},
+        "19": {"bg": "lake", "music": "music_romance_friendly"},
+        "40": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_tert_shs_2_6": {
+      "bg": "lake", "music": "music_romance_hijinks"
+    },
+    "outro_tert_shs_2_6": {
+      "bg": "campsite", "music": "music_romance_hijinks",
+      "lines": {
+        "12": {"bg": "campsite/night", "music": "music_romance_tense_brewing"},
+        "23": {"music": "music_romance_cheerful"},
+        "36": {"music": "music_romance_wistful"}
+      }
+    },
+    "intro_tert_shs_2_7": {
+      "bg": "campsite/night", "music": "music_romance_wistful"
+    },
+    "outro_tert_shs_2_7": {
+      "bg": "campsite/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "17": {"music": "music_romance_sentimental"},
+        "21": {"bg": "campsite", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_shs_2_8": {
+      "bg": "kitchen", "music": "music_romance_cheerful"
+    },
+    "outro_tert_shs_2_8": {
+      "bg": "kitchen", "music": "music_romance_cheerful",
+      "lines": {
+        "9": {"music": "music_romance_sentimental"},
+        "20": {"skip": true},
+        "21": {"skip": true}
+      }
+    }
+  }
+}

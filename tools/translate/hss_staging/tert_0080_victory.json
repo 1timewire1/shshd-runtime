@@ -1,0 +1,63 @@
+{
+  "about": "V is for Victory (side batch S3, 2026-12-05): Julian's game-winning touchdown and his ankle, the hospital visit and his roommate Victor, who has myasthenia gravis, the pep rally brought to their room, Julian's wish to share your school's best memories, and Victor's tour of the school ending in a party at Party Central.",
+  "scenes": {
+    "intro_tert_0080_victory_1": {
+      "bg": "field/night", "music": "music_romance_marching",
+      "lines": {
+        "11": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_0080_victory_1": {
+      "bg": "field/night",
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_0080_victory_2": {
+      "bg": "hospital", "music": "music_romance_friendly"
+    },
+    "outro_tert_0080_victory_2": {
+      "bg": "hospital", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"},
+        "22": {"fix": {"That's means": "That means"}},
+        "26": {"bg": "car"},
+        "30": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0080_victory_3": {
+      "bg": "ch:bgz_romance_int_hallway_hospital_generic_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"bg": "hospital", "music": "music_romance_cheerful"}
+      }
+    },
+    "outro_tert_0080_victory_3": {
+      "bg": "hospital", "music": "music_romance_cheerful",
+      "lines": {
+        "7": {"music": "music_romance_marching"},
+        "27": {"music": "music_romance_sentimental"},
+        "31": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_tert_0080_victory_4": {
+      "bg": "hospital", "music": "music_romance_thoughtful",
+      "lines": {
+        "14": {"music": "music_romance_friendly"},
+        "20": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0080_victory_5": {
+      "bg": "office", "music": "music_romance_action_fun",
+      "narration": ["A few days later, Julian and Victor both check out of the hospital."],
+      "lines": {
+        "8": {"bg": "quad"}
+      }
+    },
+    "outro_tert_0080_victory_5": {
+      "bg": "party", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "22": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

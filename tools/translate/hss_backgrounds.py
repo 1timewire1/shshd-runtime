@@ -235,7 +235,18 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_ext_field_baseball_day', 'ch:bgz_romance_int_backstage_venue_musical_neutral',
                      'ch:bgz_romance_int_concert_venue_neutral', 'ch:bgz_romance_int_stage_musical_crowded_neutral',
                      'ch:bgz_romance_int_studio_recording_neutral', 'ch:bgz_romance_int_venue_concert_vibrant_neutral',
-                     'ch:bgz_romance_int_venue_party_album_neutral')
+                     'ch:bgz_romance_int_venue_party_album_neutral',
+                     # revision 25 (side batches S3-S4): the film studio lot, the hostage set and the premiere (Lights,
+                     # Camera, Action), the hospital hall and waiting room (V is for Victory, Mia's Story), the thrift
+                     # store and the go-kart track (Kimi's stories); the election arc's Kepler front, council chamber,
+                     # City Hall staircase, museum gala steps and awards banquet
+                     'ch:bgz_romance_ext_studio_lot_day', 'ch:bgz_historical_int_building_abandoned_neutral',
+                     'ch:bgz_romance_ext_premiere_carpet_red_night', 'ch:bgz_romance_int_hallway_hospital_generic_neutral',
+                     'ch:bg_romance_int_hospital_waiting_night',
+                     'ch:bgz_stylized_int_shop_thrift_clothes_trinkets_rustic_neutral',
+                     'ch:bgz_romance_int_track_kart_go_neutral', 'ch:bgz_romance_ext_office_modern_day',
+                     'ch:bgz_romance_int_conference_circular_luxurious_neutral', 'ch:bg_romance_int_staircase_grand_neutral',
+                     'ch:bgz_romance_ext_gala_museum_day', 'ch:bg_ill_int_ballroom_stage_tables_fancy_night')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

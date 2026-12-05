@@ -1,0 +1,82 @@
+{
+  "about": "Lights, Camera, Action (side batch S3, 2026-12-05): extras on the set of Chris Winters's 'Hamartia', Thomas Hunt casts you as the main hostage, hair and makeup with Chris and Julian's stand on makeup, the hostage scene in the abandoned mansion, Hunt pushing Chris to play Agent Myers harder, your turn in the director's chair, and the red-carpet premiere in LA.",
+  "scenes": {
+    "outro_tert_0076_lights_1": {
+      "bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_adventure_exciting",
+      "lines": {
+        "11": {"music": "music_romance_tense_electronic"},
+        "22": {"music": "music_romance_upbeat"},
+        "25": {"bg": "dressing_room", "music": "music_romance_romcom"}
+      }
+    },
+    "intro_tert_0076_lights_2": {
+      "bg": "dressing_room",
+      "lines": {
+        "17": {"music": "music_romance_cheerful"},
+        "22": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_tert_0076_lights_2": {
+      "bg": "dressing_room", "music": "music_romance_hijinks",
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"},
+        "15": {"music": "music_romance_cheerful"},
+        "31": {"bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_romance_action_fun"}
+      }
+    },
+    "intro_tert_0076_lights_3": {
+      "bg": "ch:bgz_romance_ext_studio_lot_day", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_romance_tense_electronic"},
+        "6": {"narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}, two classmates of yours who answered the casting call too, are among them."]}
+      }
+    },
+    "outro_tert_0076_lights_3": {
+      "bg": "ch:bgz_historical_int_building_abandoned_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "32": {"music": "music_romance_upbeat"},
+        "40": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_tert_0076_lights_4": {
+      "bg": "ch:bgz_historical_int_building_abandoned_neutral", "music": "music_romance_tense_action"
+    },
+    "outro_tert_0076_lights_4": {
+      "bg": "ch:bgz_historical_int_building_abandoned_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "20": {"music": "music_romance_tense_action"},
+        "31": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_direct": {
+      "bg": "ch:bgz_historical_int_building_abandoned_neutral", "music": "music_romance_tense_action",
+      "lines": {
+        "4": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_tert_0076_lights_5": {
+      "bg": "ch:bgz_historical_int_building_abandoned_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_0076_lights_6": {
+      "bg": "limo", "music": "music_adventure_exciting",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_ext_premiere_carpet_red_night"},
+        "8": {"fix": {"papparazzi": "paparazzi"}},
+        "9": {"bg": "movies", "music": "music_romance_friendly"},
+        "10": {"fix": {"papparazzi": "paparazzi"}},
+        "17": {"music": "music_romance_tense_action"},
+        "21": {"music": "music_romance_upbeat"},
+        "30": {"music": "music_romance_sentimental"},
+        "37": {"skip": true},
+        "38": {"skip": true},
+        "39": {"skip": true},
+        "40": {"skip": true},
+        "41": {"skip": true},
+        "42": {"skip": true}
+      }
+    }
+  }
+}

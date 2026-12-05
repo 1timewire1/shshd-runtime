@@ -1,0 +1,99 @@
+{
+  "about": "The Yearbook (side batch S3, 2026-12-05): Payton and Autumn's yearbook photo shoots: the Preps' brainstorm brunch and letters on the croquet lawn, the Nerds' space-or-fantasy backdrop, the jocks and cheerleaders at the Jock Hangout, editing with Nishan and Mia's retouching, Mia skipping lunch, the treadmill before the reshoot, and Mia's collapse on the field.",
+  "picks": {
+    "tert_yearbook_1_4": {"3": {"gender": "female"}},
+    "tert_yearbook_1_7": {"1": {"as": "tert_yearbook_1_4/1"}, "2": {"as": "tert_yearbook_1_4/2"}, "3": {"as": "tert_yearbook_1_4/3"}},
+    "tert_yearbook_1_8": {"3": {"as": "tert_yearbook_1_4/3"}}
+  },
+  "scenes": {
+    "outro_yearbook_1_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["One afternoon, Payton and Autumn find you on the quad and ask if you can spare some money. You hand it over."]
+    },
+    "intro_yearbook_1_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_yearbook_1_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"bg": "ch:bgz_romance_ext_club_country_fancy_day", "music": "music_romance_action_fun"}
+      }
+    },
+    "intro_yearbook_1_3": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "lines": {
+        "1": {"narration": ["Nishan, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} gather around to listen."]}
+      }
+    },
+    "outro_yearbook_1_3": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "lines": {
+        "22": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_yearbook_1_4": {
+      "bg": "gym", "music": "music_romance_action_fun"
+    },
+    "outro_yearbook_1_4": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "20": {"music": "music_romance_tense_brewing"},
+        "28": {"bg": "hallway", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_yearbook_1_5": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_yearbook_1_5": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "22": {"music": "music_romance_tense_brewing"},
+        "48": {"bg": "cafeteria", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_yearbook_1_6": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"},
+        "9": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_yearbook_1_6": {
+      "bg": "cafeteria", "music": "music_romance_tense_sad",
+      "lines": {
+        "12": {"bg": "hallway", "music": "music_romance_thoughtful"},
+        "20": {"bg": "field", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_yearbook_1_7": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are back for the reshoot."],
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_yearbook_1_7": {
+      "bg": "weight_room", "music": "music_romance_tense_brewing",
+      "lines": {
+        "13": {"bg": "field", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_yearbook_1_8": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "lines": {
+        "12": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_yearbook_1_8": {
+      "bg": "field", "music": "music_romance_tense_action",
+      "lines": {
+        "8": {"bg": "parking_lot"},
+        "14": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["You and your friends head for the Mohsenin Medical Center."]}
+}

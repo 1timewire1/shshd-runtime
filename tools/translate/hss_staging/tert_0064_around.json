@@ -1,0 +1,100 @@
+{
+  "about": "What Goes Around (side batch S4, 2026-12-05): Ace's assembly as your Council rep, Wes the double agent and the inspection records in the Nerd Hangout, Ace turning your proof against you on the quad, the cheating-ring news report, Owen and Zero, Kara and Brigette, Brigette thrown off the Council, Ace's expulsion memo in the student paper, Nishan finds it forged, and the Council's unanimous vote to close your school.",
+  "scenes": {
+    "intro_tert_0064_around_1": {
+      "bg": "auditorium", "music": "music_romance_tense_electronic",
+      "lines": {
+        "22": {"bg": "computer_lab", "music": "music_romance_friendly"},
+        "26": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_tert_0064_around_1": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "lines": {
+        "18": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0064_around_2": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "24": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_0064_around_2": {
+      "bg": "quad", "music": "music_romance_tense_electronic",
+      "lines": {
+        "22": {"bg": "library", "music": "music_romance_thoughtful"},
+        "26": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_0064_around_3": {
+      "bg": "library", "music": "music_romance_tense_new"
+    },
+    "outro_tert_0064_around_3": {
+      "bg": "library", "music": "music_romance_tense_brewing",
+      "lines": {
+        "13": {"music": "music_romance_tense_electronic"},
+        "20": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_owenandzero": {
+      "bg": "gym", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "inter_kara": {
+      "bg": "hearst_field", "music": "music_romance_tense_sad"
+    },
+    "inter_brigette": {
+      "bg": "ch:bgz_romance_ext_club_country_fancy_day", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_tert_0064_around_4": {
+      "bg": "ch:bg_romance_int_home_living_room_warm_day", "music": "music_adventure_sad",
+      "lines": {
+        "19": {"bg": "alley", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_0064_around_5": {
+      "bg": "classroom", "music": "music_crime_chill_long",
+      "lines": {
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_0064_around_5": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"bg": "school_front"},
+        "13": {"music": "music_romance_thoughtful"},
+        "17": {"music": "music_romance_upbeat"},
+        "20": {"bg": "ch:bgz_romance_int_conference_small_basic_neutral"},
+        "21": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_0064_around_6": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "19": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_0064_around_6": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_drama",
+      "lines": {
+        "19": {"bg": "ch:bg_romance_int_staircase_grand_neutral", "music": "music_romance_tense_electronic"},
+        "31": {"bg": "quad", "music": "music_adventure_sad"}
+      }
+    },
+    "outro_tert_0064_around_7": {
+      "bg": "courtroom", "music": "music_romance_tense_sad",
+      "lines": {
+        "17": {"music": "music_romance_drama"},
+        "23": {"bg": "street/night", "music": "music_crime_sad_long"},
+        "26": {"skip": true},
+        "27": {"skip": true}
+      }
+    }
+  }
+}

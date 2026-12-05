@@ -1,0 +1,85 @@
+{
+  "about": "The Contender (side batch S4, 2026-12-05): the club protest on the quad and Payton's news of a new district student council, Max's video, your candidacy, the press conference that empties the quad, Julian and Nishan's viral campaign video, second to last in the polls, Wes's contact at Kepler Magnet, meeting Ace in the school cafe, walking the halls with Ace, and Ace's test with three future constituents.",
+  "place": "prim_0068_leaders",
+  "picks": {"tert_0055_contender_7": {"1": {"as": "tert_0055_contender_1/1"}, "2": {"as": "tert_0055_contender_1/2"}, "3": {"as": "tert_0055_contender_1/3"}}},
+  "scenes": {
+    "intro_tert_0055_contender_1": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "narration": ["These days, your school is busier than ever, with new students and new clubs at every turn."]
+    },
+    "outro_tert_0055_contender_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true},
+        "10": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_0055_contender_2": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"music": "music_romance_tense_electronic"},
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0055_contender_3": {
+      "bg": "quad", "music": "music_romance_hijinks"
+    },
+    "outro_tert_0055_contender_3": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "16": {"music": "music_romance_thoughtful"},
+        "20": {"fix": {"every students' needs": "every student's needs"}},
+        "24": {"music": "music_adventure_sad"},
+        "32": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_tert_0055_contender_4": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_tert_0055_contender_4": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "lines": {
+        "19": {"music": "music_adventure_sad"},
+        "29": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_0055_contender_5": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "lines": {
+        "9": {"bg": "car", "music": "music_romance_adventurous"},
+        "13": {"bg": "ch:bgz_romance_ext_office_modern_day", "music": "music_adventure_exciting"}
+      }
+    },
+    "outro_tert_0055_contender_5": {
+      "bg": "ch:bgz_romance_ext_office_modern_day", "music": "music_adventure_exciting",
+      "lines": {
+        "0": {"skip": true},
+        "6": {"bg": "ch:bgz_romance_int_museum_historical_statues_day"},
+        "13": {"bg": "cafe", "fix": {"envelopes you": "envelops you"}},
+        "17": {"music": "music_romance_tense_electronic"},
+        "28": {"fix": {"the Cho's": "the Chos"}}
+      }
+    },
+    "outro_tert_0055_contender_6": {
+      "bg": "ch:bgz_romance_int_museum_historical_statues_day", "music": "music_romance_tense_electronic",
+      "lines": {
+        "16": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_tert_0055_contender_7": {
+      "bg": "hallway", "music": "music_romance_upbeat"
+    },
+    "outro_tert_0055_contender_7": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"skip": true},
+        "9": {"music": "music_romance_thoughtful"},
+        "17": {"music": "music_romance_sentimental"},
+        "28": {"music": "music_romance_upbeat"},
+        "38": {"skip": true},
+        "39": {"skip": true},
+        "40": {"skip": true}
+      }
+    }
+  }
+}

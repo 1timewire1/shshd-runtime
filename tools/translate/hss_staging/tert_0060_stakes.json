@@ -1,0 +1,92 @@
+{
+  "about": "Raising the Stakes (side batch S4, 2026-12-05): three months on the Council, presents from your constituents at the Prep Hangout, the Mathletes final against Statton and Hope's answer, the victory party on Kepler's quad, the Council photo, the newspaper clipping and the envelope, why your Mathletes team stayed away, Ace's advice in Kepler's halls, the art tablet vote, the Artist Hangout, and your first disagreement with Ace.",
+  "scenes": {
+    "intro_tert_0060_stakes_1": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "narration": ["Life as your school's rep on the district student council keeps you busy, and Ace even busier."],
+      "lines": {
+        "14": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_cheerful"}
+      }
+    },
+    "outro_tert_0060_stakes_1": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "11": {"music": "music_romance_thoughtful"},
+        "16": {"bg": "ch:bgz_romance_int_convention_stage_modern_spotlights_neutral", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_tert_0060_stakes_2": {
+      "bg": "ch:bgz_romance_int_convention_stage_modern_spotlights_neutral", "music": "music_adventure_exciting",
+      "lines": {
+        "3": {"music": "music_romance_tense_electronic"},
+        "12": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_tert_0060_stakes_2": {
+      "bg": "ch:bgz_romance_int_convention_stage_modern_spotlights_neutral", "music": "music_romance_tense_action",
+      "lines": {
+        "3": {"music": "music_romance_cheerful"},
+        "6": {"music": "music_romance_thoughtful"},
+        "12": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_0060_stakes_3": {
+      "bg": "college/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "8": {"narration": ["{QUEST_CHAR_1_NAME} pushes through the crowd to the front of the stage, camera in hand."]}
+      }
+    },
+    "outro_tert_0060_stakes_3": {
+      "bg": "college/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "17": {"music": "music_romance_tense_brewing"},
+        "32": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_0060_stakes_4": {
+      "bg": "college/night", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_0060_stakes_4": {
+      "bg": "college/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "16": {"music": "music_romance_thoughtful"},
+        "22": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0060_stakes_5": {
+      "bg": "college/night", "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_0060_stakes_5": {
+      "bg": "ch:bgz_romance_int_museum_historical_statues_day", "music": "music_crime_chill_long",
+      "lines": {
+        "21": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_tert_0060_stakes_6": {
+      "bg": "ch:bgz_romance_int_conference_circular_luxurious_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "19": {"bg": "ch:bgz_romance_int_hallway_courthouse_neutral", "music": "music_romance_thoughtful"},
+        "23": {"bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0060_stakes_7": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_sentimental",
+      "lines": {
+        "0": {"fix": {"farther into Artist Hangout": "farther into the Artist Hangout"}},
+        "10": {"music": "music_romance_tense_brewing"},
+        "12": {"music": "music_romance_cheerful"},
+        "20": {"music": "music_romance_thoughtful"},
+        "23": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_0060_stakes_7": {
+      "bg": "hallway", "music": "music_romance_tense_sad",
+      "lines": {
+        "22": {"music": "music_romance_tense_electronic"},
+        "25": {"skip": true},
+        "26": {"skip": true},
+        "27": {"skip": true}
+      }
+    }
+  }
+}
