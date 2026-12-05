@@ -1,0 +1,74 @@
+{
+  "about": "Foxtail River (batch 9, 2026-12-05): midterm stress on the school steps, Koh's motorcycle ride to the river, the rope swing and Fort Smash, studying in the library, Ezra's first visit and Koh's anger, the friends who follow, exploring the island, half the school turns up and the party by the river at night.",
+  "scenes": {
+    "outro_prim_0081_river_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "11": {"bg": "street", "music": "music_romance_adventurous"},
+        "13": {"bg": "ch:bgz_romance_ext_stream_purified_day"}
+      }
+    },
+    "intro_prim_0081_river_2": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0081_river_2": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_action_fun",
+      "lines": {
+        "15": {"bg": "ch:bgz_romance_ext_cabin_spooky_day"},
+        "18": {"music": "music_romance_thoughtful"},
+        "25": {"bg": "hallway", "music": "music_hss_bgm"},
+        "30": {"bg": "library"}
+      }
+    },
+    "outro_prim_0081_river_3": {
+      "bg": "library", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"},
+        "13": {"bg": "ch:bgz_romance_ext_stream_purified_day"}
+      }
+    },
+    "intro_prim_0081_river_4": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_int_cabin_wooden_neutral"},
+        "5": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0081_river_4": {
+      "bg": "ch:bgz_romance_int_cabin_wooden_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "18": {"bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_sentimental"},
+        "21": {"bg": "hallway", "music": "music_romance_friendly"},
+        "24": {"bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_prim_0081_river_5": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_cheerful",
+      "lines": {
+        "0": {"text": "Mia is there too, sitting with Payton and Ezra."},
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0081_river_5": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"fix": {"cajun-style": "Cajun-style"}},
+        "12": {"bg": "ch:bgz_romance_ext_stream_purified_day"},
+        "19": {"bg": "ch:bgz_romance_ext_stream_purified_day"},
+        "26": {"bg": "ch:bgz_romance_int_cabin_wooden_neutral", "music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0081_river_6": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_indie_upbeat"
+    },
+    "outro_prim_0081_river_6": {
+      "bg": "ch:bgz_romance_ext_stream_purified_night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "18": {"bg": "ch:bgz_romance_ext_cabin_spooky_night", "music": "music_romance_tense_brewing"},
+        "29": {"skip": true},
+        "30": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Behind you, the music plays on long into the night."]}
+}

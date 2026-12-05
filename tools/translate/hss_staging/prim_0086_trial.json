@@ -1,0 +1,51 @@
+{
+  "about": "Trial by Fire (batch 9, 2026-12-05): the fire extinguisher and Kallie's apology, her parents' rule about fire, Koh storms off, the talk up in the tree on the quad, the candle and the bunsen burner at the Nerd Hangout, Koh's leather jacket, the flame test in front of the class, and hot wings at Wings Atomica.",
+  "scenes": {
+    "intro_prim_0086_trial_1": {
+      "bg": "computer_lab", "music": "music_romance_tense_sad"
+    },
+    "outro_prim_0086_trial_1": {
+      "bg": "computer_lab", "music": "music_romance_thoughtful",
+      "lines": {
+        "17": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_prim_0086_trial_2": {
+      "bg": "computer_lab", "music": "music_romance_tense_electronic",
+      "lines": {
+        "1": {"bg": "quad"}
+      }
+    },
+    "outro_prim_0086_trial_2": {
+      "bg": "quad", "music": "music_romance_tense_electronic",
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"},
+        "24": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0086_trial_3": {
+      "bg": "computer_lab", "music": "music_romance_upbeat"
+    },
+    "outro_prim_0086_trial_3": {
+      "bg": "computer_lab", "music": "music_romance_action_fun",
+      "lines": {
+        "15": {"music": "music_romance_sentimental"},
+        "21": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0086_trial_4": {
+      "bg": "lab", "music": "music_adventure_exciting",
+      "lines": {
+        "14": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0086_trial_4": {
+      "bg": "lab", "music": "music_romance_tense_brewing",
+      "lines": {
+        "4": {"music": "music_romance_upbeat"},
+        "24": {"bg": "ch:bg_ill_int_diner_booth_day", "music": "music_romance_cheerful"}
+      }
+    }
+  },
+  "end": {"narration": ["Kallie watches closely, then picks up a wing of her own."]}
+}

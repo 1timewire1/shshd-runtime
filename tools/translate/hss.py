@@ -58,7 +58,7 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # and side stories; 11 Autumn's bedroom at night (the School Play's slumber party detour); 12 batch 3's places
 # (Athena's soccer pitch, the country club, Greece, the courthouse...); 13 Payton's backyard pool and bathroom (Truth or
 # Dare).
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 18
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 19
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -912,11 +912,22 @@ class Builder:
         episode = self.episode
         title = episode.text(args[1]) if len(args) > 1 and args[1][0] == 'str' else ''
         answers = [episode.text(('str', a)) for a in string(args[2]).split('|')]
-        if episode.scene is not None and episode.staging:
-            # (a typo in a menu's prompt or answers, which `fix` can't reach: the scene's "menu_fix"; 2026-12-05, "Viking
-            # Bearseker" in Building the Clan's quiz)
-            for wrong, right in ((episode.staging.get('scenes') or {}).get(episode.scene, {}).get('menu_fix') or {}).items():
-                title, answers = title.replace(wrong, right), [a.replace(wrong, right) for a in answers]
+        cue = ((episode.staging.get('scenes') or {}).get(episode.scene, {})
+               if episode.scene is not None and episode.staging else {})
+        # (a typo in a menu's prompt or answers, which `fix` can't reach: the scene's "menu_fix"; 2026-12-05, "Viking
+        # Bearseker" in Building the Clan's quiz)
+        for wrong, right in (cue.get('menu_fix') or {}).items():
+            title, answers = title.replace(wrong, right), [a.replace(wrong, right) for a in answers]
+        taken = (cue.get('menu_take') or {}).get(title)
+        if taken is not None:
+            # (a menu about the game rather than the story, taken without asking: the scene's "menu_take"; 2026-12-05,
+            # 12 Angry Classmates' "Have you met Kallie?", whose "Not yet!" skipped the jury's opening)
+            if taken not in answers:
+                raise TranslateError(f'menu_take: {taken!r} is not an answer of {title!r}')
+            episode.line_log.append((episode.scene, None, self.arm, 'CHOICE', f'{title} [taken: {taken}]'))
+            if result is not None:
+                self.add('set', variable=variable(result), params={'expression': str(answers.index(taken))})
+            return
         shuffle = len(args) > 3 and args[3] == ('bool', True)
         seconds = args[4] if len(args) > 4 and not premium else ('nil',)
         if seconds[0] not in ('nil', 'num'):

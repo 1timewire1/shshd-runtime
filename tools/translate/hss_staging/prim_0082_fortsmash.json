@@ -1,0 +1,108 @@
+{
+  "about": "The Siege of Fort Smash (batch 9, 2026-12-05): the day after the party, Koh's driftwood wall and her rules, Ezra's camp and the prank campaign, the tour of Fort Smash, the viral video and the superweapon, the treaty that was an ambush, your exile, the water fight and the green goop, the handcuffs and the chase through the woods, peace, and the bulldozer on the island.",
+  "scenes": {
+    "intro_prim_0082_fortsmash_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"bg": "car", "music": "music_romance_upbeat"},
+        "15": {"bg": "ch:bgz_romance_ext_stream_purified_day"},
+        "17": {"music": "music_romance_tense_brewing"},
+        "19": {"bg": "ch:bgz_romance_ext_cabin_spooky_day"},
+        "20": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_prim_0082_fortsmash_1": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_drama",
+      "lines": {
+        "15": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0082_fortsmash_2": {
+      "bg": "forest", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0082_fortsmash_2": {
+      "bg": "forest", "music": "music_romance_thoughtful",
+      "lines": {
+        "2": {"fix": {"destress": "de-stress"}},
+        "6": {"music": "music_romance_hijinks"},
+        "14": {"bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0082_fortsmash_3": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0082_fortsmash_3": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_tense_electronic",
+      "lines": {
+        "14": {"music": "music_romance_comedy_mischief"},
+        "20": {"bg": "forest"}
+      }
+    },
+    "intro_prim_0082_fortsmash_4": {
+      "bg": "forest", "music": "music_romance_comedy_mischief"
+    },
+    "outro_prim_0082_fortsmash_4": {
+      "bg": "forest", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "3": {"fix": {"gamechanger": "game changer"}},
+        "7": {"music": "music_romance_thoughtful"},
+        "17": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0082_fortsmash_5": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_crime_chill_long",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_tense_brewing"},
+        "11": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_prim_0082_fortsmash_5": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_tense_action",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_int_cabin_wooden_neutral", "music": "music_romance_tense_electronic"},
+        "20": {"bg": "forest"},
+        "28": {"bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_tense_action"}
+      }
+    },
+    "inter_search": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_tense_action",
+      "lines": {
+        "26": {"music": "music_romance_hijinks"},
+        "30": {"fix": {"biodegradeable": "biodegradable"}}
+      }
+    },
+    "outro_prim_0082_fortsmash_6": {
+      "bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_hijinks",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"},
+        "13": {"music": "music_romance_hijinks",
+               "narration": ["Before either of them can pull away, you snap the joke-shop handcuffs onto their wrists, chaining Koh and Ezra together."]},
+        "20": {"bg": "forest"}
+      }
+    },
+    "intro_prim_0082_fortsmash_7": {
+      "bg": "forest", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0082_fortsmash_7": {
+      "bg": "forest", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "16": {"music": "music_romance_sentimental"},
+        "26": {"music": "music_romance_friendly"},
+        "36": {"bg": "school_front", "music": "music_romance_tense_brewing"},
+        "38": {"bg": "ch:bgz_romance_ext_stream_purified_day"}
+      }
+    },
+    "outro_prim_0082_fortsmash_8": {
+      "bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_adventure_sad",
+      "lines": {
+        "8": {"music": "music_romance_wistful"},
+        "15": {"music": "music_romance_friendly"},
+        "20": {"skip": true},
+        "21": {"skip": true}
+      }
+    }
+  }
+}

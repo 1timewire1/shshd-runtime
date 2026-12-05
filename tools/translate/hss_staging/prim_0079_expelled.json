@@ -1,0 +1,122 @@
+{
+  "about": "Expelled (batch 9, 2026-12-05): the first day at Hearst with Max and Lacey, lunch in a bathroom stall, Razor in the parking lot, Nishan's college lecture, Wes at Brake Out Auto Care, Koh's revolution at Athena Academy and the plan at Koh's house, the food fight and the dance party, the rocket in the Nerd Hangout, the race back to Professor Edwin's office, and the escape to Sakura's garage.",
+  "scenes": {
+    "intro_prim_0079_expelled_1": {
+      "bg": "hearst_front", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"bg": "hearst_hallway"},
+        "18": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0079_expelled_1": {
+      "bg": "hearst_hallway", "music": "music_romance_tense_electronic",
+      "lines": {
+        "9": {"bg": "classroom", "music": "music_adventure_sad"},
+        "27": {"bg": "cafeteria"},
+        "30": {"fix": {"back off dejectedly": "back off dejectedly."}},
+        "31": {"bg": "cafeteria"},
+        "35": {"bg": "cafeteria"},
+        "42": {"bg": "restroom"},
+        "44": {"bg": "hearst_front", "music": "music_romance_thoughtful"},
+        "55": {"bg": "parking_lot", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0079_expelled_2": {
+      "bg": "parking_lot", "music": "music_romance_tense_electronic",
+      "lines": {
+        "15": {"music": "music_adventure_sad"},
+        "17": {"bg": "hearst_field"},
+        "19": {"bg": "car"},
+        "20": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0079_expelled_3": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0079_expelled_3": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "17": {"music": "music_romance_sentimental"},
+        "28": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0079_expelled_4": {
+      "bg": "ch:bgz_layered_romance_garage_mechanical_neutral", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0079_expelled_4": {
+      "bg": "ch:bgz_layered_romance_garage_mechanical_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"bg": "hearst_hallway", "music": "music_romance_tense_electronic"},
+        "14": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0079_expelled_5": {
+      "bg": "ch:bgz_romance_ext_garden_courtyard_campus_gothic_day", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0079_expelled_5": {
+      "bg": "ch:bgz_romance_ext_garden_courtyard_campus_gothic_day", "music": "music_romance_hijinks",
+      "lines": {
+        "25": {"bg": "kitchen", "music": "music_crime_chill_long"},
+        "34": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0079_expelled_6": {
+      "bg": "street", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"bg": "quad"},
+        "8": {"bg": "hallway"},
+        "12": {"music": "music_adventure_sad"},
+        "21": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_prim_0079_expelled_6": {
+      "bg": "hallway", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "4": {"bg": "cafeteria"},
+        "12": {"bg": "office"},
+        "15": {"bg": "hallway"},
+        "18": {"music": "music_romance_sentimental"},
+        "23": {"bg": "office", "music": "music_romance_tense_action"}
+      }
+    },
+    "intro_prim_0079_expelled_7": {
+      "bg": "quad", "music": "music_romance_tense_action",
+      "lines": {
+        "11": {"bg": "computer_lab", "music": "music_romance_comedy_mischief"},
+        "18": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_prim_0079_expelled_7": {
+      "bg": "computer_lab", "music": "music_romance_tense_action",
+      "lines": {
+        "2": {"bg": "quad"},
+        "6": {"bg": "parking_lot"},
+        "15": {"bg": "hallway"},
+        "20": {"bg": "office"},
+        "26": {"bg": "office"},
+        "29": {"bg": "office"},
+        "35": {"bg": "office"},
+        "43": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0079_expelled_8": {
+      "bg": "office", "music": "music_romance_tense_new",
+      "lines": {
+        "7": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_prim_0079_expelled_8": {
+      "bg": "office", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"bg": "hallway"},
+        "13": {"bg": "parking_lot"},
+        "16": {"bg": "ch:bgz_romance_int_garage_tools_neutral"},
+        "19": {"music": "music_romance_sentimental"},
+        "31": {"music": "music_crime_chill_long"},
+        "38": {"skip": true},
+        "39": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Nishan's printout is the first real lead you've had since the day you were expelled."]}
+}

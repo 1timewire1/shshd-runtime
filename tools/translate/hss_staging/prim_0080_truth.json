@@ -1,0 +1,107 @@
+{
+  "about": "Moment of Truth (batch 9, 2026-12-05): Nishan's address in Sakura's garage, the inside man and the decoy plan, painting Ezra's van at the junkyard, the laxative and the bugged burner phone, Bruce Covey fools Jack, the red dot at the abandoned industrial park, turning Jack against Razor, the stakeout and the intercepted call, the fireworks in the warehouse, the fire and Jack's rescue, Jack's confession, and the welcome back at school.",
+  "scenes": {
+    "intro_prim_0080_truth_1": {
+      "bg": "ch:bgz_romance_int_garage_tools_neutral", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0080_truth_1": {
+      "bg": "ch:bgz_romance_int_garage_tools_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "22": {"music": "music_romance_sentimental"},
+        "29": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0080_truth_2": {
+      "bg": "ch:bgz_romance_ext_junkyard_cars_old_day", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0080_truth_2": {
+      "bg": "ch:bgz_romance_ext_junkyard_cars_old_day", "music": "music_romance_action_fun",
+      "lines": {
+        "3": {"music": "music_romance_hijinks"},
+        "13": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0080_truth_3": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "narration": ["You ask {QUEST_CHAR_1_NAME}, one of the drama club's actors, to play the delivery driver."],
+      "lines": {
+        "7": {"fix": {"to the be waiting": "to be waiting"}},
+        "13": {"fix": {"on this computer": "on his computer"}},
+        "17": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0080_truth_3": {
+      "bg": "computer_lab", "music": "music_romance_tense_electronic",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"},
+        "18": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0080_truth_4": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"music": "music_romance_tense_sad"},
+        "16": {"music": "music_crime_chill_long"},
+        "22": {"bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_tense_electronic"},
+        "25": {"bg": "computer_lab"},
+        "54": {"music": "music_romance_upbeat"},
+        "61": {"fix": {"stake-out the": "stake out the"}}
+      }
+    },
+    "intro_prim_0080_truth_5": {
+      "bg": "ch:bgz_romance_ext_factory_abandoned_night", "music": "music_crime_chill_long",
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"},
+        "8": {"fix": {"take our your": "take out your"}}
+      }
+    },
+    "outro_prim_0080_truth_5": {
+      "bg": "ch:bgz_romance_ext_factory_abandoned_night", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"music": "music_romance_wistful"},
+        "14": {"music": "music_romance_tense_brewing"},
+        "23": {"bg": "ch:bg_romance_int_warehouse_grimy_neutral"},
+        "35": {"bg": "ch:bgz_romance_ext_factory_abandoned_night"},
+        "44": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0080_truth_6": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "13": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_prim_0080_truth_6": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_tense_action",
+      "lines": {
+        "26": {"bg": "ch:bgz_romance_ext_factory_abandoned_night", "fix": {"the the firework": "the firework"}},
+        "29": {"bg": "ch:bg_romance_int_warehouse_grimy_neutral", "music": "music_romance_drama"},
+        "34": {"music": "music_romance_tense_action"},
+        "37": {"bg": "ch:bg_romance_int_warehouse_grimy_fire_neutral"}
+      }
+    },
+    "intro_prim_0080_truth_7": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_fire_neutral", "music": "music_romance_tense_action"
+    },
+    "outro_prim_0080_truth_7": {
+      "bg": "ch:bg_romance_int_warehouse_grimy_fire_neutral", "music": "music_romance_tense_action",
+      "lines": {
+        "0": {"fix": {"back into warehouse": "back into the warehouse"}},
+        "15": {"bg": "ch:bgz_romance_ext_factory_abandoned_night", "music": "music_romance_sentimental"},
+        "32": {"music": "music_romance_tense_brewing"},
+        "45": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0080_truth_8": {
+      "bg": "party/night", "music": "music_romance_upbeat",
+      "narration": ["Once everyone has caught up on sleep, Payton gets her welcome-back party after all."],
+      "lines": {
+        "0": {"bg": "school_front"},
+        "3": {"bg": "hallway"},
+        "12": {"music": "music_romance_sentimental"},
+        "25": {"bg": "classroom", "music": "music_hss_bgm"},
+        "32": {"skip": true}
+      }
+    }
+  }
+}

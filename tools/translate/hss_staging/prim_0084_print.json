@@ -1,0 +1,92 @@
+{
+  "about": "Fit for Print (batch 9, 2026-12-05): The Chronicle's falling readership, the brainstorm in the library, the sensational rewrite, handing out papers on the quad, Mia's tell-all interview, the tabloid headlines, Ace's verdict, Spritzo Soda's offer and the talk in Autumn's room, the end of The Chronicle in the Artist Hangout, and the birth of News Flash.",
+  "scenes": {
+    "intro_prim_0084_print_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "11": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0084_print_1": {
+      "bg": "hallway", "music": "music_romance_tense_brewing",
+      "lines": {
+        "3": {"music": "music_romance_upbeat"},
+        "6": {"bg": "library"}
+      }
+    },
+    "intro_prim_0084_print_2": {
+      "bg": "library", "music": "music_romance_action_fun",
+      "narration": ["You send a quick text, and before long, {QUEST_CHAR_1_NAME} arrives, ready to help."],
+      "lines": {
+        "18": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0084_print_2": {
+      "bg": "library", "music": "music_romance_action_fun",
+      "lines": {
+        "11": {"bg": "quad", "music": "music_romance_upbeat"},
+        "17": {"bg": "ch:bgz_romance_int_conference_small_basic_neutral"}
+      }
+    },
+    "inter_interview": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_romcom"
+    },
+    "outro_prim_0084_print_3": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "lines": {
+        "14": {"bg": "classroom"},
+        "21": {"bg": "ch:bgz_romance_int_conference_small_basic_neutral"}
+      }
+    },
+    "intro_prim_0084_print_4": {
+      "bg": "library", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"music": "music_adventure_sad"},
+        "10": {"bg": "office"},
+        "14": {"music": "music_adventure_sad"}
+      }
+    },
+    "outro_prim_0084_print_4": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"},
+        "10": {"bg": "library", "music": "music_romance_thoughtful"},
+        "19": {"bg": "house", "music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0084_print_5": {
+      "bg": "bedroom", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0084_print_5": {
+      "bg": "bedroom", "music": "music_romance_tense_electronic",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"},
+        "18": {"music": "music_adventure_sad"},
+        "22": {"bg": "ch:bgz_romance_int_classroom_art_neutral"}
+      }
+    },
+    "outro_prim_0084_print_6": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_adventure_sad",
+      "lines": {
+        "10": {"fix": {"in the newspaper room": "in the Artist Hangout"}},
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0084_print_7": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"narration": ["Your first two recruits, {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}, have pulled up chairs beside Payton and Nishan."]},
+        "6": {"fix": {"Apellations": "Appellations"}}
+      }
+    },
+    "outro_prim_0084_print_7": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_int_classroom_art_neutral"},
+        "11": {"music": "music_romance_sentimental"},
+        "14": {"music": "music_adventure_exciting"}
+      }
+    }
+  },
+  "end": {"narration": ["Phones in hand, the News Flash team hurries off to catch the show downtown."]}
+}

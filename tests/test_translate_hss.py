@@ -237,6 +237,19 @@ class TranslateTests(unittest.TestCase):
         roll = next(n for n in project.nodes if n.kind == 'random')
         self.assertEqual(roll.params['bound'], 3)
 
+    def test_a_staged_menu_take_answers_a_menu_without_asking(self):
+        # (2026-12-05: 12 Angry Classmates' "Have you met Kallie?" is about the game, not the story)
+        staging = {'scenes': {'outro_one_2': {'menu_take': {'Quick!': 'Jump!'}}}}
+        project, _ = hss.translate(self.game, 'one', keys=self.keys, art=False, staging=staging)
+        self.assertFalse([n for n in project.nodes if n.kind == 'choice' and n.text == 'Quick!'])
+        record = play(project, [1, 2, 3, 1, 1, 1], {})
+        lines = [e['text'] for e in record if e['kind'] == 'line']
+        self.assertIn('You jump.', lines)
+        self.assertNotIn('You duck.', lines)
+        with self.assertRaises(hss.TranslateError):
+            hss.translate(self.game, 'one', keys=self.keys, art=False,
+                          staging={'scenes': {'outro_one_2': {'menu_take': {'Quick!': 'Hide!'}}}})
+
     def test_a_typed_pick_the_scene_tests_by_name_is_a_choice(self):
         project, _ = self.translate('one')
         who = next(n for n in project.nodes if n.kind == 'choice' and n.text == hss.WHO_GOES)

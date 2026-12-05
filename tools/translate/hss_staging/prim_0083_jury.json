@@ -1,0 +1,86 @@
+{
+  "about": "12 Angry Classmates (batch 9, 2026-12-05): the jury in the freezing classroom and your 'not guilty' vote, the cheat sheet and the left-handed smudges, the witness's contacts and the clock, Julian and Nishan on jocks and grades, Wes and Koh on second chances, Sakura's last holdout, the verdict before the Academic Ethics Committee, and Wes's theory on the school steps.",
+  "picks": {"prim_0083_jury_7": {"1": {"gender": "female"}}},
+  "scenes": {
+    "inter_preview": {
+      "bg": "classroom", "music": "music_romance_friendly",
+      "menu_take": {"Have you met Kallie?": "Yeah, I know her!"},
+      "lines": {
+        "0": {"skip": true},
+        "1": {"skip": true},
+        "7": {"fix": {"Academics Ethics": "Academic Ethics"}},
+        "15": {"music": "music_romance_thoughtful"},
+        "23": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0083_jury_1": {
+      "bg": "classroom", "music": "music_romance_tense_electronic"
+    },
+    "intro_prim_0083_jury_2": {
+      "bg": "classroom", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0083_jury_2": {
+      "bg": "classroom", "music": "music_crime_chill_long",
+      "lines": {
+        "16": {"fix": {"Glendale Stationary": "Glendale Stationery"}}
+      }
+    },
+    "intro_prim_0083_jury_3": {
+      "bg": "classroom", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0083_jury_3": {
+      "bg": "classroom", "music": "music_crime_chill_long",
+      "lines": {
+        "28": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0083_jury_4": {
+      "bg": "classroom", "music": "music_romance_thoughtful",
+      "lines": {
+        "12": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0083_jury_4": {
+      "bg": "classroom", "music": "music_romance_tense_sad",
+      "lines": {
+        "13": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0083_jury_5": {
+      "bg": "classroom", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0083_jury_5": {
+      "bg": "classroom", "music": "music_romance_tense_electronic",
+      "lines": {
+        "4": {"fix": {"could've have": "could have"}},
+        "10": {"music": "music_romance_sentimental"},
+        "18": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0083_jury_6": {
+      "bg": "classroom", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0083_jury_6": {
+      "bg": "classroom", "music": "music_romance_drama",
+      "lines": {
+        "14": {"music": "music_romance_sentimental"},
+        "18": {"music": "music_romance_upbeat"},
+        "19": {"fix": {"Academics Ethics": "Academic Ethics"}}
+      }
+    },
+    "intro_prim_0083_jury_7": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "3": {"fix": {"Q1 face": "Q1's face"}}
+      }
+    },
+    "outro_prim_0083_jury_7": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "6": {"bg": "school_front", "music": "music_romance_friendly"},
+        "12": {"music": "music_romance_thoughtful"},
+        "17": {"music": "music_romance_comedy_mischief"}
+      }
+    }
+  }
+}

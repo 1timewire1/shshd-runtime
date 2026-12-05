@@ -1,0 +1,48 @@
+{
+  "about": "Chemical Reaction (batch 9, 2026-12-05): Mrs. Garcia's group project and the surprise of working with Koh, Nishan's radioactive spiders, research in the library and Kallie's act, the talk in the stacks, Koh's three-step procedure, and the flame test at the Nerd Hangout that ends with a fire extinguisher.",
+  "scenes": {
+    "intro_prim_0085_chemical_1": {
+      "bg": "lab", "music": "music_romance_friendly"
+    },
+    "outro_prim_0085_chemical_1": {
+      "bg": "lab", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "21": {"bg": "library", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0085_chemical_2": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0085_chemical_2": {
+      "bg": "library", "music": "music_romance_hijinks",
+      "lines": {
+        "21": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0085_chemical_3": {
+      "bg": "library", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0085_chemical_3": {
+      "bg": "library", "music": "music_romance_thoughtful",
+      "lines": {
+        "15": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0085_chemical_4": {
+      "bg": "computer_lab", "music": "music_romance_upbeat"
+    },
+    "outro_prim_0085_chemical_4": {
+      "bg": "computer_lab", "music": "music_romance_action_fun",
+      "lines": {
+        "6": {"music": "music_romance_tense_action"},
+        "16": {"music": "music_romance_tense_sad"},
+        "23": {"skip": true},
+        "24": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Fire extinguisher gunk drips from the counter. For a long moment, nobody says a word."]}
+}

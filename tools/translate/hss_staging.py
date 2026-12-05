@@ -37,7 +37,8 @@ order the script is written, as `dump` numbers them; a line inside an `if` arm c
 it out (its cue still plays) and "text" is said instead of it, by the same speaker, in our own words: for lines about the
 game's quests and buildings rather than the story. "fix" corrects a typo in the line: the smallest piece around it and
 what it should be (`typos` lists suspects); a scene's "menu_fix" ({"..": "."}) does the same in its menus' prompts and
-answers. Narration and "text" may name the quest's picks
+answers; its "menu_take" ({"prompt": "answer"}) takes that answer without asking, for a menu about the game rather than
+the story (12 Angry Classmates' "Have you met Kallie?"). Narration and "text" may name the quest's picks
 ({QUEST_CHAR_1_NAME}) and the player ({YOU}). "end": after the chain's last scene. "requests": a staged chain leaves out
 its quest cards' captions (the quest menu's, which the scenes say again), unless one is given here. "picks": a quest's classmate slot (1-3, $HSS_Qn) in the gender the story needs (Homecoming's football
 players); "choose" makes the slot the player's answer to a story question ("ask", e.g. Mia's "The cutest person in
@@ -68,7 +69,7 @@ STAGING_DIR = Path(__file__).with_name('hss_staging')
 
 
 CUE_KEYS = {'bg', 'music', 'narration', 'skip', 'text', 'fix'}         # (a line's; a scene's: SCENE_KEYS)
-SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines', 'detour', 'date_night', 'menu_fix'}
+SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines', 'detour', 'date_night', 'menu_fix', 'menu_take'}
 DETOUR_KEYS = {'chain', 'ask', 'go', 'stay', 'back', 'back_bg', 'back_music'}
 DATE_NIGHT_KEYS = {'chapter', 'only_single', 'intro', 'ask', 'go', 'stay', 'after', 'bg', 'music', 'back', 'back_bg', 'back_music'}
 

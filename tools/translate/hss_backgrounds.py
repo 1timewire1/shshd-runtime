@@ -205,7 +205,14 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bg_ill_int_diner_booth_day', 'ch:bgz_romance_ext_frat_house_woods_day',
                      'ch:bgz_romance_int_livingroom_frat_party_neutral', 'ch:bgz_romance_ext_restaurant_street_generic_night',
                      'ch:bgz_romance_ext_alleyway_city_night', 'ch:bg_flat_ext_lot_abandoned_night',
-                     'ch:bgz_romance_ext_grounds_dumping_night', 'ch:bgz_romance_ext_graveyard_foggy_night')
+                     'ch:bgz_romance_ext_grounds_dumping_night', 'ch:bgz_romance_ext_graveyard_foggy_night',
+                     # revision 19 (batch 9): Razor's warehouse and its fire, the industrial park at night, Sakura's
+                     # garage; Foxtail River by day and night, Fort Smash's cabin outside (day, night) and in
+                     'ch:bg_romance_int_warehouse_grimy_neutral', 'ch:bg_romance_int_warehouse_grimy_fire_neutral',
+                     'ch:bgz_romance_ext_factory_abandoned_night', 'ch:bgz_romance_int_garage_tools_neutral',
+                     'ch:bgz_romance_ext_stream_purified_day', 'ch:bgz_romance_ext_stream_purified_night',
+                     'ch:bgz_romance_ext_cabin_spooky_day', 'ch:bgz_romance_ext_cabin_spooky_night',
+                     'ch:bgz_romance_int_cabin_wooden_neutral')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).
