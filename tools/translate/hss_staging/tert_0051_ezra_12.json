@@ -1,0 +1,91 @@
+{
+  "about": "The Nova Theater (side batch S2, 2026-12-05): unloading under the marquee with Zero Hour's name on top, the empty hall and sound check, Lena and Jack on stage, the green room, the band's set, Zero Hour's missing guitarist and Ezra filling in, Lena's kiss during 'Burning Heart', the showdown in the green room, and Jim Fox's tour offer.",
+  "scenes": {
+    "intro_tert_0051_ezra_12_1": {
+      "bg": "street", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"fix": {"Lets get": "Let's get"}},
+        "19": {"bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_adventure_exciting"}
+      }
+    },
+    "outro_tert_0051_ezra_12_1": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral",
+      "lines": {
+        "4": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_0051_ezra_12_2": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_action_fun",
+      "narration": ["A few minutes later, Mia comes back with your sound tech for the night, {QUEST_CHAR_2_NAME}."],
+      "lines": {
+        "26": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_0051_ezra_12_2": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral"
+    },
+    "intro_tert_0051_ezra_12_3": {
+      "bg": "backstage", "music": "music_romance_thoughtful",
+      "lines": {
+        "6": {"bg": "dressing_room"}
+      }
+    },
+    "outro_tert_0051_ezra_12_3": {
+      "bg": "dressing_room",
+      "lines": {
+        "4": {"music": "music_romance_sentimental"},
+        "33": {"music": "music_romance_upbeat"},
+        "39": {"bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_adventure_exciting"}
+      }
+    },
+    "inter_showtime": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_indie_upbeat"
+    },
+    "outro_tert_0051_ezra_12_4": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral",
+      "lines": {
+        "9": {"bg": "backstage", "music": "music_romance_upbeat"},
+        "19": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_0051_ezra_12_5": {
+      "bg": "backstage"
+    },
+    "outro_tert_0051_ezra_12_5": {
+      "bg": "backstage", "music": "music_romance_tense_electronic",
+      "lines": {
+        "0": {"fix": {"want me play": "want me to play"}},
+        "16": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_0051_ezra_12_6": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_0051_ezra_12_6": {
+      "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "8": {"music": "music_romance_love_sad"},
+        "15": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_tert_0051_ezra_12_7": {
+      "bg": "backstage", "music": "music_romance_tense_sad"
+    },
+    "outro_tert_0051_ezra_12_7": {
+      "bg": "dressing_room", "music": "music_romance_tense_sad",
+      "lines": {
+        "32": {"music": "music_romance_tense_brewing"},
+        "34": {"bg": "backstage"}
+      }
+    },
+    "outro_tert_0051_ezra_12_8": {
+      "bg": "backstage", "music": "music_romance_tense_sad",
+      "lines": {
+        "21": {"music": "music_romance_wistful"},
+        "27": {"skip": true},
+        "28": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Everyone waits for Ezra's answer."]}
+}

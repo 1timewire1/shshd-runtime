@@ -1,0 +1,93 @@
+{
+  "about": "Management Crisis (side batch S2, 2026-12-05): the booking agency drops the band, Mia's gig at the Lanes of Thunder bowling alley, Ezra and Mia's fight on the ride home, the Moose Club's charity breakfast and Mia quitting, Ezra and you calling venues, the apology at Mia's door past Max, the Blue Crown show, and the Dolphin Room offer.",
+  "scenes": {
+    "intro_tert_ezra_5_1": {
+      "bg": "band_room", "music": "music_romance_tense_new",
+      "narration": ["Not long after the music festival, the band is back at the Musician Hangout."]
+    },
+    "outro_tert_ezra_5_1": {
+      "bg": "band_room", "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_ezra_5_2": {
+      "bg": "gym", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"narration": ["{QUEST_CHAR_3_NAME} wanders over to see what's going on."]},
+        "11": {"bg": "car/night", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_ezra_5_2": {
+      "bg": "parking_lot/night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_int_bowling_retro_neutral", "music": "music_romance_hijinks"},
+        "19": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_ezra_5_3": {
+      "bg": "car/night", "music": "music_romance_tense_sad"
+    },
+    "outro_tert_ezra_5_3": {
+      "bg": "car/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "0": {"fix": {"to do my mine": "to do mine"}},
+        "4": {"music": "music_romance_thoughtful"},
+        "12": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_tert_ezra_5_4": {
+      "bg": "house", "music": "music_romance_upbeat"
+    },
+    "outro_tert_ezra_5_4": {
+      "bg": "ch:bgz_romance_int_ballroom_club_country_day", "music": "music_romance_hijinks",
+      "lines": {
+        "14": {"music": "music_romance_tense_sad"},
+        "22": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "inter_bookgig": {
+      "bg": "band_room", "music": "music_romance_comedy_mischief"
+    },
+    "outro_tert_ezra_5_5": {
+      "bg": "band_room", "music": "music_romance_thoughtful"
+    },
+    "intro_tert_ezra_5_6": {
+      "bg": "mansion", "music": "music_romance_hijinks",
+      "lines": {
+        "10": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_ezra_5_6": {
+      "bg": "mansion", "music": "music_romance_tense_brewing",
+      "lines": {
+        "6": {"bg": "ch:bgz_romance_int_bedroom_teen_day"},
+        "9": {"music": "music_romance_sentimental"},
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_5_7": {
+      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "outro_tert_ezra_5_7": {
+      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "8": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_ezra_5_8": {
+      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_friendly"
+    },
+    "outro_tert_ezra_5_8": {
+      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"music": "music_romance_sentimental"},
+        "17": {"music": "music_romance_hijinks"},
+        "20": {"skip": true}
+      }
+    }
+  }
+}

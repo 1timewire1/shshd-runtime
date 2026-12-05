@@ -1,0 +1,74 @@
+{
+  "about": "The Look (side batch S2, 2026-12-05): a three-step plan to promote the album; the music video shoot in the quad, t-shirt ideas with Autumn in the Artist Hangout, Payton's party board at the Prep Hangout cafe, Nishan grounded and quitting, practice with ComposerBot, Ezra's D&D shirts at the Nerd Hangout, and the release party on the lawn with Nishan's parents watching.",
+  "scenes": {
+    "intro_tert_ezra_7_1": {
+      "bg": "band_room", "music": "music_romance_friendly",
+      "narration": ["Your band has finished recording its first album."]
+    },
+    "outro_tert_ezra_7_1": {
+      "music": "music_romance_hijinks"
+    },
+    "intro_tert_ezra_7_2": {
+      "bg": "computer_lab", "music": "music_romance_upbeat"
+    },
+    "outro_tert_ezra_7_2": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "37": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_tert_ezra_7_3": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly"
+    },
+    "outro_tert_ezra_7_3": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "22": {"music": "music_romance_thoughtful"},
+        "36": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_7_4": {
+      "bg": "cafe", "music": "music_romance_upbeat"
+    },
+    "outro_tert_ezra_7_4": {
+      "music": "music_romance_cheerful",
+      "lines": {
+        "22": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_ezra_7_5": {
+      "bg": "house", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"music": "music_adventure_sad"}
+      }
+    },
+    "inter_practice": {
+      "bg": "band_room", "music": "music_romance_wistful"
+    },
+    "outro_tert_ezra_7_6": {
+      "music": "music_romance_sentimental",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_7_7": {
+      "bg": "quad/sunset", "music": "music_crime_chill_long"
+    },
+    "outro_tert_ezra_7_7": {
+      "music": "music_romance_sentimental",
+      "lines": {
+        "15": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_ezra_7_8": {
+      "bg": "cafe/night", "music": "music_adventure_exciting",
+      "lines": {
+        "6": {"music": "music_romance_tense_new"},
+        "11": {"bg": "outdoor_stage", "music": "music_romance_indie_upbeat"},
+        "24": {"music": "music_romance_tense_brewing"},
+        "34": {"music": "music_romance_cheerful"},
+        "44": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "about": "The Dolphin Room (side batch S2, 2026-12-05): Mr. Prince keeps the gig but books Jack Carver's new band the same night; Lena's messages, Jim Fox scouting at the Dolphin Room, Jack's apology, Zero Hour with Lena singing, Ezra at the back of the venue, your set, Jack and Lena backstage, and both bands signed to Jim Fox's label.",
+  "scenes": {
+    "intro_tert_ezra_8_1": {
+      "bg": "band_room", "music": "music_romance_friendly",
+      "narration": ["Your band's album is out, and its release party drew a bigger crowd than anyone planned."],
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_ezra_8_1": {
+      "bg": "executive_office",
+      "lines": {
+        "7": {"music": "music_romance_upbeat"},
+        "12": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_tert_ezra_8_2": {
+      "bg": "band_room"
+    },
+    "outro_tert_ezra_8_2": {
+      "music": "music_romance_love_sad",
+      "lines": {
+        "17": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_tert_ezra_8_3": {
+      "bg": "ch:bgz_romance_int_venue_party_album_neutral", "music": "music_adventure_exciting",
+      "narration": ["You buy a block of tickets for the show and hand them out to your friends at school."],
+      "lines": {
+        "6": {"music": "music_romance_cheerful"},
+        "16": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_ezra_8_4": {
+      "music": "music_romance_tense_electronic"
+    },
+    "outro_tert_ezra_8_4": {
+      "music": "music_romance_tense_sad"
+    },
+    "intro_tert_ezra_8_5": {
+      "music": "music_adventure_exciting",
+      "lines": {
+        "6": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_ezra_8_5": {
+      "music": "music_romance_love_sad",
+      "lines": {
+        "6": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_tert_ezra_8_6": {
+      "music": "music_adventure_sad",
+      "lines": {
+        "14": {"music": "music_romance_sentimental"},
+        "19": {"music": "music_romance_sentimental"},
+        "25": {"bg": "backstage", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_8_7": {
+      "bg": "ch:bgz_romance_int_venue_party_album_neutral", "music": "music_adventure_exciting"
+    },
+    "outro_tert_ezra_8_7": {
+      "music": "music_romance_indie_upbeat",
+      "lines": {
+        "35": {"bg": "backstage"},
+        "38": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_tert_ezra_8_8": {
+      "lines": {
+        "7": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_ezra_8_8": {
+      "music": "music_romance_tense_sad",
+      "lines": {
+        "9": {"music": "music_romance_sentimental"},
+        "14": {"bg": "ch:bgz_romance_int_venue_party_album_neutral", "music": "music_romance_friendly"},
+        "18": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_tert_ezra_8_9": {
+      "music": "music_romance_tense_electronic"
+    },
+    "outro_tert_ezra_8_9": {
+      "music": "music_adventure_exciting",
+      "lines": {
+        "4": {"music": "music_romance_cheerful"},
+        "11": {"music": "music_romance_tense_brewing"},
+        "15": {"music": "music_romance_drama"},
+        "24": {"skip": true},
+        "25": {"skip": true},
+        "26": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["So your band's first record deal comes with Zero Hour attached."]}
+}

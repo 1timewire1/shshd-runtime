@@ -1,0 +1,70 @@
+{
+  "about": "Commercialized (side batch S2, 2026-12-05): Payton spots Crave Cupcakery's call for a local band; a cupcake sampler inspires the song, the commercial shoot and Ezra's slow-motion bite, the premiere at the Musician Hangout, laughs in the cafeteria, the Crave party in costume, and two musicians who tell Ezra what they really thought.",
+  "scenes": {
+    "intro_tert_ezra_10_1": {
+      "bg": "bakery", "music": "music_romance_cheerful",
+      "narration": ["Your band has been rehearsing hard ever since it signed with Jim Fox's new label."],
+      "lines": {
+        "9": {"music": "music_romance_thoughtful"},
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_ezra_10_1": {
+      "bg": "band_room"
+    },
+    "intro_tert_ezra_10_2": {
+      "music": "music_romance_hijinks"
+    },
+    "inter_redvelvet": {
+      "music": "music_romance_romcom",
+      "narration": ["Before long, a to-go box from Crave Cupcakery sits open on the table."],
+      "lines": {
+        "3": {"fix": {"cocoa power": "cocoa powder"}}
+      }
+    },
+    "intro_tert_ezra_10_4": {
+      "music": "music_romance_upbeat"
+    },
+    "outro_tert_ezra_10_4": {
+      "bg": "bakery", "music": "music_romance_hijinks",
+      "lines": {
+        "18": {"bg": "band_room/night", "music": "music_romance_upbeat"},
+        "24": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_tert_ezra_10_5": {
+      "bg": "cafeteria", "music": "music_romance_friendly"
+    },
+    "outro_tert_ezra_10_5": {
+      "lines": {
+        "6": {"music": "music_romance_tense_sad"},
+        "12": {"bg": "band_room", "music": "music_romance_upbeat",
+               "narration": ["Later, you find Mia and the rest of the band waiting there."]}
+      }
+    },
+    "intro_tert_ezra_10_6": {
+      "bg": "dressing_room", "music": "music_romance_action_fun"
+    },
+    "outro_tert_ezra_10_6": {
+      "bg": "bakery/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "26": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_ezra_10_7": {
+      "narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} catch up with you, cupcakes in hand."],
+      "lines": {
+        "17": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_tert_ezra_10_7": {
+      "music": "music_romance_sentimental",
+      "lines": {
+        "13": {"music": "music_romance_cheerful"},
+        "17": {"music": "music_adventure_exciting"},
+        "20": {"skip": true},
+        "21": {"skip": true}
+      }
+    }
+  }
+}

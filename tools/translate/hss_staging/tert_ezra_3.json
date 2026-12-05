@@ -1,0 +1,90 @@
+{
+  "about": "Battle of the Bands (side batch S2, 2026-12-05): the van to the venue, sound check and Ezra's old bandmate Jack Carver, the last rehearsal, Ezra's story of Jack and Lena out in the hall, the band's promise, the other bands, your set and the improvised solos, the Applause-O-Meter, Julian's body-check, and the party back at school.",
+  "scenes": {
+    "intro_tert_ezra_3_1": {
+      "bg": "parking_lot/sunset", "music": "music_adventure_exciting",
+      "narration": ["That evening, the band meets in the school parking lot with all their gear."]
+    },
+    "outro_tert_ezra_3_1": {
+      "bg": "ch:bgz_romance_int_venue_concert_vibrant_neutral", "music": "music_adventure_exciting"
+    },
+    "intro_tert_ezra_3_2": {
+      "bg": "ch:bgz_romance_int_venue_concert_vibrant_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_ezra_3_2": {
+      "bg": "ch:bgz_romance_int_venue_concert_vibrant_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "11": {"music": "music_romance_drama"},
+        "18": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "inter_rehearse": {
+      "bg": "ch:bgz_romance_int_venue_concert_vibrant_neutral", "music": "music_romance_action_fun",
+      "narration": ["You drop off the entrance fee, and the band takes the stage for one last rehearsal."],
+      "lines": {
+        "6": {"fix": {"crashing the symbols": "crashing the cymbals"}},
+        "13": {"fix": {"The bands stops": "The band stops"}},
+        "27": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_ezra_3_3": {
+      "bg": "ch:bgz_romance_int_venue_concert_vibrant_neutral", "music": "music_romance_tense_sad",
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_ezra_3_4": {
+      "bg": "backstage", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_ezra_3_4": {
+      "bg": "backstage", "music": "music_romance_love_sad",
+      "lines": {
+        "14": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_tert_ezra_3_5": {
+      "bg": "backstage", "music": "music_romance_sentimental"
+    },
+    "outro_tert_ezra_3_5": {
+      "bg": "backstage", "music": "music_romance_sentimental",
+      "lines": {
+        "8": {"music": "music_romance_upbeat"},
+        "13": {"bg": "ch:bgz_romance_int_concert_venue_neutral", "music": "music_adventure_exciting"},
+        "19": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_tert_ezra_3_6": {
+      "bg": "ch:bgz_romance_int_concert_venue_neutral", "music": "music_adventure_exciting"
+    },
+    "outro_tert_ezra_3_6": {
+      "bg": "ch:bgz_romance_int_concert_venue_neutral", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "7": {"music": "music_romance_tense_electronic"},
+        "11": {"music": "music_romance_tense_action"},
+        "27": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_3_7": {
+      "bg": "ch:bgz_romance_int_concert_venue_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_tert_ezra_3_7": {
+      "bg": "ch:bgz_romance_int_concert_venue_neutral", "music": "music_romance_drama",
+      "lines": {
+        "7": {"music": "music_romance_cheerful"},
+        "10": {"music": "music_romance_tense_action"},
+        "19": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_tert_ezra_3_8": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "5": {"music": "music_romance_sentimental"},
+        "9": {"music": "music_romance_indie_upbeat"},
+        "14": {"skip": true}
+      }
+    }
+  }
+}

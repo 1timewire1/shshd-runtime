@@ -1,0 +1,86 @@
+{
+  "about": "Home Field (side batch S2, 2026-12-05): a Saturday picnic at Ramsey Park, Natalie, Derek and the South City Eagles take over the park, the bet on a softball game, recruiting Dizzy at the day camp or a gamer at the arcade, Julian already on the Eagles, a rough first practice and Phoebe's home run, a new coach (Talia or Nishan), the big game and the park's crowd, the comeback, and Julian's pitch.",
+  "scenes": {
+    "outro_tert_0072_softball_1": {
+      "bg": "park", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing", "fix": {"your notice": "you notice"}},
+        "50": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0072_softball_2": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "8": {"bg": "arcade"}
+      }
+    },
+    "outro_tert_0072_softball_2": {
+      "bg": "quad",
+      "lines": {
+        "13": {"bg": "arcade"},
+        "23": {"bg": "quad"},
+        "30": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_tert_0072_softball_3": {
+      "bg": "ch:bgz_romance_ext_field_baseball_day", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_1_NAME}, your newest recruit, has come along too."]},
+        "3": {"fix": {"pitchers mound": "pitcher's mound"}}
+      }
+    },
+    "outro_tert_0072_softball_3": {
+      "bg": "ch:bgz_romance_ext_field_baseball_day", "music": "music_romance_hijinks",
+      "lines": {
+        "30": {"music": "music_romance_tense_electronic"},
+        "37": {"music": "music_romance_upbeat"},
+        "53": {"music": "music_romance_thoughtful"},
+        "62": {"bg": "parking_lot", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0072_softball_4": {
+      "bg": "house", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"bg": "kitchen"}
+      }
+    },
+    "outro_tert_0072_softball_4": {
+      "bg": "ch:bgz_romance_ext_field_baseball_day", "music": "music_romance_upbeat",
+      "lines": {
+        "28": {"music": "music_romance_action_fun"},
+        "31": {"fix": {"Head's up": "Heads up"}},
+        "35": {"music": "music_romance_adventurous"},
+        "40": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_tert_0072_softball_5": {
+      "bg": "ch:bgz_romance_ext_field_baseball_day", "music": "music_adventure_exciting",
+      "lines": {
+        "11": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_0072_softball_5": {
+      "bg": "ch:bgz_romance_ext_field_baseball_day", "music": "music_romance_adventurous",
+      "lines": {
+        "13": {"music": "music_adventure_sad"},
+        "16": {"music": "music_romance_marching"}
+      }
+    },
+    "intro_tert_0072_softball_6": {
+      "bg": "ch:bgz_romance_ext_field_baseball_day", "music": "music_romance_adventurous",
+      "lines": {
+        "1": {"narration": ["Between innings, you send {QUEST_CHAR_1_NAME} in from the bench."]}
+      }
+    },
+    "outro_tert_0072_softball_6": {
+      "bg": "ch:bgz_romance_ext_field_baseball_day",
+      "lines": {
+        "5": {"music": "music_romance_tense_action"},
+        "37": {"music": "music_romance_drama"},
+        "41": {"music": "music_romance_upbeat"},
+        "60": {"music": "music_romance_friendly"},
+        "65": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

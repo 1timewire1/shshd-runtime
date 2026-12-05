@@ -1,0 +1,108 @@
+{
+  "about": "Zero Hour (side batch S2, 2026-12-05): Ezra says yes to Jim Fox's five shows and boards Zero Hour's tour bus, two weeks of #TeamEzra, backstage passes to Menagerie Music Festival, Zero Hour's set and the crowd-surfing, the fans backstage, a day at the festival together, closing Menagerie, Ezra's livestream confession and 'I quit', turning down Jim Fox's world tour, and the band's homecoming at the school dance.",
+  "scenes": {
+    "intro_tert_0053_ezra_13_1": {
+      "bg": "backstage", "music": "music_romance_tense_electronic",
+      "lines": {
+        "14": {"music": "music_romance_wistful"},
+        "19": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_0053_ezra_13_1": {
+      "bg": "backstage",
+      "lines": {
+        "1": {"music": "music_romance_sentimental"},
+        "26": {"bg": "street/night", "music": "music_romance_wistful"},
+        "30": {"bg": "cafeteria", "music": "music_romance_thoughtful"},
+        "39": {"music": "music_romance_tense_sad"},
+        "42": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0053_ezra_13_2": {
+      "bg": "ch:bgz_romance_ext_desert_festival_day", "music": "music_adventure_exciting"
+    },
+    "outro_tert_0053_ezra_13_2": {
+      "bg": "ch:bgz_romance_int_stage_musical_crowded_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "11": {"music": "music_adventure_exciting"},
+        "18": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_0053_ezra_13_3": {
+      "bg": "ch:bgz_romance_int_stage_musical_crowded_neutral", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"},
+        "18": {"music": "music_romance_indie_upbeat"},
+        "26": {"music": "music_romance_hijinks"},
+        "46": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_0053_ezra_13_4": {
+      "bg": "ch:bgz_romance_int_backstage_venue_musical_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "15": {"music": "music_romance_wistful"}
+      }
+    },
+    "outro_tert_0053_ezra_13_4": {
+      "bg": "ch:bgz_romance_int_backstage_venue_musical_neutral",
+      "lines": {
+        "13": {"music": "music_romance_thoughtful"},
+        "25": {"music": "music_romance_sentimental"},
+        "28": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_tert_0053_ezra_13_5": {
+      "bg": "ch:bgz_romance_ext_desert_festival_day", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "38": {"bg": "ch:bgz_romance_int_backstage_venue_musical_neutral"}
+      }
+    },
+    "outro_tert_0053_ezra_13_5": {
+      "bg": "ch:bgz_romance_ext_festival_music_california_sunset_day", "music": "music_romance_sentimental",
+      "lines": {
+        "10": {"music": "music_romance_tense_new"},
+        "19": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_tert_0053_ezra_13_6": {
+      "bg": "ch:bgz_romance_int_backstage_venue_musical_neutral", "music": "music_adventure_exciting",
+      "lines": {
+        "6": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_0053_ezra_13_6": {
+      "bg": "ch:bgz_romance_int_backstage_venue_musical_neutral",
+      "lines": {
+        "10": {"music": "music_romance_drama"},
+        "17": {"music": "music_romance_romcom"},
+        "39": {"music": "music_romance_upbeat"},
+        "44": {"music": "music_romance_drama"},
+        "49": {"music": "music_romance_sentimental"},
+        "57": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0053_ezra_13_7": {
+      "bg": "ch:bgz_romance_int_backstage_venue_musical_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "7": {"music": "music_romance_upbeat"},
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_tert_0053_ezra_13_7": {
+      "bg": "ch:bgz_romance_int_backstage_venue_musical_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"music": "music_romance_sentimental"},
+        "17": {"music": "music_romance_tense_electronic"},
+        "29": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_tert_0053_ezra_13_8": {
+      "bg": "hallway/night", "music": "music_romance_wistful",
+      "lines": {
+        "15": {"bg": "dance", "music": "music_adventure_exciting"},
+        "41": {"music": "music_romance_sentimental"},
+        "49": {"music": "music_romance_indie_upbeat"}
+      }
+    }
+  }
+}

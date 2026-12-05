@@ -1,0 +1,59 @@
+{
+  "about": "Headliners (side batch S2, 2026-12-05): Jim Fox's showcase will be headlined by whichever band sells more albums; a halftime set with the marching band, the mascots' pushup contest, a heartthrob's endorsement at the afterparty, Nishan's secret chillstep track, and Zero Hour's sudden thousand-copy spike.",
+  "scenes": {
+    "intro_tert_ezra_9_1": {
+      "bg": "band_room", "music": "music_romance_friendly",
+      "narration": ["Your band and Zero Hour are both signed to Jim Fox's new label now."],
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_ezra_9_1": {
+      "music": "music_romance_tense_electronic",
+      "lines": {
+        "12": {"fix": {"put me though": "put me through"}},
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_9_2": {
+      "bg": "field/night", "music": "music_romance_marching"
+    },
+    "intro_tert_ezra_9_3": {
+      "music": "music_romance_hijinks"
+    },
+    "outro_tert_ezra_9_3": {
+      "lines": {
+        "32": {"fix": {"keep doing pushups": "keeps doing pushups"}},
+        "44": {"bg": "parking_lot/night", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_9_4": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party"
+    },
+    "outro_tert_ezra_9_4": {
+      "lines": {
+        "53": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_tert_ezra_9_5": {
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_tert_ezra_9_5": {
+      "lines": {
+        "2": {"music": "music_adventure_chill"},
+        "13": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_ezra_9_6": {
+      "music": "music_romance_tense_sad",
+      "lines": {
+        "13": {"music": "music_romance_sentimental"},
+        "17": {"skip": true},
+        "18": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Nobody has an answer for her."]}
+}

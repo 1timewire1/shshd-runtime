@@ -1,0 +1,72 @@
+{
+  "about": "The Album (side batch S2, 2026-12-05): Mia calls for a debut album before the Dolphin Room gig; Payton's party anthem, Nishan's ComposerBot in his bedroom, Julian's drum-shop spree and garage solo, the blowup over whose song sets the band's sound, a DJ's remix of all of them, and naming the album.",
+  "scenes": {
+    "intro_tert_ezra_6_1": {
+      "bg": "classroom", "music": "music_romance_friendly",
+      "narration": ["Since the Battle of the Bands, you've kept playing with Ezra on guitar, Payton singing, Julian on drums and Nishan on keys, and Mia managing it all."],
+      "lines": {
+        "6": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_ezra_6_1": {
+      "lines": {
+        "13": {"music": "music_romance_hijinks"},
+        "22": {"bg": "hallway", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_tert_ezra_6_2": {
+      "bg": "party", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "4": {"bg": "rec_room", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_6_3": {
+      "bg": "house", "music": "music_romance_comedy_mischief"
+    },
+    "outro_tert_ezra_6_3": {
+      "bg": "ch:bgz_ill_int_bedroom_streaming_camera_moody_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "5": {"fix": {"can ... robots": "can... robots"}},
+        "24": {"bg": "computer_lab", "music": "music_romance_friendly"}
+      }
+    },
+    "outro_tert_ezra_6_4": {
+      "bg": "store", "music": "music_romance_hijinks",
+      "lines": {
+        "14": {"bg": "ch:bgz_romance_int_garage_tools_neutral"}
+      }
+    },
+    "intro_tert_ezra_6_5": {
+      "bg": "band_room", "music": "music_romance_upbeat"
+    },
+    "outro_tert_ezra_6_5": {
+      "music": "music_romance_tense_brewing",
+      "lines": {
+        "16": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_ezra_6_6": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_tert_ezra_6_6": {
+      "lines": {
+        "4": {"bg": "cafeteria", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_ezra_6_7": {
+      "bg": "band_room", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_ezra_6_7": {
+      "music": "music_romance_cheerful"
+    },
+    "intro_tert_ezra_6_8": {
+      "music": "music_romance_action_fun"
+    },
+    "outro_tert_ezra_6_8": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "26": {"skip": true}
+      }
+    }
+  }
+}

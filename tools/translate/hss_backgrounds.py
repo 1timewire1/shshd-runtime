@@ -226,7 +226,16 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_int_bowling_retro_neutral', 'ch:bgz_romance_ext_alleyway_city_day',
                      'ch:bgz_romance_int_bedroom_teen_day', 'ch:bgz_romance_ext_downtown_studio_rainy_day',
                      'ch:bgz_romance_ext_ocean_shore_storm', 'ch:bgz_ill_int_car_generic_rain_night',
-                     'ch:bg_ill_int_office_cubicles_modern_neutral')
+                     'ch:bg_ill_int_office_cubicles_modern_neutral',
+                     # revision 24 (side batch S2): Ezra's band series (the underground bar, the neon ballroom, the
+                     # desert and California festivals, backstage, the venues and stages, the recording studio, the album
+                     # party) and Home Field's baseball diamond
+                     'ch:bg_romance_int_bar_live_music_underground_moody_night', 'ch:bgz_ill_int_ballroom_stage_neon_neutral',
+                     'ch:bgz_romance_ext_desert_festival_day', 'ch:bgz_romance_ext_festival_music_california_sunset_day',
+                     'ch:bgz_romance_ext_field_baseball_day', 'ch:bgz_romance_int_backstage_venue_musical_neutral',
+                     'ch:bgz_romance_int_concert_venue_neutral', 'ch:bgz_romance_int_stage_musical_crowded_neutral',
+                     'ch:bgz_romance_int_studio_recording_neutral', 'ch:bgz_romance_int_venue_concert_vibrant_neutral',
+                     'ch:bgz_romance_int_venue_party_album_neutral')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

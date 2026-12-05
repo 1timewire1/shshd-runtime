@@ -1,0 +1,89 @@
+{
+  "about": "Banding Together (side batch S2, 2026-12-05): KLOL's Battle of the Bands, naming the band, your rock-star haircut, fan feedback in the studio, the love ballad Ezra can't write, Julian's lyrics after two dates, a party that makes Ezra and Julian a team, recording the demo, the race across town to KLOL, and the envelope that gets the band in.",
+  "scenes": {
+    "intro_tert_ezra_2_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["Ezra has been at your school for only a few days."]
+    },
+    "outro_tert_ezra_2_1": {
+      "bg": "band_room", "music": "music_romance_action_fun",
+      "narration": ["That afternoon, the whole band meets at the Musician Hangout."]
+    },
+    "outro_tert_ezra_2_2": {
+      "bg": "ch:bgz_flat_int_salon_city_fancy_day", "music": "music_romance_romcom",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"},
+        "40": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_2_3": {
+      "bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_upbeat"
+    },
+    "outro_tert_ezra_2_3": {
+      "bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "23": {"bg": "hallway", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_ezra_2_4": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["You and Ezra track down {QUEST_CHAR_3_NAME} in the courtyard."]
+    },
+    "outro_tert_ezra_2_4": {
+      "bg": "band_room", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"music": "music_romance_tense_sad"},
+        "15": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_tert_ezra_2_5": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "narration": ["That weekend, you and Julian each go out on a date."],
+      "lines": {
+        "6": {"bg": "band_room", "music": "music_romance_sentimental"},
+        "13": {"music": "music_romance_tense_brewing"},
+        "19": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_tert_ezra_2_6": {
+      "bg": "party/night", "music": "music_romance_indie_upbeat",
+      "narration": ["So you throw a party, and both Ezra and Julian come."],
+      "lines": {
+        "13": {"bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_friendly"}
+      }
+    },
+    "inter_tert_ezra_2_7": {
+      "bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_action_fun",
+      "narration": ["You come up with the producer's fee, and the band heads into the studio to record."]
+    },
+    "outro_tert_ezra_2_7": {
+      "bg": "ch:bgz_romance_int_studio_recording_neutral", "music": "music_romance_sentimental",
+      "lines": {
+        "8": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_tert_ezra_2_8": {
+      "bg": "parking_lot", "music": "music_romance_tense_action",
+      "narration": ["You know just who to ask. You and Ezra race out to the parking lot to find {QUEST_CHAR_3_NAME}."]
+    },
+    "outro_tert_ezra_2_8": {
+      "bg": "car", "music": "music_romance_tense_action",
+      "lines": {
+        "3": {"bg": "city"},
+        "8": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_2_9": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_ezra_2_9": {
+      "bg": "band_room", "music": "music_romance_thoughtful",
+      "lines": {
+        "3": {"music": "music_romance_cheerful"},
+        "5": {"music": "music_adventure_exciting"},
+        "11": {"skip": true},
+        "12": {"skip": true}
+      }
+    }
+  }
+}

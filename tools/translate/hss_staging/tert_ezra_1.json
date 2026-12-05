@@ -1,0 +1,92 @@
+{
+  "about": "Ready to Rock (side batch S2, 2026-12-05): Payton's Battle of the Bands flier, the student council's band survey, Julian and Nishan join, Ezra's 'Free Bird' at the open mic night, the bouncer and the VIP lounge, Ezra's tour of campus, the first jam, Ezra's test of the band's loyalty, the new Musician Hangout, and Ezra joins your school.",
+  "scenes": {
+    "outro_ezra_1_1": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "narration": ["One afternoon that fall, Payton catches up with you in the hallway between classes."]
+    },
+    "intro_ezra_1_2": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "narration": ["You catch {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} from the student council in the hallway."]
+    },
+    "outro_ezra_1_2": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "lines": {
+        "10": {"bg": "gym", "music": "music_romance_friendly"},
+        "20": {"bg": "classroom", "music": "music_romance_upbeat"},
+        "24": {"music": "music_romance_thoughtful"},
+        "31": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_ezra_1_3": {
+      "bg": "club_stage", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "10": {"music": "music_romance_romcom"},
+        "18": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_ezra_1_3": {
+      "bg": "club_stage", "music": "music_romance_romcom",
+      "lines": {
+        "14": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "inter_sweet_talk": {
+      "bg": "club_stage", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "7": {"fix": {"me and me friends": "me and my friends"}}
+      }
+    },
+    "outro_ezra_1_4": {
+      "bg": "nightclub", "music": "music_romance_romcom",
+      "lines": {
+        "21": {"fix": {"each others' backs": "each other's backs"}},
+        "17": {"music": "music_romance_thoughtful"},
+        "20": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_ezra_1_5": {
+      "bg": "school_front", "music": "music_romance_romcom",
+      "lines": {
+        "9": {"narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} come hurrying over."]}
+      }
+    },
+    "outro_ezra_1_5": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"bg": "classroom", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_ezra_1_6": {
+      "bg": "classroom", "music": "music_romance_indie_upbeat"
+    },
+    "outro_ezra_1_6": {
+      "bg": "classroom", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_ezra_1_7": {
+      "bg": "quad", "music": "music_romance_tense_electronic"
+    },
+    "outro_ezra_1_7": {
+      "bg": "quad", "music": "music_romance_tense_electronic",
+      "lines": {
+        "2": {"bg": "classroom", "music": "music_romance_tense_brewing"},
+        "21": {"music": "music_romance_sentimental"},
+        "32": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_ezra_1_8": {
+      "bg": "band_room", "music": "music_romance_cheerful",
+      "narration": ["You find a spot for it on campus, and the builders get to work."]
+    },
+    "outro_ezra_1_9": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Ezra's transfer papers go through."],
+      "lines": {
+        "6": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}

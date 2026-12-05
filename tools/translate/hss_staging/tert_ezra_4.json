@@ -1,0 +1,114 @@
+{
+  "about": "Music Festival (side batch S2, 2026-12-05): the Red Canyon Music Festival invitation and its contract, Mia signs on as manager at the department store, the student council's negotiation and the slot opening for Jim Fox, practice until it hurts, Ezra's talk in the van, the other bands with your classmates, a starstruck meeting backstage, the cheering crowd, Ezra's solo, Jim Fox's autograph request and the booking agency's call.",
+  "place": "prim_0009_play",
+  "scenes": {
+    "outro_tert_ezra_4_1": {
+      "bg": "band_room", "music": "music_romance_upbeat",
+      "narration": ["Some time after the Battle of the Bands, Ezra calls the band together at the Musician Hangout."],
+      "lines": {
+        "9": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_ezra_4_2": {
+      "bg": "boutique", "music": "music_romance_hijinks"
+    },
+    "outro_tert_ezra_4_2": {
+      "bg": "boutique", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"bg": "band_room", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_4_3": {
+      "bg": "band_room", "music": "music_romance_comedy_mischief",
+      "narration": ["Mia signs up {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} from the student council as her legal assistants."]
+    },
+    "outro_tert_ezra_4_3": {
+      "bg": "band_room", "music": "music_romance_cheerful"
+    },
+    "intro_tert_ezra_4_4": {
+      "bg": "band_room", "music": "music_romance_tense_brewing",
+      "lines": {
+        "1": {"fix": {"vocal chords": "vocal cords"}}
+      }
+    },
+    "outro_tert_ezra_4_4": {
+      "bg": "band_room", "music": "music_romance_tense_brewing",
+      "lines": {
+        "9": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_ezra_4_5": {
+      "bg": "car", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_ezra_4_5": {
+      "bg": "car", "music": "music_romance_thoughtful",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"},
+        "21": {"bg": "ch:bgz_romance_ext_desert_festival_day", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_tert_ezra_4_6": {
+      "bg": "ch:bgz_romance_ext_desert_festival_day", "music": "music_romance_indie_upbeat",
+      "narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} wave you over."]
+    },
+    "outro_tert_ezra_4_6": {
+      "bg": "ch:bgz_romance_ext_desert_festival_day", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "11": {"bg": "backstage", "music": "music_romance_tense_brewing"},
+        "25": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_4_7": {
+      "bg": "backstage", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_tert_ezra_4_7": {
+      "bg": "backstage", "music": "music_romance_hijinks",
+      "lines": {
+        "12": {"music": "music_adventure_sad"},
+        "14": {"music": "music_romance_sentimental"},
+        "21": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_ezra_4_8": {
+      "bg": "ch:bgz_romance_ext_amphitheatre_concert_venue_night", "music": "music_romance_marching",
+      "narration": ["You and Mia start making calls."]
+    },
+    "outro_tert_ezra_4_8": {
+      "bg": "ch:bgz_romance_ext_amphitheatre_concert_venue_night", "music": "music_romance_marching",
+      "lines": {
+        "13": {"bg": "backstage", "music": "music_romance_wistful"}
+      }
+    },
+    "intro_tert_ezra_4_9": {
+      "bg": "ch:bgz_romance_ext_amphitheatre_concert_venue_night", "music": "music_adventure_exciting",
+      "lines": {
+        "3": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_ezra_4_9": {
+      "bg": "ch:bgz_romance_ext_amphitheatre_concert_venue_night", "music": "music_romance_tense_action",
+      "lines": {
+        "2": {"music": "music_romance_drama"},
+        "5": {"music": "music_romance_upbeat"},
+        "7": {"bg": "backstage", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_tert_ezra_4_10": {
+      "bg": "backstage", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_ezra_4_10": {
+      "bg": "backstage", "music": "music_romance_cheerful",
+      "lines": {
+        "6": {"music": "music_romance_sentimental"},
+        "8": {"bg": "ch:bgz_romance_ext_amphitheatre_concert_venue_night", "music": "music_romance_indie_upbeat"},
+        "11": {"bg": "band_room", "music": "music_romance_upbeat"},
+        "15": {"skip": true},
+        "16": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Nobody in the band needs long to answer."]}
+}
