@@ -1,6 +1,6 @@
 {
-  "about": "The Perfect Prom (Events batch P3, 2026-12-05): Prom night from start to finish: the salon and makeup at Payton's (or video games at Nishan's), the limo, burgers or Italian, the red carpet and the photographer, the world-wonders decorations, a dance circle with friends who came stag, your votes for Prom King and Queen, the last dance, and one more photo with everyone; placed after Presumed Innocent with Anti-Prom, since Prom falls in the spring after the main story's Christmas.",
-  "place": "prim_0028_innovation",
+  "about": "The Perfect Prom (Events batch P3, 2026-12-05): Prom night from start to finish: the salon and makeup at Payton's (or video games at Nishan's), the limo, burgers or Italian, the red carpet and the photographer, the world-wonders decorations, a dance circle with friends who came stag, your votes for Prom King and Queen, the last dance, and one more photo with everyone; placed after Presumed Innocent with Anti-Prom, since Prom falls in the spring after the main story's Christmas. Placed after ch. 16 (lead): after Anti-Prom (after ch. 15), which is the week before Prom.",
+  "place": "prim_0016_carnival",
   "picks": {
     "premium_0139_prom2018_3": {"1": {"as": "premium_0139_prom2018_2/1"}},
     "premium_0139_prom2018_4": {"1": {"as": "premium_0139_prom2018_2/1"}},
