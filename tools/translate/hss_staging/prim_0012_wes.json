@@ -1,17 +1,25 @@
 {
   "about": "The Wild Wes (batch 2, 2026-12-04): Wes moves in, and Mia invites everyone to her family's beach house (the paid side story Life Is A Beach, premium_0005_mia, as a detour; ROADMAP 4.5a). Then Wes's plan falls apart, and he wins the team over one by one: Julian, Mia, Nishan's were-panther sprint, Payton's date, Autumn. The game split Part 1 (prim_0012_wes, where Wes joins the school) from Parts 2-9 (prim_0012_wes_b); this one episode plays both.",
-  "revision": 1,
-  "revision_notes": ["1 (owner, 2026-12-04): Parts 2-9 joined into this episode (joins), so The Wild Wes is one entry; Mia's beach weekend as a detour at Part 1's end, where the old end narration was."],
+  "revision": 2,
+  "revision_notes": ["1 (owner, 2026-12-04): Parts 2-9 joined into this episode (joins), so The Wild Wes is one entry; Mia's beach weekend as a detour at Part 1's end, where the old end narration was.",
+                     "2 (owner, 2026-12-04): Mia's beach weekend is no longer a detour: her invitation (outro_wes_1 lines 12-21) is left out here and opens Life Is A Beach, a standalone side story."],
   "joins": ["prim_0012_wes_b"],
   "scenes": {
     "outro_wes_1": {
       "bg": "rec_room", "music": "music_romance_friendly",
       "narration": ["Within the week, Wes moves into a brand-new slacker dorm on campus, couches and all."],
-      "after": ["Mia pouts, but the others promise to send pictures. With half the school at the beach, the campus is quiet all weekend."],
-      "detour": {"chain": "premium_0005_mia", "go": "I wouldn't miss it!", "stay": "I'd better stay and keep the school running.", "back": ["On Monday, everyone is back at school, sunburned and still shaking sand out of their shoes.", "Wes hasn't forgotten the meeting place he asked for."], "back_bg": "quad", "back_music": "music_romance_cheerful"},
       "lines": {
         "7": {"music": "music_crime_chill_long"},
-        "12": {"music": "music_romance_upbeat"}
+        "12": {"skip": true},
+        "13": {"skip": true},
+        "14": {"skip": true},
+        "15": {"skip": true},
+        "16": {"skip": true},
+        "17": {"skip": true},
+        "18": {"skip": true},
+        "19": {"skip": true},
+        "20": {"skip": true},
+        "21": {"skip": true}
       }
     },
     "outro_wes_2": {

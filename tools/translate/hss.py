@@ -42,7 +42,8 @@ import hss_staging  # noqa: E402
 import lua_subset  # noqa: E402
 
 PACK_ID = 31650                         # High School Story's pack (presentation.TRANSLATION_PACKS; Hollywood U 31750)
-EPISODE_VERSION = 4     # (2: music by mood, bd20ef83; 3: box colours, hand staging; 4: Choices' loops as own music; 2026-12-03)
+EPISODE_VERSION = 5     # (2: music by mood, bd20ef83; 3: box colours, hand staging; 4: Choices' loops as own music; 2026-12-03;
+#                         5: no music under the title card, 2026-12-04)
 NAME_KEY = '$HSS_YOU'                   # the player's name in HSS, its own (decision D5), carried between its episodes
 NAME_PROMPT = "What's your name?"
 GAME_TITLE = 'High School Story'
@@ -620,6 +621,8 @@ class Builder:
         self.scene_line = 0             # the current scene's next line's number (hss_staging's "lines")
         self.shown = self.playing = None    # the background and track last set (None: set the next one regardless)
         self.backgrounds, self.tracks = set(), set()
+        self.first_track = None         # the episode's own track, started by the first scene with none of its own
+        self.started = False            # (whether any music has been started yet)
 
     # staging (hss_staging): pictures, music and narration set by hand
     def show(self, picture, force=False):
@@ -629,9 +632,12 @@ class Builder:
         self.shown = picture if picture is not None else self.shown
 
     def play(self, track, force=False):
+        if track is None and not self.started:
+            track = self.first_track
         if track is not None and (force or track != self.playing):
             self.add('music', params={'resource': track, 'loop': True})
             self.tracks.add(track)
+            self.started = True
         self.playing = track if track is not None else self.playing
 
     def theme(self, character, expression):
@@ -664,6 +670,8 @@ class Builder:
         n = self.scene_line
         self.scene_line += 1
         episode.line_log.append((episode.scene, n, self.arm, who, text))
+        if episode.line_range is not None and not episode.line_range[0] <= n <= episode.line_range[1]:
+            return None
         cue = ((episode.staging.get('scenes') or {}).get(episode.scene, {}).get('lines') or {}).get(str(n))
         if cue:
             self.stage(cue)
@@ -956,6 +964,8 @@ class Episode:
         self.background_overrides = hss_backgrounds.overrides()
         self.staging = {}               # the chain's hand staging (hss_staging; translate() loads it)
         self.scene = None               # the scene being built (staging's lines count within it)
+        self.slot_people = {}           # {(quest id, slot): the named cast a staged choice offered}
+        self.line_range = None          # a prologue entry's ("from", "to") lines: the others left out
         self.line_log = []              # (scene, line, arm depth, speaker, text) of every line, for hss_staging.dump
         self.scene_auto = {}            # scene -> its automatic place and track (and quest), for hss_staging.dump
         self.theme_nodes = []           # (score node, character id): box colours set as the game is played (Builder.theme)
@@ -1457,14 +1467,7 @@ def spec_label(episode, quest_id, n, spec):
 def classmate_label(episode, quest_id, n, spec):
     """The option that sends the quest's classmate: their name and what they are ("Kendra (a Gamer)"; owner, 2026-12-01,
     for "Someone else")."""
-    if spec['kind'] == 'typed':
-        what = TYPE_WORDS.get(spec['type']) or spec['type'].replace('_', ' ').title()
-        what = f'{"an" if what[0] in "AEIOU" else "a"} {what}'
-    else:
-        what = 'a classmate'
-    name = quest_classmate(episode, quest_id, n, spec)['name']
-    label = f'{name} ({what})'
-    return latin(label if len(label) <= LABEL_FIT else name)       # (too long for the button's line: the name)
+    return pick_label(quest_classmate(episode, quest_id, n, spec), spec)    # (too long for the line: the name alone)
 
 
 def first_unused(options, start, used):
@@ -1476,17 +1479,22 @@ def first_unused(options, start, used):
     return None
 
 
-def quest_classmate(episode, quest_id, n, spec):
+def staged_pick(episode, quest_id, n):
+    """The staging's "picks" entry for a quest's slot n ({} if none)."""
+    return ((episode.staging.get('picks') or {}).get(quest_id) or {}).get(str(n)) or {}
+
+
+def quest_classmate(episode, quest_id, n, spec, variant=0):
     """The classmate slot `n` of a quest sends for `spec` (generic or typed): {key, name, bank, type_code}, chosen once a
     quest. A classmate of a type takes one of that clique's looks in the pick's gender, by the pick; any other, or a clique
     with none left, one of the dates' pool, by gender: each a look the quest's other picks haven't taken, under the look's
-    own name (owner, 2026-12-01)."""
-    memo = (n, spec['kind'], spec.get('type'), spec.get('gender'))
+    own name (owner, 2026-12-01). `variant`: another classmate for the same slot (a staged choice's second)."""
+    memo = (n, spec['kind'], spec.get('type'), spec.get('gender'), variant)
     if memo in episode.quest_picks:
         return episode.quest_picks[memo]
-    seed = f'{quest_id}/{n}'
+    seed = f'{quest_id}/{n}' + (f'/{variant}' if variant else '')
     # (the staging's gender for this slot, where the story needs one: Homecoming's football players; owner, 2026-12-03)
-    staged = ((episode.staging.get('picks') or {}).get(quest_id) or {}).get(str(n)) or {}
+    staged = staged_pick(episode, quest_id, n)
     gender = staged.get('gender') or (spec.get('gender') or '').lower() or generic_gender(seed)
     type_code = episode.type_code(spec['type']) if spec['kind'] == 'typed' else 0
     if spec['kind'] == 'typed':
@@ -1509,6 +1517,123 @@ def quest_classmate(episode, quest_id, n, spec):
         pick = dict(key=key, name=episode.look_name(key), bank=table.bank(key), type_code=type_code, gender=gender)
     episode.quest_picks[memo] = pick
     return pick
+
+
+def chain_speakers(game, chain, quest_id, slot):
+    """Who speaks in a chain's scenes, in play order: (before the quest `quest_id`, in those of its own scenes where its
+    pick `slot` appears too)."""
+    before, own = [], []
+    for quest in game.quests(chain):
+        here = quest.get('id') == quest_id
+        for kind, key in (('intro', 'start_script'), ('outro', 'end_script')):
+            at = quest.get(key)
+            name = scene_name(at, quest.get('id', ''), kind)
+            if not at or not at.get('script_name') or not name:
+                continue
+            try:
+                source = game.script(at['script_name'])
+            except TranslateError:
+                continue
+            start = re.search(rf'^function\s+{re.escape(name)}\s*\(', source, re.M)
+            if start:
+                stop = re.search(r'^function\s', source[start.end():], re.M)
+                body = source[start.start():start.end() + stop.start() if stop else len(source)]
+                if not here:
+                    before += speakers(body)
+                elif re.search(rf'\bhss\.Q{slot}\b|QUEST_CHAR_{slot}\b', body):
+                    own += speakers(body)
+        if here:
+            break
+    return before, own
+
+
+def school_members(game):
+    """{reference: (chapter, quest index)}: when each named character joins your school, in that order (the main chapters'
+    NAMED_CHARACTER rewards; Autumn founds it with you)."""
+    found = getattr(game, '_school_members', None)
+    if found is not None:
+        return found
+    found = {'AUTUMN': (0, 0)}
+    for chain in game.chains():
+        chapter = chapter_number(chain.get('id'))
+        if chapter is None:
+            continue
+        for i, quest in enumerate(game.quests(chain)):
+            for reward in Game._list(quest.get('reward_list')) or quest.get('reward_list') or []:
+                if isinstance(reward, dict) and reward.get('reward_type') == 'NAMED_CHARACTER':
+                    reference = reward.get('character_reference_name')
+                    if reference and (chapter, i) < found.get(reference, (10 ** 6, 0)):
+                        found[reference] = (chapter, i)
+    game._school_members = found = dict(sorted(found.items(), key=lambda item: item[1]))
+    return found
+
+
+def pick_choices(episode, quest_id, n, spec, candidates=()):
+    """A staged choice's answers for slot n: (the named cast: the names the scenes test, then the "people" staged, else
+    those who have joined your school before this quest (a side story: those of them who have spoken in it), in that
+    order; of the slot's gender and type, none the quest excepts and none who speaks in a scene of it
+    the pick is in),
+    [two classmates' picks: a guy and a girl unless a gender is set])."""
+    staged = staged_pick(episode, quest_id, n)
+    gender = staged.get('gender') or (spec.get('gender') or '').lower() or None
+    before, own = chain_speakers(episode.game, episode.chain, quest_id, n)
+    people = staged.get('people')
+    if people is None:
+        # (those at your school by then: HSS sent only its own students; a side story's, those in it so far)
+        members = school_members(episode.game)
+        chapter = chapter_number(episode.chain.get('id'))
+        if chapter is not None:
+            ids = [q.get('id') for q in episode.game.quests(episode.chain)]
+            place = (chapter, ids.index(quest_id) if quest_id in ids else 10 ** 6)     # (a joined chain's: after them)
+            people = [r for r in members if members[r] < place]
+        else:
+            people = [r for r in members if r in before]
+    chosen = [c for c in dict.fromkeys(candidates) if c not in spec['except']]     # (as the unstaged choice offers them)
+    for reference in people:
+        entry = episode.cast.get(reference)
+        if reference in chosen or reference == 'YOU' or reference in spec['except'] or entry is None \
+                or reference in own:
+            continue
+        if gender and (entry.get('gender') or '').lower() not in ('', gender):
+            continue
+        if spec['kind'] == 'typed' and entry.get('type') != spec['type']:
+            continue
+        chosen.append(reference)
+    first = generic_gender(f'{quest_id}/{n}')
+    genders = [gender, gender] if gender else [first, 'female' if first == 'male' else 'male']
+    picks = [quest_classmate(episode, quest_id, n, dict(spec, gender=g), variant) for variant, g in enumerate(genders)]
+    return chosen, picks
+
+
+def paged_choice(builder, title, labels, per_page=6):
+    """A choice of `labels`, six to a page with "More..." (round to the first): their exits, one list each."""
+    pages = [list(range(len(labels)))[i:i + per_page] for i in range(0, len(labels), per_page)]
+    out = [[] for _ in labels]
+    starts, more = [], []
+    for page in pages:
+        if more:
+            builder.pending = more
+        exits = builder.choice(title, [labels[i] for i in page] + ([MORE] if len(pages) > 1 else []))
+        starts.append(exits[0][0][0])
+        for i, pending in zip(page, exits):
+            out[i] += pending
+        more = exits[len(page)] if len(pages) > 1 else []
+    if more:
+        builder.pending = more
+        builder.link(starts[0])
+    builder.pending = []
+    return out
+
+
+def pick_label(pick, spec):
+    """A classmate's answer: their name and what they are ("Kendra (a Gamer)")."""
+    if spec['kind'] == 'typed':
+        what = TYPE_WORDS.get(spec['type']) or spec['type'].replace('_', ' ').title()
+        what = f'{"an" if what[0] in "AEIOU" else "a"} {what}'
+    else:
+        what = 'a classmate'
+    label = f"{pick['name']} ({what})"
+    return latin(label if len(label) <= LABEL_FIT else pick['name'])
 
 
 def fill_slot(builder, episode, quest_id, n, spec, scenes):
@@ -1571,6 +1696,39 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
             builder.pending += ends
         return
     candidates = [name for name in tested_names(episode.functions, scenes, n) if name not in spec['except']]
+    staged = staged_pick(episode, quest_id, n)
+    if staged.get('choose'):
+        # (a story question the player answers with a person: Mia's Truth or Dare, "who's the cutest in school?"; the
+        # game had the player send anyone it allowed, so the cast already in the story and two classmates; owner,
+        # 2026-12-04)
+        people, picks = pick_choices(episode, quest_id, n, spec, candidates)
+        title = latin(staged.get('ask') or WHO_GOES)
+        # (an earlier slot of the quest chosen the same way: whoever it took isn't offered again)
+        taken = [(m, c) for m in range(1, n) if staged_pick(episode, quest_id, m).get('choose')
+                 for c in episode.slot_people.get((quest_id, m), ()) if c in people]
+        ends = []
+
+        def menu(offered):
+            exits = paged_choice(builder, title, [episode.person(c)[1] for c in offered] +
+                                 [pick_label(pick, spec) for pick in picks])
+            for i, pending in enumerate(exits):
+                builder.pending = pending
+                if i < len(offered):
+                    named(offered[i])
+                else:
+                    pick = picks[i - len(offered)]
+                    set_pick(CODE_CLASSMATE, pick['type_code'], pick['name'], pick['bank'], gender_theme(pick['gender']))
+                ends.extend(builder.pending)
+
+        for m, c in taken:
+            yes, no = builder.branch(f'(qc{m} == {keys.code(c)})')
+            builder.pending = yes
+            menu([p for p in people if p != c])
+            builder.pending = no
+        menu(people)
+        episode.slot_people[(quest_id, n)] = people
+        builder.pending = ends
+        return
     if not candidates:
         classmate()
         return
@@ -2041,12 +2199,16 @@ def prologue(body, episode, staged, addon):
         body.show(hss_staging.picture_id(cue['bg'], addon) if cue.get('bg') else None)
         body.play(hss_staging.track_id(cue['music']) if cue.get('music') and addon else None)
         episode.scene, body.scene_line, body.story_only = name, 0, True
+        # (a stretch of a scene: "from" and "to", its first and last lines; a side story's invitation, cut from the main
+        # story and played as the side story's setup: owner, 2026-12-04)
+        episode.line_range = (entry.get('from', 0), entry.get('to', 10 ** 6)) \
+            if 'from' in entry or 'to' in entry else None
         for text in cue.get('narration') or ():
             body.add('dialogue', text=story_text(text, episode.tokens()))
         body.returns.append([])
         body.block(functions[entry['function']][1])
         body.pending += body.returns.pop()
-        episode.scene, body.story_only = None, False
+        episode.scene, body.story_only, episode.line_range = None, False, None
         for text in cue.get('after') or ():
             body.add('dialogue', text=story_text(text, episode.tokens()))
 
@@ -2077,9 +2239,9 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     body.backgrounds.add(opening_picture)
     # (music, with the add-on: the episode's own track from the opening, a mood's where a scene asks: hss_music)
     own = hss_music.resource(hss_music.own_track(chain_id)) if episode.table is not None else None
-    body.playing = own
-    if own:
-        body.tracks.add(own)
+    # (no music under the setup and the title card, as SHS has none there (owner, 2026-12-04): the episode's own track
+    # starts with the first scene that sets none of its own)
+    body.first_track = own
     prologue(body, episode, staged, own is not None)
 
     def detour(spec, cue):
@@ -2190,8 +2352,6 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
 
     # The opening, before the chain: the setup, the name, the episode's classmates' names, the background, the title.
     opening = Builder(episode, 'o')
-    if own is not None:
-        opening.add('music', params={'resource': own, 'loop': True})
     opening.add('background', asset=opening_picture, params={'variant': 0})
     setup(opening, episode)
     if PLAYER in episode.characters:

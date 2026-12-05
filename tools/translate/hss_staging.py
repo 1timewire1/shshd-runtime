@@ -14,8 +14,8 @@ A staging file, hss_staging/<chain id>.json:
                                            "stay": "...", "after": ["...", ...], "bg": PICTURE, "music": TRACK,
                                            "back": ["...", ...], "back_bg": PICTURE, "back_music": TRACK}}},
      "end": {"narration": ["...", ...]},
-     "picks": {"<quest id>": {"<slot>": {"gender": "male" | "female"}}},
-     "prologue": [{"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions"}, ...],
+     "picks": {"<quest id>": {"<slot>": {"gender": "male" | "female", "choose": true, "ask": "...", "people": [REF, ...]}}},
+     "prologue": [{"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions", "from": N, "to": N}, ...],
      "requests": {"<quest id>": "what its giver says first, in story words"},
      "joins": [CHAIN, ...],
      "revision": N}
@@ -36,8 +36,12 @@ game's quests and buildings rather than the story. "fix" corrects a typo in the 
 what it should be (`typos` lists suspects). Narration and "text" may name the quest's picks
 ({QUEST_CHAR_1_NAME}) and the player ({YOU}). "end": after the chain's last scene. "requests": a staged chain leaves out
 its quest cards' captions (the quest menu's, which the scenes say again), unless one is given here. "picks": a quest's classmate slot (1-3, $HSS_Qn) in the gender the story needs (Homecoming's football
-players). "prologue": story functions of another script played before the first quest, story only (the tutorial's
+players); "choose" makes the slot the player's answer to a story question ("ask", e.g. Mia's "The cutest person in
+school is..."): the named cast already in the story (or "people"), of the slot's gender and type, and two classmates
+(owner, 2026-12-04: a prompt to choose a person shouldn't pick one for the player). "prologue": story functions of another script played before the first quest, story only (the tutorial's
 opening, which the game told around its building tutorial); each is a scene "prologue/FUNCTION", staged as any other.
+"from" and "to" play only that stretch of it (its first and last lines, as `dump` numbers them): a side story's invitation,
+cut from the main story with "skip" and played as the side story's setup instead (owner, 2026-12-04).
 The text still comes from the APK at build time. "revision": raised with each change after the episode has been played, so a newer build replaces the copy
 players have (the episode's version is hss.EPISODE_VERSION + it). "joins": chains the game split off this one's story
 (The Wild Wes's Parts 2-9, prim_0012_wes_b), played after its quests in the same episode and staged in this file; they
@@ -165,12 +169,19 @@ def dump(chain_id, apk, out=sys.stdout):
         for text in cue.get('narration') or ():
             out.write(f'{pad}>> {text}\n')
 
+    # (a prologue entry's "from"/"to" stretch: the lines outside it aren't played)
+    ranges = {f"prologue/{e['function']}": (e.get('from', 0), e.get('to', 10 ** 6))
+              for e in staging.get('prologue') or () if 'from' in e or 'to' in e}
+
     def write_scene(scene):
         entry = staged.get(scene) or {}
         write_cue(entry)
+        first, last = ranges.get(scene, (0, 10 ** 6))
         for s, n, depth, who, text in episode.line_log:
             if s == scene:
-                if n is not None and str(n) in (entry.get('lines') or {}):
+                if n is not None and not first <= n <= last:
+                    who = f'(outside from/to) {who}'
+                elif n is not None and str(n) in (entry.get('lines') or {}):
                     cue = entry['lines'][str(n)]
                     write_cue(cue, depth)
                     if cue.get('skip'):
@@ -206,6 +217,16 @@ def dump(chain_id, apk, out=sys.stdout):
                 out.write(f'   >> {kept}\n')
         for r in hss.requirements(quest):
             out.write('   needs: ' + ', '.join(f'{k}={v}' for k, v in r.items() if v not in (None, '', 0)) + '\n')
+        # (a staged "choose" pick: who it offers, as the build will; slots in order, min_count each, as place_picks)
+        slots = [spec for spec, count in hss.sent_specs(quest) for _ in range(count)][:3]
+        for n, spec in enumerate(slots, 1):
+            pick = ((staging.get('picks') or {}).get(quest.get('id')) or {}).get(str(n)) or {}
+            if pick.get('choose') and spec['kind'] in ('generic', 'typed') and not quest.get('branching'):
+                episode.staging = staging
+                people, _ = hss.pick_choices(episode, quest.get('id'), n, spec)
+                names = ', '.join(episode.person(c)[1] for c in people)
+                out.write(f"   CHOICE (slot {n}): {pick.get('ask') or hss.WHO_GOES} [{names}{', ' if names else ''}"
+                          f"two classmates]\n")
         for scene, auto in episode.scene_auto.items():
             if auto['quest'] != quest.get('id'):
                 continue

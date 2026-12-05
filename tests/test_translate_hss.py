@@ -246,6 +246,47 @@ class TranslateTests(unittest.TestCase):
                     and n.text != 'Autumn')
         self.assertEqual(name, 'Cal')                                           # (the one the option named)
 
+    def test_a_staged_choose_pick_is_the_players_answer(self):
+        # (owner, 2026-12-04: a prompt to choose a person, Mia's "cutest in school", shouldn't pick one for the player)
+        staging = {'picks': {'one_2': {'1': {'choose': True, 'ask': 'Who goes long?'}}}}
+        project, _ = hss.translate(self.game, 'one', keys=self.keys, art=False, staging=staging)
+        who = next(n for n in project.nodes if n.kind == 'choice' and n.text == 'Who goes long?')
+        labels = [o.text for o in who.options]
+        # the name the scene tests, then two classmates of the slot's type, a guy and a girl
+        self.assertEqual(labels[0], 'Autumn')
+        self.assertEqual(len(labels), 3)
+        self.assertTrue(all(label.endswith(' (a Jock)') for label in labels[1:]))
+        self.assertEqual(len(set(labels)), 3)
+        self.assertFalse([n for n in project.nodes if n.kind == 'choice' and n.text == hss.WHO_GOES])
+        # each classmate answer sets the name it showed
+        names = {n.text for n in project.nodes if n.kind == 'set_text' and n.params.get('key') == '$HSS_Q1'}
+        self.assertEqual(names, {'Autumn'} | {label.split(' (')[0] for label in labels[1:]})
+        # (it plays: the second answer's classmate is the one the outro names)
+        record = play(project, [1, 2, 3, 1, 1, 1], {})
+        lines = [e['text'] for e in record if e['kind'] == 'line']
+        self.assertIn(f"{labels[1].split(' (')[0]} is back.", lines)
+
+    def test_the_school_members_are_whom_the_main_chapters_reward(self):
+        game = FakeGame()
+        game.config['quest_chain_list'].append(dict(id='prim_0002_x', quest_list=[
+            dict(id='prim_0002_x_1', title='X', quote='', reward_list=[
+                dict(reward_type='NAMED_CHARACTER', character_reference_name='COACH')])]))
+        game = hss.Game(Path('.'), game.config)
+        self.assertEqual(hss.school_members(game), {'AUTUMN': (0, 0), 'COACH': (2, 0)})
+
+    def test_a_long_choice_pages_six_at_a_time(self):
+        builder = hss.Builder.__new__(hss.Builder)
+        nodes = []
+
+        def choice(title, answers, **_):
+            nodes.append(list(answers))
+            return [[(len(nodes), ('option', i))] for i in range(len(answers))]
+        builder.choice, builder.link, builder.pending = choice, lambda target: None, []
+        exits = hss.paged_choice(builder, 'Who?', [f'P{i}' for i in range(9)])
+        self.assertEqual(nodes, [['P0', 'P1', 'P2', 'P3', 'P4', 'P5', hss.MORE], ['P6', 'P7', 'P8', hss.MORE]])
+        self.assertEqual(len(exits), 9)
+        self.assertEqual(exits[7], [(2, ('option', 1))])
+
     def test_a_date_chain_no_longer_asks_to_start_dating(self):
         # (a named date counts for real only while you date them: HSS_SIDE_CONTENT_PLAN.md 5a, owner 2026-12-04)
         project, _ = self.translate('date_0001_walk')
@@ -525,8 +566,11 @@ class MusicTests(unittest.TestCase):
             project, _ = hss.translate(game, 'bg', keys=keys, art=FakeArt(game.config))
             played = [n.params['resource'] for n in project.nodes if n.kind == 'music']
             own, fun = hm.resource('music_hss_bgm'), hm.resource(hm.track_of('fun'))
-            # the opening on the episode's own; the fair's quest its fun; the next quest back to the own
-            self.assertEqual(played, [own, fun, own])
+            # the opening silent (SHS never plays music under a title card: owner, 2026-12-04); the fair's quest its
+            # fun; the next quest on the episode's own
+            self.assertEqual(played, [fun, own])
+            title = next(i for i, n in enumerate(project.nodes) if n.kind == 'title')
+            self.assertFalse(any(n.kind == 'music' for n in project.nodes[:title + 1]))
             assets = {a.id: a for a in project.assets}
             self.assertTrue(all(assets[i].addon == hss.ADDON_ID for i in played))
             plain, _ = hss.translate(game, 'bg', keys=keys, art=False)
@@ -558,11 +602,10 @@ class StagingTests(unittest.TestCase):
         texts = [n.text for n in nodes if n.kind == 'dialogue']
         shown = [n.asset for n in nodes if n.kind == 'background']
         played = [n.params['resource'] for n in nodes if n.kind == 'music']
-        # the opening's school; outro_bg_1 in the park, then Hearst High at night before its line 1 ("Look!"); the
-        # unstaged scenes keep what was shown and playing (a staged chain is set by hand throughout)
+        # the opening's school, no music under its card; outro_bg_1 in the park, then Hearst High at night before its
+        # line 1 ("Look!"); the unstaged scenes keep what was shown and playing (a staged chain is set by hand throughout)
         self.assertEqual(shown, [bg.bank_id(hss.OPENING_PLACE), bg.bank_id('park'), bg.bank_id('hearst_front', 'night')])
-        self.assertEqual(played, [hm.resource('music_hss_bgm'), hm.resource('music_romance_friendly'),
-                                  hm.resource('music_romance_drama')])
+        self.assertEqual(played, [hm.resource('music_romance_friendly'), hm.resource('music_romance_drama')])
         self.assertLess(texts.index('A week later...'), texts.index('You and Autumn walk into the fairgrounds as the sun '
                                                                      'sets.'))
         order = [n.kind for n in nodes]
@@ -678,6 +721,15 @@ end
                        'requests': {'bg_1': 'Shall we go to the fair?'},
                        'scenes': {'prologue/opening': {'narration': ['Today is the first day.']}}}
             project, report = hss.translate(game, 'bg', keys=keys_for(game), art=False, staging=staging, keep_episode=True)
+            # ("from"/"to": a stretch of it, as a side story's invitation cut from the main story: owner, 2026-12-04)
+            for stretch, kept, cut in (({'from': 1}, 'Hi! Come on in.', 'Hello? Is anyone here?'),
+                                       ({'to': 0}, 'Hello? Is anyone here?', 'Hi! Come on in.')):
+                part, _ = hss.translate(game, 'bg', keys=keys_for(game), art=False, staging=dict(
+                    staging, prologue=[dict(staging['prologue'][0], **stretch)]))
+                said = [n.text for n in part.nodes if n.kind == 'dialogue']
+                self.assertIn(kept, said)
+                self.assertNotIn(cut, said)
+                self.assertIn('Today is the first day.', said)
         finally:
             SCRIPTS.pop('pro.lua', None)
         texts = [n.text for n in project.nodes if n.kind == 'dialogue']

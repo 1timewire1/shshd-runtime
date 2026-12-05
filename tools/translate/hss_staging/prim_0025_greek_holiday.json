@@ -1,5 +1,6 @@
 {
   "about": "Greek Holiday (batch 3, 2026-12-04): Katherine's invitation, rehearsal and first class, the hotel rooms, the market and the golden fleece, the ruins and Delphi's oracle, dinner at Demeter's, the Minotaur's maze, the Odyssey on stage, the after-party and the flight home.",
+  "picks": {"prim_0025_greek_holiday_3": {"2": {"choose": true, "ask": "Who takes a first-class seat?"}, "3": {"choose": true, "ask": "And the other?"}}, "prim_0025_greek_holiday_14": {"2": {"choose": true, "ask": "Who sits with you on the flight home?"}, "3": {"choose": true, "ask": "And who else?"}}},
   "scenes": {
     "intro_greek_holiday_1": {
       "bg": "quad", "music": "music_romance_friendly",

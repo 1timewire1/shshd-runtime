@@ -1,5 +1,6 @@
 {
   "about": "Soccer Sabotage (batch 3, 2026-12-04): the school hears about Pandora, good cop and bad cop at Athena, Autumn's team and her locket, the boxes traced to Pinkman Woodworking, Sakura in goal, the tournament and the shootout, the multi-party, the smashed locket.",
+  "picks": {"prim_0020_soccer_13": {"2": {"choose": true, "ask": "Who takes the first penalty?"}, "3": {"choose": true, "ask": "And the second?"}}},
   "scenes": {
     "intro_prim_0020_soccer_1": {
       "bg": "cafeteria", "music": "music_romance_friendly",

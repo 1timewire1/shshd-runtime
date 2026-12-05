@@ -1,5 +1,6 @@
 {
   "about": "Placing Pandora (batch 3, 2026-12-04): the chase after Katherine, the locket confession, the PFP roster from Athena's Grand Hall, the box of nails, Zero, the house-building trip, Wes's old house, Brigette and Zero, Katherine's secret.",
+  "picks": {"prim_0022_placing_pandora_10": {"2": {"choose": true, "ask": "Who joins your team?"}, "3": {"choose": true, "ask": "And who else?"}}},
   "scenes": {
     "intro_placing_pandora_1": {
       "bg": "gallery", "music": "music_romance_tense_action",

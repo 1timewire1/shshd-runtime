@@ -1,7 +1,8 @@
 {
   "about": "The Gamer Girl (batch 2, 2026-12-04): into B.A.N.G. to reach Sakura, the gamer party, Nishan's secret, art with Autumn, Sakura joins; Mia's Paris invitation (the paid side story; ROADMAP 4.5a).",
-  "revision": 1,
-  "revision_notes": ["1 (owner, 2026-12-04): Paris Fashion Week as a detour at Mia's invitation (premium_0007_fashion_week, ROADMAP 4.5a); the after narration is the stay answer's."],
+  "revision": 2,
+  "revision_notes": ["1 (owner, 2026-12-04): Paris Fashion Week as a detour at Mia's invitation (premium_0007_fashion_week, ROADMAP 4.5a); the after narration is the stay answer's.",
+                     "2 (owner, 2026-12-04): Paris Fashion Week is no longer a detour: Mia and Payton's invitation (outro_sakura_6 lines 14-28) is left out here and opens the side story instead."],
   "scenes": {
     "outro_sakura_1": {
       "bg": "rec_room", "music": "music_crime_chill_long",
@@ -51,11 +52,23 @@
       }
     },
     "outro_sakura_6": {
-      "after": ["Mia shrugs, and she and Payton head off to pack."],
-      "detour": {"chain": "premium_0007_fashion_week", "go": "Paris? Count me in!", "stay": "I can't. Sakura comes first.", "back": ["A few days later, you're home from Paris with a suitcase full of souvenirs and a serious case of jet lag.", "Time to get back to Sakura."], "back_bg": "bedroom"},
       "lines": {
         "8": {"music": "music_romance_friendly"},
-        "14": {"music": "music_romance_upbeat"}
+        "14": {"skip": true},
+        "15": {"skip": true},
+        "16": {"skip": true},
+        "17": {"skip": true},
+        "18": {"skip": true},
+        "19": {"skip": true},
+        "20": {"skip": true},
+        "21": {"skip": true},
+        "22": {"skip": true},
+        "23": {"skip": true},
+        "24": {"skip": true},
+        "25": {"skip": true},
+        "26": {"skip": true},
+        "27": {"skip": true},
+        "28": {"skip": true}
       }
     },
     "outro_sakura_7": {

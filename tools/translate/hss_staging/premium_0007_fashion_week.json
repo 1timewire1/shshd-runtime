@@ -1,6 +1,14 @@
 {
-  "about": "Paris Fashion Week (side story, 2026-12-04): a detour from The Gamer Girl (outro_sakura_6). First class to Paris with Mia and Payton, a day in the city, Brigette's dress, Mia runs off, and both of them on the catwalk.",
+  "about": "Paris Fashion Week (side story, 2026-12-04; standalone since the owner's batch 2 play, opening with Mia and Payton's invitation from The Gamer Girl). First class to Paris with Mia and Payton, a day in the city, Brigette's dress, Mia runs off, and both of them on the catwalk.",
+  "revision": 1,
+  "revision_notes": ["1 (owner, 2026-12-04): standalone, no longer a detour from The Gamer Girl; Mia and Payton's invitation (prim_0013_sakura outro_sakura_6 lines 15-28) is its prologue."],
+  "prologue": [{"script": "prim_0013_sakura.lua", "function": "outro_sakura_6", "from": 15, "to": 28}],
   "scenes": {
+    "prologue/outro_sakura_6": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "narration": ["Between classes, Mia and Payton come running down the hallway toward you."],
+      "after": ["That night, you dig into your savings and book a first-class seat to Paris."]
+    },
     "outro_premium_0007_fashion_week_1": {
       "bg": "ch:bgz_romance_int_plane_firstclass_seats_neutral", "music": "music_romance_upbeat"
     },
