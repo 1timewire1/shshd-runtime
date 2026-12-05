@@ -1,0 +1,17 @@
+{
+  "about": "How It Could Be (Extras, 2026-12-05): Pixelberry's in-world promo for HSS in Choices: an assembly about the middle schoolers visiting, then the friends wondering who they'll be by senior year. Kept as an extra (owner, 2026-12-05: revisit later); its closing ads are left out.",
+  "scenes": {
+    "intro_tert_0081_choicespromo_1": {
+      "bg": "gym", "music": "music_romance_friendly"
+    },
+    "outro_tert_0081_choicespromo_1": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "lines": {
+        "23": {"music": "music_romance_sentimental"},
+        "28": {"skip": true}, "29": {"skip": true}, "30": {"skip": true}, "31": {"skip": true}, "32": {"skip": true},
+        "33": {"skip": true}, "34": {"skip": true}, "35": {"skip": true}, "36": {"skip": true}, "37": {"skip": true},
+        "38": {"skip": true}, "39": {"skip": true}, "40": {"skip": true}, "41": {"skip": true}, "42": {"skip": true}
+      }
+    }
+  }
+}

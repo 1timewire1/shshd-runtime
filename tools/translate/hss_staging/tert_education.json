@@ -1,0 +1,18 @@
+{
+  "about": "Extra Credit (Extras, 2026-12-05): the new Library opens, with Julian studying and Payton exploring. The Extra Credit mode's pitch and daily-reward note are left out (the quizzes are a later job, D10).",
+  "scenes": {
+    "outro_education_1": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_romance_cheerful"},
+        "10": {"skip": true}
+      }
+    },
+    "outro_education_2": {
+      "bg": "library", "music": "music_romance_cheerful",
+      "lines": {
+        "6": {"skip": true}
+      }
+    }
+  }
+}

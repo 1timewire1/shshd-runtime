@@ -1,0 +1,34 @@
+{
+  "about": "Choices (Extras, 2026-12-05): Pixelberry's in-world promo for Choices, at HeroCon, with cosplayers from three of its stories. Kept as an extra (owner, 2026-12-05: revisit later); its maturity warning and store links are left out.",
+  "scenes": {
+    "outro_tert_0077_choices_1": {
+      "bg": "ch:bgz_romance_int_convention_floor_day", "music": "music_adventure_exciting"
+    },
+    "intro_tert_0077_choices_2": {
+      "music": "music_romance_comedy_mischief"
+    },
+    "outro_tert_0077_choices_2": {
+      "lines": {
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0077_choices_3": {
+      "music": "music_romance_hijinks"
+    },
+    "outro_tert_0077_choices_3": {
+      "lines": {
+        "12": {"fix": {"non-nonsense": "no-nonsense"}}
+      }
+    },
+    "intro_tert_0077_choices_4": {
+      "music": "music_romance_upbeat"
+    },
+    "outro_tert_0077_choices_4": {
+      "lines": {
+        "0": {"fix": {"shows you the 'The Freshman'": "shows you 'The Freshman'"}},
+        "19": {"skip": true}, "20": {"skip": true}, "21": {"skip": true}, "22": {"skip": true},
+        "23": {"skip": true}, "24": {"skip": true}, "25": {"skip": true}
+      }
+    }
+  }
+}
