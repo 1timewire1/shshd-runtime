@@ -18,6 +18,7 @@ Not decompiled: how long real loading takes (a desktop has nothing to load, so t
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .graphics import faded
 from .hd_ui import HdUi, S, FRAME
@@ -90,7 +91,7 @@ class HdBootScreen(HdUi):
             self.canvas.fill((0, 0, 0))
         else:
             self.draw_loading(1.0)
-        t = max(0.0, min(1.0, (seconds - FLASH_DELAY) / FLASH_TIME))
+        t = ui_motion.settled(max(0.0, min(1.0, (seconds - FLASH_DELAY) / FLASH_TIME)))   # (Limited Animations: its end)
         white = pygame.Surface(self.canvas.get_size())
         white.fill((255, 255, 255))
         white = faded(white, round(255 * t))

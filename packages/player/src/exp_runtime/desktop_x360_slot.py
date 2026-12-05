@@ -5,6 +5,7 @@ The places come from the prototype's own group (bubbles/minigames/slot_machine) 
 larger and moved to fit the 3:4 frame: the five slots along the panel, the one in focus larger over its window, the clock
 over the panel's right end, and the title above. Nothing here decides anything in the game."""
 from . import graphics as pygame
+from . import motion as ui_motion
 from .desktop_nr_arena_x360 import BMFont, addon_skin, clock_face
 from .x360_games import (BULB, CLOSING, CROSS, DURATION_MS, FLASH_MS, OFF, OPENING, OPENING_MS, QUESTION, READY, SLOTS,
                          TIME_UP)
@@ -127,7 +128,7 @@ class X360SlotRenderer:
             start = self.text(spec, START_TEXT, START_HEIGHT)
             surface.blit(start, start.get_rect(center=(FRAME[0] // 2, START_Y)))
         if game.phase == TIME_UP:
-            into = (3000 - game.phase_ms) % TIME_UP_PULSE_MS / TIME_UP_PULSE_MS
+            into = .5 if ui_motion.reduced() else (3000 - game.phase_ms) % TIME_UP_PULSE_MS / TIME_UP_PULSE_MS
             size = 1.5 + 0.5 * (1 - abs(1 - 2 * into))
             words = self.text(spec, TIME_UP_TEXT, TIME_UP_HEIGHT)
             big = pygame.transform.smoothscale(words, (round(words.get_width() * size / 1.5),
@@ -140,7 +141,8 @@ class X360SlotRenderer:
         if focused:
             window = self.scaled(spec['window'], WINDOW)
             surface.blit(window, window.get_rect(center=centre))
-        if game.flash_slot == slot and game.flash_ms > 0 and (FLASH_MS - game.flash_ms) // 50 % 2 == 0:
+        if (game.flash_slot == slot and game.flash_ms > 0 and (FLASH_MS - game.flash_ms) // 50 % 2 == 0
+                and not ui_motion.reduced()):
             return                              # the slot's three 0.05 s blinks as it is taken
         size = ICON_FOCUS if focused else ICON
         icon = self.scaled(spec['icons'][NAMES[game.shown[slot]]], (size, size))

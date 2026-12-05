@@ -13,6 +13,7 @@ import json
 import math
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from . import hd_scale
 from .content import ContentError
@@ -529,6 +530,10 @@ class NRArenaRenderer:
         arena = session.engine.nr_arena
         action = session.pending
         now = pygame.time.get_ticks() if now_ms is None else now_ms
+        if ui_motion.reduced():
+            # Limited Animations (motion.py): the tile, the blinking HUD and the pointer and menu arrows hold one frame
+            # (this renderer's clock moves nothing else: the slots and the timer are the arena's own)
+            now = 350
         skin = self.skin()
         self.targets = []
         self.spread = self.spread_for(self.frame_units)

@@ -3,6 +3,7 @@ from functools import lru_cache
 
 from .graphics import faded
 from . import graphics as pygame
+from . import motion as ui_motion
 from .desktop_pause import draw_pause_gear
 
 from .atlas import AtlasFont
@@ -69,6 +70,8 @@ class TitleRenderer:
 
     def draw(self, target, session):
         details, motion = session.pending.details, session.engine.title_screen
+        if ui_motion.reduced():
+            motion = type(motion).settled()        # (Limited Animations: drawn as it ends; its input gate unchanged)
         self.canvas.fill((0, 0, 0, 0))
         self.pending_background = None
         self.pending_background_alpha = round(255 * motion.background_alpha)
@@ -182,7 +185,7 @@ class HdTitleRenderer:
             self.canvas = pygame.Surface(self.canvas_size(), pygame.SRCALPHA).convert_alpha()
         canvas = self.canvas
         self.pending_background = self.art.image(details['asset_id'])
-        seconds = motion.elapsed_ms / 1000
+        seconds = 4. if ui_motion.reduced() else motion.elapsed_ms / 1000     # (Limited Animations: as it ends)
         # The black layer over the location picture (the text layers sit above it).
         if seconds < self.BLACK_END_S:
             level = 1. if seconds <= self.BLACK_HOLD_S else 1 - (seconds - self.BLACK_HOLD_S) / (

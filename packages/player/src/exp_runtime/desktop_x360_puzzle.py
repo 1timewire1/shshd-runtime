@@ -9,6 +9,7 @@ import math
 import random
 
 from . import graphics as pygame
+from . import motion as ui_motion
 from .desktop_x360_slot import FRAME, X360SlotRenderer
 from .x360_games import CLOSING, OPENING, OPENING_MS, READY, TIME_UP
 from .x360_puzzle import CLOSING_MS, CLEARED_MS, DESTROYED, SELECTED, SHOWING_SCORE, SIZE
@@ -222,7 +223,7 @@ class X360PuzzleRenderer(X360SlotRenderer):
     def _board_sheen(self, rect, game):
         """minigame/metal's reflection, which crosses the board in the prototype: (its picture, where)."""
         self._sheen_picture(rect)
-        into = game.now_ms % SHEEN_MS / SHEEN_MS
+        into = 0. if ui_motion.reduced() else game.now_ms % SHEEN_MS / SHEEN_MS     # (Limited Animations: off the board)
         x = rect.x - self._sheen.get_width() + round(into * (rect.width + self._sheen.get_width()))
         return self._sheen, (x, rect.y)
 
@@ -277,7 +278,7 @@ class X360PuzzleRenderer(X360SlotRenderer):
 
     def _jewels(self, layer, spec, game):
         """The jewels and the clearing ones' glow, on the grid's layer (which is the grid's clip)."""
-        pulse = .75 + .25 * math.sin(2 * math.pi * game.now_ms / GLOW_PULSE_MS)
+        pulse = 1. if ui_motion.reduced() else .75 + .25 * math.sin(2 * math.pi * game.now_ms / GLOW_PULSE_MS)
         for row, pieces in enumerate(game.board, 1):
             for column, piece in enumerate(pieces, 1):
                 if piece['state'] == DESTROYED or piece['index'] == -1:
@@ -291,7 +292,8 @@ class X360PuzzleRenderer(X360SlotRenderer):
                 kind = str(piece['index'])
                 frames = spec['jewels'][kind]
                 box = spec['placed']['jewels'][kind]
-                image = self._placed(frames[game.now_ms * len(frames) // spec['shine_ms'] % len(frames)], box)
+                shine = 0 if ui_motion.reduced() else game.now_ms * len(frames) // spec['shine_ms'] % len(frames)
+                image = self._placed(frames[shine], box)
                 layer.blit(image, (round(x + box[0] * CELL), round(y + box[1] * CELL)))
                 if piece['state'] == SELECTED:
                     glow = self._glow_at(piece['index'], pulse)
@@ -329,7 +331,7 @@ class X360PuzzleRenderer(X360SlotRenderer):
         sparks = []
         for i, j, kind, at in game.cleared:
             age = game.now_ms - at
-            if not 0 <= age < min(PARTICLE_MS, CLEARED_MS):
+            if not 0 <= age < min(PARTICLE_MS, CLEARED_MS) or ui_motion.reduced():     # (Limited Animations: no sparks)
                 continue
             x, y = self._cell_centre(i, j)
             rng = random.Random(at * 31 + i * 7 + j)

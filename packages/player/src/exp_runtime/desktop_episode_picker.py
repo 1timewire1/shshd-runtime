@@ -34,6 +34,7 @@ from io import BytesIO
 from . import graphics as pygame
 
 from . import momentum
+from . import motion as ui_motion
 
 DELETE_SAVE_LABEL = 'Delete'        # the popup's Delete Save button
 LOAD_SAVE_LABEL = 'Load Save'       # ...and, with a game saved by Save Progress, its Load (F6; owner, 2026-11-29)
@@ -668,7 +669,7 @@ class HdEpisodePicker(HdUi):
             self.overlay_shown = None
             return
         ms = self.overlay_ms()
-        if ms >= PAUSE_OPEN_MS:
+        if ms >= PAUSE_OPEN_MS or ui_motion.reduced():                  # (Limited Animations: whole at once)
             self.dim(layer)
             self.draw_overlay_card(self.frame_area(layer), strings)
             return

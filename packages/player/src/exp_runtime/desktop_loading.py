@@ -2,6 +2,7 @@
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .animation_curves import ease_in_out
 from .fonts import TextStyle
@@ -136,7 +137,7 @@ class HdLoadingRenderer:
 
     def entrance(self, elapsed_ms):
         scale = ease_in_out((elapsed_ms - self.ENTRANCE_DELAY_MS) / self.ENTRANCE_MS)
-        if scale >= 1:
+        if scale >= 1 or ui_motion.reduced():          # (Limited Animations: the band whole at once)
             return
         canvas = self.canvas
         width, height = canvas.get_size()

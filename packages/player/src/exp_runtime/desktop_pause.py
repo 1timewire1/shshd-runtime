@@ -1,6 +1,7 @@
 """Shared native system-menu skin for an episode's pause menu."""
 from . import graphics as pygame
 from .animation_curves import ease_in_out
+from . import motion as ui_motion
 from .fonts import TextStyle
 from .menu import MenuStrings
 from .ui_assets import LayoutBank, Rect, read_ui
@@ -12,7 +13,10 @@ PAUSE_TINT = (184, 131, 36, 110)  # Android 0008b900, packed ccColor4B 0x6e2483b
 
 
 def pause_scale(elapsed_ms):
-    """Native system-menu zoom: 0.001 -> 1, UIKit ease-in/out, 400ms."""
+    """Native system-menu zoom: 0.001 -> 1, UIKit ease-in/out, 400ms. Limited Animations (motion.py): whole at once (a
+    closing window then goes at once too, when its owner stops drawing it)."""
+    if ui_motion.reduced():
+        return 1.
     return .001 + .999 * ease_in_out(elapsed_ms / PAUSE_OPEN_MS)
 
 
@@ -107,7 +111,8 @@ class PauseRenderer:
             target.blit(self.background, (0, 0))
         else:
             target.blit(pygame.transform.smoothscale(self.dimmer, target.get_size()), (0, 0))
-        scale = 1 - .99999 * ease_in_out(1 - elapsed_ms / PAUSE_OPEN_MS) if closing else pause_scale(elapsed_ms)
+        scale = ((.00001 if ui_motion.reduced() else 1 - .99999 * ease_in_out(1 - elapsed_ms / PAUSE_OPEN_MS)) if closing
+                 else pause_scale(elapsed_ms))
         size = tuple(max(1, round(length * scale)) for length in target.get_size())
         image = pygame.transform.smoothscale(self.canvas, size)
         target.blit(image, image.get_rect(center=target.get_rect().center))

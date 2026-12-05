@@ -6,6 +6,7 @@ import math
 
 from .graphics import faded
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .app_icon import icon_surface
 from .app_info import runtime_version
@@ -169,10 +170,14 @@ class MenuRenderer:
 
     def main(self, app, *, exit_ms=None):
         age = app.menu_age
-        self.backdrop(age=age if app.intro and exit_ms is None else None)
+        # Limited Animations (motion.py): no entrance; departing rows are gone at once
+        intro = app.intro and not ui_motion.reduced()
+        if exit_ms is not None and ui_motion.reduced():
+            exit_ms = 2050
+        self.backdrop(age=age if intro and exit_ms is None else None)
         self.begin_layer()
-        start = 1600 if app.intro else 0
-        progress = min(1, max(0, (age - start) / 500)) if exit_ms is None else 1
+        start = 1600 if intro else 0
+        progress = min(1, max(0, (age - start) / 500)) if exit_ms is None and not ui_motion.reduced() else 1
         shift = round(-275 * (1 - progress))
         if exit_ms is not None:
             # 000de9fc -> 000de7fc moves the strip after the last row.
@@ -183,7 +188,7 @@ class MenuRenderer:
         commands = [('episodes', 'play'), ('episodes', 'weekly'), ('episodes', 'all'), ('switch_games',)]
         for i, (rect, label, command) in enumerate(zip(main_button_rects(self.bank), labels, commands)):
             if exit_ms is None:
-                t = min(1, max(0, (age - start - 400) / ((i + 1) * 250))) if app.intro else progress
+                t = min(1, max(0, (age - start - 400) / ((i + 1) * 250))) if intro else progress
                 t = power_in_out(t)
             else:
                 # 000df168 -> 000dede4 -> 000df270: gear 250ms,
@@ -197,14 +202,14 @@ class MenuRenderer:
             self.canvas.blit(image, image.get_rect(center=(x + rect.width // 2, rect.y + rect.height // 2 - 1)))
             if app.ready and exit_ms is None:
                 self.buttons.append((pygame.Rect(rect.x, rect.y, rect.width, rect.height), command))
-        if progress == 1 and (exit_ms is not None or not app.intro or age >= 3000):
+        if progress == 1 and (exit_ms is not None or not intro or age >= 3000):
             # 000dede4 fades info for 300ms; its completion schedules
             # 000df168's 250ms gear scale from .1 to 1.
             # The exit runs a child scale/fade while its menu parent is
             # already hidden (CCMenu vtable +0x6c -> 0013b518). Preserve
             # those callback intervals without drawing the hidden children.
-            if exit_ms is None and (not app.intro or age >= 3300):
-                scale = min(1, .1 + .9 * (age - 3300) / 250) if app.intro else 1
+            if exit_ms is None and (not intro or age >= 3300):
+                scale = min(1, .1 + .9 * (age - 3300) / 250) if intro else 1
                 original = self.canvas
                 self.canvas = pygame.Surface((320, 480), pygame.SRCALPHA).convert_alpha()
                 try:
@@ -219,7 +224,7 @@ class MenuRenderer:
                 self.buttons.append((pygame.Rect(180, 440, 41, 35), ('options',)))
             if exit_ms is None or exit_ms < 250:
                 image = self.art.frame(272, 15 if app.pressed == ('help',) else 14).copy()
-                opacity = min(1, (age - 3000) / 300) if app.intro and exit_ms is None else 1
+                opacity = min(1, (age - 3000) / 300) if intro and exit_ms is None else 1
                 image = faded(image, round(255 * opacity))
                 self.canvas.blit(image, (278, 437))
                 if exit_ms is None:
@@ -516,7 +521,7 @@ class MenuRenderer:
                 self.overlay('Importing content', app.progress_text or 'Checking and copying your files...')
             self.buttons = []
             # Small animated progress indicator; work runs outside the UI thread.
-            x = 55 + round((math.sin(pygame.time.get_ticks() / 250) + 1) * 90)
+            x = 145 if ui_motion.reduced() else 55 + round((math.sin(pygame.time.get_ticks() / 250) + 1) * 90)
             pygame.draw.circle(self.canvas, BLUE, (x, 290), 5)
         elif app.update_prompt is not None:
             self.confirmation(update_message(app.update_prompt.version, can_quit=app.can_quit), single=not app.can_quit)

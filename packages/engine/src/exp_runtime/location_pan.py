@@ -57,7 +57,8 @@ class LocationPan:
     def current(self, now_ms):
         if self.target is None:
             return 0.
+        from . import motion
         t = (now_ms - self.since) / 1000 / DURATION_S
-        if t >= 1 or self.start == self.target:
+        if t >= 1 or self.start == self.target or motion.reduced():      # (Limited Animations: there at once)
             return self.target
         return self.start + (self.target - self.start) * default_ease(max(0., t))

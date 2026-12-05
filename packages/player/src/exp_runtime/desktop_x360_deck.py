@@ -10,6 +10,7 @@ import math
 import random
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .desktop_nr_arena import OX, SCREEN_WIDTH
 
@@ -224,6 +225,7 @@ class X360Deck:
 
     # minigame/bps/bad_note_stink, hot_note_sparks and hot_note_flames, as their looks go: they only ever drift past.
     def _stink(self, surface, centre, size, now, index):
+        now = 0 if ui_motion.reduced() else now       # (Limited Animations: the note's puffs hold one pose)
         sprites = self._sprites('fx_puff')
         for i in range(3):
             phase = (now / 1400 + i / 3 + index * .13) % 1
@@ -233,6 +235,7 @@ class X360Deck:
                                                           round(centre[1] - size[1] * (.1 + .7 * phase))))
 
     def _sparks(self, surface, centre, size, now, index):
+        now = 0 if ui_motion.reduced() else now
         sprites = self._sprites('fx_spark')
         for i in range(3):
             phase = (now / 900 + i / 3 + index * .17) % 1
@@ -242,6 +245,7 @@ class X360Deck:
             self._light(surface, sprites[i % len(sprites)], (255, 190, 60), side, (round(x), round(y)))
 
     def _flames(self, surface, centre, size, now, index):
+        now = 0 if ui_motion.reduced() else now
         sprites = self._sprites('fx_spark')
         for i in range(5):
             phase = (now / 500 + i / 5 + index * .11) % 1

@@ -41,6 +41,7 @@ from math import ceil, floor
 from time import perf_counter
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .graphics import faded
 from .cgbi import CgBIError, decode as decode_cgbi
@@ -932,7 +933,7 @@ class SidePanels:
             if content > view and self.wall_scrolled_at is not None:
                 shown = (pygame.time.get_ticks() - self.wall_scrolled_at) / 1000
                 if 0 <= shown < self.INDICATOR_SECONDS:
-                    self._indicator(panel, s, content, view, 1 - shown / self.INDICATOR_SECONDS)
+                    self._indicator(panel, s, content, view, ui_motion.settled(1 - shown / self.INDICATOR_SECONDS))
         finally:
             panel.set_clip(None)
 

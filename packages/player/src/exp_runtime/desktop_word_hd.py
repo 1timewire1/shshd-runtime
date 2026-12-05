@@ -18,6 +18,7 @@ import math
 import random
 
 from . import graphics as pygame
+from . import motion as ui_motion
 from PIL import Image
 
 from .graphics import faded, opaque
@@ -87,6 +88,12 @@ KEYWORD_FINAL_Y, KEYWORD_PITCH = 754, 50
 KEYWORD_LEFT, KEYWORD_STEP, KEYWORD_SCALE = 30, 46, .65
 
 
+def deco_ms(game):
+    """The game's decorative clock (the haze's turn, the clouds, the portraits' puff and pulse): held at 0 under Limited
+    Animations (motion.py), so nothing drifts while the game waits."""
+    return 0 if ui_motion.reduced() else game.visual_ms
+
+
 def heading_lines(game, problem):
     """`drawQuestionText` (Android's schedule at HD's positions): (line, x, y, alpha)."""
     if game.phase in (-2, -1, 6):
@@ -94,7 +101,7 @@ def heading_lines(game, problem):
     alpha = max(0., game.phase_ms / 800 - .2) if game.phase == 4 else 1.
     result = []
     for index, (line, (x, y)) in enumerate(zip(problem.heading.split('\n')[:3], HEADING_LINES)):
-        if game.phase in (0, 2):
+        if game.phase in (0, 2) and not ui_motion.reduced():    # (Limited Animations: in place at once)
             progress = 1 - game.phase_ms / (2800 if game.phase == 0 else 1800)
             limit, delay = (.4, .05) if game.phase == 0 else (.9, .1)
             x += int((1 - ease(progress + (2 - index) * delay, 0, limit, .85)) * HEADING_SLIDE)
@@ -302,7 +309,7 @@ class HdWordRenderer:
 
     def turned_haze(self, game, size=FRAME):
         """The haze turned, the middle of it in the shape of `size` (HD's frame; a taller canvas's), at a quarter."""
-        turned = pygame.transform.rotate(self.haze(), -HAZE_SPIN * game.visual_ms / 1000)
+        turned = pygame.transform.rotate(self.haze(), -HAZE_SPIN * deco_ms(game) / 1000)
         part = pygame.Rect(0, 0, size[0] // HAZE_TURNED_AT, size[1] // HAZE_TURNED_AT).clip(
             pygame.Rect(0, 0, *turned.get_size()))
         part.center = turned.get_rect().center
@@ -342,7 +349,7 @@ class HdWordRenderer:
             return
         atlas = self.atlas(ATLAS)
         entry = game.phase_ms / 1500 if game.phase == -1 else 0.
-        travel = int(game.visual_ms / 1000 * CLOUD_SPEED)
+        travel = int(deco_ms(game) / 1000 * CLOUD_SPEED)
         x = travel % 280 - 280
         while x < 1048:
             atlas.draw(canvas, CLOUD_BOTTOM, x, int(entry * 51 + 973) + height - FRAME[1])
@@ -387,7 +394,7 @@ class HdWordRenderer:
         if game.phase == -2:
             return
         entry = game.phase_ms / 1500 if game.phase == -1 else 0.
-        travel = int(game.visual_ms / 1000 * CLOUD_SPEED)
+        travel = int(deco_ms(game) / 1000 * CLOUD_SPEED)
         x = travel % 280 - 280
         while x < 1048:
             atlas.draw(canvas, CLOUD_BOTTOM, x, int(entry * 51 + 973))
@@ -411,7 +418,7 @@ class HdWordRenderer:
         introduction they grow in (from their right edge, as Android's do)."""
         if game.phase in (-2, -1):
             return
-        scale = clamp((2800 - game.phase_ms) / 500) if game.phase == 0 else 1.
+        scale = clamp((2800 - game.phase_ms) / 500) if game.phase == 0 and not ui_motion.reduced() else 1.
         if scale <= 0:
             return
         strings = self.strings()
@@ -454,7 +461,8 @@ class HdWordRenderer:
             return
         lines = p.prompt.split('\n')[:3] if p.prompt else ()
         alpha = max(0., game.phase_ms / 800 - .2) if game.phase == 4 else 1.
-        progress = 1 - game.phase_ms / (2800 if game.phase == 0 else 1800) if game.phase in (0, 2) else 1.
+        progress = (1 - game.phase_ms / (2800 if game.phase == 0 else 1800)
+                    if game.phase in (0, 2) and not ui_motion.reduced() else 1.)
         font = self.font('big')
         for index, line in enumerate(lines):
             age = progress - index * .05 if game.phase in (0, 2) else progress
@@ -509,6 +517,12 @@ class HdWordRenderer:
             frame = SHARD_FRAME + int(shard.age / 1000 * 12) % 16
             atlas.draw(self.canvas, frame, round(shard.x), round(shard.y), sx=shard.scale, angle=shard.angle,
                        pivot=(26, 21))
+        if ui_motion.reduced():
+            # Limited Animations: no shards or flight; the found word's points wait beside the score until counted
+            waiting = state.pending + sum(value for value, _, _ in state.flying)
+            if waiting > 0:
+                self.text('status', f'+{waiting}', 620, SCORE_EFFECT_TARGET[1], right=True)
+            return
         for value, (x, y), age in state.flying:
             f = ease(age / FLY_MS)
             self.text('status', f'+{value}', x + (SCORE_EFFECT_TARGET[0] - x) * f,
@@ -531,6 +545,8 @@ class HdWordRenderer:
         age = banner.age_ms
         scale = clamp(age / banner.enter_ms)
         alpha = scale if age < banner.enter_ms else clamp(1 - ((age - banner.enter_ms) / banner.hold_ms - .6) / .6)
+        if ui_motion.reduced():
+            scale = alpha = 1.                  # (Limited Animations: whole for as long as it's up)
         lines = text.split('\n')
         font = self.font('big')
         top = 512 - len(lines) * font.height * scale / 2
@@ -619,8 +635,8 @@ class HdWordRenderer:
             return
         details, engine = session.pending.details, session.engine
         atlas = self.atlas(ATLAS)
-        t = game.visual_ms / 1000
-        intro = game.phase == 0
+        t = deco_ms(game) / 1000
+        intro = game.phase == 0 and not ui_motion.reduced()
         progress = 1 - game.phase_ms / 2800 if intro else 1.
         grow = ease(progress, .2, .52, .9) if intro else 1.
         fade = ease(progress, .2, .52) if intro else 1.
@@ -649,7 +665,7 @@ class HdWordRenderer:
                         size = 1 + .3 * (1 - ease(age, .7, 1.))
                     atlas.draw(self.canvas, RING, cx - 124, cy - 128, sx=size * 1.17, angle=angle, pivot=(124, 128))
             else:
-                pulse = abs(math.sin(game.visual_ms / 1000 * .8 * math.pi))
+                pulse = abs(math.sin(deco_ms(game) / 1000 * .8 * math.pi)) if not ui_motion.reduced() else 1.
                 size = 1.17 * (1 - (.15 - pulse)) if pulse < .15 else 1.17
                 atlas.draw(self.canvas, RING, cx - 124, cy - 128, sx=size, angle=angle, pivot=(124, 128))
             if grow <= 0:
@@ -795,7 +811,7 @@ class HdWordRenderer:
                     back = transition.board[i]
                 elif game.phase in (2, 6) and (not transition or transition.mode == 'shrink'):
                     size = ease(clamp((game.board_entry_ms - delay) / 600), bounce=.8)
-                elif game.phase == 0:
+                elif game.phase == 0 and not ui_motion.reduced():
                     size = clamp((2800 - game.phase_ms) / 1400)
                 if size <= 0:
                     continue

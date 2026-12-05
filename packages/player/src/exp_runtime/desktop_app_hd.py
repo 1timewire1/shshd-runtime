@@ -16,6 +16,7 @@ from types import SimpleNamespace
 import time
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .app_icon import game_icon_surface, icon_surface
 from .desktop_pause import ease_in_out
@@ -1138,7 +1139,7 @@ class AppScreens:
         if self.slide is not None:
             direction, previous, start = self.slide
             progress = ease_in_out(min(1., (now - start) / SLIDE_MS))
-            if progress >= 1:
+            if progress >= 1 or ui_motion.reduced():        # (Limited Animations: the new page at once)
                 self.slide = None
             else:
                 width = FRAME[0] * S
@@ -1163,7 +1164,7 @@ class AppScreens:
         if fade is not None and screen == 'games':
             # After More Games (the game's menu faded to black): the chooser fades in from black (owner, 2026-11-28)
             progress = (time.monotonic() - fade) * 1000 / CHOOSER_FADE_MS
-            if progress >= 1:
+            if progress >= 1 or ui_motion.reduced():
                 app.chooser_fade = None
             else:
                 black = pygame.Surface(canvas.get_size())

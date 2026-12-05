@@ -21,6 +21,7 @@ import math
 import random
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .graphics import faded, opaque
 from .shs.football import SELECTED_FRAMES, PLAY_FRAMES as ANDROID_PLAY_FRAMES
@@ -213,7 +214,7 @@ class HdFootballRenderer:
             ref = LINE_TABLE[yard // 10] if yard % 10 == 0 else FIVE_YARD_LINE
             field.draw(self.canvas, ref, int(y * -0.4354067 + 140), int(y - 56) + dy, origin=True)
         haze = self.haze()
-        ms = game.visual_ms
+        ms = 0 if ui_motion.reduced() else game.visual_ms      # (Limited Animations: the haze holds still)
         hx = int(math.fmod(int(ms * -0.02), 640))   # C's remainder keeps the sign
         hy = int(ms * 0.05) % 960
         rows = range(2) if not dy else range(-(-dy // 960) - 1, 2 + -(-dy // 960))
@@ -330,6 +331,8 @@ class HdFootballRenderer:
         main = self.atlas(MAIN)
         alpha = math.sin(timer / 1000 * 4) * .3 + .7
         angle = (timer / 1000 * 360) % 360
+        if ui_motion.reduced():
+            alpha, angle = 1., 0.               # (Limited Animations: the ring marks the play without turning)
         image = main.image(RING_CYAN)
         w, h = image.get_size()
         ring = pygame.transform.rotate(image, -angle)
@@ -373,7 +376,7 @@ class HdFootballRenderer:
         velocity, gravity 0.0001 px/ms^2, spin and fade. The native code draws its
         randomness from the game's cosmetic stream; here it is a private generator, so
         the pattern differs from the device's but nothing script-visible does."""
-        if game.phase not in (9, 10):
+        if game.phase not in (9, 10) or ui_motion.reduced():   # (Limited Animations: no stars)
             self.stars = []
             self.star_key = None
             return
@@ -483,6 +486,8 @@ class HdFootballRenderer:
         remaining = game.phase_ms
         slot = min(3, max(0, int(remaining // 600)))
         r = max(0., min(1., (remaining - slot * 600) / 600))
+        if ui_motion.reduced():
+            r = .5                              # (Limited Animations: each number whole while it counts)
         if slot:
             frame = COUNTDOWN_FRAMES[slot]
             t = max(0., 2 * (r - .5))

@@ -10,6 +10,7 @@ import io
 import math
 
 from . import graphics as pygame
+from . import motion as ui_motion
 from .desktop_nr_arena_x360 import BMFont, addon_skin, animation_source
 from .desktop_x360_deck import FX, SCORE_BOX, X360Deck
 from .desktop_x360_slot import X360SlotRenderer
@@ -153,6 +154,8 @@ class X360DissRenderer(X360Deck):
         after its tutorial returns, as the countdown starts (episode3/practice_diss_001: Wait(2)), and the others start him
         at once, before theirs. Whether it's that round goes by the tutorial's being due, which is only different if the
         player skipped the morning's practice. Only the drawing depends on this, so it's kept here, not in the game."""
+        if ui_motion.reduced():
+            return None                         # (Limited Animations: Josh stands; nothing in the game depends on it)
         if self._dancer is not game:
             self._dancer, self._dance_from = game, None if game.tutorial else 0
         if self._dance_from is None and game.phase not in (OPENING, TUTORIAL, READY):

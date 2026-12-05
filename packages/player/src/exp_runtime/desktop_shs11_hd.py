@@ -17,6 +17,7 @@ import math
 from types import SimpleNamespace
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .desktop_shs11_memory import memory_spec, translated_text
 from .desktop_word_hd import (ATLAS, EFFECT_SLOTS, FRAME, HEADING_LINES, HEADING_SLIDE, SHARDS, TOP_FACE, EffectState, HdWordRenderer, Shard,
@@ -237,6 +238,8 @@ class Shs11HdRenderer(HdWordRenderer):
                 turn = self.turns[cell] = [face, turn[0] if turn else '', game.visual_ms]
             length = ((SHUT_MS if not face else game.row[FLASH_MS_WORD]) if reflex else TURN_MS)
             angle = (1 - clamp(turn_ms(game.visual_ms - turn[2], cell) / length)) * 180
+            if not reflex and ui_motion.reduced():
+                angle = 0       # (Limited Animations: Memory's cubes show their face at once; Reflex's turn is its timing)
             self.cube(3, 3, cell % 3, cell // 3, mode, face, turn[1] if angle else '', angle=angle)
 
     def warm_icons(self, game):
@@ -257,7 +260,7 @@ class Shs11HdRenderer(HdWordRenderer):
         """The cue as the word game's question, and its word as the keyword."""
         if not game.word or game.phase == GOAL:
             return
-        since = game.phase_ms if game.phase == CUE else CUE_MS
+        since = game.phase_ms if game.phase == CUE and not ui_motion.reduced() else CUE_MS     # (Limited Animations)
         font = self.font('status')
         for index, (line, (x, y)) in enumerate(zip(font.wrap(self.cue_line(game), 768 - 2 * 250)[:3], HEADING_LINES)):
             x += int((1 - ease(since / 1800 + (2 - index) * .1, 0, .9, .85)) * HEADING_SLIDE)
@@ -336,7 +339,7 @@ class Shs11HdRenderer(HdWordRenderer):
         """The word game's "+N": it waits over its cell, then flies to the score as it arrives."""
         for ms, points, cell in game.pending:
             x, y = self.cell_center(BOARD, cell) if cell >= 0 else (384, 512)
-            if ms < 400:
+            if ms < 400 and not ui_motion.reduced():   # (Limited Animations: it waits over its cell, then is counted)
                 f = ease(1 - ms / 400)
                 x, y = x + (520 - x) * f, y + (84 - y) * f
             self.text('status', f'+{points}', x, y)
@@ -371,6 +374,8 @@ class Shs11HdRenderer(HdWordRenderer):
     def banner_text(self, text, age, length):
         scale = clamp(age / 200)
         alpha = scale if age < 200 else clamp(1 - (age / length - .6) / .4)
+        if ui_motion.reduced():
+            scale = alpha = 1.                  # (Limited Animations: whole for as long as it's up)
         self.scaled_text('big', text, 384, 512, scale, alpha)
 
     def cell_at(self, x, y):

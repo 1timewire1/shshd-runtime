@@ -21,6 +21,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .dialogue_animation import DialoguePortrait
 from .fonts import Glyph, TextStyle
@@ -232,7 +233,7 @@ class FaceplaceAlertRenderer:
     @staticmethod
     def slide(progress):
         """UIView's default ease-in-out over the 0.2 s slide."""
-        p = min(1.0, max(0.0, progress))
+        p = ui_motion.settled(min(1.0, max(0.0, progress)))        # (Limited Animations: in place at once)
         return p * p * (3 - 2 * p)
 
     def draw(self, engine, toast):

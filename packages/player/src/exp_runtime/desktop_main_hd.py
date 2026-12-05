@@ -29,6 +29,7 @@ Not decompiled: the exact origin of the button group (fitted to the photo).
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .graphics import faded
 from .hd_ui import HdUi, S, FRAME
@@ -119,8 +120,9 @@ class HdMainMenu(HdUi):
             return False
 
     def start(self, *, intro):
-        """Enter the screen: `intro` runs the first-launch entrance, otherwise only the buttons slide in."""
-        self.age, self.intro, self.pressed, self.leaving = 0.0, intro, None, None
+        """Enter the screen: `intro` runs the first-launch entrance, otherwise only the buttons slide in. Limited
+        Animations (motion.py): no entrance; the photo, ribbon and buttons are in place at once."""
+        self.age, self.intro, self.pressed, self.leaving = 0.0, intro and not ui_motion.reduced(), None, None
 
     def leave(self):
         """A main-menu option was taken: the buttons slide out (`animateMainMenuButtonsOut(0)`). Input closes."""
@@ -130,7 +132,7 @@ class HdMainMenu(HdUi):
     @property
     def left(self):
         """Whether the buttons have slid out completely."""
-        return self.leaving is not None and self.age - self.leaving >= LEAVE_TIME
+        return self.leaving is not None and (self.age - self.leaving >= LEAVE_TIME or ui_motion.reduced())
 
     def tick(self, seconds):
         self.age += seconds
@@ -141,7 +143,7 @@ class HdMainMenu(HdUi):
 
     @property
     def ready(self):
-        return self.leaving is None and self.age >= self.buttons_start + READY_AFTER
+        return self.leaving is None and (self.age >= self.buttons_start + READY_AFTER or ui_motion.reduced())
 
     # ------------------------------------------------------------ art
 
@@ -255,6 +257,8 @@ class HdMainMenu(HdUi):
 
     def slide(self, index):
         """The x offset (points) of the `index`th sliding layer (0 wedge, 1-4 buttons)."""
+        if ui_motion.reduced():
+            return SLIDE_FROM if self.leaving is not None else 0.0
         if self.leaving is not None:
             progress, hold = layer_progress(self.age - self.leaving, OUT_DELAYS[index])
             return keyframes((0, hold, hold + .04, 1), (0.0, 0.0, SLIDE_OVERSHOOT, SLIDE_FROM), progress)
@@ -263,6 +267,8 @@ class HdMainMenu(HdUi):
 
     def pop(self):
         """The gear's scale: in 0.01 -> 1.2 -> 1, out 1 -> 1.2 -> 0."""
+        if ui_motion.reduced():
+            return 0.0 if self.leaving is not None else 1.0
         if self.leaving is not None:
             progress, hold = layer_progress(self.age - self.leaving, GEAR_OUT_DELAY)
             return keyframes((0, hold, hold + .04, 1), (1.0, 1.0, 1.2, 0.0), progress)
@@ -272,6 +278,8 @@ class HdMainMenu(HdUi):
     def info_alpha(self):
         """The info button's opacity (`createFadeAnimationForLayer`, 0.6 s): in from 2p + 0.32, out from 3p + 0.08
         (p = 0)."""
+        if ui_motion.reduced():
+            return 0.0 if self.leaving is not None else 1.0
         if self.leaving is not None:
             return 1.0 - max(0.0, min(1.0, (self.age - self.leaving - INFO_OUT_AT) / INFO_FADE))
         return max(0.0, min(1.0, (self.age - 2 * self.buttons_start - INFO_IN_AT) / INFO_FADE))

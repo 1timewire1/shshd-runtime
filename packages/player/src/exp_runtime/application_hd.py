@@ -19,6 +19,7 @@ import webbrowser
 from . import graphics as pygame
 
 from . import graphics
+from . import motion as ui_motion
 from .desktop_boot_hd import FLASH_TOTAL, HdBootScreen, JINGLE, LOADING_TIME
 from .desktop_hd_menu import HdMenuWindows
 from .desktop_main_hd import HdMainMenu
@@ -696,7 +697,7 @@ class HdShell:
 
     def draw_leaving(self, canvas):
         """The in-game pause menu's box zooming out (`zoom_out`)."""
-        if self.leaving is not None:
+        if self.leaving is not None and not ui_motion.reduced():        # (Limited Animations: gone at once)
             box, ms = self.leaving
             scale = pause_scale(PAUSE_OPEN_MS - ms)
             box = pygame.transform.smoothscale(box, tuple(max(1, round(length * scale)) for length in box.get_size()))
@@ -707,7 +708,7 @@ class HdShell:
         if self.fade is None:
             return 0.0
         kind, age, _, time = self.fade
-        t = min(1.0, max(0.0, age) / time)
+        t = 1.0 if ui_motion.reduced() else min(1.0, max(0.0, age) / time)     # (Limited Animations: a cut)
         return t if kind == 'out' else 1 - t
 
     def draw_fade(self, canvas):
@@ -737,7 +738,7 @@ class HdShell:
                 layer = pygame.Surface(canvas.get_size(), pygame.SRCALPHA).convert_alpha()
                 self.windows.draw(layer, current, variables=self.variables(), pressed=self.pressed or self.focus,
                                   body_scroll=self.body_scroll)
-                shift = 1 - ease_in_out(min(1., self.window_ms / PAUSE_OPEN_MS))
+                shift = 0 if ui_motion.reduced() else 1 - ease_in_out(min(1., self.window_ms / PAUSE_OPEN_MS))
                 canvas.blit(layer, (round(canvas.get_width() * shift), 0))
                 return
             scale = pause_scale(self.window_ms)

@@ -10,6 +10,7 @@ Off by default: a mouse drag on desktop stops where it ends; touch hosts turn it
 import math
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 ENABLED = False
 RATE = 0.998            # UIScrollViewDecelerationRateNormal: the speed kept each millisecond
@@ -55,11 +56,12 @@ class Fling:
             del self.samples[0]
 
     def release(self, now=None):
-        """The finger lifted: coast at the drag's latest speed (if enabled and it was still moving)."""
+        """The finger lifted: coast at the drag's latest speed (if enabled and it was still moving). Limited Animations
+        (motion.py): it stops where the finger left it."""
         now = _now() if now is None else now
         samples, self.samples = self.samples, []
         recent = [sample for sample in samples if now - sample[0] <= WINDOW_MS]
-        if not ENABLED or len(recent) < 2 or now - recent[-1][0] > RESTED_MS:
+        if not ENABLED or ui_motion.reduced() or len(recent) < 2 or now - recent[-1][0] > RESTED_MS:
             return
         (start, first), (end, last) = recent[0], recent[-1]
         if end - start < 8:

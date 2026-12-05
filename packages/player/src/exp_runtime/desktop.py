@@ -2270,7 +2270,7 @@ class Desktop:
         """Whether a warp's fade back in (Skip Ahead, Undo, a restart: kind 6) still hides more than 1 - WARP_SHOWN of the
         frame."""
         fade = self.fade
-        if not fade or fade.get('kind') != 6 or fade.get('phase') != 'in':
+        if not fade or fade.get('kind') != 6 or fade.get('phase') != 'in' or ui_motion.reduced():
             return False
         ms = pygame.time.get_ticks() - fade['since']
         return scene_fade.coverage(6, 'in', ms) > 1 - self.WARP_SHOWN
@@ -2279,6 +2279,8 @@ class Desktop:
         fade = self.fade
         if fade['frozen'] is not None:
             self.window.blit(fade['frozen'], (0, 0))
+        if ui_motion.reduced():
+            return              # (Limited Animations: no fade; the new picture comes when the old one goes)
         ms = pygame.time.get_ticks() - fade['since']
         self._draw_cover(fade['kind'], scene_fade.coverage(fade['kind'], fade['phase'], ms))
 
@@ -2295,7 +2297,7 @@ class Desktop:
             alpha = 1 - ease_in_out((MINIGAME_EXIT_MS - game.phase_ms) / MINIGAME_FADE_MS)
         else:
             alpha = ease_in_out((now - self.minigame_shown[1]) / MINIGAME_FADE_MS)
-        if alpha < 1 and not self.capture:
+        if alpha < 1 and not self.capture and not ui_motion.reduced():     # (Limited Animations: no fade)
             self.panel_alpha = alpha
             background = self.dialogue_renderer.image(engine.panel.background_id)
             self.pending_background = background
@@ -2311,7 +2313,7 @@ class Desktop:
         if handover['since'] is None:
             handover['since'] = now
         ms = now - handover['since']
-        if ms >= LOADING_CLOSE_MS or self.capture:
+        if ms >= LOADING_CLOSE_MS or self.capture or ui_motion.reduced():
             self.loading_handover = None
             return
         area = getattr(self, 'picture_frame', self.bg_viewport)
@@ -2333,7 +2335,7 @@ class Desktop:
         if handover['since'] is None:
             handover['since'] = now
         ms = now - handover['since']
-        if ms >= ARENA_HANDOVER_MS or self.capture:
+        if ms >= ARENA_HANDOVER_MS or self.capture or ui_motion.reduced():
             self.arena_handover = None
             return
         area = getattr(self, 'picture_frame', self.bg_viewport)
@@ -2348,7 +2350,11 @@ class Desktop:
         """The session's queued transition over the frame (fade_transition.FadeTransition; Android's has no layers)."""
         transition = self.session.engine.scene_transition
         if transition is not None and transition.active and transition.coverage > 0:
-            self._draw_cover(transition.selector, transition.coverage)
+            # Limited Animations: no blinds or fade; only the covered moment between the two screens is black. The engine
+            # still holds its tick for the transition's time.
+            amount = (1. if transition.phase == 1 else 0.) if ui_motion.reduced() else transition.coverage
+            if amount > 0:
+                self._draw_cover(transition.selector, amount)
 
     def _ui_closed(self, action):
         """Whether `action` is an answered menu, entry or picker waiting under the queued fade-out: it has closed
@@ -4189,7 +4195,7 @@ class Desktop:
             self.ui_handover = None
             return
         t = (now - handover['since']) / self.HANDOVER_MS
-        if t >= 1:
+        if t >= 1 or ui_motion.reduced():          # (Limited Animations: gone at once)
             self.ui_handover = None
             return
         alpha = round(255 * (1 - default_ease(max(0., t))))
@@ -4201,7 +4207,7 @@ class Desktop:
         if change is None:
             return None
         t = (now - change['since']) / self.LOCATION_CHANGE_MS
-        if t >= 1:
+        if t >= 1 or ui_motion.reduced():          # (Limited Animations: the new picture at once)
             self.location_changing = None
             return None
         return dict(p=default_ease(max(0., t)), old=change['old'], **{'from': change['start']})
@@ -4545,8 +4551,9 @@ class Desktop:
         pygame.draw.rect(layer, border_color, (0, 0, width, header_h + body_h), 2,
                          border_top_left_radius=8, border_top_right_radius=8,
                          border_bottom_left_radius=8, border_bottom_right_radius=8)
-        layer = faded(layer, toast.alpha)
-        slide = round(16 * (1 - toast.enter_progress))
+        enter = ui_motion.settled(toast.enter_progress)        # (Limited Animations: in place at once)
+        layer = faded(layer, round(255 * enter))
+        slide = round(16 * (1 - enter))
         self.canvas.blit(layer, (SIZE[0] - width - margin, margin - slide))
 
     def _faceplace_toast_portrait(self, character_id, expression):
@@ -6849,6 +6856,8 @@ class Desktop:
                 self.choice_held = None
                 self._answer_now(value)
         if self.active and self.menu_open and self.pause_closing:
+            if ui_motion.reduced():
+                self.pause_elapsed_ms = min(self.pause_elapsed_ms, elapsed_ms)     # (Limited Animations: gone at once)
             remaining, self.pause_elapsed_ms = self.pause_elapsed_ms, max(0, self.pause_elapsed_ms - elapsed_ms)
             if not self.pause_elapsed_ms:
                 self.menu_open = self.pause_closing = False
@@ -6914,11 +6923,11 @@ class Desktop:
             self.panels_overlay = False         # (room beside the game now, or the setting off)
         goal = 1.0 if self.panels_overlay else 0.0
         if self.overlay_progress != goal:
-            move = elapsed_ms / self.OVERLAY_MS
+            move = 1.0 if ui_motion.reduced() else elapsed_ms / self.OVERLAY_MS   # (Limited Animations: at once)
             self.overlay_progress = (min(goal, self.overlay_progress + move) if self.overlay_progress < goal
                                      else max(goal, self.overlay_progress - move))
         target = 1.0 if self.panels_open else 0.0
-        step = elapsed_ms / 250  # Not a recovered native duration; a reasonable slide speed.
+        step = 1.0 if ui_motion.reduced() else elapsed_ms / 250  # Not a recovered native duration; a reasonable slide speed.
         if self.panels_progress < target:
             self.panels_progress = min(target, self.panels_progress + step)
         elif self.panels_progress > target:

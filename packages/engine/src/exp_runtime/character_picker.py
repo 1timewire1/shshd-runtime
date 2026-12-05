@@ -28,7 +28,8 @@ class PortraitMotion:
 
     @property
     def pose(self):
-        t = self.elapsed_ms / SWAP_MS
+        from . import motion
+        t = 1. if motion.reduced() else self.elapsed_ms / SWAP_MS      # (Limited Animations: in place at once)
         return tuple(a + (b - a) * t for a, b in zip(self.start, self.end))
 
 

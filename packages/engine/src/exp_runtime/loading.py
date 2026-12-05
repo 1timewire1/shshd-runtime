@@ -50,7 +50,10 @@ class LoadingScreen:
     def animation_frame(self, *, ios=False):
         # Android 0008952c/00136a30: 500 ms per frame. Both iOS games'
         # initLoadingBar (SHS 0003da88, CoD 0001d4cc) use 70 ms instead.
-        # This presentation clock does not change the service-91 wait.
+        # This presentation clock does not change the service-91 wait. Limited Animations (motion.py): one still frame.
+        from . import motion
+        if motion.reduced():
+            return 23
         return 23 + (self.elapsed_ms // (70 if ios else 500)) % 5
 
     def validate(self):

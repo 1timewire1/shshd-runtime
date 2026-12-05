@@ -20,6 +20,7 @@ Everything is drawn 2x supersampled into a full-frame layer (a point is `S` laye
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .hd_scale import S
 FRAME = (768, 1024)
@@ -65,13 +66,15 @@ def ease_out(t):
 
 def leave_x(from_x, seconds):
     """The tab's left edge `seconds` after its dismissal began, starting from `from_x`."""
-    t = min(1., max(0., seconds / LEAVE_S))
+    t = ui_motion.settled(min(1., max(0., seconds / LEAVE_S)))     # (Limited Animations: gone at once)
     return from_x + (KEYS[0] - from_x) * ease_out(t)
 
 
 def slide_x(seconds):
     """The tab's left edge, in points, `seconds` after the caption was requested."""
     t = (seconds - DELAY_S) / SLIDE_S
+    if t >= 1 or ui_motion.reduced():            # (Limited Animations: in place at once)
+        return KEYS[2]
     if t <= 0:
         return KEYS[0]
     if t >= 1:

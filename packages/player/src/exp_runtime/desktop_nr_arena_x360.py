@@ -12,6 +12,7 @@ import json
 import math
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .desktop_nr_arena import ENTRANCE_MS, FRAME, NATIVE, NRArenaRenderer, OX, SCREEN_HEIGHT, SCREEN_WIDTH
 from .desktop_x360_deck import FX, SCORE_BOX, X360Deck
@@ -493,7 +494,8 @@ class X360ArenaRenderer(X360Deck, NRArenaRenderer):
         if arena is None:
             return []                       # the panel closed: the bare frame, which fades out over the next screen
         ms = (ENTRANCE_MS - arena.exit_ms) if arena.leaving else arena.entrance_ms if arena.entering else ENTRANCE_MS
-        self._backdrop(whole, min(1, ms / 600) if moving else 1, now)
+        self._backdrop(whole, min(1, ms / 600) if moving and not ui_motion.reduced() else 1,
+                       0 if ui_motion.reduced() else now)       # (Limited Animations: clouds and rays hold still)
         drop = 0 if ms >= 800 else (1 - ms / 800) ** 2          # the HUD drops in over the first 800 ms
         rise = 0 if ms >= 1600 else 1 if ms <= 400 else (1 - (ms - 400) / 1200) ** 2   # the deck rises 400-1600 ms
         self._paint_x360(surface, arena, session, now, drop * -200, rise * 420, moving)
@@ -595,6 +597,8 @@ class X360ArenaRenderer(X360Deck, NRArenaRenderer):
         elif not carried_on:
             self._panel_switch = None
         into = (now - self._panel_switch) / PANEL_SWITCH_MS if self._panel_switch is not None else 1
+        if ui_motion.reduced():
+            into = 1                            # (Limited Animations: the panel switched at once)
         if 0 <= into < 1 and not moving:
             self._panel_on = panel if into >= .5 else not panel
             away = 2 * into if into < .5 else 2 - 2 * into
@@ -816,7 +820,8 @@ class X360ArenaRenderer(X360Deck, NRArenaRenderer):
         red combo style; box 0's under the meter and box 2's along the bottom in white with a black edge. "correct!"
         and "wrong!" flash as the YEAH! and OOOPS! stamps (decision 7)."""
         item_id, kind, variant = arena.hud[box][0], arena.hud[box][1], arena.hud[box][2]
-        if variant in (1, 2) and item_id != -1 and kind == 2 and not (arena.hud[box][5] & 1 and now // 350 % 2 == 0):
+        if variant in (1, 2) and item_id != -1 and kind == 2 and not (arena.hud[box][5] & 1 and now // 350 % 2 == 0
+                                                                            and not ui_motion.reduced()):
             area = self._anchor(arena, -1 - box)
             self._item_picture(surface, item_id, area.centerx, area.bottom + dy, 52)
         text = arena.labels[box]
@@ -1053,7 +1058,7 @@ class X360ArenaRenderer(X360Deck, NRArenaRenderer):
             sign = self._fresh_popup_sign(arena)
             self._spawn('bad' if sign == '-' or (sign is None and arena.feedback == 2) else 'good', x, y, now)
         self._fx_flash_ms = arena.keypad_flash_ms
-        self.effects = [e for e in self.effects if 0 <= now - e[3] < FX[e[0]]['life']]
+        self.effects = [e for e in self.effects if 0 <= now - e[3] < FX[e[0]]['life'] and not ui_motion.reduced()]
         for effect in self.effects:
             self._draw_effect(surface, effect, now)
 

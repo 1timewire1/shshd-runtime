@@ -17,6 +17,7 @@ import io
 import threading
 
 from . import graphics as pygame
+from . import motion as ui_motion
 from .desktop_nr_arena_x360 import animation_source
 from .desktop_x360_slot import FRAME, X360SlotRenderer
 from .x360_games import (BLEND_MS, CAST_ANIMS, CAST_IDLE, CLOSING, CLOSING_LEASH_MS, DOWN, LEFT, LEVEL_FULL, OPENING,
@@ -289,7 +290,7 @@ class X360LeashRenderer(X360SlotRenderer):
         name = 'updown' if game.wanted else 'leftright'
         arrows = self.scaled(spec['arrows'][name], (ICON, ICON))
         surface.blit(arrows, arrows.get_rect(center=ICON_CENTRE))
-        stick = self.cell(spec['stick'][name], game.anim_ms // FLIP_MS % 4)
+        stick = self.cell(spec['stick'][name], 0 if ui_motion.reduced() else game.anim_ms // FLIP_MS % 4)
         surface.blit(stick, stick.get_rect(center=ICON_CENTRE))
         if game.phase == READY:
             for text, y, height in ((HINT_TEXT, HINT_Y, HINT_HEIGHT), (START_TEXT, START_Y, START_HEIGHT)):

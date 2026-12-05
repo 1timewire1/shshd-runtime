@@ -40,6 +40,7 @@ import math
 import os
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 ENABLED = os.environ.get('SHSHD_TREE_ZOOM') == '1'
 DURATION_MS = 500                       # `setAnimationDuration: 0.5`
@@ -129,7 +130,7 @@ class TreeZoom:
             self.portrait_zoomed, self.portrait_t, self.game_down = False, 0.0, False
 
     def advance(self, elapsed_ms):
-        step = elapsed_ms / DURATION_MS
+        step = 1.0 if ui_motion.reduced() else elapsed_ms / DURATION_MS     # (Limited Animations: there at once)
         self.t = min(1.0, self.t + step) if self.zoomed else max(0.0, self.t - step)
         self.portrait_t = min(1.0, self.portrait_t + step) if self.portrait_zoomed else max(0.0, self.portrait_t - step)
 

@@ -11,6 +11,7 @@ import io
 import json
 
 from . import graphics as pygame
+from . import motion as ui_motion
 from .shs11_games import GRID_TEXT, BAD, BLANK, CELLS, CUE, DEAL, GOAL, HIDDEN, LOOK, NEXT, PLAY, READY, RIGHT, SHOWN, TIME_UP, WRONG
 
 ADDON, SPEC, FORMAT, VERSION = 'shs11', 26199, 'shshd-shs11', 1
@@ -259,7 +260,7 @@ class Shs11MemoryRenderer:
             cell = game.order[index]
             target = self.tile_centre(cell)
             start = (FRAME[0] // 2, BOX_Y + BANNER_HEIGHT // 2)
-            into = min(1.0, ms / max(1, game.letter_ms))
+            into = 1.0 if ui_motion.reduced() else min(1.0, ms / max(1, game.letter_ms))     # (Limited Animations: landed)
             share = into * 2 if into <= 0.25 else 0.5 + (into - 0.25) if into <= 0.5 else 0.75 + (into - 0.5) / 2
             place = (round(start[0] + (target[0] - start[0]) * share), round(start[1] + (target[1] - start[1]) * share))
             self.centred(surface, 'letters', game.word[index], place, LETTER_SCALE)
@@ -272,7 +273,8 @@ class Shs11MemoryRenderer:
         surface.blit(self.piece(spec['picture'], ring), (x + round(ring[4] * ART), y + round(ring[5] * ART)))
         step = game.total_ms // 8
         gone = min(8, (game.total_ms - game.clock_ms) // step)
-        blink = game.clock_ms < step and game.running and (game.clock_ms // 125) % 2 == 0
+        blink = (game.clock_ms < step and game.running and (game.clock_ms // 125) % 2 == 0
+                 and not ui_motion.reduced())       # (Limited Animations: no blink; the clock itself counts on)
         for segment in range(1, gone + 1):
             if blink and segment >= 7:
                 continue
@@ -298,7 +300,7 @@ class Shs11MemoryRenderer:
         spec = self._spec()[0]
         for ms, points, cell in game.pending:
             into = 1000 - ms
-            rise = round(FLOAT_RISE * min(1.0, into / FLOAT_RISE_MS))
+            rise = round(FLOAT_RISE * (1.0 if ui_motion.reduced() else min(1.0, into / FLOAT_RISE_MS)))
             picture = self.image(spec['floats'][1 if points >= 100 else 0])
             size = (round(picture.get_width() * ART), round(picture.get_height() * ART))
             key = ('float', size)

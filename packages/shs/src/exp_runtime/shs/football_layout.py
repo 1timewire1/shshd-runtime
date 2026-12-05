@@ -73,6 +73,9 @@ def help_motion(game, coach_width, frame_width=320):
     scaled up; everything else here is a resolution-independent progress/easing fraction or a delta already
     relative to `coach_width`, so only this edge needs to move."""
     coach_x = frame_width - coach_width
+    from ..motion import reduced
+    if reduced() and game.phase != 25:      # (Limited Animations, motion.py: the panel and coach in place at once)
+        return HelpMotion(7., 126., 1., 1., float(coach_x), 1.)
     if game.phase == 25:
         remaining = clamp(game.phase_ms / 800)
         keep_coach = game.half == 1 and not game.extra_help and bool(game.extra_instructions[int(game.defense)])

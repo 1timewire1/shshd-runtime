@@ -15,6 +15,7 @@ import json
 import math
 
 from . import graphics as pygame
+from . import motion as ui_motion
 from . import claire_rounds as cr
 from .claire_round_style import display_name
 from .addon_features import rounds_spec
@@ -809,7 +810,7 @@ class ClaireRoundRenderer:
         top = self.bar_top()
         self.canvas.blit(self.bottom_bar(), (0, round(top)))
         grow = 1.0
-        if self._expanded_at is not None and self.clock - self._expanded_at < COUNT_EXPAND_MS:
+        if self._expanded_at is not None and self.clock - self._expanded_at < COUNT_EXPAND_MS and not ui_motion.reduced():
             grow = 1 + 0.35 * math.sin(math.pi * (self.clock - self._expanded_at) / COUNT_EXPAND_MS)   # (itemCountExpand)
         self.text(f'{game.found_count}/{game.to_find} Items Found', True, round(COUNT_PX * grow), TEXT if grow == 1.0 else BLUE_DARK,
                   self.design(*FOUND_LINE, bottom=True), scale=kt)
@@ -824,7 +825,7 @@ class ClaireRoundRenderer:
             colour = BLUE_TEXT if game.extra[slot] else LIST_TEXT
             if game.locating and obj not in game.found:
                 colour = VALUE_TEXT                                                 # (the Psychic Locator's glow)
-            if game.focus_target == obj and (self.clock // 300) % 2:
+            if game.focus_target == obj and ((self.clock // 300) % 2 or ui_motion.reduced()):     # (Limited Animations: lit, no blink)
                 colour = VALUE_TEXT                                                 # (Focus: its name blinks)
             font = self.font(False, round(LABEL_PX * kt))
             surface = self.rendered(font, name, colour)
@@ -1076,7 +1077,7 @@ class ClaireRoundRenderer:
                 continue
             centre = self.view.to_canvas(*self.mark_centre(game, target))
             count = self.hud_entry('vfx_hint_starburst')[1][1]
-            star = self.frame('vfx_hint_starburst', (self.clock // 33) % count)
+            star = self.frame('vfx_hint_starburst', 0 if ui_motion.reduced() else (self.clock // 33) % count)
             star = self.scaled(star, 0.7 * self.k)
             self.canvas.blit(star, star.get_rect(center=(round(centre[0]), round(centre[1]))))
 
@@ -1090,7 +1091,7 @@ class ClaireRoundRenderer:
             _, found, _ = objects[obj]
             number, w, h, x, y = found
             t = age / cr.FOUND_MS
-            grow = 1 + (FOUND_POP - 1) * math.sin(math.pi * min(1, t * 1.5))
+            grow = 1. if ui_motion.reduced() else 1 + (FOUND_POP - 1) * math.sin(math.pi * min(1, t * 1.5))
             picture = self.sprite(game, number)
             size = (max(1, round(w * self.view.scale * grow)), max(1, round(h * self.view.scale * grow)))
             shown = pygame.transform.smoothscale(picture, size)
@@ -1187,7 +1188,7 @@ class ClaireRoundRenderer:
             return
         pages = self.own_part('tutorial')[1]['pages']
         page = pages[self.tutorial['page']]
-        typed = (self.clock - self.tutorial['start']) * TYPE_RATE / 1000
+        typed = 10 ** 6 if ui_motion.reduced() else (self.clock - self.tutorial['start']) * TYPE_RATE / 1000
         if typed < len(page['text']):
             self.tutorial['start'] = self.clock - len(page['text']) * 1000 / TYPE_RATE - 1
             return
@@ -1289,7 +1290,7 @@ class ClaireRoundRenderer:
         centre = (box.x + NARRATION_RING_AT[0] * c, box.y + NARRATION_RING_AT[1] * c)
         self.canvas.blit(ring, ring.get_rect(center=(round(centre[0]), round(centre[1]))))
         colour = tuple(skin.get('text') or TUTORIAL_TEXT)
-        typed = int((self.clock - self.tutorial['start']) * TYPE_RATE / 1000)
+        typed = 10 ** 6 if ui_motion.reduced() else int((self.clock - self.tutorial['start']) * TYPE_RATE / 1000)   # (Limited Animations: typed at once)
         for n, (line, inset) in enumerate(zip(lines, insets)):
             shown = line[:max(0, typed)]
             typed -= len(line) + 1

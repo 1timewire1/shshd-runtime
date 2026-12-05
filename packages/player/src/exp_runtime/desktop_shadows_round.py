@@ -24,6 +24,7 @@ import math
 import random as _random
 
 from . import graphics as pygame
+from . import motion as ui_motion
 from . import shadows_rounds as sr
 from .claire_round_style import display_name
 from .desktop_claire_round import ClaireRoundRenderer, clamp
@@ -407,7 +408,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             rect = pygame.Rect(0, 0, round(rect.width * fit), round(rect.height * fit))
             rect.center = room.center
         if self._pip_opened_at is not None:
-            t = clamp((self.clock - self._pip_opened_at) / PIP_OPEN_MS)
+            t = 1. if ui_motion.reduced() else clamp((self.clock - self._pip_opened_at) / PIP_OPEN_MS)   # (Limited Animations)
             grow = 0.975 + 0.025 * (1 - (1 - t) ** 5)
             rect = rect.inflate(round(rect.width * (grow - 1)), round(rect.height * (grow - 1)))
         return rect, rect.width / w, (left, top)
@@ -610,7 +611,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         if close_up is None or not game.pip_glow or not close_up.get('glow'):
             return
         number, w, h, left, top = close_up['glow']
-        phase = (self.clock % PIP_GLOW_MS) / PIP_GLOW_MS
+        phase = .5 if ui_motion.reduced() else (self.clock % PIP_GLOW_MS) / PIP_GLOW_MS      # (Limited Animations: lit, still)
         alpha = round(255 * (phase * 2 if phase < 0.5 else 2 - phase * 2))
         rect = self.scene_rect((left, top, w, h))
         picture = pygame.transform.smoothscale(self.sprite(game, number), rect.size)
@@ -744,10 +745,10 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
                     centre = (start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t)
                 else:
                     centre = end
-                pulse = 1 + 0.08 * math.sin(self.clock / 160)
+                pulse = 1. if ui_motion.reduced() else 1 + 0.08 * math.sin(self.clock / 160)
                 size = MARKER_SIZE * u * pulse
                 picture = pygame.transform.rotozoom(self.scaled_now('powerup_Hint', (size, size)),
-                                                    -(self.clock * MARKER_SPIN / 1000) % 360, 1)
+                                                    0 if ui_motion.reduced() else -(self.clock * MARKER_SPIN / 1000) % 360, 1)
                 self.canvas.blit(picture, picture.get_rect(center=(round(centre[0]), round(centre[1]))))
 
     def step_ring(self, game, elapsed_ms):
@@ -847,7 +848,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         """The multi-part note, sliding down from behind the top bar (0.3 s) while parts are being collected."""
         if not game.collecting or self._note_at is None:
             return
-        t = clamp((self.clock - self._note_at) / NOTE_MS)
+        t = 1. if ui_motion.reduced() else clamp((self.clock - self._note_at) / NOTE_MS)
         drop = (1 - (1 - t) ** 3) * NOTE_Y + (1 - (1 - (1 - t) ** 3)) * (-NOTE_SIZE[1] / 2)
         centre = self.top(0, drop)
         self.piece('componentObject_messaging_bg', centre, (NOTE_SIZE[0] * self.kt, NOTE_SIZE[1] * self.kt))
@@ -955,7 +956,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         self.canvas.blit(backing, (round(left), round(height - BACKING_SIZE[1] * kb)))
         self.say('ITEMS FOUND', 'RobotoSlab-Bold', LABEL_PX, self.TEAL, self.bottom(*ITEMS_HEADER), kb)
         grow = 1.0
-        if self._expanded_at is not None and self.clock - self._expanded_at < 850:
+        if self._expanded_at is not None and self.clock - self._expanded_at < 850 and not ui_motion.reduced():
             grow = round(1 + 0.35 * math.sin(math.pi * (self.clock - self._expanded_at) / 850), 1)
         self.say(f'{game.found_count}/{game.to_find}', 'Roboto-Black', round(COUNT_PX * grow), self.COUNT,
                  self.bottom(*ITEMS_COUNT), kb)
@@ -990,7 +991,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             if charge > 0:
                 full = self.hud_scaled('btn_hint_full', rect.size)
                 if usable:
-                    pulse = 0.85 + 0.15 * math.sin(self.clock / 400)
+                    pulse = 1. if ui_motion.reduced() else 0.85 + 0.15 * math.sin(self.clock / 400)
                     full = full.copy()
                     full.set_alpha(round(255 * pulse))
                 shown = max(1, round(rect.height * charge))
@@ -999,7 +1000,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
             return
         scale = rect.width / SENSOR_SIZE
         if usable:
-            pulse = 0.85 + 0.15 * math.sin(self.clock / 400)
+            pulse = 1. if ui_motion.reduced() else 0.85 + 0.15 * math.sin(self.clock / 400)
             self.piece('btn_powerUp_HotCold_hover', rect.center, (109 * scale, 109 * scale), alpha=round(255 * pulse))
         self.piece('btn_powerUp_HotCold_disable', rect.center, rect.size)
         if charge < 1:
@@ -1109,7 +1110,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         scale = rect.width / SENSOR_SIZE
         ready = game.sensor_ready
         if ready:
-            pulse = 0.85 + 0.15 * math.sin(self.clock / 400)
+            pulse = 1. if ui_motion.reduced() else 0.85 + 0.15 * math.sin(self.clock / 400)
             self.piece('btn_powerUp_HotCold_hover', rect.center, (109 * scale, 109 * scale), alpha=round(255 * pulse))
         self.piece('btn_powerUp_HotCold_disable', rect.center, rect.size)
         if game.sensor_cooldown_ms and not game.sensor_on:
@@ -1367,7 +1368,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
                 standing = pygame.transform.smoothscale(picture, size)
                 standing = self._images[key] = pygame.transform.flip(standing, True, False) if flip else standing
             sign = 1 if flip else -1
-            t = clamp((self.clock - self.tutorial['entered']) / TUTORIAL_ENTER_MS)
+            t = 1. if ui_motion.reduced() else clamp((self.clock - self.tutorial['entered']) / TUTORIAL_ENTER_MS)
             x = sign * (500 + (TUTORIAL_CLAIRE_X - 500) * (1 - (1 - t) ** 5))
             foot = self.stage_point(x, -300)
             if foot_y is not None:
@@ -1386,7 +1387,7 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         # (the name over the tab and the body from the box's top left, as the stage's box has them)
         name_at = (box.left + (BOX[0] / 2 + BOX_NAME_AT[0]) * s, box.top + (BOX[1] - BOX_NAME_AT[1]) * s)
         self.say(page['name'].upper(), 'RobotoSlab-Bold', BOX_NAME_PX, self.TEAL_BRIGHT, name_at, s, anchor='midtop')
-        typed = int((self.clock - self.tutorial['start']) * TYPE_RATE / 1000)
+        typed = 10 ** 6 if ui_motion.reduced() else int((self.clock - self.tutorial['start']) * TYPE_RATE / 1000)   # (Limited Animations: typed at once)
         left, top = box.left + (BOX[0] / 2 + BOX_BODY_AT[0]) * s, box.top + (BOX[1] - BOX_BODY_AT[1]) * s
         left_over = typed
         for n, line in enumerate(lines):

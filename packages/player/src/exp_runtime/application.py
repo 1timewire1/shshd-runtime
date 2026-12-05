@@ -3928,7 +3928,7 @@ class Application:
 
     @frame_work
     def tick(self, elapsed):
-        self.sync_motion()
+        Application.sync_motion(self)       # (the class's, so stand-in shells in the tests run it too)
         if getattr(self, 'warp_notice_due', False):
             self.show_warp_notice()
         if getattr(self, 'sync', None) is not None:
@@ -4064,7 +4064,8 @@ class Application:
         if self.shell is not None:
             self.follow_delete_prompt()
         under = self.shell is not None and self.shell.overlay_active and self.shell.window_slides()
-        back = self.shell is not None and not under and self.picker_back_ms < PAUSE_OPEN_MS
+        back = (self.shell is not None and not under and self.picker_back_ms < PAUSE_OPEN_MS
+                and not ui_motion.reduced())            # (Limited Animations: no slide back)
         # (a 4:3 game's menus at 4:3: the picker is always over the live 4:3 main menu, which shows beside a list's card)
         live = self.picker_over_menu() or under or back or self.menu_wide()
         canvas = picker.draw(backdrop=not live)
@@ -4122,6 +4123,7 @@ class Application:
         self.buttons_in_frame = False
         canvas = self.renderer.draw(self)
         if (self.transition_from is not None and self.transition_age < self.transition_duration
+                and not ui_motion.reduced()             # (Limited Animations: the new screen at once)
                 and not self.message and not self.busy and self.update_prompt is None):
             if (self.library and self.transition_layer is not None
                     and getattr(self.renderer, 'layer', None) is not None):

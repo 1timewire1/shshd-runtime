@@ -16,6 +16,7 @@ from functools import lru_cache
 import re
 
 from . import graphics as pygame
+from . import motion as ui_motion
 from PIL import Image
 
 from .desktop_pause import ease_in_out
@@ -675,7 +676,8 @@ class HdPauseMenu:
         return False
 
     def start_slide(self, direction):
-        self.slide = (direction, self.shown, 0.) if self.shown is not None else None
+        # (Limited Animations, motion.py: the new page at once)
+        self.slide = (direction, self.shown, 0.) if self.shown is not None and not ui_motion.reduced() else None
         self.slid_controls = self.shown_controls     # the page sliding out takes its host controls along
         self.switches = None        # a page's switches first show at rest
 
@@ -714,6 +716,9 @@ class HdPauseMenu:
         if self.switches is None:
             self.switches = {}
         target = 1. if on else 0.
+        if ui_motion.reduced():                     # (Limited Animations: the knob where it goes, at once)
+            self.switches[key] = (target, target, SWITCH_MS)
+            return target
         start, end, elapsed = self.switches.get(key, (target, target, SWITCH_MS))
         position = start + (end - start) * ease_in_out(elapsed / SWITCH_MS)
         self.switches[key] = (position, target, 0.) if end != target else (start, end, elapsed)

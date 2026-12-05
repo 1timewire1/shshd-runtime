@@ -166,6 +166,51 @@ class ChoiceAndEmoticonTests(unittest.TestCase):
         self.assertEqual(emoticon_effects.still(99), [])
 
 
+class SceneAndLoadingTests(unittest.TestCase):
+    def test_the_location_pan_is_at_its_goal_at_once(self):
+        from exp_runtime.location_pan import LocationPan, center_x
+        pan = LocationPan()
+        pan.x(1, 960, 0)
+        with motion.limited():
+            self.assertEqual(pan.x(3, 960, 10), center_x(3, 960))
+        moving = LocationPan()
+        moving.x(1, 960, 0)
+        self.assertNotEqual(moving.x(3, 960, 10), center_x(3, 960))      # off: it glides
+
+    def test_the_loading_figure_holds_one_frame(self):
+        from exp_runtime.loading import LoadingScreen
+        screen = LoadingScreen(blocking=True, elapsed_ms=1500)
+        self.assertNotEqual(screen.animation_frame(), 23)
+        with motion.limited():
+            self.assertEqual({LoadingScreen(blocking=True, elapsed_ms=ms).animation_frame(ios=ios)
+                              for ms in range(0, 3000, 70) for ios in (False, True)}, {23})
+            screen.tick(500)                                            # (its wait still counts)
+        self.assertEqual(screen.elapsed_ms, 2000)
+
+
+@unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+class ScrollAndWindowTests(unittest.TestCase):
+    def test_a_flick_stops_where_the_finger_left_it(self):
+        from unittest.mock import patch
+        from exp_runtime import momentum
+        with patch.object(momentum, 'ENABLED', True):
+            def flicked():
+                fling = momentum.Fling()
+                for ms, value in ((0, 0.0), (20, 20.0), (40, 40.0)):
+                    fling.track(value, now=ms)
+                fling.release(now=40)
+                return fling
+            self.assertTrue(flicked().moving)
+            with motion.limited():
+                self.assertFalse(flicked().moving)
+
+    def test_windows_open_whole(self):
+        from exp_runtime.desktop_pause import PAUSE_OPEN_MS, pause_scale
+        self.assertLess(pause_scale(0), .01)
+        with motion.limited():
+            self.assertEqual({pause_scale(ms) for ms in (0, PAUSE_OPEN_MS // 2, PAUSE_OPEN_MS)}, {1.})
+
+
 @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
 class DesktopTests(unittest.TestCase):
     def setUp(self):
