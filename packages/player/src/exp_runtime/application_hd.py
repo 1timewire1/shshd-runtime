@@ -103,7 +103,10 @@ class HdShell:
         self.data = MenuEngineData(library.hd_raw_resource(17))
         self.windows = HdMenuWindows(library, self.data, app.renderer.art)
         self.stack = MenuStack(self.data, self.perform)
-        self.pause = HdPauseMenu(SimpleNamespace(library=library))
+        # (Options, Help & About and Data Management in the menus' Story UI skin where the game wears one: High School
+        # Story's, as CoD's CodPauseMenu does for Claire Hart's; owner, 2026-12-05)
+        from .desktop_pause_skin import SkinnedPauseMenu
+        self.pause = SkinnedPauseMenu(SimpleNamespace(library=library))
         self.pause.main_menu = True
         self.main.backdrop_enabled = lambda: app.state.hd_backdrop
         from .hd_ui import HdUi

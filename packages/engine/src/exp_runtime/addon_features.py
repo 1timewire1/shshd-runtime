@@ -47,7 +47,10 @@ The manifest (version 1; every part but `version` and `game` optional):
                                                         place in that list, place in the story]; the lists show in labels'
                                                         order, each in its places' order, and with `story_order` Now Airing's
                                                         button is that name and lists them all in story order (in place of
-                                                        Recently Played, which a game without air dates has otherwise)
+                                                        Recently Played, which a game without air dates has otherwise);
+                                                        optional "promos": [ids], its episodes that only promote other
+                                                        games (High School Story's Choices and Hollywood U promos), left out
+                                                        of its lists while Skip Promos' Other Games is on (owner, 2026-12-05)
 
 A game's built-in add-ons may be declared the same way by its profile (ADDON_MANIFESTS: Claire Hart's `chc` and `ch2`,
 owner 2026-11-28, in place of their rows in the tables). Those take part in the tables always, as the rows did, whatever
@@ -203,6 +206,9 @@ def _episode_groups(groups):
     order = groups.get('story_order')
     if order is not None and not (isinstance(order, str) and 0 < len(order) <= 40):
         raise ManifestError('episode_groups.story_order must be a name of at most 40 characters')
+    promos = groups.get('promos', [])
+    if not (isinstance(promos, list) and all(type(n) is int and str(n) in episodes for n in promos)):
+        raise ManifestError('episode_groups.promos must be a list of the episode ids it places')
 
 
 WEIGHTS_MAX = 256                    # sounds or stats one table may name
@@ -302,7 +308,8 @@ def contributions(addon_id, manifest):
     if 'episode_groups' in manifest:
         groups = manifest['episode_groups']
         out['EPISODE_GROUPS'] = {pack: dict(labels=tuple(groups['labels']), story_order=groups.get('story_order'),
-                                            episodes={int(k): tuple(v) for k, v in groups['episodes'].items()})}
+                                            episodes={int(k): tuple(v) for k, v in groups['episodes'].items()},
+                                            promos=frozenset(groups.get('promos', ())))}
     if 'rounds' in manifest:
         rounds = manifest['rounds']
         out['ROUND_SOURCES'] = {addon_id: (rounds['key_base'], rounds['key_count'], rounds['spec'], rounds['rules'])}

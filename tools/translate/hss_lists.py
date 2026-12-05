@@ -29,6 +29,9 @@ MAIN, SIDE, DATES, GUESTS, EVENTS, CLIQUES, EXTRAS = range(len(LISTS))
 # In-world promos for Pixelberry's other games (Choices twice, Hollywood U), kept as extras for now (owner, 2026-12-05:
 # revisit later, remove them or have Skip Promos cover them), and Extra Credit's intro (D10).
 EXTRA_CHAINS = frozenset({'tert_0077_choices', 'tert_0081_choicespromo', 'tert_hwu', 'tert_education'})
+# The Extras that only promote other games (the Choices stories and Hollywood U), which the player leaves out of the
+# lists while Skip Promos' Other Games is on (manifest `episode_groups.promos`; owner, 2026-12-05).
+PROMO_CHAINS = frozenset({'tert_0077_choices', 'tert_0081_choicespromo', 'tert_hwu'})
 MAIN_CHAIN = re.compile(r'(v\d{4}_)?(prim_\d{4}_\w+|tutorial\w*)')
 MONTH = re.compile(r'\.m(\d{1,2})\b')
 
@@ -157,4 +160,5 @@ def episode_groups(game, episodes=None, staging=hss_staging.load):
     index = {k: n for n, k in enumerate(used)}           # (only the lists that have episodes)
     return {'labels': [LISTS[k] for k in used], 'story_order': STORY_ORDER,
             'episodes': {str(e['episode']): [index[kind[e['chain']]], in_list[e['chain']], in_story[e['chain']]]
-                         for e in episodes}}
+                         for e in episodes},
+            'promos': sorted(e['episode'] for e in episodes if e['chain'] in PROMO_CHAINS)}

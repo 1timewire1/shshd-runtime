@@ -191,6 +191,12 @@ def _by_kind(episodes, groups):
             for (key, label), members in sorted(lists.items(), key=lambda item: item[0])]
 
 
+def promo_episodes(groups):
+    """(pack, episode id) of the episodes `groups` (episode_groups) mark as promos of other games, which the lists leave
+    out while Skip Promos' Other Games is on (High School Story's Choices and Hollywood U promos; owner, 2026-12-05)."""
+    return frozenset((pack, episode) for pack, table in (groups or {}).items() for episode in table.get('promos', ()))
+
+
 def story_order_name(groups):
     """The name of Now Airing's button and list in an add-on game whose lists by kind have a story order, or None."""
     return next((table['story_order'] for table in (groups or {}).values() if table.get('story_order')), None)

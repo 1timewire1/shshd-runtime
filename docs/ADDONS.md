@@ -904,6 +904,13 @@ These parts let a skin of your own differ further:
   (`desktop_main_hd.HdMainMenu.skin`; owner, 2026-12-01). The backdrop, the photo and the buttons' places stay. A light
   label on a busy pill may take an edge, `ui.pill_edge` `[r, g, b]` (High School Story's dark green round its white),
   instead of the drop shadow.
+- **The menus' screens** (owner, 2026-12-05): with the skin on the menus, SHS HD's Options (and its pages, Data
+  Management's included), Help & About, Episodes On Demand, Now Airing or Story Order and the grid's cards and buttons
+  wear it too, as CoD's do Claire Hart's (`desktop_pause_skin.SkinnedPauseMenu` as the main menu's card;
+  `desktop_skin_lists`: the list and grid mixins CoD's screens now share). A light skin's list (its `ui.colours.page`
+  light, High School Story's cream) takes rows on its page, its `rule` between them, category bands in its `band` (else
+  its `title`) and the play icons in its `teal`; `ui.colours.list` (SKIN_STYLE's names) overrides any of them. The grid's
+  tiles and the game chooser keep the app's look.
 - **A square frame:** `portrait_window`, the side (in the ring's 128 units) of the square the ring leaves open. The
   portrait then fills that window: scaled to its width, its top kept, cut to the square. Without it, the portrait
   stands on the disc and rises out of the ring, as CoD's do. The dialogue, choices and the character picker all draw

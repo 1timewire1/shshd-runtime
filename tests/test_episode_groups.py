@@ -22,6 +22,17 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(table['story_order'], 'Story Order')
         self.assertEqual(table['episodes'][20], (1, 1, 2))
 
+    def test_its_promos_are_kept_and_must_be_its_episodes(self):
+        from exp_runtime.addon_features import ManifestError, contributions, parse
+        from exp_runtime.game_chooser import promo_episodes
+        groups = dict(GROUPS, promos=[20])
+        table = contributions('shshss', parse(manifest(episode_groups=groups)))['EPISODE_GROUPS']
+        self.assertEqual(promo_episodes(table), frozenset({(31650, 20)}))
+        self.assertEqual(promo_episodes(contributions('shshss', parse(manifest()))['EPISODE_GROUPS']), frozenset())
+        for promos in ([99], ['20'], 20):
+            with self.subTest(promos=promos), self.assertRaises(ManifestError):
+                parse(manifest(episode_groups=dict(GROUPS, promos=promos)))
+
     def test_a_bad_one_is_refused(self):
         from exp_runtime.addon_features import ManifestError, parse
         for groups in ({'labels': [], 'episodes': {'1': [0, 0, 0]}},

@@ -2354,11 +2354,13 @@ class Application:
 
     def picker_classes(self, library=None):
         """The tile grid and list screens for this library's game (or `library`'s): SHS HD's, or the same in CoD's
-        dress."""
+        dress. SHS HD's take an add-on game's Story UI skin where it wears one (High School Story's; owner, 2026-12-05):
+        desktop_skin_lists."""
         if getattr(library or self.library, 'game_id', None) == 'cod':
             from .desktop_cod_episodes import CodEpisodeList, CodEpisodePicker
             return CodEpisodePicker, CodEpisodeList
-        return HdEpisodePicker, HdEpisodeList
+        from .desktop_skin_lists import shs_classes
+        return shs_classes()
 
     @library_answer
     def picker_available(self):
@@ -2384,6 +2386,9 @@ class Application:
         recent = getattr(getattr(old, 'model', None), 'recent', None)
         if recent is not None and recent != self.played_times():
             self.picker = None                          # (F3: Recently Played, built before an episode was played since)
+        skip_other = 'other' in tuple(getattr(self.state, 'skip_promos', None) or ())
+        if getattr(getattr(old, 'model', None), 'promos_hidden', skip_other) != skip_other:
+            self.picker = None                          # (Skip Promos' Other Games changed: the promos come or go)
         if self.picker is None or self.picker_style != style:
             keep = self.episode_filter()
             grid = airdates = None
@@ -2398,6 +2403,13 @@ class Application:
                 # its lists by kind, where its add-on gives them (High School Story's; owner, 2026-12-05)
                 groups = episode_groups(self.library.game_id, self.game_view['packs'])
                 story = story_order_name(groups) if not airdates else None
+                # its promos of other games left out while Skip Promos' Other Games is on (owner, 2026-12-05)
+                from .game_chooser import promo_episodes
+                hidden = promo_episodes(groups) if skip_other else frozenset()
+                if hidden:
+                    shown = keep
+                    keep = lambda record: (shown(record)
+                                           and (record.get('pack_id'), record.get('episode_id')) not in hidden)
                 if style == 'airing' and not airdates and not story:
                     # F3 (owner, 2026-11-29): no air dates, so Recently Played: the played first, then Not Played Yet
                     from .game_chooser import recently_played_rows
@@ -2429,6 +2441,7 @@ class Application:
             elif style == 'airing' and self.game_view is not None and not airdates:
                 model.recent = played                   # (F3: the list's title and each row's last-played date)
             model.played_times = self.played_times      # (G4: the info card's Last played, asked as it opens)
+            model.promos_hidden = skip_other
             cls = self.picker_classes()[0 if style == 'tile' else 1]
             self.picker = cls(self.library, model, self.saved_shot)
             if wide:
