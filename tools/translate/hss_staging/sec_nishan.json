@@ -1,5 +1,6 @@
 {
   "about": "Dungeons and Dorkness (Cliques batch C1, 2026-12-05): Nishan runs a game of Creatures and Caverns for you, Julian and Payton: the pass and the troll cannibals, the innkeeper, the treasure map, and the Earthtremor Drake guarding the last fragment of the EverBlade.",
+  "place": "prim_0005_nishan",
   "picks": {
     "sec_nishan_3": {"2": {"choose": true, "ask": "Who else should scout ahead?"},
                      "3": {"choose": true, "ask": "And who goes with them?"}}

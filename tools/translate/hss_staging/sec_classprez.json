@@ -1,5 +1,6 @@
 {
   "about": "Hail to the Chief (Cliques batch C3, 2026-12-05): the hallway, the club drive on the quad, and the party.",
+  "place": "prim_0005_nishan",
   "scenes": {
     "outro_sec_classprez_1": {
       "bg": "hallway", "music": "music_romance_friendly"

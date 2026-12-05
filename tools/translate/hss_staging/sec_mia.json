@@ -1,5 +1,6 @@
 {
   "about": "The Debutante Debacle (Cliques batch C1, 2026-12-05): Mia's dad cancels her debutante ball, so she throws her own: two dresses, a caterer fooled by an actor, waltz lessons, a garden for the ball, the cancelled credit card, and the simple ball her friends put on for her.",
+  "place": "prim_0008_mia",
   "scenes": {
     "outro_mia_1": {
       "bg": "quad", "music": "music_romance_tense_brewing",
