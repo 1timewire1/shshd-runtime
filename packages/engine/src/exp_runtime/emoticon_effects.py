@@ -134,6 +134,21 @@ def sprites(effect, t):
     return animate(t) if animate is not None and t > 0 else []
 
 
+# General's Limited Animations (motion.py): each effect as one still picture for as long as its line is up, in the pose
+# its entrance settles into (no pop, jitter, bob, rock or rising hearts).
+STILL = {LIGHTNING: (Sprite(LIGHTNING, 0, 0, 1.0, -12), Sprite(LIGHTNING, 11, 7, 0.85, -4)),
+         SWEAT: (Sprite(SWEAT, 2, 6, 0.8, 8),),
+         ANGER: (Sprite(ANGER, 0, 0, 1.0, 0),),
+         HEART: (Sprite(HEART, -4, -12, 0.7, 0), Sprite(HEART, 7, -22, 0.55, 0)),
+         EXCLAMATION: (Sprite(EXCLAMATION, 0, 0, 1.0, 0),),
+         QUESTION: (Sprite(QUESTION, 0, 0, 1.0, 0),)}
+
+
+def still(effect):
+    """The effect's pieces as one still picture (Limited Animations); an unknown effect draws nothing."""
+    return list(STILL.get(effect, ()))
+
+
 def start_ms(motion):
     """When the effect starts on a line, in DialogueAnimation.age_ms: once a new speaker's portrait has come in (as
     the relationship icons wait for it), at once for the same speaker."""

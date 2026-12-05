@@ -3,6 +3,7 @@ from dataclasses import replace
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import motion as ui_motion
 from .desktop_pause import draw_pause_gear
 
 from .fonts import TextStyle
@@ -131,7 +132,7 @@ class MessageRenderer:
         control.blit(image, image.get_rect(center=(60 * k, 30 * k)))
         self.text.draw_layout(control, 'TrebuchetMS_Bold14', label, 34 * k, 22 * k, scale=k)
         # CoD's control arrives at full size with the panel (owner's recording, 60 fps).
-        scale = 1. if cod else max(.001, min(1., panel.elapsed_ms / 250))
+        scale = 1. if cod or ui_motion.reduced() else max(.001, min(1., panel.elapsed_ms / 250))
         self.canvas.blit(pygame.transform.smoothscale(control, (max(1, round(140 * k * scale)),
                                                                max(1, round(60 * k * scale)))),
                          (round((245 - 60 * scale) * k), round((button_y - 30 * scale) * k)))

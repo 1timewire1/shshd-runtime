@@ -18,6 +18,7 @@ from .games import GAMES
 from .menu import MenuStrings
 from .portrait_effects import BALL_FRAMES, BALL_UNITS, STARBURST_FRAME, ball_alpha, starburst
 from . import emoticon_effects
+from . import motion as ui_motion
 from .ui_assets import ImagePack, Raster, Rect, UIAssetError, read_ui
 
 # shshd-runtime: a story-object picture's square (service 225; Classic's slots, photos chc_09 and chc_12: a pale cream square
@@ -1044,7 +1045,9 @@ class DialogueRenderer:
         k = self.scale * self.portrait_factor
         ax = rect.center[0] + side * rect.width * EFFECT_ANCHOR[0]
         ay = rect.center[1] - 5 - rect.height * EFFECT_ANCHOR[1]
-        for sprite in emoticon_effects.sprites(number, motion.age_ms - emoticon_effects.start_ms(motion)):
+        sprites = (emoticon_effects.still(number) if ui_motion.reduced()     # (Limited Animations: one still picture)
+                   else emoticon_effects.sprites(number, motion.age_ms - emoticon_effects.start_ms(motion)))
+        for sprite in sprites:
             size = max(1, round(emoticon_effects.SIZE * sprite.scale * k))
             if size < 2 or sprite.alpha <= 0:
                 continue
@@ -1121,8 +1124,13 @@ class DialogueRenderer:
         if getattr(font, 'source', None) is not None:
             self._draw_hd_notice(engine, layout, font, mode, name)
             return
+        still = ui_motion.reduced()     # Limited Animations: the letters where they rest, whole, until the notice ends
         for index, glyph in enumerate(layout.glyphs):
             image = self.text._glyph_image(NOTICE_FONT, glyph, motion.scale * k)
+            if still:
+                self.canvas.blit(image, (round(x + glyph.x * motion.scale * k),
+                                         round(y + (glyph.y - 40) * motion.scale * k)))
+                continue
             if motion.alpha < 255:
                 image = image.copy()
                 image = faded(image, motion.alpha)
@@ -1201,7 +1209,8 @@ class DialogueRenderer:
             extents.append((left, left + image.get_width()))
         shift = notice_shift(extents, self.edge_units * k, 320 * k, self.NOTICE_EDGE_PAD * k)
         for glyph in layout.glyphs:
-            state = hd_letter_state(text, elapsed, glyph.index)
+            # (Limited Animations: each letter at its place, whole, for as long as the notice lasts)
+            state = (1.0, 0.0) if ui_motion.reduced() else hd_letter_state(text, elapsed, glyph.index)
             if state is None:
                 continue
             alpha, offset = state
@@ -1609,7 +1618,9 @@ class DialogueRenderer:
     def continue_progress(self, session):
         """0..1 through the pill's 250 ms expansion, counted from when this
         dialogue page first shows its text complete. Purely visual, so it
-        runs on the renderer's own clock rather than engine or saved state."""
+        runs on the renderer's own clock rather than engine or saved state. Limited Animations: expanded at once."""
+        if ui_motion.reduced():
+            return 1.0
         now = pygame.time.get_ticks()
         key = (id(session), getattr(session, 'scene', None),
                getattr(getattr(session, 'vm', None), 'steps_executed', None),
@@ -1656,7 +1667,8 @@ class DialogueRenderer:
         for its reader is most of a story, and on a phone redrawing it unchanged was over half of each frame."""
         # shshd-runtime: `still` says so whether or not the layer is kept (Desktop._prime_games works in still frames).
         self.still = not (target is not None or not motion.at_rest or session.engine.notice_ms
-                          or (hasattr(session, 'portrait_effect') and session.portrait_effect() is not None)
+                          or (hasattr(session, 'portrait_effect') and session.portrait_effect() is not None
+                              and not ui_motion.reduced())          # (a still picture then: emoticon_effects.still)
                           or self.story_photo_moving(getattr(self, 'cached_page', None), motion)
                           or (not self.autoplay and self.has_hd_bundle() and self.continue_progress(session) < 1))  # the pill's own clock
         if not REUSE_AT_REST or not self.still:

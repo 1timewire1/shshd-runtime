@@ -23,6 +23,7 @@ import math
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .content import ContentError
 from .hd_layout import BankLayouts, HdLayouts, STRINGS_ID
@@ -263,7 +264,7 @@ class HdMessageRenderer:
         x0, _ = self.frame_point(self.left, 0)
         rect = pygame.Rect(round(x0 * S), 0, round(width), round(height))
         rect.centery = round((self.ORIGIN[1] + self.SCREEN[1] * self.K / 2) * S)
-        title_alpha = default_ease(min(1., panel.elapsed_ms / 250)) if self.TITLE_FADE else 1.
+        title_alpha = default_ease(min(1., panel.elapsed_ms / 250)) if self.TITLE_FADE and not ui_motion.reduced() else 1.
         ui.draw_panel(layer, rect, s, panel.title, self.SKIN_TITLE * unit)
         if title_alpha < 1:                                     # (the title fades in, as CoD's does)
             cover = ui.panel(rect.size, s, ui.font(self.SKIN_TITLE * unit, 'title').size(panel.title)[0])
@@ -279,7 +280,7 @@ class HdMessageRenderer:
         strings = self.strings()
         ready, wait, hint_ready, hint_wait = self.LABELS
         label = strings[ready] if panel.ready else f'{strings[wait]} ({panel.countdown})'
-        grow = min(1., panel.elapsed_ms / 250)
+        grow = ui_motion.settled(min(1., panel.elapsed_ms / 250))     # (Limited Animations: grown at once)
         if grow > 0:
             w, h = self.SKIN_PILL[0] * unit, self.SKIN_PILL[1] * unit
             piece = ui.pill((w, h), h / 57).copy()
@@ -299,7 +300,7 @@ class HdMessageRenderer:
         self.draw_bubble(layer, total, center)
         self.draw_widget(layer, header, height, top)
         tx, ty, tw, th = self.TALL_TITLE if header == self.TALL_HEADER else self.SHORT_TITLE
-        title_alpha = default_ease(min(1., panel.elapsed_ms / 250)) if self.TITLE_FADE else 1.
+        title_alpha = default_ease(min(1., panel.elapsed_ms / 250)) if self.TITLE_FADE and not ui_motion.reduced() else 1.
         if title_alpha > 0:
             self.text_block(layer, self.wrap(panel.title, self.TITLE_POINTS, tw), self.TITLE_POINTS,
                             self.left + tx, top + ty + self.TITLE_DROP + self.TITLE_NUDGE, tw, center=True,
@@ -310,7 +311,7 @@ class HdMessageRenderer:
         ready, wait, hint_ready, hint_wait = self.LABELS
         label = strings[ready] if panel.ready else f'{strings[wait]} ({panel.countdown})'
         inner_w, inner_h = self.WIDTH - 2 * self.BUBBLE_EDGE, total - 2 * self.BUBBLE_EDGE
-        grow = min(1., panel.elapsed_ms / 250)
+        grow = ui_motion.settled(min(1., panel.elapsed_ms / 250))     # (Limited Animations: grown at once)
         if grow > 0:
             self.draw_pill(layer, label, (self.SCREEN[0] / 2 + inner_w / 2 - self.PILL_INSET,
                                           center + inner_h / 2 + self.PILL_DROP), grow)

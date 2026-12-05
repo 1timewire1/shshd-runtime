@@ -507,6 +507,34 @@ class DialogueAnimation:
             self.expression_transition.settle()
         self.expression_decorations.settle()
 
+    def reduce(self):
+        """General's Limited Animations (motion.py): the page in its final state from its first frame, as a tap and a
+        settled save leave it: portrait in its ring, outgoing portrait gone, box open at its final size, name shown, text
+        out at once (Text Animation's 'instant'), Continue already expanded, relationship icons at rest, the line's
+        expression already crossfaded and HD's emotion effects over. The page's clock starts where its text would have
+        started, so Autoplay Dialogue still waits as long as the letters would have taken (letters_end_ms), and nothing
+        a script sees changes: only the line's expression reaches the hidden last-expression history at once rather than
+        a second in (Android) or on the first tick (iOS)."""
+        self.text_mode, self.wipe_lines, self.wipe_ms = 'instant', [], 0
+        self.elapsed_ms = max(self.elapsed_ms, min(self.duration_ms, self.text_delay_ms))
+        self.age_ms = max(self.age_ms, REST_AGE_MS)
+        self.revealed, self.complete = self.text_length, True
+        self.finish_requested, self.finish_step = True, 0     # (as a tap leaves it: visuals_finished needs one)
+        self.continue_ms = CONTINUE_MS
+        self.visuals_finished = True
+        self.housing_clipped = self.housing_clipped or self.native_lifecycle
+        if self.relationship:
+            self.relationship.settle()
+        if self.presentation_ms < self.expression_end_ms:
+            self.presentation_ms = self.expression_end_ms
+            if self.native_lifecycle and self.portrait and self.initial_expression != self.expression:
+                self.expression_transition = ExpressionTransition(
+                    self.initial_portrait, self.portrait, self.expression, EXPRESSION_END_MS - EXPRESSION_MS)
+        if self.expression_transition:
+            self.expression_transition.settle()
+        self.expression_decorations.settle()
+        return self
+
     def settle(self):
         """Old saves showed all text; migrate without replaying the entrance."""
         self.stop_layers()

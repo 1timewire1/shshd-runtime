@@ -418,7 +418,10 @@ def ease_in_out(t):
 def panel_alpha(shown_ms, closing_ms=None):
     """The menu view's alpha `shown_ms` after it appeared, or `closing_ms` after a row was tapped. The fade-out is a
     new UIView animation from the model value 1 (no `setAnimationBeginsFromCurrentState`), so a tap during the fade-in
-    first shows the panel whole."""
+    first shows the panel whole. Limited Animations (motion.py): whole while shown, gone once the tap's highlight ends."""
+    from . import motion
+    if motion.reduced():
+        return 1. if closing_ms is None or closing_ms < SELECT_MS else 0.
     if closing_ms is None:
         return ease_in_out(shown_ms / TRANSITION_MS)
     return 1 - ease_in_out((closing_ms - SELECT_MS) / TRANSITION_MS)
@@ -426,14 +429,20 @@ def panel_alpha(shown_ms, closing_ms=None):
 
 def fly_on(position, seconds, duration=FLY_ON_SECONDS):
     """Fraction of the way home (0 at the offsets, 1 in place) for the row at `position`: `tableView:cellForRowAt
-    IndexPath:` flies both labels on after position * 0.25 * duration / 2, over duration / 2."""
+    IndexPath:` flies both labels on after position * 0.25 * duration / 2, over duration / 2. Limited Animations: home."""
+    from . import motion
+    if motion.reduced():
+        return 1.
     delay, length = position * .25 * duration / 2, duration / 2
     return ease_in_out((seconds - delay) / length)
 
 
 def fly_off(position, selected, seconds, count=4, duration=QUIZ_FLY_OFF_SECONDS):
     """Fraction of the way out for `flyAwayLabels:`: the chosen row leaves after half the duration over the other
-    half; the rest after (count - distance) / count of a quarter, over a quarter."""
+    half; the rest after (count - distance) / count of a quarter, over a quarter. Limited Animations: gone at once."""
+    from . import motion
+    if motion.reduced():
+        return 1.
     half, quarter = duration / 2, duration / 4
     if position == selected:
         delay, length = half, duration - half

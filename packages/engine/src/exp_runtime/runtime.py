@@ -986,7 +986,11 @@ class Session:
                 mode = 'letters'
             else:
                 lines = [max(0, ceil(line.width / width * WIPE_LINE_MS)) for line in page.body.lines]
-        return motion.set_text(mode, lines)
+        motion.set_text(mode, lines)
+        from . import motion as ui_motion
+        if ui_motion.reduced():
+            motion.reduce()                 # General's Limited Animations: the page in its final state at once
+        return motion
 
     def _typed_length(self, details):
         """The source indices a page's reveal runs over. Android's cursor scans the whole remaining substring; the iOS

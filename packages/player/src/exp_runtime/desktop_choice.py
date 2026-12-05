@@ -8,6 +8,7 @@ from functools import lru_cache
 
 from .graphics import faded
 from . import graphics as pygame
+from . import motion as ui_motion
 
 from .choice import BODY_FONT, FOOTER_FONT, ChoiceLayout
 from .content import ContentError
@@ -1021,7 +1022,7 @@ class ChoiceRenderer:
             return
         k = self.scale
         _, capsule = self.skin_footer(ui, page, True)
-        t = 1 - game.effect_ms / game.HD_EFFECT_MS
+        t = .5 if ui_motion.reduced() else 1 - game.effect_ms / game.HD_EFFECT_MS   # (Limited Animations: held still)
         alpha = t / .1 if t < .1 else 1 if t < .9 else (1 - t) / .1
         delta = game.last_delta
         y = capsule.y - 8 * k - page.geometry.effect_rise * t * k
@@ -1215,7 +1216,7 @@ class ChoiceRenderer:
         d = g.density
         _, effect_font = self.quiz_fonts()
         # doScoreEffectAnimation: opacity 0, 1, 1, 0 at 0, 0.1, 0.9, 1 of 1 s while rising 30 points.
-        t = 1 - game.effect_ms / game.HD_EFFECT_MS
+        t = .5 if ui_motion.reduced() else 1 - game.effect_ms / game.HD_EFFECT_MS   # (Limited Animations: held still)
         alpha = t / .1 if t < .1 else 1 if t < .9 else (1 - t) / .1
         x, y, w, h = g.effect_box
         ux, uy = g.units(g.panel_x + x, page.footer_top + y - g.effect_rise * t)
@@ -1346,7 +1347,7 @@ class ChoiceRenderer:
                              (round(rect.x * k), round(rect.y * k), round(rect.width * k), k))
             game = session.engine.word_game
             offset = 0
-            if game and game.animation_ms:
+            if game and game.animation_ms and not ui_motion.reduced():      # (Limited Animations: in place)
                 offset = (game.animation_ms / 200) * (-210 if row.index % 2 == 0 else 410)
             self.canvas.set_clip(px(hit))
             self.text.draw_layout(self.canvas, BODY_FONT, row.text, (row.origin[0] + offset) * k,
@@ -1489,7 +1490,7 @@ class ChoiceRenderer:
                 color = (37, 147, 56) if game.last_delta > 0 else (255, 0, 0)
                 delta = self.text.layout(BODY_FONT, f'{game.last_delta:+d}', 40, TextStyle(14, 0, color))
                 self.text.draw_layout(self.canvas, BODY_FONT, delta, 275 * k,
-                                      (365 + game.animation_ms / 10) * k, scale=k)
+                                      (365 + (0 if ui_motion.reduced() else game.animation_ms / 10)) * k, scale=k)
         # The bar's hint is bank-13 string 40 for a timed choice (HD shows it:
         # "Touch choice before time runs out", `IMG_0085`), otherwise 38.
         hint = 'Touch the best choice'
