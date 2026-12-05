@@ -1031,6 +1031,23 @@ class SelectTests(unittest.TestCase):
         self.assertEqual([e['chain'] for e in episodes], ['seasonal_0002_cupid2016', 'seasonal_0003_other'])
         self.assertEqual(episodes[0]['runs'], ['seasonal_0001_cupid', 'seasonal_0002_cupid2016'])
 
+    def test_a_guests_recruit_offer_ends_their_episode(self):
+        # (2026-12-05: upsell_0004_beckettrecruit, "Do you have a place for me?", after upsell_0003_beckett)
+        game = FakeGame()
+        SCRIPTS['g.lua'] = ('function outro_g_1(co)\nhss.evt(co,"Beckett tells his story.", "")\nend\n'
+                            'function outro_r_1(co)\nhss.evt(co,"Do you have a place for me?", "")\nend\n')
+        self.addCleanup(SCRIPTS.pop, 'g.lua')
+        game.config['quest_chain_list'] = [
+            dict(id='upsell_0003_beckett', quest_list=[dict(id='g_1', title='The Hedgehog, Part 1',
+                                                            end_script=dict(script_name='g.lua', scene_name='outro_g_1'))]),
+            dict(id='upsell_0004_beckettrecruit', quest_list=[dict(id='r_1', title='Recruit Beckett',
+                                                                   end_script=dict(script_name='g.lua', scene_name='outro_r_1'))])]
+        self.assertEqual([e['chain'] for e in hss.select(game)], ['upsell_0003_beckett'])
+        project, report = hss.translate(game, 'upsell_0003_beckett', keys=keys_for(game), art=False, staging={})
+        self.assertEqual(report['quests'], 2)
+        texts = [e['text'] for e in play(project, [1, 2, 3, 0]) if e['kind'] == 'line']
+        self.assertEqual(texts[-2:], ['Beckett tells his story.', 'Do you have a place for me?'])
+
     def test_a_chain_another_joins_plays_in_that_ones_episode_and_is_none_of_its_own(self):
         # (The Wild Wes: the game split Part 1 from Parts 2-9; staging's "joins" makes them one episode, owner 2026-12-04)
         from unittest import mock

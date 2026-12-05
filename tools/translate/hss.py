@@ -2263,7 +2263,9 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     episode.staging = hss_staging.load(chain_id) if staging is None else staging
     # (a staging's "joins": chains the game split off this one's story, played after its quests as one episode, staged
     # by this file; The Wild Wes's Part 1 and Parts 2-9, owner 2026-12-04)
-    for joined in episode.staging.get('joins') or ():
+    # (and a guest's recruit offer, always: recruit_offers)
+    offer = recruit_offers(game).get(chain_id)
+    for joined in list(episode.staging.get('joins') or ()) + ([offer] if offer else []):
         more = game.chain(joined)
         episode.functions = {**game.chain_functions(more), **episode.functions}
         episode.quests = list(episode.quests) + list(game.quests(more))
@@ -2526,14 +2528,27 @@ def chain_lines(game, chain):
     return lines
 
 
+RECRUIT = re.compile(r'upsell_\d{4}_(\w+)recruit')
+
+
+def recruit_offers(game: Game):
+    """{guest chain: its recruit offer}: the one-quest chains that end a guest's story ("Do you have a place for me?";
+    upsell_0004_beckettrecruit after upsell_0003_beckett), joined to it as a staging's "joins" would (HSS_SIDE_CONTENT_PLAN.md
+    3, 2026-12-05)."""
+    ids = [c.get('id', '') for c in game.chains()]
+    guests = {re.sub(r'^upsell_\d{4}_', '', i): i for i in ids if i.startswith('upsell_') and not RECRUIT.fullmatch(i)}
+    return {guests[m[1]]: i for i in ids if (m := RECRUIT.fullmatch(i)) and m[1] in guests}
+
+
 def select(game: Game):
     """The episodes, in the config's order: [dict(chain, episode, first_run, runs)]. Each chain's episode number is its
     place in the config (stable); a rerun (RERUN_SHARE of the lines with an earlier chain) joins the chain it repeats,
     and of a set of runs the last is the episode, dated by the first (D1b); LEFT_OUT's chains are left out, and so are
-    chains a staging file "joins" to another (played in that one's episode)."""
+    chains a staging file "joins" to another (played in that one's episode), and the guests' recruit offers."""
     chains = game.chains()
     number = {c.get('id'): i + 1 for i, c in enumerate(chains)}
     joined = {j for c in chains for j in hss_staging.load(c.get('id', '')).get('joins') or ()}
+    joined |= set(recruit_offers(game).values())
     lines, root, runs = {}, {}, defaultdict(list)
     for chain in chains:
         chain_id = chain.get('id', '')
