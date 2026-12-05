@@ -5,9 +5,9 @@ HSS_BUBBLE_DECOMPILE.md section 8): the bubble's picture 7 points below its body
 target's word on its middle and its pips flying in from its outer edge, the clock at the top and the score bar at the
 bottom. Nothing here decides anything in the game.
 
-Not HSS's: the player's avatar in the lower left (the gear is there) and the back arrow (the pause menu leaves the round);
-the score bar, whose ccb wasn't read, is drawn plainly: the score against the round's most, its star marks and the best so
-far; the dialogs are drawn in the HSS skin's colours rather than from its 9-slice."""
+Left out: the player's avatar in the lower left (the gear is there) and the back arrow (the round plays to its end);
+the score bar, whose ccb wasn't read, is drawn plainly (HSS's cap picture stretched, the score against the round's most, its
+star marks and the best so far), moved right of the gear; the dialogs are drawn in the HSS skin's colours rather than from its 9-slice."""
 import io
 import math
 
@@ -28,6 +28,7 @@ PIPS = (((12, 7), (34, 0), (57, -3), (80, -3)),          # each corner's four, f
 PIP_ORIGINS = ((-12, 24), (140, 24), (140, 42))
 INTRO_FRAMES = ('minigame_3', 'minigame_2', 'minigame_1', 'minigame_go')
 SCORE_BAR = (312, 18)
+SCORE_BAR_LEFT = 52                     # (HSS's 312 points, moved right of the gear: HSS centred it, its avatar to the left)
 # The tutorial's demo, from its upper-left target's centre (points, y up): bubble_game_tutorial_overlay.ccb's upperLeftGroup
 # places its bubble (320, -155), arrow (215, -93) and second hand (108, -45) against a target at (64, -51) of the group.
 # The hands are drawn with their fingertip on the bubble or the target (their anchors weren't read).
@@ -65,6 +66,7 @@ class HssBubblesRenderer:
         self._fonts = {}
         self._archive = None
         self.buttons = []               # (rect on the frame, move): the dialogs' and the slides'
+        self.edge_bar = 'gear'          # (the player's gear alone in the lower left, where HSS had the avatar: no bar)
 
     def drop_images(self):
         """Forgets the pictures (another library's add-on, or memory wanted back)."""
@@ -326,7 +328,7 @@ class HssBubblesRenderer:
     def draw_score_bar(self, surface, game):
         width, height = SCORE_BAR[0] * K, SCORE_BAR[1] * K
         bar = pygame.Rect(0, 0, width, height)
-        bar.midbottom = (FRAME[0] // 2, FRAME[1] - 6 * K)
+        bar.bottomleft = (SCORE_BAR_LEFT * K, FRAME[1] - 6 * K)
         most = max(1, game.spec.get('max_score') or max(game.spec['stars']))
         self.stretched(surface, self.art('minigame_score_bar'), bar.inflate(8, 8))
         inner = bar.inflate(-6, -6)

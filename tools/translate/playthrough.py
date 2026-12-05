@@ -130,6 +130,8 @@ def steps(s, answers, name, limit, record):
                     if turn % 3 == 0:
                         game.move(('up', 'right', 'down', 'left')[turn // 3 % 4])
                 action = s.tick(33)
+        elif kind == 'hss_bubbles':
+            action = bubble_game(s, record)
         elif kind == 'brew_catch':
             record.append(dict(kind=kind))
             turn = 0
@@ -162,6 +164,41 @@ def steps(s, answers, name, limit, record):
             break
         if action is None:
             action = s.pending
+
+
+BUBBLE_DROP_MS = 2000
+
+
+def bubble_game(s, record):
+    """High School Story's bubble game, played well at a person's pace: no tutorial, then each bubble dropped on its target
+    once it has been seen half a second and that target takes it, a drop at most every BUBBLE_DROP_MS (a bot that clears
+    each bubble at once gets the next wave at once: HSS's empty-screen rule). The record notes the round's score."""
+    from exp_runtime.hss_bubbles import PTM
+    event = dict(kind='hss_bubbles', score=None, tutorial=s.engine.hss_bubbles.tutorial)
+    record.append(event)
+    action = s.pending
+    wait = 0
+    while s.pending is not None and s.pending.name == 'hss_bubbles':
+        game = s.engine.hss_bubbles
+        wait -= 33
+        if game.phase in ('ask', 'ready'):
+            s.hss_bubbles_move('answer', game.phase == 'ready')
+        elif game.phase in ('slide', 'goals'):
+            s.hss_bubbles_move('tap')
+        elif game.phase == 'play' and wait <= 0:
+            for bubble in [b for b in game.bubbles if not b.get('gone') and not b['held'] and b['age'] >= 0.5]:
+                target = game._answer(bubble['word'])
+                if target is None or target['timer'] > 0:
+                    continue
+                x, y = game.target_place(target['corner'])
+                s.hss_bubbles_move('grab', bubble['id'])
+                s.hss_bubbles_move('drag', bubble['id'], x - bubble['x'] * PTM, y - bubble['y'] * PTM)
+                s.hss_bubbles_move('release', bubble['id'])
+                wait = BUBBLE_DROP_MS
+                break
+        event['score'] = game.score
+        action = s.tick(33)
+    return action
 
 
 ARENA = ('arena_entrance', 'arena_frame', 'arena_menu', 'arena_info', 'arena_exit')

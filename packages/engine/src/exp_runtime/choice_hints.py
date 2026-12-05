@@ -27,7 +27,7 @@ SCORE_NOTICES = frozenset(('Score Up!', 'Detective Score Up!'))
 SCORE_NOTICE_VALUES = {**{text: 1 for text in SCORE_NOTICES}, 'Score Way Up!': 1, 'Detective Score Down!': -1}
 DECISIONS = frozenset(('choice', 'character_picker', 'text_input', 'word_game',
                        'word_grid', 'football', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'finished',
-                       'episode_exit'))
+                       'episode_exit', 'hss_bubbles'))
 PANELS = frozenset(('dialogue', 'presentation', 'message_panel', 'survey_confirmation', 'cutscene',
                     'loading', 'vm_pause'))
 # shshd-runtime (CHOICE_HINTS_PLAN.md W1): the other stops a preview's branch may end at, as at a decision: Claire Hart's
@@ -783,6 +783,8 @@ def skip_prompt(session):
         return [('Win', True), ('Lose', False), ('Play', PLAY)]
     if name == 'x360_puzzle':
         return [('Skip', False), ('Play', PLAY)]
+    if name == 'hss_bubbles':
+        return [('Skip', session.engine.hss_bubbles.spec['stars'][1]), ('Play', PLAY)]     # (its two-star score)
     if name == 'word_game':
         labels, values = word_game_options(word_game_outcomes(session), session.engine.word_game)
     elif name == 'x360_slot':
@@ -816,6 +818,8 @@ def answer_skip_prompt(session, outcome):
         return session.skip_shs11(outcome)
     if name == 'brew_catch':
         return session.skip_brew_catch(outcome)
+    if name == 'hss_bubbles':
+        return session.skip_hss_bubbles(outcome)
     return session.skip_minigame(outcome)
 
 

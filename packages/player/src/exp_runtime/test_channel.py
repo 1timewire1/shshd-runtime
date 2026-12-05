@@ -2174,7 +2174,8 @@ class Commands:
     def do_play(self, rest):
         """`play press [N]` (the go-ahead or the game's button; a cell 0-8 for SHS '11's games; a key code on New Rules'
         arena, a row on its menu; football's tap, or a play 0-8; the word game's option N); `play cells A B C` (the word
-        grid: a drag through those cells; `play press` a tap off its board); Claire Hart's rounds: `play find NAME|SLOT`, `play miss`, `play hint`,
+        grid: a drag through those cells; `play press` a tap off its board); the HSS bubble game: `play press`, `play no`,
+        `play drop [ID]`; Claire Hart's rounds: `play find NAME|SLOT`, `play miss`, `play hint`,
         `play powerup focus|locator|clairvoyance|time_warp`, `play pick SLOT` (the Psychic Locator), `play continue`."""
         game = self._need_game()
         words = rest.split(None, 1)
@@ -2188,6 +2189,8 @@ class Commands:
             return dict(ok=False, error='a skip prompt is up: answer it first (`answer N`, Play to play)')
         if name == 'claire_round':
             return self._claire_play(verb, arg)
+        if name == 'hss_bubbles':
+            return self._bubbles_play(verb, arg)
         if name == 'word_grid' and verb in ('press', 'cells'):
             # (v1.1.1 check, 2026-11-22) The word grid: a drag through cells (`play cells 0 1 2`, down on the first,
             # through the rest, up on the last), or `play press`, a tap off the board (its rules pages, its results).
@@ -2233,6 +2236,51 @@ class Commands:
                 return dict(ok=False, error=f'the word game takes an option, 0 to {len(options) - 1}')
             return self._act(lambda: game.command(('choose', value)))
         return dict(ok=False, error=f'no mini-game is open ({name})')
+
+    def _bubbles_play(self, verb, arg):
+        """High School Story's bubble game: `play press` (yes to a question, the next slide, the goals' OK), `play no`, or
+        `play drop [ID]` (a bubble, by default the oldest whose target is open, dragged onto its own target by the
+        desktop's pointer, as a finger would: down on it, along, up on the target)."""
+        game = self.game
+        live = game.session.engine.hss_bubbles
+        move = game.session.hss_bubbles_move
+        if verb == 'press' or verb == 'no':
+            if live.phase in ('ask', 'ready'):
+                return (yield from self._act(lambda: game._attempt(lambda: move('answer', verb == 'press'))))
+            if live.phase in ('slide', 'goals') and verb == 'press':
+                return (yield from self._act(lambda: game._attempt(lambda: move('tap'))))
+            return dict(ok=False, error=f'nothing to {verb} in the bubble game now ({live.phase})')
+        if verb != 'drop':
+            return dict(ok=False, error='the bubble game takes play press, play no or play drop [ID]')
+        if live.phase != 'play':
+            return dict(ok=False, error=f'no bubbles to drop yet ({live.phase})')
+        from exp_runtime.hss_bubbles import FRAME_H, FRAME_W, PTM
+        bubbles = [b for b in live.bubbles if not b.get('gone')]
+        if arg:
+            bubble = next((b for b in bubbles if str(b['id']) == arg), None)
+            if bubble is None:
+                return dict(ok=False, error=f'no bubble {arg}')
+        else:
+            # (the oldest whose target takes it now: one dropped on a target still opening counts as a wrong drop when
+            # the target opens with its next word, as HSS's did)
+            bubble = next((b for b in bubbles if (live._answer(b['word']) or {}).get('timer', 1) <= 0), None)
+            if bubble is None:
+                return dict(ok=False, error='no bubble whose target is open' if bubbles else 'no bubble on screen')
+        target = live._answer(bubble['word'])
+        if target is None:
+            return dict(ok=False, error=f"{bubble['word']}'s target isn't out")
+        frame = game.picture_frame
+
+        def window(x, y):
+            return (frame.x + (x + FRAME_W / 2) * frame.width / FRAME_W, frame.y + (FRAME_H / 2 - y) * frame.height / FRAME_H)
+        start, end = window(bubble['x'] * PTM, bubble['y'] * PTM), window(*live.target_place(target['corner']))
+        result = yield from self.do_drag(f'{start[0]} {start[1]} {end[0]} {end[1]} 250')
+        return dict(result, word=bubble['word'], target=self._shown_word(target, live))
+
+    @staticmethod
+    def _shown_word(target, live):
+        pack = live.pack_of(target)
+        return pack['word'] if pack else None
 
     def _claire_swap(self, arg):
         """`play round SCENE [| OBJECT | OBJECT...]` (owner, 2026-11-30: the g54's check of the smallest round names): the

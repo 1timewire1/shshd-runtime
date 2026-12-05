@@ -13,7 +13,7 @@ CELL_GAMES = frozenset(('shs11_memory', 'shs11_reflex'))
 ARENA = frozenset(('arena_frame', 'arena_menu', 'arena_info', 'arena_skip'))
 OK_PHASES = frozenset(('ready', 'tutorial', 'score', 'ended', 'goal', 'look', 'shown', 'bad'))  # screens a press goes on from
 STATES = ('word_game', 'football', 'word_grid', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle',
-          'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round', 'cutscene')
+          'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round', 'cutscene', 'hss_bubbles')
 
 
 def describe(session, *, skippable=False):
@@ -35,6 +35,8 @@ def describe(session, *, skippable=False):
         return None
     if name == 'claire_round':
         return claire_round(live, skippable=skippable)
+    if name == 'hss_bubbles':
+        return hss_bubbles(live, skippable=skippable, started=not session.minigame_unstarted)
     game = asdict(live)
     summary = dict(kind=name, started=not session.minigame_unstarted if name != 'cutscene' else live.elapsed_ms > 0)
     for key in ('phase', 'score', 'points', 'round', 'target', 'level', 'right', 'wrong', 'found', 'remaining'):
@@ -79,6 +81,29 @@ def describe(session, *, skippable=False):
     else:
         summary['waits_for'] = 'time'       # an opening, countdown, time-up or closing
     return summary
+
+
+def hss_bubbles(game, *, skippable=False, started=True):
+    """High School Story's bubble game: its phase, score, clock and stars; the live bubbles (id, word, and `at`, the place a
+    finger takes it in the round's 768 x 1024 frame pixels) and the targets (corner, word, colour, whether open, `at`), for
+    `play drop`, a drag of the frame's pixels, or the desktop's own pointer."""
+    from .hss_bubbles import FRAME_H, FRAME_W, PTM
+
+    def frame(x, y):
+        return [round((x + FRAME_W / 2) * 2), round((FRAME_H / 2 - y) * 2)]
+    targets = []
+    for target in game.targets:
+        pack = game.pack_of(target)
+        targets.append(dict(corner=target['corner'], word=pack['word'] if pack else None, colour=target['colour'],
+                            open=pack is not None and target['timer'] <= 0, at=frame(*game.target_place(target['corner']))))
+    bubbles = [dict(id=b['id'], word=b['word'], held=b['held'], at=frame(b['x'] * PTM, b['y'] * PTM))
+               for b in game.bubbles if not b.get('gone')]
+    waits = ('skip prompt or go-ahead' if skippable else 'answer (play press: yes, play no)' if game.phase in ('ask', 'ready')
+             else 'press' if game.phase in ('slide', 'goals') else 'drops (play drop [ID])' if game.phase == 'play'
+             else 'time')
+    return dict(kind='hss_bubbles', started=started, phase=game.phase, slide=game.slide, score=game.score,
+                time_left=game.time_shown, stars=game.stars, high_score=game.high_score, tutorial=game.tutorial,
+                bubbles=bubbles, targets=targets, waits_for=waits)
 
 
 def claire_round(game, *, skippable=False):

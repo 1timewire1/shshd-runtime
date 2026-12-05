@@ -506,7 +506,11 @@ each Power-Up's uses left, the markers shown and `view` (zoom and centre). `play
 the go-ahead or the game's button, a cell for SHS '11's Memory and Reflex, a key code (`nr_arena.KEY_BITS`) or menu pick
 on New Rules' arena, football's tap or a play (0-8), the word game's option; `play cells A B C` drags through the word
 grid's cells (its report gives the board and width; `play press` taps off the board). Football's, the word game's and the
-grid's report says which they want (added in v1.1.1's full check, 2026-11-22: they were not drivable before). In a round, `play find NAME|SLOT` taps a pixel of that listed object where it shows (the view
+grid's report says which they want (added in v1.1.1's full check, 2026-11-22: they were not drivable before). High
+School Story's bubble game reports its phase, slide, score, time left, stars and best, and its live bubbles and targets
+with `at`, their place in its 768 x 1024 frame pixels: `play press` says yes to its questions and goes on past a slide
+or the goals, `play no` says no, and `play drop [ID]` drags a bubble (by default the oldest whose target is open) onto
+its own target with the desktop's pointer, as a finger would (2026-12-05). In a round, `play find NAME|SLOT` taps a pixel of that listed object where it shows (the view
 centres on it first if it's off screen), `play miss` taps where nothing is, `play hint` taps the hint orb,
 `play powerup focus|locator|clairvoyance|time_warp` a Power-Up's segment, `play pick SLOT` a listed name (the Psychic
 Locator's choice) and `play continue` the Level Summary's Continue; `pinch` in a round zooms it about its centre. All

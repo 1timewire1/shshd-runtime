@@ -222,6 +222,10 @@ def draft_chain(chains, chain_id, source, parts, script, title, no_outro=(), ext
 # (EducationLogic, decompiled; owner, 2026-12-05): each part's best score is kept (the store's EDU_BEST_BASE + its node's
 # place on the map) and its stars are the best's; its classmates' scores (the node's game_maker_high_scores) are ranked
 # with it; a part with no stars yet offers to try again (HSS opened the next part only after a star).
+# Between its parts each story plays the map's two bubble rounds (the bubble game, service 227), and after every second
+# story its Boss round (owner, 2026-12-05), each ended as a part is; only for a player with Use Translated Mini-Games on
+# (query 212: off, the story is its two parts). The bubble game's tutorial is offered until one round has been played
+# (the store's EDU_TUTORIAL, HSS's EducationData.seen_tutorial).
 CHALLENGE_POINTS = (20, 12, 8, 6)
 EXTRA_CREDIT_TITLE = 'Extra Credit {n}'
 TRY_AGAIN = 'Not quite. Try again!'
@@ -229,6 +233,9 @@ CHALLENGE_TRIED = ('edu_tried_1', 'edu_tried_2', 'edu_tried_3')     # the wrong 
 CHALLENGE_DONE = 'Challenge Complete'
 NO_STARS = 'No stars yet. Play again to earn some!'
 EDU_BEST_BASE = 3000
+EDU_TUTORIAL = EDU_BEST_BASE - 1
+ROUNDS_VAR, ROUND_SCORE = 'edu_rounds', 'edu_round'
+ROUND_TITLE, BOSS_TITLE = '{title}, Round {k}', '{title}, Boss Round'
 RANKINGS = 'Class Rankings'
 RANKED_YOU = 'You'                      # (the player's row: a message panel's text is not substituted, 0009f420)
 RETRY_PART = ('Try again for a star?', ['Try again', 'Move on'])
@@ -251,18 +258,54 @@ def extra_credit_chains(config):
         invocation = node.get('challenge_script') or {}
         if invocation.get('script_name') and invocation.get('scene_name'):
             scripts.setdefault(invocation['script_name'], []).append((invocation, node))
+    challenges = [i for i, node in enumerate(nodes) if (node.get('challenge_script') or {}).get('scene_name')]
+
+    def challenge(index):
+        node = nodes[index]
+        return {'stars': [node.get(f'star_{s}_score', 0) for s in (1, 2, 3)], 'most': node.get('max_score', 100),
+                'node': index, 'classmates': [[h.get('reference_name'), h.get('score', 0)]
+                                              for h in node.get('game_maker_high_scores') or []]}
+
+    def rounds(after, before):
+        return [i for i in range(after + 1, before) if nodes[i].get('type') == 'MINIGAME' and nodes[i].get('minigame_config')]
+
     chains = []
     for n, (script, parts) in enumerate(sorted(scripts.items()), 1):
         chain_id, title = f'edu_challenge_{n}', EXTRA_CREDIT_TITLE.format(n=n)
+        places = [nodes.index(node) for _, node in parts]
         quests = [{'id': f'{chain_id}_{k}', 'title': f'{title}, Part {k}',
                    'start_script': {'script_name': script, 'scene_name': invocation['scene_name']},
-                   'challenge': {'stars': [node.get(f'star_{s}_score', 0) for s in (1, 2, 3)],
-                                 'most': node.get('max_score', 100), 'node': nodes.index(node),
-                                 'classmates': [[h.get('reference_name'), h.get('score', 0)]
-                                                for h in node.get('game_maker_high_scores') or []]}}
-                  for k, (invocation, node) in enumerate(parts, 1)]
+                   'challenge': challenge(place)}
+                  for k, ((invocation, node), place) in enumerate(zip(parts, places), 1)]
+        # (the map's rounds: between the story's first and last parts, then a Boss before the next story's first)
+        between = [{'id': f'{chain_id}_round_{k}', 'title': ROUND_TITLE.format(title=title, k=k),
+                    'bubble_round': bubble_round_spec(nodes[i]), 'challenge': challenge(i)}
+                   for k, i in enumerate(rounds(places[0], places[-1]), 1)]
+        following = next((i for i in challenges if i > places[-1]), len(nodes))
+        boss = [{'id': f'{chain_id}_boss', 'title': BOSS_TITLE.format(title=title),
+                 'bubble_round': bubble_round_spec(nodes[i]), 'challenge': challenge(i)}
+                for i in rounds(places[-1], following)]
+        quests = quests[:1] + between + quests[1:] + boss
         chains.append({'id': chain_id, 'display_priority': 0, 'quest_list': {'quests': quests}})
     return chains
+
+
+def bubble_round_spec(node):
+    """A map node's bubble round as service 227 takes it (hss_services.check_round): its minigame_config with the config's
+    32-bit floats said as they were written (0.97, not 0.97000002), its star scores and its most."""
+    def tidy(value):
+        if isinstance(value, float):
+            return float(f'{value:.6g}')
+        if isinstance(value, dict):
+            return {k: tidy(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [tidy(v) for v in value]
+        return value
+    spec = tidy(dict(node['minigame_config']))
+    spec.update(stars=[node.get(f'star_{s}_score', 0) for s in (1, 2, 3)], max_score=node.get('max_score', 100))
+    from exp_runtime.hss_services import check_round
+    check_round(spec)
+    return spec
 
 
 @dataclass
@@ -305,7 +348,7 @@ class Game:
                                          and any(c.get('id') == spec['source'] for c in found)]
             self._parsed[('drafts',)] += [c for c in extra_credit_chains(self.config)
                                           if all((self.apk / 'assets' / q['start_script']['script_name']).exists()
-                                                 for q in self._list(c['quest_list']))]
+                                                 for q in self._list(c['quest_list']) if 'start_script' in q)]
             self._parsed[('drafts',)] += free_dates_chains(self)
         return found + self._parsed[('drafts',)]
 
@@ -1100,10 +1143,15 @@ class Builder:
         spec = (self.episode.quest or {}).get('challenge')
         if spec is None:
             raise TranslateError('endChallenge outside an Extra Credit challenge')
-        total, (one, two, three), most = self.episode.expression(score), spec['stars'], spec['most']
+        self.part_end(spec, self.episode.expression(score))
+
+    def part_end(self, spec, total, perfect=True):
+        """An Extra Credit part's or round's end, `total` its score (an expression): challenge_end. `perfect`: three stars
+        is the most there is (a part's; a round's score goes on past its score bar's end)."""
+        (one, two, three), most = spec['stars'], spec['most']
         best = prop(EDU_BEST_BASE + spec.get('node', 0))
         self.store(EDU_BEST_BASE + spec.get('node', 0), f'(({total} > {best}) * {total} + ({total} <= {best}) * {best})')
-        lines = [(f'{best} >= {three}', f'3 stars! A perfect {most} points!' if three >= most else '3 stars!'),
+        lines = [(f'{best} >= {three}', f'3 stars! A perfect {most} points!' if perfect and three >= most else '3 stars!'),
                  (f'{best} >= {two}', '2 stars!'),
                  (f'{best} >= {one}', '1 star!'),
                  ('', NO_STARS)]
@@ -1132,6 +1180,23 @@ class Builder:
             self.pending = again
             self.link(self.challenge_from.id)
             self.pending = no + on
+
+    def bubble_round(self, quest):
+        """An Extra Credit bubble round (extra_credit_chains): for a player with Use Translated Mini-Games on, the round
+        (its best so far on its score bar, the tutorial offered until a round has been played), then its end as a part's,
+        whose retry plays the round again."""
+        spec = quest['challenge']
+        best = prop(EDU_BEST_BASE + spec['node'])
+        self.add('minigames_available', params={'for': 'hss_bubbles', 'result': ROUNDS_VAR})
+        playing, off = self.branch(f'({ROUNDS_VAR} > 0)')
+        self.pending = playing
+        self.challenge_from = self.add('hss_bubbles', params={'round': quest['bubble_round'], 'best': best,
+                                                              'tutorial': f'({prop(EDU_TUTORIAL)} == 0)',
+                                                              'result': ROUND_SCORE})
+        self.store(EDU_TUTORIAL, '1')
+        self.part_end(spec, ROUND_SCORE, perfect=False)
+        self.challenge_from = None
+        self.pending += off
 
     def rankings(self, classmates, best):
         """The classmates' scores (`classmates`: [reference, score], highest first) with the player's `best` among them,
@@ -2958,6 +3023,9 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
             episode.quest, episode.quest_id, episode.quest_index = quest, quest_id, index
             if quest.get('free_dates'):
                 free_dates(body, episode, *quest['free_dates'])     # (an Extras evening of generic dates: D11)
+                continue
+            if quest.get('bubble_round'):
+                body.bubble_round(quest)                            # (an Extra Credit round: the bubble game)
                 continue
             episode.date_refs = date_refs(quest, episode)
             if episode.asks_couples:

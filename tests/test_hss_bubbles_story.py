@@ -76,6 +76,34 @@ class BubbleStoryTests(unittest.TestCase):
         s.skip_minigame(True)
         self.assertEqual(s.pending.details['text'], 'Score 100, real 1.')
 
+    def test_the_report_lists_the_bubbles_and_targets_where_a_finger_finds_them(self):
+        from exp_runtime.minigame_report import describe
+        s = self.session()
+        s.advance()
+        self.assertEqual(describe(s)['waits_for'], 'press')                 # (the goals)
+        s.hss_bubbles_move('tap')
+        for _ in range(320):
+            s.tick(16)
+        report = describe(s)
+        self.assertEqual((report['kind'], report['phase'], report['high_score']), ('hss_bubbles', 'play', 40))
+        self.assertEqual([t['at'] for t in report['targets']], [[128, 62], [640, 62]])     # (flush in the top corners)
+        self.assertTrue(all(t['open'] for t in report['targets']))
+        bubble = s.engine.hss_bubbles.bubbles[0]
+        self.assertEqual(report['bubbles'][0]['at'], [round((bubble['x'] * PTM + 192) * 2),
+                                                      round((256 - bubble['y'] * PTM) * 2)])
+
+    def test_a_playtests_skip_prompt_offers_the_two_star_score(self):
+        from exp_runtime.choice_hints import PLAY, answer_skip_prompt, skip_prompt
+        s = self.session()
+        s.advance()
+        self.assertEqual(skip_prompt(s), [('Skip', 65), ('Play', PLAY)])
+        answer_skip_prompt(s, 65)
+        self.assertEqual(s.pending.details['text'], 'Score 65, real 1.')
+
+    def test_the_creator_lists_the_service_as_authorable(self):
+        from exp_runtime.creator.coverage import RUNTIME_STATUS
+        self.assertIn(227, RUNTIME_STATUS)
+
     def test_a_round_must_be_playable_to_compile(self):
         with self.assertRaises(ProjectError):
             compile_project(story(round=dict(DEFAULTS['hss_bubbles']['round'], word_packs=[])))

@@ -56,6 +56,7 @@ MECHANIC_NODES = {'minigames_available': 'the translated mini-games', 'x360_slot
                   'shs11_memory': "SHS '11's Memory", 'shs11_reflex': "SHS '11's Reflex",
                   'x360_leash': 'the X360 leash game', 'x360_puzzle': 'the X360 jewel puzzle',
                   'x360_diss': 'X360 Diss Practice', 'x360_battle': 'the X360 Diss Battle',
+                  'hss_bubbles': "High School Story's bubble game",
                   'cutscene_available': 'storyboard cutscenes',
                   'cutscene': 'storyboard cutscenes',
                   'run_due': 'running a scene and coming back', 'call_scene': 'running a scene and coming back',

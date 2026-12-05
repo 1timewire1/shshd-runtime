@@ -1258,6 +1258,108 @@ end
                                                (hss.CHALLENGE_DONE, '40 points! 3 stars! A perfect 40 points!')])
 
 
+def bubble_round(**changes):
+    config = dict(
+        word_packs=[dict(word='Big', synonyms=['Large', 'Huge']), dict(word='Small', synonyms=['Tiny', 'Little']),
+                    dict(word='Fast', synonyms=['Quick', 'Rapid'])],
+        spawn_configs=[dict(spawn_points=[dict(x=0.5, y=0.5)], target_points=[dict(x=0.5, y=0.0)],
+                            target_variance=dict(x=0.019999999552965164, y=0.0), force_min=3000.0, force_max=3000.0,
+                            probability=1.0)],
+        num_targets=2, enable_hints=True, duration=20, points_per_bubble=5, target_max_matches=2,
+        bad_match_penalty_time=6, bubble_expiration_time=7.0, bubble_warning_time=5.0, wave_duration_initial=3.0,
+        wave_duration_multiplier=0.9700000286102295, wave_duration_min=3.0, wave_burst_size_initial=1.0,
+        wave_burst_size_multiplier=1.0, wave_burst_size_max=3, wave_burst_delay=0.6000000238418579, timer_warning_time=5,
+        intro_text='Match them!', bad_match_clear_bubbles=True, bad_match_spawn_delay=1.0)
+    config.update(changes)
+    return config
+
+
+class ExtraCreditRoundTests(unittest.TestCase):
+    """Extra Credit's bubble rounds (the bubble game, H7b): the map's rounds between a story's parts and the Boss after it,
+    each ended as a part is, for a player with Use Translated Mini-Games on."""
+    SCRIPT = ExtraCreditTests.SCRIPT + '''function script_challenge_1_outro(co)
+hss.startChallenge()
+local score = 0
+score = hss.showChallenge(co, score,
+"AUTUMN", "So ^redundant^.", hss.ANIMATION_HAPPY,
+"YOU", "Yes, it was...", "repetitive", "sad", "new", "icy")
+hss.endChallenge(score)
+end
+'''
+
+    def setUp(self):
+        SCRIPTS['edu.lua'] = self.SCRIPT
+        self.addCleanup(SCRIPTS.pop, 'edu.lua')
+        self.game = FakeGame()
+        part = lambda scene: {'type': 'INTRO', 'challenge_script': {'script_name': 'edu.lua', 'scene_name': scene},
+                              'star_1_score': 12, 'star_2_score': 24, 'star_3_score': 40, 'max_score': 40}
+        self.game.config['education_config'] = {'map_configs': [{'node_configs': [
+            part('script_challenge_1_intro'),
+            {'type': 'MINIGAME', 'minigame_config': bubble_round(), 'star_1_score': 5, 'star_2_score': 10,
+             'star_3_score': 15, 'max_score': 20,
+             'game_maker_high_scores': [{'reference_name': 'NISHAN', 'score': 15}]},
+            part('script_challenge_1_outro'),
+            {'type': 'MINIGAME', 'minigame_config': bubble_round(additional_target_score=10), 'star_1_score': 500,
+             'star_2_score': 600, 'star_3_score': 700, 'max_score': 700}]}]}
+        self.game._parsed[('drafts',)] = hss.extra_credit_chains(self.game.config)
+
+    def play(self, arena=True, store=None, picks=('repetitive', 'model', 'repetitive', hss.RETRY_PART[1][0], hss.RETRY_PART[1][1])):
+        import playthrough
+        from exp_runtime.creator import compile_project
+        project, report = hss.translate(self.game, 'edu_challenge_1', keys=keys_for(self.game), art=False, staging={})
+        self.assertEqual(report['missing'], [])
+        record, picks = [], list(picks)
+
+        class Answers(list):
+            def pop(self, index=0):
+                options = [o if isinstance(o, str) else o.get('text') for o in record[-1].get('options') or []]
+                if picks and picks[0] in options:
+                    return options.index(picks.pop(0))
+                return 0
+
+        session = playthrough.session(compile_project(project), arena=arena)
+        session.share_store({} if store is None else store)
+        playthrough.steps(session, Answers([0] * 50), 'Sam', 5000, record)
+        return record
+
+    def test_a_storys_rounds_come_between_its_parts_and_its_boss_after_them(self):
+        quests = self.game.chain('edu_challenge_1')['quest_list']['quests']
+        self.assertEqual([q['id'] for q in quests], ['edu_challenge_1_1', 'edu_challenge_1_round_1', 'edu_challenge_1_2',
+                                                     'edu_challenge_1_boss'])
+        self.assertEqual([q['title'] for q in quests[1::2]], ['Extra Credit 1, Round 1', 'Extra Credit 1, Boss Round'])
+        spec = quests[1]['bubble_round']
+        self.assertEqual((spec['wave_duration_multiplier'], spec['wave_burst_delay'],
+                          spec['spawn_configs'][0]['target_variance']['x']), (0.97, 0.6, 0.02))   # (as written)
+        self.assertEqual((spec['stars'], spec['max_score']), ([5, 10, 15], 20))
+        self.assertEqual(quests[1]['challenge'], {'stars': [5, 10, 15], 'most': 20, 'node': 1,
+                                                  'classmates': [['NISHAN', 15]]})
+
+    def test_the_rounds_are_played_and_ended_as_parts_are(self):
+        store = {}
+        record = self.play(store=store)
+        rounds = [e for e in record if e['kind'] == 'hss_bubbles']
+        self.assertEqual(len(rounds), 3)                    # (the round, the Boss, and the Boss again: no star)
+        self.assertEqual([r['tutorial'] for r in rounds], [True, False, False])
+        score = rounds[0]['score']
+        self.assertGreaterEqual(score, 15)                  # (played well: three stars)
+        done = [e['text'] for e in record if e['kind'] == 'message' and e['title'] == hss.CHALLENGE_DONE]
+        self.assertEqual(done[:3], ['40 points! 3 stars! A perfect 40 points!', f'{score} points! 3 stars!',
+                                    '20 points! 1 star!'])
+        self.assertTrue(done[3].endswith(hss.NO_STARS))     # (the Boss's stars are out of reach here)
+        self.assertEqual(store[hss.EDU_BEST_BASE + 1], score)
+        self.assertEqual(store[hss.EDU_TUTORIAL], 1)
+        ranked = [e['text'] for e in record if e['kind'] == 'message' and e['title'] == hss.RANKINGS]
+        self.assertIn(f'1. {hss.RANKED_YOU}: {score}\n2. Nishan: 15', ranked)
+        asked = [e for e in record if e['kind'] == 'choice' and e['text'] == hss.RETRY_PART[0]]
+        self.assertEqual(len(asked), 2)                     # (the Boss offered again, then Move on)
+
+    def test_without_translated_mini_games_the_story_is_its_parts(self):
+        record = self.play(arena=False, picks=('repetitive', 'model', 'repetitive'))
+        self.assertFalse([e for e in record if e['kind'] == 'hss_bubbles'])
+        done = [e['text'] for e in record if e['kind'] == 'message' and e['title'] == hss.CHALLENGE_DONE]
+        self.assertEqual(done, ['40 points! 3 stars! A perfect 40 points!', '20 points! 1 star!'])
+
+
 class SelectTests(unittest.TestCase):
     def test_reruns_join_their_first_run_and_the_last_run_is_the_episode(self):
         game = FakeGame()
