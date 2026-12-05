@@ -1031,6 +1031,11 @@ class SelectTests(unittest.TestCase):
         self.assertEqual([e['chain'] for e in episodes], ['seasonal_0002_cupid2016', 'seasonal_0003_other'])
         self.assertEqual(episodes[0]['runs'], ['seasonal_0001_cupid', 'seasonal_0002_cupid2016'])
 
+    def test_notices_and_feature_tutorials_are_no_episodes(self):
+        game = FakeGame()
+        game.config['quest_chain_list'] = [dict(id=c, quest_list=[]) for c in ('tert_polling', 'tert_0060_story')]
+        self.assertEqual([e['chain'] for e in hss.select(game)], ['tert_0060_story'])
+
     def test_a_guests_recruit_offer_ends_their_episode(self):
         # (2026-12-05: upsell_0004_beckettrecruit, "Do you have a place for me?", after upsell_0003_beckett)
         game = FakeGame()

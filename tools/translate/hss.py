@@ -2497,6 +2497,13 @@ def run_order(chain_id, number):
     m = YEAR.search(chain_id)
     return (int(m.group(1)) if m else 0, number)
 KEPT_TRIAL = 'prim_0086_trial'
+# Left out too: notices, apologies and feature tutorials, no story or the game's own UI (the Closet, polls, Weekly Goals,
+# makeovers, "50,000 Likes!", the server apologies; HSS_SIDE_CONTENT_PLAN.md 1, owner 2026-12-05)
+NOTICES = frozenset({
+    'tert_closet_tutorial_1', 'tert_polling', 'tert_yearbook_warning', 'tert_teaser1D', 'tert_0050_kimono',
+    'tert_0054_photobooth', 'tert_0058_weeklygoals', 'tert_0073_wgapology', 'tert_0074_makeover', 'tert_0079_tofu',
+    'tert_0068_merch', 'seasonal_apology', 'seasonal_0020_likes', 'special_droidpology', 'special_droidpology_2',
+    'special_propmpology', 'sec_starting', 'tert_0070_gwcsummer'})
 LINE_CALLS = ('hss.dlg', 'hss.dlgA', 'hss.evt', 'hss.showDialog', 'hss.showTextMenu', 'hss.showPremiumTextMenu')
 
 
@@ -2543,7 +2550,7 @@ def recruit_offers(game: Game):
 def select(game: Game):
     """The episodes, in the config's order: [dict(chain, episode, first_run, runs)]. Each chain's episode number is its
     place in the config (stable); a rerun (RERUN_SHARE of the lines with an earlier chain) joins the chain it repeats,
-    and of a set of runs the last is the episode, dated by the first (D1b); LEFT_OUT's chains are left out, and so are
+    and of a set of runs the last is the episode, dated by the first (D1b); LEFT_OUT's and NOTICES' chains are left out, and so are
     chains a staging file "joins" to another (played in that one's episode), and the guests' recruit offers."""
     chains = game.chains()
     number = {c.get('id'): i + 1 for i, c in enumerate(chains)}
@@ -2552,7 +2559,7 @@ def select(game: Game):
     lines, root, runs = {}, {}, defaultdict(list)
     for chain in chains:
         chain_id = chain.get('id', '')
-        if (LEFT_OUT.fullmatch(chain_id) and chain_id != KEPT_TRIAL) or chain_id in joined:
+        if (LEFT_OUT.fullmatch(chain_id) and chain_id != KEPT_TRIAL) or chain_id in joined or chain_id in NOTICES:
             continue
         try:
             mine = chain_lines(game, chain)
