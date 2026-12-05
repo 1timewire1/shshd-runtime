@@ -32,11 +32,11 @@ EXTRA_CHAINS = frozenset({'tert_0077_choices', 'tert_0081_choicespromo', 'tert_h
 # The Extras that only promote other games (the Choices stories and Hollywood U), which the player leaves out of the
 # lists while Skip Promos' Other Games is on (manifest `episode_groups.promos`; owner, 2026-12-05).
 PROMO_CHAINS = frozenset({'tert_0077_choices', 'tert_0081_choicespromo', 'tert_hwu'})
-# Extras' order: Extra Credit's library opening, its 22 stories (hss.extra_credit_chains), the promos, then the unused
-# draft of Soccer Sabotage last (owner, 2026-12-05).
+# Extras' order: Extra Credit's library opening, its 22 stories (hss.extra_credit_chains), the generic dates' Date Night
+# and Matchmaker (hss.FREE_DATES), the promos, then the unused draft of Soccer Sabotage last (owner, 2026-12-05).
 def extras_rank(chain_id):
     return (0 if chain_id == 'tert_education' else 1 if chain_id.startswith('edu_challenge_')
-            else 3 if chain_id == 'test_requirements' else 2)
+            else 2 if chain_id in hss.FREE_DATES else 4 if chain_id == 'test_requirements' else 3)
 
 
 MAIN_CHAIN = re.compile(r'(v\d{4}_)?(prim_\d{4}_\w+|tutorial\w*)')

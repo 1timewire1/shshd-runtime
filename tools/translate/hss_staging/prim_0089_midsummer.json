@@ -84,5 +84,6 @@
       },
       "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["When the cast party winds down, all that talk of love, magic and happy endings is still on your mind."], "after": ["You decide one night of romance on stage is plenty for now."]}
     }
-  }
+  },
+  "revision": 1
 }

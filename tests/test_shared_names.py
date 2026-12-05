@@ -176,6 +176,13 @@ class PlayerFileTests(unittest.TestCase):
             self.assertEqual(state.names['$matt'], 'you')
             self.assertEqual(session.engine.substitute('$matt'), 'you')
 
+    def test_a_key_that_begins_another_does_not_cut_into_it(self):
+        # (2026-12-05: a date night's $HSS_DATE, kept in the shared table, came before High School Story's later
+        # $HSS_DATE1_... and showed it as "Julian1_...")
+        session = episode(strings=('x',))
+        session.share_names({'$HSS_DATE': 'Julian', '$HSS_DATE1_SEC_ARTIST_5': 'Ann'})
+        self.assertEqual(session.engine.substitute('$HSS_DATE1_SEC_ARTIST_5 and $HSS_DATE'), 'Ann and Julian')
+
 
 class DesktopSharingTests(unittest.TestCase):
     def test_every_session_the_window_plays_uses_the_library_table(self):

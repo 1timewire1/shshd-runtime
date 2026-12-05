@@ -616,7 +616,11 @@ class EngineState:
                 raise VMError('cyclic text substitution')
             seen.add(text)
             changed = False
-            for key, value in self.strings.items():
+            # shshd-runtime: the longer of two keys first, where one begins the other (the one table is the whole
+            # install's: a date night's $HSS_DATE, kept there, turned High School Story's later $HSS_DATE1_... into
+            # "Julian1_..."; 2026-12-05). Keys begin with '$', so one is inside another only as its start: any other
+            # order is the table's own, as natively.
+            for key, value in sorted(self.strings.items(), key=lambda item: -len(item[0])):
                 if key and key in text and key not in aliases:
                     if translation is not None:
                         value = translation.token(key, value)

@@ -1,11 +1,12 @@
 {
   "about": "The Show Must Go On (batch 1, 2026-12-03): Romeo and Juliet for the first board member, method acting, an open-air stage, a musical finale.",
-  "revision": 5,
+  "revision": 6,
   "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.",
                      "2 (2026-12-04): Autumn's slumber party invitation is a detour to the Slumber Party side story (premium_0006_slumber).",
                      "3 (2026-12-04): a date night (HSS_SIDE_CONTENT_PLAN.md 5a) after outro_play_4: ask someone out, one of HSS's own dates at your level.",
                      "4 (owner, 2026-12-04): the Slumber Party invitation (lines 6-13 of outro_play_10) cut; the side story is standalone now and opens with it, no longer a detour here.",
-                     "5 (owner, 2026-12-04): narration where the game's quest (sending people) bridged two scenes, so the next one no longer opens as if it already happened: Part 3 (the two stuntmen)."],
+                     "5 (owner, 2026-12-04): narration where the game's quest (sending people) bridged two scenes, so the next one no longer opens as if it already happened: Part 3 (the two stuntmen).",
+                     "6 (2026-12-05): the date night's partner kept as $HSS_TONIGHT, so it no longer cuts into the $HSS_DATE1_... names."],
   "scenes": {
     "intro_play_1": {
       "bg": "auditorium", "music": "music_romance_action_fun",

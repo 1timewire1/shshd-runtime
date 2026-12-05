@@ -1,8 +1,9 @@
 {
   "about": "The Party Girl (batch 1, 2026-12-03): Payton cornered at Hearst High, transfers, rebounds, her welcome party and Kara's challenge.",
-  "revision": 2,
+  "revision": 3,
   "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.",
-                     "2 (2026-12-04): a date night (HSS_SIDE_CONTENT_PLAN.md 5a) after outro_payton_4: ask someone out, one of HSS's own dates at your level."],
+                     "2 (2026-12-04): a date night (HSS_SIDE_CONTENT_PLAN.md 5a) after outro_payton_4: ask someone out, one of HSS's own dates at your level.",
+                     "3 (2026-12-05): the date night's partner kept as $HSS_TONIGHT, so it no longer cuts into the $HSS_DATE1_... names."],
   "scenes": {
     "intro_payton_1": {
       "bg": "hearst_front", "music": "music_romance_tense_brewing",

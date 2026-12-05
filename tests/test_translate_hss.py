@@ -1025,6 +1025,62 @@ class DateNightTests(unittest.TestCase):
             hss.translate(self.game, 'prim_0001_meet', keys=self.keys, art=False,
                           staging={'scenes': {'outro_meet_1': {'date_night': {}}}})
 
+    def free(self, chain_id, answers, store):
+        """Plays an Extras evening of generic dates (D11) from a game whose assets have date_basic.lua."""
+        import playthrough
+        from exp_runtime.creator import compile_project
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        (Path(folder.name) / 'assets').mkdir()
+        (Path(folder.name) / 'assets' / hss.DATE_SCRIPT).write_text('')
+        self.game.apk = Path(folder.name)
+        self.game._parsed.pop(('drafts',), None)
+        # (a date of crushing's own: the fixture's level-1 bowling repeats level 0's scenes)
+        SCRIPTS['date_basic.lua'] += '\n'.join(['function date_lanes_success(co)', 'hss.dlg(co,hss.D1,"Strike!")', 'end',
+                                                'function date_lanes_failure(co)', 'hss.dlg(co,hss.D1,"Gutter.")', 'end',
+                                                'function date_lanes_salvage(co)', 'hss.dlg(co,hss.D1,"Spare!")', 'end', ''])
+        self.game.config['date_list']['dates'].append(dict(
+            id='date.basic.5', title='Lanes Date', min_relationship_level=1, max_relationship_level=1,
+            **{f'end_{k}_script': dict(script_name='date_basic.lua', scene_name=f'date_lanes_{k}')
+               for k in ('success', 'failure', 'salvage')}))
+        project = hss.translate(self.game, chain_id, keys=self.keys, art=False, staging={})[0]
+        session = playthrough.session(compile_project(project))
+        session.share_store(store)
+        record = []
+        playthrough.steps(session, list(answers), 'Sam', 5000, record)
+        return project, record
+
+    def test_date_night_in_extras_asks_anyone_anywhere_at_your_level_until_you_call_it_a_night(self):
+        self.levels(100)
+        store = self.setup_store()
+        store[hss.level_key(self.keys, 'AUTUMN')] = 2                       # (crushing: two good dates in the story)
+        # Julian, Beach; Start dating? No; Go out again, Autumn (her one level-1 date), Start dating? Yes; Call it a night
+        project, record = self.free('extra_dates_1', [0, 0, 1, 0, 1, 0, 1], store)
+        self.assertEqual(project.title, 'Date Night 1')
+        who = next(e for e in record if e['kind'] == 'choice' and e['text'] == hss.DATE_WHO)
+        self.assertEqual(who['options'], ['Julian', 'Autumn', 'Max'])      # (in the story's order, Max never in it)
+        lines = [e['text'] for e in record if e['kind'] == 'line']
+        self.assertIn('Julian took me to the beach.', lines)
+        self.assertIn('Strike!', lines)
+        self.assertEqual(lines[-1], hss.FREE_END['player'])
+        self.assertEqual((store[hss.level_key(self.keys, 'JULIAN')], store[hss.level_key(self.keys, 'AUTUMN')]), (1, 3))
+        self.assertEqual(store[hss.KEY_PARTNER], self.keys.code('AUTUMN'))
+
+    def test_matchmaker_sets_two_of_them_up_and_their_level_rises_this_episode(self):
+        self.levels(100)
+        store = self.setup_store()
+        # Julian, then (not Julian again) Max, Beach; Send them out again, Beach; Call it a night
+        project, record = self.free('extra_matchmaker_1', [0, 2, 0, 0, 0, 2], store)
+        lines = [(e['speaker'], e['text']) for e in record if e['kind'] == 'line']
+        self.assertIn(('Julian', 'Max took me to the beach.'), lines)
+        texts = [t for _, t in lines]
+        self.assertEqual([t for t in texts if ' are now ' in t],
+                         ['Julian and Max are now flirting!', 'Julian and Max are now crushing!'])
+        self.assertFalse(store.get(hss.level_key(self.keys, 'JULIAN')))    # (the story's levels are yours alone)
+        second = next(n for n in project.nodes if n.kind == 'choice' and n.text == hss.MATCH_SECOND)
+        self.assertEqual([o.condition for o in second.options][:2],
+                         [f'(match_a != {self.keys.code("JULIAN")})', f'(match_a != {self.keys.code("AUTUMN")})'])
+
 
 class ExtraCreditTests(unittest.TestCase):
     """Extra Credit (D10): a vocab question asks again after a wrong answer, scores by the try, and the part's stars are
