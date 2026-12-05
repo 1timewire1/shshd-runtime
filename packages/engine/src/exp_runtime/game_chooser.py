@@ -158,12 +158,73 @@ def _grouped(episodes, group_of):
     return [PickerRow(f'group:{order}', label, tuple(members)) for (order, label), members in sorted(groups.items())]
 
 
-def game_grid_rows(rows, sub, width=GRID_WIDTH):
+# An episode an add-on game's lists by kind don't place (EPISODE_GROUPS) goes in a list of its own, last.
+MORE_EPISODES = 'More Episodes'
+
+
+def episode_groups(game, packs):
+    """{pack: lists} of `packs` whose add-on gives its episodes lists by kind (the profile's EPISODE_GROUPS, an add-on
+    manifest's `episode_groups`: High School Story's Main Story, Side Stories, Dates..., owner 2026-12-05), or None."""
+    table = game_table(game, 'EPISODE_GROUPS', {}) or {}
+    found = {pack: table[pack] for pack in packs if pack in table}
+    return found or None
+
+
+def _placed(record, groups):
+    table = groups.get(record.get('pack_id'))
+    entry = table['episodes'].get(record.get('episode_id')) if table else None
+    return (table, entry) if entry else (None, None)
+
+
+def _by_kind(episodes, groups):
+    """A row per list (EPISODE_GROUPS) in its labels' order, each in its places' order; those none places after them, in
+    MORE_EPISODES."""
+    from .episode_index import PickerRow
+    lists = {}
+    for record in episodes:
+        table, entry = _placed(record, groups)
+        key, label, place = (((0, entry[0]), table['labels'][entry[0]], entry[1]) if entry
+                             else ((1, 0), MORE_EPISODES, record.get('episode_id') or 0))
+        lists.setdefault((key, label), []).append((place, record.get('episode_id') or 0, record))
+    return [PickerRow(f'group:{key[0]}:{key[1]}', label,
+                      tuple(m[2] for m in sorted(members, key=lambda m: (m[0], m[1]))))
+            for (key, label), members in sorted(lists.items(), key=lambda item: item[0])]
+
+
+def story_order_name(groups):
+    """The name of Now Airing's button and list in an add-on game whose lists by kind have a story order, or None."""
+    return next((table['story_order'] for table in (groups or {}).values() if table.get('story_order')), None)
+
+
+def story_order_rows(rows, groups):
+    """Story Order's list (owner, 2026-12-05; ROADMAP 4.5b): every episode of `rows` in one untitled list in its story
+    place's order (EPISODE_GROUPS), those with none after them."""
+    from .episode_index import PickerRow
+    def place(record):
+        _, entry = _placed(record, groups)
+        return (0, entry[2]) if entry else (1, record.get('episode_id') or 0)
+    records = sorted((r for row in rows for r in row.episodes), key=place)
+    return [PickerRow('story', '', tuple(records))] if records else []
+
+
+def story_labels(records, groups):
+    """{record id: the name of the list it is in}, for Story Order's rows to say which (story_order_rows)."""
+    out = {}
+    for record in records:
+        table, entry = _placed(record, groups)
+        out[record['id']] = table['labels'][entry[0]] if entry else MORE_EPISODES
+    return out
+
+
+def game_grid_rows(rows, sub, width=GRID_WIDTH, groups=None):
     """An add-on game's tile grid (owner, 2026-11-28; C2_DECISIONS.md second and third passes): its episodes in their
     rows' order, `width` a row flowing down, uncaptioned (an add-on game shows no categories); or, for a game in
-    GRID_GROUPS, a row per group (SHS '08's chapters), each scrolling sideways as SHS's own rows do."""
+    GRID_GROUPS, a row per group (SHS '08's chapters), each scrolling sideways as SHS's own rows do; or, with `groups`
+    (episode_groups), a row per list by kind, the same way."""
     from .episode_index import PickerRow
     episodes = [record for row in rows for record in row.episodes]
+    if groups:
+        return _by_kind(episodes, groups)
     group_of = GRID_GROUPS.get(sub)
     if group_of is not None:
         return _grouped(episodes, group_of)
@@ -177,11 +238,14 @@ def wide_columns(width, tile=216, step=236, margin=20):
     return max(1, int((width - 2 * margin + (step - tile)) // step))
 
 
-def game_list_rows(rows, sub):
+def game_list_rows(rows, sub, groups=None):
     """An add-on game's Episodes On Demand list (owner, 2026-11-28; C2_DECISIONS.md third pass 1): one flat, header-less
-    group (an untitled row: HdEpisodeList draws no header for it), or GRID_GROUPS' groups (SHS '08's chapters)."""
+    group (an untitled row: HdEpisodeList draws no header for it), or GRID_GROUPS' groups (SHS '08's chapters), or with
+    `groups` (episode_groups) its lists by kind."""
     from .episode_index import PickerRow
     episodes = [record for row in rows for record in row.episodes]
+    if groups:
+        return _by_kind(episodes, groups)
     group_of = GRID_GROUPS.get(sub)
     if group_of is not None:
         return _grouped(episodes, group_of)

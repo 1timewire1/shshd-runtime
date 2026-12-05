@@ -39,8 +39,15 @@ The manifest (version 1; every part but `version` and `game` optional):
      "stat_hints": {"32000": 0.2, "32003": -1},         TRANSLATED_STAT_HINTS: owner-0 stats, a change times its weight
                                                         better (+) or worse (-)
      "choice_loops": true,                              CHOICE_LOOP_PACKS: a loop back to the question is a wrong answer
-     "relationship_key": 30407}                         TRANSLATED_RELATIONSHIP_KEYS: the relationship property Choice Hints
+     "relationship_key": 30407,                         TRANSLATED_RELATIONSHIP_KEYS: the relationship property Choice Hints
                                                         read in place of 407
+     "episode_groups": {"labels": ["Main Story", "Dates"], "story_order": "Story Order",
+                        "episodes": {"12": [0, 3, 7]}}  EPISODE_GROUPS: the add-on game's lists by kind (owner, 2026-12-05,
+                                                        High School Story's): each episode id's [list (an index of labels),
+                                                        place in that list, place in the story]; the lists show in labels'
+                                                        order, each in its places' order, and with `story_order` Now Airing's
+                                                        button is that name and lists them all in story order (in place of
+                                                        Recently Played, which a game without air dates has otherwise)
 
 A game's built-in add-ons may be declared the same way by its profile (ADDON_MANIFESTS: Claire Hart's `chc` and `ch2`,
 owner 2026-11-28, in place of their rows in the tables). Those take part in the tables always, as the rows did, whatever
@@ -108,7 +115,8 @@ def parse(data, game=None):
         raise ManifestError(f"game must be {game!r}" if game else 'game is missing')
     per_pack = ('tag', 'primary', 'narration_portraits', 'backdrop_dim', 'story_photo', 'case_titles', 'look_banks',
                 'backdrop_slices', 'frame_backdrop', 'frame_backdrop_fills', 'title_look', 'title_music', 'skin',
-                'ambience', 'feedback_cues', 'stat_hints', 'choice_loops', 'relationship_key', 'minigames', 'hint_setting')
+                'ambience', 'feedback_cues', 'stat_hints', 'choice_loops', 'relationship_key', 'minigames', 'hint_setting',
+                'episode_groups')
     if any(key in manifest for key in per_pack) or 'pack' in manifest:
         _int(manifest.get('pack'), 'pack', 1, 65535)
     tag = manifest.get('tag')
@@ -168,7 +176,33 @@ def parse(data, game=None):
         # (a key is a signed word; below ADDON_KEY_BASE are Claire Hart's own: Classic's, then the sequel's to 30,799)
         base = _int(rounds.get('key_base'), 'rounds.key_base', ADDON_KEY_BASE, KEY_END - 1)
         _int(rounds.get('key_count'), 'rounds.key_count', 1, KEY_END - base)
+    if 'episode_groups' in manifest:
+        _episode_groups(manifest['episode_groups'])
     return manifest
+
+
+GROUPS_MAX = 16                      # lists an add-on game may have
+GROUPED_MAX = 4096                   # episodes it may place
+
+
+def _episode_groups(groups):
+    """{"labels": [names], "episodes": {"id": [list, place, story place]}, "story_order"?: name}."""
+    labels = groups.get('labels') if isinstance(groups, dict) else None
+    if not (isinstance(labels, list) and 0 < len(labels) <= GROUPS_MAX
+            and all(isinstance(label, str) and 0 < len(label) <= 40 for label in labels)):
+        raise ManifestError(f'episode_groups.labels must be 1-{GROUPS_MAX} names of at most 40 characters')
+    episodes = groups.get('episodes')
+    if not isinstance(episodes, dict) or not 0 < len(episodes) <= GROUPED_MAX:
+        raise ManifestError(f'episode_groups.episodes must place 1-{GROUPED_MAX} episodes')
+    for episode, entry in episodes.items():
+        if not episode.isdigit() or not 0 <= int(episode) <= 65535:
+            raise ManifestError(f'episode_groups.episodes: {episode!r} is not an episode id (0-65535)')
+        if not (isinstance(entry, list) and len(entry) == 3 and all(type(n) is int and n >= 0 for n in entry)
+                and entry[0] < len(labels)):
+            raise ManifestError(f'episode_groups.episodes.{episode} must be [list (an index of labels), place, story place]')
+    order = groups.get('story_order')
+    if order is not None and not (isinstance(order, str) and 0 < len(order) <= 40):
+        raise ManifestError('episode_groups.story_order must be a name of at most 40 characters')
 
 
 WEIGHTS_MAX = 256                    # sounds or stats one table may name
@@ -265,6 +299,10 @@ def contributions(addon_id, manifest):
         out['CHOICE_LOOP_PACKS'] = (pack,)
     if 'relationship_key' in manifest:
         out['TRANSLATED_RELATIONSHIP_KEYS'] = {pack: manifest['relationship_key']}
+    if 'episode_groups' in manifest:
+        groups = manifest['episode_groups']
+        out['EPISODE_GROUPS'] = {pack: dict(labels=tuple(groups['labels']), story_order=groups.get('story_order'),
+                                            episodes={int(k): tuple(v) for k, v in groups['episodes'].items()})}
     if 'rounds' in manifest:
         rounds = manifest['rounds']
         out['ROUND_SOURCES'] = {addon_id: (rounds['key_base'], rounds['key_count'], rounds['spec'], rounds['rules'])}

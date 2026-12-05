@@ -142,6 +142,8 @@ class HdEpisodeList(HdEpisodePicker):
             return self.choosing.title
         if self.locked is not None and self.locked_title:
             return self.locked_title
+        if getattr(self.model, 'story_order', None):
+            return self.model.story_order               # (an add-on game's lists by kind in story order)
         if getattr(self.model, 'recent', None) is not None:
             from .game_chooser import RECENTLY_PLAYED
             return RECENTLY_PLAYED                      # (F3: an add-on game without air dates)

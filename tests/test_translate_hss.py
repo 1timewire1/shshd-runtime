@@ -1086,5 +1086,70 @@ end
         self.assertNotIn('w_b', chains)
 
 
+class ListsTests(unittest.TestCase):
+    """hss_lists (owner, 2026-12-05; HSS_SIDE_CONTENT_PLAN.md §3 step 4): lists by kind and the story order."""
+    def game(self):
+        def chain(id, *quests):
+            return dict(id=id, quest_list=[dict(id=q, viewing_requirements=v) for q, v in quests])
+        after = lambda *quests: dict(completed_quests=list(quests))
+        game = FakeGame()
+        game.config['quest_chain_list'] = [
+            chain('tutorial', ('t_1', None)), chain('prim_0001_a', ('a_1', None)), chain('prim_0002_b', ('b_1', None)),
+            chain('tert_x_1', ('x1_1', after('b_1'))), chain('tert_x_2', ('x2_1', after('x1_1'))),
+            chain('date_0001_d', ('d_1', after('a_1'))), chain('tert_y', ('y_1', after('t_1'))),
+            chain('premium_0001_story', ('s_1', after('a_1'))),
+            chain('seasonal_0001_fall', ('f_1', dict(completed_quests=['t_1'], game_state_property=dict(key='hss.m10')))),
+            chain('seasonal_0002_feb', ('w_1', dict(completed_quests=['b_1'], game_state_property=dict(key='hss.m2')))),
+            chain('sec_jock', ('j_1', None)), chain('tert_hwu', ('h_1', after('t_1')))]
+        return game
+
+    def groups(self, staging=lambda chain: {}):
+        import hss_lists
+        game = self.game()
+        episodes = [dict(chain=c['id'], episode=n + 1, first_run=c['id'], runs=[c['id']])
+                    for n, c in enumerate(game.chains())]
+        out = hss_lists.episode_groups(game, episodes, staging=staging)
+        chain = {str(e['episode']): e['chain'] for e in episodes}
+        lists = {label: [chain[k] for k, v in sorted(out['episodes'].items(), key=lambda kv: kv[1][1]) if v[0] == n]
+                 for n, label in enumerate(out['labels'])}
+        story = [chain[k] for k, _ in sorted(out['episodes'].items(), key=lambda kv: kv[1][2])]
+        return out, lists, story
+
+    def test_each_kind_has_its_list_in_the_plans_order(self):
+        out, lists, story = self.groups()
+        self.assertEqual(out['labels'], ['Main Story', 'Side Stories', 'Dates', 'Events', 'Clique Stories', 'Extras'])
+        self.assertEqual(out['story_order'], 'Story Order')
+        self.assertEqual(lists['Main Story'], ['tutorial', 'prim_0001_a', 'prim_0002_b'])
+        self.assertEqual(lists['Side Stories'], ['tert_y', 'tert_x_1', 'tert_x_2'])
+        # (the story premiums, then the holidays by month)
+        self.assertEqual(lists['Events'], ['premium_0001_story', 'seasonal_0002_feb', 'seasonal_0001_fall'])
+        self.assertEqual(lists['Extras'], ['tert_hwu'])
+        from exp_runtime.addon_features import parse
+        import json
+        parse(json.dumps({'version': 1, 'game': 'shs', 'pack': hss.PACK_ID, 'episode_groups': out}).encode())
+
+    def test_the_story_order_puts_each_after_what_unlocked_it_and_the_rest_last(self):
+        _, _, story = self.groups()
+        self.assertEqual(story, ['tutorial', 'tert_y', 'seasonal_0001_fall', 'prim_0001_a', 'date_0001_d',
+                                 'premium_0001_story', 'prim_0002_b', 'tert_x_1', 'tert_x_2', 'seasonal_0002_feb',
+                                 'sec_jock', 'tert_hwu'])
+
+    def test_a_staged_place_moves_it_and_the_series_after_it(self):
+        import hss_lists
+        _, lists, story = self.groups(lambda chain: {'place': 'prim_0002_b'} if chain == 'tert_y' else {})
+        self.assertEqual(lists['Side Stories'], ['tert_x_1', 'tert_x_2', 'tert_y'])
+        self.assertLess(story.index('prim_0002_b'), story.index('tert_y'))
+        with self.assertRaises(hss.TranslateError):
+            self.groups(lambda chain: {'place': 'tert_x_1'} if chain == 'tert_y' else {})
+        self.assertEqual(hss_lists.list_of('v0050_prim_0043_quiz2'), hss_lists.MAIN)
+        self.assertEqual(hss_lists.list_of('v0049_tert_ezra_6'), hss_lists.SIDE)
+        self.assertEqual(hss_lists.list_of('upsell_0003_beckett'), hss_lists.GUESTS)
+
+    def test_a_side_story_a_staging_detours_to_is_no_episode(self):
+        game = FakeGame()
+        game.config['quest_chain_list'] = [dict(id=c, quest_list=[]) for c in ('prim_0006_overnight', 'premium_0003_julian')]
+        self.assertEqual([e['chain'] for e in hss.select(game)], ['prim_0006_overnight'])
+
+
 if __name__ == '__main__':
     unittest.main()

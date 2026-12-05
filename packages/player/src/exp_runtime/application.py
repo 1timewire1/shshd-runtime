@@ -1906,7 +1906,7 @@ class Application:
         self._title_look = (None, None)                 # (and the main menu's look follows it)
         if self.shell is not None and getattr(self.shell, 'main', None) is not None:
             self.shell.main.show_airing = self.airing_shown()
-            self.shell.main.airing_label = RECENTLY_PLAYED if self.recently_played() else None
+            self.shell.main.airing_label = self.airing_name()
             self.shell.main.show_lists = self.single_episode() is None
         if self.library is not None:
             # (open_library looked for missing previews among the base game's own episodes, before this view: an add-on
@@ -2390,18 +2390,30 @@ class Application:
             if self.game_view is not None:
                 # An add-on game's own rows (game_chooser): its grid wraps, three a row; On Demand is one flat list and
                 # Now Airing its years, with no categories; SHS '08 keeps a row per chapter in the other two.
-                from .game_chooser import air_dates, airing_rows, game_grid_rows, game_list_rows, wide_columns
+                from .game_chooser import (air_dates, airing_rows, episode_groups, game_grid_rows, game_list_rows,
+                                           story_order_name, story_order_rows, wide_columns)
                 sub = self.game_view['sub']
                 airdates = air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes)
                 columns = wide_columns(frame_shape.WIDE_MENU[0]) if wide else None
-                if style == 'airing' and not airdates:
+                # its lists by kind, where its add-on gives them (High School Story's; owner, 2026-12-05)
+                groups = episode_groups(self.library.game_id, self.game_view['packs'])
+                story = story_order_name(groups) if not airdates else None
+                if style == 'airing' and not airdates and not story:
                     # F3 (owner, 2026-11-29): no air dates, so Recently Played: the played first, then Not Played Yet
                     from .game_chooser import recently_played_rows
                     played = self.played_times()
-                grid = {'tile': lambda rows: game_grid_rows(rows, sub, **({'width': columns} if columns else {})),
-                        'list': lambda rows: game_list_rows(rows, sub),
-                        'airing': (lambda rows: recently_played_rows(rows, played)) if style == 'airing' and not airdates
-                        else lambda rows: airing_rows(rows, airdates)}[style]
+                if story:
+                    # ...or, where the lists by kind have a story order, Story Order: all of them in one list
+                    # (owner, 2026-12-05; ROADMAP 4.5b)
+                    airing = lambda rows: story_order_rows(rows, groups)
+                elif style == 'airing' and not airdates:
+                    airing = lambda rows: recently_played_rows(rows, played)
+                else:
+                    airing = lambda rows: airing_rows(rows, airdates)
+                grid = {'tile': lambda rows: game_grid_rows(rows, sub, groups=groups,
+                                                            **({'width': columns} if columns else {})),
+                        'list': lambda rows: game_list_rows(rows, sub, groups=groups),
+                        'airing': airing}[style]
             if getattr(self.library, 'game_id', None) == 'cod':
                 model = PickerModel(self.library, chronological=style == 'airing', keep=keep, grid=grid,
                                     airdates=airdates)
@@ -2410,7 +2422,11 @@ class Application:
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
                                     chronological=style == 'airing', title_language=self.state.title_language,
                                     keep=keep, grid=grid, airdates=airdates)
-            if style == 'airing' and self.game_view is not None and not airdates:
+            if style == 'airing' and self.game_view is not None and not airdates and story:
+                from .game_chooser import story_labels
+                model.story_order = story               # (the list's title, and each row says which list it is in)
+                model.story_labels = story_labels(self.library.episodes, groups)
+            elif style == 'airing' and self.game_view is not None and not airdates:
                 model.recent = played                   # (F3: the list's title and each row's last-played date)
             model.played_times = self.played_times      # (G4: the info card's Last played, asked as it opens)
             cls = self.picker_classes()[0 if style == 'tile' else 1]
@@ -2448,6 +2464,16 @@ class Application:
             if times:
                 out[record['id']] = max(times)
         return out
+
+    def airing_name(self):
+        """The name of Now Airing's button: an add-on game's Story Order where its lists by kind have one (owner,
+        2026-12-05), else Recently Played where it has no air dates (F3), else Now Airing's own (None)."""
+        if self.game_view is None or self.library is None:
+            return None
+        from .game_chooser import air_dates, episode_groups, story_order_name
+        if air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes):
+            return None
+        return story_order_name(episode_groups(self.library.game_id, self.game_view['packs'])) or RECENTLY_PLAYED
 
     def recently_played(self):
         """F3 (owner, 2026-11-29): whether the Now Airing button is Recently Played: an add-on game opened from the chooser

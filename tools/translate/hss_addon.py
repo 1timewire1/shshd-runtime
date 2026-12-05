@@ -68,12 +68,18 @@ def png(image):
     return out.getvalue()
 
 
-def manifest():
-    return {'version': 1, 'game': 'shs', 'pack': hss.PACK_ID,
-            'title_look': {'key': GAME_KEY, 'name': hss.GAME_TITLE, 'spec': LOOK},
-            'title_music': {'key': GAME_KEY, 'name': hss.GAME_TITLE, 'resource': TITLE_MUSIC},
-            'skin': hss_dialogue_skin.MANIFEST_SKIN,
-            'backdrop_slices': {'spec': SLICES, 'upright': True}}
+def manifest(game=None):
+    """The add-on's manifest; with `game` (the APK's), its episodes' lists by kind and story order too (hss_lists; owner,
+    2026-12-05), which change when a staging's "place" does or an episode joins another."""
+    out = {'version': 1, 'game': 'shs', 'pack': hss.PACK_ID,
+           'title_look': {'key': GAME_KEY, 'name': hss.GAME_TITLE, 'spec': LOOK},
+           'title_music': {'key': GAME_KEY, 'name': hss.GAME_TITLE, 'resource': TITLE_MUSIC},
+           'skin': hss_dialogue_skin.MANIFEST_SKIN,
+           'backdrop_slices': {'spec': SLICES, 'upright': True}}
+    if game is not None:
+        import hss_lists
+        out['episode_groups'] = hss_lists.episode_groups(game)
+    return out
 
 
 def slices(pictures):
@@ -280,7 +286,7 @@ def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folde
               TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3', **{n: '.jpg' for n in pictures}, **{n: '.mp3' for n in tracks}}
     files = {n: (f'{n}{suffix.get(n, ".png")}', data) for n, data in resources.items()}
     about = {'id': hss.ADDON_ID, 'title': hss.ADDON_TITLE, 'revision': hss.ADDON_REVISION, 'pack': hss.PACK_ID}
-    data, _, _ = pack_resources(json.dumps(about).encode(), files, json.dumps(manifest()).encode())
+    data, _, _ = pack_resources(json.dumps(about).encode(), files, json.dumps(manifest(game), separators=(',', ':')).encode())
     return data
 
 

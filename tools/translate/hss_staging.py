@@ -18,6 +18,7 @@ A staging file, hss_staging/<chain id>.json:
      "prologue": [{"script": "tutorial_start.lua", "function": "tutorial_4_build_admissions", "from": N, "to": N}, ...],
      "requests": {"<quest id>": "what its giver says first, in story words"},
      "joins": [CHAIN, ...],
+     "place": MAIN CHAIN,
      "revision": N}
 
 A scene is a quest's intro, outro or one of the scenes between them that its card had the player play ("pass
@@ -53,7 +54,9 @@ cut from the main story with "skip" and played as the side story's setup instead
 The text still comes from the APK at build time. "revision": raised with each change after the episode has been played, so a newer build replaces the copy
 players have (the episode's version is hss.EPISODE_VERSION + it). "joins": chains the game split off this one's story
 (The Wild Wes's Parts 2-9, prim_0012_wes_b), played after its quests in the same episode and staged in this file; they
-are no episodes of their own (hss.select).
+are no episodes of their own (hss.select); nor is a side story a "detour" plays. "place" (a side episode's): the main-story
+chapter (its chain id) it comes after in Story Order and its list (hss_lists; owner, 2026-12-05), set when it is staged, by
+reading it (the cast it assumes, the season); without it, after the chapter that unlocked it in HSS.
 
 PICTURE: a place of hss_backgrounds.PLACES, with "/night" or "/sunset" for that time ("hallway/night"), or a Choices
 background by name ("ch:bgz_romance_int_school_hallway_neutral"), which must be in hss_backgrounds.ADDON_BACKGROUNDS.

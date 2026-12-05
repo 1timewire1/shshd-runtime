@@ -77,6 +77,8 @@ class PickerModel:
             self.rows = grid(self.rows)                 # (an add-on game's tile grid: game_chooser.game_grid_rows)
         self.airdates = airdates                        # (an add-on game's own: game_chooser.air_dates)
         self.recent = None                              # (F3: Recently Played's {id: last played}, set by Application)
+        self.story_order = None                         # (Story Order's name, and {id: its list's name}: Application)
+        self.story_labels = None
         self.by_id = {r['id']: r for r in self.records}
         self.position = {r['id']: (row, column) for row, entry in enumerate(self.rows)
                          for column, r in enumerate(entry.episodes)}
@@ -181,6 +183,8 @@ class PickerModel:
         header already names the category). The date itself is external research with no native source --
         see `episode_dates.py` -- and is left out for a title that research hasn't dated (none currently)."""
         # A translated episode shares its smartphone twin's title, not its airdate (shshd-runtime).
+        if getattr(self, 'story_labels', None) is not None:
+            return self.story_labels.get(record['id'], '')     # (Story Order's rows: which list each is in)
         if self.recent is not None:
             # F3 (owner, 2026-11-29): Recently Played's rows say when each was last played
             when = self.recent.get(record['id'])
