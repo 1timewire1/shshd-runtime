@@ -61,6 +61,7 @@ from .menu import skip_ahead_mode
 from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHEAD_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, HISTORY_LABEL, KEYS_ACTIVATE, LANGUAGE_NAMES,
                                drag_scroll, focus_step, place_controls, scroll_press, scroll_release)
 from . import backdrop_fit, frame_shape
+from . import motion as ui_motion
 from .desktop_hd_menu import HdMenuWindows
 from .desktop_badge_hd import HdSceneBadge
 from .ad_intro import has_links, play_option
@@ -4776,6 +4777,7 @@ class Desktop:
                     **({'history_row': True} if getattr(self.session, 'history', None) else {}),
                     **({'journal_row': True} if quest_journal.quests(self.session) else {}),
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
+                    limited_animations=ui_motion.reduced(),
                     **(self.backdrop_settings() if getattr(self, 'backdrop_settings', None) else {}),
                     **({'hires_portraits': self.hires_portraits} if self.hires_switch() else {}),
                     **({'ms3_characters': self.ms3_characters} if self.ms3_switch() else {}),
@@ -5211,6 +5213,8 @@ class Desktop:
                 self.skip_ad_intros = not self.skip_ad_intros
             elif command[1] == 'autoplay':
                 self.autoplay, self.autoplay_ms = not self.autoplay, 0
+            elif command[1] == 'limited_animations':
+                ui_motion.set_reduced(not ui_motion.reduced())    # (kept by on_settings: Application.save_game_settings)
             elif command[1] == 'disable_choice_timer':
                 self.disable_choice_timer = not self.disable_choice_timer
             elif command[1] == 'hd_backdrop':

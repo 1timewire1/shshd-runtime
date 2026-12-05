@@ -335,7 +335,8 @@ class HdShell:
         settings = dict(vibration=state.vibration, music=state.music, sound=state.sound, music_volume=state.music_volume / 100,
                         sound_volume=state.sound_volume / 100, choice_hints=state.choice_hints,
                         skip_minigames=state.skip_minigames,
-                        autoplay=state.autoplay, disable_choice_timer=state.disable_choice_timer)
+                        autoplay=state.autoplay, disable_choice_timer=state.disable_choice_timer,
+                        limited_animations=getattr(state, 'limited_animations', False))
         from .desktop_pause_hd import promo_settings
         settings.update(promo_settings(state.skip_promos, ad_intros=getattr(self.app.library, 'game_id', 'shs') != 'cod'))
         if graphics.supports_vibration():
@@ -584,6 +585,8 @@ class HdShell:
         state = self.app.state
         setattr(state, which, not getattr(state, which))
         state.persist()
+        if which == 'limited_animations':
+            self.app.apply_limited_animations()
         if which == 'hires_portraits':
             self.app.apply_hires_portraits()
         if which == 'ms3_characters':

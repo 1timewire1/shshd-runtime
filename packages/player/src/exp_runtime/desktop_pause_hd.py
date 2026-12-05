@@ -77,6 +77,8 @@ VIBRATION_SOUND_LABEL = 'Simulated Vibration Sound'
 # (graphics.supports_vibration: Android's, the iPhone's); the simulated sound stays in Sound.
 DEVICE_VIBRATION_LABEL = 'Vibration'
 AUTOPLAY_LABEL = 'Autoplay Dialogue'           # dialogue advances by itself (this player's); choices still wait
+# General's Limited Animations (2026-12-04, for an e-ink display; motion.py): final states at once, no in-between frames
+LIMITED_ANIMATIONS_LABEL = 'Limited Animations'
 DISABLE_CHOICE_TIMER_LABEL = 'Disable Choice Timer'     # timed choices wait (this player's)
 HIRES_PORTRAITS_LABEL = 'Hi-Res Portraits'      # translated New Rules episodes: the X1i's redrawn faces
 MS3_CHARACTERS_LABEL = 'MS3 Characters'         # translated X360 episodes: the April build's looks, else the May build's
@@ -172,7 +174,7 @@ CHECK_UPDATES_LABEL = 'Check for Updates'      # the release check at launch (up
 # games and addons (owner, 2026-11-02), so the others stay short; like any category, it's hidden when it has no rows.
 OPTION_CATEGORIES = (('general', 'General'), ('sound', 'Sound'), ('controller', 'Controller'), ('extras', 'Extras'),
                      ('addons', 'Add-Ons'), ('data', 'Data Management'))
-GENERAL_KEYS = ('side_panels', 'device_vibration', 'autoplay', 'skip_promos', 'backdrop',
+GENERAL_KEYS = ('side_panels', 'device_vibration', 'autoplay', 'limited_animations', 'skip_promos', 'backdrop',
                 'check_updates')
 EXTRAS_KEYS = ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'undo', 'grids_as_memory',
                'sd_tints')
@@ -329,7 +331,7 @@ DATA_ACTIONS = DATA_FIRST + tuple(row for _, _, rows in DATA_PAGES for row in ro
 CONTROL_RIGHT = 26
 CYCLE_SIZE, CYCLE_POINTS = (104, 34), 18
 SWITCH_LABELS = {'side_panels': SIDE_PANELS_LABEL, 'device_vibration': DEVICE_VIBRATION_LABEL,
-                 'autoplay': AUTOPLAY_LABEL, 'disable_choice_timer': DISABLE_CHOICE_TIMER_LABEL, 'choice_hints': CHOICE_HINTS_LABEL,
+                 'autoplay': AUTOPLAY_LABEL, 'limited_animations': LIMITED_ANIMATIONS_LABEL, 'disable_choice_timer': DISABLE_CHOICE_TIMER_LABEL, 'choice_hints': CHOICE_HINTS_LABEL,
                  'skip_minigames': SKIP_MINIGAMES_LABEL, 'skip_ad_intros': SKIP_AD_INTROS_LABEL,
                  'grids_as_memory': GRIDS_AS_MEMORY_LABEL, 'sd_tints': SD_TINTS_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL, 'show_read_lines': SHOW_READ_LINES_LABEL, 'show_picked_choices': SHOW_PICKED_LABEL, 'undo': ALLOW_UNDO_LABEL,
                  'hd_backdrop': HD_BACKDROP_LABEL, 'hires_portraits': HIRES_PORTRAITS_LABEL,

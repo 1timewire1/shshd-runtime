@@ -46,6 +46,7 @@ from .minigames import MINIGAMES
 from .runtime import NewerSaveError, SaveError, Session
 from .settings import AppSettings
 from . import frame_shape
+from . import motion as ui_motion
 from .frame_shape import CHOICES as ASPECT_RATIOS
 from .game_chooser import RECENTLY_PLAYED, wide_scene_packs
 from .updates import UPDATE_TITLE, UpdateCheck, update_message
@@ -1693,6 +1694,22 @@ class Application:
         """Show Picked Choices reaches a paused episode."""
         if self.game:
             self.game.show_picked_choices = self.state.show_picked_choices
+
+    def sync_motion(self):
+        """General's Limited Animations (motion.py) as the app has it: the open library's state, else (the chooser, before
+        any library) the app's shared preferences. Run once a frame, so every way the value changes (Options' switch in
+        any host, Reset Settings, a restore or a sync, the test channel) reaches the drawing at once."""
+        state = getattr(self, 'state', None)
+        if state is not None:
+            on = getattr(state, 'limited_animations', False)
+        else:
+            settings = getattr(self, 'settings', None)
+            on = getattr(settings, 'preferences', {}).get('limited_animations', False) if settings is not None else False
+        ui_motion.set_reduced(on is True)
+
+    def apply_limited_animations(self):
+        """The Limited Animations switch reaches the drawing (and a paused episode) at once."""
+        self.sync_motion()
 
     def apply_undo(self):
         """The Allow Undo switch reaches a paused episode."""
@@ -3348,6 +3365,7 @@ class Application:
         self.state.skip_minigames = self.game.skip_minigames
         self.state.skip_promos = getattr(self.game, 'skip_promos', getattr(self.state, 'skip_promos', []))
         self.state.autoplay = self.game.autoplay
+        self.state.limited_animations = ui_motion.reduced()    # (the pause menu's switch sets it: desktop.Desktop)
         self.state.disable_choice_timer = self.game.disable_choice_timer
         self.state.hd_backdrop = self.game.hd_backdrop
         self.state.side_panels = getattr(self.game, 'side_panels_enabled', getattr(self.state, 'side_panels', True))
@@ -3780,7 +3798,7 @@ class Application:
             elif kind == 'toggle':
                 key = command[1]
                 if key not in ('music', 'sound', 'vibration', 'device_vibration', 'choice_hints', 'skip_minigames',
-                               'skip_ad_intros', 'autoplay', 'disable_choice_timer',
+                               'skip_ad_intros', 'autoplay', 'limited_animations', 'disable_choice_timer',
                                'hires_portraits', 'ms3_characters', 'java_look', 'smartphone_music', 'word_grid_skin', 'grids_as_memory', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'undo', 'ch_portraits', 'sd_tints',
                                'dim_backdrops', 'ch_43', 'cast_couples', 'date_salvage', 'arena_minigames', 'brew_08_backgrounds', 'hollywood_art', 'dsi_backgrounds',
                                'arena_skin', 'unlimited_hints'):
@@ -3816,6 +3834,8 @@ class Application:
                     self.apply_skip_ahead()
                 if key == 'undo':
                     self.apply_undo()
+                if key == 'limited_animations':
+                    self.apply_limited_animations()
                 if key == 'show_read_lines':
                     self.apply_show_read_lines()
                 if key == 'show_picked_choices':
@@ -3908,6 +3928,7 @@ class Application:
 
     @frame_work
     def tick(self, elapsed):
+        self.sync_motion()
         if getattr(self, 'warp_notice_due', False):
             self.show_warp_notice()
         if getattr(self, 'sync', None) is not None:

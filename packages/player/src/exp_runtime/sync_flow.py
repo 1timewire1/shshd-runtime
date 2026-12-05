@@ -38,7 +38,7 @@ BACKUP_LABEL = 'Back Up Receiver First'
 GAMES_LABEL = 'Games'
 # Options that stay per device (owner, 2026-10-30): the vibration switches and the controller's own settings. (Start
 # In and the chosen folders are app settings, never in a bundle.)
-DEVICE_OPTIONS = ('vibration', 'device_vibration', 'controller_confirm', 'grid_controls')
+DEVICE_OPTIONS = ('vibration', 'device_vibration', 'controller_confirm', 'grid_controls', 'limited_animations')
 SEND_PAGE, FIND_PAGE, RECEIVE_PAGE, SYNC_PAGE = 'data:send', 'data:find', 'data:receive', 'data:sync'
 QUESTIONS = ('confirm', 'confirm_full')         # a session's statuses while its people are asked
 
