@@ -1,0 +1,51 @@
+{
+  "about": "Shady Business (side batch S5, 2026-12-05): Payton wants Wes and Ezra to review the Bigfoot in the Park festival for the blog; a bag of cash in an empty hallway, their group-project excuse, Koh's find in the trash can, wings at Wings Atomica with Ezra as your waiter, Jack Carver's complaint, and Wes as the manager.",
+  "end": {
+    "narration": ["So that's where Wes and Ezra have been disappearing to."]
+  },
+  "scenes": {
+    "intro_tert_blog_3_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Between classes, you're hanging out on the quad with Payton, Julian, Koh and Autumn."]
+    },
+    "outro_tert_blog_3_1": {
+      "bg": "hallway",
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_tert_blog_3_2": {
+      "lines": {
+        "0": {"skip": true},
+        "22": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_blog_3_3": {
+      "music": "music_romance_thoughtful"
+    },
+    "outro_tert_blog_3_3": {
+      "music": "music_romance_comedy_mischief",
+      "lines": {
+        "18": {"bg": "ch:bgz_flat_int_diner_town_generic_day", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_blog_3_4": {
+      "music": "music_romance_cheerful",
+      "lines": {
+        "17": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_tert_blog_3_5": {
+      "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_blog_3_5": {
+      "lines": {
+        "15": {"music": "music_romance_comedy_mischief"},
+        "20": {"skip": true},
+        "21": {"skip": true},
+        "22": {"skip": true},
+        "23": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "about": "The Not-So Party Girl (side batch S5, 2026-12-05): Sakura's parents will give her internet back only if she throws a party; her parents' organic menu, snacks from Marky Mart, three classmates who don't know her, Sakura on the balcony, Nishan at the door, and her parents' good news.",
+  "scenes": {
+    "intro_tert_blog_2_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_tert_blog_2_1": {
+      "lines": {
+        "18": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_blog_2_2": {
+      "bg": "house", "music": "music_romance_cheerful",
+      "lines": {
+        "1": {"bg": "kitchen"}
+      }
+    },
+    "outro_tert_blog_2_2": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "0": {"skip": true},
+        "47": {"bg": "store", "music": "music_romance_upbeat"}
+      }
+    },
+    "inter_snacks": {
+      "music": "music_romance_hijinks"
+    },
+    "outro_tert_blog_2_3": {
+      "bg": "house", "music": "music_romance_upbeat",
+      "lines": {
+        "2": {"bg": "kitchen"},
+        "8": {"bg": "party/night", "music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "intro_tert_blog_2_4": {
+      "narration": ["You and Payton weave through the party to find {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+    },
+    "outro_tert_blog_2_4": {
+      "lines": {
+        "15": {"music": "music_romance_tense_brewing"},
+        "22": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_tert_blog_2_5": {
+      "bg": "house/night", "music": "music_romance_sentimental"
+    },
+    "outro_tert_blog_2_5": {
+      "lines": {
+        "20": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_blog_2_6": {
+      "lines": {
+        "3": {"bg": "party/night", "music": "music_romance_thoughtful"},
+        "12": {"music": "music_romance_romcom"},
+        "23": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_blog_2_7": {
+      "music": "music_romance_friendly",
+      "lines": {
+        "36": {"skip": true},
+        "37": {"skip": true},
+        "38": {"skip": true}
+      }
+    }
+  }
+}

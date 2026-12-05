@@ -1,0 +1,100 @@
+{
+  "about": "Making Dough (side batch S6, 2026-12-05): Nishan's one-man car wash in the school parking lot, his telescope and BlackSky, Payton's wad of cash at the cafe, her cookies, baking crinkle cookies in her kitchen, selling on the quad, Nishan's cafeteria plan, the s'mores batch, the lunch ladies and the student government's cease and desist, Nishan's deal, Asher at the Prep Hangout, the ride to La Gallina Galleta and its kitchens, and Nishan's yes. Placed after ch. 68 with the election arc before it: Asher's entrance reads Power Play Part 7, and its sequel The Cookie Crumbles offers Ace and has to come before Preston (ch. 92) and Mr. Rollins's campaign (ch. 99, 103).",
+  "place": "prim_0068_leaders",
+  "scenes": {
+    "inter_preview": {
+      "bg": "parking_lot", "music": "music_romance_action_fun"
+    },
+    "outro_tert_0063_dough_1": {
+      "bg": "parking_lot", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"},
+        "13": {"music": "music_romance_upbeat"},
+        "21": {"bg": "cafe"}
+      }
+    },
+    "intro_tert_0063_dough_2": {
+      "bg": "cafe", "music": "music_romance_comedy_mischief"
+    },
+    "outro_tert_0063_dough_2": {
+      "bg": "cafe", "music": "music_romance_cheerful",
+      "lines": {
+        "14": {"music": "music_romance_upbeat"},
+        "18": {"fix": {"the best.. and": "the best... and"}}
+      }
+    },
+    "intro_tert_0063_dough_3": {
+      "bg": "kitchen", "music": "music_romance_action_fun"
+    },
+    "outro_tert_0063_dough_3": {
+      "bg": "kitchen", "music": "music_romance_cheerful",
+      "lines": {
+        "12": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0063_dough_4": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"bg": "quad"}
+      }
+    },
+    "outro_tert_0063_dough_4": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "19": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_0063_dough_5": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "21": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_bake": {
+      "bg": "kitchen", "music": "music_romance_action_fun",
+      "lines": {
+        "17": {"fix": {"cookies waft": "cookies wafts"}}
+      },
+      "after": ["Batch after batch, trays of cookies pile up on every counter in Payton's kitchen."]
+    },
+    "outro_tert_0063_dough_6": {
+      "bg": "cafeteria", "music": "music_romance_action_fun",
+      "lines": {
+        "17": {"music": "music_romance_sentimental"},
+        "24": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0063_dough_7": {
+      "bg": "cafeteria", "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_0063_dough_7": {
+      "bg": "cafeteria", "music": "music_romance_drama",
+      "lines": {
+        "3": {"fix": {"7% percent": "7 percent"}},
+        "12": {"fix": {"venn diagram": "Venn diagram"}},
+        "15": {"music": "music_romance_upbeat"},
+        "17": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral"},
+        "24": {"music": "music_romance_tense_electronic"},
+        "27": {"music": "music_romance_tense_electronic"},
+        "31": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_tert_0063_dough_8": {
+      "bg": "car", "music": "music_romance_tense_electronic",
+      "lines": {
+        "7": {"bg": "ch:bgz_romance_ext_tower_city_day"},
+        "8": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_adventure_exciting"}
+      }
+    },
+    "outro_tert_0063_dough_8": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_adventure_exciting",
+      "lines": {
+        "9": {"music": "music_romance_tense_electronic"},
+        "26": {"music": "music_romance_tense_brewing"},
+        "29": {"skip": true},
+        "30": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["A few days later, Asher's lawyers send over the contract, and the three of you sign it."]}
+}

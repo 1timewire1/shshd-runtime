@@ -1,0 +1,75 @@
+{
+  "about": "The Falling Out (side batch S6, 2026-12-05): Julian's plea, Payton's streamers on game day at the Jock Hangout, her makeup quiz at Sakura and Nishan's tournament, Ezra's manicure and Wes's 'hairy styles', the friend-tervention at the Prep Hangout, Mia's new entourage at the cheerleaders' practice spot, the quiet art gallery and the guard, Autumn's spilled bag, the wedding invitation, and Mia's pink dress and Autumn's invitation to the wedding.",
+  "picks": {"tert_fallout_1": {"2": {"gender": "male"}, "3": {"gender": "male"}}},
+  "scenes": {
+    "intro_tert_fallout_1": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "narration": ["A few days after the midnight release at the mall, you're crossing the quad between classes."]
+    },
+    "outro_tert_fallout_1": {
+      "bg": "rec_room", "music": "music_romance_hijinks",
+      "lines": {
+        "23": {"bg": "quad"}
+      }
+    },
+    "intro_tert_fallout_2": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_tert_fallout_2": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "lines": {
+        "20": {"fix": {"Fierce Fushia": "Fierce Fuchsia"}},
+        "23": {"fix": {"Fierce Fushia": "Fierce Fuchsia"}},
+        "26": {"fix": {"Fierce Fushia": "Fierce Fuchsia"}}
+      }
+    },
+    "intro_tert_fallout_3": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_tert_fallout_3": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"},
+        "19": {"bg": "field", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_fallout_4": {
+      "bg": "field", "music": "music_romance_comedy_mischief"
+    },
+    "outro_tert_fallout_4": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"music": "music_romance_tense_electronic"},
+        "18": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_tert_fallout_5": {
+      "bg": "gallery", "music": "music_romance_thoughtful",
+      "lines": {
+        "6": {"music": "music_romance_tense_electronic"},
+        "18": {"bg": "street"},
+        "34": {"bg": "street"},
+        "42": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_tert_fallout_6": {
+      "music": "music_romance_comedy_mischief"
+    },
+    "outro_tert_fallout_6": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_tert_fallout_7": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_sentimental",
+      "lines": {
+        "21": {"music": "music_romance_cheerful"},
+        "25": {"skip": true}
+      }
+    }
+  }
+}

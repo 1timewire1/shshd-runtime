@@ -1,0 +1,87 @@
+{
+  "about": "The Cookie Crumbles (side batch S6, 2026-12-05): the lawsuit papers at the Prep Hangout and Asher's warning, Ellie's evil cheer or a prankster's tricks at the guards, rewriting La Gallina Galleta's recipes and the dough that won't stop rising, the escape and the news, Nishan back under contract, the empty desk in chemistry, Asher at Statton and his help (with Ace or a student council member), the safe behind the painting, the telescope in the hotel next door (Beckett or a nature lover), the combination, Mr. Rollins at the shredder before the Board, and burgers to celebrate.",
+  "scenes": {
+    "outro_tert_0071_cookie_1": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "8": {"music": "music_romance_tense_new"},
+        "22": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_0071_cookie_2": {
+      "bg": "ch:bgz_romance_ext_tower_city_day", "music": "music_crime_chill_long",
+      "lines": {
+        "3": {"music": "music_romance_comedy_mischief"},
+        "10": {"music": "music_romance_comedy_mischief"},
+        "20": {"music": "music_romance_tense_action"},
+        "26": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral"}
+      }
+    },
+    "outro_tert_0071_cookie_2": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"},
+        "14": {"music": "music_romance_tense_action"},
+        "21": {"bg": "ch:bgz_romance_ext_tower_city_day"},
+        "27": {"bg": "ch:bgz_romance_ext_tower_city_day"},
+        "30": {"music": "music_romance_upbeat"},
+        "31": {"bg": "quad"}
+      }
+    },
+    "intro_tert_0071_cookie_3": {
+      "bg": "executive_office", "music": "music_romance_tense_brewing",
+      "lines": {
+        "13": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_tert_0071_cookie_3": {
+      "bg": "lab", "music": "music_adventure_sad",
+      "lines": {
+        "7": {"bg": "house/night"},
+        "23": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_0071_cookie_4": {
+      "bg": "ch:bgz_romance_ext_school_elite_day", "music": "music_romance_tense_electronic"
+    },
+    "outro_tert_0071_cookie_4": {
+      "bg": "ch:bgz_romance_ext_school_elite_day", "music": "music_crime_chill_long",
+      "lines": {
+        "23": {"bg": "ch:bgz_romance_ext_tower_city_day"}
+      }
+    },
+    "intro_tert_0071_cookie_5": {
+      "bg": "hotel_room", "music": "music_romance_hijinks",
+      "lines": {
+        "12": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_tert_0071_cookie_5": {
+      "bg": "hotel_room", "music": "music_crime_chill_long",
+      "lines": {
+        "13": {"bg": "house/night"}
+      }
+    },
+    "intro_tert_0071_cookie_6": {
+      "bg": "hotel_room", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"music": "music_romance_tense_action"},
+        "10": {"bg": "ch:bgz_romance_ext_tower_city_day"},
+        "13": {"bg": "executive_office", "music": "music_romance_drama"}
+      }
+    },
+    "outro_tert_0071_cookie_6": {
+      "bg": "executive_office", "music": "music_romance_drama",
+      "lines": {
+        "20": {"bg": "ch:bgz_romance_ext_tower_city_day", "music": "music_romance_cheerful"}
+      }
+    },
+    "outro_tert_0071_cookie_7": {
+      "bg": "diner", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"},
+        "17": {"bg": "street", "music": "music_romance_friendly"}
+      }
+    }
+  }
+}

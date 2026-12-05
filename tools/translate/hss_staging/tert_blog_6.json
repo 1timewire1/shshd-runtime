@@ -1,0 +1,59 @@
+{
+  "about": "Makeover Madness (side batch S5, 2026-12-05): pizza and makeovers at Payton's party; your new hair, Nishan's pink mohawk, Koh's makeover and photo shoot, the picture of Koh that ends up on the fashion page, Koh's slingshot in the Nerd Hangout, her Destroy It Yourself video, and war declared in the Rebel Hangout.",
+  "scenes": {
+    "outro_tert_blog_6_1": {
+      "bg": "house/night", "music": "music_romance_upbeat",
+      "narration": ["Payton is throwing a party to celebrate the volleyball team's big win, and you're in charge of the pizza."],
+      "lines": {
+        "10": {"bg": "party/night"},
+        "12": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_tert_blog_6_2": {
+      "music": "music_romance_cheerful",
+      "narration": ["Payton sits you down and gets to work on your hair."],
+      "lines": {
+        "6": {"music": "music_romance_comedy_mischief"},
+        "36": {"music": "music_romance_upbeat"},
+        "42": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_blog_6_3": {
+      "bg": "computer_lab", "music": "music_romance_friendly"
+    },
+    "outro_tert_blog_6_3": {
+      "bg": "cafeteria",
+      "lines": {
+        "3": {"music": "music_romance_tense_new"},
+        "8": {"bg": "hallway"}
+      }
+    },
+    "intro_tert_blog_6_4": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_tert_blog_6_4": {
+      "lines": {
+        "21": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_blog_6_5": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_blog_6_5": {
+      "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_blog_6_6": {
+      "bg": "ch:bgz_romance_int_loft_garage_posters_day", "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_blog_6_6": {
+      "lines": {
+        "11": {"music": "music_romance_tense_action"},
+        "15": {"skip": true},
+        "16": {"skip": true}
+      }
+    }
+  }
+}

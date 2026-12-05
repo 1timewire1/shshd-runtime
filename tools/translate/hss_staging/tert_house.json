@@ -1,0 +1,84 @@
+{
+  "about": "House Party (side batch S6, 2026-12-05): Autumn alone while her dad and Charlotte honeymoon, a sleepover planned at lunch, snacks and a fashion show, classmates, the art club, Athena girls, Payton's sister's sorority and Jack Carver's crowd at the door, the Caprese salad, Jack in Charlotte's office and the broken Givenchy heel, Autumn's talk on her bed, the clean-up crew, and Charlotte's answer the next day. Follows The Wedding in its series (default place kept).",
+  "scenes": {
+    "intro_tert_house_1": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "narration": ["The wedding is behind you, and life at school is back to normal."]
+    },
+    "outro_tert_house_1": {
+      "bg": "cafeteria", "music": "music_romance_cheerful",
+      "lines": {
+        "13": {"bg": "parking_lot"}
+      }
+    },
+    "outro_tert_house_2": {
+      "bg": "store", "music": "music_romance_action_fun",
+      "lines": {
+        "6": {"bg": "house"},
+        "12": {"bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_tert_house_3": {
+      "bg": "house/night", "music": "music_adventure_exciting"
+    },
+    "outro_tert_house_3": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party"
+    },
+    "intro_tert_house_4": {
+      "bg": "house/night", "music": "music_adventure_exciting"
+    },
+    "outro_tert_house_4": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_house_5": {
+      "bg": "house/night", "music": "music_romance_hijinks",
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_house_5": {
+      "bg": "party/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"music": "music_romance_tense_new"},
+        "18": {"bg": "kitchen/night"}
+      }
+    },
+    "intro_tert_house_6": {
+      "bg": "party/night", "music": "music_romance_tense_action"
+    },
+    "outro_tert_house_6": {
+      "bg": "ch:bgz_ill_int_study_work_desk_table_modern_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "10": {"music": "music_romance_tense_sad"},
+        "19": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_tert_house_7": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_adventure_sad"
+    },
+    "outro_tert_house_7": {
+      "bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_adventure_sad",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"},
+        "22": {"music": "music_romance_comedy_mischief"},
+        "24": {"bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night"}
+      }
+    },
+    "intro_tert_house_8": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_friendly",
+      "lines": {
+        "1": {"fix": {"$HSS_Q2 can": "$HSS_Q2, can"}}
+      }
+    },
+    "outro_tert_house_8": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_friendly",
+      "lines": {
+        "19": {"bg": "cafeteria"},
+        "26": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

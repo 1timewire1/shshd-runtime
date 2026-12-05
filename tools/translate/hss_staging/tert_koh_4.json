@@ -1,0 +1,60 @@
+{
+  "about": "Rocking Razor (side batch S6, 2026-12-05): your band's concert outside Razor's house, the worst band in school, Nishan's sound team and Razor's noise-canceling headphones, Koh's fake withdrawal and Nishan and Sakura's counter-hack, your three demands, the closing duet, and a bonfire at the junkyard with Koh. Ends the Koh series (default place kept).",
+  "scenes": {
+    "intro_tert_koh_4_1": {
+      "bg": "street", "music": "music_romance_action_fun",
+      "narration": ["Razor's virus is still loose in your school's computers. Today, Koh's plan goes into action."]
+    },
+    "outro_tert_koh_4_1": {
+      "bg": "street", "music": "music_romance_action_fun",
+      "lines": {
+        "5": {"music": "music_romance_indie_upbeat"},
+        "24": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_tert_koh_4_2": {
+      "bg": "street", "music": "music_romance_hijinks"
+    },
+    "outro_tert_koh_4_2": {
+      "bg": "street", "music": "music_romance_hijinks"
+    },
+    "intro_tert_koh_4_3": {
+      "bg": "street", "music": "music_romance_action_fun",
+      "narration": ["You make some calls, and {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} show up to help."]
+    },
+    "outro_tert_koh_4_3": {
+      "bg": "street", "music": "music_romance_action_fun",
+      "lines": {
+        "12": {"music": "music_romance_tense_sad"},
+        "17": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_tert_koh_4_4": {
+      "bg": "street", "music": "music_adventure_sad"
+    },
+    "outro_tert_koh_4_4": {
+      "bg": "street", "music": "music_romance_tense_electronic",
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"},
+        "20": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_koh_4_5": {
+      "bg": "street", "music": "music_crime_chill_long"
+    },
+    "outro_tert_koh_4_5": {
+      "bg": "street", "music": "music_crime_chill_long",
+      "lines": {
+        "29": {"music": "music_romance_upbeat"},
+        "37": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_tert_koh_4_6": {
+      "bg": "street", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "19": {"bg": "ch:bgz_romance_ext_junkyard_cars_old_day", "music": "music_romance_thoughtful"},
+        "25": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

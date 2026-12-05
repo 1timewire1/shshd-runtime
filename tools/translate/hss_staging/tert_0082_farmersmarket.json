@@ -1,0 +1,70 @@
+{
+  "about": "Certified Fresh (side batch S6, 2026-12-05): Wes and Ezra's secret gig at the monthly farmer's market, Autumn's planting booth and the fruit tray, Payton at the petting zoo and the runaway sheep, Julian's volunteering pamphlets, a lunch date at the picnic tables, and the show. Default place kept (after ch. 43): nothing in it needs a later chapter.",
+  "scenes": {
+    "intro_tert_0082_farmersmarket_1": {
+      "bg": "band_room", "music": "music_romance_friendly"
+    },
+    "outro_tert_0082_farmersmarket_1": {
+      "bg": "band_room", "music": "music_romance_friendly",
+      "lines": {
+        "13": {"fix": {"against Ezra's": "against Wes's"}},
+        "23": {"bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_upbeat"}
+      }
+    },
+    "inter_farm": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_cheerful",
+      "lines": {
+        "15": {"fix": {"another plot": "another pot"}}
+      }
+    },
+    "outro_tert_0082_farmersmarket_2": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_cheerful"
+    },
+    "intro_tert_0082_farmersmarket_3": {
+      "bg": "ch:bgz_romance_ext_zoo_petting_day", "music": "music_romance_cheerful",
+      "lines": {
+        "12": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_tert_0082_farmersmarket_3": {
+      "bg": "ch:bgz_romance_ext_zoo_petting_day", "music": "music_romance_hijinks",
+      "lines": {
+        "21": {"music": "music_romance_friendly"},
+        "30": {"bg": "ch:bgz_romance_ext_market_farmers_day"}
+      }
+    },
+    "intro_tert_0082_farmersmarket_4": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_friendly"
+    },
+    "outro_tert_0082_farmersmarket_4": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_upbeat",
+      "lines": {
+        "24": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_tert_0082_farmersmarket_5": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_romcom",
+      "lines": {
+        "4": {"bg": "park"},
+        "9": {"bg": "park"},
+        "17": {"bg": "park"}
+      }
+    },
+    "outro_tert_0082_farmersmarket_5": {
+      "bg": "park", "music": "music_romance_romcom",
+      "lines": {
+        "33": {"bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_adventure_exciting"},
+        "35": {"bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_tert_0082_farmersmarket_6": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_adventure_exciting"
+    },
+    "outro_tert_0082_farmersmarket_6": {
+      "bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "19": {"music": "music_romance_friendly"}
+      }
+    }
+  }
+}

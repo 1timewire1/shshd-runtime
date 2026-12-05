@@ -43,7 +43,7 @@
       "bg": "lab", "music": "music_romance_tense_brewing",
       "lines": {
         "4": {"music": "music_romance_upbeat"},
-        "24": {"bg": "ch:bg_ill_int_diner_booth_day", "music": "music_romance_cheerful"}
+        "24": {"bg": "ch:bgz_flat_int_diner_town_generic_day", "music": "music_romance_cheerful"}
       }
     }
   },

@@ -1,0 +1,80 @@
+{
+  "about": "My School Story (side batch S5, 2026-12-05): Nishan and Sakura's gaming blog gives Payton the idea of a school-wide blog; movie reviews, a fashion column and a sports channel for the first posts, Autumn's design software, Payton's matchmaking of two anonymous commenters, Autumn's objection, and Sakura's fight with Nishan over the missing Andromeda Trail review.",
+  "place": "prim_0024_pandora_revealed",
+  "scenes": {
+    "intro_tert_blog_1_1": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "28": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_blog_1_2": {
+      "bg": "computer_lab", "music": "music_romance_cheerful",
+      "lines": {
+        "6": {"fix": {"want Nishan": "want, Nishan"}}
+      }
+    },
+    "outro_tert_blog_1_2": {
+      "bg": "computer_lab",
+      "lines": {
+        "12": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_tert_blog_1_3": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly"
+    },
+    "outro_tert_blog_1_3": {
+      "lines": {
+        "10": {"bg": "computer_lab", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_tert_blog_1_4": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "lines": {
+        "10": {"fix": {"That's okay, $HSS_Q2": "That's okay, $HSS_Q3"}}
+      }
+    },
+    "outro_tert_blog_1_4": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"bg": "computer_lab"}
+      }
+    },
+    "outro_tert_blog_1_5": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "narration": ["You pitch in to buy Autumn the design software."],
+      "lines": {
+        "13": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_tert_blog_1_6": {
+      "bg": "quad", "music": "music_romance_romcom"
+    },
+    "outro_tert_blog_1_6": {
+      "bg": "rec_room", "music": "music_romance_hijinks",
+      "lines": {
+        "13": {"bg": "cafe", "music": "music_romance_romcom"}
+      }
+    },
+    "intro_tert_blog_1_7": {
+      "bg": "computer_lab", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_blog_1_7": {
+      "music": "music_romance_drama",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"},
+        "13": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_blog_1_8": {
+      "lines": {
+        "6": {"music": "music_romance_love_sad"},
+        "19": {"skip": true},
+        "20": {"skip": true}
+      }
+    }
+  }
+}

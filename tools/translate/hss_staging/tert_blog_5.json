@@ -1,0 +1,65 @@
+{
+  "about": "Bad News Bloggers (side batch S5, 2026-12-05): Julian's volleyball posts and Autumn's photos for the sports page; Koh in the stands, a lost match, Julian's trash-talk post and Autumn's doctored photos, her rewrite, Nishan on the page's mess, the two making up, and a win in the next match.",
+  "picks": {"tert_blog_5_2": {"1": {"gender": "male"}, "2": {"gender": "male"}}},
+  "scenes": {
+    "intro_tert_blog_5_1": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly"
+    },
+    "intro_tert_blog_5_2": {
+      "bg": "gym/night", "music": "music_romance_upbeat"
+    },
+    "outro_tert_blog_5_2": {
+      "music": "music_romance_action_fun",
+      "lines": {
+        "17": {"music": "music_romance_tense_new"},
+        "21": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_blog_5_3": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_tert_blog_5_3": {
+      "lines": {
+        "0": {"skip": true},
+        "18": {"bg": "cafeteria"},
+        "22": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_blog_5_4": {
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_tert_blog_5_4": {
+      "lines": {
+        "15": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_blog_5_5": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "0": {"fix": {"you to meet": "you go to meet"}},
+        "8": {"music": "music_romance_thoughtful"},
+        "12": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_blog_5_6": {
+      "lines": {
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_tert_blog_5_7": {
+      "lines": {
+        "10": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_tert_blog_5_8": {
+      "bg": "gym/night", "music": "music_romance_action_fun",
+      "lines": {
+        "15": {"music": "music_romance_upbeat"},
+        "21": {"skip": true},
+        "22": {"skip": true}
+      }
+    }
+  }
+}

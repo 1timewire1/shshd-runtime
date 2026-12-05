@@ -1,0 +1,78 @@
+{
+  "about": "This Means War (side batch S5, 2026-12-05): you take Koh's side or Payton and Mia's in their prank war; water cups in the Rebel Hangout, crickets in the Prep Hangout, a hot wing truce, Koh's number posted on My School Secrets, a cruel rumor about Payton, and a confessions page suddenly full of rumors about everybody.",
+  "end": {
+    "narration": ["Nobody has an answer."]
+  },
+  "scenes": {
+    "intro_tert_blog_7_1": {
+      "bg": "ch:bgz_romance_int_loft_garage_posters_day", "music": "music_romance_tense_brewing",
+      "narration": ["The argument in the Rebel Hangout is only getting louder."],
+      "lines": {
+        "1": {"fix": {"Like I said, if you": "Like I said, if you were"}}
+      }
+    },
+    "outro_tert_blog_7_1": {
+      "lines": {
+        "14": {"bg": "quad", "music": "music_romance_comedy_mischief"},
+        "21": {"bg": "quad", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_tert_blog_7_2": {
+      "music": "music_romance_comedy_mischief",
+      "lines": {
+        "0": {"bg": "quad"},
+        "5": {"bg": "ch:bgz_romance_int_loft_garage_posters_day"},
+        "6": {"bg": "ch:bgz_romance_int_loft_garage_posters_day"},
+        "12": {"fix": {"Payton fills": "Payton fill"}}
+      }
+    },
+    "outro_tert_blog_7_2": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "39": {"bg": "quad"}
+      }
+    },
+    "outro_tert_blog_7_3": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "0": {"narration": ["You help Koh pay for the crickets."]},
+        "8": {"narration": ["You treat Payton and Mia to peppermint lattes at the Prep Hangout."]},
+        "19": {"music": "music_romance_hijinks"},
+        "28": {"music": "music_romance_hijinks"},
+        "50": {"music": "music_romance_cheerful"},
+        "56": {"fix": {"You phone": "Your phone"}}
+      }
+    },
+    "intro_tert_blog_7_4": {
+      "bg": "ch:bgz_flat_int_diner_town_generic_day", "music": "music_romance_cheerful"
+    },
+    "outro_tert_blog_7_4": {
+      "lines": {
+        "22": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_blog_7_5": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "lines": {
+        "3": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_blog_7_5": {
+      "bg": "computer_lab",
+      "lines": {
+        "4": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_tert_blog_7_6": {
+      "bg": "quad", "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_blog_7_6": {
+      "lines": {
+        "15": {"music": "music_romance_tense_new"},
+        "20": {"skip": true},
+        "21": {"skip": true},
+        "22": {"skip": true}
+      }
+    }
+  }
+}

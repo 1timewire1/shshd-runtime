@@ -1,0 +1,61 @@
+{
+  "about": "Burn Blog (side batch S5, 2026-12-05): the prank war ends in a truce over the rumors on My School Secrets; screenshots in the library, Payton stays behind, and you, Mia and Koh question the hackers, an actor and a dancer, and the cheerleaders, until a school meeting on the quad turns into shouting and Payton climbs onto a bench.",
+  "end": {
+    "narration": ["Every face in the quad turns toward Payton."]
+  },
+  "scenes": {
+    "intro_tert_blog_8_1": {
+      "bg": "quad", "music": "music_romance_tense_brewing",
+      "narration": ["Outside the Rebel Hangout, everyone wants a look at My School Secrets, the school blog's new confessions page."]
+    },
+    "outro_tert_blog_8_1": {
+      "lines": {
+        "5": {"music": "music_romance_sentimental"},
+        "9": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_tert_blog_8_2": {
+      "bg": "library", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"music": "music_romance_love_sad"},
+        "13": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_tert_blog_8_3": {
+      "bg": "ch:bgz_romance_int_loft_garage_posters_day", "music": "music_romance_tense_brewing"
+    },
+    "intro_tert_blog_8_4": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral",
+      "lines": {
+        "1": {"music": "music_romance_hijinks"},
+        "2": {"narration": ["Inside are {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}."]}
+      }
+    },
+    "outro_tert_blog_8_4": {
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_blog_8_5": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral"
+    },
+    "outro_tert_blog_8_5": {
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_blog_8_6": {
+      "bg": "quad", "music": "music_romance_tense_brewing",
+      "lines": {
+        "4": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_tert_blog_8_6": {
+      "lines": {
+        "9": {"music": "music_romance_tense_new"},
+        "13": {"skip": true},
+        "14": {"skip": true}
+      }
+    }
+  }
+}

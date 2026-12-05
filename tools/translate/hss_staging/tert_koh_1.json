@@ -1,0 +1,94 @@
+{
+  "about": "Vandal Scandal (side batch S6, 2026-12-05): a new hangout and Wes's warning about Koh, the rumors at the fountain, the student council's welcome at the Rebel Hangout, skipping class for pizza, Kimi and Owen at Twin Branches, Koh's questions for Autumn on the roof, the wrecked lockers, following Koh from the junk lot and Wes's trashed car, and Koh's list of enemies. Koh joins the school here, so it keeps HSS's place after ch. 23: before ch. 44, where the main story treats her as known, after Sakura (ch. 13), Ezra's series and Kimi and Owen's (tert_shs_1-3).",
+  "scenes": {
+    "outro_tert_koh_1_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "narration": ["Your school keeps growing, and the builders have just finished its newest hangout.", "One afternoon, Wes finds you out in front of the school."],
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_koh_1_2": {
+      "bg": "park", "music": "music_romance_comedy_mischief",
+      "narration": ["Koh's enrollment goes through."],
+      "lines": {
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_koh_1_3": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["You round up {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} from the student council and meet Autumn on the quad."],
+      "lines": {
+        "4": {"bg": "alley", "music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_koh_1_3": {
+      "bg": "alley", "music": "music_romance_tense_electronic"
+    },
+    "intro_tert_koh_1_4": {
+      "bg": "pizza", "music": "music_romance_comedy_mischief"
+    },
+    "outro_tert_koh_1_4": {
+      "bg": "pizza", "music": "music_crime_chill_long",
+      "lines": {
+        "24": {"bg": "quad", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_koh_1_5": {
+      "bg": "ch:bgz_romance_ext_school_rural_day", "music": "music_romance_friendly"
+    },
+    "outro_tert_koh_1_5": {
+      "bg": "ch:bgz_romance_ext_school_rural_day", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_crime_chill_long"},
+        "16": {"bg": "quad", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_koh_1_6": {
+      "bg": "rooftop", "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_koh_1_6": {
+      "bg": "rooftop", "music": "music_romance_tense_electronic",
+      "lines": {
+        "25": {"bg": "hallway", "music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_koh_1_7": {
+      "bg": "hallway", "music": "music_adventure_sad"
+    },
+    "outro_tert_koh_1_7": {
+      "bg": "hallway", "music": "music_crime_chill_long",
+      "lines": {
+        "8": {"fix": {"those things..": "those things."}}
+      }
+    },
+    "intro_tert_koh_1_8": {
+      "bg": "street", "music": "music_crime_chill_long",
+      "narration": ["The someone Wes had in mind turns out to be {QUEST_CHAR_2_NAME}, from the Rebel Hangout."],
+      "lines": {
+        "7": {"bg": "ch:bgz_romance_ext_junkyard_cars_old_day", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_koh_1_8": {
+      "bg": "street", "music": "music_romance_tense_action",
+      "lines": {
+        "8": {"music": "music_crime_chill_long"},
+        "11": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_koh_1_9": {
+      "bg": "hallway", "music": "music_romance_tense_electronic",
+      "lines": {
+        "22": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_tert_koh_1_9": {
+      "bg": "hallway", "music": "music_crime_chill_long",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"},
+        "12": {"skip": true},
+        "13": {"skip": true}
+      }
+    }
+  }
+}

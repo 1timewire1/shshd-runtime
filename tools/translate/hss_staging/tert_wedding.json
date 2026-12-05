@@ -1,0 +1,94 @@
+{
+  "about": "The Wedding (side batch S6, 2026-12-05): the morning of Autumn's dad's backyard wedding, the errands, the florist and the bouquet, Cakezilla and the confectionery tower, setting out the chairs with Mia, Autumn's talk with her dad, the ceremony and her speech, the bouquet toss, and a vintage purse for Mia the next day at school. Follows The Falling Out in its series (default place kept).",
+  "scenes": {
+    "intro_tert_wedding_1": {
+      "bg": "house", "music": "music_romance_friendly",
+      "narration": ["It's the day of Autumn's dad's wedding."],
+      "lines": {
+        "4": {"bg": "backyard"},
+        "6": {"music": "music_adventure_sad"}
+      }
+    },
+    "outro_tert_wedding_1": {
+      "bg": "backyard", "music": "music_romance_sentimental",
+      "lines": {
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_bouquet": {
+      "bg": "flower_shop", "music": "music_romance_action_fun",
+      "lines": {
+        "6": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_tert_wedding_2": {
+      "bg": "street", "music": "music_romance_sentimental",
+      "lines": {
+        "7": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_tert_wedding_3": {
+      "bg": "bakery", "music": "music_romance_hijinks",
+      "narration": ["You call {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}, and they meet you on the way."]
+    },
+    "outro_tert_wedding_3": {
+      "bg": "bakery", "music": "music_romance_hijinks",
+      "lines": {
+        "20": {"bg": "parking_lot"},
+        "51": {"bg": "backyard", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_wedding_4": {
+      "bg": "backyard", "music": "music_romance_action_fun"
+    },
+    "outro_tert_wedding_4": {
+      "bg": "backyard", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"bg": "ch:bgz_romance_ext_backyard_wedding_simple_day"},
+        "7": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_tert_wedding_5": {
+      "bg": "ch:bgz_romance_ext_backyard_wedding_simple_day", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_wedding_5": {
+      "bg": "ch:bgz_romance_ext_backyard_wedding_simple_day", "music": "music_romance_sentimental",
+      "lines": {
+        "12": {"music": "music_romance_wistful"}
+      }
+    },
+    "intro_tert_wedding_6": {
+      "bg": "ch:bgz_romance_ext_backyard_wedding_simple_day", "music": "music_romance_wistful",
+      "lines": {
+        "6": {"fix": {"by own father": "by her own father"}},
+        "16": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_tert_wedding_6": {
+      "bg": "ch:bgz_romance_ext_backyard_wedding_simple_day", "music": "music_romance_cheerful",
+      "lines": {
+        "9": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_tert_wedding_7": {
+      "bg": "ch:bgz_romance_ext_backyard_wedding_simple_day", "music": "music_romance_hijinks",
+      "narration": ["Guests crowd the lawn for the bouquet toss, and three of your classmates push their way to the front: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+    },
+    "outro_tert_wedding_7": {
+      "bg": "ch:bgz_romance_ext_backyard_wedding_simple_day", "music": "music_romance_hijinks",
+      "lines": {
+        "9": {"bg": "backyard/night", "music": "music_romance_indie_upbeat"},
+        "16": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_tert_wedding_8": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_tert_wedding_8": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"}
+      }
+    }
+  }
+}

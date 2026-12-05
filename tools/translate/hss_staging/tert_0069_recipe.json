@@ -1,0 +1,86 @@
+{
+  "about": "Recipe for Disaster (side batch S6, 2026-12-05): weeks into the La Gallina Galleta deal, Nishan's telescope and his M-57 theory, Payton's family's money worries, Asher's text, meeting Mr. Rollins in his top-floor office and the Marky Mart samples, BlackSky's offer and Nishan's revenge, #CookieKillers, the shuttered bakeries downtown, Mr. Rollins's eaters and eaten, Payton quits on the street, Nishan in charge of the kitchens, the lawsuit against Payton's family, Nishan at Payton's door and the breaking news of the sunk deal.",
+  "scenes": {
+    "intro_tert_0069_recipe_1": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "lines": {
+        "21": {"music": "music_romance_thoughtful"},
+        "32": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_tert_0069_recipe_1": {
+      "bg": "ch:bgz_romance_ext_tower_city_day", "music": "music_romance_tense_electronic",
+      "lines": {
+        "3": {"bg": "executive_office"},
+        "22": {"music": "music_adventure_exciting"},
+        "27": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_0069_recipe_2": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_tense_electronic",
+      "narration": ["{QUEST_CHAR_1_NAME}, Nishan's friend from the student council, comes along to BlackSky with you."],
+      "lines": {
+        "5": {"fix": {"Ladies and gentleman": "Ladies and gentlemen"}},
+        "14": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_tert_0069_recipe_2": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_drama",
+      "lines": {
+        "4": {"bg": "city", "music": "music_romance_tense_electronic"},
+        "16": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly"},
+        "19": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0069_recipe_3": {
+      "bg": "pizza", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"bg": "street", "music": "music_adventure_sad"}
+      }
+    },
+    "outro_tert_0069_recipe_3": {
+      "bg": "executive_office", "music": "music_romance_tense_electronic",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"},
+        "15": {"fix": {"the Marky Mart's deal": "the Marky Mart deal"}},
+        "19": {"bg": "ch:bgz_romance_ext_tower_city_day", "music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_tert_0069_recipe_4": {
+      "bg": "ch:bgz_romance_ext_tower_city_day", "music": "music_romance_tense_sad"
+    },
+    "intro_tert_0069_recipe_5": {
+      "bg": "hallway", "music": "music_adventure_sad",
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral"},
+        "4": {"bg": "quad"}
+      }
+    },
+    "outro_tert_0069_recipe_5": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_tense_electronic"
+    },
+    "intro_tert_0069_recipe_6": {
+      "bg": "executive_office", "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_0069_recipe_6": {
+      "bg": "executive_office", "music": "music_romance_drama",
+      "lines": {
+        "16": {"bg": "house", "music": "music_crime_sad_long"},
+        "25": {"bg": "house/night", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_0069_recipe_7": {
+      "bg": "house/night", "music": "music_romance_tense_sad"
+    },
+    "outro_tert_0069_recipe_7": {
+      "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_tense_new",
+      "lines": {
+        "4": {"music": "music_crime_chill_long"},
+        "14": {"music": "music_romance_sentimental"},
+        "22": {"music": "music_romance_tense_brewing"},
+        "31": {"skip": true},
+        "32": {"skip": true}
+      }
+    }
+  }
+}

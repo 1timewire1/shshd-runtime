@@ -1,0 +1,87 @@
+{
+  "about": "The Pecking Order (side batch S5, 2026-12-05): Wes, assistant manager at Wings Atomica, sends Jack Carver packing; Payton's blog post on part-time jobs, the_dipper's comment, Ezra's new lyrics, Wes and Ezra's replies, Spicy Boyz, the free-sauce fight, the friends' talk, Jack the Dipper unmasked, and Koh's free wings.",
+  "scenes": {
+    "intro_tert_blog_4_1": {
+      "bg": "ch:bgz_flat_int_diner_town_generic_day", "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_blog_4_1": {
+      "lines": {
+        "6": {"music": "music_romance_comedy_mischief"},
+        "16": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_blog_4_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_blog_4_2": {
+      "lines": {
+        "18": {"fix": {"has be to": "has to be"}},
+        "21": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_blog_4_3": {
+      "bg": "band_room", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "12": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_tert_blog_4_3": {
+      "lines": {
+        "0": {"skip": true},
+        "1": {"music": "music_romance_thoughtful"},
+        "26": {"music": "music_romance_indie_upbeat"},
+        "28": {"music": "music_romance_friendly"},
+        "31": {"bg": "ch:bg_ill_int_diner_booth_day"}
+      }
+    },
+    "outro_tert_blog_4_4": {
+      "lines": {
+        "12": {"music": "music_romance_tense_brewing"},
+        "25": {"music": "music_romance_comedy_mischief"},
+        "39": {"bg": "bedroom/night", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_tert_blog_4_5": {
+      "bg": "ch:bgz_flat_int_diner_town_generic_day", "music": "music_romance_cheerful"
+    },
+    "outro_tert_blog_4_5": {
+      "music": "music_romance_tense_brewing",
+      "lines": {
+        "0": {"fix": {"cooly": "coolly"}},
+        "8": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_blog_4_6": {
+      "music": "music_romance_drama"
+    },
+    "outro_tert_blog_4_6": {
+      "lines": {
+        "18": {"music": "music_romance_sentimental"},
+        "33": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_tert_blog_4_7": {
+      "lines": {
+        "14": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_blog_4_7": {
+      "lines": {
+        "8": {"bg": "quad", "music": "music_romance_cheerful"}
+      }
+    },
+    "intro_tert_blog_4_8": {
+      "bg": "ch:bgz_flat_int_diner_town_generic_day", "music": "music_romance_upbeat"
+    },
+    "outro_tert_blog_4_8": {
+      "lines": {
+        "12": {"music": "music_romance_comedy_mischief"},
+        "19": {"skip": true},
+        "20": {"skip": true}
+      }
+    }
+  }
+}

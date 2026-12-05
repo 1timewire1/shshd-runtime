@@ -1,0 +1,70 @@
+{
+  "about": "Razor's Edge (side batch S6, 2026-12-05): Razor out on bail, the hacked grades and Sakura's 'friend's' backup, Koh's fake kiss with Wes at Razor's door, the sprinklers soaking the school, the repair bill and new desks, and the virus that eats Ezra's music and Koh's concert plan. Follows Unusual Suspects in its series (default place kept).",
+  "scenes": {
+    "intro_tert_koh_3_1": {
+      "bg": "quad", "music": "music_romance_tense_brewing",
+      "narration": ["Things have been quiet at school since the police took Razor away."],
+      "lines": {
+        "9": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_tert_koh_3_1": {
+      "bg": "computer_lab", "music": "music_romance_tense_new",
+      "lines": {
+        "8": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_koh_3_2": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "outro_tert_koh_3_2": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "15": {"bg": "computer_lab"},
+        "19": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_tert_koh_3_3": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "8": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_tert_koh_3_3": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_day",
+      "lines": {
+        "2": {"music": "music_romance_tense_electronic"},
+        "14": {"bg": "quad", "music": "music_romance_tense_action"}
+      }
+    },
+    "intro_tert_koh_3_4": {
+      "bg": "quad", "music": "music_romance_tense_action",
+      "narration": ["You grab the first classmates you see: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+    },
+    "outro_tert_koh_3_4": {
+      "bg": "computer_lab", "music": "music_romance_tense_action",
+      "lines": {
+        "7": {"bg": "quad", "music": "music_adventure_sad"}
+      }
+    },
+    "outro_tert_koh_3_5": {
+      "bg": "classroom", "music": "music_romance_cheerful",
+      "lines": {
+        "10": {"music": "music_romance_tense_brewing"},
+        "17": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_koh_3_6": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_tert_koh_3_6": {
+      "bg": "computer_lab", "music": "music_romance_tense_brewing",
+      "lines": {
+        "4": {"music": "music_romance_tense_new"},
+        "11": {"music": "music_romance_comedy_mischief"},
+        "20": {"skip": true},
+        "21": {"skip": true}
+      }
+    }
+  }
+}

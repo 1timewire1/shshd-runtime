@@ -1,0 +1,77 @@
+{
+  "about": "Retail Therapy (side batch S6, 2026-12-05): Mia and Payton's mall trip, the Ouch Ouch Pretty Feet boots, manicures, the pet store or smoothies in the food court, Autumn's missed call and the matching boots, Mia's 'tomboy' and Autumn's ride away from the curb, Payton's plan for Gigi's midnight release, Autumn late to Art Club, the cold wait outside the mall, the rush for the Kate Collins purse, Autumn under the jackets, the lost purse and Mia and Autumn's fight.",
+  "scenes": {
+    "outro_tert_retail_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["One afternoon at school, the bell rings and the classrooms empty out between periods."],
+      "lines": {
+        "7": {"bg": "mall", "music": "music_romance_cheerful"}
+      }
+    },
+    "outro_tert_retail_2": {
+      "lines": {
+        "0": {"bg": "ch:bgz_romance_int_salon_nail_neutral"},
+        "3": {"bg": "ch:bgz_romance_int_store_pet_day"},
+        "4": {"fix": {"That pomeranian": "That Pomeranian"}},
+        "6": {"bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral"},
+        "11": {"bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral"},
+        "16": {"bg": "mall"},
+        "18": {"bg": "hallway", "music": "music_romance_friendly"},
+        "30": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_tert_retail_3": {
+      "bg": "hallway", "music": "music_romance_tense_electronic",
+      "lines": {
+        "7": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_tert_retail_3": {
+      "bg": "parking_lot", "music": "music_romance_tense_sad",
+      "lines": {
+        "16": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_retail_4": {
+      "bg": "school_front", "music": "music_romance_upbeat"
+    },
+    "intro_tert_retail_5": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_thoughtful"
+    },
+    "outro_tert_retail_5": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "17": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_tert_retail_6": {
+      "bg": "street/night", "music": "music_adventure_exciting"
+    },
+    "outro_tert_retail_6": {
+      "bg": "street/night", "music": "music_romance_hijinks"
+    },
+    "inter_shop": {
+      "bg": "mall", "music": "music_romance_tense_action",
+      "lines": {
+        "11": {"bg": "ch:bgz_crime_int_shop_fashion_neutral"},
+        "24": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_tert_retail_7": {
+      "bg": "ch:bgz_crime_int_shop_fashion_neutral", "music": "music_romance_tense_action",
+      "lines": {
+        "18": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_retail_8": {
+      "bg": "ch:bgz_crime_int_shop_fashion_neutral", "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_retail_8": {
+      "bg": "ch:bgz_crime_int_shop_fashion_neutral", "music": "music_romance_tense_sad",
+      "lines": {
+        "27": {"music": "music_adventure_sad"},
+        "30": {"skip": true}
+      }
+    }
+  }
+}

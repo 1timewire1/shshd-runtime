@@ -1,0 +1,46 @@
+{
+  "about": "Blogger's Remorse (side batch S5, 2026-12-05): Payton's speech on the quad about the rumor, a comment war, Julian at the Jock Hangout about to post an insult, Nishan and Sakura's think-before-you-post pop-up, classmates interviewed on whether it works, and a party at Payton's to celebrate the blog's fresh start.",
+  "scenes": {
+    "intro_tert_blog_9_1": {
+      "bg": "quad", "music": "music_romance_tense_brewing",
+      "lines": {
+        "3": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_tert_blog_9_1": {
+      "lines": {
+        "10": {"music": "music_romance_upbeat"},
+        "16": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_tert_blog_9_2": {
+      "music": "music_romance_tense_brewing"
+    },
+    "intro_tert_blog_9_3": {
+      "bg": "rec_room", "music": "music_romance_hijinks"
+    },
+    "outro_tert_blog_9_3": {
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"},
+        "28": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_tert_blog_9_4": {
+      "bg": "computer_lab", "music": "music_romance_cheerful",
+      "lines": {
+        "28": {"bg": "quad", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_tert_blog_9_5": {
+      "bg": "computer_lab"
+    },
+    "outro_tert_blog_9_5": {
+      "lines": {
+        "9": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    },
+    "outro_tert_blog_9_6": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party"
+    }
+  }
+}

@@ -246,7 +246,17 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_stylized_int_shop_thrift_clothes_trinkets_rustic_neutral',
                      'ch:bgz_romance_int_track_kart_go_neutral', 'ch:bgz_romance_ext_office_modern_day',
                      'ch:bgz_romance_int_conference_circular_luxurious_neutral', 'ch:bg_romance_int_staircase_grand_neutral',
-                     'ch:bgz_romance_ext_gala_museum_day', 'ch:bg_ill_int_ballroom_stage_tables_fancy_night')
+                     'ch:bgz_romance_ext_gala_museum_day', 'ch:bg_ill_int_ballroom_stage_tables_fancy_night',
+                     # revision 26 (side batches S5-S6): Wings Atomica (the blog series, and ch. 86 now too) and the
+                     # Rebel Hangout's loft; La Gallina Galleta's tower, Statton's front, the nail salon and pet store
+                     # (Retail Therapy); the backyard wedding, Charlotte's office, Twin Branches, the farmer's market
+                     # and the petting zoo
+                     'ch:bgz_flat_int_diner_town_generic_day', 'ch:bgz_romance_int_loft_garage_posters_day',
+                     'ch:bgz_romance_ext_tower_city_day', 'ch:bgz_romance_ext_school_elite_day',
+                     'ch:bgz_romance_int_salon_nail_neutral', 'ch:bgz_romance_int_store_pet_day',
+                     'ch:bgz_romance_ext_backyard_wedding_simple_day',
+                     'ch:bgz_ill_int_study_work_desk_table_modern_neutral', 'ch:bgz_romance_ext_school_rural_day',
+                     'ch:bgz_romance_ext_market_farmers_day', 'ch:bgz_romance_ext_zoo_petting_day')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

@@ -1,0 +1,73 @@
+{
+  "about": "Unusual Suspects (side batch S6, 2026-12-05): Koh's list of enemies, a visit to her ex Razor in a rough part of the city, Max at Hearst and the egg story, Max's pricey tip, the dancer from Athena and the Unexpected Barber Incident, Owen at Twin Branches and his wiped computer, and Razor led away by the police. Follows Vandal Scandal in its series (default place kept; Razor is known by ch. 78, where the main story meets him again).",
+  "scenes": {
+    "outro_tert_koh_2_1": {
+      "bg": "cafeteria", "music": "music_crime_chill_long",
+      "narration": ["No one has been caught yet for the wrecked lockers or Wes's car.", "At lunch one day, you and Wes go looking for Koh."]
+    },
+    "intro_tert_koh_2_2": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_day", "music": "music_romance_tense_brewing"
+    },
+    "outro_tert_koh_2_2": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_day", "music": "music_romance_tense_electronic",
+      "lines": {
+        "34": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_koh_2_3": {
+      "bg": "hearst_hallway", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"bg": "cafeteria", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_koh_2_3": {
+      "bg": "cafeteria", "music": "music_romance_drama",
+      "lines": {
+        "6": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_tert_koh_2_4": {
+      "bg": "cafeteria", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "15": {"bg": "hearst_front", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_koh_2_5": {
+      "bg": "hearst_front", "music": "music_crime_chill_long",
+      "lines": {
+        "4": {"bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_koh_2_5": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "16": {"bg": "quad", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_tert_koh_2_6": {
+      "bg": "ch:bgz_romance_ext_school_rural_day", "music": "music_crime_chill_long",
+      "narration": ["Autumn agrees to come with you."],
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_tert_koh_2_6": {
+      "bg": "ch:bgz_romance_ext_school_rural_day", "music": "music_romance_tense_electronic",
+      "lines": {
+        "16": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_tert_koh_2_7": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_day", "music": "music_romance_tense_new"
+    },
+    "outro_tert_koh_2_7": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_day", "music": "music_romance_drama",
+      "lines": {
+        "11": {"music": "music_romance_tense_sad"},
+        "24": {"music": "music_romance_thoughtful"},
+        "26": {"skip": true},
+        "27": {"skip": true}
+      }
+    }
+  }
+}
