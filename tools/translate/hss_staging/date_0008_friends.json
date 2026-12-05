@@ -5,10 +5,10 @@
       "bg": "mall_inside", "music": "music_romance_friendly",
       "menu_take": {"What do you say to Payton?": "It sounds like a date!"},
       "lines": {
-        "7": {"bg": "cafe", "fix": {"everyone walk inside": "everyone walks inside"}},
-        "25": {"music": "music_romance_romcom"},
-        "35": {"skip": true},
-        "36": {"skip": true}
+        "8": {"bg": "cafe", "fix": {"everyone walk inside": "everyone walks inside"}},
+        "26": {"music": "music_romance_romcom"},
+        "36": {"skip": true},
+        "37": {"skip": true}
       }
     },
     "outro_date_0008_friends_1": {

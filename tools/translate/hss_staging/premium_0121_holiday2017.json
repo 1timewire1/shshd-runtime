@@ -62,9 +62,9 @@
     "outro_premium_0121_holiday2017_6": {
       "bg": "holiday", "music": "music_romance_action_fun",
       "lines": {
-        "13": {"fix": {"Hmm....": "Hmm..."}},
-        "28": {"music": "music_romance_tense_new"},
-        "35": {"music": "music_romance_sentimental"}
+        "14": {"fix": {"Hmm....": "Hmm..."}},
+        "29": {"music": "music_romance_tense_new"},
+        "36": {"music": "music_romance_sentimental"}
       }
     },
     "intro_premium_0121_holiday2017_7": {

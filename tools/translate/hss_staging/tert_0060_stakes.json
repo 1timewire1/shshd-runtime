@@ -50,7 +50,7 @@
       "bg": "college/night", "music": "music_romance_tense_sad",
       "lines": {
         "16": {"music": "music_romance_thoughtful"},
-        "22": {"music": "music_romance_tense_brewing"}
+        "23": {"music": "music_romance_tense_brewing"}
       }
     },
     "intro_tert_0060_stakes_5": {

@@ -25,7 +25,7 @@
     "outro_premium_0044_snowbound_2": {
       "bg": "ch:bgz_romance_ext_lot_parking_winter_day", "music": "music_romance_comedy_mischief",
       "lines": {
-        "9": {"bg": "classroom", "narration": ["You and Julian make it to class on time and take your usual seats. Once you sit down, someone pokes your shoulder and you spin around."]}
+        "9": {"bg": "classroom"}
       }
     },
     "outro_premium_0044_snowbound_3": {

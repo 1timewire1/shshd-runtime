@@ -22,8 +22,8 @@
       "narration": ["You and Beckett change into old-fashioned clothes for the trip."],
       "lines": {
         "7": {"music": "music_romance_comedy_mischief"},
-        "21": {"music": "music_romance_tense_action"},
-        "24": {"bg": "city", "music": "music_romance_friendly"}
+        "22": {"music": "music_romance_tense_action"},
+        "25": {"bg": "city", "music": "music_romance_friendly"}
       }
     },
     "intro_special_0010_beckett_4": {

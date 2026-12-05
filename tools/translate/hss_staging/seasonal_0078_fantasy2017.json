@@ -20,7 +20,7 @@
     "outro_seasonal_0078_fantasy2017_1": {
       "bg": "ch:bgz_ill_int_livingroom_home_cozy_simple_night", "music": "music_romance_comedy_mischief",
       "lines": {
-        "19": {"bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_upbeat"}
+        "20": {"bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_upbeat"}
       }
     },
     "intro_seasonal_0078_fantasy2017_2": {

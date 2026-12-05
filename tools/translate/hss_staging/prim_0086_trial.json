@@ -29,8 +29,8 @@
     "outro_prim_0086_trial_3": {
       "bg": "computer_lab", "music": "music_romance_action_fun",
       "lines": {
-        "15": {"music": "music_romance_sentimental"},
-        "21": {"music": "music_romance_upbeat"}
+        "16": {"music": "music_romance_sentimental"},
+        "22": {"music": "music_romance_upbeat"}
       }
     },
     "intro_prim_0086_trial_4": {

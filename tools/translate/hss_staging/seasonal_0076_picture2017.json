@@ -37,7 +37,7 @@
     "outro_seasonal_0076_picture2017_4": {
       "bg": "ch:bgz_romance_int_set_photoshoot_neutral", "music": "music_romance_romcom",
       "lines": {
-        "96": {"bg": "quad", "music": "music_romance_upbeat"}
+        "99": {"bg": "quad", "music": "music_romance_upbeat"}
       }
     },
     "intro_seasonal_0076_picture2017_5": {

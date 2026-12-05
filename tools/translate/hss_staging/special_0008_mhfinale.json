@@ -31,8 +31,8 @@
       "bg": "ch:bgz_romance_int_hallway_school_campus_gothic_day", "music": "music_romance_tense_action",
       "lines": {
         "8": {"bg": "auditorium/night"},
-        "38": {"music": "music_horror_mellow"},
-        "42": {"bg": "ch:bgz_romance_int_hallway_school_campus_gothic_day"}
+        "39": {"music": "music_horror_mellow"},
+        "43": {"bg": "ch:bgz_romance_int_hallway_school_campus_gothic_day"}
       }
     },
     "intro_special_0008_mhfinale_4": {

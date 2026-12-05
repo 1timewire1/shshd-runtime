@@ -9,9 +9,9 @@
       "bg": "classroom", "music": "music_romance_tense_electronic",
       "lines": {
         "2": {"narration": ["From the next desks over, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} lean in."]},
-        "22": {"music": "music_romance_thoughtful"},
-        "26": {"bg": "hallway"},
-        "27": {"fix": {"in 10.'": "in 10.'`"}}
+        "23": {"music": "music_romance_thoughtful"},
+        "27": {"bg": "hallway"},
+        "28": {"fix": {"in 10.'": "in 10.'`"}}
       }
     },
     "outro_prim_0097_derek_2": {

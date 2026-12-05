@@ -72,8 +72,8 @@
     "outro_premium_0113_july2017_7": {
       "bg": "quad/night", "music": "music_romance_upbeat",
       "lines": {
-        "33": {"music": "music_romance_romcom"},
-        "35": {"music": "music_romance_romcom"}
+        "34": {"music": "music_romance_romcom"},
+        "36": {"music": "music_romance_romcom"}
       }
     },
     "intro_premium_0113_july2017_8": {

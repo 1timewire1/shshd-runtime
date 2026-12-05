@@ -80,10 +80,7 @@
       }
     },
     "intro_premium_0136_springbreak2018_8": {
-      "bg": "island/night", "music": "music_romance_hijinks",
-      "lines": {
-        "3": {"narration": ["You give Payton's shoulder a gentle shake, but she just brushes you away and mumbles for a glass of water!"]}
-      }
+      "bg": "island/night", "music": "music_romance_hijinks"
     },
     "outro_premium_0136_springbreak2018_8": {
       "bg": "island/night", "music": "music_romance_hijinks",

@@ -54,7 +54,7 @@
       "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_upbeat",
       "lines": {
         "1": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} are among the contestants."]},
-        "10": {"bg": "backstage"}
+        "11": {"bg": "backstage"}
       }
     },
     "outro_upsell_0011_phoebe_5": {

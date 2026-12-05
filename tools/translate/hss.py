@@ -82,7 +82,11 @@ IGNORED_PREFIXES = ('hss.tutorial', 'hss.debug', 'hss.emit')
 # Narration that tells the player how to play the builder (tap a sign, buy from the Store) rather than the story.
 # (the game's Store, capitalised: a "store" in the story is a place, as Paris's shoe store and Cotillion's "At the
 # store...", which this once dropped)
-INSTRUCTION = re.compile(r'\b(tap|click)\b|(?-i:\bStore\b)|\bFor Sale sign|\bunlocked the ability\b', re.IGNORECASE)
+# Only a tap or click on the game's own interface ("tap on a person", "tap the button below", "Tap 'Go Now'", "click the
+# link below"): a bare "tap"/"click" dropped story lines ("someone taps you on the shoulder", "with a click, sparks fly").
+INSTRUCTION = re.compile(r"\b(tap|click) on (?!(?:your|my|his|her|their|the) shoulder)"
+                         r"|\b(tap|click) (the )?(button|link)\b|\b(tap|click) '|\b(tap|click) here\b"
+                         r"|(?-i:\bStore\b)|\bFor Sale sign|\bunlocked the ability\b", re.IGNORECASE)
 # A staging prologue's how-to-play notes (tutorial_start.lua's: Hangouts, the Admissions Office, Books, Quests).
 TUTORIAL_NOTE = re.compile(r'\b(Hangouts?|Admissions|Classmates?|Classrooms?|Books?|Quests?|construct|enroll|rush|coins)\b')
 STORY_CALLS = ('hss.dlg', 'hss.dlgA', 'hss.evt', 'hss.showDialog', 'hss.showTextMenu', 'hss.showPremiumTextMenu')

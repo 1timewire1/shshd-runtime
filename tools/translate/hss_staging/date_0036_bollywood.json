@@ -30,7 +30,7 @@
       "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_upbeat",
       "lines": {
         "2": {"fix": {"i think": "I think"}},
-        "16": {"music": "music_romance_sentimental"}
+        "17": {"music": "music_romance_sentimental"}
       }
     },
     "outro_date_0036_bollywood_4": {

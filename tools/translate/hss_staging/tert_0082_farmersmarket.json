@@ -53,8 +53,8 @@
     "outro_tert_0082_farmersmarket_5": {
       "bg": "park", "music": "music_romance_romcom",
       "lines": {
-        "33": {"bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_adventure_exciting"},
-        "35": {"bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_adventure_exciting"}
+        "34": {"bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_adventure_exciting"},
+        "36": {"bg": "ch:bgz_romance_ext_market_farmers_day", "music": "music_adventure_exciting"}
       }
     },
     "intro_tert_0082_farmersmarket_6": {

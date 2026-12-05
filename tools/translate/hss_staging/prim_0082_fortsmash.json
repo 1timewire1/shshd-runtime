@@ -77,10 +77,10 @@
     "outro_prim_0082_fortsmash_6": {
       "bg": "ch:bgz_romance_ext_cabin_spooky_day", "music": "music_romance_hijinks",
       "lines": {
-        "6": {"music": "music_romance_thoughtful"},
-        "13": {"music": "music_romance_hijinks",
+        "7": {"music": "music_romance_thoughtful"},
+        "14": {"music": "music_romance_hijinks",
                "narration": ["Before either of them can pull away, you snap the joke-shop handcuffs onto their wrists, chaining Koh and Ezra together."]},
-        "20": {"bg": "forest"}
+        "21": {"bg": "forest"}
       }
     },
     "intro_prim_0082_fortsmash_7": {

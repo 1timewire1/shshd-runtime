@@ -161,6 +161,15 @@ class HssTextTests(unittest.TestCase):
         self.assertTrue(hss.INSTRUCTION.search('Click here.'))
         self.assertFalse(hss.INSTRUCTION.search('One quick trip to the toy store later...'))
         self.assertFalse(hss.INSTRUCTION.search('At the store...'))
+        # (the game's buttons, but not a tap or click in the story)
+        for note in ("To buy a plot of land, just tap on one of the For Sale signs!", "Tap the button below to go there!",
+                     "Tap 'Go Now' to leave the game!", "For more information, click the link below!",
+                     "To check this feature out, tap on a person, then tap the 'Clothing' button!"):
+            self.assertTrue(hss.INSTRUCTION.search(note), note)
+        for line in ('When the song ends, you feel someone tap you on the shoulder.', 'You feel a tap on your shoulder.',
+                     'You steel yourself as you tap out a text to Mia.', 'With a click, sparks fly!',
+                     'Nishan reaches over to tap the eject button.', 'You tap your foot on the UP button!'):
+            self.assertFalse(hss.INSTRUCTION.search(line), line)
 
     def test_scene_names_come_from_the_invocation_or_the_quest(self):
         self.assertEqual(hss.scene_name(dict(scene_name='outro_x'), 'q', 'outro'), 'outro_x')

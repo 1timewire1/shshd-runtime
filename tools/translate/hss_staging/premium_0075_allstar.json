@@ -59,8 +59,8 @@
     "outro_premium_0075_allstar_5": {
       "bg": "nightclub/night", "music": "music_romance_tense_electronic",
       "lines": {
-        "35": {"music": "music_romance_electronic_dance_party"},
-        "52": {"music": "music_romance_friendly"}
+        "36": {"music": "music_romance_electronic_dance_party"},
+        "53": {"music": "music_romance_friendly"}
       }
     },
     "intro_premium_0075_allstar_6": {

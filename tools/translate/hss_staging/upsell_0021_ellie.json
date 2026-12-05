@@ -60,8 +60,8 @@
     "outro_upsell_0021_ellie_6": {
       "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_indie_upbeat",
       "lines": {
-        "20": {"music": "music_romance_sentimental"},
-        "29": {"skip": true}
+        "21": {"music": "music_romance_sentimental"},
+        "30": {"skip": true}
       }
     },
     "outro_upsell_0022_ellierecruit_1": {

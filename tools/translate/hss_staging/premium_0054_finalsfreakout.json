@@ -74,8 +74,8 @@
       "bg": "computer_lab", "music": "music_romance_hijinks",
       "narration": ["Before long, the study break party is in full swing in the Nerd Hangout."],
       "lines": {
-        "12": {"music": "music_romance_upbeat"},
-        "19": {"music": "music_romance_friendly"}
+        "13": {"music": "music_romance_upbeat"},
+        "20": {"music": "music_romance_friendly"}
       }
     }
   }
