@@ -13,6 +13,7 @@ from . import episode_thumbnails
 from .content import ContentError, is_bundled
 from .hd_scale import S
 from .episode_dates import RELEASE_DATES, REDUNDANT_BUNDLES, VOTE_PACKAGES
+from .episode_sorting import ALPHABETICAL, CATEGORIES, READING, RECENT, SORTS, alphabetical_rows, reading_order_rows
 from .games import GAMES, game_id
 from .episode_index import (HD, PickerRow, STANDARD, build_chronological_rows, build_rows, category_labels,
                             duplicates, episode_label, format_airdate, resolve_variants)
@@ -34,7 +35,10 @@ class EpisodeInfo:
 
 class PickerModel:
     def __init__(self, library, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
-                chronological=False, title_language='en', keep=None, grid=None, airdates=None):
+                chronological=False, title_language='en', keep=None, grid=None, airdates=None, sort=None, played=None):
+        """`sort`: On Demand's sort (episode_sorting.SORTS; owner, 2026-12-05), for a game's own list by category (not
+        Now Airing, CoD's or an add-on game's grid), with `played` ({id: when}, Application.played_times) for Recently
+        Played; None or 'categories' lists the categories as before."""
         self.library = library
         self.title_language = title_language
         self.mega_label = mega_label
@@ -77,6 +81,10 @@ class PickerModel:
             self.rows = grid(self.rows)                 # (an add-on game's tile grid: game_chooser.game_grid_rows)
         self.airdates = airdates                        # (an add-on game's own: game_chooser.air_dates)
         self.recent = None                              # (F3: Recently Played's {id: last played}, set by Application)
+        self.sort, self.away = None, None
+        if sort in SORTS and self.cod is None and not chronological and grid is None:
+            self.sort = sort
+            self._sorted_rows(sort, played or {}, mega_label, novel_label)
         self.story_order = None                         # (Story Order's name, and {id: its list's name}: Application)
         self.story_labels = None
         self.by_id = {r['id']: r for r in self.records}
@@ -92,6 +100,24 @@ class PickerModel:
         self._has_info = {}
         # The standard-edition marker only says something when HD episodes sit beside them.
         self.mixed = self.prefer == HD and any(self.variants[r['id']] == HD for r in self.records)
+
+    def _sorted_rows(self, sort, played, mega_label, novel_label):
+        """On Demand's rows in another sort than its categories (episode_sorting.py): A-Z by the titles as shown, Recently
+        Played (the played first, newest first, then Not Played Yet: game_chooser.recently_played_rows), or Reading Order
+        (by storyline, with `away` naming the storyline of an episode listed outside its own)."""
+        if sort == CATEGORIES:
+            return
+        self._categories = category_labels(self.records, self.variants, self.library.catalog, mega_label=mega_label,
+                                           novel_label=novel_label, bundled=is_bundled)
+        if sort == ALPHABETICAL:
+            self.rows = alphabetical_rows(self.records, self.label)
+        elif sort == RECENT:
+            from .game_chooser import recently_played_rows
+            self.rows = recently_played_rows(self.rows, played)
+            self.recent = played
+        elif sort == READING:
+            self.rows, self.away = reading_order_rows(self.records, RELEASE_DATES, redundant_bundles=REDUNDANT_BUNDLES,
+                                                      mega_label=mega_label)
 
     def mark(self, record):
         """The tile's or row's tag, or None: an episode translated from another SHS game's (the game profile's
@@ -193,6 +219,12 @@ class PickerModel:
             import time
             return 'Played ' + format_airdate(time.strftime('%Y-%m-%d', time.localtime(when)))
         airdate = self.airdate(record)
+        if self.sort == READING and record['id'] in self.away:
+            # Reading Order: an episode listed outside its storyline names it (else its category), and its airdate
+            label = self.away[record['id']] or self._categories.get(record['id'], '')
+            return ' - '.join(part for part in (label.upper(), airdate) if part)
+        if self.sort == ALPHABETICAL:
+            return ' - '.join(part for part in (self._categories.get(record['id'], '').upper(), airdate) if part)
         if not self.chronological or self.airdates is not None:
             return airdate                              # (an add-on game names no categories: owner, third pass 1)
         category = self._categories.get(record['id'], '').upper()

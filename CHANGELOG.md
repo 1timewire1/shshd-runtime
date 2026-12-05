@@ -2,6 +2,17 @@
 
 ## Unreleased (shshd-runtime)
 
+### Added
+
+- **Sorting Episodes On Demand** (owner, 2026-12-05; SHS first). A button beside Back, labelled with the list's sort,
+  opens Sort Episodes: Categories (as before), A-Z, Recently Played and Reading Order. Each game keeps its own sort.
+  - **A-Z** gives each letter a header. Numbering such as "01:" and "Set 9:" is ignored.
+  - **Recently Played** lists the played episodes first, each row giving the date it was last played.
+  - **Reading Order** follows the community's recommended order, with a header for each storyline season (from the
+    SHS wiki's era pages). A Football sequel or premium story stays in its place and names its storyline on its
+    second line.
+  - Every header still folds. The sources and matches are in `docs/EPISODE_READING_ORDER.md`.
+
 ### Fixed
 
 - **A long narration's last line ran under a Story UI skin's button** (owner, HSS on the g54, 2026-12-03): in SHS a

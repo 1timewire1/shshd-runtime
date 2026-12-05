@@ -1,0 +1,112 @@
+"""Episodes On Demand's sorts (owner, 2026-12-05; reference/EPISODE_SORTING_PLAN.md): the button beside the list's back
+button switches it between the game's categories (as it always was), A-Z, Recently Played and Reading Order. SHS's for
+now; each game keeps its own (MenuState.episode_sorts).
+
+Rows are episode_index.PickerRow, as the other lists' are; the picker model builds them (episode_picker.PickerModel).
+"""
+from bisect import bisect_right
+import re
+
+from .episode_index import PickerRow, USER_CREATED_LABEL, sort_key
+
+CATEGORIES, ALPHABETICAL, RECENT, READING = 'categories', 'az', 'recent', 'reading'
+SORTS = (CATEGORIES, ALPHABETICAL, RECENT, READING)         # the menu's order
+SORT_NAMES = {CATEGORIES: 'Categories', ALPHABETICAL: 'A-Z', RECENT: 'Recently Played', READING: 'Reading Order'}
+SORTED_GAMES = frozenset({'shs'})                           # the games whose On Demand has the button (SHS first)
+
+# ------------------------------------------------------------------ A-Z
+
+# An episode's numbering, left out when sorting ("01: ", "Set 9: ", "Season 1: "); "The ..." stays under T (owner).
+_NUMBERING = re.compile(r'^(?:(?:set|season)\s+)?\d+\s*:\s*', re.IGNORECASE)
+
+
+def alphabetical_key(label):
+    """(the letter it is filed under, '#' for a digit or anything else; the key it sorts by in its letter)."""
+    text = _NUMBERING.sub('', label).strip()
+    bare = re.sub(r'^[^0-9A-Za-z]+', '', text)
+    first = bare[:1].upper()
+    return ('#' if not ('A' <= first <= 'Z') else first), bare.casefold()
+
+
+def alphabetical_rows(records, label):
+    """A-Z: a row per letter (digits and the rest under '#', first), each sorted by title; `label(record)` is the title
+    the list shows."""
+    letters = {}
+    for record in records:
+        letter, key = alphabetical_key(label(record))
+        letters.setdefault(letter, []).append((key, sort_key(record), record))
+    return [PickerRow(f'letter:{letter}', letter, tuple(record for *_, record in sorted(letters[letter],
+                                                                                        key=lambda item: item[:2])))
+            for letter in sorted(letters, key=lambda letter: (letter != '#', letter))]
+
+
+# ------------------------------------------------------------------ Reading Order
+
+def storyline_title(storyline):
+    """'The New Girl - Season 4: Holiday Fun', 'Football'."""
+    era, section = storyline
+    return f'{era} - {section}' if section else era
+
+
+def opens_header(storyline):
+    """Whether an episode of this storyline starts a header where the list moves into it: a season's (the Classics'
+    Summer Season counts as one). Football's episodes have no season: only the list's first header is theirs."""
+    section = storyline[1]
+    return section is not None and (section.startswith('Season') or section == 'Summer Season')
+
+
+def reading_order_rows(records, release_dates, *, order=None, storylines=None, redundant_bundles=(),
+                       mega_label='Mega Packs', legacy_label='Legacy Game Episodes', unknown_label='Date Unknown',
+                       created_label=USER_CREATED_LABEL):
+    """Reading Order's rows and the episodes listed away from their own storyline.
+
+    The episodes the order lists come in its order, under a header wherever the list moves into a season
+    (`opens_header`); an episode of another storyline (a Football sequel, a premium story) stays where the order has it
+    and is returned in `away`, {record id: its storyline's title, or None where it has none}, for its second line. One
+    the order doesn't list is slotted in by its release date, after the listed episode with the latest date not after
+    its own. Then, last: the bundles sold again after their episodes (`redundant_bundles`, under `mega_label`), episodes
+    translated from other SHS games, those with no date, and the Creator's."""
+    from .episode_reading_order import READING_ORDER, STORYLINES
+    order = READING_ORDER if order is None else order
+    storylines = STORYLINES if storylines is None else storylines
+    place = {title: index for index, title in enumerate(order)}
+    dated = sorted((release_dates[title], index) for index, title in enumerate(order) if title in release_dates)
+    main, bundles, legacy, unknown, created = [], [], [], [], []
+    for record in records:
+        title = record['titles'][0]
+        if record.get('legacy'):
+            legacy.append(record)
+        elif record.get('category') == USER_CREATED_LABEL:
+            created.append(record)
+        elif title in redundant_bundles:
+            bundles.append(record)
+        elif title in place:
+            main.append(((place[title], 0, ''), sort_key(record), record))
+        elif title in release_dates:
+            date = release_dates[title]
+            at = bisect_right(dated, (date, len(order)))
+            main.append(((dated[at - 1][1] if at else -1, 1, date), sort_key(record), record))
+        else:
+            unknown.append(record)
+    main.sort(key=lambda item: item[:2])
+    rows, away, current, keys = [], {}, None, set()
+    for *_, record in main:
+        storyline = storylines.get(record['titles'][0])
+        if storyline is not None and storyline != current and (not rows or opens_header(storyline)):
+            current, title = storyline, storyline_title(storyline)
+            key = f'story:{title}'
+            while key in keys:
+                key += '+'                              # (a storyline the order comes back to: its own header again)
+            keys.add(key)
+            rows.append([key, title, []])
+        elif not rows:
+            rows.append(['story:', '', []])            # (an order that starts outside any storyline)
+        rows[-1][2].append(record)
+        if storyline != current:
+            away[record['id']] = storyline_title(storyline) if storyline is not None else None
+    result = [PickerRow(key, title, tuple(episodes)) for key, title, episodes in rows]
+    for key, title, episodes in (('extra:bundles', mega_label, bundles), ('extra:legacy', legacy_label, legacy),
+                                 ('extra:unknown', unknown_label, unknown), ('extra:created', created_label, created)):
+        if episodes:
+            result.append(PickerRow(key, title, tuple(sorted(episodes, key=sort_key))))
+    return result, away

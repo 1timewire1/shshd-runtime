@@ -67,6 +67,7 @@ TITLE_SIZE = 25
 SUBTITLE_SIZE = 17
 SUBTITLE_GAP = 4
 HEADER_TEXT, COUNT_TEXT = 20, 18
+HEADER_INSET = 46                # points a header's centred title keeps clear of each end (its arrow, its count)
 BLUE_HEADER = (41, 104, 221)
 ORANGE_HEADER = (213, 138, 58)
 ROW_WHITE = (255, 255, 255)
@@ -87,6 +88,20 @@ FINISHED_RING, FINISHED_GLYPH = (52, 190, 92), (18, 158, 62)
 
 TICK_SIZE = 30                  # a choice row's tick box, in the play / pause icon's place
 CHOICE_ACT = ('act',)           # the choice footer's verb button
+SORT_MENU = ('sort_menu',)      # On Demand's sort button: opens SortMenu
+SORT_BUTTON_WIDTH = 196         # (wider than the others: "Recently Played", "Reading Order")
+SORT_OPTION_WIDTH = 300         # the menu's own buttons
+SORT_TITLE = 'Sort Episodes'
+
+
+class SortMenu:
+    """On Demand's sort menu, open as the list's alert (owner, 2026-12-05; reference/EPISODE_SORTING_PLAN.md): a button
+    per sort (episode_sorting.SORTS), the current one orange; a tap picks one (('sort', key)), the back button or a tap
+    outside closes it."""
+    def __init__(self, current):
+        from .episode_sorting import SORTS
+        self.current = current
+        self.focus = SORTS.index(current) if current in SORTS else 0      # (the keyboard's highlight)
 
 
 class EpisodeChoice:
@@ -144,7 +159,7 @@ class HdEpisodeList(HdEpisodePicker):
             return self.locked_title
         if getattr(self.model, 'story_order', None):
             return self.model.story_order               # (an add-on game's lists by kind in story order)
-        if getattr(self.model, 'recent', None) is not None:
+        if getattr(self.model, 'recent', None) is not None and getattr(self.model, 'sort', None) is None:
             from .game_chooser import RECENTLY_PLAYED
             return RECENTLY_PLAYED                      # (F3: an add-on game without air dates)
         return self.strings()[self.TITLES[1 if self.model.chronological else 0]]
@@ -239,13 +254,38 @@ class HdEpisodeList(HdEpisodePicker):
             return None
         return command
 
+    def sortable(self):
+        """Whether the footer has the sort button: On Demand's list of a game with sorts (PickerModel.sort), not a tick list
+        or a locked game's."""
+        return (getattr(self.model, 'sort', None) is not None and self.choosing is None and self.locked is None
+                and not self.show_restore)
+
+    def sort_key(self, key):
+        """The sort menu's keys: Up and Down move its highlight, Enter picks, Escape closes."""
+        from .episode_sorting import SORTS
+        menu = self.alert
+        if key in (pygame.K_UP, pygame.K_DOWN):
+            if self.keyboard:                           # (the first press shows the highlight where it is)
+                menu.focus = max(0, min(len(SORTS) - 1, menu.focus + (1 if key == pygame.K_DOWN else -1)))
+            self.keyboard = True
+            return None
+        if key in (pygame.K_RETURN, pygame.K_SPACE):
+            return ('sort', SORTS[menu.focus])
+        return ('dismiss',) if key == pygame.K_ESCAPE else None
+
+    SORT_KEY = pygame.K_s           # opens the sort menu from the keyboard
+
     def key(self, key):
+        if isinstance(self.alert, SortMenu):
+            return self.sort_key(key)
         if self.alert:
             return ('dismiss',) if key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE) else None
         if self.popup:
             return self.popup_key(key)
         if key == self.INFO_KEY and self.choosing is None:
             return self.info_key()
+        if key == self.SORT_KEY and self.sortable():
+            return SORT_MENU
         if key not in (pygame.K_UP, pygame.K_DOWN, pygame.K_RETURN, pygame.K_SPACE):
             return None
         episodes = [record for row in self.model.rows if row.key in self.expanded or not row.title
@@ -385,7 +425,11 @@ class HdEpisodeList(HdEpisodePicker):
         points = ([(cx - 5, cy - 3), (cx + 5, cy - 3), (cx, cy + 4)] if row.key in self.expanded
                   else [(cx - 4, cy - 5), (cx - 4, cy + 5), (cx + 5, cy)])
         pygame.draw.polygon(layer, (255, 255, 255), [(round(px * S), round(py * S)) for px, py in points])
-        self.text(layer, row.title.upper(), HEADER_TEXT, rect.x, rect.y + (rect.height - HEADER_TEXT - 4) / 2,
+        title, size = row.title.upper(), HEADER_TEXT
+        # A long header (Reading Order's "The New Girl - Season 1: Cheerleading Crush") smaller, clear of the arrow and count
+        while size > 14 and self.measure(title, size) > rect.width - 2 * HEADER_INSET:
+            size -= 1
+        self.text(layer, title, size, rect.x, rect.y + (rect.height - size - 4) / 2,
                   color=(255, 255, 255), width=rect.width, outline=False)
         count = str(len(self.row_episodes(row)))
         width = self.measure(count, COUNT_TEXT)
@@ -569,9 +613,46 @@ class HdEpisodeList(HdEpisodePicker):
         elif self.show_restore:
             self.draw_button(layer, restore.x, restore.y, orange=True, label=strings[self.RESTORE],
                              pressed=self.pressed == ('restore',))
+        elif self.sortable():
+            # On Demand's sort button (owner, 2026-12-05), in Restore's place, named for the list's sort
+            from .episode_sorting import SORT_NAMES
+            restore = pygame.Rect(restore.right - SORT_BUTTON_WIDTH, restore.y, SORT_BUTTON_WIDTH, restore.height)
+            self.draw_button(layer, restore.x, restore.y, label=SORT_NAMES[self.model.sort],
+                             pressed=self.pressed == SORT_MENU, width=SORT_BUTTON_WIDTH)
+            if not dim:
+                self.hits.append((restore, SORT_MENU))
         if not dim:
             self.hits.append((back, ('back',)))
             if self.show_restore:
                 self.hits.append((restore, ('restore',)))
         self.draw_overlay(layer, strings)
         return layer
+
+    def draw_message(self, layer):
+        if isinstance(self.alert, SortMenu):
+            self.draw_sort_menu(layer, self.alert)
+        else:
+            super().draw_message(layer)
+
+    def draw_sort_menu(self, layer, menu):
+        """The sort menu on the alert's card: its title, a button per sort (the current one orange; the keyboard's highlight
+        drawn pressed), and the back button below them."""
+        from .desktop_episode_picker import CARD
+        from .episode_sorting import SORT_NAMES, SORTS
+        self.draw_card(layer)
+        left, top = self.card_top_left
+        heading = self.font(32).render(SORT_TITLE, True, self.TEXT_COLOR)
+        layer.blit(heading, heading.get_rect(midtop=(FRAME[0] // 2 * S, (top + 26) * S)))
+        # A tap outside the card closes it (the whole frame, under the card's own buttons).
+        self.hits.append((self.frame_rect.move(-(self.width - FRAME[0]) // 2, 0), ('dismiss',)))
+        for index, sort in enumerate(SORTS):
+            rect = pygame.Rect(left + (CARD[0] - SORT_OPTION_WIDTH) // 2, top + 86 + index * 64, SORT_OPTION_WIDTH,
+                               BUTTON_SIZE[1])
+            command = ('sort', sort)
+            self.draw_button(layer, rect.x, rect.y, orange=sort == menu.current, label=SORT_NAMES[sort],
+                             pressed=self.pressed == command or (self.keyboard and menu.focus == index),
+                             width=SORT_OPTION_WIDTH)
+            self.hits.append((rect, command))
+        back = pygame.Rect(FRAME[0] // 2 - BUTTON_SIZE[0] // 2, top + 359, *BUTTON_SIZE)
+        self.draw_button(layer, back.x, back.y, pressed=self.pressed == ('dismiss',))
+        self.hits.append((back, ('dismiss',)))

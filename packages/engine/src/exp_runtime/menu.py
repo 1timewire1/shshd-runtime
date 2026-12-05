@@ -358,6 +358,9 @@ class MenuState:
                     self.hd_backdrop = data['hd_backdrop']
                 if type(data.get('hires_portraits')) is bool:
                     self.hires_portraits = data['hires_portraits']
+                if isinstance(data.get('episode_sorts'), dict):
+                    self.episode_sorts = {game: sort for game, sort in data['episode_sorts'].items()
+                                          if isinstance(game, str) and isinstance(sort, str)}
                 if type(data.get('ms3_characters')) is bool:
                     self.ms3_characters = data['ms3_characters']
                 if type(data.get('java_look')) is bool:
@@ -520,6 +523,8 @@ class MenuState:
         self.side_panels = True
         self.hd_backdrop = True        # CoD: SHS HD's faded collage beside the frame, else a dark fill (this player's)
         self.hires_portraits = True    # translated New Rules episodes: the X1i jar's redrawn portraits (ContentLibrary)
+        # Episodes On Demand's sort, each game its own (owner, 2026-12-05; episode_sorting.py): {game id: sort}
+        self.episode_sorts = {}
         self.smartphone_music = True   # translated SHS '11 episodes: the smartphone's music, else none
         self.skip_ahead = 'off'        # Skip Ahead in a story: 'off', 'all' or 'read' (skip_ahead.py; SKIP_AHEAD_MODES)
         self.undo = False              # Undo keeps its saves and is offered in a story (undo.py)
@@ -705,7 +710,7 @@ class MenuState:
     def persist(self):
         data = dict(version=1, selected=self.selected, music=self.music, sound=self.sound, vibration=self.vibration,
                     device_vibration=self.device_vibration,
-                    order=self.order,
+                    order=self.order, episode_sorts=dict(sorted(self.episode_sorts.items())),
                     music_volume=self.music_volume, sound_volume=self.sound_volume, logging_disabled=self.logging_disabled,
                     warp_unlocked=self.warp_unlocked, finished=sorted(self.finished),
                     **write_trophies(self.trophies, self.chapter_trophies), played=dict(sorted(self.played.items())),

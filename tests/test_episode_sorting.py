@@ -1,0 +1,236 @@
+"""Episodes On Demand's sorts (owner, 2026-12-05; reference/EPISODE_SORTING_PLAN.md): Categories, A-Z, Recently Played and
+Reading Order, the button that switches them, its menu, and each game's remembered sort."""
+import json
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+import pygame
+
+
+def rec(key, title, pack=101, episode=1, **extra):
+    return dict(id=key, titles=[title], pack_id=pack, episode_id=episode, **extra)
+
+
+class ReadingOrderDataTests(unittest.TestCase):
+    def test_every_title_is_the_librarys_own_and_listed_once(self):
+        from exp_runtime.episode_dates import REDUNDANT_BUNDLES, RELEASE_DATES, VOTE_PACKAGES
+        from exp_runtime.episode_reading_order import READING_ORDER, STORYLINES
+        self.assertEqual(len(READING_ORDER), len(set(READING_ORDER)))
+        # (the novel's Extended adaptation is this player's own: it has no release date)
+        self.assertEqual([t for t in READING_ORDER if t not in RELEASE_DATES],
+                         ['Surviving High School: The Novel (Extended)'])
+        self.assertFalse(REDUNDANT_BUNDLES & set(READING_ORDER))            # (they go last, under Mega Packs)
+        self.assertLessEqual(set(STORYLINES), set(RELEASE_DATES) | set(READING_ORDER))
+        # the twelve vote packages right after Homecoming Princesses (owner)
+        at = READING_ORDER.index('2: Homecoming Princesses')
+        self.assertEqual(set(READING_ORDER[at + 1:at + 13]), set(VOTE_PACKAGES))
+        # the bundles that are their episodes' only copy, in place
+        for bundle in ('Season 1: A New Start', 'Troublemakers 2: Holiday Hearts', 'Troublemakers 3: Secrets Exposed',
+                       'Battle of the Schools: Guy', 'Battle of the Schools: Girl'):
+            self.assertIn(bundle, READING_ORDER)
+        self.assertEqual(READING_ORDER[:4], ('Football Star', '01: Summer Fling', '02: As Time Goes By',
+                                             '01: Making Some Dough'))
+
+
+class ReadingOrderRowsTests(unittest.TestCase):
+    ORDER = ('Star', 'Summer', 'Dough', 'Sequel', 'Premium', 'Road Rules', 'Magic')
+    STORYLINES = {'Star': ('Football', None), 'Sequel': ('Football', None), 'Summer': ('The Classics', 'Summer Season'),
+                  'Dough': ('The Classics', 'Season 1'), 'Premium': ('The Classics', 'Premium Content'),
+                  'Road Rules': ('The Classics', 'Season 2'), 'Egg': ('A New Start', 'Premium Content')}
+    DATES = {'Star': '2009-11-09', 'Summer': '2009-11-22', 'Dough': '2009-11-16', 'Sequel': '2010-05-03',
+             'Premium': '2010-02-01', 'Road Rules': '2010-04-01', 'Magic': '2012-12-01', 'Egg': '2010-04-15',
+             'Early': '2001-01-01', 'Bundle': '2012-09-07'}
+
+    def rows(self, records):
+        from exp_runtime.episode_sorting import reading_order_rows
+        return reading_order_rows(records, self.DATES, order=self.ORDER, storylines=self.STORYLINES,
+                                  redundant_bundles={'Bundle'}, mega_label='Mega Packs')
+
+    def test_headers_open_at_seasons_and_others_stay_where_the_order_has_them(self):
+        records = [rec(t.lower(), t) for t in self.ORDER]
+        rows, away = self.rows(records)
+        self.assertEqual([(row.title, [r['id'] for r in row.episodes]) for row in rows], [
+            ('Football', ['star']), ('The Classics - Summer Season', ['summer']),
+            ('The Classics - Season 1', ['dough', 'sequel', 'premium']),
+            ('The Classics - Season 2', ['road rules', 'magic'])])
+        # a Football sequel and a premium story name their storylines; one the wiki doesn't list has none
+        self.assertEqual(away, {'sequel': 'Football', 'premium': 'The Classics - Premium Content', 'magic': None})
+        self.assertEqual(len({row.key for row in rows}), len(rows))
+
+    def test_unlisted_come_by_date_and_bundles_translations_and_the_creators_go_last(self):
+        from exp_runtime.episode_index import USER_CREATED_LABEL
+        records = [rec(t.lower(), t) for t in self.ORDER] + [
+            rec('egg', 'Egg'), rec('early', 'Early'), rec('bundle', 'Bundle'), rec('nodate', 'No Date'),
+            rec('nr', 'Dough', pack=31300, legacy='SHSNR', category='New Rules'),
+            rec('mine', 'Mine', pack=60000, category=USER_CREATED_LABEL)]
+        rows, away = self.rows(records)
+        flat = [r['id'] for row in rows for r in row.episodes]
+        # Egg (2010-04-15) after Road Rules (2010-04-01, the latest listed date not after it); Early before them all
+        self.assertEqual(flat[:2], ['early', 'star'])
+        self.assertEqual(flat[flat.index('road rules') + 1], 'egg')
+        self.assertEqual(away['egg'], 'A New Start - Premium Content')
+        self.assertEqual([(row.key, [r['id'] for r in row.episodes]) for row in rows[-4:]], [
+            ('extra:bundles', ['bundle']), ('extra:legacy', ['nr']), ('extra:unknown', ['nodate']),
+            ('extra:created', ['mine'])])
+        self.assertEqual(rows[-4].title, 'Mega Packs')
+
+    def test_the_real_order_gives_each_season_one_header(self):
+        from exp_runtime.episode_dates import RELEASE_DATES
+        from exp_runtime.episode_reading_order import READING_ORDER
+        from exp_runtime.episode_sorting import reading_order_rows
+        rows, away = reading_order_rows([rec(str(i), t) for i, t in enumerate(READING_ORDER)], RELEASE_DATES)
+        titles = [row.title for row in rows]
+        self.assertEqual(len(titles), len(set(titles)))
+        self.assertEqual(titles[:4], ['Football', 'The Classics - Summer Season', 'The Classics - Season 1',
+                                      'The Classics - Season 2'])
+        self.assertEqual(titles[-1], 'Troublemakers - Season 4: Troublemakers')
+        self.assertEqual(away[str(READING_ORDER.index('Football: Big Man On Campus'))], 'Football')
+
+
+class AlphabeticalTests(unittest.TestCase):
+    def test_letters_ignore_the_numbering_and_keep_the(self):
+        from exp_runtime.episode_sorting import alphabetical_key, alphabetical_rows
+        self.assertEqual(alphabetical_key('Set 9: Colt, Reformed'), ('C', 'colt, reformed'))
+        self.assertEqual(alphabetical_key('Season 1: A New Start')[0], 'A')
+        self.assertEqual(alphabetical_key('The Outcast')[0], 'T')
+        self.assertEqual(alphabetical_key("O.M.G.! It's St. Patrick's Day!")[0], 'O')
+        self.assertEqual(alphabetical_key("300's A Crowd")[0], '#')
+        records = [rec('a', 'The Outcast'), rec('b', 'Break A Leg'), rec('c', "300's A Crowd"), rec('d', 'beta'),
+                   rec('e', 'Set 9: Colt, Reformed')]
+        rows = alphabetical_rows(records, lambda r: r['titles'][0])
+        self.assertEqual([(row.title, [r['id'] for r in row.episodes]) for row in rows],
+                         [('#', ['c']), ('B', ['d', 'b']), ('C', ['e']), ('T', ['a'])])
+
+
+class ModelTests(unittest.TestCase):
+    def setUp(self):
+        pygame.display.init()
+        pygame.display.set_mode((1, 1))
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        from test_episode_index import record
+        self.records = [record(1, 101, 1, '01: Making Some Dough', variant='hd'),
+                        record(2, 101, 2, 'Football: Halloween', variant='hd'),
+                        record(3, 102, 1, '21: Road Rules', variant='hd')]
+
+    def model(self, sort, **options):
+        from exp_runtime.episode_catalog import CatalogEntry, EpisodeCatalog
+        from exp_runtime.episode_picker import PickerModel
+        from test_episode_picker import library_with
+        catalog = EpisodeCatalog([CatalogEntry(101, 1, '01: Making Some Dough', 'SEASON 1', '', 'hd'),
+                                  CatalogEntry(101, 2, 'Football: Halloween', 'SEASON 1', '', 'hd'),
+                                  CatalogEntry(102, 1, '21: Road Rules', 'SEASON 2', '', 'hd')])
+        dates = {'01: Making Some Dough': '2009-11-16', 'Football: Halloween': '2010-10-15', '21: Road Rules': '2010-04-01'}
+        patcher = patch('exp_runtime.episode_picker.RELEASE_DATES', dates)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return PickerModel(library_with(self.root, self.records, catalog, previews={}), sort=sort, **options)
+
+    def ids(self, model):
+        return [(row.title, [r['titles'][0] for r in row.episodes]) for row in model.rows]
+
+    def test_categories_are_as_before_and_the_others_resort_the_same_episodes(self):
+        self.assertEqual(self.ids(self.model('categories')), self.ids(self.model(None)))
+        self.assertEqual(self.model(None).sort, None)
+        self.assertEqual(self.model('categories').sort, 'categories')
+        self.assertEqual(self.ids(self.model('az')), [
+            ('F', ['Football: Halloween']), ('M', ['01: Making Some Dough']), ('R', ['21: Road Rules'])])
+        reading = self.model('reading')
+        self.assertEqual(self.ids(reading), [
+            ('The Classics - Season 1', ['01: Making Some Dough']),
+            ('The Classics - Season 2', ['21: Road Rules', 'Football: Halloween'])])
+        # the Football episode names its storyline and airdate; the season's own their airdate
+        self.assertEqual(reading.subtitle(self.records[1]), 'FOOTBALL - Airdate: 10/15/2010')
+        self.assertEqual(reading.subtitle(self.records[2]), 'Airdate: 04/01/2010')
+        self.assertEqual(self.model('az').subtitle(self.records[2]), 'SEASON 2 - Airdate: 04/01/2010')
+
+    def test_recently_played_lists_the_played_first_and_says_when(self):
+        model = self.model('recent', played={self.records[2]['id']: 1.8e9})
+        self.assertEqual(self.ids(model), [('', ['21: Road Rules']),
+                                           ('Not Played Yet', ['01: Making Some Dough', 'Football: Halloween'])])
+        self.assertTrue(model.subtitle(self.records[2]).startswith('Played '))
+        self.assertEqual(model.position[self.records[0]['id']], (1, 0))
+
+    def test_now_airing_and_an_add_on_games_grid_take_no_sort(self):
+        self.assertIsNone(self.model('az', chronological=True).sort)
+        self.assertIsNone(self.model('az', grid=lambda rows: rows).sort)
+
+
+class ListTests(unittest.TestCase):
+    def lister(self, sort='reading', **extra):
+        from exp_runtime.desktop_episode_list_hd import HdEpisodeList
+        lister = HdEpisodeList.__new__(HdEpisodeList)
+        lister.model = SimpleNamespace(sort=sort)
+        lister.choosing = lister.locked = lister.alert = lister.popup = None
+        lister.show_restore, lister.keyboard = False, False
+        lister.__dict__.update(extra)
+        return lister
+
+    def test_the_button_shows_on_demand_only(self):
+        self.assertTrue(self.lister().sortable())
+        self.assertFalse(self.lister(sort=None).sortable())                  # (CoD, Now Airing, an add-on game)
+        self.assertFalse(self.lister(choosing=object()).sortable())          # (Data Management's tick lists)
+        self.assertFalse(self.lister(show_restore=True).sortable())
+
+    def test_the_menu_keys_move_pick_and_close(self):
+        from exp_runtime.desktop_episode_list_hd import SORT_MENU, SortMenu
+        lister = self.lister()
+        self.assertEqual(lister.key(pygame.K_s), SORT_MENU)
+        lister.alert = SortMenu('reading')
+        self.assertEqual(lister.alert.focus, 3)
+        self.assertIsNone(lister.key(pygame.K_UP))                           # (the first press shows the highlight)
+        self.assertEqual(lister.key(pygame.K_RETURN), ('sort', 'reading'))
+        lister.key(pygame.K_UP)
+        lister.key(pygame.K_UP)
+        self.assertEqual(lister.key(pygame.K_RETURN), ('sort', 'az'))
+        self.assertEqual(lister.key(pygame.K_ESCAPE), ('dismiss',))
+
+
+class StateAndAppTests(unittest.TestCase):
+    def test_player_json_keeps_each_games_sort(self):
+        from exp_runtime.menu import MenuState
+        from test_shared_settings import library
+        with tempfile.TemporaryDirectory() as folder:
+            shelf = library(Path(folder), 'shs', music_volume=50)
+            state = MenuState(shelf)
+            self.assertEqual(state.episode_sorts, {})
+            state.episode_sorts['shs'] = 'reading'
+            state.persist()
+            saved = json.loads((shelf.directory / 'player.json').read_text(encoding='utf-8'))
+            self.assertEqual(saved['episode_sorts'], {'shs': 'reading'})
+            self.assertEqual(MenuState(shelf).episode_sorts, {'shs': 'reading'})
+
+    def app(self, game='shs', sorts=None, game_view=None):
+        state = SimpleNamespace(episode_sorts=dict(sorts or {}), persist=Mock())
+        return SimpleNamespace(state=state, library=SimpleNamespace(game_id=game), game_view=game_view,
+                               _attempt=lambda work: work(), picker=None, picker_style=None)
+
+    def test_the_sort_is_shs_own_for_now_and_categories_until_another_is_picked(self):
+        from exp_runtime.application import Application
+        self.assertEqual(Application.episode_sort(self.app()), 'categories')
+        self.assertEqual(Application.episode_sort(self.app(sorts={'shs': 'az'})), 'az')
+        self.assertEqual(Application.episode_sort(self.app(sorts={'shs': 'nonsense'})), 'categories')
+        self.assertIsNone(Application.episode_sort(self.app(game='cod')))
+        self.assertIsNone(Application.episode_sort(self.app(game_view=dict(packs={31300}))))
+
+    def test_picking_a_sort_remembers_it_and_builds_the_list_again(self):
+        from exp_runtime.application import Application
+        app = self.app()
+        app.episode_sort = lambda: Application.episode_sort(app)
+        app.picker, app.picker_style = SimpleNamespace(alert=object()), 'list'
+        app.ensure_picker = Mock()
+        Application.set_episode_sort(app, 'recent')
+        self.assertEqual(app.state.episode_sorts, {'shs': 'recent'})
+        app.state.persist.assert_called_once()
+        self.assertIsNone(app.picker.alert)
+        app.ensure_picker.assert_called_once_with('list')
+        Application.set_episode_sort(app, 'bogus')
+        self.assertEqual(app.state.episode_sorts, {'shs': 'recent'})
+
+
+if __name__ == '__main__':
+    unittest.main()

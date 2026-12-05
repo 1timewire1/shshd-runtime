@@ -36,7 +36,7 @@ from .episode_picker import PickerModel
 from . import episode_thumbnails, frame_log
 from .languages import TITLE_LANGUAGES
 from .launcher import APP_NAME
-from .games import GAMES, has_translated_minigames
+from .games import GAMES, game_id, has_translated_minigames
 from .ui_sound import UiSounds
 from .music_stream import FADE_MS
 from .menu import (EPISODE_HEADER_HEIGHT, EPISODE_ROW_HEIGHT, MenuState,
@@ -351,6 +351,7 @@ class Application:
         self.progress_text = ''
         self.picker = None
         self.picker_style = None
+        self.picker_sorted = True       # (the list open takes On Demand's sort: ensure_picker)
         self.shell = None
         self.end_record = None
         self.shot_cache = {}
@@ -729,7 +730,7 @@ class Application:
         title, verb = EPISODE_CHOICES[kind][:2]
         self.shell.pause_open = False
         self.picker = None
-        self.open_picker(restore=False, style='list')
+        self.open_picker(restore=False, style='list', sorted_list=False)    # (by category: no sort button)
         if kind == 'mark_read':
             self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=self.finished_ids(), act_when_empty=True)
         elif kind == 'mark_trophies':
@@ -2371,18 +2372,46 @@ class Application:
         2026-11-28); since F3 (owner, 2026-11-29) it is Recently Played there (recently_played)."""
         return True
 
-    def ensure_picker(self, style='tile'):
+    def episode_sort(self):
+        """Episodes On Demand's sort for the open game (episode_sorting.SORTS; owner, 2026-12-05), or None where it has
+        none (an add-on game's lists, Cause of Death for now)."""
+        from .episode_sorting import CATEGORIES, SORTED_GAMES, SORTS
+        if self.game_view is not None or self.library is None or game_id(self.library) not in SORTED_GAMES:
+            return None
+        sort = (getattr(self.state, 'episode_sorts', None) or {}).get(game_id(self.library))
+        return sort if sort in SORTS else CATEGORIES
+
+    def set_episode_sort(self, sort):
+        """Episodes On Demand in another sort: remembered for the game, and the list built again in it, scrolled to the
+        episode it had selected."""
+        from .episode_sorting import SORTS
+        if sort not in SORTS or self.episode_sort() is None:
+            return
+        self.state.episode_sorts[game_id(self.library)] = sort
+        self._attempt(self.state.persist)
+        if self.picker is not None:
+            self.picker.alert = None
+            if self.picker_style == 'list':
+                self.ensure_picker('list')
+
+    def ensure_picker(self, style='tile', sorted_list=None):
         if style == 'airing' and not self.airing_shown():
             style = 'list'
         """The HD picker, as a tile grid, a scrollable text list grouped by category (`style='list'`), or the
         same list grouped by release year instead (`style='airing'`) -- kept for whichever style was last
-        opened, and rebuilt if another one is asked for."""
+        opened, and rebuilt if another one is asked for. `sorted_list`: whether a list by category takes On Demand's
+        sort (episode_sort; Data Management's tick lists don't), or None for as the picker open was."""
+        if sorted_list is None:
+            sorted_list = self.picker_sorted
+        sort = self.episode_sort() if style == 'list' and sorted_list else None
         # A 4:3 game's grid at 4:3 is as wide as its menu, its rows taking more tiles (owner, 2026-11-28; C25 plan);
         # turning the phone builds it again, what it had open kept.
         wide = style == 'tile' and self.menu_wide()
         old = self.picker if self.picker is not None and self.picker_style == style else None
         if old is not None and (getattr(old, 'width', PICKER_FRAME[0]) > PICKER_FRAME[0]) != wide:
             self.picker = None
+        if old is not None and getattr(old.model, 'sort', None) != sort:
+            self.picker = None                          # (On Demand's sort changed)
         recent = getattr(getattr(old, 'model', None), 'recent', None)
         if recent is not None and recent != self.played_times():
             self.picker = None                          # (F3: Recently Played, built before an episode was played since)
@@ -2431,9 +2460,11 @@ class Application:
                                     airdates=airdates)
             else:
                 strings = self.renderer.strings
+                from .episode_sorting import RECENT
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
                                     chronological=style == 'airing', title_language=self.state.title_language,
-                                    keep=keep, grid=grid, airdates=airdates)
+                                    keep=keep, grid=grid, airdates=airdates, sort=sort,
+                                    played=self.played_times() if sort == RECENT else None)
             if style == 'airing' and self.game_view is not None and not airdates and story:
                 from .game_chooser import story_labels
                 model.story_order = story               # (the list's title, and each row says which list it is in)
@@ -2455,6 +2486,7 @@ class Application:
             if style != 'tile' and self.shell is not None:
                 self.picker.card = self.shell.pause       # the lists wear the game's menu card (HD / CoD)
             self.picker_style = style
+        self.picker_sorted = sorted_list
         return self.picker
 
     def note_played(self, record_id):
@@ -2890,13 +2922,13 @@ class Application:
         self.picker_zoom = 0 if zoom else PAUSE_OPEN_MS
         self.picker_back_ms, self.picker_back_layer, self.picker_under_window = PAUSE_OPEN_MS, None, False
 
-    def open_picker(self, *, restore=True, style='tile'):
+    def open_picker(self, *, restore=True, style='tile', sorted_list=True):
         single = self.single_episode()
         if single is not None:
             self.play_single(single)                    # (a one-episode game has no lists)
             return
         self.refresh_saves()
-        self.ensure_picker(style).enter(self.state.selected)
+        self.ensure_picker(style, sorted_list).enter(self.state.selected)
         self.picker.show_restore = restore
         zoom = self.shell is not None and self.screen == 'main' and self.shell.stage == 'main'
         self.show('picker')
@@ -4424,6 +4456,11 @@ class Application:
             self.choice_command()
         elif kind == 'restore':
             picker.alert = picker.restore_alert()
+        elif kind == 'sort_menu' and getattr(picker.model, 'sort', None) is not None:
+            from .desktop_episode_list_hd import SortMenu
+            picker.alert = SortMenu(picker.model.sort)  # (On Demand's sort button: owner, 2026-12-05)
+        elif kind == 'sort':
+            self.set_episode_sort(command[1])
         elif kind == 'dismiss':
             picker.alert = None
         elif kind == 'info':
