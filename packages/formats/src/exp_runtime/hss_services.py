@@ -7,3 +7,6 @@ CAST_COUPLES_QUERY = 210
 # it's on for the episode (shs/profile.py TRANSLATED_DATE_SALVAGE), so a failed date night may be salvaged (HSS's
 # paid salvage, here free and off by default: a failed date has a real cost unless the player turns it on).
 DATE_SALVAGE_QUERY = 211
+# High School Story's vocabulary bubble game, Extra Credit's rounds (engine hss_bubbles.py; HSS_BUBBLE_PLAN.md, owner
+# 2026-12-05): play the round in text `spec` (the round's numbers and words), its best so far marked; the score back.
+HSS_BUBBLES = 227
