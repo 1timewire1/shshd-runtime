@@ -189,6 +189,23 @@ class ListTests(unittest.TestCase):
         self.assertEqual(lister.key(pygame.K_RETURN), ('sort', 'az'))
         self.assertEqual(lister.key(pygame.K_ESCAPE), ('dismiss',))
 
+    def test_the_menu_ticks_the_current_sort_in_any_look(self):
+        # (a Story UI skin's pills have no orange: the tick marks the current sort there, g54 2026-12-05)
+        from exp_runtime.desktop_episode_list_hd import HdEpisodeList, SortMenu
+        lister = self.lister()
+        ticks, buttons = [], []
+        lister.draw_card = lambda layer: None
+        lister.font = lambda points: pygame.font.Font(None, points)
+        lister.draw_button = lambda layer, x, y, **options: buttons.append(options)
+        lister.draw_tick_mark = lambda layer, x, y: ticks.append((x, y))
+        lister.width, lister.hits, lister.pressed = 768, [], None
+        pygame.font.init()
+        HdEpisodeList.draw_sort_menu(lister, pygame.Surface((10, 10)), SortMenu('az'))
+        self.assertEqual(len(ticks), 1)
+        self.assertEqual([b['orange'] for b in buttons[:4]], [False, True, False, False])
+        self.assertEqual([command for _, command in lister.hits][1:5],
+                         [('sort', 'categories'), ('sort', 'az'), ('sort', 'recent'), ('sort', 'reading')])
+
 
 class StateAndAppTests(unittest.TestCase):
     def test_player_json_keeps_each_games_sort(self):

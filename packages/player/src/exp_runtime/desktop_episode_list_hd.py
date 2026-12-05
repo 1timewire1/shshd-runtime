@@ -634,6 +634,14 @@ class HdEpisodeList(HdEpisodePicker):
         else:
             super().draw_message(layer)
 
+    def draw_tick_mark(self, layer, cx, cy):
+        """The current sort's tick inside its button, in the button's text colour (a Story UI skin's pills have no orange
+        one to mark it by: seen on the g54, 2026-12-05)."""
+        ui = getattr(self, 'ui', None)
+        color = getattr(ui, 'PILL_TEXT', (255, 255, 255)) if ui is not None else (255, 255, 255)
+        points = [(cx - 9, cy), (cx - 3, cy + 7), (cx + 10, cy - 8)]
+        pygame.draw.lines(layer, color, False, [(round(x * S), round(y * S)) for x, y in points], max(2, round(3.5 * S)))
+
     def draw_sort_menu(self, layer, menu):
         """The sort menu on the alert's card: its title, a button per sort (the current one orange; the keyboard's highlight
         drawn pressed), and the back button below them."""
@@ -652,6 +660,8 @@ class HdEpisodeList(HdEpisodePicker):
             self.draw_button(layer, rect.x, rect.y, orange=sort == menu.current, label=SORT_NAMES[sort],
                              pressed=self.pressed == command or (self.keyboard and menu.focus == index),
                              width=SORT_OPTION_WIDTH)
+            if sort == menu.current:
+                self.draw_tick_mark(layer, rect.x + 30, rect.centery - 2)
             self.hits.append((rect, command))
         back = pygame.Rect(FRAME[0] // 2 - BUTTON_SIZE[0] // 2, top + 359, *BUTTON_SIZE)
         self.draw_button(layer, back.x, back.y, pressed=self.pressed == ('dismiss',))
