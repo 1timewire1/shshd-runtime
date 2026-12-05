@@ -1,6 +1,14 @@
 {
-  "about": "The Last Minute Birthday (side story, 2026-12-04): a detour from The First Party (outro_homecoming_2), where Julian finds out it's Autumn's birthday. A gift, a two-hour drive for her favorite cake, and a surprise in the art room.",
+  "about": "The Last Minute Birthday (side story, 2026-12-04; standalone since the owner's note, opening with Julian finding out it's Autumn's birthday, from The First Party): A gift, a two-hour drive for her favorite cake, and a surprise in the art room.",
+  "revision": 1,
+  "revision_notes": ["1 (owner, 2026-12-04): standalone, no longer a detour from The First Party; Julian finding out it's Autumn's birthday (prim_0002_homecoming outro_homecoming_2 lines 17-26) is its prologue."],
+  "prologue": [{"script": "prim_0002_homecoming.lua", "function": "outro_homecoming_2", "from": 17, "to": 26}],
   "scenes": {
+    "prologue/outro_homecoming_2": {
+      "bg": "gym", "music": "music_romance_thoughtful",
+      "narration": ["The gym is almost ready for the party, but Autumn has been quiet all afternoon."],
+      "after": ["You tell Julian you're in."]
+    },
     "outro_autumn_1": {
       "music": "music_romance_friendly"
     },

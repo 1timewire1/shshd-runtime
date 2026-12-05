@@ -1,6 +1,17 @@
 {
-  "about": "Slumber Party (side story, 2026-12-04): a detour from The School Play (outro_play_10), Autumn's first slumber party: nail art, a rom-com, first-kiss stories, the werewolf prank, Julian's phone, and cupcakes at dawn.",
+  "about": "Slumber Party (side story, 2026-12-04; standalone since the owner's note, opening with Autumn's invitation at The School Play's after-party): first slumber party: nail art, a rom-com, first-kiss stories, the werewolf prank, Julian's phone, and cupcakes at dawn.",
+  "revision": 1,
+  "revision_notes": ["1 (owner, 2026-12-04): standalone, no longer a detour from The School Play; Autumn's invitation (prim_0009_play outro_play_10 lines 6-13) is its prologue."],
+  "prologue": [{"script": "prim_0009_play.lua", "function": "outro_play_10", "from": 6, "to": 13}],
   "scenes": {
+    "prologue/outro_play_10": {
+      "bg": "party/night", "music": "music_romance_friendly",
+      "narration": ["Late at the after-party for the school play, Autumn finds you and your friends."],
+      "lines": {
+        "6": {"fix": {"And I've got even more good news...": "I've got some good news..."}}
+      },
+      "after": ["You tell Autumn you'll be there."]
+    },
     "outro_premium_0006_slumber_1": {
       "bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_cheerful",
       "lines": {

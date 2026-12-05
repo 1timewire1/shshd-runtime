@@ -1,7 +1,7 @@
 {
   "about": "The First Party (batch 1, 2026-12-03): Julian enrolls, Payton plans the school's first party, Autumn's forgotten birthday.",
-  "revision": 3,
-  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.", "2 (2026-12-04): Autumn's birthday as a detour at Julian's question (premium_0001_autumn, ROADMAP 4.5a); the after narration is the stay answer's.", "3 (owner's g54 play of the detour, 2026-12-04): the cake stop shows Julian's car parked on a small-town street from pulling up until the drive home, then the highway."],
+  "revision": 4,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.", "2 (2026-12-04): Autumn's birthday as a detour at Julian's question (premium_0001_autumn, ROADMAP 4.5a); the after narration is the stay answer's.", "3 (owner's g54 play of the detour, 2026-12-04): the cake stop shows Julian's car parked on a small-town street from pulling up until the drive home, then the highway.", "4 (owner, 2026-12-04): Autumn's birthday (lines 12, 17-26 of outro_homecoming_2) cut; the side story is standalone now and opens with it, no longer a detour here."],
   "scenes": {
     "outro_homecoming_1": {
       "bg": "quad", "music": "music_romance_friendly",
@@ -15,11 +15,18 @@
       "bg": "gym",
       "narration": ["You spend the next few days shopping for decorations, and two new preps enroll, eager to help.",
                     "With everyone pitching in, the gym starts to look ready for a party."],
-      "after": ["You promise Julian you'll come up with something for Autumn later. But there's still a party to plan, and Payton is waving you over."],
-      "detour": {"chain": "premium_0001_autumn", "go": "Let's do it.", "stay": "Later. We've got a party to plan.",
-                 "back": ["Autumn's birthday ends with cake all over the art room. The next morning, Payton is waiting for you with her party plans."]},
       "lines": {
-        "17": {"music": "music_romance_thoughtful"}
+        "12": {"skip": true},
+        "17": {"skip": true},
+        "18": {"skip": true},
+        "19": {"skip": true},
+        "20": {"skip": true},
+        "21": {"skip": true},
+        "22": {"skip": true},
+        "23": {"skip": true},
+        "24": {"skip": true},
+        "25": {"skip": true},
+        "26": {"skip": true}
       }
     },
     "intro_homecoming_3": {
