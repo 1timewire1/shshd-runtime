@@ -250,6 +250,16 @@ class TranslateTests(unittest.TestCase):
             hss.translate(self.game, 'one', keys=self.keys, art=False,
                           staging={'scenes': {'outro_one_2': {'menu_take': {'Quick!': 'Hide!'}}}})
 
+    def test_a_staged_as_pick_sends_an_earlier_quests_classmate(self):
+        # (2026-12-05: The Transfer Student's Part 4 goes on with Part 3's actor and emo)
+        seed = 'earlier_3/2'
+        staging = {'picks': {'one_2': {'1': {'as': seed}}, 'earlier_3': {'2': {'gender': 'female'}}}}
+        project, _ = hss.translate(self.game, 'one', keys=self.keys, art=False, staging=staging)
+        names = {n.text for n in project.nodes if n.kind == 'set_text' and n.params.get('key') == '$HSS_Q1'}
+        expected = hss.classmate_name(seed, 'female', {g: self.game.names(g) for g in ('female', 'male')})
+        self.assertIn(expected, names)
+        self.assertNotIn('Cal', names)
+
     def test_a_typed_pick_the_scene_tests_by_name_is_a_choice(self):
         project, _ = self.translate('one')
         who = next(n for n in project.nodes if n.kind == 'choice' and n.text == hss.WHO_GOES)
@@ -916,6 +926,22 @@ class DateNightTests(unittest.TestCase):
         self.assertEqual(where, [['Beach', 'Bowling']])     # (the first night: level 0 only; one "Beach")
         self.assertFalse([n for n in project.nodes if n.kind == 'notice' and n.text == hss.DATE_COMPLETE])
         self.assertTrue([n for n in project.nodes if n.kind == 'minigames_available' and n.params['for'] == 'date_salvage'])
+
+    def test_a_lines_date_night_comes_before_that_line(self):
+        # (2026-12-05: The Final Tally's evening falls inside a scene, before "On the day of the party")
+        import playthrough
+        from exp_runtime.creator import compile_project
+        self.levels(100)
+        staging = {'scenes': {'outro_party_1': {'lines': {'0': {'date_night': dict(intro=['That night...'],
+                                                                                    back=['Back home.'])}}}}}
+        project = hss.translate(self.game, 'prim_0003_party', keys=self.keys, art=False, staging=staging)[0]
+        session = playthrough.session(compile_project(project))
+        session.share_store(self.setup_store())
+        record = []
+        playthrough.steps(session, [0, 0, 0, 0], 'Sam', 5000, record)
+        lines = [e['text'] for e in record if e['kind'] == 'line']
+        self.assertLess(lines.index('Julian took me to the beach.'), lines.index('Payton has a date!'))
+        self.assertLess(lines.index('Back home.'), lines.index('Payton has a date!'))
 
     def test_a_good_date_raises_the_level_and_asks_to_start_dating(self):
         self.levels(100)

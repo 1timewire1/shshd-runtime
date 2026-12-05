@@ -58,7 +58,7 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # and side stories; 11 Autumn's bedroom at night (the School Play's slumber party detour); 12 batch 3's places
 # (Athena's soccer pitch, the country club, Greece, the courthouse...); 13 Payton's backyard pool and bathroom (Truth or
 # Dare).
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 20
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 21
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -685,6 +685,14 @@ class Builder:
             return None
         cue = ((episode.staging.get('scenes') or {}).get(episode.scene, {}).get('lines') or {}).get(str(n))
         if cue:
+            if cue.get('date_night') is not None:
+                # (a date night inside a scene, before this line: where the evening falls mid-scene; 2026-12-05, The
+                # Final Tally's party planning, then "On the day of the party")
+                if self.arm:
+                    raise TranslateError(f'staging: a date night inside an if arm ({episode.scene} line {n})')
+                scene, line = episode.scene, self.scene_line
+                date_night(self, episode, cue['date_night'], scene)
+                episode.scene, self.scene_line = scene, line
             self.stage(cue)
             if cue.get('skip'):
                 return None
@@ -1519,9 +1527,15 @@ def quest_classmate(episode, quest_id, n, spec, variant=0):
     memo = (n, spec['kind'], spec.get('type'), spec.get('gender'), variant)
     if memo in episode.quest_picks:
         return episode.quest_picks[memo]
-    seed = f'{quest_id}/{n}' + (f'/{variant}' if variant else '')
     # (the staging's gender for this slot, where the story needs one: Homecoming's football players; owner, 2026-12-03)
     staged = staged_pick(episode, quest_id, n)
+    # (or the classmate an earlier quest's slot sent, where the story goes on with them: "as"; 2026-12-05, The Transfer
+    # Student's actor and emo, who apologize to Derek in Part 4 for Part 3)
+    same = staged.get('as')
+    if same:
+        earlier, _, slot = same.rpartition('/')
+        staged = dict(staged_pick(episode, earlier, int(slot)), **{k: v for k, v in staged.items() if k != 'as'})
+    seed = (same or f'{quest_id}/{n}') + (f'/{variant}' if variant else '')
     gender = staged.get('gender') or (spec.get('gender') or '').lower() or generic_gender(seed)
     type_code = episode.type_code(spec['type']) if spec['kind'] == 'typed' else 0
     if spec['kind'] == 'typed':

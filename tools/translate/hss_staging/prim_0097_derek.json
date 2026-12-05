@@ -1,0 +1,59 @@
+{
+  "about": "The Transfer Student (batch 11, 2026-12-05): Derek introduced in Mrs. Garcia's chemistry class, Julian's text and the theories at the library, drama class with Nishan and the substitute Mr. Olson, the classmates who won't work with Derek and your speech from a stool, Derek's story of the slime in his locker on the school steps, and Wes's news about Matt.",
+  "picks": {"prim_0097_derek_4": {"1": {"as": "prim_0097_derek_3/1"}, "2": {"as": "prim_0097_derek_3/2"}}},
+  "scenes": {
+    "intro_prim_0097_derek_1": {
+      "bg": "classroom", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0097_derek_1": {
+      "bg": "classroom", "music": "music_romance_tense_electronic",
+      "lines": {
+        "2": {"narration": ["From the next desks over, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} lean in."]},
+        "22": {"music": "music_romance_thoughtful"},
+        "26": {"bg": "hallway"},
+        "27": {"fix": {"in 10.'": "in 10.'`"}}
+      }
+    },
+    "outro_prim_0097_derek_2": {
+      "bg": "library", "music": "music_crime_chill_long",
+      "lines": {
+        "23": {"bg": "auditorium", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0097_derek_3": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "lines": {
+        "7": {"narration": ["Two of your drama classmates, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_1_NAME}, are among them."]},
+        "10": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0097_derek_3": {
+      "bg": "auditorium", "music": "music_romance_tense_brewing",
+      "lines": {
+        "13": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_prim_0097_derek_4": {
+      "bg": "auditorium", "music": "music_adventure_exciting"
+    },
+    "outro_prim_0097_derek_4": {
+      "bg": "auditorium", "music": "music_adventure_exciting",
+      "lines": {
+        "2": {"music": "music_romance_sentimental"},
+        "18": {"music": "music_romance_friendly"},
+        "23": {"fix": {"Can I talk you?": "Can I talk to you?"}}
+      }
+    },
+    "intro_prim_0097_derek_5": {
+      "bg": "school_front", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0097_derek_5": {
+      "bg": "school_front", "music": "music_crime_chill_long",
+      "lines": {
+        "18": {"music": "music_romance_thoughtful"},
+        "38": {"music": "music_romance_upbeat"},
+        "45": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "about": "Star-Crossed (batch 11, 2026-12-05): the arts festival announcement and its catch, prank-war talk in the hallway, brainstorming in a classroom with Hope's visit and the Hearst crew crashing in, Rowan and Jules, Nishan's runaway painting robot in the Nerd Hangout, the boy band medley's costume vote on the football field, the student government letter and the warning in the courtyard, and festival day at last.",
+  "scenes": {
+    "intro_prim_0100_artsfestival_1": {
+      "bg": "auditorium", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0100_artsfestival_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "10": {"bg": "classroom", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0100_artsfestival_2": {
+      "bg": "classroom", "music": "music_romance_cheerful",
+      "lines": {
+        "16": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0100_artsfestival_2": {
+      "bg": "classroom", "music": "music_romance_tense_electronic",
+      "lines": {
+        "10": {"music": "music_crime_chill_long"},
+        "25": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0100_artsfestival_3": {
+      "bg": "computer_lab", "music": "music_romance_action_fun",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0100_artsfestival_3": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "lines": {
+        "23": {"music": "music_romance_friendly"},
+        "25": {"bg": "hallway"}
+      }
+    },
+    "outro_prim_0100_artsfestival_4": {
+      "bg": "field", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "22": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0100_artsfestival_5": {
+      "bg": "quad", "music": "music_crime_chill_long",
+      "lines": {
+        "10": {"bg": "classroom"}
+      }
+    },
+    "outro_prim_0100_artsfestival_5": {
+      "music": "music_crime_chill_long",
+      "lines": {
+        "14": {"music": "music_romance_sentimental"},
+        "36": {"date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["That night, with Principal Warren and the festival on your mind, you could use an evening that has nothing to do with either."], "after": ["You turn in early. The festival needs you rested."]},
+               "bg": "quad", "music": "music_adventure_exciting"},
+        "39": {"skip": true},
+        "40": {"skip": true}
+      }
+    }
+  }
+}

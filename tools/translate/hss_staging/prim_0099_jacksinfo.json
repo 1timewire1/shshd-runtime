@@ -1,0 +1,57 @@
+{
+  "about": "Enemy Recruitment (batch 11, 2026-12-05): Jack Carver on the community college curb and the man in the disguise with gold on his shoes, naming the culprit on a nearby bench, Mia at cheerleading practice and the news about her dad, the mall food court and Max's account of the plan, and the assembly where Professor Edwin announces the arts festival and Mayor Moreno's visit.",
+  "scenes": {
+    "intro_prim_0099_jacksinfo_1": {
+      "bg": "college/sunset", "music": "music_romance_comedy_mischief"
+    },
+    "outro_prim_0099_jacksinfo_1": {
+      "bg": "college/sunset", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0099_jacksinfo_2": {
+      "bg": "college/sunset", "music": "music_crime_chill_long",
+      "lines": {
+        "11": {"fix": {"confusing'": "confusing.'"}},
+        "20": {"fix": {"confusing'": "confusing.'"}},
+        "21": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0099_jacksinfo_3": {
+      "bg": "field/sunset", "music": "music_romance_upbeat"
+    },
+    "outro_prim_0099_jacksinfo_3": {
+      "bg": "field/sunset", "music": "music_romance_thoughtful",
+      "lines": {
+        "4": {"music": "music_romance_tense_sad"},
+        "9": {"music": "music_romance_sentimental"},
+        "13": {"music": "music_romance_sentimental"},
+        "22": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0099_jacksinfo_4": {
+      "bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_prim_0099_jacksinfo_4": {
+      "bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "5": {"music": "music_romance_tense_electronic"},
+        "28": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0099_jacksinfo_5": {
+      "bg": "auditorium", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_prim_0099_jacksinfo_5": {
+      "bg": "auditorium", "music": "music_adventure_exciting",
+      "lines": {
+        "12": {"music": "music_romance_tense_brewing"},
+        "16": {"skip": true}
+      }
+    }
+  }
+}

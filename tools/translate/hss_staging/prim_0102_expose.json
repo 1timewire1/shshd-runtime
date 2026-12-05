@@ -1,0 +1,73 @@
+{
+  "about": "Fighting Back (batch 11, 2026-12-05): the last scene of Rowan and Jules and Principal Warren scowling behind the mayor, Max backstage, the talk in an empty classroom and Max's pizza plan, the text from Mia's dad and her story in the hallway, the friends in the library and the truth about the scissors, catching Professor Edwin and Mrs. Garcia on the quad, the good news in Professor Edwin's office, and Natalie's newspaper in the Nerd Hangout a week later.",
+  "scenes": {
+    "intro_prim_0102_expose_1": {
+      "bg": "auditorium", "music": "music_romance_wistful",
+      "lines": {
+        "5": {"music": "music_romance_upbeat"},
+        "12": {"bg": "backstage", "music": "music_crime_chill_long"}
+      }
+    },
+    "outro_prim_0102_expose_1": {
+      "bg": "classroom", "music": "music_crime_chill_long",
+      "lines": {
+        "24": {"music": "music_romance_comedy_mischief"},
+        "36": {"bg": "hallway"},
+        "39": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_prim_0102_expose_2": {
+      "bg": "hallway", "music": "music_adventure_sad",
+      "lines": {
+        "4": {"fix": {"shakes her hand": "shakes her head"}}
+      }
+    },
+    "outro_prim_0102_expose_2": {
+      "bg": "hallway", "music": "music_adventure_sad",
+      "lines": {
+        "3": {"fix": {"I'm hear to listen": "I'm here to listen"}},
+        "20": {"music": "music_romance_sentimental"},
+        "41": {"bg": "library", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0102_expose_3": {
+      "bg": "library", "music": "music_romance_friendly"
+    },
+    "outro_prim_0102_expose_3": {
+      "bg": "library", "music": "music_romance_tense_brewing",
+      "lines": {
+        "14": {"music": "music_crime_chill_long"},
+        "23": {"fix": {"Doesn't mean have": "Doesn't mean we have"}},
+        "26": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0102_expose_4": {
+      "bg": "library", "music": "music_romance_upbeat"
+    },
+    "outro_prim_0102_expose_4": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "13": {"music": "music_romance_thoughtful"},
+        "21": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0102_expose_5": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"bg": "office"}
+      }
+    },
+    "outro_prim_0102_expose_5": {
+      "bg": "office", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_upbeat"},
+        "10": {"fix": {"the Hearst's principal": "Hearst's principal"}},
+        "18": {"music": "music_romance_sentimental"},
+        "30": {"bg": "computer_lab", "music": "music_romance_hijinks"},
+        "39": {"music": "music_romance_tense_brewing"},
+        "45": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["The video game sits forgotten as everyone turns to the front page."]}
+}

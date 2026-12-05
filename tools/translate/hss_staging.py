@@ -31,7 +31,9 @@ date (hss.date_night; HSS_SIDE_CONTENT_PLAN.md 5a): its "intro" narration (over 
 (default "Ask someone out tonight?") with "go" and "stay"; staying plays its own "after", going plays the date (who,
 where, HSS's scene, the level) and then "back" over "back_bg" and "back_music"; "only_single" offers it only while the
 player dates nobody (the chapters that need a partner); "chapter" names the chapter whose night it is when that
-chapter has no free evening (ch. 63's dance night is offered at the end of ch. 62). A chapter must be in
+chapter has no free evening (ch. 63's dance night is offered at the end of ch. 62). A line may carry a "date_night"
+too, offered before it (and before its own cue), where the evening falls inside a scene (The Final Tally's party
+planning, then "On the day of the party"); never inside an `if` arm. A chapter must be in
 hss.DATE_NIGHT_CHAPTERS. "lines" apply before its line n (counted from 0 in the
 order the script is written, as `dump` numbers them; a line inside an `if` arm changes only that arm). A line's "skip" leaves
 it out (its cue still plays) and "text" is said instead of it, by the same speaker, in our own words: for lines about the
@@ -43,7 +45,8 @@ the story (12 Angry Classmates' "Have you met Kallie?"). Narration and "text" ma
 its quest cards' captions (the quest menu's, which the scenes say again), unless one is given here. "picks": a quest's classmate slot (1-3, $HSS_Qn) in the gender the story needs (Homecoming's football
 players); "choose" makes the slot the player's answer to a story question ("ask", e.g. Mia's "The cutest person in
 school is..."): the named cast already in the story (or "people"), of the slot's gender and type, and two classmates
-(owner, 2026-12-04: a prompt to choose a person shouldn't pick one for the player). "prologue": story functions of another script played before the first quest, story only (the tutorial's
+(owner, 2026-12-04: a prompt to choose a person shouldn't pick one for the player); "as" ("QUEST/SLOT") sends the
+classmate an earlier quest's slot sent, where the story goes on with them (The Transfer Student's actor and emo). "prologue": story functions of another script played before the first quest, story only (the tutorial's
 opening, which the game told around its building tutorial); each is a scene "prologue/FUNCTION", staged as any other.
 "from" and "to" play only that stretch of it (its first and last lines, as `dump` numbers them): a side story's invitation,
 cut from the main story with "skip" and played as the side story's setup instead (owner, 2026-12-04).
@@ -68,7 +71,7 @@ import hss_music
 STAGING_DIR = Path(__file__).with_name('hss_staging')
 
 
-CUE_KEYS = {'bg', 'music', 'narration', 'skip', 'text', 'fix'}         # (a line's; a scene's: SCENE_KEYS)
+CUE_KEYS = {'bg', 'music', 'narration', 'skip', 'text', 'fix', 'date_night'}         # (a line's; a scene's: SCENE_KEYS)
 SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines', 'detour', 'date_night', 'menu_fix', 'menu_take'}
 DETOUR_KEYS = {'chain', 'ask', 'go', 'stay', 'back', 'back_bg', 'back_music'}
 DATE_NIGHT_KEYS = {'chapter', 'only_single', 'intro', 'ask', 'go', 'stay', 'after', 'bg', 'music', 'back', 'back_bg', 'back_music'}
@@ -138,7 +141,7 @@ def check(staging, scenes):
                         picture_id(detour['back_bg'])
                     if detour.get('back_music'):
                         track_id(detour['back_music'])
-                if cue is entry and cue.get('date_night') is not None:
+                if cue.get('date_night') is not None:
                     night = cue['date_night']
                     if set(night) - DATE_NIGHT_KEYS:
                         problems.append(f'{scene}: unknown date_night {", ".join(sorted(set(night) - DATE_NIGHT_KEYS))}')
@@ -188,6 +191,9 @@ def dump(chain_id, apk, out=sys.stdout):
                     who = f'(outside from/to) {who}'
                 elif n is not None and str(n) in (entry.get('lines') or {}):
                     cue = entry['lines'][str(n)]
+                    if cue.get('date_night'):
+                        out.write(f"     DATE NIGHT{' (only while single)' if cue['date_night'].get('only_single') else ''}"
+                                  f": {cue['date_night'].get('ask') or 'Ask someone out tonight?'}\n")
                     write_cue(cue, depth)
                     if cue.get('skip'):
                         who = f'(left out) {who}'

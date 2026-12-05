@@ -1,0 +1,57 @@
+{
+  "about": "Get Out the Vote (batch 11, 2026-12-05): Mr. Rollins in the newspaper and on the news in the Nerd Hangout, Natalie's plan to win, Professor Edwin and the GOTV lesson in the Student Government office, the volunteers and the phone calls at Coffee Espress, canvassing the neighborhood with Derek, Wes and Ezra's concert in the park, weeks of knocking on doors, election day on the quad with Mia, and the results at the pizza parlor downtown.",
+  "scenes": {
+    "intro_prim_0103_getoutvote_1": {
+      "bg": "computer_lab", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0103_getoutvote_1": {
+      "bg": "computer_lab", "music": "music_romance_thoughtful",
+      "lines": {
+        "17": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0103_getoutvote_2": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "15": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0103_getoutvote_2": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_upbeat"
+    },
+    "intro_prim_0103_getoutvote_3": {
+      "bg": "cafe", "music": "music_romance_action_fun",
+      "lines": {
+        "28": {"fix": {"cut to chase": "cut to the chase"}}
+      }
+    },
+    "outro_prim_0103_getoutvote_3": {
+      "bg": "cafe", "music": "music_romance_action_fun"
+    },
+    "inter_canvas": {
+      "bg": "street", "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"bg": "house"},
+        "16": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "outro_prim_0103_getoutvote_4": {
+      "bg": "park/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "16": {"music": "music_romance_hijinks"},
+        "22": {"bg": "street", "music": "music_romance_action_fun"}
+      }
+    },
+    "intro_prim_0103_getoutvote_5": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_prim_0103_getoutvote_5": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "lines": {
+        "13": {"bg": "pizza", "music": "music_romance_tense_electronic"},
+        "17": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Your friends lean in close. This is it."]}
+}

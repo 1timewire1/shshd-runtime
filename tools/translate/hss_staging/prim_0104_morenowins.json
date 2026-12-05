@@ -1,0 +1,80 @@
+{
+  "about": "The Final Tally (batch 11, 2026-12-05): Mayor Moreno's win on the pizza parlour TV, Natalie's grudging thanks and Max's text, the breakdance parkour routine at Max's gym, the news of Principal Warren's probation, Kara's warning on a bench outside and Nishan's question, the push-up contest, Payton's party plans in the Prep Hangout, inviting every school, tea sandwiches and hot wings, vampires versus werewolves, s'mores by the campfire with Derek and Natalie, and a slow dance with your partner.",
+  "scenes": {
+    "intro_prim_0104_morenowins_1": {
+      "bg": "pizza", "music": "music_romance_upbeat"
+    },
+    "outro_prim_0104_morenowins_1": {
+      "bg": "pizza", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "intro_prim_0104_morenowins_2": {
+      "bg": "ch:bgz_romance_int_gym_workout_generic_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}, from your school, spot you and come over."]},
+        "12": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0104_morenowins_2": {
+      "bg": "ch:bgz_romance_int_gym_workout_generic_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "10": {"music": "music_romance_thoughtful"},
+        "19": {"fix": {"turn over a leaf": "turn over a new leaf"}}
+      }
+    },
+    "intro_prim_0104_morenowins_3": {
+      "bg": "street/night", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0104_morenowins_3": {
+      "bg": "street/night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "8": {"music": "music_romance_tense_sad"},
+        "13": {"music": "music_romance_thoughtful"},
+        "41": {"bg": "ch:bgz_romance_int_gym_workout_generic_neutral", "music": "music_romance_hijinks"},
+        "54": {"bg": "parking_lot/night"}
+      }
+    },
+    "intro_prim_0104_morenowins_4": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "1": {"narration": ["Wes, Ezra and Autumn are there, and so are {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]}
+      }
+    },
+    "outro_prim_0104_morenowins_4": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "24": {"date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "only_single": true, "intro": ["That night, you think about the party. There'll be slow songs, and you'd rather not spend them on the sidelines."], "after": ["You decide to go to the party on your own and see what happens."]},
+               "bg": "dance", "music": "music_romance_action_fun"},
+        "27": {"music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "inter_snacks": {
+      "bg": "dance", "music": "music_romance_indie_upbeat"
+    },
+    "inter_games": {
+      "bg": "dance", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0104_morenowins_5": {
+      "bg": "quad/sunset", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"music": "music_romance_friendly"},
+        "26": {"bg": "ch:bg_romance_ext_campus_quad_dance_night", "music": "music_romance_romcom"}
+      }
+    },
+    "intro_prim_0104_morenowins_6": {
+      "bg": "ch:bg_romance_ext_campus_quad_dance_night", "music": "music_romance_romcom"
+    },
+    "outro_prim_0104_morenowins_6": {
+      "bg": "ch:bg_romance_ext_campus_quad_dance_night", "music": "music_romance_sentimental",
+      "lines": {
+        "47": {"music": "music_romance_cheerful"},
+        "51": {"skip": true}
+      }
+    }
+  }
+}

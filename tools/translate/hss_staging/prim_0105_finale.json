@@ -1,0 +1,94 @@
+{
+  "about": "The Perfect Day (batch 11, 2026-12-05): dozing in history class, Payton's plan for the perfect day, singing 'Hi, Hi, Hi' on the way to Coffee Espress, Wes's mysterious arrival on the school steps, the scenic route to Foxtail River and Wes's thanks, songs and a water fight by the river, Nishan's documentary and your voiceover in the library, Katherine's invitation, the meteor shower party on the football field, the documentary's premiere, wishes on shooting stars, everyone's futures, the next morning on the quad, Autumn at your locker, and Pixelberry's farewell.",
+  "scenes": {
+    "intro_prim_0105_finale_1": {
+      "bg": "classroom", "music": "music_romance_friendly",
+      "lines": {
+        "0": {"skip": true},
+        "8": {"bg": "hallway"},
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0105_finale_1": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"bg": "car", "music": "music_romance_indie_upbeat"},
+        "6": {"fix": {"fly...`": "fly...'`"}},
+        "9": {"bg": "cafe", "music": "music_romance_cheerful"},
+        "32": {"bg": "school_front", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0105_finale_2": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"bg": "parking_lot"}
+      }
+    },
+    "outro_prim_0105_finale_2": {
+      "bg": "car", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "17": {"bg": "ch:bgz_romance_ext_stream_purified_day", "music": "music_romance_romcom"},
+        "27": {"bg": "ch:bgz_romance_ext_stream_purified_day"},
+        "28": {"music": "music_romance_romcom"},
+        "36": {"music": "music_romance_romcom"},
+        "44": {"music": "music_romance_romcom"},
+        "52": {"music": "music_romance_cheerful"},
+        "73": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0105_finale_3": {
+      "bg": "library", "music": "music_romance_friendly"
+    },
+    "outro_prim_0105_finale_3": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "29": {"music": "music_romance_sentimental"},
+        "32": {"music": "music_romance_upbeat"},
+        "36": {"bg": "computer_lab"},
+        "42": {"fix": {"stationary": "stationery"}}
+      }
+    },
+    "intro_prim_0105_finale_4": {
+      "bg": "field/sunset", "music": "music_adventure_exciting",
+      "lines": {
+        "14": {"music": "music_romance_romcom"},
+        "19": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0105_finale_4": {
+      "bg": "field/night", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_romance_wistful"},
+        "6": {"fix": {"open to everyone.": "open to everyone.`"}},
+        "7": {"fix": {"always be included.": "always be included.`"}},
+        "28": {"fix": {"manifests!`'": "manifests!`"}},
+        "30": {"music": "music_romance_sentimental"},
+        "39": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_prim_0105_finale_5": {
+      "bg": "field/night", "music": "music_romance_cheerful",
+      "lines": {
+        "20": {"music": "music_romance_hijinks"},
+        "33": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0105_finale_6": {
+      "bg": "field/night", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0105_finale_6": {
+      "bg": "field/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"music": "music_romance_friendly"},
+        "30": {"music": "music_romance_sentimental"},
+        "37": {"bg": "quad", "music": "music_hss_bgm"},
+        "41": {"bg": "school_front"},
+        "51": {"bg": "hallway"},
+        "55": {"music": "music_romance_sentimental"},
+        "61": {"bg": "school_front", "music": "ipa:first_day"},
+        "70": {"text": "`High School Story will always have a place in our hearts.`"}
+      }
+    }
+  }
+}
