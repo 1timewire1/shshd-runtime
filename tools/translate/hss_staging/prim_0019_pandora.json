@@ -1,0 +1,140 @@
+{
+  "about": "Pandora's Revenge (batch 3, 2026-12-04): CAT week, Katherine's poem, the fountain dance party, study trivia, Pandora's dates, breakups, stink bomb, petting zoo and parties, stranded on Mt. Harner, second place.",
+  "scenes": {
+    "outro_pandora_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["All semester, your classmates have been hitting the books. Ten of them now sit near the top of their classes."],
+      "lines": {
+        "24": {"music": "music_romance_thoughtful"},
+        "32": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_pandora_2": {
+      "lines": {
+        "9": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_pandora_3": {
+      "bg": "park", "music": "music_adventure_sad",
+      "lines": {
+        "12": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_pandora_3": {
+      "lines": {
+        "5": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_pandora_4": {
+      "bg": "park", "music": "music_romance_hijinks",
+      "narration": ["You put in a second fountain on campus, so Pandora can't possibly miss the show.",
+                    "At lunch, you and Katherine meet beside the water."],
+      "lines": {
+        "12": {"music": "music_romance_indie_upbeat"},
+        "26": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_pandora_5": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Still dripping, the gang follows Nishan back across the courtyard."]
+    },
+    "outro_pandora_5": {
+      "bg": "library", "music": "music_romance_hijinks",
+      "lines": {
+        "11": {"fix": {"Team Womp Rat wins": "Team Womp Rats win"}},
+        "36": {"music": "music_romance_tense_brewing"},
+        "40": {"bg": "hallway"}
+      },
+      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["That night, you think over Pandora's demand. If the school needs more romance, maybe it could start with you."], "after": ["You decide to leave the romance to your classmates."]}
+    },
+    "outro_pandora_6": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "narration": ["For the next few days, you play matchmaker across every clique. A nerd ends up on a date with a skater, and an emo goes out with a jock."],
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"},
+        "14": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_pandora_7": {
+      "bg": "quad", "music": "music_romance_tense_sad",
+      "narration": ["It doesn't take much: a rumor here, a forgotten anniversary there. By the end of the week, three couples have called it quits."],
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_pandora_8": {
+      "bg": "quad", "music": "music_crime_chill_long",
+      "narration": ["You and Katherine find three classmates who might be able to help, and you all huddle under a tree in the courtyard."]
+    },
+    "outro_pandora_8": {
+      "bg": "hallway",
+      "narration": ["An hour later, Katherine finds the puzzle crew in the hallway, surrounded by scribbled notes."],
+      "lines": {
+        "8": {"music": "music_romance_tense_action"},
+        "17": {"music": "music_romance_hijinks"},
+        "26": {"bg": "quad", "music": "music_romance_tense_brewing"},
+        "63": {"music": "music_romance_hijinks"},
+        "67": {"bg": "quad", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_pandora_9": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "narration": ["Pandora's 'reward' will eat up most of the school's savings, but there's no getting out of it."],
+      "lines": {
+        "9": {"music": "music_romance_cheerful"},
+        "29": {"music": "music_romance_hijinks"},
+        "36": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_pandora_10": {
+      "bg": "quad", "music": "music_romance_indie_upbeat",
+      "narration": ["That weekend, your cheerleaders and hipsters throw one party, and your dancers and slackers throw another across the street. Neither one ends before sunrise."],
+      "lines": {
+        "2": {"music": "music_romance_tense_sad"},
+        "12": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_pandora_11": {
+      "bg": "car", "music": "music_romance_thoughtful",
+      "lines": {
+        "1": {"fix": {"supervillian": "supervillain"}},
+        "7": {"bg": "forest", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_pandora_11": {
+      "lines": {
+        "9": {"music": "music_romance_tense_action"},
+        "12": {"bg": "mountain"}
+      }
+    },
+    "intro_pandora_12": {
+      "music": "music_romance_hijinks"
+    },
+    "outro_pandora_12": {
+      "lines": {
+        "2": {"music": "music_romance_tense_action"},
+        "5": {"bg": "school_front"},
+        "7": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_pandora_13": {
+      "bg": "quad/sunset", "music": "music_adventure_sad",
+      "lines": {
+        "0": {"text": "You find Nishan behind the nerd dorm, taking one of his robots apart piece by piece."},
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_pandora_13": {
+      "bg": "quad", "music": "music_romance_thoughtful",
+      "lines": {
+        "0": {"text": "The next afternoon, you're sitting with Nishan behind the nerd dorm when Sakura comes walking over."},
+        "3": {"music": "music_romance_upbeat"},
+        "9": {"music": "music_romance_tense_brewing"},
+        "13": {"music": "music_romance_drama"},
+        "18": {"skip": true},
+        "19": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Nishan is already pacing, making plans. This time, your school is the one doing the hunting."]}
+}

@@ -1,0 +1,143 @@
+{
+  "about": "Country Club Caper (batch 3, 2026-12-04): Wes's plan, Mia's fitting, the bugged gift, the Millbrook Hills Country Club, Max and Kara, the key, tennis, tea, polo, the golf carts, the stables, the stampede and the thief in the parking lot.",
+  "scenes": {
+    "outro_country_club_1": {
+      "bg": "rec_room", "music": "music_crime_chill_long",
+      "narration": ["A few days later, Wes calls everyone to the slacker dorm."]
+    },
+    "intro_country_club_2": {
+      "bg": "boutique", "music": "music_romance_hijinks"
+    },
+    "outro_country_club_2": {
+      "lines": {
+        "8": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_country_club_3": {
+      "bg": "mall_inside", "music": "music_romance_hijinks",
+      "lines": {
+        "6": {"bg": "bakery"},
+        "10": {"bg": "ch:bgz_romance_int_boutique_upscale_closet_neutral"},
+        "19": {"fix": {"Youtube": "YouTube"}},
+        "22": {"bg": "quad", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_country_club_4": {
+      "bg": "car", "music": "music_romance_hijinks"
+    },
+    "outro_country_club_4": {
+      "bg": "ch:bgz_romance_ext_club_country_fancy_day",
+      "lines": {
+        "7": {"bg": "ch:bgz_romance_int_ballroom_club_country_day", "music": "music_adventure_exciting",
+              "fix": {"around, serving around.": "around, serving."}},
+        "8": {"fix": {"Whoa....": "Whoa..."}},
+        "15": {"music": "music_crime_chill_long"},
+        "25": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_country_club_5": {
+      "music": "music_romance_drama",
+      "lines": {
+        "7": {"fix": {"time of the day": "time of day"}}
+      }
+    },
+    "outro_country_club_5": {
+      "lines": {
+        "7": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_country_club_6": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"fix": {"hors d'ourves": "hors d'oeuvres"}}
+      }
+    },
+    "outro_country_club_6": {
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_ext_club_country_fancy_day", "music": "music_crime_chill_long"},
+        "9": {"music": "music_romance_tense_electronic"},
+        "19": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_country_club_7": {
+      "music": "music_romance_comedy_mischief",
+      "narration": ["Court time at the club costs a small fortune. Max and Kara have clearly had lessons, but you and Julian give them a real match."],
+      "lines": {
+        "12": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_country_club_8": {
+      "bg": "ch:bgz_romance_int_dinette_classy_tea_day", "music": "music_romance_friendly",
+      "lines": {
+        "11": {"music": "music_romance_tense_brewing"},
+        "20": {"bg": "stable", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_country_club_9": {
+      "music": "music_romance_adventurous"
+    },
+    "outro_country_club_9": {
+      "lines": {
+        "13": {"music": "music_romance_upbeat"},
+        "34": {"music": "music_romance_tense_electronic"},
+        "42": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_country_club_10": {
+      "bg": "golf", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_country_club_10": {
+      "lines": {
+        "11": {"music": "music_romance_hijinks"},
+        "16": {"fix": {"time go in": "time to go in"}}
+      }
+    },
+    "outro_country_club_11": {
+      "bg": "ch:bgz_romance_ext_club_country_fancy_day", "music": "music_romance_cheerful",
+      "lines": {
+        "6": {"music": "music_romance_tense_new"},
+        "13": {"bg": "barn", "music": "music_romance_tense_action"},
+        "26": {"bg": "ch:bg_romance_int_stables_fancy_day"}
+      }
+    },
+    "intro_country_club_12": {
+      "bg": "ch:bgz_romance_ext_club_country_fancy_day",
+      "lines": {
+        "10": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_country_club_12": {
+      "bg": "stable", "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_int_ballroom_club_country_day"},
+        "6": {"music": "music_romance_tense_new"},
+        "10": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_country_club_13": {
+      "lines": {
+        "7": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_country_club_14": {
+      "bg": "golf",
+      "lines": {
+        "4": {"bg": "parking_lot"},
+        "6": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_country_club_14": {
+      "lines": {
+        "0": {"skip": true},
+        "16": {"music": "music_romance_upbeat"},
+        "18": {"music": "music_romance_tense_brewing"},
+        "24": {"skip": true},
+        "25": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Wes follows the others back to the party, but he doesn't say another word all afternoon."]}
+}

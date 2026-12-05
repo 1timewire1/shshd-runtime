@@ -1,0 +1,150 @@
+{
+  "about": "Mock Trial (batch 3, 2026-12-04): the team and the case file, the replica house, Mia and Wes fall out, the boutique, the skate park, the courthouse, Brigette on the stand, Tim Jones, the glass and the necklace, Mia's closing, the verdict and Hearst next.",
+  "scenes": {
+    "intro_mocktrial_1": {
+      "bg": "mansion", "music": "music_romance_friendly"
+    },
+    "outro_mocktrial_1": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_mocktrial_2": {
+      "bg": "library", "music": "music_romance_action_fun",
+      "narration": ["Back at school, you spread the case file across a library table for the help you've recruited."]
+    },
+    "outro_mocktrial_2": {
+      "music": "music_crime_chill_long"
+    },
+    "outro_mocktrial_3": {
+      "bg": "empty_lot", "music": "music_romance_action_fun",
+      "narration": ["Your school buys another plot of land, and two new fountains give it the look of a wealthy family's yard."],
+      "lines": {
+        "2": {"bg": "house"}
+      }
+    },
+    "intro_mocktrial_4": {
+      "bg": "house", "music": "music_crime_chill_long",
+      "narration": ["Nishan's forensic team meets him at the replica house."]
+    },
+    "intro_mocktrial_5": {
+      "bg": "classroom", "music": "music_romance_thoughtful",
+      "narration": ["You, Wes and Mia find an empty classroom to plan the defense."]
+    },
+    "outro_mocktrial_5": {
+      "music": "music_romance_tense_brewing",
+      "lines": {
+        "7": {"music": "music_romance_tense_sad"},
+        "12": {"bg": "hallway"},
+        "13": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_mocktrial_6": {
+      "bg": "boutique", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "1": {"fix": {"What are doing": "What are you doing"}}
+      }
+    },
+    "outro_mocktrial_6": {
+      "music": "music_romance_tense_brewing",
+      "lines": {
+        "11": {"music": "music_romance_drama"},
+        "15": {"bg": "street", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_mocktrial_7": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Back on campus, you and Mia track down two of Wes's skater friends."]
+    },
+    "outro_mocktrial_7": {
+      "bg": "skate_park", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "34": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_mocktrial_8": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["You order sharp courtroom outfits for the whole team, and the school's savings take a heavy hit."],
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_ext_entrance_courthouse_intimidating_day", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_mocktrial_9": {
+      "bg": "courtroom", "music": "music_romance_tense_electronic"
+    },
+    "outro_mocktrial_9": {
+      "lines": {
+        "33": {"fix": {"swiss cheese": "Swiss cheese"}}
+      }
+    },
+    "intro_mocktrial_10": {
+      "lines": {
+        "1": {"fix": {"Thanks you so much": "Thank you so much"}},
+        "7": {"fix": {"harder that I": "harder than I"}}
+      }
+    },
+    "outro_mocktrial_10": {
+      "lines": {
+        "6": {"music": "music_romance_drama"},
+        "19": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_mocktrial_11": {
+      "music": "music_romance_thoughtful"
+    },
+    "outro_mocktrial_11": {
+      "lines": {
+        "7": {"music": "music_romance_tense_electronic"},
+        "21": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_mocktrial_12": {
+      "bg": "ch:bgz_romance_int_hallway_courthouse_neutral", "music": "music_crime_chill_long"
+    },
+    "outro_mocktrial_12": {
+      "lines": {
+        "5": {"music": "music_romance_upbeat"},
+        "10": {"bg": "courtroom", "music": "music_romance_drama"}
+      }
+    },
+    "outro_mocktrial_13": {
+      "bg": "courtroom", "music": "music_romance_upbeat",
+      "narration": ["On the stand, Danielle squirms over two questions: why the glass fell outside the broken window, and how a stranger knew to take the one Bulgari piece."],
+      "lines": {
+        "8": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_mocktrial_14": {
+      "lines": {
+        "2": {"fix": {"make is look": "make it look"}}
+      }
+    },
+    "outro_mocktrial_14": {
+      "music": "music_romance_drama",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "11": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_mocktrial_15": {
+      "bg": "courtroom", "music": "music_romance_tense_brewing"
+    },
+    "outro_mocktrial_15": {
+      "music": "music_romance_cheerful",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "outro_mocktrial_16": {
+      "bg": "party/night", "music": "music_romance_romcom",
+      "narration": ["That weekend, your school throws a victory party, with Wes and Mia as the guests of honor."],
+      "lines": {
+        "7": {"bg": "lab", "music": "music_romance_tense_brewing"},
+        "15": {"skip": true},
+        "16": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Hearst High. After everything between your two schools, this trial is going to be personal."]}
+}

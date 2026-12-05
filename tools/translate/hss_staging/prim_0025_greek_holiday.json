@@ -1,0 +1,148 @@
+{
+  "about": "Greek Holiday (batch 3, 2026-12-04): Katherine's invitation, rehearsal and first class, the hotel rooms, the market and the golden fleece, the ruins and Delphi's oracle, dinner at Demeter's, the Minotaur's maze, the Odyssey on stage, the after-party and the flight home.",
+  "scenes": {
+    "intro_greek_holiday_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Katherine finds you on the quad, practically bouncing on her toes."]
+    },
+    "outro_greek_holiday_1": {
+      "lines": {
+        "1": {"music": "music_romance_upbeat"},
+        "5": {"bg": "cafeteria"}
+      }
+    },
+    "outro_greek_holiday_2": {
+      "bg": "auditorium", "music": "music_romance_action_fun",
+      "narration": ["You clear a new stretch of campus for rehearsals and pay for everything Mia's script calls for."],
+      "lines": {
+        "11": {"bg": "airport", "music": "music_adventure_exciting"},
+        "13": {"fix": {"friends and come": "friends come"}}
+      }
+    },
+    "intro_greek_holiday_3": {
+      "bg": "ch:bgz_romance_int_plane_firstclass_seats_neutral", "music": "music_romance_cheerful"
+    },
+    "outro_greek_holiday_3": {
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_ext_greece_wide_day", "music": "music_adventure_exciting"},
+        "11": {"bg": "hotel"},
+        "14": {"bg": "ch:bgz_romance_int_bedroom_greek_neutral", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_greek_holiday_4": {
+      "bg": "ch:bgz_romance_int_bedroom_greek_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "12": {"fix": {"Superintendant": "Superintendent"}}
+      }
+    },
+    "outro_greek_holiday_4": {
+      "lines": {
+        "14": {"music": "music_romance_thoughtful"},
+        "20": {"music": "music_romance_thoughtful"},
+        "25": {"bg": "hotel", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_greek_holiday_5": {
+      "bg": "ch:bgz_romance_ext_village_greek_day", "music": "music_romance_cheerful",
+      "narration": ["Downtown, the marketplace spills out of its shops and into the cobbled lanes."]
+    },
+    "outro_greek_holiday_6": {
+      "bg": "ch:bgz_romance_ext_greece_wide_day", "music": "music_romance_indie_upbeat",
+      "narration": ["The tickets cost a small fortune, but the afternoon is worth every penny: the hot springs of Thermopylae, where the Spartans once held the pass, then the long climb up to the Parthenon for group photos."],
+      "lines": {
+        "4": {"bg": "ch:bg_romance_ext_acropolis_ruins_day", "music": "music_romance_upbeat"},
+        "6": {"fix": {"used to be place": "used to be the place"}},
+        "8": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_greek_holiday_7": {
+      "bg": "ch:bg_romance_ext_acropolis_ruins_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "3": {"bg": "ch:bgz_historical_int_temple_greek_neutral"},
+        "5": {"music": "music_horror_mellow"}
+      }
+    },
+    "outro_greek_holiday_7": {
+      "lines": {
+        "18": {"bg": "ch:bg_romance_ext_acropolis_ruins_day", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_greek_holiday_8": {
+      "bg": "hotel", "music": "music_romance_romcom",
+      "narration": ["Back at the hotel, you find {QUEST_CHAR_2_NAME} in the lobby."],
+      "lines": {
+        "0": {"fix": {"Athen's": "Athens'"}}
+      }
+    },
+    "outro_greek_holiday_8": {
+      "bg": "ch:bgz_romance_ext_restaurant_pier_night", "music": "music_romance_romcom",
+      "lines": {
+        "7": {"fix": {"Mmmmm....": "Mmmmm..."}},
+        "9": {"bg": "beach/night", "music": "music_romance_sentimental"},
+        "21": {"music": "music_adventure_exciting"},
+        "22": {"bg": "ch:bgz_romance_int_theater_curtains_night"},
+        "25": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_greek_holiday_9": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_action_fun",
+      "narration": ["You drill the chorus on Odysseus's adventures, in order, until they could recite them in their sleep. Meanwhile, the cast squeezes into their costumes."],
+      "lines": {
+        "2": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_greek_holiday_10": {
+      "bg": "ch:bgz_romance_ext_labryinth_maze_path_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_greek_holiday_10": {
+      "music": "music_horror_mellow",
+      "lines": {
+        "24": {"music": "music_romance_tense_action"},
+        "29": {"music": "music_romance_romcom"},
+        "36": {"bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_greek_holiday_11": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_adventurous"
+    },
+    "outro_greek_holiday_11": {
+      "lines": {
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_greek_holiday_12": {
+      "music": "music_romance_drama",
+      "lines": {
+        "7": {"fix": {"leans it to": "leans in to"}}
+      }
+    },
+    "outro_greek_holiday_12": {
+      "lines": {
+        "8": {"music": "music_romance_romcom"},
+        "15": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_greek_holiday_13": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["Katherine's after-party takes over the theater, with actors from both schools leading the celebration."],
+      "lines": {
+        "6": {"music": "music_romance_cheerful"},
+        "11": {"bg": "ch:bgz_romance_ext_beach_bonfire_day", "music": "music_romance_wistful"}
+      }
+    },
+    "intro_greek_holiday_14": {
+      "bg": "ch:bgz_romance_int_plane_firstclass_seats_neutral", "music": "music_romance_wistful"
+    },
+    "outro_greek_holiday_14": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"bg": "airport", "music": "music_romance_friendly"},
+        "12": {"skip": true},
+        "13": {"skip": true}
+      }
+    }
+  }
+}

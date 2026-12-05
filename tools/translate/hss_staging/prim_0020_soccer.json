@@ -1,0 +1,167 @@
+{
+  "about": "Soccer Sabotage (batch 3, 2026-12-04): the school hears about Pandora, good cop and bad cop at Athena, Autumn's team and her locket, the boxes traced to Pinkman Woodworking, Sakura in goal, the tournament and the shootout, the multi-party, the smashed locket.",
+  "scenes": {
+    "intro_prim_0020_soccer_1": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "narration": ["First thing the next morning, you and Nishan round up your friends at a corner table in the cafeteria."],
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0020_soccer_1": {
+      "bg": "auditorium",
+      "lines": {
+        "7": {"music": "music_romance_hijinks"},
+        "10": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_prim_0020_soccer_2": {
+      "bg": "hallway",
+      "narration": ["Nishan spends the next few nights buried in his notes, and by the end of the week his mind is sharper than ever."],
+      "lines": {
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0020_soccer_3": {
+      "bg": "mansion", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_ext_field_soccer_day"}
+      }
+    },
+    "outro_prim_0020_soccer_3": {
+      "music": "music_romance_tense_electronic",
+      "lines": {
+        "20": {"music": "music_romance_hijinks"},
+        "34": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_prim_0020_soccer_4": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["You pour money into the sports program: uniforms, cleats, two new goals, and a second jock dorm, renovated from top to bottom."],
+      "lines": {
+        "4": {"bg": "field"},
+        "7": {"music": "music_romance_hijinks"},
+        "13": {"music": "music_romance_sentimental"},
+        "20": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0020_soccer_5": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "narration": ["Early the next morning, the new team shuffles onto the field, yawning."]
+    },
+    "outro_prim_0020_soccer_5": {
+      "music": "music_romance_action_fun",
+      "lines": {
+        "3": {"fix": {"a gameplan": "a game plan"}},
+        "5": {"music": "music_romance_upbeat"},
+        "74": {"skip": true},
+        "75": {"skip": true},
+        "80": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0020_soccer_6": {
+      "bg": "lab"
+    },
+    "outro_prim_0020_soccer_6": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"music": "music_crime_chill_long", "fix": {"a print churns": "a printer churns"}},
+        "17": {"music": "music_romance_comedy_mischief", "narration": ["Before long, Wes strolls into the lab with his hands in his pockets."]}
+      }
+    },
+    "outro_prim_0020_soccer_7": {
+      "bg": "rec_room",
+      "narration": ["You empty most of what's left in the school's account into an envelope and hand it to Wes. He counts every bill twice."]
+    },
+    "intro_prim_0020_soccer_8": {
+      "bg": "ch:bgz_romance_int_store_woodshop_carvings_neutral",
+      "lines": {
+        "13": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0020_soccer_8": {
+      "music": "music_romance_comedy_mischief",
+      "lines": {
+        "5": {"bg": "computer_lab", "music": "music_crime_chill_long"},
+        "7": {"fix": {"crossreferenced": "cross-referenced"}},
+        "10": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0020_soccer_9": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "narration": ["You and Autumn race across campus to the soccer field."]
+    },
+    "outro_prim_0020_soccer_9": {
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0020_soccer_10": {
+      "bg": "skate_park", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0020_soccer_10": {
+      "music": "music_romance_adventurous",
+      "lines": {
+        "7": {"bg": "field"},
+        "14": {"music": "music_romance_tense_brewing"},
+        "21": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0020_soccer_11": {
+      "bg": "ch:bgz_romance_ext_field_soccer_day", "music": "music_romance_marching",
+      "narration": ["Mia spends the next two days recruiting fans. By Saturday morning, half the school is packed into buses headed for Athena Academy."],
+      "lines": {
+        "3": {"music": "music_romance_adventurous"},
+        "22": {"skip": true},
+        "28": {"music": "music_romance_tense_brewing"},
+        "38": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_prim_0020_soccer_12": {
+      "music": "music_romance_tense_sad",
+      "lines": {
+        "7": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_prim_0020_soccer_12": {
+      "lines": {
+        "24": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0020_soccer_13": {
+      "music": "music_romance_drama",
+      "narration": ["The referee calls both teams to the center circle. Athena will shoot first."]
+    },
+    "outro_prim_0020_soccer_13": {
+      "lines": {
+        "0": {"fix": {"a piece": "apiece"}},
+        "27": {"music": "music_romance_upbeat"},
+        "37": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "outro_prim_0020_soccer_14": {
+      "bg": "pool_outdoor/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["That night, the celebration splits into three parties at once. You co-host one with a slacker, Nishan throws one with the student council, and Payton's gamers throw the last."],
+      "lines": {
+        "4": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0020_soccer_15": {
+      "bg": "bedroom/night", "music": "music_adventure_sad",
+      "lines": {
+        "2": {"fix": {"crosslegged": "cross-legged"}},
+        "8": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_prim_0020_soccer_15": {
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "11": {"bg": "house/night", "music": "music_romance_tense_brewing"},
+        "18": {"music": "music_crime_sad_long"},
+        "21": {"skip": true},
+        "22": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Long after the tears stop, Autumn keeps the broken locket clutched in her hand. Pandora is going down."]}
+}

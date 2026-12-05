@@ -1,0 +1,148 @@
+{
+  "about": "Placing Pandora (batch 3, 2026-12-04): the chase after Katherine, the locket confession, the PFP roster from Athena's Grand Hall, the box of nails, Zero, the house-building trip, Wes's old house, Brigette and Zero, Katherine's secret.",
+  "scenes": {
+    "intro_placing_pandora_1": {
+      "bg": "gallery", "music": "music_romance_tense_action",
+      "narration": ["At the art festival, every head has turned toward Katherine."]
+    },
+    "outro_placing_pandora_1": {
+      "bg": "quad",
+      "lines": {
+        "11": {"bg": "hallway"},
+        "15": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_placing_pandora_2": {
+      "bg": "classroom"
+    },
+    "outro_placing_pandora_2": {
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"},
+        "15": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_placing_pandora_3": {
+      "bg": "computer_lab", "music": "music_romance_thoughtful",
+      "narration": ["You round everyone up and head for the computer cluster, past the jock and nerd dorms the school has just paid to fix up."],
+      "lines": {
+        "21": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_placing_pandora_4": {
+      "lines": {
+        "2": {"fix": {"Place For People": "Places For People"}}
+      }
+    },
+    "outro_placing_pandora_4": {
+      "lines": {
+        "8": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_placing_pandora_5": {
+      "bg": "quad",
+      "narration": ["That afternoon, Wes waits in the courtyard for his two volunteers."]
+    },
+    "outro_placing_pandora_5": {
+      "bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "7": {"bg": "quad"},
+        "10": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_placing_pandora_6": {
+      "bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_crime_chill_long"
+    },
+    "outro_placing_pandora_6": {
+      "lines": {
+        "13": {"bg": "quad/night"},
+        "17": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_placing_pandora_7": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_placing_pandora_7": {
+      "music": "music_romance_tense_brewing",
+      "lines": {
+        "1": {"fix": {"that it just": "that is just"}},
+        "17": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_placing_pandora_8": {
+      "bg": "street", "music": "music_romance_romcom"
+    },
+    "outro_placing_pandora_8": {
+      "lines": {
+        "10": {"narration": ["Once Zero is out of sight, you and Wes step out from where you were watching."]},
+        "15": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_placing_pandora_9": {
+      "bg": "office", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"bg": "ch:bgz_romance_ext_neighborhood_quaint_day", "music": "music_romance_action_fun"}
+      }
+    },
+    "intro_placing_pandora_10": {
+      "bg": "ch:bgz_romance_ext_barn_field_unfinished_day",
+      "narration": ["Zero leads your team to a bare wooden frame at the edge of town."]
+    },
+    "outro_placing_pandora_10": {
+      "narration": ["The sawing and hammering go on all afternoon."],
+      "lines": {
+        "10": {"music": "music_crime_chill_long"},
+        "20": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_placing_pandora_11": {
+      "lines": {
+        "6": {"music": "music_romance_love_sad"},
+        "18": {"music": "music_crime_chill_long"},
+        "24": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_placing_pandora_12": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "11": {"fix": {"painted like a colorful": "painted a colorful"}},
+        "16": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_placing_pandora_12": {
+      "music": "music_romance_sentimental",
+      "lines": {
+        "5": {"bg": "house"},
+        "12": {"bg": "ch:bgz_romance_int_bus_school_day", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_placing_pandora_13": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"},
+        "4": {"fix": {"er....": "er..."}}
+      }
+    },
+    "outro_placing_pandora_13": {
+      "narration": ["Mia was waiting for you out front, and she heard every word."],
+      "lines": {
+        "4": {"music": "music_romance_cheerful"},
+        "12": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_placing_pandora_14": {
+      "bg": "quad", "music": "music_romance_tense_sad",
+      "narration": ["You set out two new picnic tables in a quiet corner of the courtyard and text Katherine to meet you there."],
+      "lines": {
+        "10": {"fix": {"Brigitte": "Brigette"}},
+        "13": {"music": "music_romance_tense_brewing"},
+        "19": {"skip": true},
+        "20": {"skip": true},
+        "21": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Katherine shakes her head, but she doesn't sound so sure anymore."]}
+}

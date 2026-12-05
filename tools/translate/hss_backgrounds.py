@@ -138,7 +138,26 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_int_backstage_fashion_neutral', 'ch:bgz_romance_int_apartment_paris_day',
                      'ch:bgz_romance_ext_balcony_paris_eiffel_day', 'ch:bgz_romance_int_catwalk_fashion_neutral',
                      # revision 11 (the School Play's slumber party detour): Autumn's bedroom at night, an artist's room
-                     'ch:bgz_romance_int_bedroom_cozy_night')
+                     'ch:bgz_romance_int_bedroom_cozy_night',
+                     # revision 12 (main-story staging, batch 3): Athena's soccer pitch, the woodworking shop, the tea
+                     # shop, the fashion magazine's office and photo set
+                     'ch:bgz_romance_ext_field_soccer_day', 'ch:bgz_romance_int_store_woodshop_carvings_neutral',
+                     'ch:bgz_romance_int_room_tea_fancy_neutral', 'ch:bgz_romance_int_office_fashion_neutral',
+                     'ch:bgz_romance_int_set_photoshoot_neutral',
+                     # (batch 3, ch. 22-24): the hurricane town, the house frame, the country club outside, its main
+                     # room and its tea room
+                     'ch:bgz_romance_ext_neighborhood_quaint_day', 'ch:bgz_romance_ext_barn_field_unfinished_day',
+                     'ch:bgz_romance_ext_club_country_fancy_day', 'ch:bgz_romance_int_ballroom_club_country_day',
+                     'ch:bgz_romance_int_dinette_classy_tea_day',
+                     # (batch 3, ch. 25-28): Greece (the coast, the hotel room, a village lane, the ruins, the oracle's
+                     # temple, the seaside restaurant, the theater, the stone maze), the courthouse front and hallway,
+                     # the prison visiting room
+                     'ch:bgz_romance_ext_greece_wide_day', 'ch:bgz_romance_int_bedroom_greek_neutral',
+                     'ch:bgz_romance_ext_village_greek_day', 'ch:bg_romance_ext_acropolis_ruins_day',
+                     'ch:bgz_historical_int_temple_greek_neutral', 'ch:bgz_romance_ext_restaurant_pier_night',
+                     'ch:bgz_romance_int_theater_curtains_night', 'ch:bgz_romance_ext_labryinth_maze_path_neutral',
+                     'ch:bgz_romance_ext_entrance_courthouse_intimidating_day',
+                     'ch:bgz_romance_int_hallway_courthouse_neutral', 'ch:bgz_romance_int_room_visitation_neutral')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

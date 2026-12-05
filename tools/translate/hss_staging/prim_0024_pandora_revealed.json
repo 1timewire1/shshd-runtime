@@ -1,0 +1,132 @@
+{
+  "about": "Pandora Revealed (batch 3, 2026-12-04): the victory party, Kara in the park at midnight, the uneasy alliance, the charity ball, the cake, the camera in the cash box, Lacey unmasked, her reasons, and Kara and Max on the news.",
+  "scenes": {
+    "outro_pandora_revealed_1": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["News that Pandora has been caught spreads fast. That night, everyone turns out to celebrate."],
+      "lines": {
+        "9": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_pandora_revealed_2": {
+      "bg": "park/night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "4": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_pandora_revealed_2": {
+      "music": "music_romance_tense_electronic",
+      "lines": {
+        "0": {"skip": true}
+      }
+    },
+    "intro_pandora_revealed_3": {
+      "bg": "rec_room", "music": "music_romance_thoughtful",
+      "lines": {
+        "6": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_pandora_revealed_3": {
+      "lines": {
+        "14": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_pandora_revealed_4": {
+      "lines": {
+        "9": {"fix": {"Mia's gifts": "Brigette's gifts"}},
+        "12": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_pandora_revealed_4": {
+      "music": "music_crime_chill_long",
+      "lines": {
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_pandora_revealed_5": {
+      "bg": "ballroom", "music": "music_crime_chill_long",
+      "narration": ["All afternoon, you and Mia untangle strings of lights and set out row after row of tables."],
+      "lines": {
+        "17": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_pandora_revealed_6": {
+      "lines": {
+        "9": {"music": "music_romance_electronic_dance_party"}
+      }
+    },
+    "outro_pandora_revealed_7": {
+      "music": "music_romance_romcom",
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"},
+        "17": {"bg": "kitchen/night", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_pandora_revealed_8": {
+      "music": "music_romance_cheerful",
+      "narration": ["Nishan reads the recipe out loud, one step at a time, while you measure, mix and bake."],
+      "lines": {
+        "11": {"bg": "ballroom"},
+        "17": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_pandora_revealed_9": {
+      "music": "music_crime_chill_long"
+    },
+    "outro_pandora_revealed_9": {
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"},
+        "10": {"bg": "security", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_pandora_revealed_10": {
+      "lines": {
+        "8": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_pandora_revealed_10": {
+      "lines": {
+        "1": {"music": "music_romance_tense_action"},
+        "12": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_pandora_revealed_11": {
+      "music": "music_romance_tense_brewing"
+    },
+    "outro_pandora_revealed_11": {
+      "music": "music_romance_drama",
+      "lines": {
+        "11": {"fix": {"The girl's bathroom": "The girls' bathroom"}},
+        "13": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_pandora_revealed_12": {
+      "bg": "parking_lot/night", "music": "music_romance_tense_action",
+      "narration": ["You tear out of the security room and race through the crowded ball after Lacey."],
+      "lines": {
+        "3": {"music": "music_romance_drama"},
+        "13": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_pandora_revealed_13": {
+      "music": "music_crime_sad_long",
+      "lines": {
+        "9": {"fix": {"Places for People": "Places For People"}},
+        "21": {"music": "music_romance_thoughtful"},
+        "26": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_pandora_revealed_14": {
+      "bg": "party/night", "music": "music_romance_cheerful",
+      "narration": ["The celebrating goes on all week. Wes throws a party, then Autumn does, and finally it's your turn to host."],
+      "lines": {
+        "5": {"music": "music_romance_sentimental"},
+        "16": {"music": "music_romance_tense_new"},
+        "27": {"music": "music_romance_tense_brewing"},
+        "30": {"skip": true},
+        "31": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Payton turns the music back up, but for the rest of the night, nobody feels much like dancing."]}
+}

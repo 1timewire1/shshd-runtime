@@ -1,0 +1,143 @@
+{
+  "about": "The Art Festival (batch 3, 2026-12-04): the gang hears about the locket, the festival for Autumn, the tea shop and the fashion magazine, models, the lion, the collage, the whale film, the empty house, Autumn's trap, Katherine unmasked.",
+  "scenes": {
+    "intro_art_festival_1": {
+      "bg": "cafeteria", "music": "music_romance_thoughtful"
+    },
+    "outro_art_festival_1": {
+      "bg": "quad",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"},
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_art_festival_2": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "0": {"fix": {"artistic Classmates": "artistic classmates"}}
+      }
+    },
+    "outro_art_festival_2": {
+      "bg": "hallway", "music": "music_romance_thoughtful",
+      "narration": ["You find Autumn alone at her locker, staring into it."],
+      "lines": {
+        "10": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_art_festival_3": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_upbeat",
+      "narration": ["You buy more land at the edge of campus for the festival grounds, and most of the school's savings goes on supplies.",
+                    "Julian helps you haul the boxes into the art studio."],
+      "lines": {
+        "2": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_art_festival_4": {
+      "bg": "rec_room", "music": "music_romance_comedy_mischief",
+      "narration": ["That afternoon, two of your classmates turn up in crisp prep-school uniforms for Wes's final briefing."]
+    },
+    "outro_art_festival_4": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral",
+      "lines": {
+        "7": {"music": "music_crime_chill_long"},
+        "14": {"music": "music_romance_cheerful"},
+        "16": {"bg": "quad"}
+      }
+    },
+    "intro_art_festival_5": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_hijinks",
+      "narration": ["In the art studio, a painter paces in front of a blank canvas while two classmates wait nearby."]
+    },
+    "outro_art_festival_5": {
+      "lines": {
+        "14": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_art_festival_6": {
+      "bg": "quad", "music": "music_romance_sentimental",
+      "narration": ["Two days later, a truck backs up to the festival grounds, and a crane lowers something huge into place by the gate."],
+      "lines": {
+        "6": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_art_festival_7": {
+      "bg": "ch:bgz_romance_int_office_fashion_neutral", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_art_festival_7": {
+      "lines": {
+        "4": {"music": "music_romance_hijinks"},
+        "9": {"bg": "ch:bgz_romance_int_set_photoshoot_neutral"},
+        "14": {"bg": "quad", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_art_festival_8": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral",
+      "narration": ["In the art studio, Autumn and a friend sit surrounded by scissors, glue sticks and stacks of photos."]
+    },
+    "outro_art_festival_8": {
+      "lines": {
+        "2": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_art_festival_9": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "narration": ["You track down the film crew in an empty classroom, surrounded by cables and headphones."]
+    },
+    "outro_art_festival_9": {
+      "bg": "rec_room",
+      "narration": ["That evening, the crew holds a private screening in the rec room, with you in the best seat."],
+      "lines": {
+        "4": {"music": "music_horror_mellow", "fix": {"image of happy man": "image of a happy man"}},
+        "8": {"music": "music_romance_thoughtful"},
+        "12": {"music": "music_horror_mellow"},
+        "17": {"music": "music_romance_hijinks"},
+        "20": {"music": "music_crime_chill_long", "narration": ["The door bangs open. Wes hurries in, with Nishan, Autumn and Julian right behind him."]}
+      }
+    },
+    "intro_art_festival_10": {
+      "bg": "house", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"skip": true}
+      }
+    },
+    "outro_art_festival_10": {
+      "music": "music_romance_comedy_mischief"
+    },
+    "outro_art_festival_11": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["You and Mia spend a small fortune at the fanciest print shop in town."],
+      "lines": {
+        "4": {"bg": "gallery", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_art_festival_12": {
+      "narration": ["Later, a classmate with a camera bag slung over one shoulder finds Wes and Nishan by Autumn's display."]
+    },
+    "outro_art_festival_12": {
+      "lines": {
+        "8": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_art_festival_13": {
+      "music": "music_adventure_exciting",
+      "narration": ["The day of the festival arrives, and every piece is in place."],
+      "lines": {
+        "9": {"fix": {"avante garde": "avant-garde"}},
+        "11": {"fix": {"image of happy man": "image of a happy man"}},
+        "23": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_art_festival_13": {
+      "music": "music_romance_tense_new",
+      "lines": {
+        "8": {"music": "music_romance_tense_action"},
+        "11": {"skip": true},
+        "12": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Katherine has a head start, but you're right behind her. This time, Pandora isn't getting away."]}
+}

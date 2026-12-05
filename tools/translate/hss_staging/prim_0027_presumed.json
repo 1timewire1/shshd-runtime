@@ -1,0 +1,127 @@
+{
+  "about": "Presumed Guilty (batch 3, 2026-12-04): the prosecution's case, Carly Chapman's file, the Boulevard Mall and Mr. Jenkins, Max for the defense, the note to Santa, Wes walks out, the fountain, Matt in prison, the expert witnesses, Wes's cross-examination, the verdict and a day off.",
+  "scenes": {
+    "intro_prim_0027_1": {
+      "bg": "lab", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0027_1": {
+      "lines": {
+        "6": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0027_2": {
+      "bg": "library", "music": "music_romance_upbeat",
+      "narration": ["The next morning, you bring the case file to two of the student council's sharpest readers."]
+    },
+    "outro_prim_0027_2": {
+      "bg": "classroom", "music": "music_crime_chill_long",
+      "narration": ["That afternoon, the two of them call the team into a classroom."]
+    },
+    "intro_prim_0027_3": {
+      "bg": "mall_inside", "music": "music_romance_action_fun",
+      "lines": {
+        "4": {"bg": "store", "music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0027_3": {
+      "music": "music_romance_comedy_mischief",
+      "lines": {
+        "0": {"fix": {"team debates": "team debate"}}
+      }
+    },
+    "outro_prim_0027_4": {
+      "bg": "store", "music": "music_crime_chill_long",
+      "narration": ["While Mia shops her way through the school's money, you, Wes and Nishan search the store from the air vent to the register. Under the shelf of PS4s, something catches your eye."]
+    },
+    "intro_prim_0027_5": {
+      "bg": "courtroom", "music": "music_romance_tense_electronic",
+      "lines": {
+        "7": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_prim_0027_5": {
+      "lines": {
+        "10": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_prim_0027_6": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "narration": ["You race back to school during the recess and find Nishan's team in the computer lab."]
+    },
+    "intro_prim_0027_7": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "14": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0027_7": {
+      "music": "music_romance_tense_sad"
+    },
+    "outro_prim_0027_8": {
+      "bg": "park", "music": "music_romance_tense_sad",
+      "narration": ["You search every corner of the school for Wes, even the new land you've just added to the campus."]
+    },
+    "outro_prim_0027_9": {
+      "bg": "park", "music": "music_crime_sad_long",
+      "narration": ["You give Wes some time alone, then come back to the fountain an hour later."],
+      "lines": {
+        "21": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0027_10": {
+      "bg": "ch:bgz_romance_int_room_visitation_neutral", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0027_10": {
+      "lines": {
+        "16": {"music": "music_crime_sad_long"},
+        "27": {"music": "music_romance_sentimental"},
+        "34": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_prim_0027_11": {
+      "bg": "courtroom", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0027_11": {
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"},
+        "12": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_prim_0027_12": {
+      "music": "music_romance_tense_electronic",
+      "lines": {
+        "6": {"fix": {"videogames": "video games"}}
+      }
+    },
+    "outro_prim_0027_12": {
+      "music": "music_romance_drama",
+      "lines": {
+        "16": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0027_13": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "3": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0027_13": {
+      "music": "music_romance_upbeat",
+      "lines": {
+        "7": {"skip": true},
+        "11": {"bg": "ch:bgz_romance_ext_entrance_courthouse_intimidating_day", "music": "music_romance_thoughtful"}
+      },
+      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["That weekend, Wes isn't the only one who's earned a night off."], "after": ["You spend the weekend catching up on sleep instead."]}
+    },
+    "outro_prim_0027_14": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["Wes takes your advice. He throws a party just for the fun of it, and that weekend he goes on a date with no scheme attached."],
+      "lines": {
+        "9": {"music": "music_romance_upbeat"},
+        "16": {"skip": true},
+        "17": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Classmate against classmate, with the whole school watching. You can't decide whether to be excited or worried."]}
+}
