@@ -1,0 +1,143 @@
+{
+  "about": "Road to the Playoffs (batch 4, 2026-12-05): Julian on the empty field, practice, a new cheer routine, the Forest Hill game and your quarterback, the party and Kara's crashing it, a song for the routine, the film session nobody comes to, the cheerleaders' workouts, the Statton game and its kicker, another party, scouting Hearst.",
+  "picks": {"prim_0032_daze_2": {"2": {"gender": "male"}, "3": {"gender": "male"}},
+            "prim_0032_daze_4": {"2": {"choose": true, "ask": "Who should play quarterback?"}},
+            "prim_0032_daze_9": {"2": {"gender": "male"}, "3": {"gender": "male"}},
+            "prim_0032_daze_11": {"2": {"choose": true, "ask": "Who should kick for the team?"}}},
+  "scenes": {
+    "outro_prim_0032_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["You fix up both jock dorms and the prep dorm, so the football team and the cheer squad have room to train.", "That afternoon, you catch up with Mia and Payton on the quad."],
+      "lines": {
+        "5": {"bg": "field", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0032_2": {
+      "bg": "field", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0032_2": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"music": "music_romance_thoughtful"},
+        "11": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0032_3": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "narration": ["You bring {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to meet Mia and Payton in the gym."]
+    },
+    "outro_prim_0032_3": {
+      "lines": {
+        "8": {"bg": "field/night", "music": "music_romance_marching"}
+      }
+    },
+    "intro_prim_0032_4": {
+      "lines": {
+        "8": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0032_4": {
+      "music": "music_romance_adventurous",
+      "lines": {
+        "23": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0032_5": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["The whole school wants to celebrate, so you help the football team throw a party that night."],
+      "lines": {
+        "2": {"music": "music_romance_thoughtful"},
+        "10": {"bg": "pool_outdoor/night", "music": "music_romance_indie_upbeat"},
+        "16": {"bg": "party/night"},
+        "20": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0032_6": {
+      "music": "music_romance_drama"
+    },
+    "outro_prim_0032_6": {
+      "lines": {
+        "11": {"music": "music_romance_sentimental"},
+        "14": {"bg": "quad", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0032_7": {
+      "bg": "band_room", "music": "music_romance_indie_upbeat",
+      "narration": ["You and Mia track down {QUEST_CHAR_3_NAME}, the best DJ in school, in the band room."]
+    },
+    "outro_prim_0032_7": {
+      "lines": {
+        "9": {"narration": ["Just then, Julian pokes his head in."]}
+      }
+    },
+    "intro_prim_0032_8": {
+      "bg": "classroom", "music": "music_romance_friendly"
+    },
+    "outro_prim_0032_8": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0032_9": {
+      "bg": "quad"
+    },
+    "outro_prim_0032_9": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "lines": {
+        "10": {"music": "music_romance_tense_brewing"},
+        "13": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_prim_0032_10": {
+      "bg": "weight_room", "music": "music_romance_action_fun",
+      "lines": {
+        "4": {"skip": true},
+        "6": {"bg": "field/night", "music": "music_romance_friendly"},
+        "10": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0032_11": {
+      "music": "music_romance_upbeat"
+    },
+    "outro_prim_0032_11": {
+      "music": "music_romance_adventurous",
+      "lines": {
+        "2": {"music": "music_romance_tense_action"},
+        "29": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_prim_0032_12": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "narration": ["So another party it is, and by nightfall half the school has turned up for it."],
+      "lines": {
+        "3": {"music": "music_romance_hijinks"},
+        "9": {"bg": "quad"},
+        "11": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0032_13": {
+      "bg": "hearst_front", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"bg": "hearst_field"},
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0032_13": {
+      "music": "music_romance_tense_electronic"
+    },
+    "intro_prim_0032_14": {
+      "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0032_14": {
+      "music": "music_adventure_sad",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"},
+        "25": {"music": "music_romance_upbeat"},
+        "30": {"skip": true},
+        "31": {"skip": true},
+        "32": {"skip": true}
+      }
+    }
+  }
+}

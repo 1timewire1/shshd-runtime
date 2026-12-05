@@ -1,0 +1,118 @@
+{
+  "about": "Cheer Camp (batch 4, 2026-12-05): the bus to the lakeside camp, the welcome banquet and Hearst's routine, tumbling practice, the cheer workshop, Mia's tough love, the Flippin' Kicktwist, a walk by the lake, Kara's stolen move, the finale and a tie.",
+  "scenes": {
+    "outro_cheer_1": {
+      "bg": "school_front", "music": "music_romance_upbeat",
+      "narration": ["Your squad has more cheerleaders than ever, and on the morning of Cheer Camp, every one of them turns up with a bag packed."],
+      "lines": {
+        "4": {"bg": "ch:bg_ill_ext_campground_forest_lodge_day", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_cheer_2": {
+      "bg": "ballroom", "music": "music_romance_friendly",
+      "narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} volunteer to perform with you and Mia."],
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_cheer_2": {
+      "music": "music_romance_action_fun",
+      "lines": {
+        "6": {"music": "music_romance_upbeat"},
+        "16": {"fix": {"pom pom shaking": "pom-pom shaking"}},
+        "18": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_cheer_3": {
+      "bg": "gym", "music": "music_romance_action_fun"
+    },
+    "outro_cheer_3": {
+      "lines": {
+        "9": {"music": "music_romance_adventurous"},
+        "24": {"music": "music_romance_tense_electronic"},
+        "28": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_cheer_4": {
+      "bg": "ch:bg_ill_ext_campground_forest_lodge_day", "music": "music_romance_friendly"
+    },
+    "outro_cheer_4": {
+      "lines": {
+        "11": {"music": "music_romance_tense_electronic"},
+        "17": {"music": "music_romance_upbeat"},
+        "33": {"music": "music_romance_tense_electronic"},
+        "34": {"fix": {"What do you YOU": "What do YOU"}}
+      }
+    },
+    "intro_cheer_5": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_cheer_5": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"},
+        "19": {"music": "music_romance_upbeat"},
+        "32": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_cheer_6": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_comedy_mischief"
+    },
+    "outro_cheer_6": {
+      "music": "music_romance_action_fun",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_int_cabin_cozy_night", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_cheer_7": {
+      "bg": "lake/night", "music": "music_romance_wistful"
+    },
+    "outro_cheer_7": {
+      "music": "music_adventure_sad",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"},
+        "14": {"bg": "auditorium", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_cheer_8": {
+      "music": "music_romance_tense_brewing"
+    },
+    "outro_cheer_8": {
+      "lines": {
+        "4": {"music": "music_romance_drama"}
+      }
+    },
+    "inter_calm_minigame": {
+      "bg": "backstage", "music": "music_romance_tense_sad",
+      "narration": ["You find Mia pacing behind the stage."],
+      "lines": {
+        "14": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_cheer_9": {
+      "lines": {
+        "2": {"music": "music_adventure_exciting"},
+        "7": {"bg": "auditorium", "music": "music_romance_adventurous"}
+      }
+    },
+    "outro_cheer_10": {
+      "lines": {
+        "1": {"music": "music_romance_cheerful"},
+        "3": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_cheer_11": {
+      "music": "music_romance_tense_brewing"
+    },
+    "outro_cheer_11": {
+      "lines": {
+        "8": {"music": "music_romance_drama"},
+        "13": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Kara strolls away, smiling. A few weeks to build an all-new routine, and this time, the whole school will be watching."]}
+}

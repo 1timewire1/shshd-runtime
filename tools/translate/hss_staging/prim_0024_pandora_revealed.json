@@ -43,9 +43,13 @@
         "14": {"music": "music_romance_upbeat"}
       }
     },
+    "inter_decorate_minigame": {
+      "bg": "ballroom", "music": "music_romance_action_fun",
+      "narration": ["The hall for the ball is still bare when you and Mia get there."]
+    },
     "outro_pandora_revealed_5": {
-      "bg": "ballroom", "music": "music_crime_chill_long",
-      "narration": ["All afternoon, you and Mia untangle strings of lights and set out row after row of tables."],
+      "music": "music_crime_chill_long",
+      "narration": ["Payton's rentals arrive with four more long tables, and by evening, the hall finally looks the way Mia wanted."],
       "lines": {
         "17": {"music": "music_adventure_exciting"}
       }
@@ -62,9 +66,15 @@
         "17": {"bg": "kitchen/night", "music": "music_romance_hijinks"}
       }
     },
+    "inter_bake_minigame": {
+      "bg": "kitchen/night", "music": "music_romance_hijinks",
+      "lines": {
+        "12": {"fix": {"mix in flour": "mix flour"}},
+        "33": {"skip": true, "narration": ["You scrape the ruined cake into the trash and start over. This time, you follow Nishan's directions to the letter."]}
+      }
+    },
     "outro_pandora_revealed_8": {
       "music": "music_romance_cheerful",
-      "narration": ["Nishan reads the recipe out loud, one step at a time, while you measure, mix and bake."],
       "lines": {
         "11": {"bg": "ballroom"},
         "17": {"music": "music_romance_comedy_mischief"}
@@ -100,9 +110,14 @@
         "13": {"music": "music_romance_tense_action"}
       }
     },
+    "inter_run_12": {
+      "bg": "hallway", "music": "music_romance_tense_action",
+      "lines": {
+        "12": {"fix": {"Lacey take off": "Lacey takes off"}}
+      }
+    },
     "outro_pandora_revealed_12": {
-      "bg": "parking_lot/night", "music": "music_romance_tense_action",
-      "narration": ["You tear out of the security room and race through the crowded ball after Lacey."],
+      "bg": "parking_lot/night",
       "lines": {
         "3": {"music": "music_romance_drama"},
         "13": {"music": "music_romance_thoughtful"}

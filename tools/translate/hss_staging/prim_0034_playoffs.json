@@ -1,0 +1,138 @@
+{
+  "about": "The Playoffs (batch 4, 2026-12-05): Julian keeps Max's offer quiet, the transfer papers, Mia's workouts, Ironside High in the rain, Wes comforts Autumn, Sakura's playbook, Autumn lets Julian go, the semifinal at Eugene High, Julian's return, the fake field goal, Payton's film session party and the final against Hearst.",
+  "picks": {"prim_0034_playoffs_4": {"2": {"choose": true, "gender": "male", "ask": "Who starts at running back?"}},
+            "prim_0034_playoffs_8": {"1": {"gender": "male"}, "2": {"gender": "male"}, "3": {"gender": "male"}},
+            "prim_0034_playoffs_10": {"3": {"gender": "male"}},
+            "prim_0034_playoffs_11": {"3": {"choose": true, "gender": "male", "ask": "Who goes in to kick?"}}},
+  "scenes": {
+    "outro_prim_0034_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0034_2": {
+      "bg": "locker_room", "music": "music_romance_tense_brewing",
+      "narration": ["After school, the locker room is nearly empty."]
+    },
+    "outro_prim_0034_2": {
+      "lines": {
+        "9": {"music": "music_romance_tense_sad"},
+        "16": {"music": "music_romance_thoughtful"},
+        "27": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0034_3": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "narration": ["The next afternoon, Mia gathers the football team on the field."],
+      "lines": {
+        "9": {"bg": "hallway", "music": "music_romance_thoughtful"},
+        "16": {"bg": "field/night", "music": "music_romance_marching"}
+      }
+    },
+    "intro_prim_0034_4": {
+      "music": "music_romance_adventurous"
+    },
+    "outro_prim_0034_4": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "5": {"fix": {"The plays starts": "The play starts"}},
+        "9": {"music": "music_romance_upbeat"},
+        "13": {"bg": "parking_lot/night", "music": "music_romance_indie_upbeat"},
+        "17": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0034_5": {
+      "music": "music_adventure_sad"
+    },
+    "outro_prim_0034_5": {
+      "lines": {
+        "6": {"music": "music_romance_sentimental"},
+        "16": {"bg": "hallway", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0034_6": {
+      "bg": "rec_room", "music": "music_romance_friendly",
+      "narration": ["You find Sakura in the rec room with Nishan and {QUEST_CHAR_2_NAME}, and make your pitch."]
+    },
+    "outro_prim_0034_6": {
+      "music": "music_romance_hijinks",
+      "lines": {
+        "10": {"music": "music_romance_friendly", "narration": ["Just then, Autumn walks in."]}
+      }
+    },
+    "intro_prim_0034_7": {
+      "bg": "weight_room", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0034_7": {
+      "music": "music_romance_sentimental",
+      "lines": {
+        "8": {"fix": {"miss you Julian": "miss you, Julian"}},
+        "10": {"bg": "hallway", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0034_8": {
+      "bg": "ch:bgz_romance_ext_school_field_night", "music": "music_romance_adventurous",
+      "lines": {
+        "7": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0034_8": {
+      "bg": "locker_room", "music": "music_adventure_sad",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"},
+        "17": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_prim_0034_9": {
+      "lines": {
+        "3": {"music": "music_romance_sentimental"},
+        "9": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0034_9": {
+      "music": "music_romance_action_fun",
+      "lines": {
+        "7": {"bg": "ch:bgz_romance_ext_school_field_night", "music": "music_romance_adventurous"}
+      }
+    },
+    "intro_prim_0034_10": {
+      "music": "music_romance_tense_action"
+    },
+    "outro_prim_0034_10": {
+      "lines": {
+        "8": {"music": "music_romance_upbeat"},
+        "13": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_prim_0034_11": {
+      "music": "music_romance_drama"
+    },
+    "outro_prim_0034_11": {
+      "music": "music_romance_tense_action",
+      "lines": {
+        "9": {"music": "music_romance_cheerful"},
+        "11": {"bg": "school_front/night", "music": "music_romance_indie_upbeat"},
+        "15": {"music": "music_romance_tense_brewing"},
+        "19": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_prim_0034_12": {
+      "bg": "mansion/night", "music": "music_romance_cheerful",
+      "lines": {
+        "2": {"fix": {"before the playoffs.": "before the playoffs?"}}
+      }
+    },
+    "outro_prim_0034_12": {
+      "bg": "rec_room",
+      "lines": {
+        "13": {"music": "music_romance_tense_brewing"},
+        "18": {"music": "music_romance_drama"},
+        "19": {"skip": true},
+        "20": {"skip": true},
+        "21": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["For a second, nobody speaks. Then the whole room erupts. One game left, against the one team everyone wants to beat."]}
+}

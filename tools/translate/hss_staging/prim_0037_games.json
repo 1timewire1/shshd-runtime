@@ -1,0 +1,110 @@
+{
+  "about": "The Games We Play (batch 4, 2026-12-05): ClanRumble, the gym's projector rig, the practice match and its chat, Nishan's advice, the pixel cake, the costumes, Sakura's talk with her team, the trap and the loss, her kick from the CarnageKings and a new clan.",
+  "scenes": {
+    "intro_games_1": {
+      "bg": "cafeteria", "music": "music_romance_friendly",
+      "narration": ["At lunch a few days after the finals, Sakura and Nishan hurry over to the table where you're sitting with Autumn, Julian and Payton."]
+    },
+    "outro_games_1": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_games_2": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "narration": ["The gear costs the school a small fortune, and two of your best filmmakers offer to help put it all together."]
+    },
+    "intro_games_3": {
+      "bg": "gym", "music": "music_romance_adventurous",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_games_3": {
+      "bg": "gym", "music": "music_romance_tense_electronic",
+      "lines": {
+        "22": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_games_4": {
+      "bg": "library", "music": "music_romance_thoughtful"
+    },
+    "outro_games_4": {
+      "bg": "library",
+      "lines": {
+        "7": {"bg": "hallway"},
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_games_5": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_cheerful"
+    },
+    "outro_games_5": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral",
+      "lines": {
+        "9": {"bg": "gym"}
+      }
+    },
+    "outro_games_6": {
+      "bg": "gym", "music": "music_romance_indie_upbeat",
+      "narration": ["Autumn spends the rest of the afternoon spreading the word. Just before the match, you head back to the gym."],
+      "lines": {
+        "11": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_games_7": {
+      "bg": "gym", "music": "music_romance_thoughtful"
+    },
+    "outro_games_7": {
+      "bg": "gym",
+      "lines": {
+        "14": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_games_8": {
+      "bg": "gym", "music": "music_romance_tense_electronic",
+      "narration": ["Sakura slips off to a quiet corner and rehearses what she'll say until she's sure of every word."],
+      "lines": {
+        "8": {"fix": {"Zenothon's": "Zerothon's"}}
+      }
+    },
+    "intro_games_9": {
+      "bg": "gym", "music": "music_adventure_exciting",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} have brought their pom-poms, and {QUEST_CHAR_3_NAME} has claimed the seat closest to the screen."]},
+        "10": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_games_9": {
+      "bg": "gym", "music": "music_romance_adventurous",
+      "lines": {
+        "5": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_games_10": {
+      "bg": "gym", "music": "music_romance_drama"
+    },
+    "outro_games_10": {
+      "bg": "gym", "music": "music_romance_drama",
+      "lines": {
+        "9": {"music": "music_romance_tense_action"},
+        "13": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_games_11": {
+      "bg": "gym", "music": "music_romance_tense_sad"
+    },
+    "outro_games_11": {
+      "bg": "gym", "music": "music_romance_tense_sad",
+      "lines": {
+        "10": {"bg": "parking_lot", "music": "music_adventure_sad"},
+        "15": {"music": "music_romance_sentimental"},
+        "23": {"music": "music_romance_upbeat"},
+        "31": {"skip": true},
+        "32": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Payton just beams back at all of you. She's completely serious."]}
+}

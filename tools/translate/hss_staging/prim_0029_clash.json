@@ -1,0 +1,86 @@
+{
+  "about": "Clash of Companies (batch 4, 2026-12-05): Professor Edwin's final round, Trent Walker's talk, the SakuBot tests, PaytonDatin's nerd dates, Wes's spybot in the vents, the stolen robot, the student council's peace talks, the finals on stage and your deciding vote.",
+  "picks": {"prim_0029_clash_10": {"2": {"choose": true, "ask": "Who do you ask to judge?"}, "3": {"choose": true, "ask": "And the other judge?"}}},
+  "scenes": {
+    "intro_clash_1": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_clash_2": {
+      "bg": "school_front", "music": "music_adventure_exciting",
+      "narration": ["You spend the morning talking your classmates into their sharpest clothes."],
+      "lines": {
+        "6": {"bg": "hallway", "music": "music_romance_tense_electronic"}
+      }
+    },
+    "inter_robot": {
+      "bg": "robotics", "music": "music_romance_action_fun",
+      "narration": ["You chip in for a crate of new parts, and Sakura leads you down to the battle arena."]
+    },
+    "outro_clash_3": {
+      "narration": ["A few more matches later, Sakura has all the data she needs."],
+      "lines": {
+        "1": {"music": "music_romance_comedy_mischief"},
+        "6": {"fix": {"braniacs": "brainiacs"}}
+      },
+      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["That night, you think over Mia's request. If you're going to set up other people's dates, you could stand to go on one yourself."], "after": ["You decide your own love life can wait until the nerds are taken care of."]}
+    },
+    "outro_clash_4": {
+      "bg": "quad", "music": "music_romance_romcom",
+      "narration": ["Over the next few days, you set up three of your school's nerds on dates, while Mia takes notes on every one."],
+      "lines": {
+        "3": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_clash_5": {
+      "bg": "computer_lab", "music": "music_crime_chill_long",
+      "narration": ["After school, Wes brings you to a quiet corner of the computer lab."]
+    },
+    "outro_clash_5": {
+      "lines": {
+        "14": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_clash_6": {
+      "bg": "quad", "music": "music_romance_tense_brewing"
+    },
+    "outro_clash_6": {
+      "music": "music_romance_tense_sad",
+      "narration": ["Sakura and Payton come running at the sound of raised voices."]
+    },
+    "intro_clash_7": {
+      "music": "music_romance_tense_brewing",
+      "narration": ["You fetch {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} from the student council. When you get back, the shouting hasn't stopped."]
+    },
+    "outro_clash_7": {
+      "bg": "classroom", "music": "music_romance_thoughtful",
+      "lines": {
+        "18": {"music": "music_romance_sentimental"},
+        "25": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_clash_8": {
+      "bg": "auditorium", "music": "music_adventure_exciting",
+      "narration": ["Professor Edwin's budget doesn't stretch far, so you pay for the rest of the auditorium's makeover yourself. By the day of the finals, every seat is taken."],
+      "lines": {
+        "6": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_clash_9": {
+      "music": "music_romance_romcom",
+      "lines": {
+        "8": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_clash_10": {
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"},
+        "7": {"music": "music_romance_cheerful"},
+        "15": {"music": "music_romance_cheerful"},
+        "25": {"music": "music_romance_hijinks"},
+        "29": {"skip": true},
+        "30": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Mia is practically bouncing on her toes. Whatever the news is, it clearly can't wait."]}
+}

@@ -108,9 +108,14 @@
         "10": {"bg": "courtroom", "music": "music_romance_drama"}
       }
     },
+    "inter_glass": {
+      "bg": "courtroom", "music": "music_romance_drama"
+    },
+    "inter_jewel": {
+      "bg": "courtroom"
+    },
     "outro_mocktrial_13": {
       "bg": "courtroom", "music": "music_romance_upbeat",
-      "narration": ["On the stand, Danielle squirms over two questions: why the glass fell outside the broken window, and how a stranger knew to take the one Bulgari piece."],
       "lines": {
         "8": {"music": "music_romance_tense_electronic"}
       }

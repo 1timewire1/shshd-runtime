@@ -1,0 +1,131 @@
+{
+  "about": "Double Showdown (batch 4, 2026-12-05): the sports-movie speech, Julian rallies the school, Ezra joins the team, the double Flippin' Kicktwist, the cheerleaders' new practice spot, the suits, the game and the cheer-off at Hearst, Mia stands up to Kara, the last play and Julian's knee, Max's offer in the Hearst locker room.",
+  "picks": {"prim_0033_big_6": {"1": {"gender": "male"}, "2": {"gender": "male"}},
+            "prim_0033_big_7": {"3": {"gender": "male"}},
+            "prim_0033_big_11": {"3": {"gender": "male"}}},
+  "scenes": {
+    "intro_big_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["The next day, you and Julian go looking for help, and find two members of the student council by their lockers."]
+    },
+    "outro_big_1": {
+      "bg": "rec_room", "music": "music_romance_hijinks",
+      "narration": ["That evening, the four of you pile onto a couch in front of a big screen."]
+    },
+    "intro_big_2": {
+      "bg": "cafeteria", "music": "music_hss_bgm"
+    },
+    "outro_big_2": {
+      "music": "music_romance_marching",
+      "lines": {
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_big_3": {
+      "bg": "field", "music": "music_romance_action_fun"
+    },
+    "outro_big_3": {
+      "lines": {
+        "13": {"fix": {"pump your first": "pump your fist"}},
+        "16": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_big_4": {
+      "bg": "empty_lot", "music": "music_romance_friendly",
+      "narration": ["You buy another stretch of land behind the school and walk Mia out to see it."],
+      "lines": {
+        "7": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "inter_practice": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "narration": ["The new pads and tackling sleds cost a small fortune, but they arrive in time for the next practice."]
+    },
+    "outro_big_5": {
+      "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_big_6": {
+      "bg": "quad", "music": "music_romance_cheerful"
+    },
+    "outro_big_6": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"bg": "school_front", "music": "music_adventure_exciting"},
+        "11": {"bg": "hearst_field/night"},
+        "14": {"music": "music_romance_wistful"}
+      }
+    },
+    "intro_big_7": {
+      "music": "music_romance_marching",
+      "narration": ["Julian and Ezra lead the team out under the lights, with {QUEST_CHAR_3_NAME} right behind them."],
+      "lines": {
+        "5": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_big_7": {
+      "lines": {
+        "0": {"fix": {"only goes gets worse": "only gets worse"}},
+        "14": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_big_8": {
+      "music": "music_romance_tense_brewing",
+      "lines": {
+        "14": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_big_8": {
+      "music": "music_romance_adventurous"
+    },
+    "intro_big_9": {
+      "music": "music_romance_drama"
+    },
+    "outro_big_9": {
+      "lines": {
+        "3": {"music": "music_romance_cheerful"},
+        "6": {"fix": {"Thanks you": "Thank you"}},
+        "9": {"music": "music_romance_tense_brewing"},
+        "15": {"music": "music_romance_drama"},
+        "22": {"music": "music_romance_upbeat"},
+        "24": {"fix": {"the the second half": "the second half"}}
+      }
+    },
+    "intro_big_10": {
+      "music": "music_romance_adventurous"
+    },
+    "outro_big_10": {
+      "lines": {
+        "2": {"music": "music_romance_tense_brewing"},
+        "10": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_big_11": {
+      "narration": ["Ezra pulls Julian and {QUEST_CHAR_3_NAME} into the huddle."]
+    },
+    "outro_big_11": {
+      "lines": {
+        "13": {"music": "music_adventure_sad"},
+        "14": {"bg": "nurse"},
+        "27": {"bg": "hearst_hallway", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_big_12": {
+      "music": "music_crime_chill_long",
+      "lines": {
+        "1": {"bg": "locker_room"}
+      }
+    },
+    "outro_big_12": {
+      "lines": {
+        "7": {"music": "music_romance_tense_electronic"},
+        "28": {"music": "music_romance_tense_sad"},
+        "33": {"skip": true},
+        "34": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Autumn nods, but her eyes stay on the door Julian just limped through."]}
+}

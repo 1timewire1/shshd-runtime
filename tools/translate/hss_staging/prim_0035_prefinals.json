@@ -1,0 +1,113 @@
+{
+  "about": "Finals Road Trip (batch 4, 2026-12-05): Julian turns Max down at a Hearst pep rally, the Drive To Drive carpool, the bake sale for Hotel Carissimo, Julian's drills, Julian and Sakura share a truck, the suite, the Showdown Banquet, the impounded truck, press coaching, the co-interview with Max, and Thor and Loki.",
+  "scenes": {
+    "intro_prim_0035_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["On Monday morning, you spot Julian at the far end of the hallway."],
+      "lines": {
+        "6": {"bg": "hearst_hallway", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0035_1": {
+      "bg": "gym", "music": "music_romance_marching",
+      "lines": {
+        "3": {"fix": {"baited breath": "bated breath"}},
+        "4": {"music": "music_romance_tense_brewing"},
+        "15": {"bg": "hearst_front", "music": "music_romance_thoughtful"},
+        "17": {"bg": "hallway", "music": "music_romance_upbeat"},
+        "20": {"fix": {"Helms Deep": "Helm's Deep"}}
+      }
+    },
+    "intro_prim_0035_2": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "narration": ["You bring the carpool plan to two members of the student council."]
+    },
+    "outro_prim_0035_2": {
+      "bg": "cafeteria", "music": "music_romance_upbeat",
+      "narration": ["A few days later, the two of them report back over lunch."],
+      "lines": {
+        "12": {"music": "music_romance_action_fun"}
+      }
+    },
+    "inter_bakesale": {
+      "bg": "kitchen/night", "music": "music_romance_hijinks",
+      "narration": ["You buy enough flour, sugar and chocolate chips to stock a bakery. That evening, Nishan and Mia tie on aprons in the kitchen."]
+    },
+    "outro_prim_0035_3": {
+      "bg": "quad", "music": "music_romance_cheerful",
+      "narration": ["The baking goes on late into the night. The next morning, the bake sale opens in the courtyard."],
+      "lines": {
+        "11": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "outro_prim_0035_4": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "narration": ["All week, you run drills with Julian after school."],
+      "lines": {
+        "5": {"bg": "school_front", "music": "music_romance_action_fun"},
+        "7": {"music": "music_romance_tense_brewing"},
+        "13": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_prim_0035_5": {
+      "bg": "car", "music": "music_romance_thoughtful",
+      "lines": {
+        "10": {"music": "music_romance_sentimental"},
+        "11": {"fix": {"Leroy Jenkins": "Leeroy Jenkins"}},
+        "15": {"music": "music_romance_friendly"},
+        "18": {"bg": "city", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0035_6": {
+      "bg": "hotel_room", "music": "music_romance_cheerful",
+      "narration": ["Upstairs, you're sharing a suite with Sakura, Wes and Ezra."]
+    },
+    "intro_prim_0035_7": {
+      "bg": "ballroom", "music": "music_adventure_exciting",
+      "narration": ["Downstairs, {QUEST_CHAR_3_NAME} catches up with your group on the way to dinner."],
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0035_7": {
+      "music": "music_romance_tense_electronic",
+      "lines": {
+        "4": {"music": "music_romance_tense_sad"},
+        "6": {"bg": "hotel"},
+        "15": {"music": "music_romance_thoughtful"},
+        "19": {"bg": "parking_lot", "music": "music_romance_tense_new"},
+        "33": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_prim_0035_8": {
+      "bg": "parking_lot",
+      "lines": {
+        "5": {"music": "music_romance_hijinks", "fix": {"attendent": "attendant"}},
+        "8": {"fix": {"talks to attendant": "talks to the attendant"}},
+        "12": {"bg": "hotel", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0035_9": {
+      "music": "music_romance_hijinks",
+      "narration": ["You round up three classmates in the hotel lobby to coach Julian: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+    },
+    "outro_prim_0035_9": {
+      "lines": {
+        "13": {"bg": "ch:bg_crime_int_pressroom_cameras_neutral", "music": "music_adventure_exciting"},
+        "16": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0035_10": {
+      "lines": {
+        "1": {"music": "music_romance_drama"},
+        "5": {"fix": {"in the notebooks": "in their notebooks"}},
+        "12": {"music": "music_romance_upbeat"},
+        "15": {"music": "music_romance_tense_new"},
+        "20": {"fix": {"the matter Julian": "the matter, Julian"}},
+        "28": {"music": "music_romance_adventurous"},
+        "30": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Thor and Loki lumber off toward the Hearst locker room. Kickoff is less than an hour away."]}
+}

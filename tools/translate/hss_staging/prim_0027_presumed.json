@@ -29,9 +29,13 @@
         "0": {"fix": {"team debates": "team debate"}}
       }
     },
-    "outro_prim_0027_4": {
+    "inter_prim_0027_4": {
       "bg": "store", "music": "music_crime_chill_long",
-      "narration": ["While Mia shops her way through the school's money, you, Wes and Nishan search the store from the air vent to the register. Under the shelf of PS4s, something catches your eye."]
+      "narration": ["Mia heads off to shop with the school's money, and the rest of you get to work."],
+      "after": ["Under the bottom shelf, right where the janitor has been sweeping, something pale is wedged against the wall."]
+    },
+    "outro_prim_0027_4": {
+      "bg": "store", "music": "music_crime_chill_long"
     },
     "intro_prim_0027_5": {
       "bg": "courtroom", "music": "music_romance_tense_electronic",

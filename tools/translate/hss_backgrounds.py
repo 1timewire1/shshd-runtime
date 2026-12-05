@@ -160,7 +160,16 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_int_hallway_courthouse_neutral', 'ch:bgz_romance_int_room_visitation_neutral',
                      # revision 13 (Truth or Dare, the side story Payton invites you to in The Showdown): her backyard
                      # pool party and her marble bathroom
-                     'ch:bgz_romance_ext_backyard_pool_night', 'ch:bgz_romance_int_bathroom_fancy_neutral')
+                     'ch:bgz_romance_ext_backyard_pool_night', 'ch:bgz_romance_int_bathroom_fancy_neutral',
+                     # revision 14 (main-story staging, batch 4): Ezra's benefit concert, the cheer camp's lodge, the
+                     # pre-finals press conference, the stadium tunnel, the school cafeteria's kitchen and Sakura's
+                     # gaming bedroom; and for batch 3's pass scenes (Greek Holiday's Thermopylae springs, Delphi's
+                     # theatre now that the Acropolis is the Parthenon's)
+                     'ch:bgz_romance_ext_amphitheatre_concert_venue_night', 'ch:bg_ill_ext_campground_forest_lodge_day',
+                     'ch:bg_crime_int_pressroom_cameras_neutral', 'ch:bg_ill_int_stadium_tunnel_night',
+                     'ch:bgz_romance_int_kitchen_restaurant_industrial_neutral',
+                     'ch:bgz_ill_int_bedroom_streaming_camera_moody_neutral', 'ch:bgz_romance_ext_temple_oasis_greek_day',
+                     'ch:bgz_romance_ext_amphitheatre_roman_day')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

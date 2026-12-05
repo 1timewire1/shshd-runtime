@@ -59,9 +59,16 @@
         "19": {"music": "music_romance_adventurous"}
       }
     },
+    "tennis_minigame": {
+      "bg": "ch:bgz_romance_ext_club_country_fancy_day", "music": "music_romance_adventurous",
+      "narration": ["Court time at the club costs a small fortune, but Julian books it anyway."],
+      "lines": {
+        "57": {"music": "music_romance_upbeat"},
+        "69": {"music": "music_romance_tense_electronic"}
+      }
+    },
     "outro_country_club_7": {
       "music": "music_romance_comedy_mischief",
-      "narration": ["Court time at the club costs a small fortune. Max and Kara have clearly had lessons, but you and Julian give them a real match."],
       "lines": {
         "12": {"music": "music_crime_chill_long"}
       }

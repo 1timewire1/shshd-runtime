@@ -58,7 +58,7 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # and side stories; 11 Autumn's bedroom at night (the School Play's slumber party detour); 12 batch 3's places
 # (Athena's soccer pitch, the country club, Greece, the courthouse...); 13 Payton's backyard pool and bathroom (Truth or
 # Dare).
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 13
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 14
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
@@ -255,7 +255,7 @@ class Game:
     def chain_functions(self, chain):
         functions = {}
         for script in dict.fromkeys(i.get('script_name') for q in self.quests(chain)
-                                    for i in (q.get('start_script'), q.get('end_script')) if i and i.get('script_name')):
+                                    for i, _ in quest_scenes(q) if i and i.get('script_name')):
             functions.update(self.functions(script))
         return functions
 
@@ -349,6 +349,16 @@ def opening_background(episode):
 
 def requirements(quest):
     return [r for r in Game._list(quest.get('completion_requirements_list') or {}) if isinstance(r, dict)]
+
+
+def quest_scenes(quest):
+    """A quest's scenes in play order, [(invocation, kind)]: its intro, then the scenes its requirements have the
+    player play ("pass script": the quest card's buttons, Opening Night's "Julian!" and "Payton!"; owner, 2026-12-05,
+    when batch 5 found them missing: Quiz Bowl's last question, the play's own scenes), in the card's order, then its
+    outro."""
+    scenes = [(quest.get('start_script'), 'intro')]
+    scenes += [(r['script_to_pass'], 'inter') for r in requirements(quest) if isinstance(r.get('script_to_pass'), dict)]
+    return scenes + [(quest.get('end_script'), 'outro')]
 
 
 def request_text(quote):
@@ -902,6 +912,11 @@ class Builder:
         episode = self.episode
         title = episode.text(args[1]) if len(args) > 1 and args[1][0] == 'str' else ''
         answers = [episode.text(('str', a)) for a in string(args[2]).split('|')]
+        if episode.scene is not None and episode.staging:
+            # (a typo in a menu's prompt or answers, which `fix` can't reach: the scene's "menu_fix"; 2026-12-05, "Viking
+            # Bearseker" in Building the Clan's quiz)
+            for wrong, right in ((episode.staging.get('scenes') or {}).get(episode.scene, {}).get('menu_fix') or {}).items():
+                title, answers = title.replace(wrong, right), [a.replace(wrong, right) for a in answers]
         shuffle = len(args) > 3 and args[3] == ('bool', True)
         seconds = args[4] if len(args) > 4 and not premium else ('nil',)
         if seconds[0] not in ('nil', 'num'):
@@ -1426,7 +1441,7 @@ def place_picks(builder: Builder, episode: Episode, quest):
     choice among those names (D6)."""
     quest_id = quest.get('id', '')
     specs = sent_specs(quest)
-    scenes = [scene_name(quest.get(k), quest_id, n) for k, n in (('start_script', 'intro'), ('end_script', 'outro'))]
+    scenes = [scene_name(at, quest_id, kind) for at, kind in quest_scenes(quest)]
     episode.slots = {}
     episode.quest_looks, episode.quest_picks = set(), {}
     if not specs:
@@ -1526,8 +1541,7 @@ def chain_speakers(game, chain, quest_id, slot):
     before, own = [], []
     for quest in game.quests(chain):
         here = quest.get('id') == quest_id
-        for kind, key in (('intro', 'start_script'), ('outro', 'end_script')):
-            at = quest.get(key)
+        for at, kind in quest_scenes(quest):
             name = scene_name(at, quest.get('id', ''), kind)
             if not at or not at.get('script_name') or not name:
                 continue
@@ -1899,7 +1913,7 @@ def first_chapters(game):
         if n is None:
             continue
         scripts = dict.fromkeys(i.get('script_name') for q in game.quests(chain)
-                                for i in (q.get('start_script'), q.get('end_script')) if i and i.get('script_name'))
+                                for i, _ in quest_scenes(q) if i and i.get('script_name'))
         for script in scripts:
             try:
                 source = game.script(script)
@@ -1915,7 +1929,7 @@ def scene_speakers(game, chain, upto):
     """Who speaks in a chain's scenes, in play order, up to and including the scene `upto`."""
     found = []
     for quest in game.quests(chain):
-        for at in (quest.get('start_script'), quest.get('end_script')):
+        for at, _ in quest_scenes(quest):
             if not at or not at.get('script_name') or not at.get('scene_name'):
                 continue
             try:
@@ -2305,7 +2319,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
                 body.add('dialogue', text=story_text(request, episode.tokens()), character=character,
                          speaker='' if character else name, theme=episode.named_themes.get(name, THEME_FEMALE))
             place, quest_track = None, own
-            for invocation, kind in ((quest.get('start_script'), 'intro'), (quest.get('end_script'), 'outro')):
+            for invocation, kind in quest_scenes(quest):
                 name = scene_name(invocation, quest_id, kind)
                 if name is None:
                     continue
@@ -2472,7 +2486,7 @@ def chain_lines(game, chain):
             for child in node:
                 walk(child)
     for quest in game.quests(chain):
-        for invocation, kind in ((quest.get('start_script'), 'intro'), (quest.get('end_script'), 'outro')):
+        for invocation, kind in quest_scenes(quest):
             name = scene_name(invocation, quest.get('id', ''), kind)
             if name in functions:
                 walk(functions[name][1])

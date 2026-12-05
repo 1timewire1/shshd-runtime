@@ -10,7 +10,7 @@ A staging file, hss_staging/<chain id>.json:
                                               "skip": true, "text": "...", "fix": {"..": "."}}},
                             "detour": {"chain": SIDE CHAIN, "ask": "What do you say?", "go": "...", "stay": "...",
                                        "back": ["...", ...], "back_bg": PICTURE, "back_music": TRACK},
-                            "date_night": {"only_single": true, "intro": ["...", ...], "ask": "...", "go": "...",
+                            "date_night": {"chapter": N, "only_single": true, "intro": ["...", ...], "ask": "...", "go": "...",
                                            "stay": "...", "after": ["...", ...], "bg": PICTURE, "music": TRACK,
                                            "back": ["...", ...], "back_bg": PICTURE, "back_music": TRACK}}},
      "end": {"narration": ["...", ...]},
@@ -20,7 +20,8 @@ A staging file, hss_staging/<chain id>.json:
      "joins": [CHAIN, ...],
      "revision": N}
 
-A scene is a quest's intro or outro (its function's name, as `dump` lists it). Its "bg", "music" and "narration" apply as
+A scene is a quest's intro, outro or one of the scenes between them that its card had the player play ("pass
+script": Opening Night's "Julian!" and "Payton!"; hss.quest_scenes), by its function's name, as `dump` lists it. Its "bg", "music" and "narration" apply as
 it starts (narration over its picture, before its first line); "after" is narration past its last line (before the next quest's
 picks are asked). "detour", at the scene's end, is a choice: "go" plays a side story there (another chain the game
 branched to from this scene, ROADMAP 4.5a: its quests, staged by its own file, as part of this episode), then "back"
@@ -29,11 +30,14 @@ before it; "stay" plays the scene's "after" instead. "date_night", at the scene'
 date (hss.date_night; HSS_SIDE_CONTENT_PLAN.md 5a): its "intro" narration (over its "bg" and "music"), then "ask"
 (default "Ask someone out tonight?") with "go" and "stay"; staying plays its own "after", going plays the date (who,
 where, HSS's scene, the level) and then "back" over "back_bg" and "back_music"; "only_single" offers it only while the
-player dates nobody (the chapters that need a partner). A chapter must be in hss.DATE_NIGHT_CHAPTERS. "lines" apply before its line n (counted from 0 in the
+player dates nobody (the chapters that need a partner); "chapter" names the chapter whose night it is when that
+chapter has no free evening (ch. 63's dance night is offered at the end of ch. 62). A chapter must be in
+hss.DATE_NIGHT_CHAPTERS. "lines" apply before its line n (counted from 0 in the
 order the script is written, as `dump` numbers them; a line inside an `if` arm changes only that arm). A line's "skip" leaves
 it out (its cue still plays) and "text" is said instead of it, by the same speaker, in our own words: for lines about the
 game's quests and buildings rather than the story. "fix" corrects a typo in the line: the smallest piece around it and
-what it should be (`typos` lists suspects). Narration and "text" may name the quest's picks
+what it should be (`typos` lists suspects); a scene's "menu_fix" ({"..": "."}) does the same in its menus' prompts and
+answers. Narration and "text" may name the quest's picks
 ({QUEST_CHAR_1_NAME}) and the player ({YOU}). "end": after the chain's last scene. "requests": a staged chain leaves out
 its quest cards' captions (the quest menu's, which the scenes say again), unless one is given here. "picks": a quest's classmate slot (1-3, $HSS_Qn) in the gender the story needs (Homecoming's football
 players); "choose" makes the slot the player's answer to a story question ("ask", e.g. Mia's "The cutest person in
@@ -64,9 +68,9 @@ STAGING_DIR = Path(__file__).with_name('hss_staging')
 
 
 CUE_KEYS = {'bg', 'music', 'narration', 'skip', 'text', 'fix'}         # (a line's; a scene's: SCENE_KEYS)
-SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines', 'detour', 'date_night'}
+SCENE_KEYS = {'bg', 'music', 'narration', 'after', 'lines', 'detour', 'date_night', 'menu_fix'}
 DETOUR_KEYS = {'chain', 'ask', 'go', 'stay', 'back', 'back_bg', 'back_music'}
-DATE_NIGHT_KEYS = {'only_single', 'intro', 'ask', 'go', 'stay', 'after', 'bg', 'music', 'back', 'back_bg', 'back_music'}
+DATE_NIGHT_KEYS = {'chapter', 'only_single', 'intro', 'ask', 'go', 'stay', 'after', 'bg', 'music', 'back', 'back_bg', 'back_music'}
 
 
 class StagingError(ValueError):

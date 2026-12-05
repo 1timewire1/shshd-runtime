@@ -1,0 +1,125 @@
+{
+  "about": "State Finals (batch 4, 2026-12-05): the stadium, the kiss cam, the anthem, the coin toss with Thor and Loki, the huddle, the halftime show and Sakura's locker-room speech, the 12th Man, Julian's punt return, the recruiters and J.T. Young's party.",
+  "picks": {"prim_0036_finals_2": {"2": {"choose": true, "ask": "Who do you pull in close?"}},
+            "prim_0036_finals_5": {"2": {"gender": "male"}, "3": {"gender": "male"}},
+            "prim_0036_finals_8": {"2": {"gender": "male"}, "3": {"gender": "male"}}},
+  "scenes": {
+    "outro_prim_0036_1": {
+      "bg": "ch:bg_ill_int_stadium_tunnel_night", "music": "music_adventure_exciting",
+      "lines": {
+        "2": {"bg": "field/night"},
+        "10": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_prim_0036_2": {
+      "bg": "field/night", "music": "music_romance_romcom"
+    },
+    "outro_prim_0036_2": {
+      "bg": "field/night",
+      "lines": {
+        "6": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0036_3": {
+      "bg": "field/night", "music": "music_romance_upbeat",
+      "narration": ["You spot {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} in your school's section and wave them down to the sideline."],
+      "lines": {
+        "1": {"fix": {"the the singers": "the singers"}}
+      }
+    },
+    "outro_prim_0036_3": {
+      "bg": "field/night", "music": "music_romance_marching",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0036_4": {
+      "bg": "field/night", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0036_4": {
+      "bg": "field/night",
+      "lines": {
+        "11": {"music": "music_romance_marching"},
+        "14": {"music": "music_romance_tense_action"},
+        "27": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0036_5": {
+      "bg": "field/night", "music": "music_adventure_exciting",
+      "narration": ["You hurry down to the sideline, where {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} sit slumped on the bench with the rest of the team."]
+    },
+    "outro_prim_0036_5": {
+      "bg": "field/night", "music": "music_romance_tense_action",
+      "lines": {
+        "0": {"fix": {"from the Thor": "from Thor"}},
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0036_6": {
+      "bg": "field/night", "music": "music_romance_indie_upbeat",
+      "narration": ["The teams jog off to the locker rooms. Up in the stands, your friends settle in for the show."],
+      "lines": {
+        "4": {"music": "music_romance_marching"}
+      }
+    },
+    "outro_prim_0036_6": {
+      "bg": "field/night",
+      "lines": {
+        "6": {"fix": {"'HEARST' utterly": "'HEARST', utterly"}},
+        "10": {"bg": "locker_room", "music": "music_adventure_exciting"},
+        "17": {"music": "music_romance_thoughtful"},
+        "31": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0036_7": {
+      "bg": "field/night", "music": "music_romance_upbeat",
+      "narration": ["Back out in the stands, you find {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} at the front of your school's section."]
+    },
+    "outro_prim_0036_7": {
+      "bg": "field/night", "music": "music_romance_action_fun",
+      "lines": {
+        "13": {"music": "music_romance_adventurous"},
+        "17": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0036_8": {
+      "bg": "field/night", "music": "music_romance_wistful",
+      "lines": {
+        "3": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_prim_0036_8": {
+      "bg": "field/night", "music": "music_romance_tense_action",
+      "lines": {
+        "20": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_prim_0036_9": {
+      "bg": "field/night", "music": "music_romance_cheerful",
+      "lines": {
+        "1": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_prim_0036_9": {
+      "bg": "field/night", "music": "music_romance_sentimental",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0036_10": {
+      "bg": "pool_outdoor/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} have come along with you, and they can't stop staring."]}
+      }
+    },
+    "outro_prim_0036_10": {
+      "bg": "pool_outdoor/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_electronic_dance_party"},
+        "15": {"music": "music_romance_friendly"},
+        "23": {"skip": true},
+        "24": {"skip": true}
+      }
+    }
+  }
+}

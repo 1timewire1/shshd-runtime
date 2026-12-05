@@ -47,17 +47,29 @@
       "bg": "ch:bgz_romance_ext_village_greek_day", "music": "music_romance_cheerful",
       "narration": ["Downtown, the marketplace spills out of its shops and into the cobbled lanes."]
     },
+    "inter_thermopylae": {
+      "bg": "ch:bgz_romance_ext_temple_oasis_greek_day", "music": "music_romance_indie_upbeat",
+      "narration": ["The tickets take a big bite out of the school's budget, but nobody complains as the tour bus rolls out of town."],
+      "lines": {
+        "9": {"music": "music_romance_hijinks"}
+      }
+    },
+    "inter_parthenon": {
+      "bg": "ch:bg_romance_ext_acropolis_ruins_day", "music": "music_adventure_exciting",
+      "lines": {
+        "26": {"music": "music_romance_thoughtful"}
+      }
+    },
     "outro_greek_holiday_6": {
       "bg": "ch:bgz_romance_ext_greece_wide_day", "music": "music_romance_indie_upbeat",
-      "narration": ["The tickets cost a small fortune, but the afternoon is worth every penny: the hot springs of Thermopylae, where the Spartans once held the pass, then the long climb up to the Parthenon for group photos."],
       "lines": {
-        "4": {"bg": "ch:bg_romance_ext_acropolis_ruins_day", "music": "music_romance_upbeat"},
+        "4": {"bg": "ch:bgz_romance_ext_amphitheatre_roman_day", "music": "music_romance_upbeat"},
         "6": {"fix": {"used to be place": "used to be the place"}},
         "8": {"music": "music_romance_comedy_mischief"}
       }
     },
     "intro_greek_holiday_7": {
-      "bg": "ch:bg_romance_ext_acropolis_ruins_day", "music": "music_romance_comedy_mischief",
+      "bg": "ch:bgz_romance_ext_amphitheatre_roman_day", "music": "music_romance_comedy_mischief",
       "lines": {
         "3": {"bg": "ch:bgz_historical_int_temple_greek_neutral"},
         "5": {"music": "music_horror_mellow"}
@@ -65,7 +77,7 @@
     },
     "outro_greek_holiday_7": {
       "lines": {
-        "18": {"bg": "ch:bg_romance_ext_acropolis_ruins_day", "music": "music_romance_upbeat"}
+        "18": {"bg": "ch:bgz_romance_ext_amphitheatre_roman_day", "music": "music_romance_upbeat"}
       }
     },
     "intro_greek_holiday_8": {
@@ -85,12 +97,16 @@
         "25": {"music": "music_romance_action_fun"}
       }
     },
-    "outro_greek_holiday_9": {
+    "inter_rehearse_minigame": {
       "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_action_fun",
-      "narration": ["You drill the chorus on Odysseus's adventures, in order, until they could recite them in their sleep. Meanwhile, the cast squeezes into their costumes."],
       "lines": {
-        "2": {"music": "music_romance_hijinks"}
+        "9": {"music": "music_romance_hijinks"},
+        "39": {"fix": {"that one...s": "that one..."}}
       }
+    },
+    "outro_greek_holiday_9": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_hijinks",
+      "narration": ["Backstage, the rest of the cast squeezes into their costumes."]
     },
     "intro_greek_holiday_10": {
       "bg": "ch:bgz_romance_ext_labryinth_maze_path_neutral", "music": "music_romance_tense_brewing",

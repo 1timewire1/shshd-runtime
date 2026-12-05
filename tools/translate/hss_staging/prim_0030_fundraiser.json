@@ -1,0 +1,95 @@
+{
+  "about": "The Fundraiser (batch 4, 2026-12-05): Mia signs you up for Cheer Camp, the cheerleaders' car wash, Ezra's benefit concert, the poster, the backup dancers, selling tickets, the band, your speech and Kara's visit.",
+  "scenes": {
+    "intro_fundraiser_1": {
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["Mia and Payton steer you out onto the quad, both grinning from ear to ear."]
+    },
+    "outro_fundraiser_1": {
+      "lines": {
+        "17": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_fundraiser_2": {
+      "bg": "parking_lot", "music": "music_romance_action_fun"
+    },
+    "intro_fundraiser_3": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "narration": ["You go looking for help and find {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} of the student council chatting with {QUEST_CHAR_3_NAME} on the quad."]
+    },
+    "outro_fundraiser_3": {
+      "bg": "parking_lot", "music": "music_romance_indie_upbeat"
+    },
+    "outro_fundraiser_4": {
+      "bg": "band_room", "music": "music_adventure_chill",
+      "lines": {
+        "9": {"music": "music_romance_romcom"}
+      }
+    },
+    "intro_fundraiser_5": {
+      "music": "music_romance_friendly"
+    },
+    "outro_fundraiser_5": {
+      "lines": {
+        "4": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_fundraiser_6": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_hijinks",
+      "narration": ["You ask around the art crowd, and {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} meet you and Ezra in the art room."],
+      "lines": {
+        "6": {"fix": {"why don't give": "why don't we give"}}
+      }
+    },
+    "outro_fundraiser_6": {
+      "bg": "band_room", "music": "music_romance_upbeat"
+    },
+    "intro_fundraiser_7": {
+      "bg": "auditorium", "music": "music_romance_action_fun"
+    },
+    "outro_fundraiser_7": {
+      "lines": {
+        "6": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_fundraiser_8": {
+      "bg": "quad", "music": "music_romance_hijinks"
+    },
+    "outro_fundraiser_8": {
+      "lines": {
+        "22": {"bg": "band_room", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_fundraiser_9": {
+      "bg": "quad", "music": "music_romance_friendly"
+    },
+    "outro_fundraiser_9": {
+      "bg": "ch:bgz_romance_ext_amphitheatre_concert_venue_night", "music": "music_adventure_exciting",
+      "lines": {
+        "4": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_fundraiser_10": {
+      "music": "music_adventure_exciting",
+      "lines": {
+        "6": {"narration": ["Down in the front row, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} jump to their feet."]}
+      }
+    },
+    "outro_fundraiser_10": {
+      "music": "music_romance_sentimental",
+      "lines": {
+        "16": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_fundraiser_11": {
+      "music": "music_romance_tense_electronic"
+    },
+    "outro_fundraiser_11": {
+      "lines": {
+        "26": {"music": "music_romance_friendly"},
+        "34": {"skip": true},
+        "35": {"skip": true}
+      }
+    }
+  }
+}

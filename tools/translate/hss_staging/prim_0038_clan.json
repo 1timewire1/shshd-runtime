@@ -1,0 +1,119 @@
+{
+  "about": "Building the Clan (batch 4, 2026-12-05): Payton and Autumn join, the crash course and the roles, the disastrous first match, Mia as Shogunner, boot camp in Sakura's basement, the climbing wall, the slumber party, AlphaDogg's texts, Sakura's nerves, the clan's name and the qualifying match.",
+  "scenes": {
+    "intro_prim_0038_1": {
+      "bg": "parking_lot", "music": "music_romance_friendly",
+      "narration": ["Out in the parking lot, Payton stands her ground while Sakura and Nishan stare at her."],
+      "lines": {
+        "2": {"fix": {"videogames": "video games"}}
+      }
+    },
+    "outro_prim_0038_1": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"}
+      }
+    },
+    "inter_learngame": {
+      "bg": "computer_lab", "music": "music_romance_hijinks", "menu_fix": {"Bearseker": "Bearserker"},
+      "narration": ["You buy five copies of LoC and set up a proper room full of computers. Sakura gathers everyone in front of the screens."],
+      "lines": {
+        "40": {"text": "We'll go over it again. And again. Until it sticks."}
+      }
+    },
+    "outro_prim_0038_2": {
+      "bg": "computer_lab", "music": "music_romance_action_fun",
+      "narration": ["Sakura keeps drilling the rules into you until well after the last bell."]
+    },
+    "intro_prim_0038_3": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0038_3": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"music": "music_romance_tense_sad"},
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0038_4": {
+      "bg": "hallway", "music": "music_romance_action_fun",
+      "narration": ["Out in the hallway, Sakura flags down {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}."]
+    },
+    "outro_prim_0038_4": {
+      "bg": "computer_lab", "music": "music_romance_upbeat",
+      "lines": {
+        "5": {"music": "music_romance_hijinks"},
+        "11": {"bg": "field"}
+      }
+    },
+    "intro_prim_0038_5": {
+      "bg": "car", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"bg": "house"}
+      }
+    },
+    "outro_prim_0038_5": {
+      "bg": "cabin", "music": "music_romance_cheerful",
+      "lines": {
+        "8": {"bg": "ch:bgz_ill_int_bedroom_streaming_camera_moody_neutral", "music": "music_romance_adventurous"},
+        "12": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_prim_0038_6": {
+      "bg": "ch:bgz_ill_int_bedroom_streaming_camera_moody_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "14": {"music": "music_romance_hijinks"},
+        "22": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0038_7": {
+      "bg": "forest", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0038_7": {
+      "bg": "forest", "music": "music_romance_adventurous",
+      "lines": {
+        "12": {"music": "music_romance_upbeat"},
+        "19": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0038_8": {
+      "bg": "ch:bgz_ill_int_bedroom_streaming_camera_moody_neutral", "music": "music_romance_cheerful",
+      "narration": ["Payton insists on doing it properly. By evening, Sakura's basement is full of sleeping bags, fairy lights and a mountain of pillows."],
+      "lines": {
+        "3": {"music": "music_romance_thoughtful"},
+        "13": {"music": "music_romance_upbeat"},
+        "18": {"bg": "car"},
+        "23": {"music": "music_romance_tense_brewing"},
+        "29": {"bg": "parking_lot"}
+      }
+    },
+    "intro_prim_0038_9": {
+      "bg": "park", "music": "music_romance_tense_sad"
+    },
+    "outro_prim_0038_9": {
+      "bg": "park", "music": "music_romance_tense_sad",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"},
+        "13": {"music": "music_romance_upbeat"},
+        "38": {"bg": "computer_lab", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0038_10": {
+      "bg": "computer_lab", "music": "music_adventure_exciting",
+      "narration": ["Payton and Mia race through the halls, spreading the word one clique at a time. {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} promise to bring their friends."],
+      "lines": {
+        "11": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_prim_0038_10": {
+      "bg": "computer_lab", "music": "music_romance_tense_action",
+      "lines": {
+        "21": {"music": "music_romance_upbeat"},
+        "30": {"music": "music_romance_sentimental"},
+        "35": {"music": "music_romance_tense_brewing"},
+        "42": {"skip": true},
+        "43": {"skip": true}
+      }
+    }
+  }
+}
