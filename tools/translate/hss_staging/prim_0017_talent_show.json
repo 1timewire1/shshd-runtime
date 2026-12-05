@@ -1,5 +1,7 @@
 {
   "about": "Talent Show (batch 2, 2026-12-04): Brigette and Athena Academy's talent show, approving the acts, Max's fake cancellation signs, your own act, the Cotillion invitation.",
+  "revision": 1,
+  "revision_notes": ["1 (owner, 2026-12-04): narration where the game's quest (sending people) bridged two scenes, so the next one no longer opens as if it already happened: Part 2 (the team you put together), Part 3 (the dancers' rehearsal), Part 5 (the skate park) and Part 11 (your two helpers come backstage before 'Thanks for helping!')."],
   "scenes": {
     "outro_talent_1": {
       "bg": "quad", "music": "music_romance_friendly",
@@ -9,7 +11,8 @@
       }
     },
     "intro_talent_2": {
-      "bg": "quad", "music": "music_romance_upbeat"
+      "bg": "quad", "music": "music_romance_upbeat",
+      "narration": ["Back at school, you put together a team to win over Athena Academy: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
     },
     "outro_talent_2": {
       "bg": "mansion", "music": "music_romance_cheerful",
@@ -18,7 +21,8 @@
       }
     },
     "intro_talent_3": {
-      "bg": "quad", "music": "music_romance_hijinks"
+      "bg": "quad", "music": "music_romance_hijinks",
+      "narration": ["You follow the text to the quad, where {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME} are in the middle of rehearsal."]
     },
     "outro_talent_3": {
       "music": "music_romance_upbeat",
@@ -34,7 +38,8 @@
       }
     },
     "intro_talent_5": {
-      "bg": "skate_park", "music": "music_romance_action_fun"
+      "bg": "skate_park", "music": "music_romance_action_fun",
+      "narration": ["You bring {QUEST_CHAR_3_NAME} along to the skate park, where two skaters are squabbling."]
     },
     "outro_talent_5": {
       "music": "music_romance_upbeat",
@@ -78,6 +83,9 @@
     },
     "outro_talent_10": {
       "music": "music_romance_action_fun"
+    },
+    "intro_talent_11": {
+      "narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} jump up from the audience and follow you backstage."]
     },
     "outro_talent_11": {
       "lines": {

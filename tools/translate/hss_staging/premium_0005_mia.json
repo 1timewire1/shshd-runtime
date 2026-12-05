@@ -1,7 +1,8 @@
 {
   "about": "Life Is A Beach (side story, 2026-12-04; standalone since the owner's batch 2 play, opening with Mia's invitation from The Wild Wes): Mia's weekend at her family's beach house: sandcastles, burying a classmate, Truth or Dare at the bonfire, the night swim, and the photo Mia broke.",
-  "revision": 2,
-  "revision_notes": ["1 (owner, 2026-12-04): standalone, no longer a detour from The Wild Wes; Mia's invitation (prim_0012_wes outro_wes_1 lines 13-21) is its prologue.", "2 (owner, 2026-12-04): Truth or Dare's 'cutest person in school' is the player's choice now (picks 'choose'), not a classmate picked for them."],
+  "revision": 3,
+  "revision_notes": ["1 (owner, 2026-12-04): standalone, no longer a detour from The Wild Wes; Mia's invitation (prim_0012_wes outro_wes_1 lines 13-21) is its prologue.", "2 (owner, 2026-12-04): Truth or Dare's 'cutest person in school' is the player's choice now (picks 'choose'), not a classmate picked for them.",
+                     "3 (owner, 2026-12-04): narration where the game's quest (sending people) bridged two scenes, so the next one no longer opens as if it already happened: Part 3 (Mia's volunteer for the sand burial)."],
   "picks": {"premium_0005_mia_4": {"1": {"choose": true, "ask": "The cutest person in school is..."}}},
   "prologue": [{"script": "prim_0012_wes.lua", "function": "outro_wes_1", "from": 13, "to": 21}],
   "scenes": {
@@ -27,6 +28,9 @@
         "9": {"music": "music_romance_hijinks"},
         "15": {"music": "music_romance_comedy_mischief"}
       }
+    },
+    "intro_premium_0005_mia_3": {
+      "narration": ["Mia waves {QUEST_CHAR_3_NAME} over from a nearby beach towel."]
     },
     "outro_premium_0005_mia_3": {
       "lines": {

@@ -1,8 +1,9 @@
 {
   "about": "The Gamer Girl (batch 2, 2026-12-04): into B.A.N.G. to reach Sakura, the gamer party, Nishan's secret, art with Autumn, Sakura joins; Mia's Paris invitation (the paid side story; ROADMAP 4.5a).",
-  "revision": 2,
+  "revision": 3,
   "revision_notes": ["1 (owner, 2026-12-04): Paris Fashion Week as a detour at Mia's invitation (premium_0007_fashion_week, ROADMAP 4.5a); the after narration is the stay answer's.",
-                     "2 (owner, 2026-12-04): Paris Fashion Week is no longer a detour: Mia and Payton's invitation (outro_sakura_6 lines 14-28) is left out here and opens the side story instead."],
+                     "2 (owner, 2026-12-04): Paris Fashion Week is no longer a detour: Mia and Payton's invitation (outro_sakura_6 lines 14-28) is left out here and opens the side story instead.",
+                     "3 (owner, 2026-12-04): narration where the game's quest (sending people) bridged two scenes, so the next one no longer opens as if it already happened: Part 4 (the gamer who joins the plan)."],
   "scenes": {
     "outro_sakura_1": {
       "bg": "rec_room", "music": "music_crime_chill_long",
@@ -26,7 +27,8 @@
       "narration": ["You round up the school's two best gamers."]
     },
     "intro_sakura_4": {
-      "music": "music_romance_tense_brewing"
+      "music": "music_romance_tense_brewing",
+      "narration": ["{QUEST_CHAR_3_NAME}, another gamer from your school, materializes beside you."]
     },
     "outro_sakura_4": {
       "music": "music_romance_tense_action",

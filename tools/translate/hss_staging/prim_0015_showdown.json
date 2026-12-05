@@ -1,7 +1,8 @@
 {
   "about": "The Showdown (batch 2, 2026-12-04): the cops at Hearst, Wes's chaos, the air vent, Max in the parking lot, Professor Edwin, Principal Warren suspended, the fountain.",
-  "revision": 1,
-  "revision_notes": ["1 (owner, 2026-12-04): the night quad is Berry High's front, not a college's (\"back on campus\" is the school); Payton's get-together stays, since Part 8 is set there, but her Truth or Dare talk and plea (lines 21-25 of outro_showdown_7) move to the Truth or Dare side story (premium_0008_truth_or_dare), which opens with them."],
+  "revision": 2,
+  "revision_notes": ["1 (owner, 2026-12-04): the night quad is Berry High's front, not a college's (\"back on campus\" is the school); Payton's get-together stays, since Part 8 is set there, but her Truth or Dare talk and plea (lines 21-25 of outro_showdown_7) move to the Truth or Dare side story (premium_0008_truth_or_dare), which opens with them.",
+                     "2 (owner, 2026-12-04): narration where the game's quest (sending people) bridged two scenes, so the next one no longer opens as if it already happened: Part 3 (Wes's two recruits)."],
   "scenes": {
     "outro_showdown_1": {
       "bg": "car/night", "music": "music_romance_tense_new",
@@ -22,7 +23,8 @@
       }
     },
     "intro_showdown_3": {
-      "music": "music_romance_comedy_mischief"
+      "music": "music_romance_comedy_mischief",
+      "narration": ["Wes and Mia round up {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}."]
     },
     "outro_showdown_3": {
       "bg": "street/night", "music": "music_romance_hijinks",

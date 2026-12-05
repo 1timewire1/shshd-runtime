@@ -1,6 +1,9 @@
 {
   "about": "The Final Challenge (batch 2, 2026-12-04): the third board member, Coach Mia, super shoes, Wes's warning, the basketball game against Hearst and Autumn's fall.",
-  "picks": {"prim_0011_game_2": {"1": {"gender": "male"}}},
+  "revision": 1,
+  "revision_notes": ["1 (owner, 2026-12-04): narration where the game's quest (sending people) bridged two scenes, so the next one no longer opens as if it already happened: Part 7's last shot is the player's pick (Mia: 'You make the call.')."],
+  "picks": {"prim_0011_game_2": {"1": {"gender": "male"}},
+            "prim_0011_game_7": {"1": {"choose": true, "ask": "Who takes the last shot?"}}},
   "scenes": {
     "outro_game_1": {
       "bg": "rec_room", "music": "music_romance_thoughtful",

@@ -1,7 +1,8 @@
 {
   "about": "School Overnight (batch 1, 2026-12-03): fifteen students, the campout on the new lot, ghost stories, the stolen trophy and the ipecac cupcakes.",
-  "revision": 3,
-  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.", "2 (2026-12-04): the stolen trophy as a detour at Julian's question (premium_0003_julian, ROADMAP 4.5a); its helped_julian picks the bonfire scene's lines; the after narration is the stay answer's.", "3 (owner's g54 play of the detour, 2026-12-04): Nishan's workshop is the school's auto shop classroom (garage bays), not an auto shop business."],
+  "revision": 4,
+  "revision_notes": ["1 (owner's g54 play, 2026-12-03): no quest-card captions; lines about the game's quests reworded or left out; narration that repeated the next line reworded; more narration where a scene arrives or someone walks in.", "2 (2026-12-04): the stolen trophy as a detour at Julian's question (premium_0003_julian, ROADMAP 4.5a); its helped_julian picks the bonfire scene's lines; the after narration is the stay answer's.", "3 (owner's g54 play of the detour, 2026-12-04): Nishan's workshop is the school's auto shop classroom (garage bays), not an auto shop business.",
+                     "4 (owner, 2026-12-04): narration where the game's quest (sending people) bridged two scenes, so the next one no longer opens as if it already happened: Part 7 (the megaphone)."],
   "scenes": {
     "outro_overnight_1": {
       "bg": "quad", "music": "music_romance_upbeat",
@@ -56,6 +57,9 @@
         "27": {"music": "music_romance_tense_action"},
         "30": {"text": "We'll need help! Quick, find a cheerleader with a megaphone!"}
       }
+    },
+    "intro_overnight_7": {
+      "narration": ["{QUEST_CHAR_2_NAME} runs over with a cheerleading megaphone and hands it to you."]
     },
     "outro_overnight_7": {
       "lines": {
