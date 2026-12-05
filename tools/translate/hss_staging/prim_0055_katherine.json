@@ -1,0 +1,87 @@
+{
+  "about": "Katherine's First Day (batch 6, 2026-12-05): the paperwork, Mia's tea party at the Prep Hangout, the gelatin spaceship at the Nerd Hangout, skating the half-pipe, Ultimate Football at the Jock Hangout, the cold tea and making up, and Payton's tea and dance party.",
+  "scenes": {
+    "intro_prim_0055_1": {
+      "bg": "hallway", "music": "music_romance_friendly",
+      "narration": ["A few days later, Mia catches you in the hallway, practically bouncing on her toes."]
+    },
+    "outro_prim_0055_1": {
+      "bg": "hallway", "music": "music_romance_cheerful",
+      "lines": {
+        "15": {"skip": true},
+        "16": {"skip": true}
+      }
+    },
+    "intro_prim_0055_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_hijinks",
+      "narration": ["At the Prep Hangout, Payton, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} wander over to see what Mia has been setting up."],
+      "lines": {
+        "7": {"music": "music_romance_friendly"}
+      }
+    },
+    "outro_prim_0055_2": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "21": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0055_3": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "narration": ["You lead the way to the Nerd Hangout, where Nishan, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} look up from the floor."],
+      "lines": {
+        "11": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0055_3": {
+      "bg": "computer_lab", "music": "music_romance_thoughtful",
+      "lines": {
+        "12": {"music": "music_romance_friendly"},
+        "16": {"bg": "quad"}
+      }
+    },
+    "intro_prim_0055_4": {
+      "bg": "skate_park", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0055_4": {
+      "bg": "skate_park", "music": "music_romance_action_fun",
+      "lines": {
+        "3": {"music": "music_romance_hijinks"},
+        "39": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0055_5": {
+      "bg": "rec_room", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "1": {"fix": {"Superbowl": "Super Bowl"}},
+        "5": {"fix": {"Superbowl": "Super Bowl"}}
+      }
+    },
+    "outro_prim_0055_5": {
+      "bg": "rec_room", "music": "music_romance_hijinks",
+      "lines": {
+        "5": {"fix": {"Gridiron Hooligan's hooliganism": "Gridiron Hooligans' hooliganism"}},
+        "12": {"fix": {"What is it Nishan?": "What is it, Nishan?"}},
+        "56": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_prim_0055_6": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0055_6": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_sentimental",
+      "lines": {
+        "24": {"music": "music_romance_upbeat"},
+        "43": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0055_7": {
+      "bg": "cafe", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "15": {"music": "music_romance_sentimental"},
+        "26": {"fix": {"other drinking than tea": "other than drinking tea"}},
+        "39": {"music": "music_romance_friendly"},
+        "44": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "about": "Dream Team (batch 8, 2026-12-05): cards in the quad and Koh's dodgeball news, the sign-ups in the gym and your last teammate, Julian's first practice on the courts, Wes's paperback dodging drill and the bluff, the first game against Koh's team, and Payton's dodgeball skills with Mia's team.",
+  "scenes": {
+    "intro_prim_0069_dodgeball_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0069_dodgeball_1": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "intro_prim_0069_dodgeball_2": {
+      "bg": "gym", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0069_dodgeball_2": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "11": {"narration": ["Koh pushes through the crowd to your group."]}
+      }
+    },
+    "intro_prim_0069_dodgeball_3": {
+      "bg": "gym", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0069_dodgeball_3": {
+      "bg": "gym", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0069_dodgeball_4": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "38": {"music": "music_romance_comedy_mischief"},
+        "42": {"bg": "hallway", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0069_dodgeball_5": {
+      "bg": "hallway", "music": "music_romance_tense_electronic",
+      "lines": {
+        "7": {"bg": "gym"}
+      }
+    },
+    "outro_prim_0069_dodgeball_5": {
+      "bg": "gym", "music": "music_romance_tense_action",
+      "lines": {
+        "15": {"music": "music_romance_comedy_mischief"},
+        "33": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0069_dodgeball_6": {
+      "bg": "gym", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0069_dodgeball_6": {
+      "bg": "gym", "music": "music_romance_adventurous",
+      "lines": {
+        "17": {"skip": true},
+        "18": {"skip": true}
+      }
+    }
+  }
+}

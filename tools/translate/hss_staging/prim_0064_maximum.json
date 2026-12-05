@@ -1,0 +1,106 @@
+{
+  "about": "Maximum Damage (batch 7, 2026-12-05): the emergency meeting, the anti-prank task force, the torn welcome banner, the DJ's autograph, the punch that was only punch, Max and Lacey in the photo booth, Lacey mocks Katherine and Kara, everyone stands up for Kara, Max's donation.",
+  "scenes": {
+    "intro_prim_0064_1": {
+      "bg": "hallway", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0064_1": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "lines": {
+        "11": {"bg": "dance", "music": "music_romance_indie_upbeat"},
+        "14": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0064_2": {
+      "bg": "dance", "music": "music_romance_tense_new"
+    },
+    "outro_prim_0064_2": {
+      "bg": "dance", "music": "music_romance_tense_electronic",
+      "lines": {
+        "12": {"music": "music_romance_hijinks"},
+        "24": {"music": "music_romance_hijinks"},
+        "36": {"music": "music_romance_friendly"},
+        "40": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0064_3": {
+      "bg": "dance", "music": "music_romance_tense_action"
+    },
+    "outro_prim_0064_3": {
+      "bg": "dance", "music": "music_romance_tense_brewing",
+      "lines": {
+        "1": {"narration": ["Ezra is keeping watch from behind a speaker with {QUEST_CHAR_2_NAME}, one of your school's best DJs."]},
+        "9": {"music": "music_romance_hijinks"},
+        "17": {"music": "music_romance_hijinks"},
+        "29": {"music": "music_romance_hijinks"},
+        "41": {"music": "music_romance_tense_electronic"},
+        "54": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0064_4": {
+      "bg": "dance", "music": "music_romance_hijinks",
+      "lines": {
+        "1": {"narration": ["Julian and Wes are standing guard behind the table with Koh and {QUEST_CHAR_2_NAME}."]},
+        "11": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0064_4": {
+      "bg": "dance", "music": "music_romance_tense_brewing",
+      "lines": {
+        "11": {"music": "music_romance_tense_action"},
+        "18": {"music": "music_romance_hijinks"},
+        "27": {"music": "music_romance_hijinks"},
+        "35": {"music": "music_romance_hijinks"},
+        "43": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0064_5": {
+      "bg": "dance", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0064_5": {
+      "bg": "ch:bgz_romance_int_booth_photo_generic_neutral", "music": "music_romance_tense_action",
+      "lines": {
+        "9": {"music": "music_romance_tense_sad"},
+        "17": {"music": "music_romance_tense_brewing"},
+        "21": {"bg": "dance"}
+      }
+    },
+    "outro_prim_0064_6": {
+      "bg": "dance", "music": "music_romance_indie_upbeat",
+      "narration": ["For a few songs, Katherine forgets to be self-conscious and just has fun."],
+      "lines": {
+        "0": {"music": "music_romance_tense_brewing"},
+        "4": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_prim_0064_7": {
+      "bg": "dance", "music": "music_romance_tense_sad",
+      "lines": {
+        "5": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_prim_0064_7": {
+      "bg": "dance", "music": "music_romance_drama",
+      "lines": {
+        "15": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0064_8": {
+      "bg": "dance", "music": "music_romance_thoughtful",
+      "lines": {
+        "3": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0064_8": {
+      "bg": "dance", "music": "music_romance_tense_electronic",
+      "lines": {
+        "7": {"music": "music_romance_hijinks"},
+        "18": {"music": "music_romance_tense_brewing"},
+        "20": {"skip": true},
+        "21": {"skip": true},
+        "22": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Across the gym, Max catches your eye and gives you a cheerful little wave."]}
+}

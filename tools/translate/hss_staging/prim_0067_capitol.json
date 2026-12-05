@@ -1,0 +1,89 @@
+{
+  "about": "Capitol Treasure (batch 7, 2026-12-05): the flight to Washington D.C. and the Bakers Guild booklet, the dinosaurs at the Museum of Natural History, the cherry trees and the Washington Monument's shadow, the coin at the Lincoln Memorial, the embossed page in the Library of Congress, Captain Bernard's portrait, the piano duet at D.C. Muffins and the guild's secret room, the hotel party and Lacey in the hot tub.",
+  "scenes": {
+    "outro_prim_0067_capitol_1": {
+      "bg": "plane", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"fix": {"Young Leaders conference": "Young Leaders Conference"}},
+        "10": {"bg": "hotel"},
+        "16": {"music": "music_crime_chill_long"},
+        "26": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_prim_0067_capitol_2": {
+      "bg": "hotel", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0067_capitol_2": {
+      "bg": "ch:bgz_romance_int_museum_historical_neutral", "music": "music_adventure_exciting",
+      "lines": {
+        "11": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0067_capitol_3": {
+      "bg": "ch:bg_romance_ext_campus_park_spring_day", "music": "music_romance_cheerful",
+      "narration": ["You head out onto the National Mall, with Sakura in the lead."],
+      "lines": {
+        "8": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_prim_0067_capitol_3": {
+      "bg": "ch:bg_romance_ext_campus_park_spring_day", "music": "music_crime_chill_long"
+    },
+    "intro_prim_0067_capitol_4": {
+      "bg": "ch:bgz_romance_ext_temple_ceres_day", "music": "music_romance_adventurous"
+    },
+    "outro_prim_0067_capitol_4": {
+      "bg": "ch:bgz_romance_ext_temple_ceres_day", "music": "music_romance_hijinks",
+      "lines": {
+        "7": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0067_capitol_5": {
+      "bg": "street", "music": "music_romance_adventurous"
+    },
+    "outro_prim_0067_capitol_5": {
+      "bg": "ch:bgz_romance_int_congress_library_day", "music": "music_crime_chill_long"
+    },
+    "intro_prim_0067_capitol_6": {
+      "bg": "ch:bgz_romance_int_museum_historical_statues_day", "music": "music_romance_friendly"
+    },
+    "outro_prim_0067_capitol_6": {
+      "bg": "ch:bgz_romance_int_parlor_gallery_day", "music": "music_crime_chill_long",
+      "lines": {
+        "1": {"fix": {"Revolutionary war": "Revolutionary War"}},
+        "9": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0067_capitol_7": {
+      "bg": "street", "music": "music_crime_chill_long",
+      "lines": {
+        "2": {"bg": "bakery"},
+        "9": {"fix": {"what do we with": "what do we do with"}}
+      }
+    },
+    "outro_prim_0067_capitol_7": {
+      "bg": "bakery", "music": "music_crime_chill_long",
+      "lines": {
+        "12": {"music": "music_romance_hijinks"},
+        "24": {"music": "music_romance_hijinks"},
+        "32": {"music": "music_romance_sentimental"},
+        "41": {"music": "music_adventure_exciting"},
+        "44": {"bg": "ch:bgz_historical_int_study_hidden_day"},
+        "56": {"bg": "bakery", "music": "music_romance_cheerful"},
+        "71": {"bg": "street/night"},
+        "72": {"bg": "hotel"}
+      }
+    },
+    "outro_prim_0067_capitol_8": {
+      "bg": "rec_room", "music": "music_romance_electronic_dance_party",
+      "narration": ["That night, Payton takes over the hotel's game room for a party."],
+      "lines": {
+        "6": {"bg": "pool/night", "music": "music_romance_friendly"},
+        "10": {"music": "music_romance_tense_electronic"},
+        "20": {"skip": true},
+        "21": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Lacey sinks back into the bubbles with a smirk. Whatever she has in store for the conference, you'll find out soon enough."]}
+}

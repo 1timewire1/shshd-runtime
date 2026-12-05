@@ -1,0 +1,96 @@
+{
+  "about": "Q & A (batch 5, 2026-12-05): Nishan and Sakura's Quiz Bowl team, your three right answers, the tryouts and Wes, the study sessions with Julian and Autumn, divide and conquer, the prep-school outfits, the first round against Athena Academy, Wes's phone and the cheating plan.",
+  "scenes": {
+    "intro_prim_0042_1": {
+      "bg": "library", "music": "music_romance_friendly",
+      "narration": ["Nishan catches up with you in the library, with Sakura right behind him."]
+    },
+    "outro_prim_0042_1": {
+      "bg": "library", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0042_2": {
+      "bg": "hallway", "music": "music_romance_action_fun",
+      "narration": ["You fix up three classrooms for the tryouts. While Nishan gets them ready, you wait out in the hallway with Sakura."],
+      "lines": {
+        "8": {"bg": "classroom"}
+      }
+    },
+    "intro_prim_0042_3": {
+      "bg": "classroom", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0042_3": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0042_4": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief"
+    },
+    "outro_prim_0042_4": {
+      "bg": "classroom", "music": "music_romance_upbeat",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"},
+        "17": {"music": "music_romance_action_fun"}
+      }
+    },
+    "inter_prim_0042_5_julian": {
+      "bg": "classroom", "music": "music_romance_upbeat"
+    },
+    "inter_prim_0042_5_autumn": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_friendly"
+    },
+    "outro_prim_0042_5": {
+      "bg": "library", "music": "music_romance_action_fun",
+      "lines": {
+        "2": {"music": "music_romance_tense_brewing"},
+        "17": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0042_6": {
+      "bg": "cafe", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0042_6": {
+      "bg": "cafe", "music": "music_romance_hijinks",
+      "lines": {
+        "1": {"bg": "library"},
+        "5": {"bg": "rec_room"},
+        "11": {"bg": "hallway", "music": "music_adventure_exciting"}
+      }
+    },
+    "outro_prim_0042_7": {
+      "bg": "ch:bg_ill_int_lobby_banners_neutral", "music": "music_romance_tense_brewing",
+      "narration": ["You change into your most polished prep-school outfit and head over."],
+      "lines": {
+        "7": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0042_8": {
+      "bg": "auditorium", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0042_8": {
+      "bg": "auditorium", "music": "music_romance_adventurous",
+      "lines": {
+        "22": {"music": "music_romance_tense_brewing"},
+        "27": {"music": "music_romance_drama"},
+        "42": {"bg": "parking_lot", "music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_prim_0042_9": {
+      "bg": "parking_lot", "music": "music_romance_tense_sad"
+    },
+    "outro_prim_0042_9": {
+      "bg": "parking_lot", "music": "music_romance_tense_sad",
+      "lines": {
+        "14": {"music": "music_adventure_sad"},
+        "23": {"skip": true},
+        "24": {"skip": true},
+        "25": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Sakura stalks off across the parking lot without looking back. The next round is only days away, ready or not."]}
+}

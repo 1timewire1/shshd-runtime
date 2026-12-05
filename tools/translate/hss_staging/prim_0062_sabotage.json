@@ -1,0 +1,99 @@
+{
+  "about": "Search and Sabotage (batch 7, 2026-12-05): the teacup clue at the gazebo, the torn-up clue in the library and Koh's team, the basketball courts and the cheering mascots, the drive-in and the popcorn-bag clue, Kara's missing jacket and the stolen clues on the bus, giving them back, the ice cream parlour and the results, and Katherine's surprise school-iversary party at the Prep Hangout.",
+  "scenes": {
+    "intro_prim_0062_1": {
+      "bg": "ch:bgz_romance_ext_park_gazebo_garden_day", "music": "music_romance_friendly",
+      "lines": {
+        "16": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_prim_0062_1": {
+      "bg": "ch:bgz_romance_ext_park_gazebo_garden_day", "music": "music_crime_chill_long",
+      "lines": {
+        "23": {"music": "music_romance_action_fun"},
+        "25": {"fix": {"earl grey": "Earl Grey"}}
+      }
+    },
+    "outro_prim_0062_2": {
+      "bg": "library", "music": "music_romance_hijinks",
+      "lines": {
+        "66": {"music": "music_romance_adventurous"},
+        "74": {"bg": "park"}
+      }
+    },
+    "intro_prim_0062_3": {
+      "bg": "park", "music": "music_romance_hijinks",
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"},
+        "5": {"fix": {"clues hang from": "clues hangs from"}}
+      }
+    },
+    "outro_prim_0062_3": {
+      "bg": "park", "music": "music_romance_tense_brewing",
+      "lines": {
+        "5": {"music": "music_romance_hijinks"},
+        "20": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0062_4": {
+      "bg": "park", "music": "music_crime_chill_long",
+      "lines": {
+        "10": {"bg": "ch:bgz_romance_ext_theater_drivein_night"}
+      }
+    },
+    "outro_prim_0062_4": {
+      "bg": "ch:bgz_romance_ext_theater_drivein_night", "music": "music_romance_friendly",
+      "lines": {
+        "14": {"music": "music_romance_comedy_mischief"},
+        "45": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0062_5": {
+      "bg": "street/night", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0062_5": {
+      "bg": "ch:bgz_romance_int_bus_orange_city_night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "12": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_prim_0062_6": {
+      "bg": "ch:bgz_romance_int_bus_orange_city_night", "music": "music_romance_tense_sad"
+    },
+    "outro_prim_0062_6": {
+      "bg": "ch:bgz_romance_int_bus_orange_city_night", "music": "music_romance_tense_sad",
+      "lines": {
+        "9": {"bg": "ch:bgz_romance_ext_theater_drivein_night", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0062_7": {
+      "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_friendly"
+    },
+    "outro_prim_0062_7": {
+      "bg": "street", "music": "music_romance_hijinks",
+      "lines": {
+        "13": {"fix": {"runner-ups": "runners-up"}},
+        "14": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_prim_0062_8": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_comedy_mischief",
+      "narration": ["You and Payton spend the next few days planning the party in secret, careful that Katherine and Mia don't hear a word about it."],
+      "date_night": {"chapter": 63, "bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["That night, with a dance on the way, you can't help wondering who you'd want to share a slow song with."], "after": ["You decide to save your dances for the big night."]},
+      "lines": {
+        "6": {"music": "music_romance_cheerful"},
+        "23": {"music": "music_romance_sentimental"},
+        "31": {"fix": {"I'm sakura": "I'm Sakura"}},
+        "36": {"fix": {"Besides you": "Beside you"}},
+        "38": {"music": "music_romance_upbeat"},
+        "58": {"skip": true},
+        "59": {"skip": true},
+        "60": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["By the end of the week, Payton's guest list covers four schools."]}
+}

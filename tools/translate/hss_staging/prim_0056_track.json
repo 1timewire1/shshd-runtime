@@ -1,0 +1,100 @@
+{
+  "about": "Getting on Track (batch 6, 2026-12-05): Katherine misses track, recruiting at the Jock Hangout, Max and Kara's bet, Max's laptop at Mia's house and the escape down the tree, the dancers' rehearsal, Koh at the Rebel Hangout, relay practice, Katherine's asthma and Lacey, the bus to the invitational.",
+  "scenes": {
+    "intro_prim_0056_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0056_1": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "intro_prim_0056_2": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "3": {"fix": {"repels down": "rappels down"}}
+      }
+    },
+    "outro_prim_0056_2": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "12": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0056_3": {
+      "bg": "gym", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0056_3": {
+      "bg": "gym", "music": "music_romance_tense_electronic",
+      "lines": {
+        "23": {"music": "music_romance_thoughtful"},
+        "39": {"bg": "house", "music": "music_crime_chill_long"},
+        "40": {"bg": "rec_room"},
+        "45": {"bg": "bedroom"}
+      }
+    },
+    "inter_hack": {
+      "bg": "bedroom", "music": "music_romance_comedy_mischief",
+      "after": ["Once you're past the password, it still takes a while to find anything worth reading."]
+    },
+    "outro_prim_0056_4": {
+      "bg": "bedroom", "music": "music_crime_chill_long",
+      "lines": {
+        "18": {"music": "music_romance_tense_action"},
+        "29": {"bg": "backyard"},
+        "34": {"bg": "quad", "music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0056_5": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0056_5": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "46": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0056_6": {
+      "bg": "quad", "music": "music_romance_indie_upbeat"
+    },
+    "outro_prim_0056_6": {
+      "bg": "quad", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "4": {"bg": "garage"},
+        "14": {"bg": "quad", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0056_7": {
+      "bg": "track", "music": "music_romance_adventurous"
+    },
+    "outro_prim_0056_7": {
+      "bg": "track", "music": "music_romance_adventurous",
+      "lines": {
+        "30": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0056_8": {
+      "bg": "track", "music": "music_romance_tense_action"
+    },
+    "outro_prim_0056_8": {
+      "bg": "track", "music": "music_romance_tense_action",
+      "lines": {
+        "4": {"music": "music_romance_sentimental"},
+        "7": {"music": "music_romance_tense_electronic"},
+        "21": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0056_9": {
+      "bg": "school_front", "music": "music_romance_sentimental",
+      "narration": ["On the morning of the meet, the bus you rented rolls up in front of the school."],
+      "lines": {
+        "1": {"bg": "bus_stop"},
+        "9": {"music": "music_romance_tense_brewing"},
+        "14": {"bg": "hearst_field", "music": "music_adventure_exciting"},
+        "18": {"skip": true},
+        "19": {"skip": true}
+      }
+    }
+  }
+}

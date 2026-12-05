@@ -1,0 +1,124 @@
+{
+  "about": "Opening Night (batch 5, 2026-12-05): Koh drops out, Katherine takes over Lady Venom, the acting crash course, promoting the play in character, Katherine's mother on the phone, 'Flutterkiss Manor' from the funeral to the double wedding, and the cast party at Mia's.",
+  "scenes": {
+    "intro_prim_0046_1": {
+      "bg": "auditorium", "music": "music_romance_tense_new",
+      "narration": ["In the auditorium, you show Katherine and Mia the text Koh just sent you."],
+      "lines": {
+        "10": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0046_1": {
+      "bg": "auditorium", "music": "music_romance_upbeat"
+    },
+    "intro_prim_0046_2": {
+      "bg": "auditorium", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0046_2": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "lines": {
+        "16": {"music": "music_romance_upbeat"},
+        "21": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_prim_0046_3": {
+      "bg": "street", "music": "music_romance_hijinks",
+      "narration": ["Mia raids the costume closet and turns you into Cousin {YOU}, wig, frock coat and all. Then you splurge on a stack of glossy posters to hand out."],
+      "lines": {
+        "15": {"bg": "backstage", "music": "music_adventure_exciting"},
+        "18": {"music": "music_romance_tense_brewing"},
+        "22": {"bg": "alley", "music": "music_adventure_sad"}
+      }
+    },
+    "intro_prim_0046_4": {
+      "bg": "alley", "music": "music_adventure_sad"
+    },
+    "outro_prim_0046_4": {
+      "bg": "alley", "music": "music_adventure_sad",
+      "lines": {
+        "6": {"music": "music_romance_sentimental"},
+        "17": {"bg": "backstage", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0046_5": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_wistful",
+      "lines": {
+        "6": {"music": "music_romance_comedy_mischief"},
+        "7": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are among them, in aprons and caps."]}
+      }
+    },
+    "outro_prim_0046_5": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "22": {"bg": "backstage", "music": "music_romance_thoughtful"}
+      }
+    },
+    "inter_julian": {
+      "bg": "backstage", "music": "music_romance_action_fun",
+      "narration": ["You grab a stack of scripts, and Julian and Payton run their lines in the wings."],
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_romcom"},
+        "18": {"music": "music_romance_love_sad"},
+        "22": {"bg": "backstage", "music": "music_romance_romcom"}
+      }
+    },
+    "inter_payton": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_romcom",
+      "lines": {
+        "3": {"fix": {"letter....": "letter..."}},
+        "9": {"music": "music_romance_wistful"},
+        "17": {"bg": "backstage", "music": "music_romance_romcom"}
+      }
+    },
+    "outro_prim_0046_6": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"},
+        "24": {"music": "music_romance_tense_brewing"},
+        "29": {"bg": "backstage", "music": "music_romance_action_fun"}
+      }
+    },
+    "intro_prim_0046_7": {
+      "bg": "backstage", "music": "music_romance_action_fun",
+      "narration": ["You find {QUEST_CHAR_2_NAME}, your Prime Minister, already in costume: top hat, sash and a chestful of medals."],
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_thoughtful"},
+        "9": {"bg": "backstage"},
+        "11": {"bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_adventure_exciting"}
+      }
+    },
+    "outro_prim_0046_7": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_wistful",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "15": {"bg": "backstage", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0046_8": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_adventure_exciting",
+      "narration": ["The curtain rises on the ball. {QUEST_CHAR_1_NAME} mingles with the elegant guests, while {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} stand stiffly by the door as the Prime Minister's guards."],
+      "lines": {
+        "3": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_prim_0046_8": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_tense_action",
+      "lines": {
+        "9": {"music": "music_romance_drama"},
+        "13": {"music": "music_romance_sentimental"},
+        "22": {"music": "music_romance_upbeat"},
+        "30": {"music": "music_romance_cheerful"},
+        "37": {"music": "music_romance_thoughtful"},
+        "43": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0046_9": {
+      "bg": "party/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "13": {"music": "music_romance_friendly"},
+        "18": {"music": "music_romance_tense_brewing"},
+        "22": {"skip": true}
+      }
+    }
+  }
+}

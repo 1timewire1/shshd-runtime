@@ -1,0 +1,83 @@
+{
+  "about": "The Mastermind (batch 8, 2026-12-05): Koh nearly blows your cover outside Burger Baron, the envelope on the mail truck, Wes's fake business offer, the disguise, the cameras at the meeting spot (empty lot, junkyard or graveyard), Razor revealed and the deal, the fireworks in your locker, the expulsion and your friends driving off one by one.",
+  "scenes": {
+    "intro_prim_0078_mastermind_1": {
+      "bg": "ch:bgz_romance_ext_restaurant_street_generic_night", "music": "music_crime_chill_long",
+      "lines": {
+        "13": {"music": "music_romance_tense_brewing"},
+        "16": {"fix": {"who knows that he": "who knows what he"}},
+        "19": {"bg": "street/night", "music": "music_romance_tense_action"}
+      }
+    },
+    "outro_prim_0078_mastermind_1": {
+      "bg": "ch:bgz_romance_ext_alleyway_city_night", "music": "music_romance_tense_action",
+      "lines": {
+        "7": {"bg": "city/night", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0078_mastermind_2": {
+      "bg": "city/night", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0078_mastermind_2": {
+      "bg": "diner/night", "music": "music_crime_chill_long",
+      "lines": {
+        "15": {"bg": "quad", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_prim_0078_mastermind_3": {
+      "bg": "ch:bgz_crime_int_shop_fashion_neutral", "music": "music_romance_comedy_mischief",
+      "narration": ["Your friends tag along to the mall, where you pick out a new outfit and change in the fitting room."]
+    },
+    "outro_prim_0078_mastermind_4": {
+      "bg": "car/night", "music": "music_crime_chill_long",
+      "narration": ["Near midnight, you and your friends set out for the meeting spot, loaded down with Nishan's gear."],
+      "lines": {
+        "0": {"bg": "ch:bg_flat_ext_lot_abandoned_night"},
+        "2": {"bg": "ch:bgz_romance_ext_grounds_dumping_night"},
+        "11": {"bg": "ch:bgz_romance_ext_graveyard_foggy_night"},
+        "19": {"music": "music_romance_sentimental"},
+        "24": {"music": "music_crime_chill_long"},
+        "32": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0078_mastermind_5": {
+      "music": "music_romance_tense_electronic",
+      "lines": {
+        "16": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_prim_0078_mastermind_5": {
+      "music": "music_romance_tense_electronic",
+      "lines": {
+        "57": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0078_mastermind_6": {
+      "bg": "office", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"bg": "hallway"},
+        "10": {"music": "music_romance_tense_brewing"},
+        "17": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0078_mastermind_6": {
+      "bg": "hallway", "music": "music_romance_drama",
+      "lines": {
+        "28": {"music": "music_adventure_sad"},
+        "31": {"bg": "school_front"}
+      }
+    },
+    "intro_prim_0078_mastermind_7": {
+      "bg": "parking_lot", "music": "music_adventure_sad"
+    },
+    "outro_prim_0078_mastermind_7": {
+      "bg": "parking_lot", "music": "music_crime_sad_long",
+      "lines": {
+        "4": {"fix": {"served your out your": "served out your"}},
+        "24": {"skip": true},
+        "25": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["You look back at the school you built, and wonder if you'll ever set foot in it again."]}
+}

@@ -1,0 +1,70 @@
+{
+  "about": "A House Divided (batch 7, 2026-12-05): the Warren Grant committee, Wes goes dark, Nishan's annotated budget, Julian's astro-turf field, the party where everyone takes sides, Koh opens the vote to the whole school, Wes's video of Max at Coffee Espress.",
+  "scenes": {
+    "intro_prim_0065_1": {
+      "bg": "hallway", "music": "music_romance_upbeat",
+      "lines": {
+        "0": {"fix": {"stationary": "stationery"}},
+        "4": {"bg": "ch:bgz_romance_int_conference_small_basic_neutral"},
+        "15": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0065_1": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "13": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0065_2": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0065_2": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0065_3": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0065_3": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "12": {"music": "music_romance_tense_sad"},
+        "14": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0065_4": {
+      "bg": "party/night", "music": "music_romance_indie_upbeat",
+      "narration": ["That evening, you throw a party to help everyone unwind. For a few hours, nobody says a word about the money."],
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"},
+        "10": {"fix": {"art and english": "art and English"}},
+        "40": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_prim_0065_5": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_tense_sad"
+    },
+    "outro_prim_0065_5": {
+      "bg": "ch:bgz_romance_int_conference_small_basic_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "5": {"music": "music_romance_tense_brewing"},
+        "18": {"bg": "hallway", "music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0065_6": {
+      "bg": "hallway", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0065_6": {
+      "bg": "hallway", "music": "music_crime_chill_long",
+      "lines": {
+        "22": {"music": "music_romance_tense_brewing"},
+        "34": {"music": "music_romance_thoughtful"},
+        "39": {"skip": true},
+        "40": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Somewhere down the hall, the shouting over the budget is only getting louder."]}
+}

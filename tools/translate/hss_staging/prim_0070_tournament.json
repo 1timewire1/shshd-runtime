@@ -1,0 +1,79 @@
+{
+  "about": "Dodge City (batch 8, 2026-12-05): Payton's record win and Wes's questions on the sidelines, the celebrity team, the varsity captains and Julian's rumoured skills, the semi-final against the student council, Mia's team at the drinking fountains, the final and Julian's catch, the last duel with Payton, and Payton's after-party.",
+  "picks": {"prim_0070_tournament_3": {"2": {"gender": "male"}}},
+  "scenes": {
+    "intro_prim_0070_tournament_1": {
+      "bg": "gym", "music": "music_romance_adventurous",
+      "lines": {
+        "4": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_prim_0070_tournament_1": {
+      "bg": "gym", "music": "music_romance_friendly",
+      "lines": {
+        "27": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0070_tournament_2": {
+      "bg": "gym", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0070_tournament_2": {
+      "bg": "gym", "music": "music_romance_hijinks"
+    },
+    "intro_prim_0070_tournament_3": {
+      "bg": "gym", "music": "music_romance_comedy_mischief"
+    },
+    "outro_prim_0070_tournament_3": {
+      "bg": "gym", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0070_tournament_4": {
+      "bg": "gym", "music": "music_adventure_exciting",
+      "lines": {
+        "5": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0070_tournament_4": {
+      "bg": "gym", "music": "music_romance_tense_action",
+      "lines": {
+        "25": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0070_tournament_5": {
+      "bg": "hallway", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0070_tournament_5": {
+      "bg": "hallway", "music": "music_romance_tense_brewing",
+      "lines": {
+        "15": {"bg": "gym", "music": "music_romance_drama"}
+      }
+    },
+    "intro_prim_0070_tournament_6": {
+      "bg": "gym", "music": "music_romance_tense_action"
+    },
+    "outro_prim_0070_tournament_6": {
+      "bg": "gym", "music": "music_romance_tense_action",
+      "lines": {
+        "11": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_prim_0070_tournament_7": {
+      "bg": "gym", "music": "music_romance_drama"
+    },
+    "outro_prim_0070_tournament_7": {
+      "bg": "gym", "music": "music_romance_drama",
+      "lines": {
+        "36": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_prim_0070_tournament_8": {
+      "bg": "party/night", "music": "music_romance_friendly",
+      "narration": ["That evening, everyone heads over to Payton's house."],
+      "lines": {
+        "9": {"music": "music_romance_hijinks"}
+      }
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "about": "The Parent Trap (batch 6, 2026-12-05): Katherine's lunch visit, the lion statues and hedges, the fountains, cleaning up the Slacker Hangout, Lacey back at Athena Academy, the war room in the Prep Hangout, the guys mistaken for servants, the banquet, the polo display and the fireworks.",
+  "scenes": {
+    "intro_prim_0053_1": {
+      "bg": "school_front", "music": "music_romance_friendly"
+    },
+    "outro_prim_0053_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "narration": ["Over by the tiger statue, the rest of your friends gather around Katherine."],
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0053_2": {
+      "bg": "garden", "music": "music_romance_upbeat",
+      "narration": ["You call in a landscaping crew and pay them extra to work fast."]
+    },
+    "outro_prim_0053_3": {
+      "bg": "garden", "music": "music_romance_cheerful",
+      "narration": ["The crew comes back with blueprints copied from a French palace, and the bill is even bigger than the last one."],
+      "lines": {
+        "11": {"fix": {"there are a still a lot": "there are still a lot"}, "music": "music_romance_thoughtful"},
+        "16": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0053_4": {
+      "bg": "skate_park", "music": "music_romance_comedy_mischief"
+    },
+    "outro_prim_0053_4": {
+      "bg": "skate_park", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"fix": {"planning.... gone": "planning... gone"}},
+        "34": {"fix": {"Uhh.... we": "Uhh... we"}},
+        "66": {"music": "music_romance_sentimental"},
+        "72": {"music": "music_romance_friendly"},
+        "86": {"bg": "parking_lot"}
+      }
+    },
+    "intro_prim_0053_5": {
+      "bg": "ch:bgz_romance_ext_garden_courtyard_campus_gothic_day", "music": "music_romance_friendly",
+      "lines": {
+        "3": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0053_5": {
+      "bg": "ch:bgz_romance_ext_garden_courtyard_campus_gothic_day", "music": "music_romance_drama",
+      "lines": {
+        "22": {"bg": "quad", "music": "music_romance_thoughtful"},
+        "27": {"music": "music_romance_sentimental"},
+        "39": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0053_6": {
+      "bg": "cafe", "music": "music_crime_chill_long",
+      "lines": {
+        "8": {"fix": {"venn diagrams": "Venn diagrams"}}
+      }
+    },
+    "outro_prim_0053_6": {
+      "bg": "cafe", "music": "music_crime_chill_long",
+      "lines": {
+        "11": {"music": "music_romance_tense_sad"},
+        "18": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0053_7": {
+      "bg": "parking_lot/sunset", "music": "music_romance_hijinks",
+      "narration": ["Within minutes, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are waiting by the curb in blazers and pressed slacks, ready to play welcoming committee."]
+    },
+    "outro_prim_0053_7": {
+      "bg": "parking_lot/sunset", "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"bg": "garden/sunset"},
+        "10": {"bg": "field/night", "music": "music_adventure_exciting"},
+        "14": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0053_8": {
+      "bg": "field/night", "music": "music_romance_comedy_mischief",
+      "narration": ["Koh strides along the sideline, with {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} hauling a crate between them."]
+    },
+    "outro_prim_0053_8": {
+      "bg": "field/night", "music": "music_romance_tense_action",
+      "lines": {
+        "10": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Smoke drifts over the trampled flower boxes as the last firework fizzles out."]}
+}

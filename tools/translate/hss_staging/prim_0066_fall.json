@@ -1,0 +1,100 @@
+{
+  "about": "Divided We Fall (batch 7, 2026-12-05): the grant opened to the whole school, chasing Julian to the Artist Hangout and Nishan to the Musician Hangout, the marching band rally and the hacked scoreboard, the hackers in the computer lab, the Slackers' texts, Max's video shown to everyone, the assembly in uproar and Katherine's plan for Washington D.C.",
+  "scenes": {
+    "outro_prim_0066_1": {
+      "bg": "classroom", "music": "music_hss_bgm",
+      "narration": ["Your school is seventy-five students strong now, and you can't stop thinking about Max's plan to tear it apart."],
+      "lines": {
+        "6": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0066_2": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0066_2": {
+      "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_hijinks"
+    },
+    "intro_prim_0066_3": {
+      "bg": "quad", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0066_3": {
+      "bg": "band_room", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} sit gathered in front of the screen."]},
+        "16": {"fix": {"musn't": "mustn't"}},
+        "22": {"music": "music_romance_marching"}
+      }
+    },
+    "intro_prim_0066_4": {
+      "bg": "field", "music": "music_romance_marching",
+      "lines": {
+        "3": {"narration": ["{QUEST_CHAR_1_NAME}, the school mascot, bounces up beside him."]},
+        "7": {"narration": ["Before you get far, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} block your path, instruments in hand."], "music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0066_4": {
+      "bg": "field", "music": "music_romance_tense_brewing",
+      "lines": {
+        "15": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0066_5": {
+      "bg": "computer_lab", "music": "music_romance_hijinks",
+      "lines": {
+        "1": {"narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are huddled over a keyboard, while {QUEST_CHAR_1_NAME} reads quietly in the corner."]}
+      }
+    },
+    "outro_prim_0066_5": {
+      "bg": "computer_lab", "music": "music_romance_tense_electronic",
+      "lines": {
+        "12": {"bg": "hallway"},
+        "14": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0066_6": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "narration": ["You follow Wes across campus."],
+      "lines": {
+        "2": {"bg": "rec_room"}
+      }
+    },
+    "outro_prim_0066_6": {
+      "bg": "rec_room", "music": "music_romance_hijinks"
+    },
+    "intro_prim_0066_7": {
+      "bg": "rec_room", "music": "music_romance_comedy_mischief",
+      "narration": ["While you wait, Wes slips out, promising to be right back."]
+    },
+    "outro_prim_0066_7": {
+      "bg": "rec_room", "music": "music_romance_tense_electronic",
+      "lines": {
+        "8": {"music": "music_romance_thoughtful"},
+        "14": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0066_8": {
+      "bg": "auditorium", "music": "music_adventure_exciting",
+      "lines": {
+        "2": {"music": "music_romance_tense_brewing"},
+        "6": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_prim_0066_8": {
+      "bg": "auditorium", "music": "music_romance_tense_brewing",
+      "lines": {
+        "4": {"narration": ["{QUEST_CHAR_3_NAME} calls out from among the athletes in the crowd."]},
+        "10": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_prim_0066_9": {
+      "bg": "auditorium", "music": "music_romance_thoughtful",
+      "lines": {
+        "13": {"music": "music_romance_upbeat"},
+        "14": {"fix": {"Warren grant": "Warren Grant"}},
+        "23": {"skip": true},
+        "24": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Before the assembly even lets out, Katherine is already planning what to pack for Washington D.C."]}
+}

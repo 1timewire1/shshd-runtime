@@ -1,0 +1,92 @@
+{
+  "about": "Young Leaders Conference (batch 7, 2026-12-05): registration and Lacey's challenge, the Entrepreneur Challenge teams, picking the magazine, Lacey taking charge, the business center walkout, Mia's suspicions, following Lacey's cab to the open-mic cafe, the business plan, the pitch and Katherine's certificate, goodbye to Lacey and the flight home.",
+  "scenes": {
+    "intro_prim_0068_leaders_1": {
+      "bg": "hotel", "music": "music_romance_upbeat",
+      "lines": {
+        "12": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0068_leaders_1": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "15": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0068_leaders_2": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0068_leaders_2": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_romance_tense_electronic"
+    },
+    "intro_prim_0068_leaders_3": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "1": {"fix": {"visual aides": "visual aids"}},
+        "3": {"fix": {"visual aides": "visual aids"}}
+      }
+    },
+    "outro_prim_0068_leaders_3": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "5": {"fix": {"visual aides": "visual aids"}},
+        "12": {"bg": "ch:bgz_romance_int_hotel_table_lounge_neutral", "music": "music_romance_friendly"},
+        "20": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0068_leaders_4": {
+      "bg": "ch:bgz_romance_int_hotel_table_lounge_neutral", "music": "music_romance_tense_sad"
+    },
+    "outro_prim_0068_leaders_4": {
+      "bg": "ch:bgz_romance_int_hotel_table_lounge_neutral", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0068_leaders_5": {
+      "bg": "street", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"bg": "car"},
+        "12": {"bg": "cafe"},
+        "15": {"fix": {"your henchman": "your henchmen"}},
+        "16": {"music": "music_romance_thoughtful"},
+        "26": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0068_leaders_6": {
+      "bg": "cafe", "music": "music_romance_upbeat",
+      "lines": {
+        "2": {"fix": {"visual aides": "visual aids"}}
+      }
+    },
+    "outro_prim_0068_leaders_6": {
+      "bg": "cafe", "music": "music_romance_upbeat",
+      "lines": {
+        "11": {"music": "music_romance_tense_action"},
+        "14": {"bg": "car"},
+        "15": {"bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0068_leaders_7": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_adventure_exciting"
+    },
+    "outro_prim_0068_leaders_7": {
+      "bg": "ch:bg_romance_int_lecture_hall_neutral", "music": "music_adventure_sad",
+      "lines": {
+        "6": {"music": "music_romance_cheerful"},
+        "15": {"bg": "hotel_room"}
+      }
+    },
+    "intro_prim_0068_leaders_8": {
+      "bg": "hotel", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"fix": {"Not quite. there's": "Not quite. There's"}},
+        "6": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0068_leaders_8": {
+      "bg": "plane", "music": "music_romance_sentimental",
+      "lines": {
+        "18": {"skip": true},
+        "19": {"skip": true}
+      }
+    }
+  }
+}

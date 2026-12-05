@@ -1,0 +1,96 @@
+{
+  "about": "Cross-Town Dance (batch 7, 2026-12-05): the last-minute checks in the gym, nobody dancing, Payton's matchmaking, Julian's partner, Katherine's slow dance, Kara sees Nishan with Sakura, pizza for four schools, Wes's love fortunes, Julian grills Hope's partner, Kara apologizes, Max and Lacey walk in.",
+  "picks": {"prim_0063_crosstown_2": {"2": {"choose": true, "ask": "Who should dance with Julian?"}},
+            "prim_0063_crosstown_5": {"2": {"choose": true, "ask": "Who should dance with Wes?"}},
+            "prim_0063_crosstown_6": {"1": {"choose": true, "ask": "Who should dance with Hope?"}}},
+  "scenes": {
+    "intro_prim_0063_1": {
+      "bg": "dance", "music": "music_romance_action_fun",
+      "lines": {
+        "17": {"music": "music_adventure_exciting"}
+      }
+    },
+    "outro_prim_0063_1": {
+      "bg": "dance", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "5": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0063_2": {
+      "bg": "dance", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"narration": ["Payton nudges Julian's dance partner forward."]}
+      }
+    },
+    "outro_prim_0063_2": {
+      "bg": "dance", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "1": {"music": "music_romance_romcom"},
+        "31": {"music": "music_romance_romcom"},
+        "55": {"music": "music_romance_upbeat", "text": "When the song ends, you find Payton at the edge of the dance floor, grinning from ear to ear."}
+      }
+    },
+    "intro_prim_0063_3": {
+      "bg": "dance", "music": "music_romance_friendly",
+      "lines": {
+        "6": {"music": "music_romance_romcom"},
+        "8": {"narration": ["Katherine's sweetheart steps up beside her and holds out a hand."]}
+      }
+    },
+    "outro_prim_0063_3": {
+      "bg": "dance", "music": "music_romance_romcom",
+      "lines": {
+        "0": {"text": "Katherine lets her date lead her away from the tea table."},
+        "6": {"music": "music_romance_sentimental"},
+        "58": {"music": "music_romance_love_sad"},
+        "66": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0063_4": {
+      "bg": "dance", "music": "music_romance_friendly",
+      "narration": ["You phone in an order big enough to feed four schools."],
+      "lines": {
+        "12": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0063_5": {
+      "bg": "dance", "music": "music_romance_hijinks",
+      "lines": {
+        "13": {"narration": ["Right on cue, Wes's dance partner jumps in."]}
+      }
+    },
+    "outro_prim_0063_5": {
+      "bg": "dance", "music": "music_romance_romcom",
+      "lines": {
+        "63": {"music": "music_romance_friendly"}
+      }
+    },
+    "intro_prim_0063_6": {
+      "bg": "dance", "music": "music_romance_friendly",
+      "narration": ["You bring {QUEST_CHAR_1_NAME} along to meet Hope."],
+      "lines": {
+        "7": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0063_6": {
+      "bg": "dance", "music": "music_romance_hijinks",
+      "lines": {
+        "9": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_prim_0063_7": {
+      "bg": "dance", "music": "music_romance_indie_upbeat",
+      "narration": ["You and Payton finally hit the dance floor yourselves, and for a few songs, nobody plays matchmaker."],
+      "lines": {
+        "11": {"music": "music_romance_thoughtful"},
+        "16": {"music": "music_romance_sentimental"},
+        "28": {"music": "music_romance_tense_new"},
+        "37": {"music": "music_romance_tense_brewing"},
+        "46": {"skip": true},
+        "47": {"skip": true},
+        "48": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["You watch Max twirl Lacey under the lights. He hasn't stopped smiling since he walked in."]}
+}

@@ -1,0 +1,91 @@
+{
+  "about": "Koh Court (batch 6, 2026-12-05): Koh's guardianship hearing, the Code Purple makeover, three jobs at the mall and the coffee shop, the auto shop, the social worker on the witness list, the apology letter, the courthouse steps, and Koh's thank-you dinner at her grandma's house.",
+  "scenes": {
+    "outro_prim_0049_1": {
+      "bg": "classroom", "music": "music_romance_thoughtful",
+      "narration": ["After the last bell, you and Mia hang back in an empty classroom with Koh."],
+      "lines": {
+        "9": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0049_2": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "narration": ["Within minutes of Mia's text, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} come hurrying through the door."]
+    },
+    "outro_prim_0049_2": {
+      "bg": "classroom", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_prim_0049_3_icecream": {
+      "bg": "mall_inside", "music": "music_romance_hijinks"
+    },
+    "inter_prim_0049_3_sunglass": {
+      "bg": "mall_inside", "music": "music_romance_comedy_mischief"
+    },
+    "outro_prim_0049_3": {
+      "bg": "cafe", "music": "music_romance_hijinks",
+      "lines": {
+        "1": {"fix": {"frappucino": "frappuccino"}},
+        "4": {"music": "music_adventure_sad"},
+        "12": {"bg": "garage", "music": "music_romance_upbeat"},
+        "17": {"bg": "cafeteria", "music": "music_romance_sentimental"},
+        "22": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_prim_0049_4": {
+      "bg": "cafeteria", "music": "music_romance_action_fun",
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0049_4": {
+      "bg": "cafeteria", "music": "music_romance_tense_sad",
+      "lines": {
+        "6": {"music": "music_crime_sad_long"},
+        "12": {"music": "music_romance_hijinks"},
+        "16": {"bg": "library"}
+      }
+    },
+    "inter_prim_0049_5": {
+      "bg": "library", "music": "music_romance_thoughtful",
+      "after": ["By the time the library closes, Koh has a letter she can live with, sealed in an envelope."]
+    },
+    "outro_prim_0049_5": {
+      "bg": "house/night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "6": {"bg": "car/night", "music": "music_romance_thoughtful"},
+        "9": {"bg": "ch:bgz_romance_ext_entrance_courthouse_intimidating_day", "music": "music_romance_friendly"},
+        "14": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0049_6": {
+      "bg": "ch:bgz_romance_int_hallway_courthouse_neutral", "music": "music_adventure_exciting"
+    },
+    "outro_prim_0049_6": {
+      "bg": "ch:bgz_romance_ext_entrance_courthouse_intimidating_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "3": {"music": "music_adventure_sad"},
+        "7": {"music": "music_romance_cheerful"},
+        "13": {"bg": "parking_lot", "music": "music_romance_upbeat"},
+        "17": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0049_7": {
+      "bg": "house/night", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0049_7": {
+      "bg": "kitchen/night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "3": {"music": "music_romance_sentimental"},
+        "12": {"music": "music_romance_indie_upbeat"},
+        "19": {"music": "music_romance_tense_brewing"},
+        "23": {"skip": true},
+        "24": {"skip": true},
+        "25": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Mia is already reaching for her jacket. Whatever Brigette and Katherine want, it can't wait."]}
+}

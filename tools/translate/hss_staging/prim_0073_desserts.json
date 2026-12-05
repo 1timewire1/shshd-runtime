@@ -1,0 +1,97 @@
+{
+  "about": "Just Desserts (batch 8, 2026-12-05): the finals announced and Sakura's challenge, brainstorming on campus, the Marky Mart snack run, Bonbon's tiered desserts, Koh storms out, Chaos Pudding in Koh's kitchen, the final round in Cafeteria Stadium, the win and Koh at the cooking station.",
+  "scenes": {
+    "intro_prim_0073_desserts_1": {
+      "bg": "cafeteria", "music": "music_adventure_exciting",
+      "narration": ["The cafeteria is still buzzing after the first round of the cook-off. Nishan steps up to the front of the stage."],
+      "lines": {
+        "5": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0073_desserts_1": {
+      "bg": "cafeteria", "music": "music_romance_tense_electronic",
+      "lines": {
+        "10": {"music": "music_romance_upbeat", "narration": ["Mia calls out to the finalists from the judges' table."]}
+      }
+    },
+    "intro_prim_0073_desserts_2": {
+      "bg": "quad", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0073_desserts_2": {
+      "bg": "quad", "music": "music_romance_hijinks",
+      "lines": {
+        "3": {"fix": {"carmel": "caramel"}},
+        "10": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0073_desserts_3": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "narration": ["Katherine and Payton are up for it, and so are their friends {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}."],
+      "lines": {
+        "0": {"bg": "car"},
+        "5": {"bg": "store"}
+      }
+    },
+    "outro_prim_0073_desserts_3": {
+      "bg": "parking_lot", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "29": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0073_desserts_4": {
+      "bg": "street", "music": "music_romance_cheerful",
+      "lines": {
+        "2": {"bg": "ch:bgz_romance_int_room_tea_fancy_neutral"}
+      }
+    },
+    "intro_prim_0073_desserts_5": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_cheerful",
+      "lines": {
+        "27": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0073_desserts_5": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "11": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_prim_0073_desserts_6": {
+      "bg": "street/sunset", "music": "music_adventure_sad",
+      "lines": {
+        "3": {"bg": "house/night"},
+        "5": {"music": "music_romance_tense_new"},
+        "8": {"bg": "kitchen/night"}
+      }
+    },
+    "outro_prim_0073_desserts_6": {
+      "bg": "kitchen/night", "music": "music_romance_thoughtful",
+      "lines": {
+        "17": {"music": "music_romance_sentimental"},
+        "24": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0073_desserts_7": {
+      "bg": "cafeteria", "music": "music_adventure_exciting"
+    },
+    "outro_prim_0073_desserts_7": {
+      "bg": "cafeteria", "music": "music_romance_tense_action",
+      "lines": {
+        "15": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0073_desserts_8": {
+      "bg": "cafeteria", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0073_desserts_8": {
+      "bg": "cafeteria", "music": "music_romance_hijinks",
+      "lines": {
+        "10": {"music": "music_romance_tense_electronic"},
+        "17": {"music": "music_romance_cheerful"},
+        "24": {"music": "music_romance_sentimental"},
+        "32": {"skip": true},
+        "33": {"skip": true}
+      }
+    }
+  }
+}

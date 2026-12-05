@@ -1,0 +1,94 @@
+{
+  "about": "HeroCon (batch 7, 2026-12-05): the convention floor and the matching badges, Artists' Alley and the game demos, Kara takes Nishan to the k-drama meet-and-greet, the Revengers screening with Sakura, the lobby, the Silly Little Gossips panel and security, Street Brawler at the arcade, the food court, the LoC gaming panel, making up backstage, the after-party with Starlight and the ride home.",
+  "scenes": {
+    "intro_prim_0060_1": {
+      "bg": "ch:bgz_romance_int_convention_floor_day", "music": "music_adventure_exciting",
+      "lines": {
+        "11": {"music": "music_romance_tense_electronic"},
+        "21": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_prim_0060_1": {
+      "bg": "ch:bgz_romance_int_convention_floor_day", "music": "music_romance_action_fun",
+      "lines": {
+        "29": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0060_2": {
+      "bg": "ch:bgz_romance_int_convention_stage_modern_spotlights_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "8": {"fix": {"plotholes": "plot holes"}, "music": "music_romance_love_sad"}
+      }
+    },
+    "outro_prim_0060_2": {
+      "bg": "ch:bgz_romance_int_convention_stage_modern_spotlights_neutral", "music": "music_romance_love_sad",
+      "lines": {
+        "11": {"fix": {"tv spin-off": "TV spin-off"}},
+        "24": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_prim_0060_3": {
+      "bg": "ch:bgz_romance_int_convention_floor_day", "music": "music_romance_friendly"
+    },
+    "outro_prim_0060_3": {
+      "bg": "ch:bgz_romance_int_convention_floor_day", "music": "music_romance_cheerful",
+      "lines": {
+        "13": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_prim_0060_4": {
+      "bg": "ch:bgz_romance_int_convention_stage_modern_spotlights_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0060_4": {
+      "bg": "ch:bgz_romance_int_convention_stage_modern_spotlights_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"},
+        "16": {"bg": "ch:bgz_romance_int_convention_floor_day"}
+      }
+    },
+    "intro_prim_0060_5": {
+      "bg": "arcade", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0060_5": {
+      "bg": "arcade", "music": "music_romance_tense_action",
+      "lines": {
+        "12": {"music": "music_romance_tense_sad"},
+        "36": {"music": "music_adventure_sad"}
+      }
+    },
+    "inter_food": {
+      "bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral", "music": "music_romance_friendly"
+    },
+    "outro_prim_0060_6": {
+      "bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0060_7": {
+      "bg": "ch:bgz_romance_int_hall_food_court_booths_tables_neutral", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0060_7": {
+      "bg": "ch:bgz_romance_int_convention_stage_modern_spotlights_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "10": {"music": "music_romance_upbeat"},
+        "14": {"bg": "backstage"}
+      }
+    },
+    "intro_prim_0060_8": {
+      "bg": "backstage", "music": "music_romance_sentimental",
+      "lines": {
+        "18": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0060_8": {
+      "bg": "party/night", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "9": {"bg": "hotel", "music": "music_romance_friendly"},
+        "23": {"skip": true},
+        "24": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["The van pulls out of the hotel lot, and HeroCon shrinks away behind you."]}
+}

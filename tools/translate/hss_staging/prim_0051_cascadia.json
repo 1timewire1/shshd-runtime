@@ -1,0 +1,94 @@
+{
+  "about": "A Scandal in Cascadia (batch 6, 2026-12-05): Nishan's investigation of the dining car, the green trail to the baggage car and the falling trunks, Joe Mama and Yolo Swaggins, Jack Carver's alibi, the cheerleaders, the breaker room and Payton's nail polish, your deduction, and Kara.",
+  "scenes": {
+    "intro_prim_0051_1": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_tense_new"
+    },
+    "outro_prim_0051_1": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_crime_chill_long"
+    },
+    "intro_prim_0051_2": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "4": {"bg": "ch:bgz_romance_int_backstage_storage_props_costumes_neutral"},
+        "9": {"skip": true},
+        "10": {"skip": true}
+      }
+    },
+    "outro_prim_0051_2": {
+      "bg": "ch:bgz_romance_int_backstage_storage_props_costumes_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "2": {"music": "music_romance_tense_action"},
+        "22": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0051_3": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_prim_0051_3": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "9": {"music": "music_crime_chill_long"},
+        "11": {"fix": {"whip cream": "whipped cream"}}
+      }
+    },
+    "intro_prim_0051_4": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0051_4": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_tense_brewing",
+      "lines": {
+        "6": {"music": "music_romance_drama"},
+        "10": {"fix": {"release's": "releases"}},
+        "11": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0051_5": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_romance_friendly"
+    },
+    "outro_prim_0051_5": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0051_6": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0051_6": {
+      "bg": "ch:bgz_historical_int_room_boiler_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "13": {"bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_hijinks"}
+      }
+    },
+    "inter_deduce": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_crime_chill_long",
+      "lines": {
+        "1": {"fix": {"calls it,": "calls it."}}
+      },
+      "after": ["You go over the facts one last time, and this time, every clue points to the same name."]
+    },
+    "outro_prim_0051_7": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"music": "music_romance_drama"},
+        "18": {"music": "music_romance_adventurous"}
+      }
+    },
+    "intro_prim_0051_8": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_adventurous",
+      "narration": ["Payton and Mia join you, Nishan and Julian, and the five of you set off down the train."],
+      "lines": {
+        "4": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "outro_prim_0051_8": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_tense_electronic",
+      "lines": {
+        "16": {"music": "music_romance_thoughtful"},
+        "22": {"skip": true},
+        "23": {"skip": true}
+      }
+    }
+  }
+}

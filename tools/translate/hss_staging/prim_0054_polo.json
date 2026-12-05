@@ -1,0 +1,98 @@
+{
+  "about": "The Second Chance (batch 6, 2026-12-05): Wes stops Katherine's parents in the parking lot, Nishan's academics presentation, the drama club's not-a-musical, the challenge to beat Athena at polo, the rules and the practice match, Lacey as captain, the match, the foul and the decision.",
+  "scenes": {
+    "intro_prim_0054_1": {
+      "bg": "parking_lot/night", "music": "music_romance_tense_sad",
+      "lines": {
+        "6": {"narration": ["Wes, who has been leaning against a lamppost at the edge of the lot, straightens up."]}
+      }
+    },
+    "outro_prim_0054_1": {
+      "bg": "parking_lot/night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "11": {"music": "music_romance_thoughtful"},
+        "16": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0054_2": {
+      "bg": "classroom", "music": "music_romance_upbeat"
+    },
+    "outro_prim_0054_2": {
+      "bg": "classroom", "music": "music_romance_hijinks"
+    },
+    "intro_prim_0054_3": {
+      "bg": "auditorium", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0054_3": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "lines": {
+        "24": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0054_4": {
+      "bg": "auditorium", "music": "music_romance_friendly",
+      "lines": {
+        "4": {"narration": ["Julian leans over the back of a seat to listen in."]},
+        "10": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0054_4": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"music": "music_romance_sentimental"},
+        "11": {"music": "music_romance_hijinks"}
+      }
+    },
+    "inter_rules": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "narration": ["Mallets, helmets, saddles and a trailer full of borrowed horses take a big bite out of the school's savings."]
+    },
+    "inter_polo": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "lines": {
+        "50": {"music": "music_romance_adventurous"}
+      }
+    },
+    "outro_prim_0054_5": {
+      "bg": "field", "music": "music_romance_upbeat",
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"},
+        "7": {"music": "music_adventure_exciting"},
+        "13": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0054_6": {
+      "bg": "field", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0054_6": {
+      "bg": "field", "music": "music_romance_adventurous",
+      "lines": {
+        "32": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_prim_0054_7": {
+      "bg": "field", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0054_7": {
+      "bg": "field", "music": "music_romance_tense_action",
+      "lines": {
+        "0": {"fix": {"but Katherine quickly": "but Lacey quickly"}},
+        "26": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_prim_0054_8": {
+      "bg": "field", "music": "music_romance_tense_sad",
+      "lines": {
+        "12": {"music": "music_adventure_sad"}
+      }
+    },
+    "outro_prim_0054_8": {
+      "bg": "field", "music": "music_romance_cheerful",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"},
+        "13": {"music": "music_romance_upbeat"},
+        "16": {"skip": true}
+      }
+    }
+  }
+}

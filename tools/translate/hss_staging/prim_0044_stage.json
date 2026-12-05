@@ -1,0 +1,84 @@
+{
+  "about": "Setting the Stage (batch 5, 2026-12-05): Ezra's musical, Brigette and Katherine arrive by limo, the lyrics, the duet test, the new theater, auditions, recruiting Koh with special effects, and the first cast meeting.",
+  "scenes": {
+    "intro_prim_0044_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "7": {"fix": {"all-girl's school": "all-girls school"}}
+      }
+    },
+    "outro_prim_0044_1": {
+      "bg": "school_front", "music": "music_romance_hijinks",
+      "lines": {
+        "21": {"music": "music_romance_cheerful"}
+      }
+    },
+    "intro_prim_0044_2": {
+      "bg": "band_room", "music": "music_romance_hijinks",
+      "narration": ["That afternoon, Katherine brings her notebook to the band room, where Ezra is waiting at the piano."]
+    },
+    "outro_prim_0044_2": {
+      "bg": "band_room", "music": "music_romance_romcom"
+    },
+    "intro_prim_0044_3": {
+      "bg": "band_room", "music": "music_romance_romcom",
+      "narration": ["The next day, Ezra turns up at the band room hand in hand with {QUEST_CHAR_2_NAME}."]
+    },
+    "outro_prim_0044_3": {
+      "bg": "band_room", "music": "music_romance_romcom",
+      "lines": {
+        "10": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0044_4": {
+      "bg": "auditorium", "music": "music_romance_action_fun",
+      "narration": ["It takes more land, a winding stone path across campus and a big check from the school's savings, but by the end of the week it's finished."],
+      "lines": {
+        "13": {"music": "music_adventure_exciting"},
+        "21": {"music": "music_romance_hijinks"},
+        "34": {"text": "Sure thing! Let's find you something fabulous."},
+        "35": {"skip": true}
+      }
+    },
+    "inter_singing": {
+      "bg": "auditorium", "music": "music_romance_upbeat",
+      "narration": ["You pick out a purple gown covered in sparkles for Brigette, and she sweeps onto the stage already in character."],
+      "after": ["You run the song a few more times, until everyone has it down."]
+    },
+    "inter_acting": {
+      "bg": "auditorium", "music": "music_romance_cheerful"
+    },
+    "outro_prim_0044_5": {
+      "bg": "auditorium", "music": "music_romance_upbeat",
+      "lines": {
+        "8": {"bg": "quad", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0044_6": {
+      "bg": "quad", "music": "music_romance_comedy_mischief"
+    },
+    "outro_prim_0044_6": {
+      "bg": "quad", "music": "music_romance_comedy_mischief",
+      "narration": ["You text {QUEST_CHAR_3_NAME}, one of the sharpest science minds in school, who hurries right over."],
+      "lines": {
+        "12": {"music": "music_romance_action_fun"},
+        "19": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0044_7": {
+      "bg": "auditorium", "music": "music_romance_hijinks",
+      "lines": {
+        "2": {"narration": ["Down in the front row, {QUEST_CHAR_1_NAME} is talking right over her to {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]}
+      }
+    },
+    "outro_prim_0044_7": {
+      "bg": "auditorium", "music": "music_romance_upbeat",
+      "lines": {
+        "10": {"music": "music_romance_hijinks"},
+        "24": {"music": "music_romance_tense_brewing"},
+        "31": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Across the stage, Katherine nods along to yet another suggestion."]}
+}

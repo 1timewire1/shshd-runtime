@@ -1,0 +1,78 @@
+{
+  "about": "Hot on the Trail (batch 8, 2026-12-05): the milk tea cafe and Mia's fight with Max, Professor Edwin's community service groups, the food drive in Hearst's gym, the reinforcements and the Shakespearean insults, Max and the can of peaches, Nishan's doubts on the way to the library, Max talks, and the receipt at the Prep Hangout with the address of Spicy Boyz.",
+  "scenes": {
+    "intro_prim_0076_trail_1": {
+      "bg": "cafe", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0076_trail_1": {
+      "bg": "cafe", "music": "music_crime_chill_long",
+      "narration": ["Wes leans in across the table."],
+      "lines": {
+        "13": {"bg": "classroom", "music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0076_trail_2": {
+      "bg": "hearst_front", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0076_trail_2": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "6": {"music": "music_romance_thoughtful"},
+        "12": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0076_trail_3": {
+      "bg": "gym", "music": "music_romance_upbeat"
+    },
+    "outro_prim_0076_trail_3": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "5": {"fix": {"six o' clock": "six o'clock"}, "music": "music_romance_comedy_mischief"},
+        "23": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0076_trail_4": {
+      "bg": "gym", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0076_trail_4": {
+      "bg": "gym", "music": "music_romance_tense_electronic",
+      "lines": {
+        "11": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0076_trail_5": {
+      "bg": "hearst_hallway", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0076_trail_5": {
+      "bg": "hearst_hallway", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "13": {"bg": "library"},
+        "17": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "inter_max": {
+      "bg": "library", "music": "music_romance_tense_electronic",
+      "lines": {
+        "24": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_prim_0076_trail_6": {
+      "bg": "library", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0076_trail_7": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_friendly"
+    },
+    "outro_prim_0076_trail_7": {
+      "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_upbeat",
+      "lines": {
+        "15": {"skip": true},
+        "16": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Payton texts Wes back. Tomorrow, the trail leads to Spicy Boyz."]}
+}

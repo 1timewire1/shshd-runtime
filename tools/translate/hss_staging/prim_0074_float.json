@@ -1,0 +1,72 @@
+{
+  "about": "Go With the Float (batch 8, 2026-12-05): Katherine finds the Founders' Week parade, picking the float's theme, building it on the quad, Ezra's van and the float warehouse, Payton's finishing glitter, the parade downtown, the police search and the fireworks, Professor Edwin takes custody, detention and community service, and the blame game in detention.",
+  "scenes": {
+    "intro_prim_0074_float_1": {
+      "bg": "rec_room", "music": "music_romance_friendly"
+    },
+    "outro_prim_0074_float_1": {
+      "bg": "rec_room", "music": "music_romance_upbeat"
+    },
+    "outro_prim_0074_float_2": {
+      "bg": "quad", "music": "music_romance_action_fun",
+      "lines": {
+        "45": {"bg": "ch:bgz_horror_int_warehouse_mardigras_neutral", "music": "music_horror_mellow"},
+        "47": {"music": "music_adventure_exciting"},
+        "53": {"bg": "car/night", "music": "music_romance_friendly"}
+      },
+      "after": ["Later that night, you head back to the warehouse with the box and add Payton's finishing glitter to the float."]
+    },
+    "intro_prim_0074_float_3": {
+      "bg": "ch:bgz_romance_ext_city_parking_lot_parade_setup_day", "music": "music_adventure_exciting",
+      "lines": {
+        "5": {"music": "music_romance_tense_electronic"},
+        "12": {"music": "music_romance_friendly"},
+        "13": {"fix": {"Brigette's gaze": "Koh's gaze"}},
+        "17": {"music": "music_romance_marching"}
+      }
+    },
+    "outro_prim_0074_float_3": {
+      "bg": "street", "music": "music_romance_marching",
+      "lines": {
+        "23": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0074_float_4": {
+      "bg": "street", "music": "music_romance_tense_new",
+      "lines": {
+        "14": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_prim_0074_float_4": {
+      "bg": "street", "music": "music_romance_tense_action",
+      "lines": {
+        "7": {"music": "music_romance_drama"},
+        "22": {"music": "music_adventure_sad"}
+      }
+    },
+    "intro_prim_0074_float_5": {
+      "bg": "street", "music": "music_adventure_sad",
+      "lines": {
+        "8": {"music": "music_romance_tense_new"}
+      }
+    },
+    "outro_prim_0074_float_5": {
+      "bg": "street", "music": "music_romance_tense_brewing"
+    },
+    "intro_prim_0074_float_6": {
+      "bg": "office", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0074_float_6": {
+      "bg": "office", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0074_float_7": {
+      "bg": "classroom", "music": "music_romance_thoughtful",
+      "lines": {
+        "13": {"music": "music_romance_tense_sad"},
+        "36": {"skip": true},
+        "37": {"skip": true},
+        "38": {"skip": true}
+      }
+    }
+  }
+}

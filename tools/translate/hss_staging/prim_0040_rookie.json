@@ -1,0 +1,92 @@
+{
+  "about": "Rookie of the Cheer (batch 5, 2026-12-05): the San Diego prize, Julian's tryout on the field, swimsuit shopping at the mall, the cheer party at Payton's, the last practice and Mia's fall, Julian kicked off the squad, the banner and Mia's answer, the bus to the airport.",
+  "picks": {"prim_0040_rookie_2": {"2": {"gender": "male"}}},
+  "scenes": {
+    "intro_rookie_1": {
+      "bg": "computer_lab", "music": "music_romance_upbeat"
+    },
+    "outro_rookie_1": {
+      "lines": {
+        "15": {"music": "music_romance_hijinks"},
+        "20": {"fix": {"Well....": "Well..."}}
+      }
+    },
+    "intro_rookie_2": {
+      "bg": "field", "music": "music_romance_action_fun"
+    },
+    "outro_rookie_2": {
+      "bg": "field", "music": "music_romance_hijinks",
+      "lines": {
+        "35": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_rookie_3": {
+      "bg": "ch:bgz_crime_int_shop_fashion_neutral", "music": "music_romance_cheerful"
+    },
+    "outro_rookie_3": {
+      "bg": "mall_inside", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"fix": {"between plays..": "between plays..."}}
+      }
+    },
+    "outro_rookie_4": {
+      "bg": "rec_room", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "8": {"music": "music_romance_hijinks"},
+        "24": {"bg": "backyard", "music": "music_romance_friendly"},
+        "36": {"bg": "field", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_rookie_5": {
+      "bg": "field", "music": "music_romance_action_fun",
+      "lines": {
+        "8": {"music": "music_romance_tense_brewing"},
+        "10": {"fix": {"kicktwists": "kick-twists"}},
+        "13": {"music": "music_romance_tense_action"}
+      }
+    },
+    "outro_rookie_5": {
+      "bg": "field", "music": "music_romance_tense_action",
+      "lines": {
+        "4": {"music": "music_adventure_sad"},
+        "8": {"bg": "nurse"}
+      }
+    },
+    "intro_rookie_6": {
+      "bg": "hallway", "music": "music_romance_tense_sad"
+    },
+    "outro_rookie_6": {
+      "bg": "hallway", "music": "music_romance_tense_sad",
+      "lines": {
+        "6": {"bg": "quad", "music": "music_romance_thoughtful"},
+        "13": {"music": "music_romance_upbeat"}
+      }
+    },
+    "inter_apology": {
+      "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_action_fun",
+      "menu_fix": {"school name with": "school name with?"},
+      "narration": ["The supplies cost a small fortune. You and Julian set up in the art room."],
+      "lines": {
+        "3": {"fix": {"The the phrase": "Then the phrase"}}
+      }
+    },
+    "outro_rookie_7": {
+      "bg": "rec_room", "music": "music_romance_tense_brewing",
+      "narration": ["By evening, the banner is finally finished."],
+      "lines": {
+        "9": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_rookie_8": {
+      "bg": "rec_room", "music": "music_romance_thoughtful"
+    },
+    "outro_rookie_8": {
+      "bg": "rec_room", "music": "music_romance_thoughtful",
+      "lines": {
+        "13": {"bg": "school_front", "music": "music_romance_upbeat"},
+        "19": {"skip": true},
+        "20": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "about": "Green Thumbs (batch 8, 2026-12-05): the empty lot behind the building and the community garden idea, planting day, the garden in bloom and Nishan's bare plot, the 3 a.m. fertilizer, the zunana sprout and Julian's withering soybeans, everyone's plants dying, the vines overrunning the garden, cutting the taproot, and the cleanup that turns into a cook-off.",
+  "scenes": {
+    "outro_prim_0071_green_1": {
+      "bg": "quad", "music": "music_romance_friendly",
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_ext_lot_empty_dirt_day"},
+        "11": {"music": "music_romance_action_fun"}
+      }
+    },
+    "intro_prim_0071_green_2": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_romance_cheerful",
+      "lines": {
+        "1": {"narration": ["Sakura and Autumn are already at work in the plots next to yours."]},
+        "3": {"fix": {"swiss chard": "Swiss chard"}}
+      }
+    },
+    "outro_prim_0071_green_2": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_romance_cheerful",
+      "lines": {
+        "24": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0071_green_3": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_romance_cheerful",
+      "lines": {
+        "13": {"music": "music_adventure_sad"}
+      }
+    },
+    "outro_prim_0071_green_3": {
+      "bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "7": {"fix": {"Dont you": "Don't you"}},
+        "9": {"bg": "garden/night"},
+        "20": {"music": "music_horror_mellow"}
+      }
+    },
+    "intro_prim_0071_green_4": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_romance_upbeat",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0071_green_4": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "10": {"music": "music_horror_mellow"}
+      }
+    },
+    "intro_prim_0071_green_5": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "1": {"narration": ["At the garden, you run into Koh and Payton beside Koh's plot."]}
+      }
+    },
+    "outro_prim_0071_green_5": {
+      "bg": "ch:bgz_romance_ext_lot_empty_garden_day", "music": "music_horror_mellow"
+    },
+    "intro_prim_0071_green_6": {
+      "bg": "parking_lot", "music": "music_romance_tense_new",
+      "lines": {
+        "3": {"bg": "jungle"}
+      }
+    },
+    "outro_prim_0071_green_6": {
+      "bg": "jungle", "music": "music_romance_drama",
+      "lines": {
+        "25": {"music": "music_romance_sentimental"},
+        "30": {"music": "music_romance_tense_action"}
+      }
+    },
+    "inter_chop": {
+      "bg": "jungle", "music": "music_romance_tense_action"
+    },
+    "outro_prim_0071_green_7": {
+      "bg": "jungle", "music": "music_romance_hijinks"
+    },
+    "intro_prim_0071_green_8": {
+      "bg": "jungle", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0071_green_8": {
+      "bg": "jungle", "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"music": "music_romance_sentimental"},
+        "18": {"skip": true},
+        "19": {"skip": true},
+        "20": {"skip": true}
+      }
+    }
+  }
+}

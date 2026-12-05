@@ -1,0 +1,73 @@
+{
+  "about": "Zunanarama Showdown (batch 8, 2026-12-05): Cafeteria Stadium and its judges, the scramble for partners and teaming up with Koh, Koh's deep fryer, the dipping sauce and the countdown, the zunana bread and the sculpted stir-fry, the goths' squid ink pasta, your fried zunanas before the judges, and the finalists and the dessert twist.",
+  "scenes": {
+    "intro_prim_0072_zunana_1": {
+      "bg": "cafeteria", "music": "music_adventure_exciting"
+    },
+    "outro_prim_0072_zunana_1": {
+      "bg": "cafeteria", "music": "music_adventure_exciting",
+      "lines": {
+        "7": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0072_zunana_2": {
+      "bg": "cafeteria", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0072_zunana_2": {
+      "bg": "cafeteria", "music": "music_romance_action_fun"
+    },
+    "intro_prim_0072_zunana_3": {
+      "bg": "cafeteria", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0072_zunana_3": {
+      "bg": "cafeteria", "music": "music_romance_tense_brewing",
+      "lines": {
+        "10": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_prim_0072_zunana_4": {
+      "bg": "cafeteria", "music": "music_romance_action_fun",
+      "lines": {
+        "24": {"music": "music_romance_tense_action"}
+      }
+    },
+    "intro_prim_0072_zunana_5": {
+      "bg": "cafeteria", "music": "music_romance_cheerful"
+    },
+    "outro_prim_0072_zunana_5": {
+      "bg": "cafeteria", "music": "music_romance_cheerful",
+      "lines": {
+        "8": {"music": "music_horror_mellow"}
+      }
+    },
+    "intro_prim_0072_zunana_6": {
+      "bg": "cafeteria", "music": "music_horror_mellow"
+    },
+    "outro_prim_0072_zunana_6": {
+      "bg": "cafeteria", "music": "music_horror_mellow",
+      "lines": {
+        "1": {"fix": {"the judge's plates": "the judges' plates"}},
+        "11": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0072_zunana_7": {
+      "bg": "cafeteria", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0072_zunana_7": {
+      "bg": "cafeteria", "music": "music_romance_hijinks",
+      "lines": {
+        "13": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0072_zunana_8": {
+      "bg": "cafeteria", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0072_zunana_8": {
+      "bg": "cafeteria", "music": "music_romance_upbeat",
+      "lines": {
+        "13": {"skip": true},
+        "14": {"skip": true}
+      }
+    }
+  }
+}

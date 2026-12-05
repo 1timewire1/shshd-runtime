@@ -1,0 +1,113 @@
+{
+  "about": "Rumble of the Clans (batch 5, 2026-12-05): the renovated computer lab, the all-night match marathon, the UntamedGame article, the harassment and the lost match, Sakura's meeting with Zero at the cafe, the rebuttal video, the final against the CarnageKings, 7th place and the PixelMixer article.",
+  "scenes": {
+    "outro_prim_0039_1": {
+      "bg": "computer_lab", "music": "music_romance_tense_electronic",
+      "narration": ["The clan needs a place to play where nobody will bother it, so you foot the bill for the upgrades. A few days later, the work is done."],
+      "lines": {
+        "10": {"fix": {"scorekepers": "scorekeepers"}},
+        "12": {"music": "music_romance_hijinks"}
+      }
+    },
+    "inter_playgame1": {
+      "bg": "computer_lab", "music": "music_romance_action_fun"
+    },
+    "inter_playgame2": {
+      "bg": "computer_lab", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0039_2": {
+      "bg": "computer_lab", "music": "music_romance_tense_action",
+      "lines": {
+        "22": {"music": "music_romance_thoughtful"},
+        "35": {"music": "music_romance_hijinks"},
+        "46": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0039_3": {
+      "bg": "computer_lab", "music": "music_romance_upbeat",
+      "narration": ["Right behind him, {QUEST_CHAR_1_NAME} hurries into the lab with a laptop, practically bouncing."],
+      "lines": {
+        "11": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0039_3": {
+      "bg": "computer_lab", "music": "music_romance_tense_sad",
+      "lines": {
+        "11": {"fix": {"videogame": "video game"}},
+        "18": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0039_4": {
+      "bg": "computer_lab", "music": "music_romance_tense_electronic"
+    },
+    "outro_prim_0039_4": {
+      "bg": "computer_lab", "music": "music_romance_tense_action",
+      "lines": {
+        "0": {"fix": {"keeps gets distracted": "keeps getting distracted"}},
+        "4": {"music": "music_adventure_sad"},
+        "14": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0039_5": {
+      "bg": "cafe", "music": "music_romance_tense_electronic",
+      "narration": ["With a new hairstyle and an outfit nobody at school has seen, you're hard to recognize."],
+      "lines": {
+        "18": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_prim_0039_6": {
+      "bg": "quad", "music": "music_romance_upbeat"
+    },
+    "outro_prim_0039_6": {
+      "bg": "film_set", "music": "music_romance_action_fun",
+      "lines": {
+        "5": {"music": "music_romance_sentimental"},
+        "33": {"bg": "computer_lab", "music": "music_adventure_exciting"}
+      }
+    },
+    "outro_prim_0039_7": {
+      "bg": "computer_lab", "music": "music_romance_sentimental",
+      "lines": {
+        "10": {"music": "music_adventure_exciting"}
+      }
+    },
+    "intro_prim_0039_8": {
+      "bg": "computer_lab", "music": "music_romance_tense_action",
+      "lines": {
+        "15": {"fix": {"dopplegangers": "doppelgangers"}}
+      }
+    },
+    "outro_prim_0039_8": {
+      "bg": "computer_lab", "music": "music_romance_tense_brewing",
+      "lines": {
+        "11": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_prim_0039_9": {
+      "bg": "computer_lab", "music": "music_romance_tense_action",
+      "lines": {
+        "13": {"fix": {"BromegMan": "BromegaMan"}},
+        "16": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_prim_0039_9": {
+      "bg": "computer_lab", "music": "music_adventure_exciting",
+      "lines": {
+        "3": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0039_10": {
+      "bg": "computer_lab", "music": "music_romance_upbeat",
+      "narration": ["Before Nishan can explain, {QUEST_CHAR_1_NAME} rushes in, waving a phone over everyone's heads."]
+    },
+    "outro_prim_0039_10": {
+      "bg": "computer_lab", "music": "music_romance_upbeat",
+      "lines": {
+        "12": {"music": "music_romance_sentimental"},
+        "21": {"music": "music_romance_electronic_dance_party"},
+        "31": {"skip": true},
+        "32": {"skip": true}
+      }
+    }
+  }
+}

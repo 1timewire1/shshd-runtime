@@ -1,0 +1,85 @@
+{
+  "about": "Something Wicked (batch 6, 2026-12-05): arriving in Ashland, the Bard and Breakfast's themed rooms, prop swords and corsets on the festival streets, a date in Lithia Park, spying on Kara under the spruce, the third witch, a stand-in Banquo, Macbeth, the cast party and Katherine's news on the train home.",
+  "scenes": {
+    "outro_prim_0052_1": {
+      "bg": "train_station", "music": "music_adventure_exciting",
+      "lines": {
+        "10": {"bg": "ch:bgz_historical_ext_streets_renaissance_day", "music": "music_romance_cheerful"},
+        "15": {"bg": "hotel"},
+        "18": {"bg": "hotel_room"},
+        "24": {"bg": "hotel_room"},
+        "29": {"bg": "hotel_room"},
+        "35": {"bg": "hotel"}
+      }
+    },
+    "intro_prim_0052_2": {
+      "bg": "ch:bgz_historical_ext_streets_renaissance_day", "music": "music_romance_action_fun"
+    },
+    "outro_prim_0052_2": {
+      "bg": "ch:bgz_historical_ext_streets_renaissance_day", "music": "music_romance_hijinks",
+      "lines": {
+        "20": {"bg": "boutique", "music": "music_romance_friendly"},
+        "28": {"bg": "ch:bgz_historical_ext_streets_renaissance_day"},
+        "31": {"music": "music_romance_romcom"}
+      },
+      "date_night": {"bg": "hotel_room/night", "music": "music_romance_sentimental", "only_single": true, "intro": ["Back at the hotel that night, Payton's idea won't leave you alone. A romantic stroll needs someone to stroll with."], "after": ["You decide the park can wait for another trip."]}
+    },
+    "intro_prim_0052_3": {
+      "bg": "park", "music": "music_romance_romcom",
+      "narration": ["You find {QUEST_CHAR_1_NAME} and suggest a walk, just the two of you."]
+    },
+    "outro_prim_0052_3": {
+      "bg": "park", "music": "music_romance_romcom",
+      "lines": {
+        "11": {"music": "music_romance_sentimental"},
+        "16": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0052_4": {
+      "bg": "park", "music": "music_romance_comedy_mischief",
+      "narration": ["Payton and Mia hurry over from farther up the path, wondering what the shouting is about."]
+    },
+    "outro_prim_0052_4": {
+      "bg": "park", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "1": {"music": "music_romance_love_sad"},
+        "7": {"music": "music_romance_comedy_mischief"},
+        "12": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0052_5": {
+      "bg": "park", "music": "music_romance_tense_new"
+    },
+    "outro_prim_0052_5": {
+      "bg": "park", "music": "music_romance_tense_electronic",
+      "lines": {
+        "26": {"music": "music_romance_thoughtful"},
+        "33": {"bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_adventure_exciting"},
+        "36": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0052_6": {
+      "bg": "backstage", "music": "music_romance_tense_action"
+    },
+    "outro_prim_0052_6": {
+      "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_adventure_exciting",
+      "lines": {
+        "5": {"music": "music_horror_mellow"},
+        "13": {"fix": {"sternly put": "sternly puts"}},
+        "23": {"music": "music_romance_cheerful"}
+      }
+    },
+    "outro_prim_0052_7": {
+      "bg": "party/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "4": {"music": "music_romance_tense_electronic"},
+        "13": {"music": "music_romance_thoughtful"},
+        "22": {"music": "music_horror_mellow"},
+        "27": {"music": "music_romance_romcom"},
+        "33": {"music": "music_romance_love_sad"},
+        "38": {"bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_romance_upbeat"},
+        "45": {"skip": true}
+      }
+    }
+  }
+}

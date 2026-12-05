@@ -1,0 +1,93 @@
+{
+  "about": "Lockdown (batch 8, 2026-12-05): Wes's note and the first day of detention, the secret meeting behind the Polka Club sign, the longest afternoon, the cake with lock picks, Professor Edwin names you the prime suspect, trash duty on the beach, crashing the Founders' Week beach party, Wes's soda-can tip about Zero, Mia gets Max talking, and the milk tea council downtown.",
+  "scenes": {
+    "intro_prim_0075_lockdown_1": {
+      "bg": "classroom", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0075_lockdown_1": {
+      "bg": "classroom", "music": "music_romance_thoughtful",
+      "lines": {
+        "6": {"fix": {"Founder's Week": "Founders' Week"}},
+        "17": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0075_lockdown_2": {
+      "bg": "hallway", "music": "music_crime_chill_long",
+      "lines": {
+        "3": {"bg": "classroom"}
+      }
+    },
+    "outro_prim_0075_lockdown_2": {
+      "bg": "classroom", "music": "music_crime_chill_long",
+      "lines": {
+        "9": {"music": "music_romance_hijinks"}
+      }
+    },
+    "inter_detention": {
+      "bg": "classroom", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0075_lockdown_3": {
+      "bg": "classroom", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "20": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0075_lockdown_4": {
+      "bg": "classroom", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0075_lockdown_4": {
+      "bg": "classroom", "music": "music_romance_tense_brewing",
+      "lines": {
+        "3": {"music": "music_romance_drama"},
+        "14": {"music": "music_romance_tense_sad"},
+        "21": {"music": "music_romance_sentimental"}
+      }
+    },
+    "intro_prim_0075_lockdown_5": {
+      "bg": "beach", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_indie_upbeat"},
+        "10": {"fix": {"Founder's Week": "Founders' Week"}}
+      }
+    },
+    "outro_prim_0075_lockdown_5": {
+      "bg": "beach", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "3": {"music": "music_romance_comedy_mischief"},
+        "8": {"bg": "ch:bgz_romance_ext_beach_bonfire_day"}
+      }
+    },
+    "intro_prim_0075_lockdown_6": {
+      "bg": "ch:bgz_romance_ext_beach_bonfire_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "6": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_prim_0075_lockdown_6": {
+      "bg": "ch:bgz_romance_ext_beach_bonfire_day", "music": "music_crime_chill_long"
+    },
+    "intro_prim_0075_lockdown_7": {
+      "bg": "ch:bgz_romance_ext_beach_bonfire_day", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0075_lockdown_7": {
+      "bg": "ch:bgz_romance_ext_beach_bonfire_day", "music": "music_crime_chill_long",
+      "lines": {
+        "11": {"music": "music_romance_hijinks"},
+        "27": {"bg": "beach", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0075_lockdown_8": {
+      "bg": "cafe", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_crime_chill_long"}
+      }
+    },
+    "outro_prim_0075_lockdown_8": {
+      "bg": "cafe", "music": "music_crime_chill_long",
+      "lines": {
+        "13": {"skip": true},
+        "14": {"skip": true}
+      }
+    }
+  }
+}

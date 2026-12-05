@@ -1,0 +1,92 @@
+{
+  "about": "Quiz Bowl (batch 5, 2026-12-05): the team without Wes, Wes in the Slacker Hangout, his tutors, the apology, Sakura's boot camp, the cheering section, the final against Hearst, the Lightning Round, the diner and Ezra's musical.",
+  "scenes": {
+    "intro_prim_0043_1": {
+      "bg": "parking_lot", "music": "music_adventure_sad",
+      "lines": {
+        "2": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0043_1": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "narration": ["The next morning, the three of you meet outside the library before class."],
+      "lines": {
+        "10": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0043_2": {
+      "bg": "rec_room", "music": "music_romance_tense_sad",
+      "lines": {
+        "12": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "inter_prim_0043_3_ezra": {
+      "bg": "band_room", "music": "music_romance_upbeat",
+      "narration": ["You bring Wes to the band room, where Ezra is tuning his guitar."]
+    },
+    "inter_prim_0043_3_mia": {
+      "bg": "ch:bgz_flat_int_salon_city_fancy_day", "music": "music_romance_hijinks",
+      "narration": ["Next, Mia takes you and Wes to a salon for his fashion lessons."]
+    },
+    "outro_prim_0043_3": {
+      "music": "music_romance_upbeat",
+      "narration": ["On the way out, the salon's bill goes on the school's account."],
+      "lines": {
+        "2": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0043_4": {
+      "bg": "library", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0043_4": {
+      "bg": "library", "music": "music_romance_tense_brewing",
+      "lines": {
+        "7": {"music": "music_romance_sentimental"},
+        "19": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0043_5": {
+      "bg": "ch:bgz_ill_int_bedroom_streaming_camera_moody_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0043_5": {
+      "bg": "ch:bgz_ill_int_bedroom_streaming_camera_moody_neutral", "music": "music_romance_hijinks",
+      "lines": {
+        "4": {"music": "music_romance_romcom"},
+        "21": {"bg": "hallway", "music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0043_6": {
+      "bg": "hallway", "music": "music_romance_hijinks",
+      "narration": ["Between classes, you catch {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} by the lockers."]
+    },
+    "outro_prim_0043_6": {
+      "bg": "auditorium", "music": "music_romance_tense_brewing",
+      "lines": {
+        "7": {"music": "music_romance_hijinks"},
+        "12": {"music": "music_romance_tense_action"},
+        "22": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0043_7": {
+      "bg": "auditorium", "music": "music_romance_drama"
+    },
+    "outro_prim_0043_7": {
+      "bg": "auditorium", "music": "music_romance_drama"
+    },
+    "inter_prim_0043_8_question": {
+      "bg": "auditorium", "music": "music_romance_drama"
+    },
+    "outro_prim_0043_8": {
+      "bg": "auditorium", "music": "music_romance_drama",
+      "lines": {
+        "0": {"music": "music_adventure_sad"},
+        "5": {"music": "music_romance_cheerful"},
+        "12": {"bg": "diner/night", "music": "music_romance_friendly"},
+        "17": {"bg": "diner/night"},
+        "34": {"bg": "quad", "music": "music_romance_upbeat"},
+        "42": {"skip": true},
+        "43": {"skip": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "about": "Scavenger Hunt (batch 7, 2026-12-05): Payton's radio scavenger hunt at the burger joint, Nishan and Kara's team and Sakura's plea outside, picking teams, Payton's team, Katherine and Mia's school-iversary, the first clue and the fountain across from city hall, the rose garden clue, the gazebo tea party, and Max and Lacey grabbing the clues.",
+  "scenes": {
+    "intro_prim_0061_1": {
+      "bg": "diner", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0061_1": {
+      "bg": "diner", "music": "music_romance_upbeat",
+      "lines": {
+        "6": {"music": "music_romance_tense_electronic"},
+        "13": {"bg": "street", "music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0061_2": {
+      "bg": "street", "music": "music_romance_thoughtful",
+      "lines": {
+        "2": {"bg": "diner"},
+        "7": {"music": "music_romance_upbeat"}
+      }
+    },
+    "outro_prim_0061_2": {
+      "bg": "diner", "music": "music_romance_action_fun"
+    },
+    "intro_prim_0061_3": {
+      "bg": "diner", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0061_3": {
+      "bg": "diner", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0061_4": {
+      "bg": "diner", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0061_4": {
+      "bg": "street", "music": "music_crime_chill_long",
+      "lines": {
+        "7": {"music": "music_romance_adventurous"},
+        "8": {"bg": "ch:bgz_romance_ext_town_fountain_generic_day"},
+        "19": {"music": "music_crime_chill_long"}
+      }
+    },
+    "inter_solve": {
+      "bg": "ch:bgz_romance_ext_town_fountain_generic_day", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0061_5": {
+      "bg": "ch:bgz_romance_ext_park_gazebo_garden_day", "music": "music_crime_chill_long",
+      "lines": {
+        "4": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0061_6": {
+      "bg": "ch:bgz_romance_ext_park_gazebo_garden_day", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "12": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0061_6": {
+      "bg": "ch:bgz_romance_ext_park_gazebo_garden_day", "music": "music_romance_tense_brewing",
+      "lines": {
+        "9": {"music": "music_romance_drama"},
+        "25": {"music": "music_romance_hijinks"},
+        "33": {"skip": true},
+        "34": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Somewhere across town, Max's team is already racing toward the next stop."]}
+}

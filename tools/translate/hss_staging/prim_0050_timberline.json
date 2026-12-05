@@ -1,0 +1,89 @@
+{
+  "about": "The Timberline Express (batch 6, 2026-12-05): Katherine and Brigette's news at the downtown cafe, the haunted train and its historic tour, the search for Katherine through the nerds', jocks' and preps' cars, the scream from the dining car, and your candlelit dinner as ghost bait.",
+  "scenes": {
+    "intro_prim_0050_1": {
+      "bg": "city/night", "music": "music_romance_friendly",
+      "lines": {
+        "8": {"bg": "cafe/night"}
+      }
+    },
+    "outro_prim_0050_1": {
+      "bg": "cafe/night", "music": "music_romance_friendly",
+      "lines": {
+        "16": {"music": "music_romance_upbeat"},
+        "33": {"music": "music_horror_mellow"}
+      },
+      "after": ["Before you go to bed, you book seats on the Timberline Express for the whole group."],
+      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["That evening, with a trip to Oregon starting tomorrow, you find yourself wishing you had someone special to bring along."], "after": ["You decide the trip will be fun enough with your friends."]}
+    },
+    "inter_tour": {
+      "bg": "train_station", "music": "music_adventure_exciting",
+      "lines": {
+        "8": {"bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_action_fun"},
+        "17": {"music": "music_horror_mellow"}
+      }
+    },
+    "outro_prim_0050_2": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_romance_hijinks",
+      "lines": {
+        "15": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0050_3": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_crime_chill_long",
+      "lines": {
+        "6": {"music": "music_horror_mellow"}
+      }
+    },
+    "outro_prim_0050_3": {
+      "bg": "ch:bgz_romance_int_countryside_train_day", "music": "music_horror_mellow",
+      "lines": {
+        "8": {"music": "music_romance_hijinks"},
+        "15": {"music": "music_horror_mellow"}
+      }
+    },
+    "intro_prim_0050_4": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_action_fun",
+      "lines": {
+        "11": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_prim_0050_4": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_romcom",
+      "lines": {
+        "20": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "intro_prim_0050_5": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0050_5": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_friendly",
+      "lines": {
+        "18": {"music": "music_romance_tense_new"}
+      }
+    },
+    "intro_prim_0050_6": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_tense_new"
+    },
+    "outro_prim_0050_6": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_horror_mellow",
+      "lines": {
+        "3": {"music": "music_romance_comedy_mischief"},
+        "14": {"music": "music_crime_chill_long"}
+      }
+    },
+    "intro_prim_0050_7": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_romcom",
+      "narration": ["{QUEST_CHAR_1_NAME} steps out of the crowd to join you."]
+    },
+    "outro_prim_0050_7": {
+      "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_romcom",
+      "lines": {
+        "8": {"music": "music_romance_tense_new"},
+        "13": {"skip": true},
+        "14": {"skip": true}
+      }
+    }
+  }
+}

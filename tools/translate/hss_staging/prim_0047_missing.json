@@ -1,0 +1,81 @@
+{
+  "about": "Missing in Action (batch 5, 2026-12-05): no word from Koh, Mia's anger, the search from the Rebel Hangout, the junkyard and Wes walking out, the pawn shop, tailing Koh to a foreclosed house, and the truth about her grandma.",
+  "scenes": {
+    "intro_prim_0047_1": {
+      "bg": "hallway", "music": "music_romance_thoughtful",
+      "lines": {
+        "7": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0047_1": {
+      "bg": "hallway", "music": "music_romance_tense_sad",
+      "lines": {
+        "24": {"bg": "parking_lot"}
+      }
+    },
+    "intro_prim_0047_2": {
+      "bg": "rooftop", "music": "music_crime_chill_long"
+    },
+    "outro_prim_0047_2": {
+      "bg": "rooftop", "music": "music_crime_chill_long",
+      "lines": {
+        "10": {"bg": "ch:bgz_romance_ext_junkyard_cars_old_day"}
+      }
+    },
+    "intro_prim_0047_3": {
+      "bg": "ch:bgz_romance_ext_junkyard_cars_old_day", "music": "music_romance_comedy_mischief"
+    },
+    "outro_prim_0047_3": {
+      "bg": "ch:bgz_romance_ext_junkyard_cars_old_day",
+      "lines": {
+        "9": {"music": "music_romance_tense_brewing"},
+        "18": {"music": "music_romance_tense_sad"}
+      }
+    },
+    "intro_prim_0047_4": {
+      "bg": "rec_room", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "0": {"fix": {"ukelele": "ukulele"}},
+        "7": {"bg": "street", "music": "music_crime_chill_long"},
+        "9": {"bg": "ch:bgz_romance_int_store_pawn_neutral"}
+      }
+    },
+    "outro_prim_0047_4": {
+      "bg": "ch:bgz_romance_int_store_pawn_neutral", "music": "music_crime_chill_long",
+      "lines": {
+        "4": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "inter_prim_0047_5": {
+      "bg": "car/night", "music": "music_romance_tense_action",
+      "after": ["A few streets later, Koh's motorcycle is right there ahead of you."]
+    },
+    "outro_prim_0047_5": {
+      "bg": "car/night", "music": "music_romance_tense_action",
+      "lines": {
+        "2": {"bg": "house/night", "music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_prim_0047_6": {
+      "bg": "house/night", "music": "music_romance_tense_brewing"
+    },
+    "outro_prim_0047_6": {
+      "bg": "ch:bgz_romance_int_livingroom_safe_grundgy_dark_neutral", "music": "music_horror_mellow",
+      "lines": {
+        "5": {"music": "music_romance_tense_electronic"}
+      }
+    },
+    "intro_prim_0047_7": {
+      "bg": "ch:bgz_romance_int_livingroom_safe_grundgy_dark_neutral", "music": "music_romance_thoughtful"
+    },
+    "outro_prim_0047_7": {
+      "bg": "ch:bgz_romance_int_livingroom_safe_grundgy_dark_neutral", "music": "music_crime_sad_long",
+      "lines": {
+        "18": {"music": "music_romance_hijinks"},
+        "23": {"skip": true},
+        "24": {"skip": true},
+        "25": {"skip": true}
+      }
+    }
+  }
+}

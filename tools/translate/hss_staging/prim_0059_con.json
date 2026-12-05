@@ -1,0 +1,81 @@
+{
+  "about": "The Hero's Journey (batch 7, 2026-12-05): Nishan's collectibles at the Nerd Hangout, the marketing team and the bidding war, the midnight camp-out at the ticket office, Kara at sunrise and Sakura's no, the van and the stop at Kara's house, the Star Journey quiz on the road, the hotel and the cosplay emergency, and Sakura at the door.",
+  "scenes": {
+    "intro_prim_0059_1": {
+      "bg": "computer_lab", "music": "music_romance_friendly"
+    },
+    "outro_prim_0059_1": {
+      "bg": "computer_lab", "music": "music_romance_action_fun",
+      "lines": {
+        "13": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0059_2": {
+      "bg": "computer_lab", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0059_2": {
+      "bg": "computer_lab", "music": "music_romance_action_fun",
+      "lines": {
+        "5": {"music": "music_romance_upbeat"}
+      }
+    },
+    "intro_prim_0059_3": {
+      "bg": "street/night", "music": "music_romance_indie_upbeat",
+      "lines": {
+        "4": {"narration": ["Some of the friends Nishan called got here ahead of you. {QUEST_CHAR_3_NAME} is camped out a little farther up the line."]}
+      }
+    },
+    "outro_prim_0059_3": {
+      "bg": "street", "music": "music_romance_hijinks",
+      "lines": {
+        "21": {"music": "music_romance_upbeat"},
+        "24": {"bg": "computer_lab"},
+        "30": {"music": "music_adventure_sad"},
+        "42": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0059_4": {
+      "bg": "house", "music": "music_romance_upbeat",
+      "lines": {
+        "3": {"fix": {"game.... and": "game... and"}},
+        "8": {"music": "music_romance_hijinks"}
+      }
+    },
+    "outro_prim_0059_4": {
+      "bg": "car", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "2": {"bg": "house"},
+        "12": {"bg": "car", "music": "music_romance_romcom"},
+        "18": {"music": "music_romance_adventurous"}
+      }
+    },
+    "inter_quiz": {
+      "bg": "car", "music": "music_romance_hijinks"
+    },
+    "outro_prim_0059_5": {
+      "bg": "car/sunset", "music": "music_romance_friendly",
+      "lines": {
+        "12": {"bg": "hotel/night"},
+        "16": {"bg": "hotel_room/night"},
+        "17": {"fix": {"in few hours": "in a few hours"}},
+        "19": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_prim_0059_6": {
+      "bg": "hotel_room/night", "music": "music_romance_action_fun",
+      "narration": ["Payton texts {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}, who came up for HeroCon too, and they hurry over from their own room down the hall."],
+      "lines": {
+        "0": {"fix": {" , and": ", and"}}
+      }
+    },
+    "outro_prim_0059_6": {
+      "bg": "hotel_room/night", "music": "music_romance_action_fun",
+      "lines": {
+        "6": {"music": "music_romance_romcom"},
+        "12": {"music": "music_romance_tense_electronic"},
+        "25": {"skip": true}
+      }
+    }
+  },
+  "end": {"narration": ["Nobody answers him. Across the hotel room, Kara and Sakura haven't looked away from each other."]}
+}

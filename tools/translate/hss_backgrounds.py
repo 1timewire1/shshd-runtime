@@ -169,7 +169,43 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bg_crime_int_pressroom_cameras_neutral', 'ch:bg_ill_int_stadium_tunnel_night',
                      'ch:bgz_romance_int_kitchen_restaurant_industrial_neutral',
                      'ch:bgz_ill_int_bedroom_streaming_camera_moody_neutral', 'ch:bgz_romance_ext_temple_oasis_greek_day',
-                     'ch:bgz_romance_ext_amphitheatre_roman_day')
+                     'ch:bgz_romance_ext_amphitheatre_roman_day',
+                     # revision 15 (main-story staging, batch 5): the boutique, the hotel gym at night, the stadium
+                     # tunnel by day, the Quiz Bowl's lobby, the junkyard, the pawn shop, the safe house and the salon
+                     'ch:bgz_crime_int_shop_fashion_neutral', 'ch:bgz_ill_int_gym_indoor_fancy_night',
+                     'ch:bg_ill_int_stadium_tunnel_day', 'ch:bg_ill_int_lobby_banners_neutral',
+                     'ch:bgz_romance_ext_junkyard_cars_old_day', 'ch:bgz_romance_int_store_pawn_neutral',
+                     'ch:bgz_romance_int_livingroom_safe_grundgy_dark_neutral', 'ch:bgz_flat_int_salon_city_fancy_day',
+                     # revision 16 (batch 6): the Cascadia train (its lounge car, a compartment, the baggage car and
+                     # the boiler room), the old town's streets and the gothic campus courtyard
+                     'ch:bgz_romance_int_hallway_train_neutral', 'ch:bgz_romance_int_countryside_train_day',
+                     'ch:bgz_romance_int_backstage_storage_props_costumes_neutral',
+                     'ch:bgz_historical_int_room_boiler_neutral', 'ch:bgz_historical_ext_streets_renaissance_day',
+                     'ch:bgz_romance_ext_garden_courtyard_campus_gothic_day',
+                     # revision 17 (batch 7): HeroCon (the floor, the stage, the food court), the scavenger hunt's
+                     # town square, gazebo park, drive-in, night bus and ice cream shop, the dance's photo booth, the
+                     # council's meeting room; Washington (a museum, the Mall, a columned memorial, the library, the
+                     # statue hall, the portrait parlor, a hidden study), the Young Leaders' lecture hall and lounge
+                     'ch:bgz_romance_int_convention_floor_day',
+                     'ch:bgz_romance_int_convention_stage_modern_spotlights_neutral',
+                     'ch:bgz_romance_int_hall_food_court_booths_tables_neutral', 'ch:bgz_romance_ext_town_fountain_generic_day',
+                     'ch:bgz_romance_ext_park_gazebo_garden_day', 'ch:bgz_romance_ext_theater_drivein_night',
+                     'ch:bgz_romance_int_bus_orange_city_night', 'ch:bgz_romance_int_shop_icecream_day',
+                     'ch:bgz_romance_int_booth_photo_generic_neutral', 'ch:bgz_romance_int_conference_small_basic_neutral',
+                     'ch:bgz_romance_int_museum_historical_neutral', 'ch:bg_romance_ext_campus_park_spring_day',
+                     'ch:bgz_romance_ext_temple_ceres_day', 'ch:bgz_romance_int_congress_library_day',
+                     'ch:bgz_romance_int_museum_historical_statues_day', 'ch:bgz_romance_int_parlor_gallery_day',
+                     'ch:bgz_historical_int_study_hidden_day', 'ch:bg_romance_int_lecture_hall_neutral',
+                     'ch:bgz_romance_int_hotel_table_lounge_neutral',
+                     # revision 18 (batch 8): the empty lot and the community garden, the parade floats' warehouse and
+                     # the parade setup downtown, Spicy Boyz's booths, the frat house and its party, Burger Baron's
+                     # front, the alley, the abandoned lot, the dumping grounds and the graveyard at night
+                     'ch:bgz_romance_ext_lot_empty_dirt_day', 'ch:bgz_romance_ext_lot_empty_garden_day',
+                     'ch:bgz_horror_int_warehouse_mardigras_neutral', 'ch:bgz_romance_ext_city_parking_lot_parade_setup_day',
+                     'ch:bg_ill_int_diner_booth_day', 'ch:bgz_romance_ext_frat_house_woods_day',
+                     'ch:bgz_romance_int_livingroom_frat_party_neutral', 'ch:bgz_romance_ext_restaurant_street_generic_night',
+                     'ch:bgz_romance_ext_alleyway_city_night', 'ch:bg_flat_ext_lot_abandoned_night',
+                     'ch:bgz_romance_ext_grounds_dumping_night', 'ch:bgz_romance_ext_graveyard_foggy_night')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).

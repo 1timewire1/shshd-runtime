@@ -1,0 +1,107 @@
+{
+  "about": "The Victory Banquet (batch 6, 2026-12-05): Max's list of demands, the counteroffer at Mia's house, setting up the gym in Hearst green, Max's steak, burger and fries, the poems, the ketchup and your partner, Wes's chili powder, Nishan stands up to Max, Kara breaks up with Max and smashes the ice sculpture, the after-party and Nishan's pin.",
+  "scenes": {
+    "intro_prim_0058_1": {
+      "bg": "school_front", "music": "music_romance_friendly",
+      "lines": {
+        "5": {"music": "music_romance_hijinks"},
+        "15": {"narration": ["{QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} from the student council have been listening in."]}
+      }
+    },
+    "outro_prim_0058_1": {
+      "bg": "house", "music": "music_romance_hijinks",
+      "lines": {
+        "1": {"bg": "rec_room"},
+        "33": {"bg": "gym", "music": "music_romance_upbeat"},
+        "38": {"fix": {"after you thrown": "after you've thrown"}},
+        "53": {"music": "music_romance_action_fun"}
+      },
+      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "only_single": true, "intro": ["That night, it hits you that everyone else seems to be bringing someone special to the banquet. You're still flying solo."], "after": ["You decide to go to the banquet on your own."]}
+    },
+    "outro_prim_0058_2": {
+      "bg": "gym", "music": "music_romance_action_fun",
+      "lines": {
+        "11": {"bg": "dance"},
+        "13": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "inter_maxSteak": {
+      "bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral", "music": "music_romance_hijinks",
+      "after": ["However many tries it takes, Max gets his filet mignon cooked just right."]
+    },
+    "outro_prim_0058_3": {
+      "bg": "dance", "music": "music_romance_tense_electronic",
+      "lines": {
+        "5": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral"},
+        "11": {"bg": "dance", "music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0058_4": {
+      "bg": "dance", "music": "music_romance_hijinks",
+      "narration": ["You wave {QUEST_CHAR_1_NAME} over from the kitchen."],
+      "lines": {
+        "3": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral"},
+        "12": {"bg": "dance"},
+        "15": {"fix": {"borogroves": "borogoves"}},
+        "21": {"bg": "dance"},
+        "25": {"fix": {"the remove to remove": "the remover to remove"}},
+        "30": {"bg": "dance"},
+        "31": {"skip": true},
+        "42": {"bg": "dance"},
+        "44": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "outro_prim_0058_4": {
+      "bg": "dance", "music": "music_romance_tense_brewing",
+      "lines": {
+        "15": {"music": "music_romance_tense_sad"},
+        "26": {"bg": "restroom", "music": "music_romance_sentimental"},
+        "34": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral"},
+        "36": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "intro_prim_0058_5": {
+      "bg": "dance", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "13": {"bg": "ch:bgz_romance_int_kitchen_restaurant_industrial_neutral"},
+        "17": {"music": "music_romance_thoughtful"},
+        "31": {"music": "music_romance_thoughtful"},
+        "42": {"music": "music_romance_thoughtful"}
+      }
+    },
+    "outro_prim_0058_5": {
+      "bg": "dance", "music": "music_romance_tense_new",
+      "lines": {
+        "21": {"music": "music_romance_drama"}
+      }
+    },
+    "intro_prim_0058_6": {
+      "bg": "dance", "music": "music_romance_drama"
+    },
+    "outro_prim_0058_6": {
+      "bg": "dance", "music": "music_romance_drama"
+    },
+    "intro_prim_0058_7": {
+      "bg": "dance", "music": "music_romance_tense_sad"
+    },
+    "outro_prim_0058_7": {
+      "bg": "dance", "music": "music_romance_tense_sad",
+      "lines": {
+        "14": {"music": "music_romance_thoughtful"},
+        "17": {"music": "music_romance_tense_electronic"},
+        "23": {"music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_prim_0058_8": {
+      "bg": "dance", "music": "music_romance_electronic_dance_party"
+    },
+    "outro_prim_0058_8": {
+      "bg": "dance", "music": "music_romance_thoughtful",
+      "lines": {
+        "9": {"music": "music_romance_cheerful"},
+        "17": {"skip": true},
+        "18": {"skip": true}
+      }
+    }
+  }
+}

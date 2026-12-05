@@ -1,0 +1,96 @@
+{
+  "about": "Halftime Hero (batch 5, 2026-12-05): Julian's plan on the plane, the zoo, the beach and the boardwalk, the surf lesson, practice under the pier, the meet-and-greet in the hotel ballroom, Julian alone in the hotel gym, back on the squad, the halftime show, the hotel sleepover and Nishan's Quiz Bowl invitation.",
+  "scenes": {
+    "intro_halftime_1": {
+      "bg": "plane", "music": "music_romance_thoughtful"
+    },
+    "outro_halftime_1": {
+      "bg": "plane", "music": "music_romance_thoughtful",
+      "lines": {
+        "11": {"music": "music_romance_comedy_mischief"},
+        "17": {"bg": "hotel", "music": "music_adventure_exciting"}
+      }
+    },
+    "intro_halftime_2": {
+      "bg": "zoo", "music": "music_romance_cheerful",
+      "lines": {
+        "3": {"fix": {"....SQUEEEE": "...SQUEEEE"}}
+      }
+    },
+    "outro_halftime_2": {
+      "bg": "zoo", "music": "music_romance_cheerful",
+      "lines": {
+        "5": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_halftime_3": {
+      "bg": "beach", "music": "music_romance_indie_upbeat",
+      "narration": ["You trade your travel clothes for something made for sun and sand."],
+      "lines": {
+        "12": {"bg": "boardwalk"},
+        "19": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "inter_distract": {
+      "bg": "beach", "music": "music_romance_adventurous",
+      "lines": {
+        "17": {"music": "music_romance_comedy_mischief"}
+      }
+    },
+    "outro_halftime_4": {
+      "bg": "beach", "music": "music_romance_friendly",
+      "lines": {
+        "9": {"music": "music_romance_sentimental"},
+        "12": {"bg": "hotel_room/night", "music": "music_romance_indie_upbeat"}
+      }
+    },
+    "intro_halftime_5": {
+      "bg": "ballroom", "music": "music_romance_electronic_dance_party",
+      "lines": {
+        "17": {"music": "music_romance_comedy_mischief"},
+        "18": {"fix": {"Where'd be go?": "Where'd he go?"}}
+      }
+    },
+    "outro_halftime_5": {
+      "bg": "ch:bgz_ill_int_gym_indoor_fancy_night", "music": "music_romance_thoughtful",
+      "lines": {
+        "5": {"music": "music_romance_upbeat"},
+        "9": {"music": "music_romance_tense_brewing"}
+      }
+    },
+    "intro_halftime_6": {
+      "bg": "ch:bgz_ill_int_gym_indoor_fancy_night", "music": "music_romance_tense_brewing",
+      "lines": {
+        "8": {"music": "music_romance_sentimental"}
+      }
+    },
+    "outro_halftime_6": {
+      "bg": "ch:bgz_ill_int_gym_indoor_fancy_night", "music": "music_romance_sentimental",
+      "lines": {
+        "1": {"music": "music_romance_cheerful"},
+        "9": {"bg": "ch:bg_ill_int_stadium_tunnel_day", "music": "music_romance_marching"}
+      }
+    },
+    "intro_halftime_7": {
+      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_romance_marching",
+      "lines": {
+        "9": {"music": "music_romance_drama"}
+      }
+    },
+    "outro_halftime_7": {
+      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_romance_cheerful",
+      "lines": {
+        "3": {"bg": "ch:bg_ill_int_stadium_tunnel_day"},
+        "11": {"bg": "hotel/night", "music": "music_romance_indie_upbeat"}
+      }
+    },
+    "outro_halftime_8": {
+      "bg": "hotel_room/night", "music": "music_romance_hijinks",
+      "lines": {
+        "11": {"bg": "hallway", "music": "music_romance_friendly"},
+        "24": {"skip": true},
+        "25": {"skip": true}
+      }
+    }
+  }
+}
