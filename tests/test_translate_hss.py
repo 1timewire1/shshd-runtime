@@ -918,8 +918,10 @@ class DateNightTests(unittest.TestCase):
 
     def levels(self, first_rate):
         self.game.config['relationship_levels'] = [
-            dict(success_rate=first_rate / 100, dialog_text='News flash! {CHARACTER_1} and {CHARACTER_2} are now flirting!'),
-            dict(success_rate=0.85, dialog_text='News flash! {CHARACTER_1} and {CHARACTER_2} are now crushing!')]
+            dict(strength=0, success_rate=first_rate / 100,
+                 dialog_text='News flash! {CHARACTER_1} and {CHARACTER_2} are now flirting!'),
+            dict(strength=5, success_rate=0.85,
+                 dialog_text='News flash! {CHARACTER_1} and {CHARACTER_2} are now crushing!')]
 
     def tearDown(self):
         for name in ('meet.lua', 'party.lua', 'date_basic.lua'):
@@ -939,9 +941,22 @@ class DateNightTests(unittest.TestCase):
         playthrough.steps(session, list(answers), 'Sam', 5000, record)
         return record
 
-    def setup_store(self, partner=hss.CODE_NONE):
-        # (set up already: a guy, his partner as given)
-        return {hss.KEY_GENDER: 2, hss.KEY_TYPE: 1, hss.KEY_LOOK: 25, hss.KEY_PARTNER: partner}
+    def setup_store(self, partner=hss.CODE_NONE, first=False):
+        # (set up already: a guy, his partner as given; a couple somewhere before, unless this is the `first` date)
+        store = {hss.KEY_GENDER: 2, hss.KEY_TYPE: 1, hss.KEY_LOOK: 25, hss.KEY_PARTNER: partner}
+        if not first:
+            store[hss.KEY_ANY_COUPLE] = 1
+        return store
+
+    def test_the_first_date_of_all_always_goes_well(self):
+        # (DateLogic::createDateAction skips the roll while the player has no couple: owner, 2026-12-05, "Both")
+        self.levels(0)
+        store = self.setup_store(first=True)
+        record = self.run_night([0, 0, 0, 1], store)          # (Ask, Julian, Beach; Start dating? No)
+        self.assertIn('Julian took me to the beach.', [e['text'] for e in record if e['kind'] == 'line'])
+        self.assertEqual(store[hss.KEY_ANY_COUPLE], 1)
+        record = self.run_night([0, 0, 0], store)              # (the next one rolls: 0 %)
+        self.assertIn('A sea lion chased us.', [e['text'] for e in record if e['kind'] == 'line'])
 
     def test_the_night_asks_whom_the_story_has_brought_in_and_offers_this_levels_places(self):
         self.assertEqual(hss.first_chapters(self.game)['JULIAN'], 1)
@@ -1043,6 +1058,12 @@ class DateNightTests(unittest.TestCase):
             id='date.basic.5', title='Lanes Date', min_relationship_level=1, max_relationship_level=1,
             **{f'end_{k}_script': dict(script_name='date_basic.lua', scene_name=f'date_lanes_{k}')
                for k in ('success', 'failure', 'salvage')}))
+        SCRIPTS['date_basic.lua'] += '\n'.join(['function breakup_meta(co)',
+                                                'hss.dlg(co,hss.D1,"It is not working out, {DATE_CHAR_2_NAME}.")',
+                                                'hss.showBreakup(co)', 'end', ''])
+        self.game.config['date_list']['breakups'] = [dict(
+            min_relationship_level=0, max_relationship_level=1,
+            end_breakup_script=dict(script_name='date_basic.lua', scene_name='breakup_meta'))]
         project = hss.translate(self.game, chain_id, keys=self.keys, art=False, staging={})[0]
         session = playthrough.session(compile_project(project))
         session.share_store(store)
@@ -1052,6 +1073,7 @@ class DateNightTests(unittest.TestCase):
 
     def test_date_night_in_extras_asks_anyone_anywhere_at_your_level_until_you_call_it_a_night(self):
         self.levels(100)
+        self.game.config['relationship_levels'][1]['success_rate'] = 1.0   # (not left to the 85 % roll)
         store = self.setup_store()
         store[hss.level_key(self.keys, 'AUTUMN')] = 2                       # (crushing: two good dates in the story)
         # Julian, Beach; Start dating? No; Go out again, Autumn (her one level-1 date), Start dating? Yes; Call it a night
@@ -1066,20 +1088,51 @@ class DateNightTests(unittest.TestCase):
         self.assertEqual((store[hss.level_key(self.keys, 'JULIAN')], store[hss.level_key(self.keys, 'AUTUMN')]), (1, 3))
         self.assertEqual(store[hss.KEY_PARTNER], self.keys.code('AUTUMN'))
 
-    def test_matchmaker_sets_two_of_them_up_and_their_level_rises_this_episode(self):
+    def couple(self, a, b, strength):
+        """A Matchmaker couple as the store keeps it."""
+        place = self.keys.partners.index
+        return {hss.MATCH_PARTNER_BASE + place(a): place(b) + 1, hss.MATCH_PARTNER_BASE + place(b): place(a) + 1,
+                hss.MATCH_STRENGTH_BASE + place(a): strength, hss.MATCH_STRENGTH_BASE + place(b): strength}
+
+    def test_matchmaker_sets_two_singles_up_and_keeps_the_couple(self):
+        # (HSS's DateLogic: a good date makes them a couple and adds one to its strength; 5 a level)
         self.levels(100)
         store = self.setup_store()
-        # Julian, then (not Julian again) Max, Beach; Send them out again, Beach; Call it a night
-        project, record = self.free('extra_matchmaker_1', [0, 2, 0, 0, 0, 2], store)
-        lines = [(e['speaker'], e['text']) for e in record if e['kind'] == 'line']
-        self.assertIn(('Julian', 'Max took me to the beach.'), lines)
-        texts = [t for _, t in lines]
-        self.assertEqual([t for t in texts if ' are now ' in t],
-                         ['Julian and Max are now flirting!', 'Julian and Max are now crushing!'])
+        # Set up two singles, Julian, then (not Julian again) Max, Beach; Send them out again, Surprise; Call it a night
+        project, record = self.free('extra_matchmaker_1', [0, 0, 2, 1, 0, 0, 2], store)
+        lines = [e['text'] for e in record if e['kind'] == 'line']
+        self.assertTrue({'Max took me to the beach.', 'Julian took me to the beach.'} & set(lines))
+        self.assertEqual([t for t in lines if ' are now ' in t][0] in ('Julian and Max are now flirting!',
+                                                                     'Max and Julian are now flirting!'), True)
+        self.assertEqual(len([t for t in lines if ' are now ' in t]), 1)      # (a second good date: strength 2)
+        couple = self.couple('JULIAN', 'MAX', 2)
+        self.assertEqual({k: store[k] for k in couple}, couple)
         self.assertFalse(store.get(hss.level_key(self.keys, 'JULIAN')))    # (the story's levels are yours alone)
-        second = next(n for n in project.nodes if n.kind == 'choice' and n.text == hss.MATCH_SECOND)
-        self.assertEqual([o.condition for o in second.options][:2],
-                         [f'(match_a != {self.keys.code("JULIAN")})', f'(match_a != {self.keys.code("AUTUMN")})'])
+        where = next(e for e in record if e['kind'] == 'choice' and e['text'] == hss.MATCH_WHERE)
+        self.assertEqual(where['options'][0], hss.SURPRISE)
+        second = next(e for e in record if e['kind'] == 'choice' and e['text'].startswith('And who should '))
+        self.assertEqual(second['enabled'][:2], [False, True])                # (not Julian again)
+
+    def test_matchmaker_couples_level_up_every_fifth_good_date_and_can_break_up(self):
+        self.levels(100)
+        store = self.setup_store()
+        store.update(self.couple('JULIAN', 'MAX', 4))
+        first = min(self.keys.partners.index('JULIAN'), self.keys.partners.index('MAX'))
+        hss_key = hss.MATCH_COUPLE_KEY.format(self.keys.partners[first])
+        # Check on a couple, Julian & Max, Send them on a date, Surprise them; Help someone else; Call it a night
+        _, record = self.free('extra_matchmaker_1', [1, 0, 0, 0, 1, 2], store)
+        which = next(e for e in record if e['kind'] == 'choice' and e['text'] == hss.MATCH_WHICH)
+        self.assertIn(f'{self.keys.partners[first].title()} & {hss_key}', which['options'])
+        lines = [e['text'] for e in record if e['kind'] == 'line']
+        self.assertEqual(len([t for t in lines if t.endswith(' are now crushing!')]), 1)
+        self.assertEqual(store[hss.MATCH_STRENGTH_BASE + self.keys.partners.index('MAX')], 5)
+        # Check on a couple, Julian & Max, Break them up; Call it a night
+        _, record = self.free('extra_matchmaker_1', [1, 0, 1, 2], store)
+        lines = [e['text'] for e in record if e['kind'] == 'line']
+        self.assertTrue([t for t in lines if t.startswith('It is not working out, ')])
+        self.assertTrue([t for t in lines if t.endswith(' called it quits!')])
+        self.assertEqual({k: store[k] for k in self.couple('JULIAN', 'MAX', 0)},
+                         {k: 0 for k in self.couple('JULIAN', 'MAX', 0)})
 
 
 class ExtraCreditTests(unittest.TestCase):
@@ -1109,8 +1162,9 @@ end
             {'type': 'MINIGAME'}]}]}
         self.game._parsed[('drafts',)] = hss.extra_credit_chains(self.game.config)
 
-    def play(self, picks):
-        """Plays the episode answering each quiz question with the next of `picks` (by its text), anything else 0."""
+    def play(self, picks, store=None):
+        """Plays the episode answering each quiz question with the next of `picks` (by its text), anything else 0, with
+        the game store `store` (a fresh one by default)."""
         import playthrough
         from exp_runtime.creator import compile_project
         project, report = hss.translate(self.game, 'edu_challenge_1', keys=keys_for(self.game), art=False,
@@ -1126,7 +1180,7 @@ end
                 return 0
 
         session = playthrough.session(compile_project(project))
-        session.share_store({})
+        session.share_store({} if store is None else store)
         playthrough.steps(session, Answers([0] * 50), 'Sam', 5000, record)
         self.assertEqual(picks, [])
         return project, record
@@ -1135,7 +1189,7 @@ end
         chain = self.game.chain('edu_challenge_1')
         quest = chain['quest_list']['quests'][0]
         self.assertEqual(quest['title'], 'Extra Credit 1, Part 1')
-        self.assertEqual(quest['challenge'], {'stars': [12, 24, 40], 'most': 40})
+        self.assertEqual(quest['challenge'], {'stars': [12, 24, 40], 'most': 40, 'node': 0, 'classmates': []})
 
     def test_a_wrong_answer_asks_again_for_fewer_points_and_the_stars_are_said(self):
         project, record = self.play(['sad', 'repetitive', 'model'])          # 12 + 20
@@ -1146,16 +1200,16 @@ end
         self.assertIn('A model of style.', texts)
         notices = {n.text for n in project.nodes if n.kind == 'notice'}
         self.assertEqual(notices, {f'+{p} points!' for p in hss.CHALLENGE_POINTS})
-        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '2 stars!'))
+        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '32 points! 2 stars!'))
 
     @staticmethod
     def result(record):
-        shown = [(e['title'], e['text']) for e in record if e['kind'] == 'message']
+        shown = [(e['title'], e['text']) for e in record if e['kind'] == 'message' and e['title'] == hss.CHALLENGE_DONE]
         return shown[-1] if len(shown) == 1 else shown
 
     def test_all_right_first_time_is_three_stars_and_the_most(self):
         _, record = self.play(['repetitive', 'model'])
-        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '3 stars! A perfect 40 points!'))
+        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '40 points! 3 stars! A perfect 40 points!'))
 
     def test_a_wrong_answer_is_not_offered_again_so_the_last_try_is_the_right_one(self):
         # (HSS crosses a wrong answer out and disables it: ScriptChallenge::markButtonWrong)
@@ -1166,11 +1220,42 @@ end
         offered = [sorted(o for o, on in zip(e['options'], e['enabled']) if on) for e in asked]
         self.assertEqual(offered, [['icy', 'new', 'repetitive', 'sad'], ['icy', 'new', 'repetitive'],
                                    ['icy', 'repetitive'], ['repetitive']])
-        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '1 star!'))
+        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '18 points! 1 star!'))
 
     def test_right_only_on_the_last_try_still_scores_its_points(self):
         _, record = self.play(['sad', 'new', 'icy', 'repetitive', 'ghost', 'leech', 'polygon', 'model'])   # 6 + 6
-        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '1 star!'))
+        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '12 points! 1 star!'))
+
+    def test_the_best_score_is_kept_and_the_stars_are_the_bests(self):
+        # (EducationLogic keeps a node's high score; its stars are the high score's)
+        store = {}
+        self.play(['repetitive', 'model'], store)
+        self.assertEqual(store[hss.EDU_BEST_BASE], 40)
+        _, record = self.play(['sad', 'new', 'icy', 'repetitive', 'ghost', 'leech', 'polygon', 'model'], store)
+        self.assertEqual(self.result(record),
+                         (hss.CHALLENGE_DONE, '12 points this time; your best is 40. 3 stars! A perfect 40 points!'))
+        self.assertEqual(store[hss.EDU_BEST_BASE], 40)
+
+    def test_the_classmates_scores_are_ranked_with_the_best(self):
+        node = self.game.config['education_config']['map_configs'][0]['node_configs'][0]
+        node['game_maker_high_scores'] = [{'reference_name': 'NISHAN', 'score': 40},
+                                          {'reference_name': 'AUTUMN', 'score': 32},
+                                          {'reference_name': 'JULIAN', 'score': 10}]
+        self.game._parsed[('drafts',)] = hss.extra_credit_chains(self.game.config)
+        _, record = self.play(['sad', 'repetitive', 'model'])                     # 32: above Autumn's equal score
+        shown = [e['text'] for e in record if e['kind'] == 'message' and e['title'] == hss.RANKINGS]
+        self.assertEqual(shown, [f'1. Nishan: 40\n2. {hss.RANKED_YOU}: 32\n3. Autumn: 32\n4. Julian: 10'])
+
+    def test_a_part_with_no_star_yet_offers_to_try_again(self):
+        node = self.game.config['education_config']['map_configs'][0]['node_configs'][0]
+        node['star_1_score'] = 30
+        self.game._parsed[('drafts',)] = hss.extra_credit_chains(self.game.config)
+        _, record = self.play(['sad', 'new', 'icy', 'repetitive', 'ghost', 'leech', 'polygon', 'model',   # 12
+                               hss.RETRY_PART[1][0], 'repetitive', 'model'])                          # then 40
+        asked = [e for e in record if e['kind'] == 'choice' and e['text'] == hss.RETRY_PART[0]]
+        self.assertEqual(len(asked), 1)
+        self.assertEqual(self.result(record), [(hss.CHALLENGE_DONE, f'12 points! {hss.NO_STARS}'),
+                                               (hss.CHALLENGE_DONE, '40 points! 3 stars! A perfect 40 points!')])
 
 
 class SelectTests(unittest.TestCase):

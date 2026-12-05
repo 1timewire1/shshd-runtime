@@ -217,11 +217,20 @@ def draft_chain(chains, chain_id, source, parts, script, title, no_outro=(), ext
 # scripts, each an intro and an outro challenge (44 scored scenes, star thresholds each) with two bubble rounds between
 # them and a boss round after some (the bubble game, H7b). Each script is an Extras episode, "Extra Credit N": its
 # challenges as its parts, a part's vocab questions a choice of four that loops back on a wrong answer, worth
-# CHALLENGE_POINTS by the try it was got on (the config's guess scores), the part's stars said at its end.
+# CHALLENGE_POINTS by the try it was got on (the config's guess scores), the part's stars said at its end. As HSS
+# (EducationLogic, decompiled; owner, 2026-12-05): each part's best score is kept (the store's EDU_BEST_BASE + its node's
+# place on the map) and its stars are the best's; its classmates' scores (the node's game_maker_high_scores) are ranked
+# with it; a part with no stars yet offers to try again (HSS opened the next part only after a star).
 CHALLENGE_POINTS = (20, 12, 8, 6)
 EXTRA_CREDIT_TITLE = 'Extra Credit {n}'
 TRY_AGAIN = 'Not quite. Try again!'
 CHALLENGE_TRIED = ('edu_tried_1', 'edu_tried_2', 'edu_tried_3')     # the wrong answers tried (each asked only once)
+CHALLENGE_DONE = 'Challenge Complete'
+NO_STARS = 'No stars yet. Play again to earn some!'
+EDU_BEST_BASE = 3000
+RANKINGS = 'Class Rankings'
+RANKED_YOU = 'You'                      # (the player's row: a message panel's text is not substituted, 0009f420)
+RETRY_PART = ('Try again for a star?', ['Try again', 'Move on'])
 
 
 def challenge_order(prompt, answers):
@@ -230,8 +239,6 @@ def challenge_order(prompt, answers):
     order = list(range(len(answers)))
     random.Random(zlib.crc32('|'.join((prompt, *answers)).encode('utf-8'))).shuffle(order)
     return order
-CHALLENGE_DONE = 'Challenge Complete'
-NO_STARS = 'No stars this time. Play again to earn some!'
 
 
 def extra_credit_chains(config):
@@ -249,7 +256,9 @@ def extra_credit_chains(config):
         quests = [{'id': f'{chain_id}_{k}', 'title': f'{title}, Part {k}',
                    'start_script': {'script_name': script, 'scene_name': invocation['scene_name']},
                    'challenge': {'stars': [node.get(f'star_{s}_score', 0) for s in (1, 2, 3)],
-                                 'most': node.get('max_score', 100)}}
+                                 'most': node.get('max_score', 100), 'node': nodes.index(node),
+                                 'classmates': [[h.get('reference_name'), h.get('score', 0)]
+                                                for h in node.get('game_maker_high_scores') or []]}}
                   for k, (invocation, node) in enumerate(parts, 1)]
         chains.append({'id': chain_id, 'display_priority': 0, 'quest_list': {'quests': quests}})
     return chains
@@ -826,9 +835,11 @@ class Builder:
                 source.options[slot[1]].target = target
         self.pending = []
 
-    def store(self, key, expression, operation='set'):
+    def store(self, key, expression, operation='set', key_expression=''):
+        """Sets (or adds to) the game store's `key` (or the key `key_expression` works out as the story runs)."""
         self.add('score', params={'owner': STORE_OWNER, 'key': key, 'operation': operation, 'value': 0,
-                                  'notification': '', 'result': 'stored', 'expression': expression})
+                                  'notification': '', 'result': 'stored', 'expression': expression,
+                                  'key_expression': key_expression})
 
     def text(self, kind, key, value):
         """A name key set (`set_text`), or set only while empty (`text_default`)."""
@@ -972,7 +983,7 @@ class Builder:
         elif name in ('hss.showTextMenu', 'hss.showPremiumTextMenu'):
             self.text_menu(args, None, premium=name == 'hss.showPremiumTextMenu')
         elif name == 'hss.startChallenge':
-            return                      # (Extra Credit's score bar: each right answer's points are noticed instead)
+            self.challenge_start()
         elif name == 'hss.endChallenge':
             self.challenge_end(args[0])
         elif name in ('hss.setQuestProperty', 'hss.addToQuestProperty'):
@@ -1073,25 +1084,74 @@ class Builder:
         else:
             self.add('dialogue', text=said, speaker=name, theme=episode.named_themes.get(name, THEME_FEMALE))
 
+    def challenge_start(self):
+        """A challenge's start (hss.startChallenge()): where trying the part again comes back to (challenge_end); HSS's
+        score bar is left out (each right answer's points are noticed instead)."""
+        spec = (self.episode.quest or {}).get('challenge')
+        if spec is not None:
+            self.challenge_from = self.add('set', variable='edu_part', params={'expression': str(spec.get('node', 0))})
+
     def challenge_end(self, score):
-        """A challenge's end (hss.endChallenge(score)): its stars by the quest's thresholds (the config's), on a panel
-        (CHALLENGE_DONE; a notice waits for a next line, and the last part has none)."""
+        """A challenge's end (hss.endChallenge(score)): the part's best score kept (the store's EDU_BEST_BASE + its map
+        node), its stars by the best and the quest's thresholds (the config's) on a panel (CHALLENGE_DONE; a notice
+        waits for a next line, and the last part has none), then the classmates' scores ranked with the best (RANKINGS),
+        and while the best has no star, an offer to play the part again (RETRY_PART)."""
         spec = (self.episode.quest or {}).get('challenge')
         if spec is None:
             raise TranslateError('endChallenge outside an Extra Credit challenge')
         total, (one, two, three), most = self.episode.expression(score), spec['stars'], spec['most']
-        lines = [(f'{total} >= {three}', f'3 stars! A perfect {most} points!' if three >= most else '3 stars!'),
-                 (f'{total} >= {two}', '2 stars!'),
-                 (f'{total} >= {one}', '1 star!')]
+        best = prop(EDU_BEST_BASE + spec.get('node', 0))
+        self.store(EDU_BEST_BASE + spec.get('node', 0), f'(({total} > {best}) * {total} + ({total} <= {best}) * {best})')
+        lines = [(f'{best} >= {three}', f'3 stars! A perfect {most} points!' if three >= most else '3 stars!'),
+                 (f'{best} >= {two}', '2 stars!'),
+                 (f'{best} >= {one}', '1 star!'),
+                 ('', NO_STARS)]
         ends = []
-        for condition, text in lines:
-            yes, no = self.branch(condition)
+        for condition, stars in lines:
+            if condition:
+                yes, no = self.branch(condition)
+                self.pending = yes
+            for better, said in ((f'({total} < {best})', f'{{{total}}} points this time; your best is {{{best}}}. '),
+                                 ('', f'{{{total}}} points! ')):
+                if better:
+                    worse, same = self.branch(better)
+                    self.pending = worse
+                self.add('message', text=said + stars, params={'title': CHALLENGE_DONE, 'flag': 0})
+                ends += self.pending
+                if better:
+                    self.pending = same
+            if condition:
+                self.pending = no
+        self.pending = ends
+        self.rankings(spec.get('classmates') or [], best)
+        if getattr(self, 'challenge_from', None) is not None:
+            yes, no = self.branch(f'({best} < {one})')
             self.pending = yes
-            self.add('message', text=text, params={'title': CHALLENGE_DONE, 'flag': 0})
+            again, on = self.choice(RETRY_PART[0], RETRY_PART[1])
+            self.pending = again
+            self.link(self.challenge_from.id)
+            self.pending = no + on
+
+    def rankings(self, classmates, best):
+        """The classmates' scores (`classmates`: [reference, score], highest first) with the player's `best` among them,
+        as HSS ranked them (EducationLogic::getHighScores), on a RANKINGS panel."""
+        if not classmates:
+            return
+        names = [(self.episode.person(reference)[1], value) for reference, value in classmates]
+        ends = []
+        for place in range(len(names) + 1):
+            # (the player goes above an equal score)
+            above = f'({best} < {names[place - 1][1]})' if place else ''
+            here = f'({best} >= {names[place][1]})' if place < len(names) else ''
+            condition = ' * '.join(c for c in (above, here) if c)
+            yes, no = self.branch(condition) if place < len(names) else (self.pending, [])
+            self.pending = yes
+            rows = names[:place] + [(RANKED_YOU, f'{{{best}}}')] + names[place:]
+            self.add('message', text='\n'.join(f'{k}. {name}: {value}' for k, (name, value) in enumerate(rows, 1)),
+                     params={'title': RANKINGS, 'flag': 0})
             ends += self.pending
             self.pending = no
-        self.add('message', text=NO_STARS, params={'title': CHALLENGE_DONE, 'flag': 0})
-        self.pending += ends
+        self.pending = ends
 
     def text_menu(self, args, result, premium=False):
         """A menu: a choice whose answers each set the result (0-based, as hss.showTextMenu returns) and go on; a timed
@@ -2273,11 +2333,20 @@ def date_scene(body, episode, name, refs):
     episode.date_refs, episode.scene, episode.date_night = saved
 
 
-def date_outing(body, episode, levels, top, options_of, refs, where=DATE_WHERE):
-    """Where the couple goes at their level (`date_level`, 0...top; `options_of(level)` its dates), then HSS's own date
-    scene, good or bad by the level's odds (a failed one salvaged where the switch is on); returns (the exits of a good
-    date, of a bad one)."""
+def first_date_free(keys):
+    """Whether the next date is the first of all (HSS's DateLogic::createDateAction skips the roll while the player has
+    no couple): no couple yet (KEY_ANY_COUPLE) and no good date night before it was kept."""
+    levels = ' + '.join(prop(level_key(keys, c)) for c in keys.partners)
+    return f'(({prop(KEY_ANY_COUPLE)} == 0) * (({levels}) == 0))'
+
+
+def date_outing(body, episode, levels, top, options_of, refs, where=DATE_WHERE, surprise=False):
+    """Where the couple goes at their level (`date_level`, 0...top; `options_of(level)` its dates; `surprise`: HSS's
+    own pick, a random one of them, offered first), then HSS's own date scene, good or bad by the level's odds (the first
+    date of all always good: first_date_free; a failed one salvaged where the switch is on); returns (the exits of a
+    good date, of a bad one)."""
     addon = episode.table is not None
+    body.add('set', variable='date_free', params={'expression': first_date_free(episode.keys)})
 
     def track(name):
         return hss_staging.track_id(name) if addon else None
@@ -2293,13 +2362,28 @@ def date_outing(body, episode, levels, top, options_of, refs, where=DATE_WHERE):
         if not options:
             raise TranslateError(f'no generic dates at level {k}')
         # (one date at a level: no choice, which needs two)
-        ways = [body.pending] if len(options) == 1 else paged_choice(body, where, [t for t, *_ in options])
+        if len(options) == 1:
+            ways = [body.pending]
+        elif surprise:
+            picked = paged_choice(body, where, [SURPRISE] + [t for t, *_ in options])
+            body.pending = picked[0]
+            body.add('random', params={'bound': len(options), 'result': 'date_pick'})
+            ways = []
+            for n in range(len(options)):
+                if n < len(options) - 1:
+                    yes, no = body.branch(f'(date_pick == {n})')
+                else:
+                    yes, no = body.pending, []
+                ways.append(yes + picked[n + 1])
+                body.pending = no
+        else:
+            ways = paged_choice(body, where, [t for t, *_ in options])
         for (title, success, failure, salvage), pending in zip(options, ways):
             body.pending = pending
             body.show(date_picture(title, addon), force=True)
             body.play(track(DATE_MUSIC), force=True)
             body.add('random', params={'bound': 100, 'result': 'date_roll'})
-            good, bad = body.branch(f'(date_roll < {levels[k][1]})')
+            good, bad = body.branch(f'((date_roll < {levels[k][1]}) + date_free)')
             body.pending = good
             date_scene(body, episode, success, refs)
             won += body.pending
@@ -2365,6 +2449,7 @@ def good_date(body, episode, candidates, levels, upto):
     """A good date of yours: one more good date with them (to MAX_WINS, in the store), the level it brings, and whether
     to start dating them."""
     keys = episode.keys
+    body.store(KEY_ANY_COUPLE, '1')
     raised = []
     for c in candidates:
         yes, no = body.branch(f'(date_who == {keys.code(c)})')
@@ -2450,8 +2535,8 @@ def date_night(body, episode, spec, scene=None):
 # -- the generic dates in Extras (D11; owner, 2026-12-05: "Both") ------------------------------------------------------
 # Extras episodes play HSS's generic dates (date_basic.lua) away from the story's date nights, which offer three a
 # night: "Date Night", you and any of the love interests, any date at your level with them, as often as you like (your
-# levels are the story's, LEVEL_BASE); and "Matchmaker", as HSS had it, two of them set up by you and sent out, their
-# level rising with each good date (in this episode only). The 160 dates' scenes are twice what one episode's script
+# levels are the story's, LEVEL_BASE); and "Matchmaker", as HSS had it (MATCH_PARTNER_BASE), two of them set up by you
+# and sent out, their couple kept. The 160 dates' scenes are twice what one episode's script
 # holds, so each is FREE_PARTS episodes, each with a third of every level's dates (free_part).
 FREE_PARTS = 3
 FREE_DATES = {f'extra_{kind}_{n}': (f'{title} {n}', mode, n - 1)
@@ -2460,12 +2545,25 @@ FREE_DATES = {f'extra_{kind}_{n}': (f'{title} {n}', mode, n - 1)
 FREE_PICTURE = 'quad/sunset'
 FREE_INTRO = {'player': ['School is out, and the evening is yours.'],
               'matchmaker': ["Everyone at school knows you're the one to see about a love life."]}
-FREE_AGAIN = {'player': ('Go out again?', ['Ask someone out', 'Call it a night']),
-              'matchmaker': ('What now?', ['Send them out again', 'Set up someone else', 'Call it a night'])}
+FREE_AGAIN = ('Go out again?', ['Ask someone out', 'Call it a night'])    # (Date Night's; Matchmaker's MATCH_AGAIN)
 FREE_END = {'player': 'What a night.', 'matchmaker': 'Another love match in the books.'}
 MATCH_REF, MATCH_NAME, MATCH_SLOT = '{DATE_FIRST}', '$HSS_MATCH', 'qc'     # (no name key a prefix of another's)
 MATCH_FIRST, MATCH_SECOND = 'Who are you setting up?', f'And who should {MATCH_NAME} go out with?'
 MATCH_WHERE = 'Where do you send them?'
+SURPRISE = 'Surprise them'
+# Matchmaker as HSS had it (DateLogic and MatchMaker*, decompiled; owner, 2026-12-05): its couples kept (each love
+# interest's partner, their place in StoreKeys.partners + 1 or 0, at MATCH_PARTNER_BASE + their place; the couple's
+# strength, one a good date up to the last level's, at MATCH_STRENGTH_BASE + each one's place), a level each config
+# relationship_levels strength (5 good dates); singles set up, couples sent out again or broken up (HSS's breakup scenes,
+# a part's share of them as of the dates); the two in a random order, as HSS (who's CHARACTER_1). Every couple names its
+# partner under its first one's MATCH_COUPLE_KEY, for the couples' menu. KEY_ANY_COUPLE: any couple yet, story's or
+# Matchmaker's (first_date_free).
+MATCH_PARTNER_BASE, MATCH_STRENGTH_BASE, KEY_ANY_COUPLE = 4000, 4100, 4200
+MATCH_COUPLE_KEY = '$HSS_COUPLE_{}'
+MATCH_MENU = ('Who needs your help?', ['Set up two singles', 'Check on a couple', 'Call it a night'])
+MATCH_WHICH = 'Which couple?'
+MATCH_COUPLE = (f'{MATCH_NAME} and {DATE_NAME}', ['Send them on a date', 'Break them up', 'Never mind'])
+MATCH_AGAIN = ('What now?', ['Send them out again', 'Help someone else', 'Call it a night'])
 
 
 def free_dates_chains(game):
@@ -2485,7 +2583,7 @@ def free_part(dates, part):
 
 def free_dates(body, episode, mode, part=0):
     """A FREE_DATES episode's evening (see above): the love interests in the order the story brings them in (those it
-    never does last), every date at the couple's level."""
+    never does last), every date at the couple's level; Matchmaker's as `matchmaker`."""
     game, keys = episode.game, episode.keys
     levels = relationship_levels(game)
     dates = {level: free_part(those, part) for level, those in generic_dates(game).items()}
@@ -2507,59 +2605,241 @@ def free_dates(body, episode, mode, part=0):
         body.pending = won
         good_date(body, episode, cast, levels, len(levels))
         body.pending += lost
-        couple = start
-    else:
-        start = body.add('set', variable='match_wins', params={'expression': '0'})
-        names = [episode.person(c)[1] for c in cast]
-        merged = []
-        for c, exits in zip(cast, paged_choice(body, MATCH_FIRST, names)):
-            body.pending = exits
-            body.add('set', variable='match_a', params={'expression': str(keys.code(c))})
-            body.text('set_text', MATCH_NAME, episode.person(c)[1])
-            date_art(body, episode, c, slot=episode.match_character()[0])
-            merged += body.pending
-        body.pending = merged
-        # (the second from all of them but the first: one choice, its answers shown by condition, six a page)
-        merged = []
-        pages = [cast[i:i + 6] for i in range(0, len(cast), 6)]
-        firsts, more = [], []
-        for page in pages:
-            if more:
-                body.pending = more
-            labels = [episode.person(c)[1] for c in page] + ([MORE] if len(pages) > 1 else [])
-            conditions = [f'(match_a != {keys.code(c)})' for c in page] + ([''] if len(pages) > 1 else [])
-            exits = body.choice(MATCH_SECOND, labels, conditions=conditions)
-            firsts.append(exits[0][0][0])
-            for c, pending in zip(page, exits):
-                body.pending = pending
-                body.text('set_text', DATE_NAME, episode.person(c)[1])
-                date_art(body, episode, c)
-                merged += body.pending
-            more = exits[len(page)] if len(pages) > 1 else []
-        if more:
-            body.pending = more
-            body.link(firsts[0])
-        body.pending = merged
-        couple = body.add('set', variable='date_level', params={'expression': '((match_wins > 0) * (match_wins - 1))'})
-        won, lost = date_outing(body, episode, levels, top, lambda k: dates.get(k) or [], {1: MATCH_REF, 2: DATE_REF},
-                                where=MATCH_WHERE)
-        body.pending = won
-        level_news(body, episode, levels, len(levels), 'match_wins', f'{MATCH_NAME} and {DATE_NAME}')
-        body.add('set', variable='match_wins', params={'expression': f'(match_wins + (match_wins < {MAX_WINS}))'})
-        body.pending += lost
-    title, answers = FREE_AGAIN[mode]
-    exits = body.choice(title, answers)
-    body.pending = exits[0]
-    body.show(picture, force=True)
-    body.play(track, force=True)
-    body.link((couple if mode == 'matchmaker' else start).id)
-    if mode == 'matchmaker':
-        body.pending = exits[1]
+        title, answers = FREE_AGAIN
+        exits = body.choice(title, answers)
+        body.pending = exits[0]
         body.show(picture, force=True)
         body.play(track, force=True)
         body.link(start.id)
+    else:
+        exits = matchmaker(body, episode, cast, levels, dates, part, picture, track)
     body.pending = exits[-1]
     body.add('dialogue', text=FREE_END[mode])
+
+
+def relationship_strengths(game):
+    """The strength each relationship level starts at (config relationship_levels: 0, 5, 10... 30)."""
+    return [int(level.get('strength', 0)) for level in game.config.get('relationship_levels') or []]
+
+
+def generic_breakups(game):
+    """HSS's breakup scenes (config date_list breakups; every one at any level), in the config's order."""
+    return [(b.get('end_breakup_script') or {}).get('scene_name')
+            for b in (game.config.get('date_list') or {}).get('breakups') or []
+            if (b.get('end_breakup_script') or {}).get('scene_name')]
+
+
+def conditional_menu(body, title, labels, conditions, per_page=6):
+    """A choice of `labels`, each shown while its condition holds, `per_page` a page with MORE turning to the next (the
+    last back to the first); returns each label's exits. A page with none of its labels shown is passed over, and MORE
+    is shown only while another page has one, so at least one label must be shown when the menu is reached."""
+    pages = [list(range(i, min(i + per_page, len(labels)))) for i in range(0, len(labels), per_page)]
+
+    def any_of(indexes):
+        if any(not conditions[i] for i in indexes):
+            return ''
+        return '((' + ' + '.join(f'({conditions[i]})' for i in indexes) + ') > 0)'
+    out, firsts, more, skip = [], [], [], []
+    for p, page in enumerate(pages):
+        if more or skip:
+            body.pending = more + skip
+        extra = [MORE] if len(pages) > 1 else []
+        here = any_of(page) if extra else ''
+        skip = []
+        if here:
+            body.pending, skip = body.branch(here)
+            firsts.append(body.pending[0][0])
+        others = [i for q in pages[:p] + pages[p + 1:] for i in q]
+        exits = body.choice(title, [labels[i] for i in page] + extra,
+                            conditions=[conditions[i] for i in page] + [any_of(others)] * len(extra))
+        if not here:
+            firsts.append(exits[0][0][0])
+        if p == 0:
+            top = exits[0][0][0]
+        out += exits[:len(page)]
+        more = exits[len(page)] if extra else []
+    if more:
+        body.pending = more
+        body.link(firsts[0])
+    if skip:
+        # (the last page passed over goes to the first page's choice, not its condition: a loop of conditions alone
+        # never waits, and the creator refuses one)
+        body.pending = skip
+        body.link(top)
+    body.pending = []
+    return out
+
+
+def matchmaker(body, episode, cast, levels, dates, part, picture, track):
+    """Matchmaker (see MATCH_PARTNER_BASE): singles set up or a couple checked on, then their date (SURPRISE first) or
+    breakup; returns the exits of "Call it a night" (as the one list of a choice's)."""
+    keys = episode.keys
+    place = {c: keys.partners.index(c) for c in cast}
+    partner = {c: prop(MATCH_PARTNER_BASE + place[c]) for c in cast}
+    strengths = relationship_strengths(episode.game)
+    breakups = free_part(generic_breakups(episode.game), part)
+    first, second = 'match_ia', 'match_ib'
+
+    def name(c):
+        return episode.person(c)[1]
+
+    def level_of(strength):
+        return '(' + ' + '.join(f'({strength} >= {t})' for t in strengths[1:]) + ')'
+
+    def by_place(variable, each):
+        """`each(c)` for whichever of the cast `variable` holds the place of; all of them joined after."""
+        ends = []
+        for n, c in enumerate(cast):
+            if n < len(cast) - 1:
+                yes, no = body.branch(f'({variable} == {place[c]})')
+            else:
+                yes, no = body.pending, []
+            body.pending = yes
+            each(c)
+            ends += body.pending
+            body.pending = no
+        body.pending = ends
+
+    singles = ' + '.join(f'({partner[c]} == 0)' for c in cast)
+    couples = ' + '.join(f'({partner[c]} > 0)' for c in cast)
+    start = body.add('set', variable='match_s', params={'expression': '0'})
+    title, answers = MATCH_MENU
+    setup, check, done = body.choice(title, answers, conditions=[f'(({singles}) >= 2)', f'(({couples}) > 0)', ''])
+
+    # singles: the first, then the second from the other singles
+    body.pending = setup
+    named = []
+    for c, exits in zip(cast, conditional_menu(body, MATCH_FIRST, [name(c) for c in cast],
+                                                 [f'({partner[c]} == 0)' for c in cast])):
+        body.pending = exits
+        body.add('set', variable=first, params={'expression': str(place[c])})
+        body.text('set_text', MATCH_NAME, name(c))
+        named += body.pending
+    body.pending = named
+    picked = []
+    for c, exits in zip(cast, conditional_menu(body, MATCH_SECOND, [name(c) for c in cast],
+                                                 [f'(({partner[c]} == 0) * ({first} != {place[c]}))' for c in cast])):
+        body.pending = exits
+        body.add('set', variable=second, params={'expression': str(place[c])})
+        picked += body.pending
+    body.pending = picked
+    body.add('set', variable='match_s', params={'expression': '0'})
+    single_date = body.pending
+
+    # couples: listed under their first one, "Julian & Max"
+    body.pending = check
+    chosen = []
+    for c, exits in zip(cast, conditional_menu(body, MATCH_WHICH,
+                                                 [f'{name(c)} & {MATCH_COUPLE_KEY.format(c)}' for c in cast],
+                                                 [f'({partner[c]} > {place[c] + 1})' for c in cast])):
+        body.pending = exits
+        body.add('set', variable=first, params={'expression': str(place[c])})
+        body.add('set', variable=second, params={'expression': f'({partner[c]} - 1)'})
+        chosen += body.pending
+    body.pending = chosen
+    body.add('set', variable='match_s', params={'expression': prop(f'({MATCH_STRENGTH_BASE} + {first})')})
+    couple_date = body.pending
+
+    # either way: the two in a random order (HSS's coin flip), their names and pictures
+    body.pending = single_date + couple_date
+    body.add('random', params={'bound': 2, 'result': 'match_flip'})
+    yes, no = body.branch('(match_flip == 1)')
+    body.pending = yes
+    body.add('set', variable='match_t', params={'expression': first})
+    body.add('set', variable=first, params={'expression': second})
+    body.add('set', variable=second, params={'expression': 'match_t'})
+    body.pending += no
+    by_place(first, lambda c: (body.text('set_text', MATCH_NAME, name(c)),
+                               date_art(body, episode, c, slot=episode.match_character()[0])))
+    by_place(second, lambda c: (body.text('set_text', DATE_NAME, name(c)), date_art(body, episode, c)))
+    body.show(picture, force=True)
+    single, taken = body.branch('(match_s == 0)')
+
+    # a couple: on a date, broken up, or back
+    body.pending = taken
+    title, answers = MATCH_COUPLE
+    go, split, back = body.choice(title, answers)
+    body.pending = back
+    body.link(start.id)
+
+    # the breakup: one of the part's breakup scenes, then they're single again
+    body.pending = split
+    body.play(hss_staging.track_id(DATE_FAIL_MUSIC) if track else None, force=True)
+    if len(breakups) > 1:
+        body.add('random', params={'bound': len(breakups), 'result': 'match_pick'})
+    ends = [] if breakups else body.pending
+    for n, scene in enumerate(breakups):
+        if n < len(breakups) - 1:
+            here, rest = body.branch(f'(match_pick == {n})')
+        else:
+            here, rest = body.pending, []
+        body.pending = here
+        date_scene(body, episode, scene, {1: MATCH_REF, 2: DATE_REF})
+        ends += body.pending
+        body.pending = rest
+    body.pending = ends
+    body.add('dialogue', text=f'{MATCH_NAME} and {DATE_NAME} called it quits!')
+    for who in (first, second):
+        body.store(0, '0', key_expression=f'({MATCH_PARTNER_BASE} + {who})')
+        body.store(0, '0', key_expression=f'({MATCH_STRENGTH_BASE} + {who})')
+    body.show(picture, force=True)
+    body.play(track, force=True)
+    body.link(start.id)
+
+    # the date, at their level
+    body.pending = single + go
+    outing = body.add('set', variable='date_level', params={'expression': level_of('match_s')})
+    won, lost = date_outing(body, episode, levels, len(levels) - 1, lambda k: dates.get(k) or [],
+                            {1: MATCH_REF, 2: DATE_REF}, where=MATCH_WHERE, surprise=True)
+    body.pending = won
+    body.store(KEY_ANY_COUPLE, '1')
+    body.add('set', variable='match_n', params={'expression': f'(match_s + (match_s < {strengths[-1]}))'})
+    for who in (first, second):
+        body.store(0, 'match_n', key_expression=f'({MATCH_STRENGTH_BASE} + {who})')
+    new, known = body.branch('(match_s == 0)')
+    # a new couple: each one's partner kept, the couple named under its first one, "now flirting"
+    body.pending = new
+    body.store(0, f'({second} + 1)', key_expression=f'({MATCH_PARTNER_BASE} + {first})')
+    body.store(0, f'({first} + 1)', key_expression=f'({MATCH_PARTNER_BASE} + {second})')
+    named = []
+    for a in cast:
+        yes, no = body.branch(f'(({first} == {place[a]}) + ({second} == {place[a]}))')
+        body.pending = yes
+        for b in cast:
+            if place[b] <= place[a]:
+                continue
+            here, rest = body.branch(f'(({first} == {place[b]}) + ({second} == {place[b]}))')
+            body.pending = here
+            body.text('set_text', MATCH_COUPLE_KEY.format(a), name(b))
+            named += body.pending
+            body.pending = rest
+        named += body.pending
+        body.pending = no
+    body.pending += named
+    body.add('dialogue', text=story_text(f'{MATCH_NAME} and {DATE_NAME} are now {levels[0][0]}!', episode.tokens()))
+    news = body.pending
+    # a couple already: the level their new strength brings, when it's a new one
+    body.pending = known
+    for k, (level, _) in enumerate(levels[1:], 1):
+        yes, no = body.branch(f'((match_s < {strengths[k]}) * (match_n >= {strengths[k]}))')
+        body.pending = yes
+        body.add('dialogue', text=story_text(f'{MATCH_NAME} and {DATE_NAME} are now {level}!', episode.tokens()))
+        news += body.pending
+        body.pending = no
+    body.pending += news + lost
+    title, answers = MATCH_AGAIN
+    exits = body.choice(title, answers)
+    body.pending = exits[0]
+    # (out again: their strength as it is now; a new couple's partner kept, so they go as a couple)
+    body.add('set', variable='match_s', params={'expression': prop(f'({MATCH_STRENGTH_BASE} + {first})')})
+    body.show(picture, force=True)
+    body.play(track, force=True)
+    body.link(outing.id)
+    body.pending = exits[1]
+    body.show(picture, force=True)
+    body.play(track, force=True)
+    body.link(start.id)
+    return [done + exits[2]]
 
 
 # -- a chain as a Project ------------------------------------------------------------------------------------------------

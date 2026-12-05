@@ -44,6 +44,21 @@ class TextFormattingTests(unittest.TestCase):
                 self.assertEqual(choice.details['text'], 'Spend 7?')
                 self.assertEqual(choice.details['options'], ['Spend 5', 'Keep'])
 
+    def test_a_score_key_may_be_worked_out_as_the_story_runs(self):
+        # (key_expression: HSS's Matchmaker keeps a stored strength a pair, its key from the two picked)
+        for split in (False, True):
+            with self.subTest(scenes=split):
+                p = sequence(
+                    Node('pair', 'set', variable='pair', value=3),
+                    Node('once', 'score', params={'owner': 0, 'key': 0, 'key_expression': '(4000 + pair)',
+                                                  'operation': 'add', 'value': 2, 'result': 'strength'}),
+                    Node('twice', 'score', params={'owner': 0, 'key': 0, 'key_expression': '(4000 + pair)',
+                                                   'operation': 'add', 'expression': '(strength + 1)',
+                                                   'result': 'strength'}),
+                    Node('say', text='{strength} {prop(0, 4003)} {prop(0, 4000 + pair)} {prop(0, 400)}'))
+                s = session_for(scenes(p) if split else p)
+                self.assertEqual(s.advance().details['text'], '5 5 5 0')
+
     def test_stored_text_names_and_unknown_braces_stay_literal(self):
         p = sequence(Node('input', 'input', params={'result': 'name'}), Node('hi', text='Hi {name}, {nobody}!'))
         s = session_for(p)

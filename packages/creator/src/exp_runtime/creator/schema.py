@@ -79,7 +79,7 @@ NOTES = {
     'set': 'variable is required; a nonempty params.expression overrides value.',
     'branch': 'params.expression overrides variable/operator/value. Both destinations are required.',
     'relationship': 'character is required. Changes the native relationship property, with the real emotion animation.',
-    'score': 'Choose the game/script property owner and key explicitly. There is no universal score property; owner -30000 is reserved.',
+    'score': 'Choose the game/script property owner and key explicitly. There is no universal score property; owner -30000 is reserved. key_expression (optional) computes the key instead, as prop(owner, key) may.',
     'input': 'Stores the answer under params.result: a name shown as {name}, or $KEY (such as $USR) to share it with '
              'other episodes. Native input uses the selected game\'s character and width limits.',
     'text_branch': 'Compares a stored text ({name} or $KEY) with params.equals.',

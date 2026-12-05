@@ -128,6 +128,8 @@ def _calendar_expressions(node):
         return [p['minute']] if node.kind == 'set_clock' or p['to'] == 'time' else []
     if node.kind == 'scene_label' and p['icon_expression'].strip():
         return [p['icon_expression']]
+    if node.kind == 'score' and p['key_expression'].strip():
+        return [p['key_expression']]
     return []
 
 
@@ -1037,19 +1039,25 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
                 else: asm.call(81, p['channel'])
             elif kind in ('relationship', 'score'):
                 owner, key = (character(), 407) if kind == 'relationship' else (p['owner'], p['key'])
-                asm.emit(0x1a, owner); asm.emit(0x1a, key)
+                keyed = kind == 'score' and p['key_expression'].strip()
+                def push_key():         # (a score's key may be an expression: a pair's stored strength, HSS Matchmaker)
+                    if keyed: expression(p['key_expression'])
+                    else: asm.emit(0x1a, key)
+                def read():
+                    asm.emit(0x1a, owner); push_key(); asm.emit(0x1f, 53 << 8 | 2); asm.emit(0x21)
+                asm.emit(0x1a, owner); push_key()
                 def value():
                     if kind == 'score' and p['expression']: expression(p['expression'])
                     else: asm.emit(0x1a, p['value'])
                 if p['operation'] == 'add':
-                    asm.call(53, owner, key); asm.emit(0x21); value(); asm.emit(0x50)
+                    read(); value(); asm.emit(0x50)
                 else: value()
                 asm.emit(0x1f, 52 << 8 | 3)
                 if kind == 'relationship':
                     asm.call(52, owner, 629, int(p['hide']))
                     if p['romantic']: asm.call(54, 601, owner)
                 elif p['notification']: asm.call(88, text('notification'))
-                asm.call(53, owner, key); asm.emit(0x21); store_variable(p['result'])
+                read(); store_variable(p['result'])
             elif kind == 'input':
                 asm.call(17, text('speaker'), text('prompt'), text('default'))
                 asm.call(46, asm.text(text_key(p['result'])), 0x7ff5)
