@@ -2471,7 +2471,7 @@ class Desktop:
             self._top_pad = 0.
         for game in (getattr(self, 'football_hd', None), getattr(self, 'word_hd', None), getattr(self, 'shs11_hd', None),
                      getattr(self, 'classic_round_renderer', None),     # (a Claire Hart round's top bar too: R7)
-                     getattr(self, 'shadows_round_renderer', None)):
+                     getattr(self, 'shadows_round_renderer', None), getattr(self, 'hss_bubbles_renderer', None)):
             if game is not None:
                 game.top_pad = round(self._top_pad * 768 / width)       # (in its canvas's points)
         from .desktop_nr_arena import NATIVE
@@ -2779,6 +2779,8 @@ class Desktop:
                     self._warm_shs11_sounds(getattr(engine, action.name), action.name)
                 if action.name == 'x360_leash':
                     self._leash_scene(renderer, action, engine)
+                if action.name == 'hss_bubbles':
+                    self.session.hss_bubbles_fit(renderer.world_height())     # (before its first bubble: the frame's height)
                 renderer.draw(self.session)
                 self.story_layer = renderer.canvas
                 self.story_fills_frame = getattr(renderer, 'fills_frame', False)     # ('11's game in the Word Grid skin)
@@ -6339,8 +6341,9 @@ class Desktop:
     def _bubbles_pointer(self, event):
         """The bubble game's mouse and touch: a press on a bubble holds it, a drag carries it and letting go throws it at the
         finger's speed of its last tenth of a second; a press on a dialog's button or a slide answers it; the gear."""
-        x, y, height = self._game_point(event.pos, self.hss_bubbles_renderer)
         game, renderer = self.session.engine.hss_bubbles, self.hss_bubbles_renderer
+        x, y = self._bubbles_point(event.pos)
+        height = renderer.canvas_size()[1]
         now = pygame.time.get_ticks()
         if event.type == pygame.MOUSEBUTTONUP:
             self._bubble_let_go(x, y, now)
@@ -6349,7 +6352,7 @@ class Desktop:
                 self._bubble_let_go(None, None, now)
                 self.command(('menu',))
             elif game.phase == 'play':
-                bubble = game.bubble_at(x / BUBBLE_K - 192, 256 - y / BUBBLE_K)
+                bubble = game.bubble_at(*renderer.to_points(game, x, y))
                 if bubble is not None:
                     self._attempt(lambda: self.session.hss_bubbles_move('grab', bubble))
                     self.bubble_hold = (bubble, [(now, x, y)])
@@ -6365,6 +6368,12 @@ class Desktop:
             self._attempt(lambda: self.session.hss_bubbles_move('drag', bubble, (x - last[1]) / BUBBLE_K,
                                                                  (last[2] - y) / BUBBLE_K))
             self.bubble_hold = (bubble, [p for p in trail if now - p[0] <= 100] + [(now, x, y)])
+
+    def _bubbles_point(self, pos):
+        """Window point `pos` on the bubble game's canvas (the whole frame: fills_frame)."""
+        renderer, frame = self.hss_bubbles_renderer, self.bg_viewport
+        width, height = renderer.canvas_size()
+        return (pos[0] - frame.x) * width / frame.width, (pos[1] - frame.y) * height / frame.height
 
     def _bubble_let_go(self, x, y, now):
         """Lets the held bubble go: thrown at the finger's speed over its last 100 ms (points a second, y up), or dropped

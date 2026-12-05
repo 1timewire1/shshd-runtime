@@ -72,6 +72,24 @@ class BubbleGameTests(unittest.TestCase):
         self.assertEqual(len(game.bubbles), 1)              # (the first wave at once: nothing on screen)
         self.assertEqual([t['colour'] for t in game.targets], [0, 1])
 
+    def test_a_taller_frame_makes_a_taller_world_before_the_first_bubble_only(self):
+        game = self.game()
+        self.assertEqual(game.height, 512.0)
+        self.assertTrue(game.fit(853.3))                    # (a 9:20 phone's frame, 384 points wide)
+        self.assertEqual((game.height, game.H), (853.0, 85.3))
+        self.assertEqual(game.target_place(1), ((hb.FRAME_W - 128) / 2, (853 - 62) / 2))     # (still in the corners)
+        self.assertFalse(game.fit(853))                     # (no change)
+        self.assertTrue(game.fit(300))
+        self.assertEqual(game.height, 512.0)                # (never shorter than HD's 3:4)
+        game.fit(2000)
+        self.assertEqual(game.height, float(hb.TALLEST))    # (nor taller than 9:21)
+        self.play(game)
+        self.tick(game, 1300)
+        self.assertTrue(game.bubbles)
+        self.assertFalse(game.fit(600))                     # (a round under way keeps its world)
+        self.assertEqual(game.height, float(hb.TALLEST))
+        self.assertTrue(all(abs(b['y']) <= game.H / 2 for b in game.bubbles))
+
     def test_a_bubble_dropped_on_its_target_scores_and_a_full_target_reopens_with_the_next_pack(self):
         game = self.game()
         self.play(game)

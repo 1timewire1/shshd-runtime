@@ -85,12 +85,13 @@ def describe(session, *, skippable=False):
 
 def hss_bubbles(game, *, skippable=False, started=True):
     """High School Story's bubble game: its phase, score, clock and stars; the live bubbles (id, word, and `at`, the place a
-    finger takes it in the round's 768 x 1024 frame pixels) and the targets (corner, word, colour, whether open, `at`), for
+    finger takes it in the round's world, two pixels a point from its top left: 768 x 1024 in HD's 3:4 frame, taller in
+    a taller one) and the targets (corner, word, colour, whether open, `at`), for
     `play drop`, a drag of the frame's pixels, or the desktop's own pointer."""
-    from .hss_bubbles import FRAME_H, FRAME_W, PTM
+    from .hss_bubbles import FRAME_W, PTM
 
     def frame(x, y):
-        return [round((x + FRAME_W / 2) * 2), round((FRAME_H / 2 - y) * 2)]
+        return [round((x + FRAME_W / 2) * 2), round((game.height / 2 - y) * 2)]
     targets = []
     for target in game.targets:
         pack = game.pack_of(target)

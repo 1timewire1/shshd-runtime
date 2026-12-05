@@ -1,6 +1,8 @@
 """shshd-runtime: High School Story's bubble game drawn (hss_bubbles.BubbleGame), with HSS's own art from its add-on (shshss,
-29400-29499: tools/translate/hss_addon.py bubble_art). The round's 384 x 512 point screen fills the 768 x 1024 frame, two
-pixels a point, so the HD art keeps its own size. The places are HSS's ccb files' (bubble_game_bubble/target/stage.ccb,
+29400-29499: tools/translate/hss_addon.py bubble_art). The round's screen, 384 points wide, fills the frame 768 pixels wide,
+two pixels a point, so the HD art keeps its own size: 512 points tall in HD's 3:4 frame (768 x 1024), as tall as a taller
+frame is below a phone's status bar (the world is fitted to it before the round's first bubble: BubbleGame.fit), the
+background covering the whole frame (g54, 2026-12-05: the 3:4 round sat at the bottom of the phone's screen). The places are HSS's ccb files' (bubble_game_bubble/target/stage.ccb,
 HSS_BUBBLE_DECOMPILE.md section 8): the bubble's picture 7 points below its body's centre (its tail hangs under it), a
 target's word on its middle and its pips flying in from its outer edge, the clock at the top and the score bar at the
 bottom. Nothing here decides anything in the game.
@@ -13,7 +15,7 @@ import math
 
 from . import graphics as pygame
 from .hss_bubbles import (ART, ART_BASE, ASK, BACKGROUND_BASE, BAD_TINT, CLOSE, COLOURS, CORNERS, FADE_TIME, FIZZLE,
-                          FRAME_H, FRAME_W, GOALS, INTRO, OPEN_PER_MATCH, PENALTY, PIP, PLAY, POP, POP_TIME, PTM, PULL,
+                          FRAME_W, GOALS, INTRO, OPEN_PER_MATCH, PENALTY, PIP, PLAY, POP, POP_TIME, PTM, PULL,
                           READY, SLIDE, SLIDES, STROKE, TARGET_H, TARGET_W, TEXT, TIME_UP, TIMER_COLOUR,
                           TIMER_WARNING_COLOUR)
 
@@ -40,11 +42,6 @@ BUTTON, BUTTON_TEXT = (60, 170, 60), (255, 255, 255)
 DIM = (0, 0, 0, 140)
 
 
-def to_frame(x, y):
-    """Points from the screen's centre, y up -> the frame's pixels."""
-    return (x + FRAME_W / 2) * K, (FRAME_H / 2 - y) * K
-
-
 def ease_back_out(t):
     t = min(1.0, max(0.0, t)) - 1
     return t * t * (2.70158 * t + 1.70158) + 1
@@ -67,11 +64,53 @@ class HssBubblesRenderer:
         self._archive = None
         self.buttons = []               # (rect on the frame, move): the dialogs' and the slides'
         self.edge_bar = 'gear'          # (the player's gear alone in the lower left, where HSS had the avatar: no bar)
+        self.frame_units = (384, 512)   # (the player sets these: the frame's shape, and a phone's status bar over its top
+        self.top_pad = 0                # in canvas pixels)
+        self.size = FRAME
+        self._game = None
+        self._cover = None              # (background, size, surface)
+
+    fills_frame = True                  # the canvas is the frame's shape (Desktop: story_fills_frame)
+
+    def canvas_size(self):
+        wide, tall = self.frame_units
+        return FRAME[0], max(FRAME[1], round(FRAME[0] * tall / wide))
+
+    def world_height(self):
+        """The world's height (points) this frame gives it: the canvas below the status bar."""
+        return (self.canvas_size()[1] - self.top_pad) / K
+
+    def world_top(self, game):
+        """The canvas pixel the world's top edge is at: under the status bar, a world of another height centred there."""
+        return self.top_pad + (self.size[1] - self.top_pad - game.height * K) / 2
+
+    def to_frame(self, x, y, game=None):
+        """Points from the world's centre, y up -> the canvas's pixels."""
+        game = game or self._game
+        return (x + FRAME_W / 2) * K, self.world_top(game) + (game.height / 2 - y) * K
+
+    def to_points(self, game, x, y):
+        """The canvas's pixels -> points from the world's centre, y up."""
+        return x / K - FRAME_W / 2, game.height / 2 - (y - self.world_top(game)) / K
+
+    def cover(self, game):
+        """The round's background over the whole canvas: scaled to cover it, cut to its middle."""
+        key = (game.background, self.size)
+        if self._cover is None or self._cover[:2] != key:
+            picture = self.picture(BACKGROUND_BASE + game.background)
+            scale = max(self.size[0] / picture.get_width(), self.size[1] / picture.get_height())
+            if abs(scale - 1) > 1e-6:
+                picture = pygame.transform.smoothscale(picture, (max(self.size[0], round(picture.get_width() * scale)),
+                                                                 max(self.size[1], round(picture.get_height() * scale))))
+            x, y = (picture.get_width() - self.size[0]) // 2, (picture.get_height() - self.size[1]) // 2
+            self._cover = (*key, picture.subsurface((x, y, *self.size)).copy())
+        return self._cover[2]
 
     def drop_images(self):
         """Forgets the pictures (another library's add-on, or memory wanted back)."""
         self._images.clear()
         self._archive = None
+        self._cover = None
 
         # -- pictures and letters ---------------------------------------------------------------------------------------------
     def addon(self):
@@ -155,10 +194,12 @@ class HssBubblesRenderer:
 
     def draw(self, session):
         game = session.engine.hss_bubbles
-        if self.canvas is None:
-            self.canvas = pygame.Surface(FRAME, pygame.SRCALPHA)
+        self._game = game
+        self.size = self.canvas_size()
+        if self.canvas is None or self.canvas.get_size() != self.size:
+            self.canvas = pygame.Surface(self.size, pygame.SRCALPHA)
         surface = self.canvas
-        surface.blit(self.picture(BACKGROUND_BASE + game.background), (0, 0))
+        surface.blit(self.cover(game), (0, 0))
         self.buttons = []
         closing = {e['corner']: e for e in game.effects if e['kind'] == CLOSE}
         for target in game.targets:
@@ -172,10 +213,10 @@ class HssBubblesRenderer:
         if game.phase == INTRO:
             index = min(3, int(game.phase_time / 0.75))
             scale = ease_exp_out((game.phase_time - index * 0.75) / 0.75)
-            self.blit_centred(surface, self.art(INTRO_FRAMES[index], scale=max(0.05, scale)), (FRAME[0] / 2, FRAME[1] / 2))
+            self.blit_centred(surface, self.art(INTRO_FRAMES[index], scale=max(0.05, scale)), self.middle(game))
         elif game.phase == TIME_UP:
             scale = ease_exp_out(game.phase_time / 0.75)
-            self.blit_centred(surface, self.art('times_up', scale=max(0.05, scale * 0.95)), (FRAME[0] / 2, FRAME[1] / 2))
+            self.blit_centred(surface, self.art('times_up', scale=max(0.05, scale * 0.95)), self.middle(game))
         elif game.phase in (ASK, READY):
             self.dialog(surface, TEXT['tutorial'], TEXT['ask'] if game.phase == ASK else TEXT['ready'],
                         ((TEXT['ask_yes'] if game.phase == ASK else 'Yes', True),
@@ -186,7 +227,10 @@ class HssBubblesRenderer:
             self.draw_slide(surface, game)
 
     def target_centre(self, game, corner):
-        return to_frame(*game.target_place(corner))
+        return self.to_frame(*game.target_place(corner), game)
+
+    def middle(self, game):
+        return self.to_frame(0, 0, game)
 
     def draw_target(self, surface, game, target, closing):
         """A target: its open animation (scale 0 to whole, eased back out, over 0.5 s; its pips flying in one at a time),
@@ -255,7 +299,7 @@ class HssBubblesRenderer:
         return (math.sin(seed * 12.9898) * amount * K, math.cos(seed * 78.233) * amount * K)
 
     def draw_bubble(self, surface, game, bubble):
-        x, y = to_frame(bubble['x'] * PTM, bubble['y'] * PTM)
+        x, y = self.to_frame(bubble['x'] * PTM, bubble['y'] * PTM, game)
         spec = game.spec
         tint, stroke = None, None
         if bubble['warned'] and 0 <= bubble.get('hint', -1) < len(COLOURS):
@@ -280,7 +324,7 @@ class HssBubblesRenderer:
         kind = effect['kind']
         if kind == POP:
             into = POP_TIME - effect['left']
-            at = to_frame(effect['x'], effect['y'])
+            at = self.to_frame(effect['x'], effect['y'], game)
             if into < 0.2:
                 self.bubble_face(surface, game, at, effect['word'], alpha=round(255 * (1 - into / 0.2)))
             self.starburst(surface, at, into)
@@ -294,7 +338,7 @@ class HssBubblesRenderer:
                 tint = mix((255, 255, 255), COLOURS[effect['colour']], t)
             else:
                 tint = mix((255, 255, 255), BAD_TINT, t)
-            at = to_frame(x, y)
+            at = self.to_frame(x, y, game)
             if kind == FIZZLE:
                 dx, dy = self.shake(int(effect['left'] * 600) + int(effect['x']), 1.0)
                 at = (at[0] + dx, at[1] + dy)
@@ -313,7 +357,7 @@ class HssBubblesRenderer:
             if game.time_warning and game.phase == PLAY and game.time_shown:
                 into = game.elapsed % 1.0
                 pulse = 1 + 0.5 * math.sin(math.pi * min(1.0, into))
-            self.text(surface, str(game.time_shown), (FRAME[0] / 2, 23 * K), round(30 * K * pulse), colour,
+            self.text(surface, str(game.time_shown), (self.size[0] / 2, self.world_top(game) + 23 * K), round(30 * K * pulse), colour,
                       outline=(40, 40, 40))
             penalty = next((e for e in game.effects if e['kind'] == PENALTY), None)
             if penalty is not None:
@@ -321,14 +365,14 @@ class HssBubblesRenderer:
                 scale = ease_back_out(into / 0.5) * 1.5 if into < 0.75 else max(0.0, 1.5 * (1 - (into - 0.75) / 0.25))
                 if scale > 0.05:                    # (from the clock, left by its label's 46 points, then gone)
                     shift = 46 * K * ease_exp_out(min(1.0, into / 0.5))
-                    self.text(surface, f"-{penalty['seconds']}", (FRAME[0] / 2 - shift, 23 * K), round(20 * K * scale),
+                    self.text(surface, f"-{penalty['seconds']}", (self.size[0] / 2 - shift, self.world_top(game) + 23 * K), round(20 * K * scale),
                               TIMER_WARNING_COLOUR, outline=(255, 255, 255))
         self.draw_score_bar(surface, game)
 
     def draw_score_bar(self, surface, game):
         width, height = SCORE_BAR[0] * K, SCORE_BAR[1] * K
         bar = pygame.Rect(0, 0, width, height)
-        bar.bottomleft = (SCORE_BAR_LEFT * K, FRAME[1] - 6 * K)
+        bar.bottomleft = (SCORE_BAR_LEFT * K, self.size[1] - 6 * K)
         most = max(1, game.spec.get('max_score') or max(game.spec['stars']))
         self.stretched(surface, self.art('minigame_score_bar'), bar.inflate(8, 8))
         inner = bar.inflate(-6, -6)
@@ -380,12 +424,12 @@ class HssBubblesRenderer:
         self.buttons.append((rect, move))
 
     def dialog(self, surface, title, message, buttons):
-        veil = pygame.Surface(FRAME, pygame.SRCALPHA)
+        veil = pygame.Surface(self.size, pygame.SRCALPHA)
         veil.fill(DIM)
         surface.blit(veil, (0, 0))
         lines = self.wrapped(message, 28, 560)
         rect = pygame.Rect(0, 0, 640, 200 + 38 * len(lines))
-        rect.center = (FRAME[0] // 2, FRAME[1] // 2)
+        rect.center = tuple(map(round, self.middle(self._game)))
         self.panel(surface, rect)
         self.text(surface, title, (rect.centerx, rect.y + 44), 40, TITLE_COLOUR)
         for i, line in enumerate(lines):
@@ -403,14 +447,14 @@ class HssBubblesRenderer:
         JOYOUS), the demo bubble (ANGRY) from the second slide, the hand pressing it on the third, dragging it along the
         arrow on the fourth, the bubble turning the left target's colour on the fifth; the slide's words in a box at the
         bottom with NEXT."""
-        veil = pygame.Surface(FRAME, pygame.SRCALPHA)
+        veil = pygame.Surface(self.size, pygame.SRCALPHA)
         veil.fill(DIM)
         surface.blit(veil, (0, 0))
         left_word, right_word, bubble_word = TEXT['demo']
         for corner, word, colour in ((0, left_word, 0), (1, right_word, 1)):
             self.target_face(surface, self.target_centre(game, corner), word, colour, 1.0, 1.0)
         tx, ty = game.target_place(0)
-        bubble_at = to_frame(tx + DEMO_BUBBLE[0], ty + DEMO_BUBBLE[1])
+        bubble_at = self.to_frame(tx + DEMO_BUBBLE[0], ty + DEMO_BUBBLE[1], game)
         if game.slide >= 2:
             tint = stroke = None
             if game.slide == 5:
@@ -420,17 +464,17 @@ class HssBubblesRenderer:
             self.blit_centred(surface, self.art('icon_hand_point'), (bubble_at[0] + HAND_ON_BUBBLE[0] * K,
                                                                      bubble_at[1] - HAND_ON_BUBBLE[1] * K))
         if game.slide == 4:
-            self.blit_centred(surface, self.art('minigame_arrow'), to_frame(tx + DEMO_ARROW[0], ty + DEMO_ARROW[1]))
-            self.blit_centred(surface, self.art('icon_hand_point'), to_frame(tx + DEMO_HAND[0], ty + DEMO_HAND[1]))
+            self.blit_centred(surface, self.art('minigame_arrow'), self.to_frame(tx + DEMO_ARROW[0], ty + DEMO_ARROW[1], game))
+            self.blit_centred(surface, self.art('icon_hand_point'), self.to_frame(tx + DEMO_HAND[0], ty + DEMO_HAND[1], game))
         lines = self.wrapped(TEXT['slides'][game.slide - 1], 28, 560)
         rect = pygame.Rect(0, 0, 680, 110 + 38 * len(lines))
-        rect.midbottom = (FRAME[0] // 2, FRAME[1] - 120)
+        rect.midbottom = (self.size[0] // 2, self.size[1] - 120)
         self.panel(surface, rect)
         for i, line in enumerate(lines):
             picture = self.font(28, bold=False).render(line, True, WORD_COLOUR)
             surface.blit(picture, (rect.x + 32, rect.y + 24 + 38 * i))
         self.button(surface, pygame.Rect(rect.right - 190, rect.bottom - 74, 160, 56), TEXT['next'], None)
-        self.buttons.append((pygame.Rect(0, 0, *FRAME), None))     # (a tap anywhere goes on, as HSS's gesture node)
+        self.buttons.append((pygame.Rect(0, 0, *self.size), None))     # (a tap anywhere goes on, as HSS's gesture node)
         assert 1 <= game.slide <= SLIDES
 
     def move_at(self, x, y):

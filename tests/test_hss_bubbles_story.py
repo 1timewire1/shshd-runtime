@@ -92,6 +92,38 @@ class BubbleStoryTests(unittest.TestCase):
         self.assertEqual(report['bubbles'][0]['at'], [round((bubble['x'] * PTM + 192) * 2),
                                                       round((256 - bubble['y'] * PTM) * 2)])
 
+    def test_the_player_fits_the_world_to_its_frame_and_a_save_keeps_it(self):
+        from exp_runtime.minigame_report import describe
+        s = self.session()
+        s.advance()
+        self.assertTrue(s.hss_bubbles_fit(853))
+        self.assertFalse(s.engine.hss_bubbles.started)      # (not a move: the round isn't started by it)
+        restored = Session.from_snapshot(s.resources, json.loads(json.dumps(s.snapshot())))
+        self.assertEqual(restored.engine.hss_bubbles.height, 853.0)
+        s.hss_bubbles_move('tap')
+        for _ in range(320):
+            s.tick(16)
+        self.assertEqual([t['at'] for t in describe(s)['targets']], [[128, 62], [640, 62]])     # (from the world's top)
+        bubble = s.engine.hss_bubbles.bubbles[0]
+        self.assertEqual(describe(s)['bubbles'][0]['at'][1], round((853 / 2 - bubble['y'] * PTM) * 2))
+        self.assertFalse(s.hss_bubbles_fit(512))
+
+    def test_the_renderer_covers_a_taller_frame_below_the_status_bar(self):
+        from exp_runtime.desktop_hss_bubbles import HssBubblesRenderer
+        s = self.session()
+        s.advance()
+        game = s.engine.hss_bubbles
+        renderer = HssBubblesRenderer(s.resources)
+        self.assertEqual((renderer.canvas_size(), renderer.world_height()), ((768, 1024), 512))       # (HD's 3:4)
+        renderer.frame_units, renderer.top_pad = (320, 711), 58          # (a 9:20 phone, its status bar)
+        self.assertEqual(renderer.canvas_size(), (768, 1706))
+        self.assertEqual(renderer.world_height(), 824)
+        s.hss_bubbles_fit(renderer.world_height())
+        renderer.size = renderer.canvas_size()
+        self.assertEqual(renderer.to_frame(*game.target_place(0), game), (128, 58 + 62))   # (under the status bar)
+        self.assertEqual(renderer.to_points(game, *renderer.to_frame(10, -20, game)), (10, -20))
+        self.assertEqual(renderer.to_frame(0, -game.height / 2, game)[1], 1706)            # (the world's foot: the frame's)
+
     def test_a_playtests_skip_prompt_offers_the_two_star_score(self):
         from exp_runtime.choice_hints import PLAY, answer_skip_prompt, skip_prompt
         s = self.session()

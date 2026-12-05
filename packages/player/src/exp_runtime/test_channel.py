@@ -2254,7 +2254,7 @@ class Commands:
             return dict(ok=False, error='the bubble game takes play press, play no or play drop [ID]')
         if live.phase != 'play':
             return dict(ok=False, error=f'no bubbles to drop yet ({live.phase})')
-        from exp_runtime.hss_bubbles import FRAME_H, FRAME_W, PTM
+        from exp_runtime.hss_bubbles import PTM
         bubbles = [b for b in live.bubbles if not b.get('gone')]
         if arg:
             bubble = next((b for b in bubbles if str(b['id']) == arg), None)
@@ -2269,10 +2269,12 @@ class Commands:
         target = live._answer(bubble['word'])
         if target is None:
             return dict(ok=False, error=f"{bubble['word']}'s target isn't out")
-        frame = game.picture_frame
+        frame, renderer = game.bg_viewport, game.hss_bubbles_renderer
+        width, height = renderer.canvas_size()
 
-        def window(x, y):
-            return (frame.x + (x + FRAME_W / 2) * frame.width / FRAME_W, frame.y + (FRAME_H / 2 - y) * frame.height / FRAME_H)
+        def window(x, y):                                   # (the canvas covers the frame: fills_frame)
+            px, py = renderer.to_frame(x, y, live)
+            return frame.x + px * frame.width / width, frame.y + py * frame.height / height
         start, end = window(bubble['x'] * PTM, bubble['y'] * PTM), window(*live.target_place(target['corner']))
         result = yield from self.do_drag(f'{start[0]} {start[1]} {end[0]} {end[1]} 250')
         return dict(result, word=bubble['word'], target=self._shown_word(target, live))

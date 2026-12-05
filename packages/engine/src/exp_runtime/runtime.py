@@ -821,6 +821,15 @@ class Session:
         self._hss_bubble_sounds(game)
         return outcome
 
+    def hss_bubbles_fit(self, height):
+        """The player's frame's height for the bubble game's world (points, 384 wide: BubbleGame.fit), before its first
+        bubble; not a move (the round isn't started by it). Whether the world changed."""
+        if not self.pending or self.pending.name != 'hss_bubbles' or self.engine.hss_bubbles is None:
+            return False
+        if type(height) not in (int, float):
+            raise ValueError("The bubble game's height is a number")
+        return self.engine.hss_bubbles.fit(height)
+
     def _hss_bubble_sounds(self, game):
         from .hss_bubbles import SOUNDS
         if game.sounds:

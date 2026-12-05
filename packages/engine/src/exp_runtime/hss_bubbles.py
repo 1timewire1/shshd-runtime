@@ -16,9 +16,11 @@ matches only once it's let go (the drag's SetTransform doesn't wake it), and a s
 act for one step. The world steps at a fixed 60 Hz, as on HSS's devices, so the force a spawn or a throw gives a bubble is
 what it was there.
 
-Portrait fit (owner): the world is the portrait screen (FRAME_W x FRAME_H points, a point 0.1 m, origin at its centre, y
-up) at HSS's device scale 1, so bubbles and targets keep their sizes and the spawn and target points their places on the
-screen; the targets sit in its corners.
+Portrait fit (owner): the world is the portrait screen (FRAME_W points wide, a point 0.1 m, origin at its centre, y up)
+at HSS's device scale 1, so bubbles and targets keep their sizes and the spawn and target points their places on the
+screen; the targets sit in its corners. It is FRAME_H tall in HD's 3:4 frame and as tall as a taller frame makes it (a
+9:20 phone: 853 points), set by the player before the round's first bubble (`fit`; g54, 2026-12-05: the 3:4 world sat
+in the bottom of the phone's screen, the story's picture above it).
 
 Everything here is the state a save keeps; how it's drawn is the player's (desktop_hss_bubbles.py).
 """
@@ -27,7 +29,8 @@ import math
 
 from .hss_services import HSS_BUBBLES, check_round  # noqa: F401
 
-FRAME_W, FRAME_H = 384, 512             # the portrait screen, in points (the HD frame's units)
+FRAME_W, FRAME_H = 384, 512             # the portrait screen, in points (the HD frame's units): its width, its least height
+TALLEST = round(FRAME_W * 21 / 9)       # its most (frame_shape.TALLEST: 9:21)
 PTM = 10.0                              # points a metre (HSS's PTM_RATIO)
 STEPS_A_SECOND = 60
 STEP = 1.0 / STEPS_A_SECOND
@@ -128,12 +131,16 @@ class BubbleGame:
     score: int = 0
     sounds: list[str] = field(default_factory=list)         # to play, taken by the runtime
     quit: bool = False                  # left by the back arrow
+    height: float = float(FRAME_H)      # the world's height in points (fit: the frame's shape)
 
     KIND = 'hss_bubbles'
 
     # -- the world's size, in metres ------------------------------------------------------------------------------------
     W = FRAME_W / PTM
-    H = FRAME_H / PTM
+
+    @property
+    def H(self):
+        return self.height / PTM
     HALF_W, HALF_H = BUBBLE_W / PTM / 2, BUBBLE_H / PTM / 2
     MASS = (BUBBLE_W / PTM) * (BUBBLE_H / PTM) * 1.0        # bubble_density 1
     RESTITUTION, FRICTION = 0.8, math.sqrt(0.3 * WALL_FRICTION)
@@ -177,7 +184,16 @@ class BubbleGame:
     def target_place(self, corner):
         """A target's centre, in points from the screen's centre (y up): flush in its corner."""
         sx, sy = CORNERS[corner]
-        return sx * (FRAME_W - TARGET_W) / 2, sy * (FRAME_H - TARGET_H) / 2
+        return sx * (FRAME_W - TARGET_W) / 2, sy * (self.height - TARGET_H) / 2
+
+    def fit(self, height):
+        """The world as tall as the player's frame (points, FRAME_W wide), before the round has a bubble; afterwards (a
+        round saved on a phone and resumed in a window) it keeps its own height. Whether it changed."""
+        height = float(min(TALLEST, max(FRAME_H, round(height))))
+        if height == self.height or self.bubbles or self.phase not in (ASK, SLIDE, READY, GOALS):
+            return False
+        self.height = height
+        return True
 
     def pack_of(self, target):
         return self.spec['word_packs'][target['pack']] if target['pack'] >= 0 else None
