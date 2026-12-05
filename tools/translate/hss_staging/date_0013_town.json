@@ -30,15 +30,15 @@
     "intro_date_0013_town_4": {
       "bg": "street/night", "music": "music_romance_indie_upbeat",
       "lines": {
-        "3": {"bg": "ch:bgz_romance_int_billiards_room_neutral"},
+        "3": {"bg": "ch:bg_ill_int_bar_blue_roan_pool_table_night"},
         "7": {"music": "music_romance_comedy_mischief"}
       }
     },
     "outro_date_0013_town_4": {
-      "bg": "ch:bgz_romance_int_billiards_room_neutral", "music": "music_romance_comedy_mischief"
+      "bg": "ch:bg_ill_int_bar_blue_roan_pool_table_night", "music": "music_romance_comedy_mischief"
     },
     "intro_date_0013_town_5": {
-      "bg": "ch:bgz_romance_int_billiards_room_neutral", "music": "music_romance_action_fun",
+      "bg": "ch:bg_ill_int_bar_blue_roan_pool_table_night", "music": "music_romance_action_fun",
       "lines": {
         "6": {"music": "music_romance_tense_action"}
       }

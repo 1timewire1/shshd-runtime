@@ -5,12 +5,12 @@
       "bg": "library", "music": "music_romance_thoughtful",
       "menu_take": {"What do you say?": "Yes! I want to go to the ball!"},
       "lines": {
-        "10": {"bg": "ch:bgz_half_historical_int_kitchen_castle"},
+        "10": {"bg": "ch:bg_ill_int_castle_kitchen_hearth_night"},
         "13": {"music": "music_romance_cheerful"}
       }
     },
     "outro_premium_0087_happily_1": {
-      "bg": "ch:bgz_half_historical_int_kitchen_castle", "music": "music_romance_romcom",
+      "bg": "ch:bg_ill_int_castle_kitchen_hearth_night", "music": "music_romance_romcom",
       "lines": {
         "13": {"music": "music_romance_adventurous"},
         "18": {"bg": "ch:bg_fantasy_ext_grasslands_empty_day"}
