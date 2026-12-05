@@ -157,7 +157,10 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_historical_int_temple_greek_neutral', 'ch:bgz_romance_ext_restaurant_pier_night',
                      'ch:bgz_romance_int_theater_curtains_night', 'ch:bgz_romance_ext_labryinth_maze_path_neutral',
                      'ch:bgz_romance_ext_entrance_courthouse_intimidating_day',
-                     'ch:bgz_romance_int_hallway_courthouse_neutral', 'ch:bgz_romance_int_room_visitation_neutral')
+                     'ch:bgz_romance_int_hallway_courthouse_neutral', 'ch:bgz_romance_int_room_visitation_neutral',
+                     # revision 13 (Truth or Dare, the side story Payton invites you to in The Showdown): her backyard
+                     # pool party and her marble bathroom
+                     'ch:bgz_romance_ext_backyard_pool_night', 'ch:bgz_romance_int_bathroom_fancy_neutral')
 ADDON_BG_BASE = 28000
 # place -> ((day, night, sunset) pictures, the words that name it). The first place whose words a line has wins on that
 # line; the order puts the more particular places (locker room, ballroom) before the general ones (school, restaurant).
@@ -484,8 +487,10 @@ PLACES = {
                      'ch:bgz_romance_int_gym_workout_tigers_night',
                      'ch:bgz_romance_int_gym_workout_tigers_day'),
         r'weight room|weights\b|workout|work out'),
+    # (at night, Berry High's front: Choices has no night courtyard, and its night quad is a college's; owner,
+    # 2026-12-04, on The Showdown's "back on campus")
     'quad': (('ch:bg_romance_ext_school_courtyard_day',
-              'ch:bgz_romance_ext_campus_quad_night',
+              'ch:bg_romance_ext_campus_modern_night',
               'ch:bg_romance_ext_school_courtyard_day'),
         r'\bquad\b|courtyard|campus|school grounds'),
     'school_front': (('ch:bgz_romance_ext_campus_modern_day',

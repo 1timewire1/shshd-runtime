@@ -1,0 +1,68 @@
+{
+  "about": "Truth or Dare (side story, 2026-12-04; standalone, opening with Payton's Truth or Dare talk from The Showdown, outro_showdown_7 lines 21-25): Payton's pool party, the no-names dare, the snail, a makeover or a kiss, the Priority Dare streak, and how Sakura and Nishan met.",
+  "revision": 1,
+  "revision_notes": ["1 (owner, 2026-12-04): the sixth main-story invitation, which the side content survey missed; standalone like the others, since the main story never reads what happens in it. The Showdown keeps Payton's get-together (its Part 8 is set there); her Truth or Dare talk and plea (prim_0015_showdown outro_showdown_7 lines 21-25; 20-24 as the prologue counts) are this story's prologue."],
+  "prologue": [{"script": "prim_0015_showdown.lua", "function": "outro_showdown_7", "from": 20, "to": 24}],
+  "scenes": {
+    "prologue/outro_showdown_7": {
+      "bg": "ch:bg_romance_int_stables_fancy_day", "music": "music_romance_hijinks",
+      "narration": ["At the Prep Hangout, Payton invites you to an impromptu pool party in her backyard. You tell her it sounds like fun."],
+      "lines": {
+        "20": {"fix": {"millenium": "millennium"}}
+      },
+      "after": ["You leave Wes with the transcripts and follow Payton home."]
+    },
+    "outro_premium_0008_truth_or_dare_1": {
+      "bg": "ch:bgz_romance_int_house_party_generic_neutral", "music": "music_romance_upbeat",
+      "narration": ["By the time you get to Payton's house, the sun is going down."],
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_ext_backyard_pool_night"},
+        "19": {"music": "music_romance_hijinks"}
+      }
+    },
+    "intro_premium_0008_truth_or_dare_2": {
+      "bg": "ch:bgz_romance_ext_backyard_pool_night", "music": "music_romance_comedy_mischief",
+      "lines": {
+        "8": {"fix": {"braniacs": "brainiacs"}},
+        "34": {"bg": "ch:bgz_romance_int_bathroom_fancy_neutral"},
+        "37": {"bg": "ch:bgz_romance_ext_backyard_pool_night"},
+        "45": {"bg": "ch:bgz_romance_int_bathroom_fancy_neutral"},
+        "49": {"bg": "ch:bgz_romance_ext_backyard_pool_night"},
+        "53": {"music": "music_romance_romcom"}
+      }
+    },
+    "outro_premium_0008_truth_or_dare_2": {
+      "bg": "ch:bgz_romance_ext_backyard_pool_night", "music": "music_romance_hijinks",
+      "lines": {
+        "3": {"fix": {"full grown": "full-grown"}}
+      }
+    },
+    "intro_premium_0008_truth_or_dare_3": {
+      "bg": "house/night", "music": "music_romance_comedy_mischief",
+      "narration": ["Everyone follows Julian and Wes out to the front lawn."],
+      "lines": {
+        "12": {"music": "music_romance_action_fun"}
+      }
+    },
+    "outro_premium_0008_truth_or_dare_3": {
+      "lines": {
+        "1": {"bg": "ch:bgz_romance_ext_backyard_pool_night", "music": "music_romance_hijinks",
+              "narration": ["Everyone heads back to the pool to wait."]},
+        "9": {"music": "music_romance_comedy_mischief"},
+        "12": {"bg": "ch:bgz_romance_int_house_party_generic_neutral"}
+      }
+    },
+    "intro_premium_0008_truth_or_dare_4": {
+      "bg": "ch:bgz_romance_ext_backyard_pool_night", "music": "music_romance_tense_brewing"
+    },
+    "outro_premium_0008_truth_or_dare_4": {
+      "bg": "ch:bgz_romance_ext_backyard_pool_night", "music": "music_romance_sentimental",
+      "lines": {
+        "17": {"music": "music_romance_hijinks"},
+        "22": {"music": "music_romance_friendly"},
+        "30": {"music": "music_romance_sentimental"},
+        "43": {"music": "music_romance_upbeat"}
+      }
+    }
+  }
+}
