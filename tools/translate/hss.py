@@ -2481,7 +2481,9 @@ def generics_named(game, keys):
 
 
 # -- which chains are episodes (decision D1) ------------------------------------------------------------------------------
-RERUN_SHARE = 0.9                       # a chain this much of whose lines an earlier one has is a rerun of it
+RERUN_SHARE = 0.85                      # two chains sharing this much of the smaller one's lines (normalized) are runs of
+                                        # one story: the edited re-releases share 87-100%, The Cybersmiler's longer Android
+                                        # run 90% of the iOS one's; the closest different stories, 59% (2026-12-05)
 # Left out: the restorer's line-for-line copies of chapters 87-105 (prim_0086_trial is real: "Trial by Fire"), and the
 # tutorial's three variants by the first classmate's type (16 builder lines each; one episode choosing by type is an H7 job).
 LEFT_OUT = re.compile(r'prim_\d{4}_(\w+_)?trial$|tutorial_(jock|nerd|prep)$')
@@ -2496,15 +2498,21 @@ KEPT_TRIAL = 'prim_0086_trial'
 LINE_CALLS = ('hss.dlg', 'hss.dlgA', 'hss.evt', 'hss.showDialog', 'hss.showTextMenu', 'hss.showPremiumTextMenu')
 
 
+def normalized(text):
+    """A line as select() compares it: lower case, words only (the edited re-releases add `~emphasis~`, commas and case
+    changes; HSS_SIDE_CONTENT_PLAN.md 4)."""
+    return ' '.join(re.findall(r"[a-z0-9$_']+", text.lower()))
+
+
 def chain_lines(game, chain):
-    """The distinct strings a chain's quest scenes say or offer."""
+    """The distinct strings a chain's quest scenes say or offer, normalized."""
     functions = game.chain_functions(chain)
     lines = set()
 
     def walk(node):
         if isinstance(node, tuple):
             if node and node[0] == 'callx' and lua_subset.dotted(node[1]) in LINE_CALLS:
-                lines.update(a[1] for a in node[2] if a[0] == 'str' and ' ' in a[1])
+                lines.update(normalized(a[1]) for a in node[2] if a[0] == 'str' and ' ' in a[1])
             for child in node:
                 walk(child)
         elif isinstance(node, list):
@@ -2520,7 +2528,7 @@ def chain_lines(game, chain):
 
 def select(game: Game):
     """The episodes, in the config's order: [dict(chain, episode, first_run, runs)]. Each chain's episode number is its
-    place in the config (stable); a rerun (RERUN_SHARE of its lines in an earlier chain) joins the chain it repeats,
+    place in the config (stable); a rerun (RERUN_SHARE of the lines with an earlier chain) joins the chain it repeats,
     and of a set of runs the last is the episode, dated by the first (D1b); LEFT_OUT's chains are left out, and so are
     chains a staging file "joins" to another (played in that one's episode)."""
     chains = game.chains()
@@ -2541,7 +2549,7 @@ def select(game: Game):
             if shared > best:
                 closest, best = earlier, shared
         lines[chain_id] = mine
-        if mine and closest is not None and best >= RERUN_SHARE * len(mine):
+        if mine and closest is not None and best >= RERUN_SHARE * min(len(mine), len(lines[closest])):
             root[chain_id] = root[closest]
         else:
             root[chain_id] = chain_id

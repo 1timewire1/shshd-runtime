@@ -1013,6 +1013,24 @@ class SelectTests(unittest.TestCase):
                          ('seasonal_0001_fair2016', 'prim_0003_work', 1))
         self.assertEqual(episode['runs'], ['prim_0003_work', 'seasonal_0002_fair2015', 'seasonal_0001_fair2016'])
 
+    def test_an_edited_rerun_still_joins_and_a_different_story_does_not(self):
+        # (2026-12-05: the re-releases add ~emphasis~, commas and case changes; HSS_SIDE_CONTENT_PLAN.md 4)
+        game = FakeGame()
+        quest = lambda chain, script: [dict(id=f'{chain}_1', title='T',
+                                            end_script=dict(script_name=script, scene_name='s'))]
+        plain = ['Line number %d here.' % i for i in range(20)]
+        edited = [t.replace('Line', '~line~,') for t in plain[:18]] + ['A new line one.', 'A new line two.']
+        other = plain[:10] + ['Something else %d entirely.' % i for i in range(10)]
+        for name, texts in (('a.lua', plain), ('b.lua', edited), ('c.lua', other)):
+            SCRIPTS[name] = 'function s(co)\n' + '\n'.join('hss.evt(co,"%s", "")' % t for t in texts) + '\nend\n'
+            self.addCleanup(SCRIPTS.pop, name)
+        game.config['quest_chain_list'] = [dict(id='seasonal_0001_cupid', quest_list=quest('seasonal_0001_cupid', 'a.lua')),
+                                           dict(id='seasonal_0002_cupid2016', quest_list=quest('seasonal_0002_cupid2016', 'b.lua')),
+                                           dict(id='seasonal_0003_other', quest_list=quest('seasonal_0003_other', 'c.lua'))]
+        episodes = hss.select(game)
+        self.assertEqual([e['chain'] for e in episodes], ['seasonal_0002_cupid2016', 'seasonal_0003_other'])
+        self.assertEqual(episodes[0]['runs'], ['seasonal_0001_cupid', 'seasonal_0002_cupid2016'])
+
     def test_a_chain_another_joins_plays_in_that_ones_episode_and_is_none_of_its_own(self):
         # (The Wild Wes: the game split Part 1 from Parts 2-9; staging's "joins" makes them one episode, owner 2026-12-04)
         from unittest import mock
