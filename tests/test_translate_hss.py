@@ -1157,15 +1157,19 @@ end
         _, record = self.play(['repetitive', 'model'])
         self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '3 stars! A perfect 40 points!'))
 
-    def test_wrong_four_times_still_asks_until_it_is_right(self):
-        _, record = self.play(['sad', 'new', 'icy', 'sad', 'new', 'repetitive', 'ghost', 'model'])   # 6 + 12
-        self.assertEqual([e.get('text') for e in record].count(hss.TRY_AGAIN), 6)
+    def test_a_wrong_answer_is_not_offered_again_so_the_last_try_is_the_right_one(self):
+        # (HSS crosses a wrong answer out and disables it: ScriptChallenge::markButtonWrong)
+        _, record = self.play(['sad', 'new', 'icy', 'repetitive', 'ghost', 'model'])   # 6 + 12
+        self.assertEqual([e.get('text') for e in record].count(hss.TRY_AGAIN), 4)
+        asked = [e for e in record if e['kind'] == 'choice' and e['text'] == 'You mean it was...']
+        self.assertEqual(len({tuple(e['options']) for e in asked}), 1)          # (each answer keeps its place)
+        offered = [sorted(o for o, on in zip(e['options'], e['enabled']) if on) for e in asked]
+        self.assertEqual(offered, [['icy', 'new', 'repetitive', 'sad'], ['icy', 'new', 'repetitive'],
+                                   ['icy', 'repetitive'], ['repetitive']])
         self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '1 star!'))
 
     def test_right_only_on_the_last_try_still_scores_its_points(self):
         _, record = self.play(['sad', 'new', 'icy', 'repetitive', 'ghost', 'leech', 'polygon', 'model'])   # 6 + 6
-        self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '1 star!'))
-        _, record = self.play(['sad', 'new', 'icy', 'sad', 'repetitive', 'ghost', 'leech', 'polygon', 'ghost', 'model'])
         self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '1 star!'))
 
 

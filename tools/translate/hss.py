@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 import gzip
 import json
 from pathlib import Path
+import random
 import re
 import sys
 import zlib
@@ -220,6 +221,15 @@ def draft_chain(chains, chain_id, source, parts, script, title, no_outro=(), ext
 CHALLENGE_POINTS = (20, 12, 8, 6)
 EXTRA_CREDIT_TITLE = 'Extra Credit {n}'
 TRY_AGAIN = 'Not quite. Try again!'
+CHALLENGE_TRIED = ('edu_tried_1', 'edu_tried_2', 'edu_tried_3')     # the wrong answers tried (each asked only once)
+
+
+def challenge_order(prompt, answers):
+    """An Extra Credit question's answers in their shown order (indexes; 0 the right one): a shuffle seeded by the
+    question, so each build shows it the same way."""
+    order = list(range(len(answers)))
+    random.Random(zlib.crc32('|'.join((prompt, *answers)).encode('utf-8'))).shuffle(order)
+    return order
 CHALLENGE_DONE = 'Challenge Complete'
 NO_STARS = 'No stars this time. Play again to earn some!'
 
@@ -1016,8 +1026,11 @@ class Builder:
     def challenge(self, args, result):
         """Extra Credit's question (hss.showChallenge(co, score, top character, top text, animation, bottom character,
         bottom text, right answer, three wrong ones)): the top line, its `^word^` emphasised; then the bottom text as a
-        choice of the four answers, shuffled; a wrong one says TRY_AGAIN and asks again, the right one adds its try's
-        CHALLENGE_POINTS to `result` with a notice and the bottom character says the line with it filled in."""
+        choice of the four answers, shuffled; a wrong one says TRY_AGAIN and asks again with it disabled in its place (HSS
+        crosses it out and disables its button: ScriptChallenge::markButtonWrong), the right one adds its try's
+        CHALLENGE_POINTS to `result` with a notice and the bottom character says the line with it filled in. The order
+        is shuffled here, once a question (challenge_order): the native shuffle moves labels but leaves the rows' enabled
+        flags where they were (engine service 4), so a disabled answer would land on another's place."""
         episode = self.episode
         if len(args) != 11 or any(a[0] != 'str' for a in (args[3], args[6], *args[7:])):
             raise TranslateError('showChallenge with unexpected arguments')
@@ -1027,18 +1040,27 @@ class Builder:
         answers = [episode.text(a) for a in args[7:]]
         if episode.scene is not None:
             episode.line_log.append((episode.scene, None, self.arm, 'CHOICE', f'{prompt} [{" | ".join(answers)}]'))
+        for tried in CHALLENGE_TRIED:
+            self.add('set', variable=tried, params={'expression': '0'})
         ends, wrong, retry = [], [], None
         for k, points in enumerate(CHALLENGE_POINTS):
             if k:
                 self.pending = wrong
                 node = self.add('dialogue', text=TRY_AGAIN)
                 retry = node.id
-            exits = self.choice(prompt, answers, shuffle=True)
+            order = challenge_order(prompt, answers)
+            conditions = [''] + [f'({tried} == 0)' for tried in CHALLENGE_TRIED]
+            shown = self.choice(prompt, [answers[i] for i in order], conditions=[conditions[i] for i in order])
+            exits = [shown[order.index(i)] for i in range(len(answers))]
             self.pending = exits[0]
             self.add('set', variable=variable(result), params={'expression': f'({variable(result)} + {points})'})
             self.add('notice', text=f'+{points} points!')
             ends += self.pending
-            wrong = [exit for pending in exits[1:] for exit in pending]
+            wrong = []
+            for tried, pending in zip(CHALLENGE_TRIED, exits[1:]):
+                self.pending = pending
+                self.add('set', variable=tried, params={'expression': '1'})
+                wrong += self.pending
         self.pending = wrong
         self.link(retry)                # (wrong again on the last try: asked again for its points)
         self.pending = ends

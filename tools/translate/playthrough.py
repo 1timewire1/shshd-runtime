@@ -77,7 +77,7 @@ def steps(s, answers, name, limit, record):
             action = s.answer()
         elif kind == 'choice':
             record.append(dict(kind='choice', title=details.get('title'), text=details.get('text'),
-                               options=details.get('options')))
+                               options=details.get('options'), enabled=details.get('enabled')))
             if not s.choice_ready:
                 s.tick(250)
             value = answers.pop(0) if answers else 0
