@@ -433,7 +433,7 @@ class HdShell:
             settings.pop(key, None)
         settings['addon_game'] = self.app.game_view is not None
         # Data Management's rows (main menu only).
-        if self.app.library.addons:
+        if self.app.library.listed_addons:
             settings['manage_addons'] = True
         for key in ('add_episodes', 'open_library', 'library_info', 'storage', 'verify_library', 'reset_names',
                     'delete_saves', 'reset_settings', 'back_up', 'restore', 'sync_send', 'sync_receive',

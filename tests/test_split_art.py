@@ -84,6 +84,15 @@ class SharedArtTests(unittest.TestCase):
             for title in ('pack.exp one', 'pack.exp two'):
                 self.assertEqual(self.art_of(library, title), ART['pack.exp'])
 
+    def test_the_add_on_is_part_of_the_game_not_one_data_management_lists(self):
+        # (owner, 2026-12-05: base episodes need it, so it can't be deleted like an add-on; Library Info says so)
+        from types import SimpleNamespace
+        from exp_runtime.desktop_addons import AddonPages
+        self.split('pack.exp')
+        with ContentLibrary(self.target) as library:
+            self.assertEqual(library.listed_addons, [])
+            self.assertEqual(AddonPages(SimpleNamespace(progress_text=''), None)._read(library), {})
+
     def test_a_later_split_adds_only_the_pieces_the_add_on_lacks(self):
         self.split('pack.exp')
         self.split('pack2.exp')

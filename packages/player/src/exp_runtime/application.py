@@ -418,11 +418,16 @@ class Application:
             sources.append('With the SHS HD app (IPA): its menus, art and music.')
         saves = self.saved_episodes(library)
         trees = len(list((library.directory / 'dtsaves').rglob('*.json.gz'))) if (library.directory / 'dtsaves').is_dir() else 0
+        from .split_art import PART_OF_GAME
+        addons = getattr(library, 'addons', ())
+        listed = [addon for addon in addons if addon.get('addon') not in PART_OF_GAME]
+        shared = len(listed) != len(addons)          # (Split Packs Art: part of the game, not an add-on to the player)
         lines = sources + [
             '',
             f'Episodes: {len(library.episodes)}.',
-            *([f'Add-Ons: {len(library.addons)}.'] + [f'- {addon["title"]}, revision {addon["revision"]}' for addon in library.addons]
-              if getattr(library, 'addons', ()) else []),
+            *([f'Add-Ons: {len(listed)}.'] + [f'- {addon["title"]}, revision {addon["revision"]}' for addon in listed]
+              if listed else []),
+            *(['Split episodes share their art, held once as part of the game.'] if shared else []),
             f'Saved games: {len(saves)}.',
             f'Decision Tree scenes saved: {trees}.',
             f'Names remembered: {len(state.names) + sum(len(table) for table in state.name_sets.values())}.',
@@ -570,7 +575,10 @@ class Application:
         self.progress_text = 'Measuring...'
         directory = library.directory
         sizes = dict.fromkeys(('Episodes', 'Add-Ons', 'Game apps') + tuple(label for label, _ in STORAGE_PARTS) + ('Other',), 0)
-        addon_files = {Path(addon['file']).name for addon in getattr(library, 'addons', ())}
+        from .split_art import PART_OF_GAME
+        # (Split Packs Art counts with the episodes: part of the game, not an add-on to the player)
+        addon_files = {Path(addon['file']).name for addon in getattr(library, 'addons', ())
+                       if addon.get('addon') not in PART_OF_GAME}
         parts = {name: label for label, names in STORAGE_PARTS for name in names}
         for path in directory.iterdir():
             if path.name == 'content' and path.is_dir():
@@ -587,11 +595,13 @@ class Application:
     def library_files(self, library):
         """Every file the library's manifest names, with its checksum: (name, path in the folder, sha256, episode
         record or None)."""
+        from .split_art import PART_OF_GAME
         files = [(label, record['file'], record['sha256'], None) for key, label in APP_FILES
                  for record in (library.manifest.get(key),) if isinstance(record, dict) and 'file' in record]
         return (files + [((record.get('titles') or [record['name']])[0], record['file'], record['sha256'], record)
                          for record in library.episodes if 'file' in record]
-                + [(f'{addon["title"]} (add-on)', addon['file'], addon['sha256'], addon) for addon in getattr(library, 'addons', ())])
+                + [(f'{addon["title"]} ({"shared art" if addon.get("addon") in PART_OF_GAME else "add-on"})', addon['file'],
+                    addon['sha256'], addon) for addon in getattr(library, 'addons', ())])
 
     def verify_library(self, library):
         """Verify Library: every file checked against its checksum. A damaged episode's or addon's file is removed (it cannot

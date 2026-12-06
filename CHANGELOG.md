@@ -41,6 +41,10 @@
     (`cod/split_art_data.py`, from `tools/export_split_art.py`), so an import or a LAN sync merges two libraries'
     add-ons piece by piece. A pack whose bytes differ from the numbered ones keeps whole copies. SHS's splits keep
     whole copies for now.
+    - The split episodes need it, so it counts as part of the game, not as an add-on:
+      - Data Management's Add-Ons page doesn't list it, so it can't be deleted there.
+      - Library Info says the split episodes share their art.
+      - Storage counts it with the episodes, and Verify Library calls it shared art.
   - **Cause of Death** (owner, 2026-12-05): Volumes 2-13 and 15 become their chapters and interludes, and the eight
     story collections their stories (`cod/split_table.py`). Volume One stays whole.
     - **Chapters** take the store's titles, ids and files, and stay in their Volume's row. Volumes 9 and 10's

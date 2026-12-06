@@ -30,7 +30,7 @@ class AddonPages:
         for index, record in enumerate(library.episodes):
             self.app.progress_text = f'Episode {index + 1} of {len(library.episodes)}'
             library.episode_requires(record)
-        for record in library.addons:
+        for record in library.listed_addons:        # (not Split Packs Art: part of the game, never deleted here)
             users = library.addon_users(record)
             path = library.directory / record['file']
             summaries[record['id']] = dict(title=record['title'], addon=record['addon'], revision=record['revision'],

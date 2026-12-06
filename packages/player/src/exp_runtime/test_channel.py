@@ -2093,7 +2093,7 @@ class Commands:
         """Delete for one add-on, as Data Management's Add-Ons page does (the episodes that need it say so until it's
         imported again)."""
         library = self._library()
-        addon = self._one(getattr(library, 'addons', []), rest, 'add-on')
+        addon = self._one(getattr(library, 'listed_addons', getattr(library, 'addons', [])), rest, 'add-on')
 
         def done(count):
             self.app.addon_deleted()

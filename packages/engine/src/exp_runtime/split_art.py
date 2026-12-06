@@ -28,6 +28,9 @@ REVISION = 1
 FILE = 'Split_Packs_Art.exp'
 BANK = 26000                    # a pack's episode-bank resources (its art and sounds)
 FIRST = 50000                   # the add-on's shared numbers (65535 at most)
+# The add-ons a library makes itself, as part of the game: its base episodes need them, so Data Management neither lists,
+# exports nor deletes them (owner, 2026-12-05: the g54's CoD round). Sync and Export Episodes still carry them.
+PART_OF_GAME = frozenset({ADDON})
 
 
 def table(game):

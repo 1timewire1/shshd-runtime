@@ -1428,6 +1428,13 @@ class ContentLibrary:
 
     _feature_packs = (None, frozenset())
 
+    @property
+    def listed_addons(self):
+        """shshd-runtime: the add-ons Data Management lists: all but the ones the library made itself as part of the game
+        (split_art.PART_OF_GAME: Split Packs Art, which split base episodes need; owner, 2026-12-05)."""
+        from .split_art import PART_OF_GAME
+        return [a for a in self.addons if a.get('addon') not in PART_OF_GAME]
+
     def addon_users(self, addon: dict):
         """shshd-runtime: the episodes that need an addon record, or an addon it stands in for."""
         names = {addon['addon'], *addon.get('supersedes', ())}
