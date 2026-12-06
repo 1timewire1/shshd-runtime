@@ -142,6 +142,7 @@ class HdEpisodeList(HdEpisodePicker):
     ICON_RING_COLOR, PLAY_COLOR, PAUSE_COLOR = ICON_RING, ICON_GLYPH, ICON_GLYPH
     RING_ALPHA, PLAY_ALPHA, PAUSE_ALPHA = 140, 220, 220
     FINISHED_RING_COLOR, FINISHED_GLYPH_COLOR = FINISHED_RING, FINISHED_GLYPH
+    TICK_COLOR = None               # the tick boxes' colour where it isn't the icon ring's (a skin's: StorySkinList)
     finished = frozenset()          # the library ids played to their end (Application.finished_ids), set by the app
     # C4 (trophy_icon.py): the ids with their best-score trophy, those that can earn one, and Extras' Show Trophies
     trophies = frozenset()
@@ -385,13 +386,14 @@ class HdEpisodeList(HdEpisodePicker):
         size = TICK_SIZE * S
         surface = pygame.Surface((size, size), pygame.SRCALPHA)
         box = surface.get_rect()
+        colour = self.TICK_COLOR or self.ICON_RING_COLOR
         if ticked:
-            pygame.draw.rect(surface, self.ICON_RING_COLOR, box, border_radius=7 * S)
+            pygame.draw.rect(surface, colour, box, border_radius=7 * S)
             points = [(box.w * .24, box.h * .52), (box.w * .42, box.h * .70), (box.w * .76, box.h * .32)]
             pygame.draw.lines(surface, (255, 255, 255), False, points, 4 * S)
         else:
             pygame.draw.rect(surface, (255, 255, 255), box, border_radius=7 * S)
-            pygame.draw.rect(surface, (*self.ICON_RING_COLOR, self.RING_ALPHA + 60), box, 2 * S, border_radius=7 * S)
+            pygame.draw.rect(surface, (*colour, self.RING_ALPHA + 60), box, 2 * S, border_radius=7 * S)
         layer.blit(surface, (round(cx * S - size / 2), round(cy * S - size / 2)))
 
     def draw_choice_footer(self, layer, back, act):

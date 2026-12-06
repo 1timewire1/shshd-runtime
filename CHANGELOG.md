@@ -88,6 +88,9 @@
   skin's narration box grew HD's 20.9 units a line while its text steps 24.9, so each line lost a little more room. A
   page of six lines met the button, and a seventh went to a page of its own. The box now counts the skin's own step
   (`dialogue.narrator_height`); one- and two-line boxes are unchanged.
+- **High School Story's unfinished episodes looked finished** (owner, 2026-12-06). In its skin's lists the play and
+  pause icons took the skin's teal, a green like a finished episode's. They're now the skin's red; finished episodes
+  stay green, and Data Management's tick boxes keep the teal.
 - **Undo went back chapters after Allow Undo was switched back on** (a tester, CoD's Volume One, 2026-12-06). The tester
   had Allow Undo on in chapter 1, then off. In chapter 3's warehouse fight they switched it on again, and Undo went back
   to chapter 1. The episode's chain kept its old saves while Undo was off.

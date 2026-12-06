@@ -120,7 +120,7 @@ class StorySkinList:
     SKIN_STYLE = dict(TEXT_COLOR=None, FOCUS_TEXT_COLOR=None, TEXT_ROW_COLOR=None, ICON_RING_COLOR=None,
                       ROW_COLORS=((13, 50, 45), (9, 41, 37)), SELECTED_COLOR=(28, 78, 68), SEPARATOR_COLOR=(4, 22, 20),
                       LIST_FILL=(9, 41, 37), HEADER_COLOR=(4, 26, 23), MEGA_HEADER_COLOR=(4, 26, 23),
-                      PLAY_COLOR=(150, 105, 10), PAUSE_COLOR=(150, 105, 10))
+                      PLAY_COLOR=(150, 105, 10), PAUSE_COLOR=(150, 105, 10), TICK_COLOR=None)
 
     def skin_style(self, ui):
         """The list's colours in this skin: SKIN_STYLE's names -> colours (see the module's docstring)."""
@@ -129,10 +129,14 @@ class StorySkinList:
             page, rule = tuple(colours['page'][:3]), tuple(colours.get('rule', (180, 160, 120))[:3])
             band = tuple(colours.get('band', colours.get('title', ui.GOLD))[:3])
             icon = tuple(colours.get('teal', ui.GOLD)[:3])
-            style = dict(TEXT_COLOR=ui.TEXT, FOCUS_TEXT_COLOR=ui.GOLD, TEXT_ROW_COLOR=ui.TEXT, ICON_RING_COLOR=icon,
+            # (an episode not yet played to its end in the skin's red, its `wrong`: High School Story's teal is a green
+            # like a finished episode's; the tick boxes keep the teal. Owner, 2026-12-06)
+            unfinished = tuple(colours.get('unfinished', colours.get('wrong', icon))[:3])
+            style = dict(TEXT_COLOR=ui.TEXT, FOCUS_TEXT_COLOR=ui.GOLD, TEXT_ROW_COLOR=ui.TEXT,
+                         ICON_RING_COLOR=unfinished, TICK_COLOR=icon,
                          ROW_COLORS=(shade(page, .95), page), SELECTED_COLOR=shade(page, .86), SEPARATOR_COLOR=rule,
                          LIST_FILL=page, HEADER_COLOR=band, MEGA_HEADER_COLOR=shade(band, .8),
-                         PLAY_COLOR=icon, PAUSE_COLOR=shade(icon, .8))
+                         PLAY_COLOR=unfinished, PAUSE_COLOR=shade(unfinished, .8))
         else:
             # (the list's rows are these dark ones, not the skin's row pictures: its text is the panel's, `text` and
             # `lit`; a skin's `row_text` is for its own rows, User Test's dark on its pale tags, unreadable here on the
