@@ -5,12 +5,15 @@
 ### Added
 
 - **Sorting Episodes On Demand** (owner, 2026-12-05). A button beside Back, labelled with the list's sort,
-  opens Sort Episodes: Categories (as before), A-Z, Recently Played and Reading Order. Each game keeps its own sort.
+  opens Sort Episodes: Categories (as before), A-Z, Recently Played, Reading Order and Trophies. Each game keeps its own sort.
   - **A-Z** gives each letter a header. Numbering such as "01:" and "Set 9:" is ignored.
   - **Recently Played** lists the played episodes first, each row giving the date it was last played.
   - **Reading Order** follows the community's recommended order, with a header for each storyline season (from the
     SHS wiki's era pages). A Football sequel or premium story stays in its place and names its storyline on its
     second line.
+  - **Trophies** (a tester's idea; ROADMAP 3.65) groups the episodes as Trophy Still to Earn, Trophy Earned and No
+    Trophy. Each group stays in the game's order, and each row names its category. The menu offers it only while
+    Extras' Show Trophies is on. A remembered Trophies sort falls back to Categories while it's off.
   - Every header still folds. The sources and matches are in `docs/EPISODE_READING_ORDER.md`.
   - **Cause of Death** has the same four sorts (`reference/COD_SPLIT_SORT_PLAN.md`). Its Reading Order follows the
     spreadsheet's CoD columns, with a header for each Volume and its name ("Volume 7: The Ladykiller"):

@@ -155,6 +155,13 @@ class ModelTests(unittest.TestCase):
         self.assertTrue(model.subtitle(self.records[2]).startswith('Played '))
         self.assertEqual(model.position[self.records[0]['id']], (1, 0))
 
+    def test_trophies_groups_by_what_is_won_and_winnable(self):
+        model = self.model('trophies', trophies=({self.records[2]['id']}, {self.records[0]['id'], self.records[2]['id']}))
+        self.assertEqual(self.ids(model), [('Trophy Still to Earn', ['01: Making Some Dough']),
+                                           ('Trophy Earned', ['21: Road Rules']),
+                                           ('No Trophy', ['Football: Halloween'])])
+        self.assertEqual(model.subtitle(self.records[2]), 'SEASON 2 - Airdate: 04/01/2010')
+
     def test_now_airing_and_an_add_on_games_grid_take_no_sort(self):
         self.assertIsNone(self.model('az', chronological=True).sort)
         self.assertIsNone(self.model('az', grid=lambda rows: rows).sort)
@@ -203,8 +210,55 @@ class ListTests(unittest.TestCase):
         HdEpisodeList.draw_sort_menu(lister, pygame.Surface((10, 10)), SortMenu('az'))
         self.assertEqual(len(ticks), 1)
         self.assertEqual([b['orange'] for b in buttons[:4]], [False, True, False, False])
-        self.assertEqual([command for _, command in lister.hits][1:5],
-                         [('sort', 'categories'), ('sort', 'az'), ('sort', 'recent'), ('sort', 'reading')])
+        self.assertEqual([command for _, command in lister.hits][1:6],
+                         [('sort', 'categories'), ('sort', 'az'), ('sort', 'recent'), ('sort', 'reading'),
+                          ('sort', 'trophies')])
+
+    def test_five_sorts_keep_the_back_button_on_the_card_and_four_keep_their_places(self):
+        from exp_runtime.desktop_episode_list_hd import HdEpisodeList, SortMenu
+        from exp_runtime.desktop_episode_picker import CARD
+        from exp_runtime.episode_sorting import SORTS, TROPHIES
+
+        def rects(menu):
+            lister = self.lister()
+            lister.draw_card = lister.draw_tick_mark = lambda *args: None
+            lister.font = lambda points: pygame.font.Font(None, points)
+            lister.draw_button = lambda *args, **options: None
+            lister.width, lister.hits, lister.pressed = 768, [], None
+            HdEpisodeList.draw_sort_menu(lister, pygame.Surface((10, 10)), menu)
+            top = lister.card_top_left[1]
+            return [rect.move(0, -top) for rect, _ in lister.hits[1:]]
+        pygame.font.init()
+        five = rects(SortMenu('az'))
+        self.assertEqual(len(five), 6)
+        self.assertLessEqual(five[-1].bottom, CARD[1])
+        self.assertTrue(all(a.bottom <= b.top for a, b in zip(five, five[1:])))     # (none overlap)
+        four = rects(SortMenu('az', tuple(s for s in SORTS if s != TROPHIES)))
+        self.assertEqual([(r.y, r.height) for r in four][0], (86, 58))
+        self.assertEqual(four[-1].y, 359)
+
+
+class TrophyTests(unittest.TestCase):
+    def test_still_to_earn_then_earned_then_none_each_in_the_games_order(self):
+        from exp_runtime.episode_index import PickerRow
+        from exp_runtime.episode_sorting import trophy_rows
+        rows = [PickerRow('a', 'Season 1', (rec('1', 'One'), rec('2', 'Two'))), PickerRow('b', 'Season 2',
+                                                                                     (rec('3', 'Three'), rec('4', 'Four')))]
+        got = trophy_rows(rows, earned={'2'}, eligible={'2', '3', '4'})
+        self.assertEqual([(row.title, [r['id'] for r in row.episodes]) for row in got],
+                         [('Trophy Still to Earn', ['3', '4']), ('Trophy Earned', ['2']), ('No Trophy', ['1'])])
+        self.assertEqual([row.title for row in trophy_rows(rows, set(), set())], ['No Trophy'])
+
+    def test_the_sort_is_offered_only_while_trophies_show(self):
+        from exp_runtime.application import Application
+        from exp_runtime.episode_sorting import TROPHIES
+        app = SimpleNamespace(state=SimpleNamespace(episode_sorts={'shs': TROPHIES}, show_trophies='all'),
+                              library=SimpleNamespace(game_id='shs'), game_view=None)
+        self.assertIn(TROPHIES, Application.episode_sorts_offered(app))
+        self.assertEqual(Application.episode_sort(app), TROPHIES)
+        app.state.show_trophies = 'off'
+        self.assertNotIn(TROPHIES, Application.episode_sorts_offered(app))
+        self.assertEqual(Application.episode_sort(app), 'categories')
 
 
 class StateAndAppTests(unittest.TestCase):

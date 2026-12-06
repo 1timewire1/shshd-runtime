@@ -13,8 +13,8 @@ from . import episode_thumbnails
 from .content import ContentError, is_bundled
 from .hd_scale import S
 from .episode_dates import RELEASE_DATES, REDUNDANT_BUNDLES, VOTE_PACKAGES
-from .episode_sorting import (ALPHABETICAL, CATEGORIES, COD_NUMBERING, READING, RECENT, SORTS, alphabetical_rows,
-                              reading_order_rows)
+from .episode_sorting import (ALPHABETICAL, CATEGORIES, COD_NUMBERING, READING, RECENT, SORTS, TROPHIES,
+                              alphabetical_rows, reading_order_rows, trophy_rows)
 from .games import GAMES, game_id
 from .episode_index import (HD, PickerRow, STANDARD, build_chronological_rows, build_rows, category_labels,
                             duplicates, episode_label, format_airdate, resolve_variants)
@@ -36,10 +36,12 @@ class EpisodeInfo:
 
 class PickerModel:
     def __init__(self, library, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
-                chronological=False, title_language='en', keep=None, grid=None, airdates=None, sort=None, played=None):
+                chronological=False, title_language='en', keep=None, grid=None, airdates=None, sort=None, played=None,
+                trophies=None):
         """`sort`: On Demand's sort (episode_sorting.SORTS; owner, 2026-12-05), for a game's own list by category (not
         Now Airing or an add-on game's grid; SHS's and, since COD_SPLIT_SORT_PLAN.md, CoD's), with `played` ({id: when}, Application.played_times) for Recently
-        Played; None or 'categories' lists the categories as before."""
+        Played, and `trophies` ((earned ids, eligible ids)) for Trophies; None or 'categories' lists the categories as
+        before."""
         self.library = library
         self.title_language = title_language
         self.mega_label = mega_label
@@ -85,6 +87,7 @@ class PickerModel:
         self.sort, self.away = None, None
         if sort in SORTS and not chronological and grid is None:
             self.sort = sort
+            self.trophy_sets = trophies or (frozenset(), frozenset())
             self._sorted_rows(sort, played or {}, mega_label, novel_label)
         self.story_order = None                         # (Story Order's name, and {id: its list's name}: Application)
         self.story_labels = None
@@ -118,6 +121,8 @@ class PickerModel:
             from .game_chooser import recently_played_rows
             self.rows = recently_played_rows(self.rows, played)
             self.recent = played
+        elif sort == TROPHIES:
+            self.rows = trophy_rows(self.rows, *self.trophy_sets)
         elif sort == READING and self.cod is not None:
             # Cause of Death's: a header per Volume, the Claire Hart cases last, a row per game (cod/reading_order.py)
             from .cod.reading_order import READING_ORDER, STORYLINES
@@ -232,7 +237,7 @@ class PickerModel:
             # Reading Order: an episode listed outside its storyline names it (else its category), and its airdate
             label = self.away[record['id']] or self._categories.get(record['id'], '')
             return ' - '.join(part for part in (label.upper(), airdate) if part)
-        if self.sort == ALPHABETICAL:
+        if self.sort in (ALPHABETICAL, TROPHIES):          # (their rows mix categories: each names its own)
             return ' - '.join(part for part in (self._categories.get(record['id'], '').upper(), airdate) if part)
         if not self.chronological or self.airdates is not None:
             return airdate                              # (an add-on game names no categories: owner, third pass 1)

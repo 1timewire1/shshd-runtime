@@ -97,11 +97,12 @@ SORT_TITLE = 'Sort Episodes'
 class SortMenu:
     """On Demand's sort menu, open as the list's alert (owner, 2026-12-05; reference/EPISODE_SORTING_PLAN.md): a button
     per sort (episode_sorting.SORTS), the current one orange; a tap picks one (('sort', key)), the back button or a tap
-    outside closes it."""
-    def __init__(self, current):
+    outside closes it. `sorts`: the ones offered (Trophies only while Extras' Show Trophies is on)."""
+    def __init__(self, current, sorts=None):
         from .episode_sorting import SORTS
         self.current = current
-        self.focus = SORTS.index(current) if current in SORTS else 0      # (the keyboard's highlight)
+        self.sorts = tuple(SORTS if sorts is None else sorts)
+        self.focus = self.sorts.index(current) if current in self.sorts else 0      # (the keyboard's highlight)
 
 
 class EpisodeChoice:
@@ -262,15 +263,14 @@ class HdEpisodeList(HdEpisodePicker):
 
     def sort_key(self, key):
         """The sort menu's keys: Up and Down move its highlight, Enter picks, Escape closes."""
-        from .episode_sorting import SORTS
         menu = self.alert
         if key in (pygame.K_UP, pygame.K_DOWN):
             if self.keyboard:                           # (the first press shows the highlight where it is)
-                menu.focus = max(0, min(len(SORTS) - 1, menu.focus + (1 if key == pygame.K_DOWN else -1)))
+                menu.focus = max(0, min(len(menu.sorts) - 1, menu.focus + (1 if key == pygame.K_DOWN else -1)))
             self.keyboard = True
             return None
         if key in (pygame.K_RETURN, pygame.K_SPACE):
-            return ('sort', SORTS[menu.focus])
+            return ('sort', menu.sorts[menu.focus])
         return ('dismiss',) if key == pygame.K_ESCAPE else None
 
     SORT_KEY = pygame.K_s           # opens the sort menu from the keyboard
@@ -646,15 +646,17 @@ class HdEpisodeList(HdEpisodePicker):
         """The sort menu on the alert's card: its title, a button per sort (the current one orange; the keyboard's highlight
         drawn pressed), and the back button below them."""
         from .desktop_episode_picker import CARD
-        from .episode_sorting import SORT_NAMES, SORTS
+        from .episode_sorting import SORT_NAMES
         self.draw_card(layer)
         left, top = self.card_top_left
+        # (four sorts as first laid out; five, with Trophies, closer together to keep the back button on the card)
+        title_y, first, step, back_y = (26, 86, 64, 359) if len(menu.sorts) <= 4 else (18, 66, 61, 376)
         heading = self.font(32).render(SORT_TITLE, True, self.TEXT_COLOR)
-        layer.blit(heading, heading.get_rect(midtop=(FRAME[0] // 2 * S, (top + 26) * S)))
+        layer.blit(heading, heading.get_rect(midtop=(FRAME[0] // 2 * S, (top + title_y) * S)))
         # A tap outside the card closes it (the whole frame, under the card's own buttons).
         self.hits.append((self.frame_rect.move(-(self.width - FRAME[0]) // 2, 0), ('dismiss',)))
-        for index, sort in enumerate(SORTS):
-            rect = pygame.Rect(left + (CARD[0] - SORT_OPTION_WIDTH) // 2, top + 86 + index * 64, SORT_OPTION_WIDTH,
+        for index, sort in enumerate(menu.sorts):
+            rect = pygame.Rect(left + (CARD[0] - SORT_OPTION_WIDTH) // 2, top + first + index * step, SORT_OPTION_WIDTH,
                                BUTTON_SIZE[1])
             command = ('sort', sort)
             self.draw_button(layer, rect.x, rect.y, orange=sort == menu.current, label=SORT_NAMES[sort],
@@ -663,6 +665,6 @@ class HdEpisodeList(HdEpisodePicker):
             if sort == menu.current:
                 self.draw_tick_mark(layer, rect.x + 30, rect.centery - 2)
             self.hits.append((rect, command))
-        back = pygame.Rect(FRAME[0] // 2 - BUTTON_SIZE[0] // 2, top + 359, *BUTTON_SIZE)
+        back = pygame.Rect(FRAME[0] // 2 - BUTTON_SIZE[0] // 2, top + back_y, *BUTTON_SIZE)
         self.draw_button(layer, back.x, back.y, pressed=self.pressed == ('dismiss',))
         self.hits.append((back, ('dismiss',)))

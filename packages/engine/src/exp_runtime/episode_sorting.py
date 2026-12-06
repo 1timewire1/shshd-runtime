@@ -9,9 +9,12 @@ import re
 
 from .episode_index import PickerRow, USER_CREATED_LABEL, sort_key
 
-CATEGORIES, ALPHABETICAL, RECENT, READING = 'categories', 'az', 'recent', 'reading'
-SORTS = (CATEGORIES, ALPHABETICAL, RECENT, READING)         # the menu's order
-SORT_NAMES = {CATEGORIES: 'Categories', ALPHABETICAL: 'A-Z', RECENT: 'Recently Played', READING: 'Reading Order'}
+CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES = 'categories', 'az', 'recent', 'reading', 'trophies'
+SORTS = (CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES)           # the menu's order
+SORT_NAMES = {CATEGORIES: 'Categories', ALPHABETICAL: 'A-Z', RECENT: 'Recently Played', READING: 'Reading Order',
+              TROPHIES: 'Trophies'}
+# Trophies' groups (owner, 2026-12-05, from a tester's idea: ROADMAP 3.65), as the Trophies page orders them
+STILL_TO_EARN, EARNED, NO_TROPHY = 'Trophy Still to Earn', 'Trophy Earned', 'No Trophy'
 SORTED_GAMES = frozenset({'shs', 'cod'})                    # the games whose On Demand has the button
 
 # ------------------------------------------------------------------ A-Z
@@ -42,6 +45,19 @@ def alphabetical_rows(records, label, numbering=_NUMBERING):
     return [PickerRow(f'letter:{letter}', letter, tuple(record for *_, record in sorted(letters[letter],
                                                                                         key=lambda item: item[:2])))
             for letter in sorted(letters, key=lambda letter: (letter != '#', letter))]
+
+
+# ------------------------------------------------------------------ Trophies
+
+def trophy_rows(rows, earned, eligible):
+    """Trophies: `rows`' episodes (On Demand's, in the game's order) under Trophy Still to Earn, Trophy Earned and No
+    Trophy; `earned` the ids whose best-score trophy was won, `eligible` those that can win one (Application.trophy_ids,
+    trophy_eligible). An empty group has no header."""
+    records = [r for row in rows for r in row.episodes]
+    groups = ((STILL_TO_EARN, [r for r in records if r['id'] in eligible and r['id'] not in earned]),
+              (EARNED, [r for r in records if r['id'] in earned]),
+              (NO_TROPHY, [r for r in records if r['id'] not in eligible and r['id'] not in earned]))
+    return [PickerRow(f'trophies:{title}', title, tuple(episodes)) for title, episodes in groups if episodes]
 
 
 # ------------------------------------------------------------------ Reading Order

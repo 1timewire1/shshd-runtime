@@ -2610,17 +2610,24 @@ class Application:
     def episode_sort(self):
         """Episodes On Demand's sort for the open game (episode_sorting.SORTS; owner, 2026-12-05), or None where it has
         none (an add-on game's lists)."""
-        from .episode_sorting import CATEGORIES, SORTED_GAMES, SORTS
+        from .episode_sorting import CATEGORIES, SORTED_GAMES
         if self.game_view is not None or self.library is None or game_id(self.library) not in SORTED_GAMES:
             return None
         sort = (getattr(self.state, 'episode_sorts', None) or {}).get(game_id(self.library))
-        return sort if sort in SORTS else CATEGORIES
+        return sort if sort in Application.episode_sorts_offered(self) else CATEGORIES
+
+    def episode_sorts_offered(self):
+        """The sorts the menu offers: all of them, but Trophies only while Extras' Show Trophies is on (owner,
+        2026-12-05; ROADMAP 3.65). A remembered Trophies sort falls back to Categories while it's off."""
+        from .episode_sorting import SORTS, TROPHIES
+        if getattr(self.state, 'show_trophies', 'earned') == 'off':
+            return tuple(sort for sort in SORTS if sort != TROPHIES)
+        return SORTS
 
     def set_episode_sort(self, sort):
         """Episodes On Demand in another sort: remembered for the game, and the list built again in it, scrolled to the
         episode it had selected."""
-        from .episode_sorting import SORTS
-        if sort not in SORTS or self.episode_sort() is None:
+        if sort not in Application.episode_sorts_offered(self) or self.episode_sort() is None:
             return
         self.state.episode_sorts[game_id(self.library)] = sort
         self._attempt(self.state.persist)
@@ -2647,6 +2654,10 @@ class Application:
             self.picker = None
         if old is not None and getattr(old.model, 'sort', None) != sort:
             self.picker = None                          # (On Demand's sort changed)
+        from .episode_sorting import TROPHIES
+        trophies = (frozenset(Application.trophy_ids(self)), self.trophy_eligible()) if sort == TROPHIES else None
+        if old is not None and trophies is not None and getattr(old.model, 'trophy_sets', None) != trophies:
+            self.picker = None                          # (Trophies, built before a trophy was won since)
         recent = getattr(getattr(old, 'model', None), 'recent', None)
         if recent is not None and recent != self.played_times():
             self.picker = None                          # (F3: Recently Played, built before an episode was played since)
@@ -2694,13 +2705,13 @@ class Application:
             if getattr(self.library, 'game_id', None) == 'cod':
                 model = PickerModel(self.library, chronological=style == 'airing', keep=keep, grid=grid,
                                     airdates=airdates, sort=sort,
-                                    played=self.played_times() if sort == RECENT else None)
+                                    played=self.played_times() if sort == RECENT else None, trophies=trophies)
             else:
                 strings = self.renderer.strings
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
                                     chronological=style == 'airing', title_language=self.state.title_language,
                                     keep=keep, grid=grid, airdates=airdates, sort=sort,
-                                    played=self.played_times() if sort == RECENT else None)
+                                    played=self.played_times() if sort == RECENT else None, trophies=trophies)
             if style == 'airing' and self.game_view is not None and not airdates and story:
                 from .game_chooser import story_labels
                 model.story_order = story               # (the list's title, and each row says which list it is in)
@@ -4703,7 +4714,7 @@ class Application:
             picker.alert = picker.restore_alert()
         elif kind == 'sort_menu' and getattr(picker.model, 'sort', None) is not None:
             from .desktop_episode_list_hd import SortMenu
-            picker.alert = SortMenu(picker.model.sort)  # (On Demand's sort button: owner, 2026-12-05)
+            picker.alert = SortMenu(picker.model.sort, self.episode_sorts_offered())   # (owner, 2026-12-05)
         elif kind == 'sort':
             self.set_episode_sort(command[1])
         elif kind == 'dismiss':

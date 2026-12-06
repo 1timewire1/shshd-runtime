@@ -1477,7 +1477,7 @@ class Commands:
         an episode (a new one starts; one with a save opens its New Game / Continue popup), `picker new|continue|load|
         delete|close` presses the popup's New Game, Continue, Load Save (F6), Delete Save or back, `picker info TITLE|ID` its info
         button, `picker restore` the Restore button, `picker back` Back. `picker sort` presses On Demand's sort button
-        (its menu opens: `window`), `picker sort categories|az|recent|reading` picks that sort as the menu does (owner,
+        (its menu opens: `window`), `picker sort categories|az|recent|reading|trophies` picks that sort as the menu does (owner,
         2026-12-05); the rows report each header's title, and `sort` names the list's sort."""
         app = self.app
         picker = getattr(app, 'picker', None)
@@ -1503,12 +1503,12 @@ class Commands:
         if verb not in self.PICKER_VERBS:
             return dict(ok=False, error=f'picker is one of {", ".join(self.PICKER_VERBS)}')
         if verb == 'sort':
-            from .episode_sorting import SORTS
             if getattr(model, 'sort', None) is None or not picker.sortable():
                 return dict(ok=False, error='this list has no sort button (Episodes On Demand of a game with sorts)')
             wanted = (words[1] if len(words) > 1 else '').strip().lower()
-            if wanted and wanted not in SORTS:
-                return dict(ok=False, error=f'a sort is one of {", ".join(SORTS)}')
+            offered = app.episode_sorts_offered()
+            if wanted and wanted not in offered:
+                return dict(ok=False, error=f'a sort is one of {", ".join(offered)}')
             app.picker_command(('sort', wanted) if wanted else ('sort_menu',))
             result = yield from self._settled(0.8)
             return dict(result, sort=getattr(app.picker.model, 'sort', None))
@@ -1641,10 +1641,11 @@ class Commands:
             from .desktop_episode_list_hd import SORT_TITLE, SortMenu
             if isinstance(alert, SortMenu):
                 # On Demand's sort menu: a button per sort (the current one named), then Back
-                from .episode_sorting import SORT_NAMES, SORTS
+                from .episode_sorting import SORT_NAMES
                 return window('picker', SORT_TITLE, f'Now: {SORT_NAMES[alert.current]}',
-                              [SORT_NAMES[sort] for sort in SORTS] + ['Back'],
-                              lambda i: app.picker_command(('sort', SORTS[i]) if i < len(SORTS) else ('dismiss',)))
+                              [SORT_NAMES[sort] for sort in alert.sorts] + ['Back'],
+                              lambda i: app.picker_command(('sort', alert.sorts[i]) if i < len(alert.sorts)
+                                                           else ('dismiss',)))
             title, text = ((alert.title, ' '.join(t for t in (alert.airdate, alert.price, getattr(alert, 'played', None),
                                                           alert.description) if t))
                            if hasattr(alert, 'description') else alert)
