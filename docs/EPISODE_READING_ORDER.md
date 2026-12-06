@@ -348,3 +348,38 @@ episodes inside the A New Start Season 1 and Troublemakers 3 bundles.
 | 271 | Peter's Story | SHS CoD 2!G9 | (none) |
 | 272 | Matteo's Date | SHS CoD 2!G10 | (none) |
 | 273 | Magic School: Book 4 | SHS CoD 2!G11 | (none) |
+
+## Cause of Death
+
+Episodes On Demand sorts Cause of Death's list the same four ways (owner, 2026-12-05; `reference/COD_SPLIT_SORT_PLAN.md`).
+Its order is `packages/cod/src/exp_runtime/cod/reading_order.py`.
+
+- **The order:** the spreadsheet's CoD columns: B, E and H on "SHS CoD 1", then the same on "SHS CoD 2". That is 168
+  entries, 204 library titles once each pack is listed beside its split stories.
+- **How entries were matched:**
+  - Chapters ("V2C1: Tough Love") by Volume and number, under Split Packs' titles (`cod/split_table.py`). Only one
+    name differs: "Sins of the Father" is "Chapter Three: Sins of the Fathers".
+  - A Volume set's own title goes just before its first chapter, for a library that hasn't split it.
+  - Interludes ("V9 Interlude") by Volume:
+    - V9-V11: "Volume N Interlude".
+    - V13: Interlude: Perfect Getaway.
+    - V14: Madness In Orbit.
+    - V15: The Days We Remember.
+    - V16: Promises and Compromises.
+  - Side stories by name and part ("Side Stories 1: Fallon and Young" is Side Stories: Fallon And Yeong, Part 1).
+  - "Side Stories 1/2: Halloween Special: Dead Man Walking" are the two Halloween Special episodes.
+  - "Retreats and Advances" is Short Story: Retreats and Advances.
+- **Collections:** each collection is followed by its stories in pack order, so a split or unsplit library reads in
+  the same place. Love and Bullets' first story is the Now Airing Special, so it comes first there, not by its date.
+  The Christmas Curse follows A Fallon Family Christmas when the CoD library holds it.
+- **Left out of the spreadsheet:**
+  - April Fools: The Break-Up goes in by its date, after Volume 13's fourth chapter.
+  - March of Madness: A Good Day and Volume 14 Prologue carry the Volume 13 set's date, which would place them inside
+    Volume 14. They are placed by hand: after Volume 13's last chapter, and just before Volume 14's first.
+  - The Claire Hart cases stay out (decision 2). They come last, a group for each game.
+- **Headers:** one per Volume, with its store name: Volume 1: The Maskmaker, 2 The Connoisseur, 3 The Hunter, 4 Zero, 5
+  Hand of Justice, 6 Mad Stranger, 7 The Ladykiller, 8 The Kraken, 9 Livewire, 10 Nightmare, 11 The Salazars, 12 The
+  Boogeyman, 13 Spinnerette, 14 The Firstborn, 15 The Cleaners, 16 Ronin. The split Volume 8 Preview opens Volume 8's.
+  Side stories and collections open none: they sit under the Volume they're read in and name their category on their
+  second line.
+- **A-Z** files a chapter by its name ("Chapter Three: Prey" under P).

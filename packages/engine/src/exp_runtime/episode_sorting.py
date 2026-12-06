@@ -1,6 +1,6 @@
 """Episodes On Demand's sorts (owner, 2026-12-05; reference/EPISODE_SORTING_PLAN.md): the button beside the list's back
-button switches it between the game's categories (as it always was), A-Z, Recently Played and Reading Order. SHS's for
-now; each game keeps its own (MenuState.episode_sorts).
+button switches it between the game's categories (as it always was), A-Z, Recently Played and Reading Order. SHS's and
+Cause of Death's (COD_SPLIT_SORT_PLAN.md); each game keeps its own (MenuState.episode_sorts).
 
 Rows are episode_index.PickerRow, as the other lists' are; the picker model builds them (episode_picker.PickerModel).
 """
@@ -12,7 +12,7 @@ from .episode_index import PickerRow, USER_CREATED_LABEL, sort_key
 CATEGORIES, ALPHABETICAL, RECENT, READING = 'categories', 'az', 'recent', 'reading'
 SORTS = (CATEGORIES, ALPHABETICAL, RECENT, READING)         # the menu's order
 SORT_NAMES = {CATEGORIES: 'Categories', ALPHABETICAL: 'A-Z', RECENT: 'Recently Played', READING: 'Reading Order'}
-SORTED_GAMES = frozenset({'shs'})                           # the games whose On Demand has the button (SHS first)
+SORTED_GAMES = frozenset({'shs', 'cod'})                    # the games whose On Demand has the button
 
 # ------------------------------------------------------------------ A-Z
 
@@ -20,20 +20,24 @@ SORTED_GAMES = frozenset({'shs'})                           # the games whose On
 _NUMBERING = re.compile(r'^(?:(?:set|season)\s+)?\d+\s*:\s*', re.IGNORECASE)
 
 
-def alphabetical_key(label):
+# Cause of Death's chapters are numbered in words ("Chapter Three: Prey"): filed by their names
+COD_NUMBERING = re.compile(r'^chapter\s+\w+\s*:\s*', re.IGNORECASE)
+
+
+def alphabetical_key(label, numbering=_NUMBERING):
     """(the letter it is filed under, '#' for a digit or anything else; the key it sorts by in its letter)."""
-    text = _NUMBERING.sub('', label).strip()
+    text = numbering.sub('', label).strip()
     bare = re.sub(r'^[^0-9A-Za-z]+', '', text)
     first = bare[:1].upper()
     return ('#' if not ('A' <= first <= 'Z') else first), bare.casefold()
 
 
-def alphabetical_rows(records, label):
+def alphabetical_rows(records, label, numbering=_NUMBERING):
     """A-Z: a row per letter (digits and the rest under '#', first), each sorted by title; `label(record)` is the title
-    the list shows."""
+    the list shows, `numbering` what is left off its start."""
     letters = {}
     for record in records:
-        letter, key = alphabetical_key(label(record))
+        letter, key = alphabetical_key(label(record), numbering)
         letters.setdefault(letter, []).append((key, sort_key(record), record))
     return [PickerRow(f'letter:{letter}', letter, tuple(record for *_, record in sorted(letters[letter],
                                                                                         key=lambda item: item[:2])))
@@ -57,7 +61,7 @@ def opens_header(storyline):
 
 def reading_order_rows(records, release_dates, *, order=None, storylines=None, redundant_bundles=(),
                        mega_label='Mega Packs', legacy_label='Legacy Game Episodes', unknown_label='Date Unknown',
-                       created_label=USER_CREATED_LABEL):
+                       created_label=USER_CREATED_LABEL, opens=opens_header, titled=storyline_title):
     """Reading Order's rows and the episodes listed away from their own storyline.
 
     The episodes the order lists come in its order, under a header wherever the list moves into a season
@@ -65,7 +69,11 @@ def reading_order_rows(records, release_dates, *, order=None, storylines=None, r
     and is returned in `away`, {record id: its storyline's title, or None where it has none}, for its second line. One
     the order doesn't list is slotted in by its release date, after the listed episode with the latest date not after
     its own. Then, last: the bundles sold again after their episodes (`redundant_bundles`, under `mega_label`), episodes
-    translated from other SHS games, those with no date, and the Creator's."""
+    translated from other SHS games, those with no date, and the Creator's.
+
+    Cause of Death's (cod/reading_order.py) passes its own: `storylines` its Volumes' titles, every one opening a header
+    (`opens`, `titled`), and `legacy_label` a function, a row per game its translations come from (the Claire Hart
+    cases, by category)."""
     from .episode_reading_order import READING_ORDER, STORYLINES
     order = READING_ORDER if order is None else order
     storylines = STORYLINES if storylines is None else storylines
@@ -92,8 +100,8 @@ def reading_order_rows(records, release_dates, *, order=None, storylines=None, r
     rows, away, current, keys = [], {}, None, set()
     for *_, record in main:
         storyline = storylines.get(record['titles'][0])
-        if storyline is not None and storyline != current and (not rows or opens_header(storyline)):
-            current, title = storyline, storyline_title(storyline)
+        if storyline is not None and storyline != current and (not rows or opens(storyline)):
+            current, title = storyline, titled(storyline)
             key = f'story:{title}'
             while key in keys:
                 key += '+'                              # (a storyline the order comes back to: its own header again)
@@ -103,9 +111,17 @@ def reading_order_rows(records, release_dates, *, order=None, storylines=None, r
             rows.append(['story:', '', []])            # (an order that starts outside any storyline)
         rows[-1][2].append(record)
         if storyline != current:
-            away[record['id']] = storyline_title(storyline) if storyline is not None else None
+            away[record['id']] = titled(storyline) if storyline is not None else None
     result = [PickerRow(key, title, tuple(episodes)) for key, title, episodes in rows]
-    for key, title, episodes in (('extra:bundles', mega_label, bundles), ('extra:legacy', legacy_label, legacy),
+    if callable(legacy_label):
+        games = {}
+        for record in legacy:
+            games.setdefault(legacy_label(record), []).append(record)
+        extras = [('extra:legacy' + ('' if not index else f'+{index}'), title, games[title])
+                  for index, title in enumerate(sorted(games))]
+    else:
+        extras = [('extra:legacy', legacy_label, legacy)]
+    for key, title, episodes in (('extra:bundles', mega_label, bundles), *extras,
                                  ('extra:unknown', unknown_label, unknown), ('extra:created', created_label, created)):
         if episodes:
             result.append(PickerRow(key, title, tuple(sorted(episodes, key=sort_key))))

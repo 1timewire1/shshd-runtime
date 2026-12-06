@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Sorting Episodes On Demand** (owner, 2026-12-05; SHS first). A button beside Back, labelled with the list's sort,
+- **Sorting Episodes On Demand** (owner, 2026-12-05). A button beside Back, labelled with the list's sort,
   opens Sort Episodes: Categories (as before), A-Z, Recently Played and Reading Order. Each game keeps its own sort.
   - **A-Z** gives each letter a header. Numbering such as "01:" and "Set 9:" is ignored.
   - **Recently Played** lists the played episodes first, each row giving the date it was last played.
@@ -12,6 +12,12 @@
     SHS wiki's era pages). A Football sequel or premium story stays in its place and names its storyline on its
     second line.
   - Every header still folds. The sources and matches are in `docs/EPISODE_READING_ORDER.md`.
+  - **Cause of Death** has the same four sorts (`reference/COD_SPLIT_SORT_PLAN.md`). Its Reading Order follows the
+    spreadsheet's CoD columns, with a header for each Volume and its name ("Volume 7: The Ladykiller"):
+    - Side stories and story collections sit where they are read.
+    - A collection's split stories take its place.
+    - The Claire Hart cases come last, a group per game.
+    - A-Z files the chapters by their names.
 - **Split Packs** (owner, 2026-12-05; `reference/PACK_SPLITTING_PLAN.md`). Troublemakers 2 and 3, A New Start 2
   and 3, and five packs with a side story become one episode per story.
   - **Where:** Data Management's Episodes page has Split Packs (SHS and CoD, when a pack is there). It is also offered after

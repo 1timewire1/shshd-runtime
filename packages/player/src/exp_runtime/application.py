@@ -2599,7 +2599,7 @@ class Application:
 
     def episode_sort(self):
         """Episodes On Demand's sort for the open game (episode_sorting.SORTS; owner, 2026-12-05), or None where it has
-        none (an add-on game's lists, Cause of Death for now)."""
+        none (an add-on game's lists)."""
         from .episode_sorting import CATEGORIES, SORTED_GAMES, SORTS
         if self.game_view is not None or self.library is None or game_id(self.library) not in SORTED_GAMES:
             return None
@@ -2680,12 +2680,13 @@ class Application:
                                                             **({'width': columns} if columns else {})),
                         'list': lambda rows: game_list_rows(rows, sub, groups=groups),
                         'airing': airing}[style]
+            from .episode_sorting import RECENT
             if getattr(self.library, 'game_id', None) == 'cod':
                 model = PickerModel(self.library, chronological=style == 'airing', keep=keep, grid=grid,
-                                    airdates=airdates)
+                                    airdates=airdates, sort=sort,
+                                    played=self.played_times() if sort == RECENT else None)
             else:
                 strings = self.renderer.strings
-                from .episode_sorting import RECENT
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
                                     chronological=style == 'airing', title_language=self.state.title_language,
                                     keep=keep, grid=grid, airdates=airdates, sort=sort,

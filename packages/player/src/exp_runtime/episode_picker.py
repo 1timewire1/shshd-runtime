@@ -13,7 +13,8 @@ from . import episode_thumbnails
 from .content import ContentError, is_bundled
 from .hd_scale import S
 from .episode_dates import RELEASE_DATES, REDUNDANT_BUNDLES, VOTE_PACKAGES
-from .episode_sorting import ALPHABETICAL, CATEGORIES, READING, RECENT, SORTS, alphabetical_rows, reading_order_rows
+from .episode_sorting import (ALPHABETICAL, CATEGORIES, COD_NUMBERING, READING, RECENT, SORTS, alphabetical_rows,
+                              reading_order_rows)
 from .games import GAMES, game_id
 from .episode_index import (HD, PickerRow, STANDARD, build_chronological_rows, build_rows, category_labels,
                             duplicates, episode_label, format_airdate, resolve_variants)
@@ -37,7 +38,7 @@ class PickerModel:
     def __init__(self, library, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
                 chronological=False, title_language='en', keep=None, grid=None, airdates=None, sort=None, played=None):
         """`sort`: On Demand's sort (episode_sorting.SORTS; owner, 2026-12-05), for a game's own list by category (not
-        Now Airing, CoD's or an add-on game's grid), with `played` ({id: when}, Application.played_times) for Recently
+        Now Airing or an add-on game's grid; SHS's and, since COD_SPLIT_SORT_PLAN.md, CoD's), with `played` ({id: when}, Application.played_times) for Recently
         Played; None or 'categories' lists the categories as before."""
         self.library = library
         self.title_language = title_language
@@ -82,7 +83,7 @@ class PickerModel:
         self.airdates = airdates                        # (an add-on game's own: game_chooser.air_dates)
         self.recent = None                              # (F3: Recently Played's {id: last played}, set by Application)
         self.sort, self.away = None, None
-        if sort in SORTS and self.cod is None and not chronological and grid is None:
+        if sort in SORTS and not chronological and grid is None:
             self.sort = sort
             self._sorted_rows(sort, played or {}, mega_label, novel_label)
         self.story_order = None                         # (Story Order's name, and {id: its list's name}: Application)
@@ -107,14 +108,22 @@ class PickerModel:
         (by storyline, with `away` naming the storyline of an episode listed outside its own)."""
         if sort == CATEGORIES:
             return
-        self._categories = category_labels(self.records, self.variants, self.library.catalog, mega_label=mega_label,
-                                           novel_label=novel_label, bundled=is_bundled)
+        if self.cod is None:
+            self._categories = category_labels(self.records, self.variants, self.library.catalog,
+                                               mega_label=mega_label, novel_label=novel_label, bundled=is_bundled)
         if sort == ALPHABETICAL:
-            self.rows = alphabetical_rows(self.records, self.label)
+            self.rows = alphabetical_rows(self.records, self.label,
+                                          *(() if self.cod is None else (COD_NUMBERING,)))
         elif sort == RECENT:
             from .game_chooser import recently_played_rows
             self.rows = recently_played_rows(self.rows, played)
             self.recent = played
+        elif sort == READING and self.cod is not None:
+            # Cause of Death's: a header per Volume, the Claire Hart cases last, a row per game (cod/reading_order.py)
+            from .cod.reading_order import READING_ORDER, STORYLINES
+            self.rows, self.away = reading_order_rows(
+                self.records, self.cod.RELEASE_DATES, order=READING_ORDER, storylines=STORYLINES, opens=lambda storyline: True,
+                titled=str, legacy_label=lambda record: record.get('category') or 'Legacy Game Episodes')
         elif sort == READING:
             self.rows, self.away = reading_order_rows(self.records, RELEASE_DATES, redundant_bundles=REDUNDANT_BUNDLES,
                                                       mega_label=mega_label)

@@ -226,12 +226,15 @@ class StateAndAppTests(unittest.TestCase):
         return SimpleNamespace(state=state, library=SimpleNamespace(game_id=game), game_view=game_view,
                                _attempt=lambda work: work(), picker=None, picker_style=None)
 
-    def test_the_sort_is_shs_own_for_now_and_categories_until_another_is_picked(self):
+    def test_each_game_has_its_own_sort_categories_until_another_is_picked(self):
         from exp_runtime.application import Application
         self.assertEqual(Application.episode_sort(self.app()), 'categories')
         self.assertEqual(Application.episode_sort(self.app(sorts={'shs': 'az'})), 'az')
         self.assertEqual(Application.episode_sort(self.app(sorts={'shs': 'nonsense'})), 'categories')
-        self.assertIsNone(Application.episode_sort(self.app(game='cod')))
+        # (Cause of Death's since COD_SPLIT_SORT_PLAN.md: its own, apart from SHS's)
+        self.assertEqual(Application.episode_sort(self.app(game='cod', sorts={'shs': 'az'})), 'categories')
+        self.assertEqual(Application.episode_sort(self.app(game='cod', sorts={'cod': 'reading'})), 'reading')
+        self.assertIsNone(Application.episode_sort(self.app(game='other')))
         self.assertIsNone(Application.episode_sort(self.app(game_view=dict(packs={31300}))))
 
     def test_picking_a_sort_remembers_it_and_builds_the_list_again(self):
