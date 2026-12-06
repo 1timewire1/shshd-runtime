@@ -14,7 +14,7 @@
   - Every header still folds. The sources and matches are in `docs/EPISODE_READING_ORDER.md`.
 - **Split Packs** (owner, 2026-12-05; `reference/PACK_SPLITTING_PLAN.md`). Troublemakers 2 and 3, A New Start 2
   and 3, and five packs with a side story become one episode per story.
-  - **Where:** Data Management's Episodes page has Split Packs (SHS, when a pack is there). It is also offered after
+  - **Where:** Data Management's Episodes page has Split Packs (SHS and CoD, when a pack is there). It is also offered after
     an import that brings a pack, and once when a library set up before this opens: on the EA screen, before "Play
     with sound?" and the flash (after the update offer). Split there opens the page once the main menu is up.
   - **The page:** Copies is Keep Only Missing or Replace All (HD preselected; your own copy on a tie). Each story
@@ -34,7 +34,19 @@
     so the split takes less space than the packs did, not about 680 MB more. Every distinct piece has a fixed number
     (`cod/split_art_data.py`, from `tools/export_split_art.py`), so an import or a LAN sync merges two libraries'
     add-ons piece by piece. A pack whose bytes differ from the numbered ones keeps whole copies. SHS's splits keep
-    whole copies for now. (CoD's packs join Split Packs in the next stage.)
+    whole copies for now.
+  - **Cause of Death** (owner, 2026-12-05): Volumes 2-13 and 15 become their chapters and interludes, and the eight
+    story collections their stories (`cod/split_table.py`). Volume One stays whole.
+    - **Chapters** take the store's titles, ids and files, and stay in their Volume's row. Volumes 9 and 10's
+      interludes are one episode each, holding their two stories' menu.
+    - **Collections:** each story gets its own description, made from its clause of the collection's store blurb.
+      The stories with no clause get new ones: Volume 8 Preview, The Christmas Curse, and Volume 13's April Fools:
+      The Break-Up, March of Madness: A Good Day and Volume 14 Prologue.
+    - **Copies:** Love and Bullets' Just Another Day is the Now Airing Special, and a held copy stays. Volume 15's
+      holiday stories give way to Holiday Stories' own. The Christmas Curse stays with SHS: CoD's split leaves it out
+      when the SHS library holds a copy (`pack_split.held_keys`).
+    - **The info card:** chapters sold only two at a time (Volumes 2-4) show their own paragraph of the combo's
+      description, with no price. Every new episode has a release date.
   - **CoD's HD backgrounds** find the SHS pictures they name in A New Start 2 and 3 in those sets' split episodes too,
     without scanning the whole SHS library.
   - **Soul Searching's opening** (owner, 2026-12-05): with Skip Promos' Other Games on, its Pogo plug for Claire Hart

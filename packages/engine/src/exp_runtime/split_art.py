@@ -12,6 +12,9 @@ The numbers are fixed per piece, not per library, so the add-on any library make
 number: one library's add-on merges into another's piece by piece (`merged`, when an import or a sync brings one), and
 a split episode reads the same picture from either. Its revision stays REVISION; it only grows. This is the pilot for
 ROADMAP 3.29 (all of a library's art held once).
+
+The shared numbers start at FIRST (50000), clear of the ids an add-on's own records take (26948 its features, 26950
+its picker icons, the 269xx its manifest names): a pack's art (BANK, 26000 and up) maps onto them.
 """
 import hashlib
 
@@ -23,7 +26,8 @@ ADDON = 'split-art'
 TITLE = 'Split Packs Art'
 REVISION = 1
 FILE = 'Split_Packs_Art.exp'
-FIRST = 26000
+BANK = 26000                    # a pack's episode-bank resources (its art and sounds)
+FIRST = 50000                   # the add-on's shared numbers (65535 at most)
 
 
 def table(game):
@@ -43,7 +47,7 @@ def numbers(game, name, menu, archive):
     if found is None or name not in found[0] or found[0][name][0] != menu:
         return None
     pairs, pieces = found[0][name][1], found[1]
-    if {resource for resource in archive.entries if resource >= FIRST} != {resource for resource, _ in pairs}:
+    if {resource for resource in archive.entries if resource >= BANK} != {resource for resource, _ in pairs}:
         return None
     for resource, number in pairs:
         if hashlib.sha256(archive.read(resource)).hexdigest()[:16] != pieces.get(number):

@@ -161,8 +161,29 @@ def store_bytes(store):
     return (json.dumps(store, indent=1, ensure_ascii=False, sort_keys=True) + '\n').encode('utf-8')
 
 
+def _chapters(product):
+    """{file stem: the product's paragraph for that file} for a combo whose description gives each of its files a
+    paragraph headed by that file's title ("Chapter One: Tough Love", a new line, its text), else {}."""
+    paragraphs = {}
+    text = str(product.get('desc') or '').replace('\r\n', '\n').strip()
+    for block in re.split(r'\n\s*\n', text):
+        head, _, body = block.strip().partition('\n')
+        if body.strip():
+            paragraphs[head.strip().casefold()] = body.strip()
+    found = {}
+    for entry in product['contents']['files']:
+        titles = entry.get('titles') or ()
+        body = paragraphs.get(str(titles[0]).strip().casefold()) if titles else None
+        if body is None:
+            return {}
+        found[file_stem(entry['file'])] = body
+    return found
+
+
 class Store:
-    """The kept listing, indexed for the info card: one store product per episode file."""
+    """The kept listing, indexed for the info card: one store product per episode file. A file sold only in combos
+    (Volumes 2-4 were sold two chapters at a time) takes its own paragraph of a combo's description, with no price
+    (Split Packs makes those chapters episodes: pack_split.py)."""
 
     def __init__(self, data):
         if not (isinstance(data, dict) and data.get('format') == STORE_FORMAT and data.get('version') == STORE_VERSION
@@ -174,6 +195,12 @@ class Store:
             files = product['contents']['files']
             if len(files) == 1:            # combos and bundles of several files describe a set, not an episode
                 self.by_stem.setdefault(file_stem(files[0]['file']), []).append(product)
+        for product in self.products.values():
+            if len(product['contents']['files']) > 1:
+                for stem, body in _chapters(product).items():
+                    if stem not in self.by_stem:
+                        chapter = {k: v for k, v in product.items() if k not in ('itemPrice', 'currency', 'desc')}
+                        self.by_stem.setdefault(stem, []).append(dict(chapter, desc=body))
 
     @staticmethod
     def _preference(product):
@@ -190,7 +217,9 @@ class Store:
 
 
 def price_label(product):
-    """'Free' or the store's own price, e.g. '$0.99'."""
+    """'Free' or the store's own price, e.g. '$0.99'; None for a chapter of a combo (Store)."""
+    if 'itemPrice' not in product:
+        return None
     try:
         amount = float(product.get('itemPrice') or 0)
     except ValueError:

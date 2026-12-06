@@ -34,6 +34,7 @@ FORMAT = 'shshd-split'
 VERSION = 1
 MAX_ENTRIES = 64
 MAX_ART = 8192
+SHARED_ART = 50000              # the shared numbers' start (split_art.FIRST): clear of an add-on's own records
 ADDON_ID = re.compile('[a-z0-9][a-z0-9-]{0,31}')
 
 
@@ -66,7 +67,7 @@ def _art(art):
     for pair in pairs:
         if not isinstance(pair, list) or len(pair) != 2:
             raise ValueError('each art map entry must be [resource, shared]')
-        rows.append([_word(pair[0], 'an art resource', 26000), _word(pair[1], 'a shared art resource', 26000)])
+        rows.append([_word(pair[0], 'an art resource', 26000), _word(pair[1], 'a shared art resource', SHARED_ART)])
     if len({resource for resource, _ in rows}) != len(rows):
         raise ValueError('an art resource is mapped twice')
     return dict(addon=art['addon'], map=sorted(rows))

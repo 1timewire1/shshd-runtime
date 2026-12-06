@@ -15,9 +15,9 @@ from test_pack_split import PROGRAMS, pcs
 from test_vm import program
 
 ART = {'pack.exp': {26000: b'art', 26001: b'shared'}, 'pack2.exp': {26000: b'shared', 26001: b'new'}}
-NUMBERS = {'pack.exp': ((26000, 26000), (26001, 26001)), 'pack2.exp': ((26000, 26001), (26001, 26002))}
+NUMBERS = {'pack.exp': ((26000, 50000), (26001, 50001)), 'pack2.exp': ((26000, 50001), (26001, 50002))}
 PIECES = {number: hashlib.sha256(data).hexdigest()[:16]
-          for number, data in ((26000, b'art'), (26001, b'shared'), (26002, b'new'))}
+          for number, data in ((50000, b'art'), (50001, b'shared'), (50002, b'new'))}
 
 
 def pack_bytes(name, episode):
@@ -73,14 +73,14 @@ class SharedArtTests(unittest.TestCase):
 
     def store(self, library):
         found = library.addon(split_art.ADDON)
-        return {resource: found[1].read(resource) for resource in found[1].entries if resource >= 26000}
+        return {resource: found[1].read(resource) for resource in found[1].entries if resource >= split_art.FIRST}
 
     def test_split_episodes_keep_their_scripts_and_read_their_art_from_the_shared_add_on(self):
         result = self.split('pack.exp')
         self.assertEqual(len(result.added), 2)
         with ContentLibrary(self.target) as library:
             self.assertEqual([a['addon'] for a in library.addons], [split_art.ADDON])
-            self.assertEqual(self.store(library), {26000: b'art', 26001: b'shared'})
+            self.assertEqual(self.store(library), {50000: b'art', 50001: b'shared'})
             for title in ('pack.exp one', 'pack.exp two'):
                 self.assertEqual(self.art_of(library, title), ART['pack.exp'])
 
@@ -89,7 +89,7 @@ class SharedArtTests(unittest.TestCase):
         self.split('pack2.exp')
         with ContentLibrary(self.target) as library:
             self.assertEqual(len(library.addons), 1)
-            self.assertEqual(self.store(library), {26000: b'art', 26001: b'shared', 26002: b'new'})
+            self.assertEqual(self.store(library), {50000: b'art', 50001: b'shared', 50002: b'new'})
             self.assertEqual(self.art_of(library, 'pack.exp two'), ART['pack.exp'])
             self.assertEqual(self.art_of(library, 'pack2.exp one'), ART['pack2.exp'])
             self.assertEqual(len(list((self.target / 'content').glob('*.exp'))),          # (the old add-on's file went)
@@ -99,20 +99,28 @@ class SharedArtTests(unittest.TestCase):
         self.split('pack.exp')
         other = self.root / 'other' / split_art.FILE
         other.parent.mkdir()
-        other.write_bytes(split_art.store_bytes({26001: b'shared', 26002: b'new'}))
+        other.write_bytes(split_art.store_bytes({50001: b'shared', 50002: b'new'}))
         older = self.root / 'older' / split_art.FILE
         older.parent.mkdir()
-        older.write_bytes(split_art.store_bytes({26000: b'art'}))
+        older.write_bytes(split_art.store_bytes({50000: b'art'}))
         with ContentLibrary(self.target) as library:
             self.assertEqual(library.add_episodes([older]), 0)          # nothing it lacks: kept as it is
-            self.assertEqual(self.store(library), {26000: b'art', 26001: b'shared'})
+            self.assertEqual(self.store(library), {50000: b'art', 50001: b'shared'})
             library.add_episodes([other])
             self.assertEqual(len(library.addons), 1)
-            self.assertEqual(self.store(library), {26000: b'art', 26001: b'shared', 26002: b'new'})
+            self.assertEqual(self.store(library), {50000: b'art', 50001: b'shared', 50002: b'new'})
             self.assertEqual(self.art_of(library, 'pack.exp one'), ART['pack.exp'])
 
+    def test_a_store_as_large_as_cause_of_deaths_installs(self):
+        # (its numbers once began at 26000 and met 26948, an add-on's features record: the add-on was refused)
+        with ContentLibrary(self.target) as library:
+            path = self.root / split_art.FILE
+            path.write_bytes(split_art.store_bytes({split_art.FIRST + n: b'piece %d' % n for n in range(1400)}))
+            library.add_episodes([path])
+            self.assertEqual(len(self.store(library)), 1400)
+
     def test_a_pack_of_other_bytes_keeps_whole_copies(self):
-        self.pieces[26001] = '0' * 16
+        self.pieces[50001] = '0' * 16
         self.split('pack.exp')
         with ContentLibrary(self.target) as library:
             self.assertEqual(library.addons, [])
@@ -126,14 +134,15 @@ class RecordTests(unittest.TestCase):
                     **extra)
 
     def test_the_art_map_is_kept_in_order(self):
-        data = episode_split.split_bytes(self.record(art=dict(addon='split-art', map=[[26001, 26005], [26000, 26004]])))
+        data = episode_split.split_bytes(self.record(art=dict(addon='split-art', map=[[26001, 50005], [26000, 50004]])))
         record = episode_split.split_record(ExpArchive(archive({episode_split.RESOURCE: data})))
-        self.assertEqual(record['art'], dict(addon='split-art', map=[[26000, 26004], [26001, 26005]]))
+        self.assertEqual(record['art'], dict(addon='split-art', map=[[26000, 50004], [26001, 50005]]))
 
     def test_a_malformed_art_map_is_refused(self):
-        for art in (dict(addon='split-art', map=[]), dict(addon='Split Art', map=[[26000, 26000]]),
-                    dict(addon='split-art', map=[[26000, 26001], [26000, 26002]]),
-                    dict(addon='split-art', map=[[25001, 26000]]), dict(map=[[26000, 26000]])):
+        for art in (dict(addon='split-art', map=[]), dict(addon='Split Art', map=[[26000, 50000]]),
+                    dict(addon='split-art', map=[[26000, 50001], [26000, 50002]]),
+                    dict(addon='split-art', map=[[25001, 50000]]), dict(map=[[26000, 50000]]),
+                    dict(addon='split-art', map=[[26000, 26948]])):          # (an add-on's own record's id)
             with self.assertRaises(ValueError):
                 episode_split.normalize(dict(self.record(art=art), format=episode_split.FORMAT,
                                              version=episode_split.VERSION))

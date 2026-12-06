@@ -35,6 +35,14 @@ def split_art_table():
     (`split_art_data.py`, numbers and digests only; split_art.py)."""
     from . import split_art_data
     return split_art_data
+
+
+def split_packs():
+    """The Volume sets and story collections Split Packs splits ({file name: pack_split.Pack}; split_table.py)."""
+    from .split_table import PACKS
+    return PACKS
+
+
 # This fork: 1.4.7's store listing (Documents/mtxprods), imported beside the episodes for the episode info card.
 STORE_FILENAME = 'mtxprods'
 

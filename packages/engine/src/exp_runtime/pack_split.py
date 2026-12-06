@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from .episode_index import script_signature, signature_overlap
 from . import split_art
 from .addons import RESOURCE as ADDON_RECORD, requires_bytes
+from .episode_info import RESOURCE as INFO_RESOURCE, info_bytes
 from .episode_split import split_bytes
 from .exp import ContentError, ExpArchive, Metadata, encode_exp, read_file_resource
 
@@ -43,8 +44,11 @@ HD, STANDARD = 'hd', 'standard'
 class Story:
     """One story of a pack, as an episode: its title and ids (a held copy's where the library has one, else following
     the originals' pattern: guesses), the menu answers that start it ((scene, pc, value)...), its scripts, and the
-    choices where it ends ((scene, pc)...). `role`: 'chapter' (a set's), 'main' (a side-story pack's own story) or
-    'side'. `category` and `order` place a story no catalog knows."""
+    choices where it ends ((scene, pc)...). `role`: 'chapter' (a set's), 'main' (a side-story pack's own story), 'side',
+    or 'copy' (a set's copy of another pack's story: that pack's copy is preselected). `category` and `order` place a
+    story no catalog knows; `description` is its info card's text where the game's store has none (episode_info.py).
+    `shared_with`: another game whose library may hold the story too (its key): there, it is not split out (CoD's
+    Christmas Curse stays with SHS: reference/COD_SPLIT_SORT_PLAN.md, decision 5)."""
     title: str
     pack_id: int
     episode_id: int
@@ -55,6 +59,8 @@ class Story:
     role: str = 'chapter'
     category: str | None = None
     order: float | None = None
+    description: str | None = None
+    shared_with: str | None = None
 
     @property
     def key(self):
@@ -67,6 +73,7 @@ class Pack:
     menu: str                   # the first 16 hex digits of the SHA-256 of its menu script (resource 25001)
     kind: str                   # 'set' or 'side'
     stories: tuple = field(default_factory=tuple)
+    menus: tuple = ()           # menu scripts every story loads before its own (Volume 13's 25002): kept in each split
 
 
 def _file(prefix, title):
@@ -169,6 +176,34 @@ REMOVABLE = {
 }
 
 
+def tables(game):
+    """The game's packs ({file name: Pack}) and its removable sets: SHS's above, another game's from its profile
+    (`split_packs`: Cause of Death's, cod/split_packs.py), else none."""
+    if game == 'shs':
+        return PACKS, REMOVABLE
+    from .games import GAMES
+    made = getattr(GAMES.get(game), 'split_packs', None)
+    return (made(), {}) if made is not None else ({}, {})
+
+
+def held_keys(directory, game):
+    """The stories (pack id, episode id) the library at `directory` holds: its episodes and its packs' stories. Read
+    from its manifest; an unreadable or missing one holds none."""
+    try:
+        manifest = json.loads((directory / 'library.json').read_text(encoding='utf-8'))
+        records = [r for r in manifest['episodes'] if isinstance(r, dict) and 'file' in r and not r.get('legacy')]
+    except (OSError, ValueError, KeyError, TypeError):
+        return frozenset()
+    packs = tables(game)[0]
+    keys = set()
+    for record in records:
+        if isinstance(record.get('pack_id'), int) and isinstance(record.get('episode_id'), int):
+            keys.add((record['pack_id'], record['episode_id']))
+        if record.get('name') in packs and not record.get('split'):
+            keys.update(story.key for story in packs[record['name']].stories)
+    return frozenset(keys)
+
+
 def menu_digest(archive):
     return hashlib.sha256(archive.read(MENU)).hexdigest()[:16] if MENU in archive.entries else ''
 
@@ -189,20 +224,21 @@ def _candidate(record):
 def find_packs(library):
     """The library's packs that can be split ({record id: Pack}; the table's, with the scripts it was made from) and
     its sets that can only be removed ({record id: chapters' first scripts})."""
+    table, sets = tables(getattr(library, 'game_id', None))
     packs, removable = {}, {}
     for record in library.episodes:
         name = record.get('name')
-        if not _candidate(record) or (name not in PACKS and name not in REMOVABLE):
+        if not _candidate(record) or (name not in table and name not in sets):
             continue
-        if name in PACKS:
+        if name in table:
             try:
                 menu = read_file_resource(library.directory / record['file'], MENU)     # (its index and one record)
             except (OSError, ValueError, ContentError):
                 continue
-            if menu is not None and hashlib.sha256(menu).hexdigest()[:16] == PACKS[name].menu:
-                packs[record['id']] = PACKS[name]
+            if menu is not None and hashlib.sha256(menu).hexdigest()[:16] == table[name].menu:
+                packs[record['id']] = table[name]
         else:
-            removable[record['id']] = REMOVABLE[name]
+            removable[record['id']] = sets[name]
     return packs, removable
 
 
@@ -269,9 +305,10 @@ def _matches(held, signature):
     return [r for r in held if signature_overlap(signature, r.get('signature', '')) >= MATCH]
 
 
-def plan(library, *, replace=False, only=None):
+def plan(library, *, replace=False, only=None, elsewhere=None):
     """What splitting the library's packs (those with ids in `only`, or all) would do: a row per story with its copies,
-    one preselected (module doc)."""
+    one preselected (module doc). `elsewhere` ({game: keys}, held_keys) is what the other games' libraries hold: a
+    story `shared_with` one of them that holds it gets no row (it goes with its pack)."""
     packs, removable = find_packs(library)
     if only is not None:
         packs = {k: v for k, v in packs.items() if k in only}
@@ -288,6 +325,8 @@ def plan(library, *, replace=False, only=None):
         scene = _saved_scene(library, record)
         gone.append(record)
         for story in pack.stories:
+            if story.shared_with and story.key in (elsewhere or {}).get(story.shared_with, ()):
+                continue
             row = rows.get(story.key)
             if row is None:
                 signature = script_signature({s: programs[s] for s in story.scripts if s in programs})
@@ -311,6 +350,7 @@ def plan(library, *, replace=False, only=None):
             removed.append(record)
             chapters[record_id] = found
     for row in rows.values():
+        row.copies.sort(key=lambda copy: copy.story is not None and copy.story.role == 'copy')     # (stable)
         row.pick = preselect(row.copies, replace)
     return Plan(gone, removed, sorted(rows.values(), key=lambda row: row.key), chapters)
 
@@ -343,15 +383,19 @@ def build(archive, pack_record, pack, story, *, titles=None, name=None, art=None
     """The split episode's bytes: the pack's resources without its other stories' scripts (and without an episode
     version), its own metadata and its split record. With `art` ({resource: shared number}, split_art.numbers), the
     pack's art stays in the library's shared art add-on instead: the episode requires it and maps its art there."""
-    others = {s for other in pack.stories if other is not story for s in other.scripts} - set(story.scripts) - {MENU}
+    others = ({s for other in pack.stories if other is not story for s in other.scripts} - set(story.scripts)
+              - {MENU} - set(pack.menus))
     resources = {rid: archive.read(rid) for rid in archive.entries
-                 if rid not in others and rid not in (METADATA, VERSION_RESOURCE) and not (art and rid in art)}
+                 if rid not in others and rid not in (METADATA, VERSION_RESOURCE, INFO_RESOURCE)
+                 and not (art and rid in art)}
     titles = tuple(titles or ()) or (story.title,) * 5
     resources[METADATA] = Metadata(story.pack_id, story.episode_id, (tuple(titles) + (titles[0],) * 5)[:5]).to_bytes()
     record = dict(pack=dict(sha256=pack_record['sha256'], name=pack_record['name'], pack_id=pack_record['pack_id'],
                             episode_id=pack_record['episode_id']),
                   answers=[list(a) for a in story.answers], ends=[list(e) for e in story.ends],
-                  scripts=list(story.scripts))
+                  scripts=sorted(set(story.scripts) | set(pack.menus)))
+    if story.description:
+        resources[INFO_RESOURCE] = info_bytes(story.description)
     if story.category:
         record['category'] = story.category
     if story.order is not None:
@@ -392,6 +436,7 @@ def apply(library, plan, picks=None):
         held = next((c.record for c in row.copies if c.held), None)
         builds.append((chosen, held))
     archives, shared, pieces = {}, {}, {}
+    table = tables(getattr(library, 'game_id', None))[0]
     episodes = []
     for chosen, held in builds:
         pack_record = chosen.record
@@ -404,7 +449,7 @@ def apply(library, plan, picks=None):
                     pieces[number] = archive.read(rid)
         name = held['name'] if held is not None else chosen.story.file
         titles = held.get('titles') if held is not None else None
-        data = build(archive, pack_record, PACKS[pack_record['name']], chosen.story, titles=titles, name=name,
+        data = build(archive, pack_record, table[pack_record['name']], chosen.story, titles=titles, name=name,
                      art=shared[pack_record['id']])
         episodes.append((data, name, {}))
     if pieces:

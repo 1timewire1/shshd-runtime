@@ -573,7 +573,8 @@ Native players and upstream exp-runtime never read resource 9.
 Optionally `art` (`{addon, map: [[resource, shared]...]}`): the pack's art is
 not in the episode but in the library's shared art add-on (`split_art.py`,
 add-on id `split-art`, which the episode requires through resource 4). Each of
-the pack's episode-bank resources is that add-on's resource `shared`. The game
+the pack's episode-bank resources is that add-on's resource `shared` (50000 and
+up, clear of the ids an add-on's own records use, such as 26948). The game
 ships the numbering (Cause of Death: `cod/split_art_data.py`, from
 `tools/export_split_art.py`); it gives each distinct piece one number on every
 device, so the add-on that one library makes merges into another's piece by

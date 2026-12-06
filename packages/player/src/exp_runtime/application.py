@@ -689,10 +689,10 @@ class Application:
     # -- Split Packs (owner, 2026-12-05; pack_split.py, reference/PACK_SPLITTING_PLAN.md) ------------------------------
 
     def split_packs_offered(self):
-        """Whether Data Management lists Split Packs: an SHS library holding a pack to split or a set to remove. Kept
-        per manifest (it reads each pack's menu script)."""
+        """Whether Data Management lists Split Packs: an SHS or CoD library holding a pack to split or a set to remove
+        (pack_split.tables). Kept per manifest (it reads each pack's menu script)."""
         library = self.library
-        if library is None or library.game_id != 'shs':
+        if library is None or not self.splits_packs(library.game_id):
             return False
         cached = vars(self).get('_split_offer')
         if cached is None or cached[0] is not library.manifest:
@@ -704,11 +704,27 @@ class Application:
             self._split_offer = cached = (library.manifest, value)
         return cached[1]
 
+    @staticmethod
+    def splits_packs(game):
+        """Whether the game has packs Split Packs splits (SHS's and CoD's: pack_split.tables)."""
+        from .pack_split import tables
+        packs, sets = tables(game)
+        return bool(packs or sets)
+
+    def split_elsewhere(self, game):
+        """What the other games' libraries hold of the stories this game's packs share with them ({game: keys}; CoD's
+        Christmas Curse stays with an SHS library that holds it: pack_split.plan)."""
+        from .pack_split import held_keys, tables
+        others = {story.shared_with for pack in tables(game)[0].values() for story in pack.stories if story.shared_with}
+        return {other: held_keys(self.library_path(other), other) for other in others}
+
     def open_split_packs(self, replace=False):
         """Split Packs: what splitting would do is read on the worker, then shown as a page (show_split_packs)."""
         from .pack_split import plan
         self.split_replace = replace
-        self.start_data_job('Reading packs', lambda library: plan(library, replace=replace), self.show_split_packs)
+        elsewhere = self.split_elsewhere(self.library.game_id)
+        self.start_data_job('Reading packs', lambda library: plan(library, replace=replace, elsewhere=elsewhere),
+                            self.show_split_packs)
 
     def show_split_packs(self, plan=None):
         """The Split Packs page: whether held copies are kept or replaced, then each story with the copy it keeps (a tap
@@ -870,16 +886,22 @@ class Application:
             self._attempt(self.state.persist)
         if self.shell is None or not self.split_packs_offered():
             return False
-        self.shell.confirm('Split Packs?', (text + ' ' if text else '') + 'Packs such as Troublemakers 3 or 4: The Last '
-                           'Straw can become an episode per story, and a set whose episodes are all here can go. Data '
-                           'Management\'s Split Packs does it later too.', 'Split', self.split_chosen, decline='Not Now')
+        if self.library.game_id == 'cod':
+            packs = ('Volume sets and story collections such as Love and Bullets can become an episode per chapter or '
+                     'story.')
+        else:
+            packs = ('Packs such as Troublemakers 3 or 4: The Last Straw can become an episode per story, and a set '
+                     'whose episodes are all here can go.')
+        self.shell.confirm('Split Packs?', (text + ' ' if text else '') + packs + ' Data Management\'s Split Packs does '
+                           'it later too.', 'Split', self.split_chosen, decline='Not Now')
         return True
 
     def brought_pack(self):
         """Whether the last import added a pack Split Packs splits or a set it removes."""
-        from .pack_split import PACKS, REMOVABLE
+        from .pack_split import tables
+        packs, sets = tables(self.library.game_id)
         before = vars(self).get('split_before') or set()
-        return any(record.get('name') in PACKS or record.get('name') in REMOVABLE for record in self.library.episodes
+        return any(record.get('name') in packs or record.get('name') in sets for record in self.library.episodes
                    if record['id'] not in before and not record.get('split'))
 
     # -- Data Management's episode lists (step 3) -------------------------------------------------------------------
@@ -2345,7 +2367,8 @@ class Application:
         self.screen, self.history, self.selected = 'main', [], state.selected
         self.menu_age, self.intro = 0, True
         # Split Packs (owner, 2026-12-05): offered once as a library set up before it opens (offer_split)
-        self.split_offer_pending = library.game_id == 'shs' and self.shell is not None and not state.split_offered
+        self.split_offer_pending = (self.splits_packs(library.game_id) and self.shell is not None
+                                    and not state.split_offered)
         self.main_exit_ms = None
         self.message = state.warning
         pygame.display.set_caption(self.game_title)

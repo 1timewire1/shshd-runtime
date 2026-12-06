@@ -115,6 +115,19 @@ class StoreListingTests(unittest.TestCase):
         self.assertIsNone(store.product({'name': 'Other.exp'}))           # only ever in a bundle of several files
         self.assertEqual(file_stem('Volume_13_Interlude_Airing.exp'), 'volume_13_interlude')
 
+    def test_a_file_only_sold_in_a_combo_takes_its_own_paragraph_without_a_price(self):
+        # (Volumes 2-4's chapters, sold two at a time: Split Packs makes them episodes; owner, 2026-12-05)
+        listing = products()
+        listing['5'] = dict(title='Chapters 1 & 2', desc='Chapter One: Tough\r\nThe first.\r\n\r\nChapter Two: Head\r\n'
+                            'The second... Missing!', itemPrice='0.990000', freeItem='0',
+                            contents=('Chapters 1 & 2', 'VOLUME TWO', [('2_1_Tough.exp', 101, 1, 'Chapter One: Tough'),
+                                                                       ('2_2_Head.exp', 101, 2, 'Chapter Two: Head')]))
+        store = Store(read_store(mtxprods(listing)))
+        second = store.product({'name': '2_2_Head.exp'})
+        self.assertEqual((second['desc'], price_label(second)), ('The second... Missing!', None))
+        self.assertEqual(store.product({'name': '2_1_Tough.exp'})['desc'], 'The first.')
+        self.assertEqual(store.product({'name': 'Case.exp'})['desc'], 'The On Demand text.')   # (its own product)
+
 
 class StoreImportTests(unittest.TestCase):
     def setUp(self):

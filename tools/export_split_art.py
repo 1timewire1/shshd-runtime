@@ -7,7 +7,7 @@ The packs Split Packs splits (the Volume sets and the story collections, PACKS b
 their art: 145 MB of it is 63 MB of distinct pictures and sounds. A split episode keeps its scripts and reads its art
 from one add-on the library makes (split_art.py), where each distinct piece has one number. The numbers must be the
 same on every device, so that two libraries' add-ons merge piece by piece and a split episode reads the same picture
-from either: they are fixed here, each piece numbered from 26000 in the order the packs below first hold it. Written
+from either: they are fixed here, each piece numbered from 50000 in the order the packs below first hold it. Written
 per pack: its menu script's digest (the pack it was made from) and (its resource, the shared number) for each of its
 episode-bank resources; per shared number, the first 16 hex digits of the piece's SHA-256, which a split checks
 before it uses the number. Numbers and digests only: no art is written.
@@ -20,7 +20,7 @@ from pathlib import Path
 from exp_runtime.exp import ExpArchive
 
 OUTPUT = Path(__file__).resolve().parents[1] / 'packages/cod/src/exp_runtime/cod/split_art_data.py'
-MENU, FIRST = 25001, 26000
+MENU, BANK, FIRST = 25001, 26000, 50000       # (split_art.py: shared numbers clear of an add-on's own records)
 PACKS = ('Volume_2.exp', 'Volume_3.exp', 'Volume_4.exp', 'Volume_5.exp', 'Volume_6.exp', 'Volume_7.exp', 'Volume_8.exp',
          'Volume_9.exp', 'Volume_102.exp', 'Volume_11.exp', 'Volume_12.exp', 'Volume_13.exp', 'Volume_15.exp',
          'First_Date.exp', 'MTX_Love_And_Bullets.exp', 'MTX_Buried_Secrets_Buried_Lives.exp',
@@ -38,7 +38,7 @@ def main():
     for name in PACKS:
         archive = ExpArchive((args.cod_library / records[name]['file']).read_bytes())
         pairs = []
-        for resource in sorted(r for r in archive.entries if r >= FIRST):
+        for resource in sorted(r for r in archive.entries if r >= BANK):
             digest = hashlib.sha256(archive.read(resource)).hexdigest()[:16]
             if digest not in numbers:
                 numbers[digest] = FIRST + len(numbers)
