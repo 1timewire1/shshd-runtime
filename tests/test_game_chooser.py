@@ -190,7 +190,7 @@ class PerGameTests(unittest.TestCase):
         self.assertEqual(addon_rows('shs', 'nr') & {'hires_portraits', 'arena_skin', 'java_look', 'dsi_backgrounds'},
                          {'hires_portraits', 'arena_skin'})
         self.assertIn('arena_minigames', addon_rows('shs', 'nr'))
-        self.assertEqual(addon_rows('shs', None), {'dsi_backgrounds', 'sd_portraits', 'sd_tints', 'grids_as_memory'})
+        self.assertEqual(addon_rows('shs', None), {'dsi_backgrounds', 'sd_portraits', 'sd_tints', 'grids_as_memory', 'ch_cast'})
         self.assertIn('arena_minigames', addon_rows('shs', None, creator_minigames=True))
         cod = addon_rows('cod', None)
         self.assertTrue({'ch_portraits', 'ch_dialogue'} <= cod and 'dim_backdrops' not in cod)

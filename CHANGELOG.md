@@ -28,6 +28,10 @@
   - **New episodes:** Christmas Stories, all of Troublemakers 3, The Christmas Curse, Magic School Homecoming,
     Paige's Nightmare After Christmas, Mother's Day and Soul Searching. They have release dates and Reading Order
     places.
+  - **Claire Hart Portraits** (Extras, SHS; on by default): Soul Searching's cast (Claire, Harper and Spencer) in
+    their Claire Hart faces. It shows when the Cause of Death library holds the `chc` add-on, which the player reads
+    from there as Title Screen Music reads the other game's tune. Spencer has three faces, so the add-on's nearest
+    one stands in for the other two. It works in the whole Amanda's Valentine's Day pack too.
 
 ### Fixed
 

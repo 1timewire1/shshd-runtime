@@ -87,6 +87,8 @@ JAVA_LOOK_LABEL = "Java '08 Look"               # translated BREW episodes: the 
 BREW_08_BACKGROUNDS_LABEL = "'08 Backgrounds"   # '07-badged BREW episodes: '08's art for the shared locations (decision 7B)
 HOLLYWOOD_ART_LABEL = 'Use SHW Art in Preview'  # the BREW Surviving Hollywood Preview: the demo's own art (`shshw`; owner,
                                                 # 2026-11-19: it was "Hollywood Art")
+CH_CAST_LABEL = 'Claire Hart Portraits'         # Soul Searching (Amanda's side story): its cast's Claire Hart faces, from
+                                                # the Cause of Death library's `chc` (owner, 2026-12-05)
 DSI_BACKGROUNDS_LABEL = 'DSi Backgrounds'       # SHS's own episodes the DSiWare game drew: its two screens (`shsdsi`)
 DSI_PIXELS_NAMES = {'sharp': 'Sharp', 'smooth': 'Smooth'}      # ...enlarged with nearest neighbour (Sharp) or smoothly
 # Extras' DSi Backgrounds (owner, 2026-11-19): one choice, Off or on with its pixels Sharp or Smooth, in place of Add-Ons'
@@ -337,7 +339,7 @@ SWITCH_LABELS = {'side_panels': SIDE_PANELS_LABEL, 'device_vibration': DEVICE_VI
                  'skip_minigames': SKIP_MINIGAMES_LABEL, 'skip_ad_intros': SKIP_AD_INTROS_LABEL,
                  'grids_as_memory': GRIDS_AS_MEMORY_LABEL, 'sd_tints': SD_TINTS_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL, 'show_read_lines': SHOW_READ_LINES_LABEL, 'show_picked_choices': SHOW_PICKED_LABEL, 'undo': ALLOW_UNDO_LABEL,
                  'hd_backdrop': HD_BACKDROP_LABEL, 'hires_portraits': HIRES_PORTRAITS_LABEL,
-                 'ms3_characters': MS3_CHARACTERS_LABEL, 'java_look': JAVA_LOOK_LABEL, 'brew_08_backgrounds': BREW_08_BACKGROUNDS_LABEL, 'hollywood_art': HOLLYWOOD_ART_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL, 'smartphone_music': SMARTPHONE_MUSIC_LABEL, 'word_grid_skin': WORD_GRID_SKIN_LABEL,
+                 'ms3_characters': MS3_CHARACTERS_LABEL, 'java_look': JAVA_LOOK_LABEL, 'brew_08_backgrounds': BREW_08_BACKGROUNDS_LABEL, 'hollywood_art': HOLLYWOOD_ART_LABEL, 'ch_cast': CH_CAST_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL, 'smartphone_music': SMARTPHONE_MUSIC_LABEL, 'word_grid_skin': WORD_GRID_SKIN_LABEL,
                  'ch_portraits': CH_PORTRAITS_LABEL,
                  'dim_backdrops': DIM_BACKDROPS_LABEL, 'ch_43': CH_43_LABEL, 'cast_couples': CAST_COUPLES_LABEL, 'date_salvage': DATE_SALVAGE_LABEL,
                  'arena_minigames': ARENA_MINIGAMES_LABEL, 'arena_skin': ARENA_SKIN_LABEL,
@@ -1268,8 +1270,9 @@ class HdPauseMenu:
             if 'bonus_scenes' in settings:
                 rows.append(('choice', BONUS_SCENES_LABEL, 'bonus_scenes'))
             if not settings.get('addon_game'):
-                # SHS's and CoD's own add-on rows (owner, 2026-11-28): Creator stories' mini-games, CoD's HD Portraits
-                rows += [('switch', self.SWITCH_LABELS[key], key) for key in ('arena_minigames', 'ch_portraits')
+                # SHS's and CoD's own add-on rows (owner, 2026-11-28): Creator stories' mini-games, CoD's HD Portraits,
+                # SHS's Claire Hart Portraits (with CoD's `chc`; 2026-12-05)
+                rows += [('switch', self.SWITCH_LABELS[key], key) for key in ('arena_minigames', 'ch_portraits', 'ch_cast')
                          if key in settings]
             if 'ch_dialogue' in settings:
                 # Story UI in Extras for every game, an add-on game's too (owner, 2026-11-30: Claire Hart's games had it

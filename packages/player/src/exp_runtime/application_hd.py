@@ -356,6 +356,8 @@ class HdShell:
             settings['brew_08_backgrounds'] = state.brew_08_backgrounds
         if self.app.hollywood_art_offered():
             settings['hollywood_art'] = state.hollywood_art
+        if self.app.ch_cast_offered():
+            settings['ch_cast'] = state.ch_cast
         if self.app.dsi_offered():
             settings['dsi_backgrounds'] = DSI_BACKGROUNDS_NAMES[dsi_backgrounds_value(state.dsi_backgrounds, state.dsi_pixels)]
         if self.app.smartphone_music_offered():
@@ -603,6 +605,8 @@ class HdShell:
             self.app.apply_brew_08_backgrounds()
         if which == 'hollywood_art':
             self.app.apply_hollywood_art()
+        if which == 'ch_cast':
+            self.app.apply_ch_cast()
         if which == 'dsi_backgrounds':
             self.app.apply_dsi()
         if which == 'smartphone_music':

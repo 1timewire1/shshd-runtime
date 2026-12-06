@@ -309,7 +309,7 @@ def recently_played_rows(rows, played, unplayed_label=NOT_PLAYED):
 # Options' add-on rows by the game they concern (owner, 2026-11-28; C2_DECISIONS.md second pass 5): SHS's and CoD's own
 # (in their General and Extras), each built-in add-on game's own (in its Add-Ons), and those any add-on game has by what its
 # packs have (addon_rows). A row still shows only when it's offered (its add-on held, its episodes there).
-BASE_ROWS = {'shs': ('dsi_backgrounds', 'sd_portraits', 'sd_tints', 'grids_as_memory'), 'cod': ('ch_portraits',)}
+BASE_ROWS = {'shs': ('dsi_backgrounds', 'sd_portraits', 'sd_tints', 'grids_as_memory', 'ch_cast'), 'cod': ('ch_portraits',)}
 GAME_ROWS = {'nr': ('hires_portraits', 'arena_skin'), 'x360': ('ms3_characters',),
              'brew07': ('brew_08_backgrounds', 'hollywood_art'), 'brew08': ('java_look',),
              'shs11': ('smartphone_music', 'word_grid_skin'), 'chc': ('claire_powerups', 'claire_round_style'),

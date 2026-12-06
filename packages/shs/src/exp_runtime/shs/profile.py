@@ -141,6 +141,19 @@ BREW_08_BACKGROUNDS = {pack: ((26000 + 3 * 40, 26000 + 3 * 68, -3 * 40), (29000,
 # library switch that turns it on: switch -> add-on. "Hollywood Art" (owner, 2026-11-13): the Surviving Hollywood demo's
 # portraits and backgrounds in the BREW Surviving Hollywood Preview (Classic 73), from `shshw` (tools/translate shw.py).
 OPTIONAL_ART = {'hollywood_art': 'shshw'}
+# shshd-runtime: "Claire Hart Portraits" (PACK_SPLITTING_PLAN.md decision 8; owner, 2026-12-05): Soul Searching's cast (Amanda's
+# Valentine's Day's side story) in their Claire Hart portraits, from the `chc` add-on of the Cause of Death library, read
+# there as Title Screen Music reads the other game's tune. `portraits`: the episode's own picture, by the first 20 hex
+# digits of its sha1 -> (the add-on's normal face of that character, by its reference path; the expression's slot, which
+# SHS orders as CoD does: Normal, Angry, Happy, Sad, Surprised). The add-on's look fills a face it lacks with its nearest
+# (Spencer has three). `ids`: where the story keeps them, the only pictures looked at.
+SPENCER, CLAIRE, HARPER = (f'references/characters/{name}_Normal' for name in
+                           ('Spencer/Avatar_Spencer', 'ClaireHart/Avatar_Claire', 'Harper/Avatar_Harper'))
+BORROWED_PORTRAITS = dict(switch='ch_cast', game='cod', addon='chc', spec=26998, ids=range(26005, 26020), portraits={
+    **{key: (SPENCER, slot) for slot, key in enumerate(('cb3ad8c3586f0c3017b0', 'c96ead5ee8fbdbd12841', '76f78aee779419c16d38', 'dd451499f3781a46ae8a', '458542dc43337abccaf1'))},
+    **{key: (CLAIRE, slot) for slot, key in enumerate(('5737522dd9521d9cbb6d', '7943df16815820ecc08b', 'b4a1a15d13229d01f51b', 'fa20b5984e31f8e655d1', 'ea3b44dc8da1e8e8ab2e'))},
+    **{key: (HARPER, slot) for slot, key in enumerate(('5639c42cab69e774d7b1', 'f05745518e60bdbcbbce', '1b13ffa6e052b3202202', 'd0ca76eccc96b539e866', '0c1ed2966b251f3d74c7'))},
+})
 # shshd-runtime: a translated pack whose catch game (BREW's service 221) wears an add-on's own catch skin (spec `catch`), with
 # its pictures by number, in place of the BREW add-on's (desktop_brew_catch): pack -> add-on. Surviving Hollywood's lite Chapter
 # 1 (tools/translate shw_lite.py) uses nothing from the BREW add-on (owner, 2026-11-14).
