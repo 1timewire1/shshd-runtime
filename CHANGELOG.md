@@ -78,6 +78,13 @@
   skin's narration box grew HD's 20.9 units a line while its text steps 24.9, so each line lost a little more room. A
   page of six lines met the button, and a seventh went to a page of its own. The box now counts the skin's own step
   (`dialogue.narrator_height`); one- and two-line boxes are unchanged.
+- **Undo went back chapters after Allow Undo was switched back on** (a tester, CoD's Volume One, 2026-12-06). The tester
+  had Allow Undo on in chapter 1, then off. In chapter 3's warehouse fight they switched it on again, and Undo went back
+  to chapter 1. The episode's chain kept its old saves while Undo was off.
+  - Now the first new stop reached while it's off drops them. They stay if the story still sits on the chain's last save
+    (a resume).
+  - Switching Allow Undo on mid-story takes a save where the story waits (a line too), so the first Undo comes back
+    there rather than to the episode's start.
 
 ## 1.2.0 (shshd-runtime)
 

@@ -131,10 +131,12 @@ class UndoChain:
         self._known = self._points = None
         return restored
 
-    def record(self, session):
-        """Keep a save of `session` if it's at a stop the chain doesn't already end on. True if one was written."""
-        if (session.episode_exited or not is_stop(session.pending) or session.pending.name in ARENA_INSIDE
-                or getattr(session, 'ephemeral', False)):
+    def record(self, session, force=False):
+        """Keep a save of `session` if it's at a stop the chain doesn't already end on. True if one was written. With
+        `force`, anywhere the story waits (a line too: where Allow Undo was switched on)."""
+        if (session.episode_exited or session.pending is None or not (force or is_stop(session.pending))
+                or session.pending.name in ARENA_INSIDE or session.pending.name in ENDS
+                or session.pending.name in NOT_STOPS or getattr(session, 'ephemeral', False)):
             return False
         here = point(session)
         if self._latest_point() == here:

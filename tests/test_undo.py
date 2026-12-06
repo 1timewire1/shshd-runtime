@@ -151,6 +151,69 @@ class UndoInThePlayer(unittest.TestCase):
         self.assertEqual(self.ui.session.pending.name, 'choice')
         self.assertEqual(self.ui.fade['phase'], 'in')
 
+    def numbers(self):
+        return UndoChain(directory(self.temporary.name, 'x')).numbers()
+
+    def test_saves_from_before_play_with_it_off_go_at_the_next_stop(self):
+        # (a tester, 2026-12-06: Undo switched on in Volume One's chapter 3 went back to chapter 1, where it was last on)
+        self.ui.undo = True
+        self.ui.tick(0)                                                 # the first fork: kept
+        self.ui.undo = False
+        answer_screen(self.ui.session, 0)
+        self.ui.tick(0)                                                 # a line: not a stop, nothing goes yet
+        self.assertEqual(self.numbers(), [1])
+        answer_screen(self.ui.session)
+        self.ui.tick(0)                                                 # the second fork, reached with it off
+        self.assertEqual(self.numbers(), [])
+        self.ui.undo = True
+        self.ui.tick(0)
+        self.assertEqual(self.numbers(), [1])                           # where it was switched on
+        self.assertNotIn('undo_row', self.ui._pause_settings())         # (nothing before it: no going back past it)
+
+    def test_switched_on_at_a_line_the_first_undo_comes_back_there(self):
+        self.ui.tick(0)
+        answer_screen(self.ui.session, 0)
+        self.ui.tick(0)
+        self.ui.undo = True
+        self.ui.tick(0)                                                 # switched on at "On you go."
+        self.assertEqual(self.numbers(), [1])
+        answer_screen(self.ui.session)
+        self.ui.tick(0)                                                 # the second fork: kept as well
+        self.assertEqual(self.numbers(), [1, 2])
+        self.press_u()                                                  # at the fork: back past it, to the line
+        self.assertEqual(self.ui.session.pending.name, 'dialogue')
+
+    def test_resumed_with_it_off_at_the_chains_last_save_the_saves_stay(self):
+        self.ui.undo = True
+        self.ui.tick(0)
+        answer_screen(self.ui.session, 0)
+        answer_screen(self.ui.session)
+        self.ui.tick(0)                                                 # [1, 2]: the story sits on save 2
+        from exp_runtime.desktop import Desktop
+        self.ui = Desktop(self.ui.session, audio=False)                 # (opened again, Allow Undo off)
+        self.ui.tick(0)
+        self.assertEqual(self.numbers(), [1, 2])
+        answer_screen(self.ui.session, 0)
+        self.ui.tick(0)                                                 # played on past it with Undo off
+        answer_screen(self.ui.session)
+        self.ui.tick(0)
+        self.assertTrue(self.ui.session.episode_ended or self.numbers() == [])
+
+    def test_switched_off_and_on_without_playing_on_the_saves_stay(self):
+        self.ui.undo = True
+        self.ui.tick(0)
+        answer_screen(self.ui.session, 0)
+        answer_screen(self.ui.session)
+        self.ui.tick(0)
+        self.assertEqual(self.numbers(), [1, 2])
+        self.ui.undo = False
+        self.ui.tick(0)
+        self.ui.undo = True
+        self.ui.tick(0)
+        self.assertEqual(self.numbers(), [1, 2])
+        self.press_u()
+        self.assertEqual(self.numbers(), [1])                           # back to the first fork, as before
+
     def test_typing_a_u_into_a_name_types_it(self):
         # The `u` (Undo) and `n` (Skip Ahead) keys are letters while a name is entered (owner, 2026-11-07: M.A.S.H.).
         from exp_runtime.desktop import Desktop

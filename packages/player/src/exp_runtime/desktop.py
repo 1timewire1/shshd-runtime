@@ -83,7 +83,7 @@ from .fonts import TextStyle
 from .loading import LoadingScreen
 from .runtime import SaveError, Session
 from .skip_ahead import can_skip, skip_ahead
-from .undo import chain_for
+from .undo import chain_for, is_stop
 from . import quest_journal
 from .minigames import MINIGAMES
 from .choice_hints import (ARENA_RESULTS, arena_outcomes, arena_skip_options, brew_catch_outcomes,  # noqa: F401 (options: re-exported)
@@ -447,6 +447,7 @@ class Desktop:
     undo = False        # Extras' Allow Undo: a save at each stop, the pause menu's Undo row and the U key (undo.py)
     _undo_chain = None  # (record id, its UndoChain)
     _undo_seen = None   # the pending screen last looked at for a save
+    _undo_was_on = None  # Allow Undo as the last frame saw it (None: not looked yet), to see it switched on
     AUTOPLAY_WAIT_MS = 750
     AUTOPLAY_TITLE_WAIT_MS = 1500
     autoplay_ms = 0
@@ -6644,12 +6645,24 @@ class Desktop:
         return self._undo_chain[1]
 
     def _record_undo(self):
-        """Each frame, while Allow Undo is on: a save when a new stop has come up; the chain goes once the episode ends."""
+        """Each frame, while Allow Undo is on: a save when a new stop has come up; the chain goes once the episode ends.
+        Switched on mid-story, a save where the story waits, so the first Undo comes back there. While it's off, the
+        first new stop the story reaches drops the chain: its saves are from before what was played since (a tester,
+        2026-12-06: switched on in Volume One's chapter 3, Undo went back to chapter 1, where it was last on)."""
         session = self.session
-        if not self.undo or self.error or getattr(session, 'ephemeral', False):
+        if self.error or getattr(session, 'ephemeral', False):
+            return
+        switched_on = self.undo and self._undo_was_on is False
+        self._undo_was_on = self.undo
+        if not self.undo:
+            self._drop_stale_undo(session)
             return
         chain = self._undo_for(session)
         if chain is None:
+            return
+        if switched_on and not session.episode_ended and not session.transitioning:
+            self._attempt(lambda: chain.record(session, force=True))
+            self._undo_seen = session.pending
             return
         if session.episode_ended:
             if self._undo_seen is not False:
@@ -6661,6 +6674,18 @@ class Desktop:
             return
         self._undo_seen = action
         self._attempt(lambda: chain.record(session))
+
+    def _drop_stale_undo(self, session):
+        """Allow Undo off: at the first new stop the story reaches, the chain's saves go (they'd skip what was played
+        since). Switching it off and on again without playing on keeps them, as does the stop the chain ends on (the
+        story resumed where it was left)."""
+        action = session.pending
+        if action is None or action is self._undo_seen or session.transitioning or not is_stop(action):
+            return
+        self._undo_seen = action
+        chain = self._undo_for(session)
+        if chain is not None and chain.numbers() and not chain.at_latest(session):
+            self._attempt(chain.clear)
 
     def _undo_ready(self):
         """Undo is on, nothing holds the story up, and there's a save to go back to. A mini-game's skip prompt doesn't
