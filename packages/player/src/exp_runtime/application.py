@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 import sys
+import time
 import tempfile
 
 os.environ.setdefault('PYGAME_HIDE_SUPPORT_PROMPT', '1')
@@ -711,7 +712,7 @@ class Application:
 
     def show_split_packs(self, plan=None):
         """The Split Packs page: whether held copies are kept or replaced, then each story with the copy it keeps (a tap
-        changes it), then Split Packs. A library with nothing to split gets a notice."""
+        changes it); Split beside the back button. A library with nothing to split gets a notice."""
         if plan is not None:
             if not plan.rows and not plan.removable:
                 self.shell.notify('Nothing to Split', f'{self.game_title} has no packs to split: their stories are '
@@ -723,7 +724,6 @@ class Application:
         rows = [('split:mode', f'Copies: {mode}')]
         rows += [(f'split:row:{index}', f'{row.title} - {self.split_copy_label(row, row.copies[self.split_picks[row.key]])}')
                  for index, row in enumerate(plan.rows)]
-        rows.append(('split:go', 'Split Packs'))
         packs = len(plan.packs)
         text = (f'{packs} pack{"s" if packs != 1 else ""} become{"s" if packs == 1 else ""} '
                 f'{len(plan.rows)} episodes, one per story. Tap a story to choose which copy stays.')
@@ -737,7 +737,7 @@ class Application:
                 shell.main.leave()
             shell.pause.reset()
             shell.pause.state.screen, shell.pause_open, shell.pause_ms = 'data:episodes', True, 0
-        shell.pause.show_rows('data:split', 'Split Packs', rows, 'data:episodes', text=text)
+        shell.pause.show_rows('data:split', 'Split Packs', rows, 'data:episodes', text=text, action=('split:go', 'Split'))
 
     @staticmethod
     def split_copy_label(row, copy):
@@ -817,15 +817,53 @@ class Application:
         self.prepare_previews()
 
     def split_offer_due(self):
-        """Whether the once-only Split Packs offer of a library set up before it may show now: the HD main menu idle."""
+        """Whether the once-only Split Packs offer of a library set up before it may show now: on the launch's EA screen,
+        before "Play with sound?" and the flash (owner, 2026-12-05; the launch holds for it: split_holds_launch), else
+        with the HD main menu idle (a library opened past its launch)."""
         shell = self.shell
-        return (vars(self).get('split_offer_pending') and shell is not None and self.active and not self.busy
-                and not self.message and self.ready and self.update_prompt is None and self.screen == 'main'
-                and shell.stage == 'main' and not shell.overlay_active and not shell.pause_open and not shell.fading)
+        if not (vars(self).get('split_offer_pending') and shell is not None and self.active and not self.busy
+                and not self.message and self.update_prompt is None and self.screen == 'main'):
+            return False
+        return (shell.loaded and not shell.overlay_active) or self.main_menu_idle()
+
+    def main_menu_idle(self):
+        """The HD main menu showing, ready, with no window, pause card or fade over it."""
+        shell = self.shell
+        return (shell is not None and self.screen == 'main' and self.ready and shell.stage == 'main'
+                and not shell.overlay_active and not shell.pause_open and not shell.fading)
+
+    SPLIT_WAIT = 10.0                   # seconds the launch waits on its EA screen for the Split Packs offer at most
+
+    def split_holds_launch(self, waited):
+        """Whether the HD launch holds on its EA screen for Split Packs: its window is up, or its offer is still to come
+        there: while the app is busy (a first boot after an update prepares its episodes first) or the update offer is
+        up, then for at most SPLIT_WAIT seconds (the packs are read first)."""
+        shell = self.shell
+        if shell is None or shell.stage != 'loading':
+            return False
+        if shell.overlay_active:
+            return True
+        if not vars(self).get('split_offer_pending'):
+            return False
+        if self.busy or self.update_prompt is not None:
+            self._split_free_since = None
+            return True
+        since = vars(self).get('_split_free_since')
+        if since is None:
+            since = self._split_free_since = time.monotonic()
+        return time.monotonic() - since < self.SPLIT_WAIT and self.split_packs_offered()
+
+    def split_chosen(self):
+        """The offer's Split: its page now on the main menu, or once the launch gets there (split_after_launch)."""
+        if self.shell is not None and self.shell.stage == 'main':
+            self.open_split_packs()
+        else:
+            self.split_after_launch = True
 
     def offer_split(self, text=None):
         """Split Packs offered (after an import that brought a pack, or once as an older library opens): Split opens its
-        page. Marks the library as offered."""
+        page, at once on the main menu, or once the launch has reached it when offered on the EA screen. Marks the
+        library as offered."""
         self.split_offer_pending = False
         if not self.state.split_offered:
             self.state.split_offered = True
@@ -834,7 +872,7 @@ class Application:
             return False
         self.shell.confirm('Split Packs?', (text + ' ' if text else '') + 'Packs such as Troublemakers 3 or 4: The Last '
                            'Straw can become an episode per story, and a set whose episodes are all here can go. Data '
-                           'Management\'s Split Packs does it later too.', 'Split', self.open_split_packs, decline='Not Now')
+                           'Management\'s Split Packs does it later too.', 'Split', self.split_chosen, decline='Not Now')
         return True
 
     def brought_pack(self):
@@ -4228,6 +4266,9 @@ class Application:
         self.flush_drops()
         if vars(self).get('split_offer_pending') and self.split_offer_due():
             self.offer_split()
+        if vars(self).get('split_after_launch') and self.main_menu_idle():
+            self.split_after_launch = False
+            self.open_split_packs()
         if self.settings.check_for_updates:
             available = self.updates.poll()
             if (available is not None and self.update_prompt is None and self.active

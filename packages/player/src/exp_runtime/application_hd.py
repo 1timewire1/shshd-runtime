@@ -313,7 +313,8 @@ class HdShell:
             self.main.start(intro=False)
         self.was_covered = covered
         if (self.stage == 'loading' and self.age >= LOADING_TIME + SOUND_DELAY
-                and not self.app.update_holds_launch(self.age - LOADING_TIME - SOUND_DELAY)):
+                and not self.app.update_holds_launch(self.age - LOADING_TIME - SOUND_DELAY)
+                and not getattr(self.app, 'split_holds_launch', lambda waited: False)(self.age - LOADING_TIME - SOUND_DELAY)):
             self.stage = 'sound'
             self.ask_sound()
         elif self.stage == 'sound' and not self.stack.stack and self.fade is None:

@@ -155,15 +155,15 @@ class StorySkinPause:
         self.ui.arrow(layer, ((box.centerx - 4) * S, (box.centery - 1) * S), S)
         return box
 
-    def cycle_button(self, layer, box, label, *, pressed=False):
+    def cycle_button(self, layer, box, label, *, pressed=False, points=None):
         if self.ui is None:
-            return super().cycle_button(layer, box, label, pressed=pressed)
+            return super().cycle_button(layer, box, label, pressed=pressed, points=points)
         from .desktop_pause_hd import CYCLE_POINTS
         S = self.scale
         x, y, width, height = box
         pill = self.ui.pill((width * S, height * S), height * S / 57, 'pressed' if pressed else 'idle')
         layer.blit(pill, (round(x * S), round(y * S)))
-        self.ui.text(layer, label, CYCLE_POINTS * S * self.SKIN_TEXT, self.ui.PILL_TEXT,
+        self.ui.text(layer, label, (points or CYCLE_POINTS) * S * self.SKIN_TEXT, self.ui.PILL_TEXT,
                      (round((x + width / 2) * S), round((y + height / 2) * S)))
 
     def check(self, layer, right, middle):

@@ -4,6 +4,7 @@ two stories to play; the first ends on a "what next?" choice, the second by load
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -280,6 +281,38 @@ class AppTests(unittest.TestCase):
                          ['Keep Yours (Standard)', "HD, from Amanda's Valentine's Day"])
         self.assertEqual(pack_split.preselect(both.copies, False), 0)
         self.assertEqual(pack_split.preselect(both.copies, True), 1)
+
+
+class LaunchOfferTests(unittest.TestCase):
+    """The once-only offer comes on the EA screen, before "Play with sound?" (owner, g54, 2026-12-05)."""
+
+    def app(self, **values):
+        from exp_runtime.application import Application
+        shell = SimpleNamespace(stage='loading', overlay_active=False)
+        app = SimpleNamespace(shell=shell, busy=False, update_prompt=None, split_offer_pending=True,
+                              SPLIT_WAIT=Application.SPLIT_WAIT, split_packs_offered=lambda: True)
+        vars(app).update(values)
+        return app, Application.split_holds_launch
+
+    def test_the_launch_holds_while_the_offer_is_to_come_or_up(self):
+        app, holds = self.app()
+        self.assertTrue(holds(app, 0))
+        app.busy = True                                 # (a first boot's preparation: however long it takes)
+        self.assertTrue(holds(app, 999))
+        app.busy, app.split_offer_pending = False, False
+        self.assertFalse(holds(app, 0))
+        app.shell.overlay_active = True                 # its window
+        self.assertTrue(holds(app, 0))
+        app.shell.stage = 'main'
+        self.assertFalse(holds(app, 0))
+
+    def test_without_packs_or_after_the_wait_it_goes_on(self):
+        app, holds = self.app(split_packs_offered=lambda: False)
+        self.assertFalse(holds(app, 0))
+        app, holds = self.app()
+        holds(app, 0)
+        app._split_free_since -= app.SPLIT_WAIT + 1
+        self.assertFalse(holds(app, 0))
 
 
 if __name__ == '__main__':

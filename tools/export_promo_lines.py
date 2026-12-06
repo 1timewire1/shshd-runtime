@@ -45,7 +45,20 @@ SWAPS = {"And that's your bonus scene! Now let's see a special message from Kimi
 # but its line about Claire Hart stays, reworded to stand on its own, since she is the episode's guest.
 REWORDED = {'Claire Hart is about a clairvoyant with the ability of sensing memories and feelings contained within personal '
             'objects.': ('other', "This episode's special guest is Claire Hart, a clairvoyant who can sense the memories "
-                                  'and feelings held in personal objects.')}
+                                  'and feelings held in personal objects.'),
+            # ...and Amanda's Valentine's Day's Soul Searching opens on the same plug (owner, 2026-12-05, playing it split;
+            # batch 8 had kept all five lines): the Pogo plug goes, its Claire Hart line reworded for the story she leads.
+            'Claire Hart is about a clairvoyant with the unique ability of sensing memories and feelings by touching '
+            'personal objects...': ('other', 'This story stars Claire Hart, a clairvoyant who can sense the memories and '
+                                             'feelings held in personal objects.')}
+# The rest of Soul Searching's opening (owner, 2026-12-05): skipped with Other Games. Its first story line, Harper getting
+# ready for her date with Spencer, follows.
+SOUL_SEARCHING_OPENING = (
+    'You probably know that the Centerscore team writes Surviving High School and Cause of Death...',
+    'But did you know we also write `Claire Hart: Soul Searcher`, a mystery game for Pogo.com?',
+    "And in her latest episode `Secret Admirer,` Claire helped her niece, Harper, score a date with Centerscore's very own "
+    'Spencer!',
+    'Find out how that date went now!')
 # Batch 1: the openings the setting couldn't skip whole, by the sheet's episode titles (Skip rows).
 OPENING_KINDS = {'Surviving High School: The Novel': 'store', "A New Start 2: Howard's Return": 'store',
                  'Set 9: Colt, Reformed': 'store', 'Volume 9: Livewire': 'other', 'Now Airing Special': 'announcements'}
@@ -193,6 +206,8 @@ def export(reference, libraries):
                 add(text, 'social' if 'facebook' in text else 'store', source='opening Sunrise')
     for text, kind in BATCH1_LINES.items():
         add(text, kind, source=f'batch 1 {text[:40]!r}')
+    for text in SOUL_SEARCHING_OPENING:
+        add(text, 'other', source=f'Soul Searching {text[:40]!r}')
     episode, eleventh = SUNRISE
     lines = [line for line in episodes.get(episode, []) if line]
     if eleventh in lines:

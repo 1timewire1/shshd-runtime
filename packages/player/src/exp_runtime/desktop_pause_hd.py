@@ -332,6 +332,7 @@ DATA_ACTIONS = DATA_FIRST + tuple(row for _, _, rows in DATA_PAGES for row in ro
 # switches sat 168 in): the switch (79 x 27) and the value button, a little bigger (104 x 34, its label at 18 points).
 CONTROL_RIGHT = 26
 CYCLE_SIZE, CYCLE_POINTS = (104, 34), 18
+FOOTER_ACTION_POINTS = 26               # a host row page's footer button's label (show_rows' `action`)
 SWITCH_LABELS = {'side_panels': SIDE_PANELS_LABEL, 'device_vibration': DEVICE_VIBRATION_LABEL,
                  'autoplay': AUTOPLAY_LABEL, 'limited_animations': LIMITED_ANIMATIONS_LABEL, 'disable_choice_timer': DISABLE_CHOICE_TIMER_LABEL, 'choice_hints': CHOICE_HINTS_LABEL,
                  'skip_minigames': SKIP_MINIGAMES_LABEL, 'skip_ad_intros': SKIP_AD_INTROS_LABEL,
@@ -559,15 +560,27 @@ class HdPauseMenu:
         self.text_pages = dict(self.text_pages, **{screen: (title, body, parent)})      # (the class's stays empty)
         self.open(screen)
 
-    def show_rows(self, screen, title, rows, parent, text=None):
+    def show_rows(self, screen, title, rows, parent, text=None, action=None):
         """Open a page of rows the host wrote (Restore Progress's backups, Sync's pages): `rows` are (key, label), each
         a ('pause_action', key), or (key, label, kind) for another kind ('switch': its value is `settings[key]`); its
-        back step to `parent`. `text`: a few lines over the rows (the legal page's, from its window's message)."""
+        back step to `parent`. `text`: a few lines over the rows (the legal page's, from its window's message).
+        `action`: (key, label) of a button across the footer from the back button, a ('pause_action', key) (Split Packs'
+        Split; owner, 2026-12-05: not a row among what it acts on)."""
         self.row_pages = dict(self.row_pages, **{screen: (title, tuple(rows), parent)})
         self.row_texts = dict(self.row_texts, **{screen: text})
+        self.row_actions = dict(self.row_actions, **{screen: action})
         self.open(screen)
 
     row_texts = {}                  # screen -> the text over a host row page's rows, or None (show_rows)
+    row_actions = {}                # screen -> (key, label) of a host row page's footer button, or None (show_rows)
+
+    def footer_action(self, layer, bottom, label, *, lit=False):
+        """A host row page's footer button (show_rows' `action`): the orange button, as tall as the back button and level
+        with it, at the panel's right."""
+        width = max(156, self.font(FOOTER_ACTION_POINTS).size(label)[0] / self.scale + 48)
+        box = pygame.Rect(PANEL_X + PANEL_W - BACK[0] - width, bottom - BACK[1] - 58, width, 58)
+        self.cycle_button(layer, box, label, pressed=lit, points=FOOTER_ACTION_POINTS)
+        return box
 
     # The game's own menu window's header, as desktop_hd_menu.layout lays it out: its title at 56 points 58 down, or at 44
     # points from 55 down when it takes two lines (TITLE_WIDTH 564), the lines 43.5 apart; its message at 28 points, 41 in,
@@ -1169,6 +1182,11 @@ class HdPauseMenu:
                 buttons.insert(0, (area, ('pause_scroll',)))   # (under the rows: a press scrolls once it moves)
             bottom_rule = bottom - FOOT
             buttons.append((self.back_button(layer, bottom, lit=focus == ('pause_back',)), ('pause_back',)))
+            action = self.row_actions.get(category) if category in self.row_pages else None
+            if action is not None:
+                command = ('pause_action', action[0])
+                buttons.append((self.footer_action(layer, bottom, action[1],
+                                                   lit=focus == command or self.pressed == command), command))
         elif state.screen == 'help':
             order = MAIN_HELP_ORDER if self.main_menu else HELP_ORDER
             height = HEADER + ROW * len(order) + FOOT
@@ -1324,7 +1342,7 @@ class HdPauseMenu:
         points = [(right - 10, middle - 12), (right, middle), (right - 10, middle + 12)]
         pygame.draw.lines(layer, self.LABEL_COLOR, False, [(round(x * S), round(y * S)) for x, y in points], round(4 * S))
 
-    def cycle_button(self, layer, box, label, *, pressed=False):
+    def cycle_button(self, layer, box, label, *, pressed=False, points=None):
         """A footer-style button holding a value: caps and middle from pack 32 scaled to `box` (the caps keep their
         shape), the label in white."""
         S = self.scale
@@ -1336,7 +1354,7 @@ class HdPauseMenu:
                    (round((x + cap) * S), round(y * S)))
         layer.blit(pygame.transform.smoothscale(last, (round(cap * S), round(height * S))),
                    (round((x + width - cap) * S), round(y * S)))
-        text = self.font(CYCLE_POINTS).render(label, True, (255, 255, 255))
+        text = self.font(points or CYCLE_POINTS).render(label, True, (255, 255, 255))
         layer.blit(text, text.get_rect(center=(round((x + width / 2) * S), round((y + height / 2 - 2) * S))))
 
     # Points of the frame's top and bottom that a phone's status bar and navigation or gesture bar cover (the host's

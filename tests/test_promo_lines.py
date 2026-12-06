@@ -193,6 +193,25 @@ class TableTests(unittest.TestCase):
         self.assertTrue(shown_text.startswith("This episode's special guest is Claire Hart, a clairvoyant"))
         self.assertEqual(PromoFilter(('other',), 'SS12_In_The_Cards_2.exp').decide(line), ('swap', shown_text))
 
+    def test_soul_searchings_opening_keeps_one_line_about_claire_with_other_games_skipped(self):
+        # (owner, 2026-12-05: the same Pogo plug opens Amanda's Valentine's Day's Claire Hart story, split or not)
+        lines = ('You probably know that the Centerscore team writes Surviving High School and Cause of Death...',
+                 'But did you know we also write `Claire Hart: Soul Searcher`, a mystery game for Pogo.com?',
+                 'Claire Hart is about a clairvoyant with the unique ability of sensing memories and feelings by touching '
+                 'personal objects...',
+                 "And in her latest episode `Secret Admirer,` Claire helped her niece, Harper, score a date with "
+                 "Centerscore's very own Spencer!",
+                 'Find out how that date went now!')
+        for name in ('Soul_Searching.exp', 'amanda_valentines.exp'):
+            promo = PromoFilter(('other',), name)
+            decided = [promo.decide(line) for line in lines]
+            self.assertEqual([d[0] if isinstance(d, tuple) else d for d in decided], ['skip', 'skip', 'swap', 'skip', 'skip'])
+            self.assertEqual(decided[2], ('swap', 'This story stars Claire Hart, a clairvoyant who can sense the memories '
+                                                  'and feelings held in personal objects.'))
+            self.assertTrue(all(promo.kind(line) == 'other' for i, line in enumerate(lines) if i != 2))
+        kept = PromoFilter(('store',), 'Soul_Searching.exp')
+        self.assertEqual([kept.decide(line) for line in lines], [None] * 5)       # (only Other Games skips them)
+
     def test_the_owners_calls_for_a_few_lines(self):
         promo = PromoFilter(('store', 'social', 'other', 'announcements', 'next', 'signoffs'), 'any.exp')
         self.assertEqual(promo.kind('Thanks for playing!'), 'signoffs')

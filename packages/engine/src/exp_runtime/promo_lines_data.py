@@ -111,6 +111,7 @@ LINES = {
     '287ba2f548c2893a': 'store',
     '28843fa8ce8afbf4': 'store',
     '294c94cafaa5a6a0': 'other',
+    '29645848184ba59f': 'other',
     '2a7a46d2a2add552': 'social',
     '2a7ec89a73fbc7d7': 'next',
     '2a852834475bf1e6': 'next',
@@ -271,6 +272,7 @@ LINES = {
     '6d1717a25f634cbc': 'signoffs',
     '6d1b668ee78dfb03': 'next',
     '6d1b6c7cfbee184d': 'next',
+    '6d364989d73157a8': 'other',
     '6d3ee9117a046718': 'next',
     '6d926eb6587d32c5': 'announcements',
     '6e68de3782b693ae': 'signoffs',
@@ -410,6 +412,7 @@ LINES = {
     'a25184fdf3e7cf17': 'store',
     'a2ac0374658aa7dd': 'next',
     'a2f087fa9431baf2': 'next',
+    'a2fc7f8c4f288f7b': 'other',
     'a31d312410cb3b57': 'store',
     'a3928b160521df39': 'next',
     'a3e3f5308dadf6d4': 'social',
@@ -417,6 +420,7 @@ LINES = {
     'a43b7471e10322a0': 'next',
     'a496e330be7668eb': 'signoffs',
     'a4ad9d2c96423d57': 'announcements',
+    'a59eda50d33a999e': 'other',
     'a5a8280990f152f6': 'social',
     'a62d42cb80bcdaa2': 'next',
     'a6d2f1acf3c5da6c': 'other',
@@ -698,6 +702,7 @@ CONNECTORS = frozenset((
 
 # Shown cut short (the characters kept) or reworded (the text shown) while their kind is skipped.
 SWAPS = {
+    '7dee33a7f1051417': ('other', 'This story stars Claire Hart, a clairvoyant who can sense the memories and feelings held in personal objects.'),
     '7efbbd1eaf709f43': ('other', "This episode's special guest is Claire Hart, a clairvoyant who can sense the memories and feelings held in personal objects."),
     'd0a0771fe9f7ff3c': ('store', 28),
 }

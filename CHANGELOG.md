@@ -15,10 +15,11 @@
 - **Split Packs** (owner, 2026-12-05; `reference/PACK_SPLITTING_PLAN.md`). Troublemakers 2 and 3, A New Start 2
   and 3, and five packs with a side story become one episode per story.
   - **Where:** Data Management's Episodes page has Split Packs (SHS, when a pack is there). It is also offered after
-    an import that brings a pack, and once when a library set up before this opens.
+    an import that brings a pack, and once when a library set up before this opens: on the EA screen, before "Play
+    with sound?" and the flash (after the update offer). Split there opens the page once the main menu is up.
   - **The page:** Copies is Keep Only Missing or Replace All (HD preselected; your own copy on a tie). Each story
-    shows the copy it keeps, and a tap changes it. Split Packs asks first, naming any game in progress that would be
-    lost.
+    shows the copy it keeps, and a tap changes it. The Split button sits beside the back button; it asks first,
+    naming any game in progress that would be lost.
   - **Engine:** a split episode is the pack's own file without the other stories' scripts, plus a record (resource
     9, `docs/SCHEMA.md` "Split episode extension") naming the pack's menus it answers and where its story ends. It
     plays the pack's scripts unchanged, so a game saved in the pack carries on in it.
@@ -28,6 +29,9 @@
   - **New episodes:** Christmas Stories, all of Troublemakers 3, The Christmas Curse, Magic School Homecoming,
     Paige's Nightmare After Christmas, Mother's Day and Soul Searching. They have release dates and Reading Order
     places.
+  - **Soul Searching's opening** (owner, 2026-12-05): with Skip Promos' Other Games on, its Pogo plug for Claire Hart
+    goes and one line stays: "This story stars Claire Hart, a clairvoyant who can sense the memories and feelings held
+    in personal objects." The same happens in the whole Amanda's Valentine's Day pack.
 
 ### Fixed
 
