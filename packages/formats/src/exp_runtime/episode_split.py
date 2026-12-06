@@ -5,7 +5,8 @@ episode per story (`reference/PACK_SPLITTING_PLAN.md`). Each split episode keeps
 a save made in the pack plays on in it, and carries this record saying how it plays its one story:
 
     {format, version, pack: {sha256, name, pack_id, episode_id}, answers: [[scene, pc, value]...],
-     ends: [[scene, pc]...], scripts: [id...] or absent, category: str or absent, order: number or absent}
+     ends: [[scene, pc]...], scripts: [id...] or absent, category: str or absent, order: number or absent,
+     art: {addon, map: [[resource, shared]...]} or absent}
 
 * `answers`: the pack's own menus that pick the story (the chapter menu, a "Which story?" menu), each answered for the
   player with `value` (the option's script value) when the choice at `pc` in script `scene` comes up. Until the last
@@ -16,10 +17,14 @@ a save made in the pack plays on in it, and carries this record saying how it pl
   its stories in a row) ends the episode instead.
 * `category`, `order`: where the episode is listed (episode_index.episode_category, sort_key), for a story no catalog
   knows (a side story listed beside its main story, the Magic School ones under Magic School).
+* `art`: {addon, map: [[resource, shared]...]}, where the pack's art went to the library's shared art add-on
+  (split_art.py; Cause of Death, COD_SPLIT_SORT_PLAN.md decision 4): each of the pack's episode-bank resources, which
+  the episode no longer holds, is that add-on's resource `shared`. The episode also requires the add-on (resource 4).
 
 The record is MAGIC, then UTF-8 JSON. Native players and upstream exp-runtime never read resource 9.
 """
 import json
+import re
 
 from .exp import ContentError
 
@@ -28,6 +33,8 @@ MAGIC = b'SHSHD-SPLIT\0'
 FORMAT = 'shshd-split'
 VERSION = 1
 MAX_ENTRIES = 64
+MAX_ART = 8192
+ADDON_ID = re.compile('[a-z0-9][a-z0-9-]{0,31}')
 
 
 def _word(value, where, low=0, high=0xffff):
@@ -48,11 +55,28 @@ def _rows(value, width, where):
     return rows
 
 
+def _art(art):
+    if (not isinstance(art, dict) or set(art) != {'addon', 'map'} or not isinstance(art['addon'], str)
+            or not ADDON_ID.fullmatch(art['addon'])):
+        raise ValueError('art must be {addon, map}')
+    pairs = art['map']
+    if not isinstance(pairs, list) or not 0 < len(pairs) <= MAX_ART:
+        raise ValueError(f'art map must list 1 to {MAX_ART} resources')
+    rows = []
+    for pair in pairs:
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise ValueError('each art map entry must be [resource, shared]')
+        rows.append([_word(pair[0], 'an art resource', 26000), _word(pair[1], 'a shared art resource', 26000)])
+    if len({resource for resource, _ in rows}) != len(rows):
+        raise ValueError('an art resource is mapped twice')
+    return dict(addon=art['addon'], map=sorted(rows))
+
+
 def normalize(record):
     """The record, checked. Raises ValueError."""
     if not isinstance(record, dict) or record.get('format') != FORMAT or record.get('version') != VERSION:
         raise ValueError('unsupported split episode record')
-    unknown = set(record) - {'format', 'version', 'pack', 'answers', 'ends', 'scripts', 'category', 'order'}
+    unknown = set(record) - {'format', 'version', 'pack', 'answers', 'ends', 'scripts', 'category', 'order', 'art'}
     if unknown:
         raise ValueError(f'a split episode record has no {", ".join(sorted(unknown))}')
     pack = record.get('pack')
@@ -78,6 +102,8 @@ def normalize(record):
         if type(order) not in (int, float) or not 0 <= order <= 0xffff:
             raise ValueError('order must be a number from 0 to 65535')
         out['order'] = order
+    if record.get('art') is not None:
+        out['art'] = _art(record['art'])
     if not out['answers'] and not out['ends'] and 'scripts' not in out:
         raise ValueError('a split episode record says how its story starts or ends')
     return out

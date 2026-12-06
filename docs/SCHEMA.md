@@ -569,3 +569,13 @@ by it (`EpisodeResources.same_content`), and the name-keyed tables (trophy
 lines, bonus gates, promo lines) are read under the pack's name. The library
 keeps `split`, `category` and `order` in the episode's record at import.
 Native players and upstream exp-runtime never read resource 9.
+
+Optionally `art` (`{addon, map: [[resource, shared]...]}`): the pack's art is
+not in the episode but in the library's shared art add-on (`split_art.py`,
+add-on id `split-art`, which the episode requires through resource 4). Each of
+the pack's episode-bank resources is that add-on's resource `shared`. The game
+ships the numbering (Cause of Death: `cod/split_art_data.py`, from
+`tools/export_split_art.py`); it gives each distinct piece one number on every
+device, so the add-on that one library makes merges into another's piece by
+piece. Importing a `split-art` add-on adds the pieces the library's lacks
+instead of replacing it, and LAN sync asks for it whenever the two differ.

@@ -29,6 +29,14 @@
   - **New episodes:** Christmas Stories, all of Troublemakers 3, The Christmas Curse, Magic School Homecoming,
     Paige's Nightmare After Christmas, Mother's Day and Soul Searching. They have release dates and Reading Order
     places.
+  - **Shared art for Cause of Death** (owner, 2026-12-05; `reference/COD_SPLIT_SORT_PLAN.md`): a CoD pack's split
+    episodes keep only their scripts. The library holds the art once, in a "Split Packs Art" add-on it makes itself,
+    so the split takes less space than the packs did, not about 680 MB more. Every distinct piece has a fixed number
+    (`cod/split_art_data.py`, from `tools/export_split_art.py`), so an import or a LAN sync merges two libraries'
+    add-ons piece by piece. A pack whose bytes differ from the numbered ones keeps whole copies. SHS's splits keep
+    whole copies for now. (CoD's packs join Split Packs in the next stage.)
+  - **CoD's HD backgrounds** find the SHS pictures they name in A New Start 2 and 3 in those sets' split episodes too,
+    without scanning the whole SHS library.
   - **Soul Searching's opening** (owner, 2026-12-05): with Skip Promos' Other Games on, its Pogo plug for Claire Hart
     goes and one line stays: "This story stars Claire Hart, a clairvoyant who can sense the memories and feelings held
     in personal objects." The same happens in the whole Amanda's Valentine's Day pack.

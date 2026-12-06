@@ -6,6 +6,7 @@ import random
 import re
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -135,13 +136,15 @@ class CodLibrary:
 
 
 class ShsLibrary:
-    def __init__(self, episodes):
-        self.episodes = [dict(id=name, name=name, variant='hd') for name in episodes]
+    def __init__(self, episodes, splits=None):
+        self.episodes = [dict(id=name, name=name, variant='hd', **({'split': dict(name=splits[name])}
+                                                                      if name in (splits or {}) else {}))
+                         for name in episodes]
         self._episodes = episodes
 
     def open_episode(self, key):
         assets = self._episodes[key]
-        return SimpleNamespace(archive=Archive(entries=sorted(assets), assets=assets))
+        return SimpleNamespace(archive=Archive(entries=sorted(assets), assets=assets), raw_asset=assets.__getitem__)
 
     def hd_raw_resource(self, resource_id):
         return None
@@ -195,6 +198,14 @@ class BuildTests(unittest.TestCase):
         cod_again, shs_again = self.libraries()
         cod_again.store = cod.store
         hd_twins.build(cod_again, shs_again, self.map)
+        self.assertEqual(cod.twin_store().twin(self.cod[3]), self.hd[3])
+
+    def test_a_hinted_pack_split_into_its_stories_is_read_from_its_split_episodes(self):
+        cod, _ = self.libraries()
+        shs = ShsLibrary({'a_one.exp': {26001: self.hd[1], 26003: self.hd[3]}, 'b.exp': {26007: self.hd[2]}},
+                         splits={'a_one.exp': 'a.exp'})                      # (pack_split.py: a.exp is gone)
+        with patch.object(hd_twins, 'scan_shs', lambda library, wanted: {}):   # (the hint alone, no scanning)
+            hd_twins.build(cod, shs, self.map)
         self.assertEqual(cod.twin_store().twin(self.cod[3]), self.hd[3])
 
     def test_without_an_shs_library_only_the_bundles_pictures_are_built(self):

@@ -28,6 +28,13 @@ def background_twin_map():
     which `hd_twins.build` turns into the CoD library's twin store from the player's own SHS HD files."""
     from . import hd_twin_map
     return hd_twin_map
+
+
+def split_art_table():
+    """This fork's shipped numbering of the art Split Packs shares between the sets' and collections' split episodes
+    (`split_art_data.py`, numbers and digests only; split_art.py)."""
+    from . import split_art_data
+    return split_art_data
 # This fork: 1.4.7's store listing (Documents/mtxprods), imported beside the episodes for the episode info card.
 STORE_FILENAME = 'mtxprods'
 

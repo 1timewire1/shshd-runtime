@@ -296,6 +296,18 @@ class SyncTests(Library):
         self.assertEqual(host.want_addons('shs', [entry]), [])
         self.assertEqual(host.want_addons('shs', [dict(entry, revision=1)]), [])
 
+    def test_a_split_art_add_on_is_wanted_whenever_the_two_differ(self):
+        from exp_runtime import split_art
+        other = self.other_library()
+        host = self.host(self.flow(other))
+        path = self.root / split_art.FILE
+        path.write_bytes(split_art.store_bytes({26000: b'art'}))
+        other.add_episodes([path])
+        held = other.addon(split_art.ADDON)[0]['id']
+        entry = dict(id='sent', addon=split_art.ADDON, revision=split_art.REVISION)
+        self.assertEqual(host.want_addons('shs', [entry]), ['sent'])         # (merged with the held one on import)
+        self.assertEqual(host.want_addons('shs', [dict(entry, id=held)]), [])
+
     def test_a_pack_standing_in_for_one_counts_as_holding_it_and_the_full_one_is_wanted_over_the_slim(self):
         other = self.other_library()
         host = self.host(self.flow(other))

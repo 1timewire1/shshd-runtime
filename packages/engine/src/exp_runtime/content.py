@@ -29,7 +29,7 @@ from .games import GAMES, PROFILES, SHS_ANDROID, SHS_IOS, game_id
 from .addons import IDENTIFIER as ADDON_IDENTIFIER, addon_record
 from .episode_languages import import_fields as language_fields
 from .episode_info import import_fields as info_fields
-from .episode_split import import_fields as split_fields
+from .episode_split import import_fields as split_fields, split_record
 from .episode_version import episode_revision
 from .presentation import EFFECTS, presentation_record
 from .addon_features import game_table
@@ -1801,6 +1801,13 @@ class ContentLibrary:
             for data, name, source in episodes:
                 if isinstance(data, _LargeInput):
                     staged, sha = data.stage(stage)
+                    merged = self._merged_split_art(LazyExpArchive(staged), sha)
+                    if merged is not None:
+                        if merged is False:
+                            staged.unlink(missing_ok=True)
+                            continue
+                        staged.write_bytes(merged)
+                        sha = digest(merged)
                     try:
                         addon = self._addon_entry(LazyExpArchive(staged), sha, name, addons)
                     except ContentError:
@@ -1826,6 +1833,11 @@ class ContentLibrary:
                         staged.unlink(missing_ok=True)
                     continue
                 sha = digest(data)
+                merged = self._merged_split_art(data, sha)
+                if merged is False:
+                    continue
+                if merged is not None:
+                    data, sha = merged, digest(merged)
                 addon = self._addon_entry(data, sha, name, addons)
                 if addon is not None:
                     # shshd-runtime: an addon (addons.py) is kept once per id, the highest revision.
@@ -1956,6 +1968,26 @@ class ContentLibrary:
             self.catalog = catalog
             self.last_addons_added = len(addon_additions)
             return len(additions) + len(addon_additions)
+
+    def _merged_split_art(self, data, sha):
+        """For `_install_episodes`: where `data` (bytes or an open archive) is a split art add-on (split_art.py) and the
+        library holds another, the two merged (bytes), or False when it brings no piece the library's lacks; None for
+        any other input, or the library's first, which installs as it is."""
+        from . import split_art
+        try:
+            archive = data if isinstance(data, LazyExpArchive) else ExpArchive(data)
+            if not split_art.is_store(archive):
+                return None
+        except ContentError:
+            return None                                 # (`_addon_entry` says what is wrong with it)
+        record = next((a for a in self.addons if a['addon'] == split_art.ADDON), None)
+        if record is None or not self.addon_on_hand(record):
+            return None
+        if record['sha256'] == sha:
+            return False
+        held = self.addon(split_art.ADDON)
+        found = split_art.merged(held[1], archive)
+        return False if found is None else found
 
     def _addon_entry(self, data, sha, name, addons):
         """For `_install_episodes`: None when `data` is no addon; False for an addon the library already holds, or holds
@@ -2219,6 +2251,11 @@ class EpisodeResources:
         add-on's resource; else the first required addon with it. (None, resource) when none has it."""
         if resource_id in self.archive.entries or not self.required_addons:
             return (self.archive if resource_id in self.archive.entries else None), resource_id
+        shared = self._split_art()
+        if shared is not None and resource_id in shared[1]:
+            found = self.library.addon(shared[0]) if hasattr(self.library, 'addon') else None
+            number = shared[1][resource_id]
+            return (found[1] if found is not None and number in found[1].entries else None), number
         aliases = declared(self, 'aliases') or {}
         alias = aliases.get(resource_id)
         if alias is not None:
@@ -2239,6 +2276,22 @@ class EpisodeResources:
             if looked is not None:
                 return looked
         return archive, resource_id
+
+    def _split_art(self):
+        """shshd-runtime: (add-on, {resource: shared number}) of a split episode whose pack's art is in the library's
+        shared art add-on (its split record's `art`: split_art.py), else None."""
+        kept = self.__dict__.get('_split_art_map', False)
+        if kept is False:
+            kept = None
+            try:
+                record = split_record(self.archive) if hasattr(self.archive, 'entries') else None
+            except ContentError as error:
+                logging.warning('%s: %s', self.record.get('name', 'episode'), error)
+                record = None
+            if record is not None and 'art' in record:
+                kept = record['art']['addon'], {resource: number for resource, number in record['art']['map']}
+            self._split_art_map = kept
+        return kept
 
     def _alias_look(self, resource_id, aliases):
         """shshd-runtime (CREATOR_ADDON_MAKER_PLAN.md, 2026-11-26): a look an episode made in the Creator takes from an extra

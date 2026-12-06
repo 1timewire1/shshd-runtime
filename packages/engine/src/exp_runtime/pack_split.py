@@ -27,6 +27,8 @@ import re
 from dataclasses import dataclass, field
 
 from .episode_index import script_signature, signature_overlap
+from . import split_art
+from .addons import RESOURCE as ADDON_RECORD, requires_bytes
 from .episode_split import split_bytes
 from .exp import ContentError, ExpArchive, Metadata, encode_exp, read_file_resource
 
@@ -313,6 +315,14 @@ def plan(library, *, replace=False, only=None):
     return Plan(gone, removed, sorted(rows.values(), key=lambda row: row.key), chapters)
 
 
+def _shared_art(library, record, archive):
+    """{resource: shared number} where the game keeps this pack's split art in the shared add-on (split_art.py),
+    else None (whole copies)."""
+    if ADDON_RECORD in archive.entries:
+        return None                                 # (a pack that declares add-ons of its own keeps its art)
+    return split_art.numbers(getattr(library, 'game_id', None), record['name'], menu_digest(archive), archive)
+
+
 def preselect(copies, replace):
     """The copy a row preselects (module doc)."""
     saved = [i for i, copy in enumerate(copies) if copy.saved]
@@ -329,12 +339,13 @@ def preselect(copies, replace):
     return 0
 
 
-def build(archive, pack_record, pack, story, *, titles=None, name=None):
+def build(archive, pack_record, pack, story, *, titles=None, name=None, art=None):
     """The split episode's bytes: the pack's resources without its other stories' scripts (and without an episode
-    version), its own metadata and its split record."""
+    version), its own metadata and its split record. With `art` ({resource: shared number}, split_art.numbers), the
+    pack's art stays in the library's shared art add-on instead: the episode requires it and maps its art there."""
     others = {s for other in pack.stories if other is not story for s in other.scripts} - set(story.scripts) - {MENU}
     resources = {rid: archive.read(rid) for rid in archive.entries
-                 if rid not in others and rid not in (METADATA, VERSION_RESOURCE)}
+                 if rid not in others and rid not in (METADATA, VERSION_RESOURCE) and not (art and rid in art)}
     titles = tuple(titles or ()) or (story.title,) * 5
     resources[METADATA] = Metadata(story.pack_id, story.episode_id, (tuple(titles) + (titles[0],) * 5)[:5]).to_bytes()
     record = dict(pack=dict(sha256=pack_record['sha256'], name=pack_record['name'], pack_id=pack_record['pack_id'],
@@ -345,6 +356,9 @@ def build(archive, pack_record, pack, story, *, titles=None, name=None):
         record['category'] = story.category
     if story.order is not None:
         record['order'] = story.order
+    if art:
+        record['art'] = dict(addon=split_art.ADDON, map=[[rid, number] for rid, number in sorted(art.items())])
+        resources[ADDON_RECORD] = requires_bytes([(split_art.ADDON, split_art.REVISION)])
     from .episode_split import RESOURCE
     resources[RESOURCE] = split_bytes(record)
     return encode_exp(resources)
@@ -377,20 +391,30 @@ def apply(library, plan, picks=None):
                 drop[copy.record['id']] = copy.record
         held = next((c.record for c in row.copies if c.held), None)
         builds.append((chosen, held))
-    archives = {}
+    archives, shared, pieces = {}, {}, {}
     episodes = []
     for chosen, held in builds:
         pack_record = chosen.record
-        archive = archives.get(pack_record['id']) or archives.setdefault(pack_record['id'], _archive(library, pack_record))
+        archive = archives.get(pack_record['id'])
+        if archive is None:
+            archive = archives[pack_record['id']] = _archive(library, pack_record)
+            shared[pack_record['id']] = _shared_art(library, pack_record, archive)
+            for rid, number in (shared[pack_record['id']] or {}).items():
+                if number not in pieces:
+                    pieces[number] = archive.read(rid)
         name = held['name'] if held is not None else chosen.story.file
         titles = held.get('titles') if held is not None else None
-        data = build(archive, pack_record, PACKS[pack_record['name']], chosen.story, titles=titles, name=name)
+        data = build(archive, pack_record, PACKS[pack_record['name']], chosen.story, titles=titles, name=name,
+                     art=shared[pack_record['id']])
         episodes.append((data, name, {}))
+    if pieces:
+        # (first: the add-on the split episodes need; one the library holds already takes these pieces in)
+        episodes.insert(0, (split_art.store_bytes(pieces), split_art.FILE, {}))
     before = {r['id'] for r in library.episodes}
     library._install_episodes(episodes, drop=set(drop), replace_saved=True)
     made = [r for r in library.episodes if r['id'] not in before]
     by_story = {}
-    for (chosen, held), (data, name, _) in zip(builds, episodes):
+    for (chosen, held), (data, name, _) in zip(builds, episodes[1:] if pieces else episodes):
         sha = hashlib.sha256(data).hexdigest()
         record = next((r for r in library.episodes if r['id'] == sha), None)
         if record is None:

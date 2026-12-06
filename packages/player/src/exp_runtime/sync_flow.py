@@ -613,12 +613,15 @@ class ReceiveHost:
 
     def want_addons(self, game, offered):
         """The offered addons this library lacks or holds older. A same-revision rebuild stays: neither side can tell which is
-        newer. `addon` follows superseding, so a pack that stands in for one offered counts as holding it."""
+        newer. `addon` follows superseding, so a pack that stands in for one offered counts as holding it. The split art
+        add-on (split_art.py) is wanted whenever the two differ: an import merges it with the one held, piece by piece."""
+        from .split_art import ADDON as SPLIT_ART
         with open_library(self.app, game) as (library, _):
             wanted = []
             for entry in offered:
                 held = library.addon(entry['addon'])
-                if held is None or held[0]['revision'] < entry['revision']:
+                if (held is None or held[0]['revision'] < entry['revision']
+                        or (entry['addon'] == SPLIT_ART and held[0]['id'] != entry['id'])):
                     wanted.append(entry['id'])
         return wanted
 

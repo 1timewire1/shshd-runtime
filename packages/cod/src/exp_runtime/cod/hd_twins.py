@@ -78,6 +78,12 @@ def _hd_sources(shs_library, cod_library):
     if shs_library is not None:
         for record in shs_library.episodes:
             names.setdefault(record.get('name'), record['id'])
+        for record in shs_library.episodes:
+            # (a pack split into its stories is gone, but each split episode reads its art at the pack's numbers:
+            # pack_split.py; the map names A New Start 2 and 3)
+            split = record.get('split')
+            if isinstance(split, dict):
+                names.setdefault(split.get('name'), record['id'])
     opened = {}
 
     def episode(name, resource_id):
@@ -86,8 +92,8 @@ def _hd_sources(shs_library, cod_library):
             return None
         try:
             if record_id not in opened:
-                opened[record_id] = shs_library.open_episode(record_id).archive
-            return opened[record_id].read(resource_id)
+                opened[record_id] = shs_library.open_episode(record_id)
+            return opened[record_id].raw_asset(resource_id)
         except Exception:
             return None
 
@@ -107,7 +113,8 @@ def _hd_sources(shs_library, cod_library):
 
 
 def cod_pictures(cod_library, wanted):
-    """{CoD fingerprint: bytes} for the `wanted` fingerprints, from the CoD library's bundle and episodes."""
+    """{CoD fingerprint: bytes} for the `wanted` fingerprints, from the CoD library's bundle and episodes, and the
+    shared art add-on that split episodes read their packs' art from (split_art.py)."""
     found = {}
     for resource_id in sorted(getattr(cod_library, 'base_members', ())):
         try:
@@ -117,13 +124,21 @@ def cod_pictures(cod_library, wanted):
         key = fingerprint(data)
         if key in wanted:
             found[key] = data
-    for record in cod_library.episodes:
+    for record in [*cod_library.episodes, None]:
         if len(found) == len(wanted):
             break
         try:
-            archive = cod_library.open_episode(record['id']).archive
+            if record is None:
+                from ..split_art import ADDON
+                held = cod_library.addon(ADDON) if hasattr(cod_library, 'addon') else None
+                if held is None:
+                    break
+                archive = held[1]
+            else:
+                archive = cod_library.open_episode(record['id']).archive
         except Exception as error:
-            logging.warning('CoD HD art: skipped %s: %s', record.get('name'), error)
+            logging.warning('CoD HD art: skipped %s: %s', 'the split art add-on' if record is None else record.get('name'),
+                            error)
             continue
         for resource_id in archive.entries:
             if resource_id < 26000:
