@@ -128,6 +128,50 @@ class SharedArtTests(unittest.TestCase):
             library.add_episodes([path])
             self.assertEqual(len(self.store(library)), 1400)
 
+    def test_a_split_made_with_whole_copies_is_made_again_as_a_fresh_split_and_carries_its_saves(self):
+        # (owner, 2026-12-05: the g54's SHS splits were made before SHS shared their art)
+        fresh = self.root / 'fresh'
+        make_apk(self.root / 'fresh.apk', archive({1: metadata(), 25001: program(0x33).to_bytes()}))
+        import_game(self.root / 'fresh.apk', [], fresh)
+        target, self.target = self.target, fresh
+        self.split('pack.exp')
+        with ContentLibrary(fresh) as library:
+            want = sorted(r['sha256'] for r in library.episodes if r.get('split'))
+        self.target = target
+        with patch.object(split_art, 'table', lambda game: None):
+            self.split('pack.exp')
+        with ContentLibrary(self.target) as library:
+            old = sorted((r for r in library.episodes if r.get('split')), key=lambda r: r['titles'][0])
+            self.assertEqual(library.addons, [])
+            (self.target / 'saves').mkdir(exist_ok=True)
+            (self.target / 'saves' / (old[1]['id'] + '.shs-auto.json')).write_text('{}', encoding='utf-8')
+            (self.target / 'thumbs').mkdir(exist_ok=True)
+            (self.target / 'thumbs' / (old[1]['id'] + '.jpg')).write_bytes(b'preview')
+            library.twin_store().mark_source('map1', [old[0]['id'], 'other'])
+            library.twin_store().write_coverage({old[0]['id']: dict(total=3, matched=2)})
+        with patch.object(split_art, 'table', lambda game: None), ContentLibrary(self.target) as library:
+            self.assertEqual(pack_split.unshared(library), [])          # (no numbering: nothing to share)
+        with ContentLibrary(self.target) as library:
+            self.assertEqual({r['id'] for r in pack_split.unshared(library)}, {r['id'] for r in old})
+            carried = pack_split.share_art(library)
+            self.assertEqual([(a['id'], b['carries']) for a, b in carried],
+                             [(r['id'], [r['sha256']]) for r in old])
+        with ContentLibrary(self.target) as library:
+            self.assertEqual(sorted(r['sha256'] for r in library.episodes if r.get('split')), want)
+            self.assertEqual(self.store(library), {50000: b'art', 50001: b'shared'})
+            for title in ('pack.exp one', 'pack.exp two'):
+                self.assertEqual(self.art_of(library, title), ART['pack.exp'])
+            two = next(r for r in library.episodes if r['titles'][0] == 'pack.exp two')
+            self.assertTrue((self.target / 'saves' / (two['id'] + '.shs-auto.json')).is_file())
+            self.assertFalse((self.target / 'saves' / (old[1]['id'] + '.shs-auto.json')).exists())
+            self.assertEqual((self.target / 'thumbs' / (two['id'] + '.jpg')).read_bytes(), b'preview')
+            one = next(r for r in library.episodes if r['titles'][0] == 'pack.exp one')
+            self.assertEqual(library.twin_store().source(), dict(map='map1', episodes=sorted([one['id'], 'other'])))
+            self.assertEqual(library.twin_store().coverage(one['id']), (3, 2))
+            self.assertEqual([r for r in old if (self.target / r['file']).exists()], [])
+            self.assertEqual(pack_split.unshared(library), [])
+            self.assertEqual(pack_split.share_art(library), [])
+
     def test_a_pack_of_other_bytes_keeps_whole_copies(self):
         self.pieces[50001] = '0' * 16
         self.split('pack.exp')
@@ -147,11 +191,21 @@ class RecordTests(unittest.TestCase):
         record = episode_split.split_record(ExpArchive(archive({episode_split.RESOURCE: data})))
         self.assertEqual(record['art'], dict(addon='split-art', map=[[26000, 50004], [26001, 50005]]))
 
+    def test_the_art_names_its_release_which_the_episode_is_filed_by(self):
+        # (an SHS split's own pictures are gone: its HD twins and SD Portraits go by the release its record names)
+        from exp_runtime.content import episode_index_fields
+        art = dict(addon='split-art', map=[[26000, 50000]], variant='standard')
+        data = episode_split.split_bytes(self.record(art=art))
+        found = ExpArchive(archive({episode_split.RESOURCE: data}))
+        self.assertEqual(episode_split.split_record(found)['art'], art)
+        self.assertEqual(episode_index_fields(found, {})['variant'], 'standard')
+
     def test_a_malformed_art_map_is_refused(self):
         for art in (dict(addon='split-art', map=[]), dict(addon='Split Art', map=[[26000, 50000]]),
                     dict(addon='split-art', map=[[26000, 50001], [26000, 50002]]),
                     dict(addon='split-art', map=[[25001, 50000]]), dict(map=[[26000, 50000]]),
-                    dict(addon='split-art', map=[[26000, 26948]])):          # (an add-on's own record's id)
+                    dict(addon='split-art', map=[[26000, 26948]]),           # (an add-on's own record's id)
+                    dict(addon='split-art', map=[[26000, 50000]], variant='HD')):
             with self.assertRaises(ValueError):
                 episode_split.normalize(dict(self.record(art=art), format=episode_split.FORMAT,
                                              version=episode_split.VERSION))

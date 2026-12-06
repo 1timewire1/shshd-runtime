@@ -42,8 +42,14 @@
     episodes keep only their scripts. The library holds the art once, in a "Split Packs Art" add-on it makes itself,
     so the split takes less space than the packs did, not about 680 MB more. Every distinct piece has a fixed number
     (`cod/split_art_data.py`, from `tools/export_split_art.py`), so an import or a LAN sync merges two libraries'
-    add-ons piece by piece. A pack whose bytes differ from the numbered ones keeps whole copies. SHS's splits keep
-    whole copies for now.
+    add-ons piece by piece. A pack whose bytes differ from the numbered ones keeps whole copies.
+  - **Shared art for Surviving High School** too (owner, 2026-12-05): its nine packs' splits hold 448 MB of art as
+    whole copies, 53 MB distinct (`shs/split_art_data.py`). A split episode names the release its art is, which its
+    own pictures no longer tell, so HD twins and SD Portraits still go by it.
+    - Splits made before (whole copies) are made again with the art shared as their library opens, on the main menu
+      under a busy card, then a notice says how much space it freed (379 MB on a test library). Each new copy is the
+      same bytes a fresh split gives and carries the old one: its saves, Decision Tree, undo chain, preview and HD
+      twin search move to it, and finished, trophies, read lines and the selection follow.
     - The split episodes need it, so it counts as part of the game, not as an add-on:
       - Data Management's Add-Ons page doesn't list it, so it can't be deleted there.
       - Library Info says the split episodes share their art.

@@ -444,6 +444,27 @@ def new_episodes(library, twin_map):
             if record.get('variant') in SEARCHED_VARIANTS and record['id'] not in seen]
 
 
+def carry(library, pairs):
+    """Copies remade with the same pictures under new ids ((old record, new record) pairs: pack_split.share_art, a
+    split episode whose art went into the shared add-on) take what the store knows of the old ones: searched already
+    (`new_episodes`), and their coverage."""
+    store = library.twin_store()
+    source = store.source()
+    searched = source.get('episodes')
+    if isinstance(searched, list) and source.get('map'):
+        seen = set(searched)
+        found = {new['id'] for old, new in pairs if old['id'] in seen}
+        if found - seen:
+            store.mark_source(source['map'], (seen - {old['id'] for old, _ in pairs}) | found)
+    store.coverage('')                              # (loads the cache)
+    entries = dict(store._coverage)
+    moved = {new['id']: entries[old['id']] for old, new in pairs if old['id'] in entries}
+    if moved:
+        for old, _ in pairs:
+            entries.pop(old['id'], None)
+        store.write_coverage(dict(entries, **moved))
+
+
 def sd_portraits_due(library, twin_map):
     """Whether the SD Portraits store is from another map version or another SD add-on than the library has."""
     if not hasattr(twin_map, 'SD_OF'):

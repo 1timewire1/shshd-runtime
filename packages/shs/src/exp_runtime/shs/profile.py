@@ -27,6 +27,13 @@ def twin_map():
     into a library's twin store from the player's own HD episodes."""
     from . import hd_twin_map
     return hd_twin_map
+
+
+def split_art_table():
+    """This fork's shipped numbering of the art Split Packs shares between the seasons' and side packs' split episodes
+    (`split_art_data.py`, numbers and digests only; split_art.py)."""
+    from . import split_art_data
+    return split_art_data
 # Legacy and Android envelopes: (current-entry offset, trailing flag count).
 CATALOG_LAYOUTS = {version: ((32, version - 16), (36, version - 16)) for version in (16, 17, 18)}
 PROFILES = {'shs-android-1.0.9': 'apk', 'shs-ios-assets-v1': 'ipa'}

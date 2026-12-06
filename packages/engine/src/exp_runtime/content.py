@@ -204,9 +204,17 @@ def file_digest(path: Path) -> str:
 
 def episode_index_fields(archive, programs, variant=None):
     """What the picker needs to know about an episode, read once at import: its release (from its portrait art,
-    when it has any) and a sketch of its script text (episode_index.py)."""
+    when it has any; a split episode whose art went to the shared add-on names its pack's: episode_split.py) and a
+    sketch of its script text (episode_index.py)."""
     from .episode_index import INDEX_VERSION, image_variant, script_signature
-    return dict(variant=variant or image_variant(archive), signature=script_signature(programs), index=INDEX_VERSION)
+    variant = variant or image_variant(archive)
+    if variant is None:
+        try:
+            split = split_record(archive)
+        except ContentError:
+            split = None
+        variant = ((split or {}).get('art') or {}).get('variant')
+    return dict(variant=variant, signature=script_signature(programs), index=INDEX_VERSION)
 
 
 def _zip_read(apk: ZipFile, name: str | ZipInfo, *, limit=MAX_PAYLOAD) -> bytes:
@@ -1787,13 +1795,16 @@ class ContentLibrary:
         self._install_episodes([record])
         return sum(1 for e in lost if (self.directory / e['file']).is_file())
 
-    def _install_episodes(self, episodes, *, catalog=None, drop=(), store=None, replace_saved=None, keep=()) -> int:
+    def _install_episodes(self, episodes, *, catalog=None, drop=(), store=None, replace_saved=None, keep=(),
+                          carried=None) -> int:
         """shshd-runtime: an episode with a version (episode_version.py) replaces the library's copies of the same episode
         (pack, episode number, release) that have none or an older or equal one (a rebuild at the same version, as an
         addon's), and is itself left out if a newer copy is held (owner, 2026-11-06). A copy being replaced that has a
         saved game is asked about (owner): with `replace_saved` None the import stops before writing anything and
         raises ReplaceSavedEpisodes naming them; True replaces them too, False keeps them beside the new one.
-        `last_replaced`, `last_kept` and `last_older` say what happened."""
+        `last_replaced`, `last_kept` and `last_older` say what happened. `carried` ({new copy's sha256: old record}) names
+        copies remade with the same scripts (a split episode whose art went into the shared add-on: pack_split.share_art),
+        which carry the old one as an update with the same scripts does."""
         self.last_replaced, self.last_kept, self.last_older = [], [], []
         self.last_carried = []                  # (old copy, new) whose scripts are the same: its progress moves over
         self._importing_manifests = {}          # add-on id -> the manifest of one this import brings (_addon_entry)
@@ -1863,6 +1874,16 @@ class ContentLibrary:
                             repairs.append(held)
                             repaired.add(sha)
                     continue
+                old = (carried or {}).get(sha)
+                if old is not None and (old['id'] == sha or old['id'] not in records):
+                    old = None
+                if old is not None and sha in records:
+                    # (the remade copy is already here, from another device: the old one's files go to it)
+                    records[sha] = dict(records[sha], carries=sorted({*records[sha].get('carries', ()),
+                                                                      *old.get('carries', ()), old['sha256']}))
+                    self.last_carried.append((old, records[sha]))
+                    del records[old['id']]
+                    continue
                 if sha in records:
                     records[sha] = _with_authored(
                         _with_legacy_order(_with_episode_alias(records[sha], name), self.game_id), data)
@@ -1886,6 +1907,14 @@ class ContentLibrary:
                 record.update(language_fields(archive))
                 record.update(info_fields(archive))         # (its own description, resource 8: episode_info.py)
                 record.update(split_fields(archive))        # (the pack it was split out of, resource 9: episode_split.py)
+                if old is not None:
+                    # shshd-runtime: a copy remade with the same scripts (pack_split.share_art) carries the old one
+                    for key in ('source', 'variant', 'aliases'):
+                        if key in old and key not in record:
+                            record[key] = old[key]
+                    record['carries'] = sorted({*old.get('carries', ()), old['sha256']})
+                    self.last_carried.append((old, record))
+                    del records[old['id']]
                 revision = episode_revision(archive)
                 if revision is not None:
                     record['revision'] = revision

@@ -379,7 +379,7 @@ def preselect(copies, replace):
     return 0
 
 
-def build(archive, pack_record, pack, story, *, titles=None, name=None, art=None):
+def build(archive, pack_record, pack, story, *, titles=None, name=None, art=None, game=None):
     """The split episode's bytes: the pack's resources without its other stories' scripts (and without an episode
     version), its own metadata and its split record. With `art` ({resource: shared number}, split_art.numbers), the
     pack's art stays in the library's shared art add-on instead: the episode requires it and maps its art there."""
@@ -401,11 +401,22 @@ def build(archive, pack_record, pack, story, *, titles=None, name=None, art=None
     if story.order is not None:
         record['order'] = story.order
     if art:
-        record['art'] = dict(addon=split_art.ADDON, map=[[rid, number] for rid, number in sorted(art.items())])
+        record['art'] = art_record(archive, art, game)
         resources[ADDON_RECORD] = requires_bytes([(split_art.ADDON, split_art.REVISION)])
     from .episode_split import RESOURCE
     resources[RESOURCE] = split_bytes(record)
     return encode_exp(resources)
+
+
+def art_record(archive, art, game):
+    """A split record's `art` (episode_split.py) for the pack in `archive` whose art `art` maps to shared numbers: the
+    map and, for SHS, the release its art is, which the split episode's own pictures no longer tell (its HD twins and
+    SD Portraits go by it). Cause of Death's splits name none: its HD backgrounds come by its own path whatever the
+    release (content.py `raw_asset`), and they were made without one."""
+    from .episode_index import image_variant
+    variant = image_variant(archive) if game == 'shs' else None
+    return dict(addon=split_art.ADDON, map=[[rid, number] for rid, number in sorted(art.items())],
+                **({'variant': variant} if variant else {}))
 
 
 @dataclass
@@ -450,7 +461,7 @@ def apply(library, plan, picks=None):
         name = held['name'] if held is not None else chosen.story.file
         titles = held.get('titles') if held is not None else None
         data = build(archive, pack_record, table[pack_record['name']], chosen.story, titles=titles, name=name,
-                     art=shared[pack_record['id']])
+                     art=shared[pack_record['id']], game=getattr(library, 'game_id', None))
         episodes.append((data, name, {}))
     if pieces:
         # (first: the add-on the split episodes need; one the library holds already takes these pieces in)
@@ -491,3 +502,73 @@ def apply(library, plan, picks=None):
         (library.directory / record['file']).unlink(missing_ok=True)
         result.removed.append(record)
     return result
+
+
+# -- Split episodes made before their game shared their art (owner, 2026-12-05: SHS's g54 splits) ------------------------
+
+def unshared(library):
+    """The library's split episodes that hold a whole copy of their pack's art where the game now keeps it in the
+    shared add-on (split_art.table names their pack). Reads each one's split record only: whether its art is still
+    the numbered pieces is `share_art`'s to check."""
+    from .episode_split import RESOURCE, MAGIC
+    found = split_art.table(getattr(library, 'game_id', None))
+    if found is None:
+        return []
+    records = []
+    for record in library.episodes:
+        split = record.get('split')
+        if (not isinstance(split, dict) or split.get('name') not in found[0] or 'file' not in record
+                or record.get('legacy')):
+            continue
+        try:
+            data = read_file_resource(library.directory / record['file'], RESOURCE)
+            kept = json.loads(data[len(MAGIC):]) if data is not None and data.startswith(MAGIC) else None
+        except (OSError, ValueError, UnicodeError, ContentError):
+            continue
+        if isinstance(kept, dict) and 'art' not in kept:
+            records.append(record)
+    return records
+
+
+def share_art(library, records=None):
+    """`records` (else `unshared`'s) made again as `build` makes them today: their scripts kept, their art in the
+    library's shared add-on. A split's pack art that is not the numbered pieces, or a pack that declared add-ons of its
+    own, keeps its copy. Each new copy plays the same scripts, so it carries the old one (its saves, Decision Tree and
+    undo chain move to it, and the player's marks follow: ContentLibrary `last_carried`, MenuState.adopt_carried).
+    Returns [(old record, new record)]."""
+    from .episode_split import RESOURCE, split_record
+    game = getattr(library, 'game_id', None)
+    pieces, episodes, carried = {}, [], {}
+    for record in unshared(library) if records is None else records:
+        try:
+            archive = _archive(library, record)
+            kept = split_record(archive)
+        except (OSError, ContentError):
+            continue
+        if kept is None or 'art' in kept or ADDON_RECORD in archive.entries:
+            continue
+        art = split_art.numbers(game, kept['pack']['name'], menu_digest(archive), archive)
+        if not art:
+            continue
+        resources = {rid: archive.read(rid) for rid in archive.entries if rid not in art}
+        resources[ADDON_RECORD] = requires_bytes([(split_art.ADDON, split_art.REVISION)])
+        resources[RESOURCE] = split_bytes(dict(kept, art=art_record(archive, art, game)))
+        for rid, number in art.items():
+            if number not in pieces:
+                pieces[number] = archive.read(rid)
+        data = encode_exp(resources)
+        carried[hashlib.sha256(data).hexdigest()] = record
+        episodes.append((data, record['name'], {}))
+    if not episodes:
+        return []
+    episodes.insert(0, (split_art.store_bytes(pieces), split_art.FILE, {}))
+    for sha, record in carried.items():
+        for suffix in ('.jpg', '.none'):            # (the same pictures: its preview is the new copy's)
+            preview = library.directory / 'thumbs' / (record['id'] + suffix)
+            if preview.is_file():
+                preview.replace(preview.with_name(sha + suffix))
+    library._install_episodes(episodes, carried=carried)
+    pairs = list(getattr(library, 'last_carried', ()))
+    from .hd_twins import carry
+    carry(library, pairs)                           # (the same pictures: not searched again for HD twins)
+    return pairs

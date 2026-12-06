@@ -6,7 +6,7 @@ a save made in the pack plays on in it, and carries this record saying how it pl
 
     {format, version, pack: {sha256, name, pack_id, episode_id}, answers: [[scene, pc, value]...],
      ends: [[scene, pc]...], scripts: [id...] or absent, category: str or absent, order: number or absent,
-     art: {addon, map: [[resource, shared]...]} or absent}
+     art: {addon, map: [[resource, shared]...], variant: 'hd' or 'standard' or absent} or absent}
 
 * `answers`: the pack's own menus that pick the story (the chapter menu, a "Which story?" menu), each answered for the
   player with `value` (the option's script value) when the choice at `pc` in script `scene` comes up. Until the last
@@ -20,6 +20,8 @@ a save made in the pack plays on in it, and carries this record saying how it pl
 * `art`: {addon, map: [[resource, shared]...]}, where the pack's art went to the library's shared art add-on
   (split_art.py; Cause of Death, COD_SPLIT_SORT_PLAN.md decision 4): each of the pack's episode-bank resources, which
   the episode no longer holds, is that add-on's resource `shared`. The episode also requires the add-on (resource 4).
+  `variant`: the release the pack's art is (HD or standard), which the episode's own pictures no longer tell (SHS's
+  HD twins and SD Portraits go by it).
 
 The record is MAGIC, then UTF-8 JSON. Native players and upstream exp-runtime never read resource 9.
 """
@@ -36,6 +38,7 @@ MAX_ENTRIES = 64
 MAX_ART = 8192
 SHARED_ART = 50000              # the shared numbers' start (split_art.FIRST): clear of an add-on's own records
 ADDON_ID = re.compile('[a-z0-9][a-z0-9-]{0,31}')
+VARIANTS = ('hd', 'standard')       # (the release the pack's art is: episode_index.image_variant)
 
 
 def _word(value, where, low=0, high=0xffff):
@@ -57,9 +60,10 @@ def _rows(value, width, where):
 
 
 def _art(art):
-    if (not isinstance(art, dict) or set(art) != {'addon', 'map'} or not isinstance(art['addon'], str)
-            or not ADDON_ID.fullmatch(art['addon'])):
-        raise ValueError('art must be {addon, map}')
+    if (not isinstance(art, dict) or not {'addon', 'map'} <= set(art) <= {'addon', 'map', 'variant'}
+            or not isinstance(art['addon'], str) or not ADDON_ID.fullmatch(art['addon'])
+            or art.get('variant', 'hd') not in VARIANTS):
+        raise ValueError('art must be {addon, map, variant (hd or standard) or absent}')
     pairs = art['map']
     if not isinstance(pairs, list) or not 0 < len(pairs) <= MAX_ART:
         raise ValueError(f'art map must list 1 to {MAX_ART} resources')
@@ -70,7 +74,7 @@ def _art(art):
         rows.append([_word(pair[0], 'an art resource', 26000), _word(pair[1], 'a shared art resource', SHARED_ART)])
     if len({resource for resource, _ in rows}) != len(rows):
         raise ValueError('an art resource is mapped twice')
-    return dict(addon=art['addon'], map=sorted(rows))
+    return dict(addon=art['addon'], map=sorted(rows), **({'variant': art['variant']} if 'variant' in art else {}))
 
 
 def normalize(record):

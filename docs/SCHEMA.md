@@ -570,13 +570,18 @@ lines, bonus gates, promo lines) are read under the pack's name. The library
 keeps `split`, `category` and `order` in the episode's record at import.
 Native players and upstream exp-runtime never read resource 9.
 
-Optionally `art` (`{addon, map: [[resource, shared]...]}`): the pack's art is
+Optionally `art` (`{addon, map: [[resource, shared]...], variant}`): the pack's art is
 not in the episode but in the library's shared art add-on (`split_art.py`,
 add-on id `split-art`, which the episode requires through resource 4). Each of
 the pack's episode-bank resources is that add-on's resource `shared` (50000 and
 up, clear of the ids an add-on's own records use, such as 26948). The game
-ships the numbering (Cause of Death: `cod/split_art_data.py`, from
-`tools/export_split_art.py`); it gives each distinct piece one number on every
+ships the numbering (`cod/split_art_data.py` and `shs/split_art_data.py`, from
+`tools/export_split_art.py --game`); it gives each distinct piece one number on every
 device, so the add-on that one library makes merges into another's piece by
 piece. Importing a `split-art` add-on adds the pieces the library's lacks
 instead of replacing it, and LAN sync asks for it whenever the two differ.
+`variant` (`hd` or `standard`, SHS only, optional) is the release the pack's
+art is, which the episode's own pictures no longer tell; the library files the
+episode by it. A split made before its game shared the art (whole copies) is
+made again with `art` as its library opens (`pack_split.share_art`): the same
+bytes a fresh split gives, carrying the old copy (`carries`).

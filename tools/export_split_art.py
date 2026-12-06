@@ -1,16 +1,18 @@
-"""Export Cause of Death's shared art numbering for split packs (packages/cod/src/exp_runtime/cod/split_art_data.py) from
-the owner's CoD library (reference/COD_SPLIT_SORT_PLAN.md, "Art: one shared add-on").
+"""Export a game's shared art numbering for split packs (its split_art_data.py) from the owner's library
+(reference/COD_SPLIT_SORT_PLAN.md, "Art: one shared add-on").
 
-    python tools/export_split_art.py --cod-library COD
+    python tools/export_split_art.py --game cod --library COD
+    python tools/export_split_art.py --game shs --library SHS
 
-The packs Split Packs splits (the Volume sets and the story collections, PACKS below in a fixed order) share most of
-their art: 145 MB of it is 63 MB of distinct pictures and sounds. A split episode keeps its scripts and reads its art
-from one add-on the library makes (split_art.py), where each distinct piece has one number. The numbers must be the
-same on every device, so that two libraries' add-ons merge piece by piece and a split episode reads the same picture
-from either: they are fixed here, each piece numbered from 50000 in the order the packs below first hold it. Written
-per pack: its menu script's digest (the pack it was made from) and (its resource, the shared number) for each of its
-episode-bank resources; per shared number, the first 16 hex digits of the piece's SHA-256, which a split checks
-before it uses the number. Numbers and digests only: no art is written.
+The packs Split Packs splits (GAMES below, each game's in a fixed order) share most of their art: Cause of Death's
+145 MB is 63 MB of distinct pictures and sounds; Surviving High School's nine packs, split, would copy 448 MB of it
+into their stories where 53 MB is distinct. A split episode keeps its scripts and reads its art from one add-on the
+library makes (split_art.py), where each distinct piece has one number. The numbers must be the same on every device,
+so that two libraries' add-ons merge piece by piece and a split episode reads the same picture from either: they are
+fixed here, each piece numbered from 50000 in the order the packs below first hold it. Written per pack: its menu
+script's digest (the pack it was made from) and (its resource, the shared number) for each of its episode-bank
+resources; per shared number, the first 16 hex digits of the piece's SHA-256, which a split checks before it uses the
+number. Numbers and digests only: no art is written.
 """
 import argparse
 import hashlib
@@ -19,24 +21,51 @@ from pathlib import Path
 
 from exp_runtime.exp import ExpArchive
 
-OUTPUT = Path(__file__).resolve().parents[1] / 'packages/cod/src/exp_runtime/cod/split_art_data.py'
+ROOT = Path(__file__).resolve().parents[1]
+LABELS = {'cod': 'CoD', 'shs': 'SHS'}
 MENU, BANK, FIRST = 25001, 26000, 50000       # (split_art.py: shared numbers clear of an add-on's own records)
-PACKS = ('Volume_2.exp', 'Volume_3.exp', 'Volume_4.exp', 'Volume_5.exp', 'Volume_6.exp', 'Volume_7.exp', 'Volume_8.exp',
-         'Volume_9.exp', 'Volume_102.exp', 'Volume_11.exp', 'Volume_12.exp', 'Volume_13.exp', 'Volume_15.exp',
-         'First_Date.exp', 'MTX_Love_And_Bullets.exp', 'MTX_Buried_Secrets_Buried_Lives.exp',
-         'MTX_Life_Lessons_Deadly_Desires.exp', 'MTX_Christmas_Stories.exp', 'Valentine_Stories.exp',
-         '12_Fallon_Family_Christmas.exp', 'MTX_Holiday_Stories_Past_and_Presents.exp')
+GAMES = {
+    'cod': ('Cause of Death', ROOT / 'packages/cod/src/exp_runtime/cod/split_art_data.py', (
+        'Volume_2.exp', 'Volume_3.exp', 'Volume_4.exp', 'Volume_5.exp', 'Volume_6.exp', 'Volume_7.exp', 'Volume_8.exp',
+        'Volume_9.exp', 'Volume_102.exp', 'Volume_11.exp', 'Volume_12.exp', 'Volume_13.exp', 'Volume_15.exp',
+        'First_Date.exp', 'MTX_Love_And_Bullets.exp', 'MTX_Buried_Secrets_Buried_Lives.exp',
+        'MTX_Life_Lessons_Deadly_Desires.exp', 'MTX_Christmas_Stories.exp', 'Valentine_Stories.exp',
+        '12_Fallon_Family_Christmas.exp', 'MTX_Holiday_Stories_Past_and_Presents.exp')),
+    # (pack_split.PACKS: the packs whose menu digest the table names; one copy each, standard or HD as the table's is)
+    'shs': ('Surviving High School', ROOT / 'packages/shs/src/exp_runtime/shs/split_art_data.py', (
+        'Troublemakers_Season_2.exp', 'Troublemakers_Season_3.exp', 'A_New_Start_Season_2.exp',
+        'A_New_Start_Season_3.exp', '3_7_A_Fallon_Family_Christmas.exp', '1_9_College_Scavenger_Hunt.exp',
+        '3_8_Howards_Holidays.exp', '11_4_The_Last_Straw.exp', 'amanda_valentines.exp')),
+}
+
+
+def pack_archive(library, records, name, menu):
+    """The library's copy of pack `name` whose menu script has digest `menu` (any copy where `menu` is None)."""
+    for record in records.get(name, ()):
+        archive = ExpArchive((library / record['file']).read_bytes())
+        if menu is None or hashlib.sha256(archive.read(MENU)).hexdigest()[:16] == menu:
+            return archive
+    raise SystemExit(f'{name}: no copy{"" if menu is None else f" with menu {menu}"} in {library}')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--cod-library', type=Path, required=True)
+    parser.add_argument('--game', choices=sorted(GAMES), default='cod')
+    parser.add_argument('--library', '--cod-library', type=Path, required=True)
+    parser.add_argument('--output', type=Path, help="write here instead of the game's split_art_data.py")
     args = parser.parse_args()
-    manifest = json.loads((args.cod_library / 'library.json').read_text(encoding='utf-8'))
-    records = {r['name']: r for r in manifest['episodes'] if r.get('file') and not r.get('legacy')}
+    title, output, names = GAMES[args.game]
+    output = args.output or output
+    from exp_runtime import pack_split
+    table = pack_split.tables(args.game)[0]
+    manifest = json.loads((args.library / 'library.json').read_text(encoding='utf-8'))
+    records = {}
+    for record in manifest['episodes']:
+        if record.get('file') and not record.get('legacy') and not record.get('split'):
+            records.setdefault(record['name'], []).append(record)
     numbers, packs = {}, {}
-    for name in PACKS:
-        archive = ExpArchive((args.cod_library / records[name]['file']).read_bytes())
+    for name in names:
+        archive = pack_archive(args.library, records, name, table[name].menu if name in table else None)
         pairs = []
         for resource in sorted(r for r in archive.entries if r >= BANK):
             digest = hashlib.sha256(archive.read(resource)).hexdigest()[:16]
@@ -46,9 +75,9 @@ def main():
         packs[name] = (hashlib.sha256(archive.read(MENU)).hexdigest()[:16], tuple(pairs))
     if FIRST + len(numbers) > 0xffff:
         raise SystemExit(f'{len(numbers)} pieces do not fit one add-on')
-    lines = ['"""Generated by tools/export_split_art.py from the owner\'s CoD library; do not edit. (split_art.py: Cause of',
-             'Death\'s shared art numbers for split packs; per pack its menu digest and (its resource, the shared number).)"""',
-             '', 'PACKS = {']
+    lines = [f'"""Generated by tools/export_split_art.py from the owner\'s {LABELS[args.game]} library; do not edit.',
+             f'(split_art.py: {title}\'s shared art numbers for split packs; per pack its menu digest and (its resource,',
+             'the shared number).)"""', '', 'PACKS = {']
     for name, (menu, pairs) in packs.items():
         lines.append(f'    {name!r}: ({menu!r}, (')
         for start in range(0, len(pairs), 8):
@@ -59,8 +88,8 @@ def main():
     for start in range(0, len(items), 4):
         lines.append('    ' + ' '.join(f'{n}: {d!r},' for n, d in items[start:start + 4]))
     lines += ['}', '']
-    OUTPUT.write_text('\n'.join(lines), encoding='utf-8', newline='\n')
-    print(f'{len(packs)} packs, {sum(len(p[1]) for p in packs.values())} resources, {len(numbers)} pieces -> {OUTPUT}')
+    output.write_text('\n'.join(lines), encoding='utf-8', newline='\n')
+    print(f'{len(packs)} packs, {sum(len(p[1]) for p in packs.values())} resources, {len(numbers)} pieces -> {output}')
 
 
 if __name__ == '__main__':

@@ -842,6 +842,60 @@ class Application:
         shell.notify('Packs Split', text)
         self.prepare_previews()
 
+    def share_art_due(self):
+        """Whether the split episodes made with whole copies of their pack's art may be made again with it shared now
+        (pack_split.share_art; owner, 2026-12-05): once a library opens, on the main menu, after the Split Packs offer."""
+        if (not vars(self).get('art_share_pending') or self.busy or not self.active or self.message
+                or self.update_prompt is not None or vars(self).get('split_offer_pending')
+                or vars(self).get('split_after_launch')):
+            return False
+        return self.main_menu_idle() if self.shell is not None else self.screen == 'main' and self.ready
+
+    def share_split_art(self):
+        """The library's split episodes that still hold a whole copy of art their game now shares are made again with
+        it in Split Packs Art (pack_split.share_art), on the worker under a busy card; nothing shows when none do."""
+        from .pack_split import share_art, unshared
+        self.art_share_pending = False
+        try:
+            records = unshared(self.library)
+        except (OSError, ContentError) as error:
+            logging.warning('Shared art: %s', error)
+            return
+        if not records:
+            return
+
+        def work(library):
+            self.progress_text = f'{len(records)} split episode{"s" if len(records) != 1 else ""}...'
+            before = disk_size(library.directory / 'content')
+            carried = share_art(library, records)
+            return carried, before - disk_size(library.directory / 'content')
+        self.start_data_job('Sharing Art', work, self.art_shared)
+
+    def art_shared(self, result):
+        """Split episodes now share their art: the player's marks and the selection follow each new copy
+        (MenuState.adopt_carried, as an update's), and the lists are drawn again."""
+        carried, freed = result
+        state, changed = self.state, False
+        for old, new in carried:
+            changed = state.adopt_carried(new) or changed
+            if state.selected == old['id']:
+                state.selected, changed = new['id'], True
+        if changed:
+            self._attempt(state.persist)
+        self._split_offer = None
+        self.refresh_saves()
+        self.picker = None
+        if carried:
+            count = len(carried)
+            text = (f'{count} split episode{"s" if count != 1 else ""} now share{"" if count != 1 else "s"} their pack\'s '
+                    f'pictures and sounds, held once in the library{f", freeing {size_text(freed)}" if freed > 0 else ""}. '
+                    'Games in progress and marks carry on.')
+            if self.shell is not None:
+                self.shell.notify('Split Episodes Share Art', text)
+            else:
+                self.message = text
+        self.prepare_previews()
+
     def split_offer_due(self):
         """Whether the once-only Split Packs offer of a library set up before it may show now: on the launch's EA screen,
         before "Play with sound?" and the flash (owner, 2026-12-05; the launch holds for it: split_holds_launch), else
@@ -2379,6 +2433,9 @@ class Application:
         # Split Packs (owner, 2026-12-05): offered once as a library set up before it opens (offer_split)
         self.split_offer_pending = (self.splits_packs(library.game_id) and self.shell is not None
                                     and not state.split_offered)
+        # ...and split episodes made before their game shared their art are made again with it shared (share_split_art)
+        from .split_art import table as split_art_table
+        self.art_share_pending = split_art_table(library.game_id) is not None
         self.main_exit_ms = None
         self.message = state.warning
         pygame.display.set_caption(self.game_title)
@@ -4314,6 +4371,8 @@ class Application:
         if vars(self).get('split_after_launch') and self.main_menu_idle():
             self.split_after_launch = False
             self.open_split_packs()
+        if vars(self).get('art_share_pending') and self.share_art_due():
+            self.share_split_art()
         if self.settings.check_for_updates:
             available = self.updates.poll()
             if (available is not None and self.update_prompt is None and self.active
