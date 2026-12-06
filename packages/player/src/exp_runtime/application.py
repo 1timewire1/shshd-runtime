@@ -685,6 +685,165 @@ class Application:
         self.picker = None                                      # its SD marks follow the new coverage
         self.shell.notify('HD Art Rebuilt', f'The store holds {count} HD picture{"s" if count != 1 else ""}.')
 
+    # -- Split Packs (owner, 2026-12-05; pack_split.py, reference/PACK_SPLITTING_PLAN.md) ------------------------------
+
+    def split_packs_offered(self):
+        """Whether Data Management lists Split Packs: an SHS library holding a pack to split or a set to remove. Kept
+        per manifest (it reads each pack's menu script)."""
+        library = self.library
+        if library is None or library.game_id != 'shs':
+            return False
+        cached = vars(self).get('_split_offer')
+        if cached is None or cached[0] is not library.manifest:
+            from .pack_split import offered
+            try:
+                value = offered(library)
+            except (OSError, ContentError):
+                value = False
+            self._split_offer = cached = (library.manifest, value)
+        return cached[1]
+
+    def open_split_packs(self, replace=False):
+        """Split Packs: what splitting would do is read on the worker, then shown as a page (show_split_packs)."""
+        from .pack_split import plan
+        self.split_replace = replace
+        self.start_data_job('Reading packs', lambda library: plan(library, replace=replace), self.show_split_packs)
+
+    def show_split_packs(self, plan=None):
+        """The Split Packs page: whether held copies are kept or replaced, then each story with the copy it keeps (a tap
+        changes it), then Split Packs. A library with nothing to split gets a notice."""
+        if plan is not None:
+            if not plan.rows and not plan.removable:
+                self.shell.notify('Nothing to Split', f'{self.game_title} has no packs to split: their stories are '
+                                  'already episodes of their own.')
+                return
+            self.split_plan, self.split_picks = plan, {row.key: row.pick for row in plan.rows}
+        plan = self.split_plan
+        mode = 'Replace All' if self.split_replace else 'Keep Only Missing'
+        rows = [('split:mode', f'Copies: {mode}')]
+        rows += [(f'split:row:{index}', f'{row.title} - {self.split_copy_label(row, row.copies[self.split_picks[row.key]])}')
+                 for index, row in enumerate(plan.rows)]
+        rows.append(('split:go', 'Split Packs'))
+        packs = len(plan.packs)
+        text = (f'{packs} pack{"s" if packs != 1 else ""} become{"s" if packs == 1 else ""} '
+                f'{len(plan.rows)} episodes, one per story. Tap a story to choose which copy stays.')
+        if plan.removable:
+            text += (f' {len(plan.removable)} set{"s are" if len(plan.removable) != 1 else " is"} already here '
+                     'episode by episode and will be removed.')
+        shell = self.shell
+        if not shell.pause_open:
+            # (from the main menu's offer: Data Management's Episodes page opens under it, as Options opens its card)
+            if shell.stage == 'main':
+                shell.main.leave()
+            shell.pause.reset()
+            shell.pause.state.screen, shell.pause_open, shell.pause_ms = 'data:episodes', True, 0
+        shell.pause.show_rows('data:split', 'Split Packs', rows, 'data:episodes', text=text)
+
+    @staticmethod
+    def split_copy_label(row, copy):
+        """A story's copy as its row names it: the player's own, or the one split out of a pack."""
+        variant = {'hd': 'HD', 'standard': 'Standard'}.get(copy.variant, 'Standard')
+        if copy.held:
+            return f'Keep Yours ({variant})'
+        if len(row.copies) == 1 and copy.story.role == 'main':
+            return 'Without Its Side Story'                 # (a side-story pack's own story, its pack's identity)
+        pack = (copy.record.get('titles') or [copy.record['name']])[0]
+        return f'{"New" if len(row.copies) == 1 else variant}, from {pack}'
+
+    def split_command(self, key):
+        """A Split Packs row: the copies' mode, a story's copy (the next one), or Split Packs (asked first)."""
+        from .pack_split import preselect
+        plan = vars(self).get('split_plan')
+        if plan is None:
+            return
+        if key == 'split:mode':
+            self.split_replace = not self.split_replace
+            self.split_picks = {row.key: preselect(row.copies, self.split_replace) for row in plan.rows}
+            self.show_split_packs()
+        elif key.startswith('split:row:'):
+            row = plan.rows[int(key.rsplit(':', 1)[1])]
+            self.split_picks[row.key] = (self.split_picks[row.key] + 1) % len(row.copies)
+            self.show_split_packs()
+        elif key == 'split:go':
+            self.confirm_split()
+
+    def confirm_split(self):
+        """Split Packs? names what goes and any game in progress that would be lost, then splits on the worker."""
+        from .pack_split import apply
+        plan, picks = self.split_plan, dict(self.split_picks)
+        chosen = {row.key: row.copies[picks[row.key]] for row in plan.rows}
+        added = sum(1 for copy in chosen.values() if not copy.held)
+        replaced = {copy.record['id'] for row in plan.rows for copy in row.copies
+                    if copy.held and not chosen[row.key].held}
+        lost = [copy for row in plan.rows for copy in row.copies if copy.saved and copy is not chosen[row.key]]
+        lost += [record for record in plan.removable if self.library.has_saved_game(record)]
+        packs = len(plan.packs) + len(plan.removable)
+        text = (f'{added} episode{"s" if added != 1 else ""} will be added, and {"the " + str(packs) + " packs" if packs != 1 else "the pack"} '
+                'removed')
+        text += f', with {len(replaced)} cop{"ies" if len(replaced) != 1 else "y"} of yours they replace.' if replaced else '.'
+        text += (' A game in progress in a pack carries on in its story; finished marks and trophies follow.')
+        if lost:
+            text += (f' {len(lost)} game{"s" if len(lost) != 1 else ""} in progress in a copy that goes will be lost.')
+        self.shell.confirm('Split Packs?', text, 'Split', lambda: self.start_data_job(
+            'Splitting packs', lambda library: apply(library, plan, picks), self.split_done))
+
+    def split_done(self, result):
+        """The packs are split: the player's marks follow (MenuState.adopt_split), the lists are drawn again."""
+        state = self.state
+        changed = state.adopt_split(result.progress)
+        gone = {record['id'] for record in result.removed}
+        if state.selected in gone:
+            moved = {old['id']: new['id'] for old, new in result.moved}
+            state.selected = moved.get(state.selected) or (result.added[0]['id'] if result.added else state.selected)
+            changed = True
+        if changed:
+            self._attempt(state.persist)
+        self.split_plan = None
+        self._split_offer = None
+        self.refresh_saves()
+        self.picker = None
+        self.shot_cache.clear()
+        text = (f'{len(result.added)} episode{"s were" if len(result.added) != 1 else " was"} added and '
+                f'{len(result.removed)} pack{"s" if len(result.removed) != 1 else ""} or cop'
+                f'{"ies" if len(result.removed) != 1 else "y"} removed.')
+        if result.moved:
+            text += f' {len(result.moved)} game{"s" if len(result.moved) != 1 else ""} in progress carr{"y" if len(result.moved) != 1 else "ies"} on in {"their" if len(result.moved) != 1 else "its"} story.'
+        if result.lost:
+            text += f' {len(result.lost)} game{"s" if len(result.lost) != 1 else ""} in progress could not be kept.'
+        shell = self.shell
+        if shell.pause_open and shell.pause.state.screen == 'data:split':
+            shell.pause.back()                          # (its rows were the plan just made)
+        shell.notify('Packs Split', text)
+        self.prepare_previews()
+
+    def split_offer_due(self):
+        """Whether the once-only Split Packs offer of a library set up before it may show now: the HD main menu idle."""
+        shell = self.shell
+        return (vars(self).get('split_offer_pending') and shell is not None and self.active and not self.busy
+                and not self.message and self.ready and self.update_prompt is None and self.screen == 'main'
+                and shell.stage == 'main' and not shell.overlay_active and not shell.pause_open and not shell.fading)
+
+    def offer_split(self, text=None):
+        """Split Packs offered (after an import that brought a pack, or once as an older library opens): Split opens its
+        page. Marks the library as offered."""
+        self.split_offer_pending = False
+        if not self.state.split_offered:
+            self.state.split_offered = True
+            self._attempt(self.state.persist)
+        if self.shell is None or not self.split_packs_offered():
+            return False
+        self.shell.confirm('Split Packs?', (text + ' ' if text else '') + 'Packs such as Troublemakers 3 or 4: The Last '
+                           'Straw can become an episode per story, and a set whose episodes are all here can go. Data '
+                           'Management\'s Split Packs does it later too.', 'Split', self.open_split_packs, decline='Not Now')
+        return True
+
+    def brought_pack(self):
+        """Whether the last import added a pack Split Packs splits or a set it removes."""
+        from .pack_split import PACKS, REMOVABLE
+        before = vars(self).get('split_before') or set()
+        return any(record.get('name') in PACKS or record.get('name') in REMOVABLE for record in self.library.episodes
+                   if record['id'] not in before and not record.get('split'))
+
     # -- Data Management's episode lists (step 3) -------------------------------------------------------------------
 
     def tree_files(self, record, library=None):
@@ -810,6 +969,7 @@ class Application:
             self.fonts_added = 0
         self.import_paths_pending = list(paths)
         self.job_kind = 'episodes'
+        self.split_before = {record['id'] for record in self.library.episodes}
         if not paths:                                   # fonts alone: nothing for the library to read
             self.job = self.executor.submit(lambda: 0)
             return
@@ -2146,6 +2306,8 @@ class Application:
         self.ui_sounds = None
         self.screen, self.history, self.selected = 'main', [], state.selected
         self.menu_age, self.intro = 0, True
+        # Split Packs (owner, 2026-12-05): offered once as a library set up before it opens (offer_split)
+        self.split_offer_pending = library.game_id == 'shs' and self.shell is not None and not state.split_offered
         self.main_exit_ms = None
         self.message = state.warning
         pygame.display.set_caption(self.game_title)
@@ -4050,6 +4212,10 @@ class Application:
                         # Owner, 2026-11-21: a new font is only read as the game opens, so the notice offers Reopen.
                         self.shell.confirm('Content Added', self.message, 'Reopen', self.reopen_game, decline='OK')
                         self.message = ''
+                    elif self.shell is not None and self.brought_pack():
+                        # Split Packs (owner, 2026-12-05): an import that brought a pack offers to split it
+                        if self.offer_split(self.message):
+                            self.message = ''
                     self.prepare_previews()
             except ReplaceSavedEpisodes as error:
                 if kind == 'episodes':
@@ -4060,6 +4226,8 @@ class Application:
                 self.message = str(error)
                 logging.warning('%s job: %s', kind, error)
         self.flush_drops()
+        if vars(self).get('split_offer_pending') and self.split_offer_due():
+            self.offer_split()
         if self.settings.check_for_updates:
             available = self.updates.poll()
             if (available is not None and self.update_prompt is None and self.active

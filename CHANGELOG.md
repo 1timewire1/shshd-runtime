@@ -12,9 +12,13 @@
     SHS wiki's era pages). A Football sequel or premium story stays in its place and names its storyline on its
     second line.
   - Every header still folds. The sources and matches are in `docs/EPISODE_READING_ORDER.md`.
-- **Splitting packs into episodes** (owner, 2026-12-05; `reference/PACK_SPLITTING_PLAN.md`; in progress, nothing
-  offers it yet). Troublemakers 2 and 3, A New Start 2 and 3, and five packs with a side story become one episode
-  per story.
+- **Split Packs** (owner, 2026-12-05; `reference/PACK_SPLITTING_PLAN.md`). Troublemakers 2 and 3, A New Start 2
+  and 3, and five packs with a side story become one episode per story.
+  - **Where:** Data Management's Episodes page has Split Packs (SHS, when a pack is there). It is also offered after
+    an import that brings a pack, and once when a library set up before this opens.
+  - **The page:** Copies is Keep Only Missing or Replace All (HD preselected; your own copy on a tie). Each story
+    shows the copy it keeps, and a tap changes it. Split Packs asks first, naming any game in progress that would be
+    lost.
   - **Engine:** a split episode is the pack's own file without the other stories' scripts, plus a record (resource
     9, `docs/SCHEMA.md` "Split episode extension") naming the pack's menus it answers and where its story ends. It
     plays the pack's scripts unchanged, so a game saved in the pack carries on in it.

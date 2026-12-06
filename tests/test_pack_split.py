@@ -250,5 +250,37 @@ class ProgressTests(unittest.TestCase):
         self.assertFalse(state.adopt_split([(pack, one, (25002,), 'main')]))
 
 
+class AppTests(unittest.TestCase):
+    def test_the_once_only_offer_is_remembered_in_player_json(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as directory:
+            record = dict(id='a' * 64, pack_id=31000, episode_id=1, titles=['t'] * 5, name='x.exp')
+            library = SimpleNamespace(directory=Path(directory), episodes=[record], select=lambda selector: record)
+            state = MenuState(library)
+            self.assertFalse(state.split_offered)
+            state.split_offered = True
+            state.persist()
+            self.assertTrue(MenuState(library).split_offered)
+
+    def test_a_rows_copies_are_named_for_the_player(self):
+        import os
+        os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
+        from exp_runtime.application import Application
+        label = Application.split_copy_label
+        story = pack_split.PACKS['amanda_valentines.exp'].stories[0]
+        pack = dict(name='amanda_valentines.exp', titles=["Amanda's Valentine's Day"])
+        held = pack_split.Copy(dict(name='own.exp'), 'standard', False)
+        alone = pack_split.Row(story.key, story.title, [pack_split.Copy(pack, 'hd', False, story)])
+        self.assertEqual(label(alone, alone.copies[0]), 'Without Its Side Story')
+        side = pack_split.PACKS['amanda_valentines.exp'].stories[1]
+        new = pack_split.Row(side.key, side.title, [pack_split.Copy(pack, 'hd', False, side)])
+        self.assertEqual(label(new, new.copies[0]), "New, from Amanda's Valentine's Day")
+        both = pack_split.Row(side.key, side.title, [held, pack_split.Copy(pack, 'hd', False, side)])
+        self.assertEqual([label(both, copy) for copy in both.copies],
+                         ['Keep Yours (Standard)', "HD, from Amanda's Valentine's Day"])
+        self.assertEqual(pack_split.preselect(both.copies, False), 0)
+        self.assertEqual(pack_split.preselect(both.copies, True), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

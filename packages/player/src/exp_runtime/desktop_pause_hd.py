@@ -317,6 +317,7 @@ DATA_PAGES = (('data:library', 'Library', (('library_info', 'Library Info'), ('s
                                            ('delete_libraries', 'Delete Both Libraries'))),
               ('data:episodes', 'Episodes', (('mark_read', 'Mark as Finished'), ('mark_trophies', 'Mark Trophies'),
                                              ('delete_episodes', 'Delete Episodes'),
+                                             ('split_packs', 'Split Packs'),
                                              ('export_episodes', 'Export Episodes'), ('export_folder', 'Exports Folder'),
                                              ('reset_trees', 'Reset Decision Tree'))),
               ('data:progress', 'Progress', (('back_up', 'Back Up Progress'), ('restore', 'Restore Progress'),

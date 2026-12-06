@@ -445,6 +445,8 @@ class HdShell:
             settings.update(sync.switches())            # Sync's send page
         if self.app.picker_available():
             settings['rebuild_previews'] = True
+        if self.app.split_packs_offered():
+            settings['split_packs'] = True              # (SHS, with a pack to split; owner, 2026-12-05)
         if self.app.hd_art_offered():
             settings['rebuild_hd_art'] = True
         if getattr(self.app, 'file_picker', None) is None:
@@ -1012,6 +1014,10 @@ class HdShell:
         elif kind == 'pause_action' and command[1] == 'storage':
             self.app.start_data_job('Measuring storage', self.app.storage_text, lambda text: self.pause.show_text(
                 'data:storage', 'Storage', text, 'data:library'))
+        elif kind == 'pause_action' and command[1] == 'split_packs':
+            self.app.open_split_packs()
+        elif kind == 'pause_action' and command[1].startswith('split:'):
+            self.app.split_command(command[1])
         elif kind == 'pause_action' and command[1] in DATA_CONFIRMATIONS:
             title, message, verb = DATA_CONFIRMATIONS[command[1]]
             action = getattr(self.app, command[1])

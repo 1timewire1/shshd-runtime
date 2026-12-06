@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 
 from .episode_index import script_signature, signature_overlap
 from .episode_split import split_bytes
-from .exp import ExpArchive, Metadata, encode_exp
+from .exp import ContentError, ExpArchive, Metadata, encode_exp, read_file_resource
 
 MENU = 25001
 MATCH = 0.8                     # a held episode is a story's copy at this text overlap (copies 0.91-1.0, others < 0.15)
@@ -194,14 +194,21 @@ def find_packs(library):
             continue
         if name in PACKS:
             try:
-                digest = menu_digest(_archive(library, record))
-            except (OSError, ValueError):
+                menu = read_file_resource(library.directory / record['file'], MENU)     # (its index and one record)
+            except (OSError, ValueError, ContentError):
                 continue
-            if digest == PACKS[name].menu:
+            if menu is not None and hashlib.sha256(menu).hexdigest()[:16] == PACKS[name].menu:
                 packs[record['id']] = PACKS[name]
         else:
             removable[record['id']] = REMOVABLE[name]
     return packs, removable
+
+
+def offered(library):
+    """Whether the library has a pack to split or a set to remove (Data Management's Split Packs; the offers after an
+    import and on a library's first opening since)."""
+    packs, removable = find_packs(library)
+    return bool(packs or removable)          # (whether a set's chapters are all held is the plan's to say: it reads them)
 
 
 @dataclass
@@ -302,11 +309,12 @@ def plan(library, *, replace=False, only=None):
             removed.append(record)
             chapters[record_id] = found
     for row in rows.values():
-        row.pick = _preselect(row.copies, replace)
+        row.pick = preselect(row.copies, replace)
     return Plan(gone, removed, sorted(rows.values(), key=lambda row: row.key), chapters)
 
 
-def _preselect(copies, replace):
+def preselect(copies, replace):
+    """The copy a row preselects (module doc)."""
     saved = [i for i, copy in enumerate(copies) if copy.saved]
     if len(saved) == 1:
         return saved[0]

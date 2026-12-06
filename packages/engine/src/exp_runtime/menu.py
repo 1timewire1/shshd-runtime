@@ -339,6 +339,8 @@ class MenuState:
                     self.logging_disabled = data['logging_disabled']
                 if type(data.get('warp_unlocked')) is bool:
                     self.warp_unlocked = data['warp_unlocked']
+                if type(data.get('split_offered')) is bool:
+                    self.split_offered = data['split_offered']
                 if isinstance(data.get('finished'), list):
                     self.finished = {key for key in data['finished'] if isinstance(key, str)}
                 self.trophies, self.chapter_trophies = read_trophies(data)
@@ -490,6 +492,8 @@ class MenuState:
         self.hd_art = 'fill'           # higher-density art for standard episodes: 'off', 'twins' or 'fill' (hd_twins.py);
                                         # 'fill' is the only one reachable without hand-editing player.json
         self.warp_unlocked = False     # `SHSEngine +0x6490a` (a lock) is set at first run and cleared when Football Season ends
+        # Split Packs (pack_split.py; owner, 2026-12-05): offered once as a library set up before it opens
+        self.split_offered = False
         # Episodes played to their end at least once (owner, 2026-11-19: their play icon goes green in the lists): library
         # ids, kept in player.json, carried by a newer copy (its `carries`), backed up and synced (progress_bundle).
         self.finished = set()
@@ -712,7 +716,7 @@ class MenuState:
                     device_vibration=self.device_vibration,
                     order=self.order, episode_sorts=dict(sorted(self.episode_sorts.items())),
                     music_volume=self.music_volume, sound_volume=self.sound_volume, logging_disabled=self.logging_disabled,
-                    warp_unlocked=self.warp_unlocked, finished=sorted(self.finished),
+                    warp_unlocked=self.warp_unlocked, split_offered=self.split_offered, finished=sorted(self.finished),
                     **write_trophies(self.trophies, self.chapter_trophies), played=dict(sorted(self.played.items())),
                     **write_lines(self.read_lines),
                     show_trophies=self.show_trophies,
