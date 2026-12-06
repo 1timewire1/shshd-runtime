@@ -1,5 +1,5 @@
 """Episodes On Demand's sorts (owner, 2026-12-05; reference/EPISODE_SORTING_PLAN.md): the button beside the list's back
-button switches it between the game's categories (as it always was), A-Z, Recently Played and Reading Order. SHS's and
+button switches it between the game's categories (as it always was), A-Z, Recently Played, Reading Order, Trophies and Unread (ROADMAP 3.65). SHS's and
 Cause of Death's (COD_SPLIT_SORT_PLAN.md); each game keeps its own (MenuState.episode_sorts).
 
 Rows are episode_index.PickerRow, as the other lists' are; the picker model builds them (episode_picker.PickerModel).
@@ -9,12 +9,16 @@ import re
 
 from .episode_index import PickerRow, USER_CREATED_LABEL, sort_key
 
-CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES = 'categories', 'az', 'recent', 'reading', 'trophies'
-SORTS = (CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES)           # the menu's order
+CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES, UNREAD = ('categories', 'az', 'recent', 'reading', 'trophies',
+                                                                'unread')
+SORTS = (CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES, UNREAD)   # the menu's order
 SORT_NAMES = {CATEGORIES: 'Categories', ALPHABETICAL: 'A-Z', RECENT: 'Recently Played', READING: 'Reading Order',
-              TROPHIES: 'Trophies'}
+              TROPHIES: 'Trophies', UNREAD: 'Unread'}
 # Trophies' groups (owner, 2026-12-05, from a tester's idea: ROADMAP 3.65), as the Trophies page orders them
 STILL_TO_EARN, EARNED, NO_TROPHY = 'Trophy Still to Earn', 'Trophy Earned', 'No Trophy'
+# Unread's (owner, 2026-12-06; ROADMAP 3.65): an episode's status (PickerModel.unread_status) and its group's header
+PARTLY, STARTED, NOT_STARTED, FULLY = 'partly', 'started', 'none', 'fully'
+UNREAD_GROUPS = ((PARTLY, 'Partly Read'), (STARTED, 'Started'), (NOT_STARTED, 'Not Started'), (FULLY, 'Fully Read'))
 SORTED_GAMES = frozenset({'shs', 'cod'})                    # the games whose On Demand has the button
 
 # ------------------------------------------------------------------ A-Z
@@ -58,6 +62,19 @@ def trophy_rows(rows, earned, eligible):
               (EARNED, [r for r in records if r['id'] in earned]),
               (NO_TROPHY, [r for r in records if r['id'] not in eligible and r['id'] not in earned]))
     return [PickerRow(f'trophies:{title}', title, tuple(episodes)) for title, episodes in groups if episodes]
+
+
+# ------------------------------------------------------------------ Unread
+
+def unread_rows(rows, status):
+    """Unread (owner, 2026-12-06, from a tester's idea; ROADMAP 3.65): `rows`' episodes (On Demand's, in the game's order)
+    under Partly Read, Started, Not Started and Fully Read, by `status(record)` (PARTLY, STARTED, NOT_STARTED or FULLY).
+    Started holds those played whose lines can't be counted: a translated story (unread.UNCOUNTED_PACKS), or one played
+    only before lines were recorded (2026-11-29). An empty group has no header."""
+    records = [r for row in rows for r in row.episodes]
+    statuses = {r['id']: status(r) for r in records}
+    return [PickerRow(f'unread:{key}', title, episodes) for key, title in UNREAD_GROUPS
+            for episodes in (tuple(r for r in records if statuses[r['id']] == key),) if episodes]
 
 
 # ------------------------------------------------------------------ Reading Order

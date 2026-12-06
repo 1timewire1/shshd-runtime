@@ -2711,10 +2711,14 @@ class Application:
             self.picker = None
         if old is not None and getattr(old.model, 'sort', None) != sort:
             self.picker = None                          # (On Demand's sort changed)
-        from .episode_sorting import TROPHIES
+        from .episode_sorting import TROPHIES, UNREAD
         trophies = (frozenset(Application.trophy_ids(self)), self.trophy_eligible()) if sort == TROPHIES else None
         if old is not None and trophies is not None and getattr(old.model, 'trophy_sets', None) != trophies:
             self.picker = None                          # (Trophies, built before a trophy was won since)
+        reading = Application.unread_reading(self) if sort == UNREAD else None
+        if old is not None and reading is not None and (getattr(old.model, 'reading_signature', None) != reading[2]
+                                                        or not old.model.unread_settled()):
+            self.picker = None                          # (Unread, built before more was read, or before every count was in)
         recent = getattr(getattr(old, 'model', None), 'recent', None)
         if recent is not None and recent != self.played_times():
             self.picker = None                          # (F3: Recently Played, built before an episode was played since)
@@ -2762,13 +2766,15 @@ class Application:
             if getattr(self.library, 'game_id', None) == 'cod':
                 model = PickerModel(self.library, chronological=style == 'airing', keep=keep, grid=grid,
                                     airdates=airdates, sort=sort,
-                                    played=self.played_times() if sort == RECENT else None, trophies=trophies)
+                                    played=self.played_times() if sort == RECENT else None, trophies=trophies,
+                                    reading=reading[:2] if reading else None)
             else:
                 strings = self.renderer.strings
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
                                     chronological=style == 'airing', title_language=self.state.title_language,
                                     keep=keep, grid=grid, airdates=airdates, sort=sort,
-                                    played=self.played_times() if sort == RECENT else None, trophies=trophies)
+                                    played=self.played_times() if sort == RECENT else None, trophies=trophies,
+                                    reading=reading[:2] if reading else None)
             if style == 'airing' and self.game_view is not None and not airdates and story:
                 from .game_chooser import story_labels
                 model.story_order = story               # (the list's title, and each row says which list it is in)
@@ -2776,6 +2782,7 @@ class Application:
             elif style == 'airing' and self.game_view is not None and not airdates:
                 model.recent = played                   # (F3: the list's title and each row's last-played date)
             model.played_times = self.played_times      # (G4: the info card's Last played, asked as it opens)
+            model.reading_signature = reading[2] if reading else None
             model.promos_hidden = skip_other
             cls = self.picker_classes()[0 if style == 'tile' else 1]
             self.picker = cls(self.library, model, self.saved_shot)
@@ -2792,6 +2799,17 @@ class Application:
             self.picker_style = style
         self.picker_sorted = sorted_list
         return self.picker
+
+    def unread_reading(self, library=None, state=None):
+        """Unread's input (owner, 2026-12-06; ROADMAP 3.65): (the read lines, {library id: keys}; the ids played, by
+        Recently Played's times, finished or with a resume save; a signature that changes as more is read or played, to
+        build it again)."""
+        library, state = library or self.library, state or self.state
+        lines = getattr(state, 'read_lines', None)
+        lines = lines if isinstance(lines, dict) else {}
+        played = frozenset(Application.played_times(self, library, state)) | frozenset(
+            Application.finished_ids(self, library, state)) | frozenset(getattr(self, 'saved', None) or ())
+        return lines, played, (len(lines), sum(len(keys) for keys in lines.values()), len(played))
 
     def note_played(self, record_id):
         """F3 (ROADMAP 3.47): the episode was started or resumed now, for Recently Played."""
@@ -4442,6 +4460,7 @@ class Application:
         picker.finished = self.finished
         picker.trophies, picker.eligible = self.trophies, self.trophy_eligible()
         picker.show_trophies = getattr(self.state, 'show_trophies', 'earned')
+        picker.read_lines = getattr(self.state, 'read_lines', None)     # (ROADMAP 3.65: the rows' percentage read)
         pending = picker.alert
         if self.message:
             picker.alert = (self.game_title, self.message)

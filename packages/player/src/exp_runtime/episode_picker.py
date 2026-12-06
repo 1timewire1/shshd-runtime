@@ -13,8 +13,9 @@ from . import episode_thumbnails
 from .content import ContentError, is_bundled
 from .hd_scale import S
 from .episode_dates import RELEASE_DATES, REDUNDANT_BUNDLES, VOTE_PACKAGES
-from .episode_sorting import (ALPHABETICAL, CATEGORIES, COD_NUMBERING, READING, RECENT, SORTS, TROPHIES,
-                              alphabetical_rows, reading_order_rows, trophy_rows)
+from .episode_sorting import (ALPHABETICAL, CATEGORIES, COD_NUMBERING, FULLY, NOT_STARTED, PARTLY, READING, RECENT, SORTS,
+                              STARTED, TROPHIES, UNREAD, alphabetical_rows, reading_order_rows, trophy_rows, unread_rows)
+from . import unread
 from .games import GAMES, game_id
 from .episode_index import (HD, PickerRow, STANDARD, build_chronological_rows, build_rows, category_labels,
                             duplicates, episode_label, format_airdate, resolve_variants)
@@ -37,12 +38,16 @@ class EpisodeInfo:
 class PickerModel:
     def __init__(self, library, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
                 chronological=False, title_language='en', keep=None, grid=None, airdates=None, sort=None, played=None,
-                trophies=None):
+                trophies=None, reading=None):
         """`sort`: On Demand's sort (episode_sorting.SORTS; owner, 2026-12-05), for a game's own list by category (not
         Now Airing or an add-on game's grid; SHS's and, since COD_SPLIT_SORT_PLAN.md, CoD's), with `played` ({id: when}, Application.played_times) for Recently
-        Played, and `trophies` ((earned ids, eligible ids)) for Trophies; None or 'categories' lists the categories as
-        before."""
+        Played, `trophies` ((earned ids, eligible ids)) for Trophies, and `reading` ((the read lines, {id: keys}; the
+        ids played), Application.unread_reading) for Unread; None or 'categories' lists the categories as before."""
         self.library = library
+        # ROADMAP 3.65's counts (unread.py), made on a background thread as the rows ask for them
+        self._count_lock = threading.Lock()
+        self._count_wanted, self._count_thread, self._percents = {}, None, {}
+        self.reading, self.unread_waiting = reading, set()
         self.title_language = title_language
         self.mega_label = mega_label
         self.chronological = chronological
@@ -123,6 +128,8 @@ class PickerModel:
             self.recent = played
         elif sort == TROPHIES:
             self.rows = trophy_rows(self.rows, *self.trophy_sets)
+        elif sort == UNREAD:
+            self.rows = unread_rows(self.rows, self.unread_status)
         elif sort == READING and self.cod is not None:
             # Cause of Death's: a header per Volume, the Claire Hart cases last, a row per game (cod/reading_order.py)
             from .cod.reading_order import READING_ORDER, STORYLINES
@@ -161,6 +168,68 @@ class PickerModel:
                     self._dsi_thread.start()
             return None
         return DSI_MARK if qualifies else None
+
+    def count(self, record):
+        """An episode's unread.Count, or None until it's made: then a background thread counts it (about 70 ms an episode
+        on a PC, most of it reading the file), and the library keeps it."""
+        found = unread.known(self.library, record)
+        if found is None and unread.counted(record):
+            with self._count_lock:
+                self._count_wanted[record['id']] = record
+                if self._count_thread is None:
+                    self._count_thread = threading.Thread(target=self._count_wanted_ones, name='episode-unread', daemon=True)
+                    self._count_thread.start()
+        return found
+
+    def _count_wanted_ones(self):
+        while True:
+            with self._count_lock:
+                if not self._count_wanted:
+                    self._count_thread = None
+                    return
+                _, record = self._count_wanted.popitem()
+            unread.measure(self.library, record)
+
+    def read_percent(self, record, keys):
+        """A row's percentage read (owner, 2026-12-06, from a tester's idea; ROADMAP 3.65): 0 to 99 once a line of the
+        episode is read and while some of it is left, else None: not started, fully read, a translated story whose lines
+        aren't counted (unread.counted), or not counted yet (`count`)."""
+        if not keys or not unread.counted(record):
+            return None
+        held = self._percents.get(record['id'])
+        if held is not None and held[0] == len(keys):
+            return held[1]
+        count = self.count(record)
+        if count is None:
+            return None
+        value = unread.percent(*unread.progress(count, keys)) if count.total else 100
+        value = None if value >= 100 else value
+        self._percents[record['id']] = (len(keys), value)
+        return value
+
+    def unread_status(self, record):
+        """Unread's group for an episode (episode_sorting.unread_rows): Partly or Fully Read by its count, Started when
+        played but not counted (a translated story, or played only before lines were recorded), else Not Started. One not
+        counted yet waits in Partly Read (`unread_waiting`) until the app builds the list again."""
+        lines, played = self.reading or ({}, frozenset())
+        keys = lines.get(record['id'])
+        if not keys:
+            return STARTED if record['id'] in played else NOT_STARTED
+        if not unread.counted(record):
+            return STARTED
+        count = self.count(record)
+        if count is None:
+            self.unread_waiting.add(record['id'])
+            return PARTLY
+        if not count.total:
+            return STARTED
+        read, total = unread.progress(count, keys)
+        return FULLY if read >= total else PARTLY
+
+    def unread_settled(self):
+        """Whether every episode Unread put in Partly Read for want of its count is counted now (the app then builds the
+        list again)."""
+        return all(unread.known(self.library, self.by_id[i]) is not None for i in self.unread_waiting if i in self.by_id)
 
     def _measure_wanted(self):
         from . import dsi
@@ -237,7 +306,7 @@ class PickerModel:
             # Reading Order: an episode listed outside its storyline names it (else its category), and its airdate
             label = self.away[record['id']] or self._categories.get(record['id'], '')
             return ' - '.join(part for part in (label.upper(), airdate) if part)
-        if self.sort in (ALPHABETICAL, TROPHIES):          # (their rows mix categories: each names its own)
+        if self.sort in (ALPHABETICAL, TROPHIES, UNREAD):  # (their rows mix categories: each names its own)
             return ' - '.join(part for part in (self._categories.get(record['id'], '').upper(), airdate) if part)
         if not self.chronological or self.airdates is not None:
             return airdate                              # (an add-on game names no categories: owner, third pass 1)

@@ -1,0 +1,357 @@
+"""Unread marks (ROADMAP 3.65; owner, 2026-12-06, from a tester's idea): how much of an episode the player has read.
+
+The read-lines record (F4, Session.line_key / option_key) keeps each line shown and each answer picked as
+`script:(pc << 32 | crc32)`, the crc32 of the line's text as written (before names go in) or of b'picked:' and the
+answer. An episode's whole is found without playing it: a pass over each of its scripts follows every text to the calls
+that show a line (services 13, 15, 37, 65, 76; a message panel, 33) or make an answer (1's `a|b|c`, 3), through a
+routine's parameters, the KiWi rewriter's trampolines and shims (a jump carries the stack), and words stored in memory.
+The two are matched by text, not by call: a text shown from two places counts once.
+
+What the pass can't see, the count leaves out: a line built while playing (the score lines' "You have earned 50 out
+of 100 Points", a survey's answers), and an answer with a name in it ($USR: the record keeps it with the name put in).
+Those are read without counting. Every line can be counted, including the other branches' and a bonus scene's, so an
+episode is fully read only once all of it has been seen, over as many playthroughs as that takes.
+
+The translated stories ('07 and '08, New Rules, '11, Surviving Hollywood: UNCOUNTED_PACKS) reshape their text as they
+play ('07/'08 page a long line, New Rules adds its emphasis), so their lines aren't counted for now (owner, 2026-12-06;
+ROADMAP). Checked against the g54's record (2026-12-06): all 2,078 read lines of 18 High School Story, Cause of
+Death, X360 and Claire Hart episodes are in their counts.
+
+A count takes about 70 ms on a PC, most of it reading the episode, so it is made once on a background thread and kept
+in the library's `derived` folder by the episode's id (its file's hash)."""
+import bisect
+import logging
+import struct
+import threading
+from pathlib import Path
+from typing import NamedTuple
+from zlib import crc32
+
+COUNT_VERSION = 1           # the pass's version: a new one counts every episode again
+# The translated games' packs, whose stories reshape their text as they play: '08, '07 (and Fall '06), New Rules, '11 and
+# Surviving Hollywood. X360's (31400), the novel's (32000), Claire Hart's and the add-on stories count.
+UNCOUNTED_PACKS = frozenset({31000, 31100, 31200, 31300, 31600, 31700})
+PICKED_SALT = b'picked:'    # runtime.PICKED_SALT
+LINES = frozenset({13, 15, 37, 65, 76})
+PANEL, MENU, OPTION = 33, 1, 3
+OPTION_DETAIL = '\x1f'      # engine.OPTION_DETAIL
+MAX_DEPTH = 8               # how many hops (a parameter, a stored word) a text is followed back
+
+
+class Count(NamedTuple):
+    """An episode's countable lines and answers, each a frozenset of the crc32s its read-lines keys end in."""
+    lines: frozenset
+    answers: frozenset
+
+    @property
+    def total(self):
+        return len(self.lines) + len(self.answers)
+
+
+def counted(record):
+    """Whether an episode's lines are counted (not a translated story: UNCOUNTED_PACKS)."""
+    return (record.get('pack_id') or 0) not in UNCOUNTED_PACKS
+
+
+def _s16(value):
+    value &= 0xFFFF
+    return value - 0x10000 if value & 0x8000 else value
+
+
+class _Script:
+    """One script's pass. A value on the symbolic stack is ('c', n) a constant, ('l', k) the frame's word k (a routine's
+    parameter when k <= -3), ('m', a) the word at data address a, or None."""
+
+    def __init__(self, program):
+        self.program = program
+        self.entries = {}               # pc -> [stack] that jumps carry there
+        self.calls = {}                 # a routine's first pc -> [its callers' stacks, without the return address]
+        self.stores = {}                # data address -> {(value, pc)}
+        self.yields = []                # (pc, service, args, or None when the count of them isn't known)
+        self.routines = sorted(i.pc for i in program.instructions if i.opcode == 0x48)
+        self.memo = {}
+        self._data = None
+
+    def text(self, address):
+        """The text at a data address (main words, the gap, the extra bank: KiwiVM._segment_data), or None."""
+        if self._data is None:
+            p = self.program
+            self._data = list(p.main_words) + [None] * p.gap_count + list(p.extra_words)
+        data = self._data
+        if not 0 <= address < len(data):
+            return None
+        out = bytearray()
+        for index in range(address, len(data)):
+            word = data[index]
+            if word is None:
+                return None
+            for byte in (word >> 8 & 0xFF, word & 0xFF):
+                if byte == 0:
+                    return out.decode('latin-1')
+                out.append(byte)
+        return None
+
+    def scan(self):
+        stack, a, b, result, stopped = [], None, None, None, False
+        by_pc = {i.pc: i for i in self.program.instructions}
+        for instruction in self.program.instructions:
+            op, arg, pc = instruction.opcode, instruction.operand, instruction.pc
+            if pc in self.entries:
+                carried = self.entries[pc]
+                stack = list(carried[0]) if len(carried) == 1 else []
+            elif stopped:
+                stack = []
+            stopped = False
+            if op == 0x01:
+                a = ('c', _s16(arg))
+            elif op in (0x03, 0x04):
+                value = stack.pop() if stack else None
+                a, b = (value, b) if op == 0x03 else (a, value)
+            elif op == 0x05:
+                a = stack[-1] if stack else None
+            elif op in (0x07, 0x08):
+                stack.append(a if op == 0x07 else b)
+            elif op in (0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x11, 0x12, 0x50, 0x51, 0x52, 0x53, 0x54):
+                del stack[-2:]
+                stack.append(None)
+            elif op == 0x13:
+                del stack[-1:]
+                stack.append(None)
+            elif op == 0x24:
+                value = stack.pop() if stack else None
+                stack.append(('c', -value[1]) if value and value[0] == 'c' else None)
+            elif 0x15 <= op <= 0x19:
+                count = arg if op == 0x19 else op - 0x14
+                del stack[max(0, len(stack) - count):]
+            elif op == 0x1A:
+                stack.append(('c', _s16(arg)))
+            elif op == 0x1B:
+                stack.extend(('c', byte - 0x100 if byte > 0x7F else byte) for byte in (arg & 0xFF, arg >> 8))
+            elif op == 0x1C:
+                stack.append(stack[-1] if stack else None)
+            elif op in (0x1E, 0x1F):
+                count = (arg & 0xFF) if op == 0x1F else (result[1] if result and result[0] == 'c' else None)
+                known = count is not None and 0 <= count <= len(stack)
+                self.yields.append((pc, arg >> 8 if op == 0x1F else arg,
+                                    tuple(stack[len(stack) - count:]) if known else None))
+                result = None
+            elif op == 0x20:
+                result = ('c', _s16(arg))
+            elif op == 0x21:
+                stack.append(result)
+            elif op in (0x22, 0x46):
+                stack = []
+            elif op == 0x23 or 0x5F <= op <= 0x62:
+                stack.append(None)          # (a frame word's address)
+            elif op in (0x2A, 0x2B, 0x2E):
+                del stack[-1:]
+            elif op == 0x29:
+                target = by_pc.get(arg)
+                if target is not None and target.opcode == 0x48:
+                    # A call: the return address on top (0x42's, or a trampoline's site), the arguments under it. A
+                    # trampoline's never falls through to the next instruction (the next trampoline).
+                    self.calls.setdefault(arg, []).append(stack[:-1])
+                    returns = stack.pop() if stack else None
+                    stopped = not (returns and returns[0] == 'ret')
+                else:
+                    self.entries.setdefault(arg, []).append(list(stack))
+                    stopped = True
+            elif op == 0x3E:
+                value = stack.pop() if stack else None
+                address = stack.pop() if stack else None
+                if address and address[0] == 'c':
+                    self.stores.setdefault(address[1], set()).add((value, pc))
+                stack.append(value)
+            elif op == 0x3F:
+                if stack:
+                    value = stack[-1]
+                    stack[-1] = ('m', value[1]) if value and value[0] == 'c' else None
+            elif op == 0x40:
+                stack.append(('m', arg))
+            elif op == 0x41:
+                stack.append(('l', _s16(arg)))
+            elif op == 0x42:
+                stack.append(('ret', pc + 1))
+            elif op == 0x43:
+                del stack[-1:]
+                stopped = True
+            elif op == 0x48:
+                stack.append(None)
+            elif op in (0x5A, 0x5B):
+                stack.append(('c', op - 0x5A))
+            elif op in (0x32, 0x33):
+                stopped = True
+
+    def routine(self, pc):
+        index = bisect.bisect_right(self.routines, pc) - 1
+        return self.routines[index] if index >= 0 else None
+
+    def values(self, value, pc, depth=0):
+        """Every constant `value` can hold at `pc`: a parameter's over its routine's calls, a memory word's over every
+        store to it (anywhere in the script). A cycle adds nothing past what's found."""
+        if value is None or depth > MAX_DEPTH:
+            return frozenset()
+        kind = value[0]
+        if kind == 'c':
+            return frozenset((value[1],))
+        if kind not in ('m', 'l') or (kind == 'l' and value[1] > -3):
+            return frozenset()
+        key = (value, self.routine(pc) if kind == 'l' else None)
+        if key in self.memo:
+            return self.memo[key]
+        self.memo[key] = frozenset()
+        found = set()
+        if kind == 'm':
+            for stored, at in self.stores.get(value[1], ()):
+                found |= self.values(stored, at, depth + 1)
+        else:
+            entry = key[1]
+            for stack in self.calls.get(entry, ()) if entry is not None else ():
+                index = len(stack) + value[1] + 2       # (frame word -3 is the last argument)
+                if 0 <= index < len(stack):
+                    found |= self.values(stack[index], entry, depth + 1)
+        self.memo[key] = found = frozenset(found)
+        return found
+
+    def texts(self, value, pc, keep=lambda address: True):
+        return {text for address in self.values(value, pc) if keep(address)
+                for text in (self.text(address),) if text is not None}
+
+    def line_refs(self, service, args, pc):
+        """The texts a line call can show (engine.py's reading of each service's arguments)."""
+        if service == 37:
+            return self.texts(args[0], pc) if args else set()
+        if service in (15, 76):
+            # (title, text), or past a -2 / -3 style marker in a 5-word call (engine.hd_named_refs)
+            first = args[0] if args else None
+            marked = len(args) >= 5 and first is not None and first[0] == 'c' and first[1] in (-2, -3)
+            ref = args[2] if marked else args[1] if len(args) > 1 else None
+            return self.texts(ref, pc)
+        if service == 65:
+            return self.texts(args[1], pc) if len(args) > 1 else set()
+        # 13: the text first, or second after a negative first word (a style marker, or -1)
+        if not args:
+            return set()
+        texts = self.texts(args[0], pc, keep=lambda address: address >= 0)
+        if len(args) > 1 and any(v < 0 for v in self.values(args[0], pc)):
+            texts |= self.texts(args[1], pc)
+        return texts
+
+
+def count_programs(programs):
+    """The Count of an episode's scripts ({id: KiwiProgram})."""
+    lines, answers = set(), set()
+    for program in programs.values():
+        script = _Script(program)
+        script.scan()
+        for pc, service, args in script.yields:
+            if service == PANEL:
+                lines.add('')               # (a message panel's key has no text: Session.line_key)
+            elif args is None:
+                continue
+            elif service in LINES:
+                lines |= script.line_refs(service, args, pc)
+            elif service in (MENU, OPTION) and len(args) >= 2:
+                for text in script.texts(args[1] if service == MENU else args[0], pc):
+                    labels = text.split('|') if service == MENU else [text.partition(OPTION_DETAIL)[0]]
+                    answers.update(label.replace('`', '').strip() for label in labels)
+    answers = {answer for answer in answers if answer and '$' not in answer}
+    return Count(frozenset(crc32(text.encode('utf-8')) for text in lines),
+                 frozenset(crc32(PICKED_SALT + answer.encode('utf-8')) for answer in answers))
+
+
+def progress(count, keys):
+    """(read, total): how many of `count`'s lines and answers the read-lines `keys` hold."""
+    seen = set()
+    for key in keys or ():
+        _, _, number = str(key).rpartition(':')
+        if number.lstrip('-').isdigit():
+            seen.add(int(number) & 0xFFFFFFFF)
+    return len(seen & count.lines) + len(seen & count.answers), count.total
+
+
+def percent(read, total):
+    """A row's whole percentage: 1 to 99 while some is left (never rounded up to 100, nor down to 0 once a line is
+    read), 100 once all of it is."""
+    if total <= 0 or read >= total:
+        return 100
+    return min(99, max(1 if read else 0, read * 100 // total))
+
+
+# -- the library's record of counts ------------------------------------------------------------------------------
+
+_lock = threading.Lock()
+_MAGIC = b'UNRD'
+
+
+def _path(library, record):
+    return Path(library.directory) / 'derived' / f'unread-{COUNT_VERSION}-{record["id"]}.bin'
+
+
+def _held(library):
+    held = getattr(library, '_unread_counts', None)
+    if held is None:
+        held = {}
+        try:
+            library._unread_counts = held
+        except AttributeError:
+            pass
+    return held
+
+
+def encode(count):
+    lines, answers = sorted(count.lines), sorted(count.answers)
+    return _MAGIC + struct.pack(f'>II{len(lines)}I{len(answers)}I', len(lines), len(answers), *lines, *answers)
+
+
+def decode(data):
+    if data[:4] != _MAGIC or len(data) < 12:
+        raise ValueError('not an unread count')
+    lines, answers = struct.unpack_from('>II', data, 4)
+    if len(data) != 12 + 4 * (lines + answers):
+        raise ValueError('a truncated unread count')
+    words = struct.unpack_from(f'>{lines + answers}I', data, 12)
+    return Count(frozenset(words[:lines]), frozenset(words[lines:]))
+
+
+def known(library, record):
+    """An episode's Count if it was made (in memory, or kept in the library's `derived` folder), else None; also None
+    for an episode whose lines aren't counted (`counted`)."""
+    if not counted(record):
+        return None
+    held = _held(library)
+    with _lock:
+        found = held.get(record['id'])
+    if found is not None:
+        return found
+    try:
+        found = decode(_path(library, record).read_bytes())
+    except (OSError, ValueError):
+        return None
+    with _lock:
+        held[record['id']] = found
+    return found
+
+
+def measure(library, record):
+    """Count an episode (on a background thread: about 70 ms on a PC) and keep it. An episode that can't be read counts
+    as nothing, which no row shows."""
+    if not counted(record):
+        return None
+    try:
+        found = count_programs(library.open_episode(record['id']).programs)
+    except Exception as error:      # (a damaged or missing file: no mark)
+        logging.warning('Unread: %s not counted: %s', record.get('name'), error)
+        found = Count(frozenset(), frozenset())
+    with _lock:
+        _held(library)[record['id']] = found
+    if getattr(library, 'remember_checks', False):
+        path = _path(library, record)
+        try:
+            path.parent.mkdir(exist_ok=True)
+            staged = path.with_name(f'{path.name}.{threading.get_ident()}.part')
+            staged.write_bytes(encode(found))
+            staged.replace(path)
+        except OSError as error:
+            logging.warning('Unread: the count of %s is not kept: %s', record.get('name'), error)
+    return found

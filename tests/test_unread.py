@@ -1,0 +1,160 @@
+"""Unread marks (owner, 2026-12-06, from a tester's idea; ROADMAP 3.65): an episode's countable lines and answers
+(unread.py), how much of it the read-lines record holds, and the counts the library keeps."""
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from zlib import crc32
+
+from exp_runtime import unread
+from exp_runtime.runtime import Session
+from test_runtime import Resources, answer_screen, branching_program, host_call, text_words
+from test_vm import program
+
+
+def line(text):
+    return crc32(text.encode('utf-8'))
+
+
+def answer(text):
+    return crc32(b'picked:' + text.encode('utf-8'))
+
+
+class CountTests(unittest.TestCase):
+    def test_a_storys_lines_and_answers_are_found_and_its_titles_are_not(self):
+        count = unread.count_programs({25001: branching_program()})
+        self.assertEqual(count.lines, {line('Went left.'), line('Went right.')})
+        self.assertEqual(count.answers, {answer('Left'), answer('Right')})      # (the choice's title and question aren't lines)
+
+    def test_every_line_service_reads_its_own_argument(self):
+        words, (plain, marked, named_title, named, styled, narrated, top, built) = text_words(
+            'Plain.', 'Marked.', 'Title', 'Named.', 'Styled.', 'Narrated.', 'Top.', 'Built answer')
+        count = unread.count_programs({25001: program(
+            *host_call(13, plain, 4),
+            *host_call(13, -2, marked, 4),          # (a style marker first: the text is second)
+            *host_call(15, named_title, named),
+            *host_call(76, -3, named_title, styled, 0, 0),       # (engine.hd_named_refs: past the marker)
+            *host_call(65, 3, narrated, 0),
+            *host_call(37, top),
+            *host_call(33, named_title, named, 0),  # (a message panel: one key, no text)
+            *host_call(3, built, -999, 1), *host_call(4, 0),
+            0x33, words=words)})
+        self.assertEqual(count.lines, {line(t) for t in ('Plain.', 'Marked.', 'Named.', 'Styled.', 'Narrated.', 'Top.', '')})
+        self.assertEqual(count.answers, {answer('Built answer')})
+
+    def test_a_routines_parameter_is_followed_to_its_calls(self):
+        # say(text): `push text, SAVE_RETURN, jump say` twice; say: push FP, FP = SP, LOAD_FRAME(-3), push 0, call 13
+        words, (first, second) = text_words('First.', 'Second.')
+        count = unread.count_programs({25001: program(
+            (0x1a, first), 0x42, (0x29, 8),
+            (0x1a, second), 0x42, (0x29, 8),
+            0x33, 0x33,
+            0x48, 0x4a, (0x41, -3), (0x1a, 0), (0x1f, 13 << 8 | 2), 0x22, 0x43,
+            words=words)})
+        self.assertEqual(count.lines, {line('First.'), line('Second.')})
+
+    def test_a_rewritten_call_is_followed_through_its_trampoline_and_shim(self):
+        # tools/translate/kiwi_rewrite.py: the call site pushes its arguments and jumps to a trampoline (push the site,
+        # jump to the shim), whose call never falls through; the shim reads the arguments under the return address
+        words, (first, second) = text_words('Via shim one.', 'Via shim two.')
+        count = unread.count_programs({25001: program(
+            (0x1a, first), (0x1a, 7), (0x29, 10),           # 0-2: a site, its arguments (text, speaker)
+            (0x1a, second), (0x1a, 7), (0x29, 12),          # 3-5
+            0x33, 0x33, 0x33, 0x33,                         # 6-9
+            (0x1a, 2), (0x29, 14),                          # 10-11: trampoline for site 2
+            (0x1a, 5), (0x29, 14),                          # 12-13: trampoline for site 5
+            0x48, 0x4a, (0x41, -4), (0x41, -3), (0x1f, 13 << 8 | 2), 0x22, (0x19, 2), 0x43,
+            words=words)})
+        self.assertEqual(count.lines, {line('Via shim one.'), line('Via shim two.')})
+
+    def test_a_text_stored_in_a_word_is_found_where_the_word_is_shown(self):
+        words, (first, second) = text_words('Stored one.', 'Stored two.')
+        slot = len(words)
+        count = unread.count_programs({25001: program(
+            (0x1a, slot), (0x1a, first), 0x3e, 0x15,
+            (0x40, slot), (0x1a, 0), (0x1f, 13 << 8 | 2),
+            (0x1a, slot), (0x1a, second), 0x3e, 0x15,
+            (0x40, slot), (0x1a, 0), (0x1f, 13 << 8 | 2), 0x33,
+            words=words, gap=1)})
+        self.assertEqual(count.lines, {line('Stored one.'), line('Stored two.')})
+
+    def test_an_answer_with_a_name_in_it_isnt_counted(self):
+        # (the record keeps it with the name put in, which a count made without playing can't know)
+        words, (title, options) = text_words('Who?', '$USR|Nobody')
+        count = unread.count_programs({25001: program(*host_call(1, title, options, -1, 0, 1, -1, -1, 0), 0x33,
+                                                      words=words)})
+        self.assertEqual(count.answers, {answer('Nobody')})
+
+    def test_the_keys_a_played_story_records_are_the_ones_counted(self):
+        keys, resources = set(), Resources(branching_program())
+        count = unread.count_programs(resources.programs)
+        seen = []
+        for choice in (0, 1):
+            session = Session(resources)
+            session.read_lines = keys
+            session.advance()
+            answer_screen(session, choice)
+            while not session.episode_exited and session.pending is not None and session.pending.name == 'dialogue':
+                answer_screen(session)
+            seen.append(unread.progress(count, keys))
+        self.assertEqual(seen, [(2, 4), (4, 4)])        # (one way: a line and an answer of each; both: all of it)
+
+
+class ProgressTests(unittest.TestCase):
+    def test_progress_matches_by_text_and_leaves_out_what_isnt_counted(self):
+        count = unread.Count(frozenset({line('A'), line('B')}), frozenset({answer('Yes')}))
+        keys = {f'25001:{(7 << 32) | line("A")}', f'25002:{(9 << 32) | line("A")}',        # (one text, two calls)
+                f'25001:{(3 << 32) | answer("Yes")}', f'25001:{(4 << 32) | line("Score: 50")}', 'junk'}
+        self.assertEqual(unread.progress(count, keys), (2, 3))
+        self.assertEqual(unread.progress(count, None), (0, 3))
+
+    def test_a_percentage_never_rounds_to_all_or_nothing(self):
+        self.assertEqual([unread.percent(r, t) for r, t in ((0, 50), (1, 500), (499, 500), (250, 500), (5, 5), (0, 0))],
+                         [0, 1, 99, 50, 100, 100])
+
+    def test_the_translated_stories_arent_counted(self):
+        for pack in (31000, 31100, 31200, 31300, 31600, 31700):
+            self.assertFalse(unread.counted(dict(id='x', pack_id=pack)))
+        for pack in (101, 31400, 31500, 31650, 31900, 32000, None):
+            self.assertTrue(unread.counted(dict(id='x', pack_id=pack)))
+
+
+class KeptTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.opened = []
+
+        def open_episode(key):
+            self.opened.append(key)
+            return SimpleNamespace(programs={25001: branching_program()})
+        self.library = SimpleNamespace(directory=self.root, remember_checks=True, open_episode=open_episode)
+
+    def test_a_count_is_made_once_kept_and_read_back(self):
+        record = dict(id='e' * 64, name='Story.exp', pack_id=101)
+        self.assertIsNone(unread.known(self.library, record))
+        made = unread.measure(self.library, record)
+        self.assertEqual(made.total, 4)
+        self.assertEqual(unread.known(self.library, record), made)
+        self.assertEqual(len(list((self.root / 'derived').glob(f'unread-{unread.COUNT_VERSION}-eee*.bin'))), 1)
+        fresh = SimpleNamespace(directory=self.root)        # (another opening of the library: from the file)
+        self.assertEqual(unread.known(fresh, record), made)
+        self.assertEqual(self.opened, [record['id']])
+        self.assertEqual(unread.decode(unread.encode(made)), made)
+        with self.assertRaises(ValueError):
+            unread.decode(unread.encode(made)[:-1])
+
+    def test_a_translated_story_or_an_unreadable_one_shows_nothing(self):
+        self.assertIsNone(unread.measure(self.library, dict(id='t' * 64, pack_id=31300)))
+        self.assertEqual(self.opened, [])
+
+        def broken(key):
+            raise OSError('gone')
+        self.library.open_episode = broken
+        with self.assertLogs(level='WARNING'):
+            self.assertEqual(unread.measure(self.library, dict(id='b' * 64, name='Broken.exp')).total, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

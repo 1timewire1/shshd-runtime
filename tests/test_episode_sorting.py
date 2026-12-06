@@ -162,6 +162,35 @@ class ModelTests(unittest.TestCase):
                                            ('No Trophy', ['Football: Halloween'])])
         self.assertEqual(model.subtitle(self.records[2]), 'SEASON 2 - Airdate: 04/01/2010')
 
+    def test_unread_groups_by_count_and_rows_show_the_percentage(self):
+        from exp_runtime import unread
+        dough, halloween, road = (r['id'] for r in self.records)
+        count = unread.Count(frozenset({1, 2, 3, 4}), frozenset())
+        key = lambda n: f'25001:{(5 << 32) | n}'
+        reading = ({dough: {key(1)}, halloween: {key(n) for n in (1, 2, 3, 4)}}, frozenset({dough, halloween, road}))
+        with patch('exp_runtime.unread.known', lambda library, record: count):
+            model = self.model('unread', reading=reading)
+            self.assertEqual(self.ids(model), [('Partly Read', ['01: Making Some Dough']), ('Started', ['21: Road Rules']),
+                                               ('Fully Read', ['Football: Halloween'])])
+            self.assertEqual(model.read_percent(self.records[0], {key(1)}), 25)
+            self.assertEqual(model.read_percent(self.records[0], {key(1), key(9)}), 25)      # (a line not counted)
+            self.assertIsNone(model.read_percent(self.records[1], reading[0][halloween]))    # (all of it read)
+            self.assertIsNone(model.read_percent(self.records[2], None))                     # (none of it read)
+            self.assertEqual(model.subtitle(self.records[2]), 'SEASON 2 - Airdate: 04/01/2010')
+            self.assertTrue(model.unread_settled())
+
+    def test_an_episode_not_counted_yet_waits_in_partly_read(self):
+        from exp_runtime import unread
+        dough = self.records[0]['id']
+        counts = {}
+        with patch('exp_runtime.unread.known', lambda library, record: counts.get(record['id'])),                 patch('exp_runtime.unread.measure', lambda library, record: None):
+            model = self.model('unread', reading=({dough: {'25001:5'}}, frozenset({dough})))
+            self.assertEqual(self.ids(model)[0], ('Partly Read', ['01: Making Some Dough']))
+            self.assertIsNone(model.read_percent(self.records[0], {'25001:5'}))
+            self.assertFalse(model.unread_settled())
+            counts[dough] = unread.Count(frozenset({5}), frozenset())
+            self.assertTrue(model.unread_settled())
+
     def test_now_airing_and_an_add_on_games_grid_take_no_sort(self):
         self.assertIsNone(self.model('az', chronological=True).sort)
         self.assertIsNone(self.model('az', grid=lambda rows: rows).sort)
@@ -214,28 +243,90 @@ class ListTests(unittest.TestCase):
                          [('sort', 'categories'), ('sort', 'az'), ('sort', 'recent'), ('sort', 'reading'),
                           ('sort', 'trophies')])
 
-    def test_five_sorts_keep_the_back_button_on_the_card_and_four_keep_their_places(self):
-        from exp_runtime.desktop_episode_list_hd import HdEpisodeList, SortMenu
-        from exp_runtime.desktop_episode_picker import CARD
-        from exp_runtime.episode_sorting import SORTS, TROPHIES
+    @staticmethod
+    def sort_rects(lister, menu):
+        from exp_runtime.desktop_episode_list_hd import HdEpisodeList
+        lister.draw_card = lister.draw_tick_mark = lambda *args: None
+        lister.font = lambda points: pygame.font.Font(None, points)
+        lister.draw_button = lambda *args, **options: None
+        lister.width, lister.hits, lister.pressed = 768, [], None
+        HdEpisodeList.draw_sort_menu(lister, pygame.Surface((10, 10)), menu)
+        left, top = lister.card_top_left
+        return [rect.move(-left, -top) for rect, _ in lister.hits[1:]]
 
-        def rects(menu):
-            lister = self.lister()
-            lister.draw_card = lister.draw_tick_mark = lambda *args: None
-            lister.font = lambda points: pygame.font.Font(None, points)
-            lister.draw_button = lambda *args, **options: None
-            lister.width, lister.hits, lister.pressed = 768, [], None
-            HdEpisodeList.draw_sort_menu(lister, pygame.Surface((10, 10)), menu)
-            top = lister.card_top_left[1]
-            return [rect.move(0, -top) for rect, _ in lister.hits[1:]]
+    def test_five_sorts_keep_the_back_button_on_the_card_and_four_keep_their_places(self):
+        from exp_runtime.desktop_episode_list_hd import SortMenu
+        from exp_runtime.desktop_episode_picker import CARD
+        from exp_runtime.episode_sorting import SORTS, TROPHIES, UNREAD
         pygame.font.init()
-        five = rects(SortMenu('az'))
+        five = self.sort_rects(self.lister(), SortMenu('az', tuple(s for s in SORTS if s != UNREAD)))
         self.assertEqual(len(five), 6)
         self.assertLessEqual(five[-1].bottom, CARD[1])
         self.assertTrue(all(a.bottom <= b.top for a, b in zip(five, five[1:])))     # (none overlap)
-        four = rects(SortMenu('az', tuple(s for s in SORTS if s != TROPHIES)))
+        four = self.sort_rects(self.lister(), SortMenu('az', tuple(s for s in SORTS if s not in (TROPHIES, UNREAD))))
         self.assertEqual([(r.y, r.height) for r in four][0], (86, 58))
         self.assertEqual(four[-1].y, 359)
+
+    def test_six_sorts_take_two_columns_on_the_card(self):
+        # (with Unread, ROADMAP 3.65: a sixth button doesn't fit the card's one column)
+        from exp_runtime.desktop_episode_list_hd import SortMenu
+        from exp_runtime.desktop_episode_picker import CARD
+        pygame.font.init()
+        lister = self.lister()
+        rects = self.sort_rects(lister, SortMenu('unread'))
+        sorts, back = rects[:6], rects[6]
+        self.assertEqual([command for _, command in lister.hits[1:7]],
+                         [('sort', s) for s in ('categories', 'az', 'recent', 'reading', 'trophies', 'unread')])
+        self.assertEqual(len({r.x for r in sorts}), 2)
+        self.assertTrue(all(0 <= r.x and r.right <= CARD[0] for r in sorts))
+        self.assertFalse(any(a.colliderect(b) for i, a in enumerate(rects) for b in rects[i + 1:]))
+        self.assertLessEqual(back.bottom, CARD[1])
+
+    def test_left_and_right_cross_the_two_columns(self):
+        from exp_runtime.desktop_episode_list_hd import SortMenu
+        lister = self.lister(keyboard=True)
+        lister.alert = SortMenu('az')                   # (focus 1: the left column's second)
+        lister.key(pygame.K_RIGHT)
+        self.assertEqual(lister.key(pygame.K_RETURN), ('sort', 'trophies'))
+        lister.key(pygame.K_RIGHT)                      # (past the last column: stays)
+        lister.key(pygame.K_DOWN)
+        self.assertEqual(lister.key(pygame.K_RETURN), ('sort', 'unread'))
+        lister.key(pygame.K_LEFT)                       # (the left column: Categories, A-Z, Recently Played)
+        self.assertEqual(lister.key(pygame.K_RETURN), ('sort', 'recent'))
+        lister.alert = SortMenu('az', ('categories', 'az', 'recent'))
+        lister.key(pygame.K_RIGHT)                      # (one column: no sideways move)
+        self.assertEqual(lister.key(pygame.K_RETURN), ('sort', 'az'))
+
+
+class UnreadTests(unittest.TestCase):
+    def test_partly_read_then_started_then_not_started_then_fully_read(self):
+        from exp_runtime.episode_index import PickerRow
+        from exp_runtime.episode_sorting import unread_rows
+        rows = [PickerRow('a', 'Season 1', (rec('1', 'One'), rec('2', 'Two'))),
+                PickerRow('b', 'Season 2', (rec('3', 'Three'), rec('4', 'Four'), rec('5', 'Five')))]
+        status = {'1': 'none', '2': 'fully', '3': 'partly', '4': 'started', '5': 'partly'}
+        got = unread_rows(rows, lambda r: status[r['id']])
+        self.assertEqual([(row.title, [r['id'] for r in row.episodes]) for row in got],
+                         [('Partly Read', ['3', '5']), ('Started', ['4']), ('Not Started', ['1']), ('Fully Read', ['2'])])
+        self.assertEqual([row.title for row in unread_rows(rows, lambda r: 'none')], ['Not Started'])
+
+    def test_unread_is_offered_whatever_trophies_show(self):
+        from exp_runtime.application import Application
+        from exp_runtime.episode_sorting import UNREAD
+        app = SimpleNamespace(state=SimpleNamespace(episode_sorts={'shs': UNREAD}, show_trophies='off'),
+                              library=SimpleNamespace(game_id='shs'), game_view=None)
+        self.assertIn(UNREAD, Application.episode_sorts_offered(app))
+        self.assertEqual(Application.episode_sort(app), UNREAD)
+
+    def test_the_reading_counts_whats_read_and_played_for_a_rebuild(self):
+        from exp_runtime.application import Application
+        library = SimpleNamespace(episodes=[dict(id='a'), dict(id='b', carries=['old']), dict(id='c')])
+        state = SimpleNamespace(read_lines={'a': {'1:2', '1:3'}}, played={'old': 5.0}, finished={'c'})
+        app = SimpleNamespace(library=library, state=state, saved={'d'})
+        lines, played, signature = Application.unread_reading(app)
+        self.assertEqual((lines, played, signature), ({'a': {'1:2', '1:3'}}, {'b', 'c', 'd'}, (1, 2, 3)))
+        state.read_lines['a'].add('1:4')
+        self.assertNotEqual(Application.unread_reading(app)[2], signature)
 
 
 class TrophyTests(unittest.TestCase):

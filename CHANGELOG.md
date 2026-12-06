@@ -21,6 +21,16 @@
     - A collection's split stories take its place.
     - The Claire Hart cases come last, a group per game.
     - A-Z files the chapters by their names.
+- **How much of an episode you've read** (a tester's idea, owner 2026-12-06; ROADMAP 3.65). In the episode lists, a
+  started episode shows the share of its lines and answers you've seen, such as "17%", beside the trophy. It shows
+  nothing before you start and once you've seen everything.
+  - **The count** comes from a scan of the episode's scripts for every line and answer it could show. It's done in
+    the background and kept in the library's `derived` folder. Lines read before 2026-11-29 were never recorded.
+  - **Which episodes:** SHS and CoD stories, the Claire Hart cases, High School Story, the X360 stories and the
+    novel. The
+    translated stories ('07/'08, New Rules, '11 and Surviving Hollywood) show no mark for now (ROADMAP 3.66).
+  - **Unread sort:** Sort Episodes adds Unread: Partly Read, Started (played or saved but not counted), Not Started
+    and Fully Read, each in the game's order. Its six sorts now sit in two columns; Left and Right move between them.
 - **Split Packs** (owner, 2026-12-05; `reference/PACK_SPLITTING_PLAN.md`). Troublemakers 2 and 3, A New Start 2
   and 3, and five packs with a side story become one episode per story.
   - **Where:** Data Management's Episodes page has Split Packs (SHS and CoD, when a pack is there). It is also offered after

@@ -126,7 +126,8 @@ class ChannelScreenTests(unittest.TestCase):
                                picker_command=commands.append)
         listing = finish(channel.do_picker(''))
         self.assertEqual(listing['rows'][0]['episodes'][0],
-                         dict(id='445a21be098c', title='Football Star', saved=True, finished=False, info=False, trophy=None))
+                         dict(id='445a21be098c', title='Football Star', saved=True, finished=False, info=False, trophy=None,
+                              read=None))
         self.assertIn('no New Game', finish(channel.do_picker('continue'))['error'])
         finish(channel.do_picker('tile football'))
         picker.popup = record

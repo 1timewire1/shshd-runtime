@@ -80,6 +80,7 @@ ROW_TEXT = (41, 104, 221)
 ROW_SUBTITLE_ALPHA = 150
 ICON_SIZE = 34
 TROPHY_SIZE = 24             # C4: a row's best-score trophy, in points (trophy_icon.py)
+READ_SIZE = 17               # ROADMAP 3.65: a row's percentage read, as large as its subtitle
 ICON_RING = (60, 157, 255)
 ICON_GLYPH = (10, 133, 255)
 # An episode played to its end once (owner, 2026-11-19): its icon in green, at the same alphas.
@@ -91,7 +92,15 @@ CHOICE_ACT = ('act',)           # the choice footer's verb button
 SORT_MENU = ('sort_menu',)      # On Demand's sort button: opens SortMenu
 SORT_BUTTON_WIDTH = 196         # (wider than the others: "Recently Played", "Reading Order")
 SORT_OPTION_WIDTH = 300         # the menu's own buttons
+SORT_COLUMN_GAP = 14            # six sorts (with Unread, ROADMAP 3.65) in two columns, this far apart and from the card's edges
+SORT_TICK_ROOM = 44             # a two-column button's label starts past the current sort's tick
 SORT_TITLE = 'Sort Episodes'
+
+
+def sort_menu_rows(menu):
+    """How many rows the sort menu's buttons take: one column of up to five, else two columns."""
+    count = len(menu.sorts)
+    return count if count <= 5 else (count + 1) // 2
 
 
 class SortMenu:
@@ -138,6 +147,7 @@ class HdEpisodeList(HdEpisodePicker):
     trophies = frozenset()
     eligible = frozenset()
     show_trophies = 'earned'
+    read_lines = None               # ROADMAP 3.65: the read-lines record ({library id: keys}) for each row's percentage read
 
     card = None                     # the game's menu card renderer (HdPauseMenu / CodPauseMenu), set by the app
     choosing = None                 # an EpisodeChoice while the list is Data Management's multi-select
@@ -262,11 +272,18 @@ class HdEpisodeList(HdEpisodePicker):
                 and not self.show_restore)
 
     def sort_key(self, key):
-        """The sort menu's keys: Up and Down move its highlight, Enter picks, Escape closes."""
+        """The sort menu's keys: Up and Down move its highlight (Left and Right between its columns, when it has two),
+        Enter picks, Escape closes."""
         menu = self.alert
-        if key in (pygame.K_UP, pygame.K_DOWN):
+        rows = sort_menu_rows(menu)
+        steps = {pygame.K_UP: -1, pygame.K_DOWN: 1}
+        if rows < len(menu.sorts):
+            steps.update({pygame.K_LEFT: -rows, pygame.K_RIGHT: rows})
+        if key in steps:
             if self.keyboard:                           # (the first press shows the highlight where it is)
-                menu.focus = max(0, min(len(menu.sorts) - 1, menu.focus + (1 if key == pygame.K_DOWN else -1)))
+                moved = menu.focus + steps[key]
+                if 0 <= moved < len(menu.sorts):
+                    menu.focus = moved                  # (Left / Right past the last column's end stay put)
             self.keyboard = True
             return None
         if key in (pygame.K_RETURN, pygame.K_SPACE):
@@ -464,6 +481,16 @@ class HdEpisodeList(HdEpisodePicker):
                 width = TROPHY_SIZE * 28 / 26
                 draw_trophy(layer, (right - width / 2) * S, rect.centery * S, TROPHY_SIZE * S, state == 'earned')
                 right -= width + 8
+            # How much of it is read (owner, 2026-12-06, from a tester's idea; ROADMAP 3.65): "73%" beside the trophy, once
+            # started and until all of it is read; a translated story shows none (unread.UNCOUNTED_PACKS).
+            percent = getattr(self.model, 'read_percent', None)
+            read = percent(record, (self.read_lines or {}).get(record['id'])) if percent is not None else None
+            if read is not None:
+                label = f'{read}%'
+                width = self.measure(label, READ_SIZE)
+                self.text(layer, label, READ_SIZE, right - width, rect.y + (rect.height - self.line_height(READ_SIZE)) / 2,
+                          color=self.TEXT_ROW_COLOR, outline=False, alpha=ROW_SUBTITLE_ALPHA)
+                right -= width + 8
         info = None
         if self.model.has_info(record) and self.choosing is None:
             # The info button (this fork), left of the play / pause icon.
@@ -642,6 +669,18 @@ class HdEpisodeList(HdEpisodePicker):
         points = [(cx - 9, cy), (cx - 3, cy + 7), (cx + 10, cy - 8)]
         pygame.draw.lines(layer, color, False, [(round(x * S), round(y * S)) for x, y in points], max(2, round(3.5 * S)))
 
+    def sort_label(self, layer, label, rect):
+        """A two-column sort button's label, white as draw_button's, in the room right of the current sort's tick (the
+        largest size up to 28 points that fits)."""
+        room = rect.width - SORT_TICK_ROOM - 10
+        size = 28
+        text = self.font(size).render(label, True, (255, 255, 255))
+        while text.get_width() > room * S and size > 16:
+            size -= 2
+            text = self.font(size).render(label, True, (255, 255, 255))
+        center = ((rect.x + SORT_TICK_ROOM + room / 2) * S, (rect.y + BUTTON_SIZE[1] / 2 - 2) * S)
+        layer.blit(text, text.get_rect(center=center))
+
     def draw_sort_menu(self, layer, menu):
         """The sort menu on the alert's card: its title, a button per sort (the current one orange; the keyboard's highlight
         drawn pressed), and the back button below them."""
@@ -649,19 +688,27 @@ class HdEpisodeList(HdEpisodePicker):
         from .episode_sorting import SORT_NAMES
         self.draw_card(layer)
         left, top = self.card_top_left
-        # (four sorts as first laid out; five, with Trophies, closer together to keep the back button on the card)
-        title_y, first, step, back_y = (26, 86, 64, 359) if len(menu.sorts) <= 4 else (18, 66, 61, 376)
+        # (four sorts as first laid out; five, with Trophies, closer together to keep the back button on the card; six,
+        # with Unread, in two columns of three)
+        rows = sort_menu_rows(menu)
+        title_y, first, step, back_y = ((26, 86, 64, 359) if len(menu.sorts) <= 4 else (18, 66, 61, 376)
+                                        if rows == len(menu.sorts) else (26, 86, 80, 359))
+        width = SORT_OPTION_WIDTH if rows == len(menu.sorts) else (CARD[0] - 3 * SORT_COLUMN_GAP) // 2
         heading = self.font(32).render(SORT_TITLE, True, self.TEXT_COLOR)
         layer.blit(heading, heading.get_rect(midtop=(FRAME[0] // 2 * S, (top + title_y) * S)))
         # A tap outside the card closes it (the whole frame, under the card's own buttons).
         self.hits.append((self.frame_rect.move(-(self.width - FRAME[0]) // 2, 0), ('dismiss',)))
         for index, sort in enumerate(menu.sorts):
-            rect = pygame.Rect(left + (CARD[0] - SORT_OPTION_WIDTH) // 2, top + first + index * step, SORT_OPTION_WIDTH,
-                               BUTTON_SIZE[1])
+            column, row = divmod(index, rows)
+            x = (left + (CARD[0] - width) // 2 if rows == len(menu.sorts)
+                 else left + SORT_COLUMN_GAP + column * (width + SORT_COLUMN_GAP))
+            rect = pygame.Rect(x, top + first + row * step, width, BUTTON_SIZE[1])
             command = ('sort', sort)
-            self.draw_button(layer, rect.x, rect.y, orange=sort == menu.current, label=SORT_NAMES[sort],
-                             pressed=self.pressed == command or (self.keyboard and menu.focus == index),
-                             width=SORT_OPTION_WIDTH)
+            two = rows < len(menu.sorts)
+            self.draw_button(layer, rect.x, rect.y, orange=sort == menu.current, label=' ' if two else SORT_NAMES[sort],
+                             pressed=self.pressed == command or (self.keyboard and menu.focus == index), width=width)
+            if two:
+                self.sort_label(layer, SORT_NAMES[sort], rect)
             if sort == menu.current:
                 self.draw_tick_mark(layer, rect.x + 30, rect.centery - 2)
             self.hits.append((rect, command))

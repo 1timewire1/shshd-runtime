@@ -106,7 +106,8 @@ it's done, so real clocks (fades, timers) run as in play.
     trophies [TEXT]             C4's best-score trophies: the earned ones (id, title), a bundle's earned chapters, how
                                 many can be earned, Show Trophies and Bonus Scenes; in a story, this play's (`story`:
                                 its earned chapter keys, whether a bonus the setting opened plays, the script's bonus
-                                tests). `picker` rows carry `trophy` (earned, unearned or none, as drawn) and `state`
+                                tests). `picker` rows carry `trophy` (earned, unearned or none, as drawn), `read` (the
+                                percentage read a list row draws, ROADMAP 3.65; null for none) and `state`
                                 a bundle's chapter menu's `marks`
     poke number KEY [VALUE [CHARACTER]] | poke word ADDRESS [VALUE]   read or set a story's number (SHS/CoD's score is
                                 key 2000) or script data word ('07/'08's story counters), to reach a score's ending
@@ -1477,7 +1478,7 @@ class Commands:
         an episode (a new one starts; one with a save opens its New Game / Continue popup), `picker new|continue|load|
         delete|close` presses the popup's New Game, Continue, Load Save (F6), Delete Save or back, `picker info TITLE|ID` its info
         button, `picker restore` the Restore button, `picker back` Back. `picker sort` presses On Demand's sort button
-        (its menu opens: `window`), `picker sort categories|az|recent|reading|trophies` picks that sort as the menu does (owner,
+        (its menu opens: `window`), `picker sort categories|az|recent|reading|trophies|unread` picks that sort as the menu does (owner,
         2026-12-05); the rows report each header's title, and `sort` names the list's sort."""
         app = self.app
         picker = getattr(app, 'picker', None)
@@ -1490,10 +1491,12 @@ class Commands:
             from .trophy_icon import shown
             mode = getattr(picker, 'show_trophies', 'earned')
             trophies, eligible = getattr(picker, 'trophies', set()), getattr(picker, 'eligible', frozenset())
+            lines, percent = getattr(picker, 'read_lines', None) or {}, getattr(model, 'read_percent', None)
             rows = [dict(title=row.title, episodes=[
                 dict(id=r['id'][:12], title=model.label(r), saved=r['id'] in app.saved,
                      finished=r['id'] in getattr(app, 'finished', ()), info=bool(model.has_info(r)),
-                     trophy=shown(mode, r['id'], trophies, eligible))      # (C4: what the row or tile draws)
+                     trophy=shown(mode, r['id'], trophies, eligible),     # (C4: what the row or tile draws)
+                     read=percent(r, lines.get(r['id'])) if percent and app.picker_style != 'tile' else None)
                 for r in row.episodes]) for row in model.rows]
             for row, shown_row in zip(rows, model.rows if hasattr(model, 'subtitle') else ()):
                 for entry, record in zip(row['episodes'], shown_row.episodes):
