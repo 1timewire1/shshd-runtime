@@ -15,6 +15,10 @@
     Trophy. Each group stays in the game's order, and each row names its category. The menu offers it only while
     Extras' Show Trophies is on. A remembered Trophies sort falls back to Categories while it's off.
   - Every header still folds. The sources and matches are in `docs/EPISODE_READING_ORDER.md`.
+  - **The add-on games** (owner, 2026-12-06): the translated games, High School Story, Claire Hart and the others
+    have the button too, each with its own sort and only the sorts that suit it. Reading Order is left out, and so is
+    Recently Played where Now Airing already is that. Trophies needs a trophy episode, and Unread an episode with a
+    count (not the translated stories yet). A game with one flat list calls its usual order All Episodes.
   - **Cause of Death** has the same four sorts (`reference/COD_SPLIT_SORT_PLAN.md`). Its Reading Order follows the
     spreadsheet's CoD columns, with a header for each Volume and its name ("Volume 7: The Ladykiller"):
     - Side stories and story collections sit where they are read.

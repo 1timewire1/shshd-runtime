@@ -2668,25 +2668,46 @@ class Application:
         """Episodes On Demand's sort for the open game (episode_sorting.SORTS; owner, 2026-12-05), or None where it has
         none (an add-on game's lists)."""
         from .episode_sorting import CATEGORIES, SORTED_GAMES
-        if self.game_view is not None or self.library is None or game_id(self.library) not in SORTED_GAMES:
+        if self.library is None or (self.game_view is None and game_id(self.library) not in SORTED_GAMES):
             return None
-        sort = (getattr(self.state, 'episode_sorts', None) or {}).get(game_id(self.library))
+        sort = (getattr(self.state, 'episode_sorts', None) or {}).get(Application.episode_sort_key(self))
         return sort if sort in Application.episode_sorts_offered(self) else CATEGORIES
+
+    def episode_sort_key(self):
+        """Where the open game's sort is remembered (MenuState.episode_sorts): `shs`, `cod`, or an add-on game's own
+        (`shs/nr`), so each keeps its own."""
+        return self.game_view['key'] if self.game_view is not None else game_id(self.library)
 
     def episode_sorts_offered(self):
         """The sorts the menu offers: all of them, but Trophies only while Extras' Show Trophies is on (owner,
-        2026-12-05; ROADMAP 3.65). A remembered Trophies sort falls back to Categories while it's off."""
-        from .episode_sorting import SORTS, TROPHIES
+        2026-12-05; ROADMAP 3.65). A remembered Trophies sort falls back to Categories while it's off. An add-on game's
+        list (owner, 2026-12-06) leaves out what doesn't suit it: Reading Order (SHS's and CoD's own); Recently Played
+        where its Now Airing already is that; Trophies where none of its episodes has one; Unread where none is counted
+        (the translated stories: ROADMAP 3.66)."""
+        from .episode_sorting import READING, RECENT, SORTS, TROPHIES, UNREAD
+        left_out = set()
         if getattr(self.state, 'show_trophies', 'earned') == 'off':
-            return tuple(sort for sort in SORTS if sort != TROPHIES)
-        return SORTS
+            left_out.add(TROPHIES)
+        if self.game_view is not None and self.library is not None:
+            left_out.add(READING)
+            if self.airing_name() == RECENTLY_PLAYED:
+                left_out.add(RECENT)
+            keep = self.episode_filter()
+            records = [record for record in self.library.episodes if keep(record)]
+            eligible = self.trophy_eligible()
+            if not any(record['id'] in eligible for record in records):
+                left_out.add(TROPHIES)
+            from . import unread
+            if not any(unread.counted(record) for record in records):
+                left_out.add(UNREAD)
+        return tuple(sort for sort in SORTS if sort not in left_out)
 
     def set_episode_sort(self, sort):
         """Episodes On Demand in another sort: remembered for the game, and the list built again in it, scrolled to the
         episode it had selected."""
         if sort not in Application.episode_sorts_offered(self) or self.episode_sort() is None:
             return
-        self.state.episode_sorts[game_id(self.library)] = sort
+        self.state.episode_sorts[Application.episode_sort_key(self)] = sort
         self._attempt(self.state.persist)
         if self.picker is not None:
             self.picker.alert = None
@@ -2767,14 +2788,14 @@ class Application:
                 model = PickerModel(self.library, chronological=style == 'airing', keep=keep, grid=grid,
                                     airdates=airdates, sort=sort,
                                     played=self.played_times() if sort == RECENT else None, trophies=trophies,
-                                    reading=reading[:2] if reading else None)
+                                    reading=reading[:2] if reading else None, grid_sorts=grid is not None)
             else:
                 strings = self.renderer.strings
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
                                     chronological=style == 'airing', title_language=self.state.title_language,
                                     keep=keep, grid=grid, airdates=airdates, sort=sort,
                                     played=self.played_times() if sort == RECENT else None, trophies=trophies,
-                                    reading=reading[:2] if reading else None)
+                                    reading=reading[:2] if reading else None, grid_sorts=grid is not None)
             if style == 'airing' and self.game_view is not None and not airdates and story:
                 from .game_chooser import story_labels
                 model.story_order = story               # (the list's title, and each row says which list it is in)

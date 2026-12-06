@@ -202,6 +202,21 @@ class ModelTests(unittest.TestCase):
         self.assertIsNone(self.model('az', chronological=True).sort)
         self.assertIsNone(self.model('az', grid=lambda rows: rows).sort)
 
+    def test_an_add_on_games_list_takes_the_sort_and_names_its_own_lists(self):
+        # (owner, 2026-12-06: the translated games' lists, and High School Story's, sorted too)
+        from exp_runtime.episode_index import PickerRow
+        flat = lambda rows: [PickerRow('all', '', tuple(r for row in rows for r in row.episodes))]
+        model = self.model('categories', grid=flat, grid_sorts=True)
+        self.assertEqual((model.sort, model.flat_list), ('categories', True))
+        az = self.model('az', grid=flat, grid_sorts=True)
+        self.assertEqual([row.title for row in az.rows], ['F', 'M', 'R'])
+        self.assertEqual(az.subtitle(self.records[1]), az.airdate(self.records[1]))     # (no category to name)
+        kinds = lambda rows: [PickerRow('dates', 'Dates', (self.records[1],)),
+                              PickerRow('main', 'Main Story', (self.records[0], self.records[2]))]
+        self.assertFalse(self.model('categories', grid=kinds, grid_sorts=True).flat_list)
+        az = self.model('az', grid=kinds, grid_sorts=True)
+        self.assertTrue(az.subtitle(self.records[1]).startswith('DATES'))
+
 
 class ListTests(unittest.TestCase):
     def lister(self, sort='reading', **extra):
@@ -387,7 +402,35 @@ class StateAndAppTests(unittest.TestCase):
         self.assertEqual(Application.episode_sort(self.app(game='cod', sorts={'shs': 'az'})), 'categories')
         self.assertEqual(Application.episode_sort(self.app(game='cod', sorts={'cod': 'reading'})), 'reading')
         self.assertIsNone(Application.episode_sort(self.app(game='other')))
-        self.assertIsNone(Application.episode_sort(self.app(game_view=dict(packs={31300}))))
+
+    def addon_app(self, records, sorts=None, airing='Story Order', eligible=(), show_trophies='all'):
+        app = self.app(sorts=sorts, game_view=dict(key='shs/nr', packs={31300}))
+        app.library.episodes = records
+        app.state.show_trophies = show_trophies
+        app.airing_name = lambda: airing
+        app.episode_filter = lambda: (lambda record: True)
+        app.trophy_eligible = lambda: frozenset(eligible)
+        return app
+
+    def test_an_add_on_game_keeps_its_own_sort_among_those_that_suit_it(self):
+        # (owner, 2026-12-06): never Reading Order; Recently Played unless Now Airing is that already; Trophies only
+        # with a trophy episode; Unread only with a counted one (not the translated stories yet: ROADMAP 3.66)
+        from exp_runtime.application import Application
+        from exp_runtime.game_chooser import RECENTLY_PLAYED
+        translated = [dict(id='nr1', pack_id=31300, episode_id=1)]
+        self.assertEqual(Application.episode_sorts_offered(self.addon_app(translated, airing=RECENTLY_PLAYED)),
+                         ('categories', 'az'))
+        self.assertEqual(Application.episode_sorts_offered(self.addon_app(translated)), ('categories', 'az', 'recent'))
+        counted = [dict(id='hss1', pack_id=31650, episode_id=1)]
+        self.assertEqual(Application.episode_sorts_offered(self.addon_app(counted, eligible={'hss1'})),
+                         ('categories', 'az', 'recent', 'trophies', 'unread'))
+        self.assertEqual(Application.episode_sorts_offered(self.addon_app(counted, eligible={'hss1'},
+                                                                          show_trophies='off')),
+                         ('categories', 'az', 'recent', 'unread'))
+        self.assertEqual(Application.episode_sort(self.addon_app(translated, sorts={'shs': 'az'})), 'categories')
+        self.assertEqual(Application.episode_sort(self.addon_app(translated, sorts={'shs/nr': 'az'})), 'az')
+        self.assertEqual(Application.episode_sort(self.addon_app(translated, sorts={'shs/nr': 'reading'})),
+                         'categories')
 
     def test_picking_a_sort_remembers_it_and_builds_the_list_again(self):
         from exp_runtime.application import Application

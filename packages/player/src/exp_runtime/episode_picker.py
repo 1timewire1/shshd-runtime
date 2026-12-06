@@ -38,11 +38,13 @@ class EpisodeInfo:
 class PickerModel:
     def __init__(self, library, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
                 chronological=False, title_language='en', keep=None, grid=None, airdates=None, sort=None, played=None,
-                trophies=None, reading=None):
+                trophies=None, reading=None, grid_sorts=False):
         """`sort`: On Demand's sort (episode_sorting.SORTS; owner, 2026-12-05), for a game's own list by category (not
         Now Airing or an add-on game's grid; SHS's and, since COD_SPLIT_SORT_PLAN.md, CoD's), with `played` ({id: when}, Application.played_times) for Recently
         Played, `trophies` ((earned ids, eligible ids)) for Trophies, and `reading` ((the read lines, {id: keys}; the
-        ids played), Application.unread_reading) for Unread; None or 'categories' lists the categories as before."""
+        ids played), Application.unread_reading) for Unread; None or 'categories' lists the categories as before.
+        `grid_sorts`: an add-on game's list (`grid`, game_chooser.game_list_rows) takes the sort too (owner,
+        2026-12-06)."""
         self.library = library
         # ROADMAP 3.65's counts (unread.py), made on a background thread as the rows ask for them
         self._count_lock = threading.Lock()
@@ -91,7 +93,10 @@ class PickerModel:
         self.airdates = airdates                        # (an add-on game's own: game_chooser.air_dates)
         self.recent = None                              # (F3: Recently Played's {id: last played}, set by Application)
         self.sort, self.away = None, None
-        if sort in SORTS and not chronological and grid is None:
+        self.grid_sorted = grid is not None and grid_sorts
+        # (an add-on game's one header-less list: its Categories is called All Episodes, episode_sorting.sort_name)
+        self.flat_list = self.grid_sorted and not any(row.title for row in self.rows)
+        if sort in SORTS and not chronological and (grid is None or grid_sorts):
             self.sort = sort
             self.trophy_sets = trophies or (frozenset(), frozenset())
             self._sorted_rows(sort, played or {}, mega_label, novel_label)
@@ -117,7 +122,10 @@ class PickerModel:
         (by storyline, with `away` naming the storyline of an episode listed outside its own)."""
         if sort == CATEGORIES:
             return
-        if self.cod is None:
+        if self.grid_sorted:
+            # an add-on game's rows name its own lists by kind (High School Story's), where it has them
+            self._categories = {record['id']: row.title for row in self.rows for record in row.episodes if row.title}
+        elif self.cod is None:
             self._categories = category_labels(self.records, self.variants, self.library.catalog,
                                                mega_label=mega_label, novel_label=novel_label, bundled=is_bundled)
         if sort == ALPHABETICAL:

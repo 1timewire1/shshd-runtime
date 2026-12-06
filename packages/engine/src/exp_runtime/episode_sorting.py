@@ -1,5 +1,6 @@
 """Episodes On Demand's sorts (owner, 2026-12-05; reference/EPISODE_SORTING_PLAN.md): the button beside the list's back
-button switches it between the game's categories (as it always was), A-Z, Recently Played, Reading Order, Trophies and Unread (ROADMAP 3.65). SHS's and
+button switches it between the game's categories (as it always was), A-Z, Recently Played, Reading Order, Trophies and Unread (ROADMAP 3.65). SHS's,
+every add-on game's (2026-12-06: those that suit it) and
 Cause of Death's (COD_SPLIT_SORT_PLAN.md); each game keeps its own (MenuState.episode_sorts).
 
 Rows are episode_index.PickerRow, as the other lists' are; the picker model builds them (episode_picker.PickerModel).
@@ -20,6 +21,12 @@ STILL_TO_EARN, EARNED, NO_TROPHY = 'Trophy Still to Earn', 'Trophy Earned', 'No 
 PARTLY, STARTED, NOT_STARTED, FULLY = 'partly', 'started', 'none', 'fully'
 UNREAD_GROUPS = ((PARTLY, 'Partly Read'), (STARTED, 'Started'), (NOT_STARTED, 'Not Started'), (FULLY, 'Fully Read'))
 SORTED_GAMES = frozenset({'shs', 'cod'})                    # the games whose On Demand has the button
+# (and every add-on game's list (owner, 2026-12-06), with the sorts that suit it: Application.episode_sorts_offered)
+
+
+def sort_name(sort, flat=False):
+    """A sort's name on its button and in the menu: Categories is All Episodes in an add-on game's one flat list."""
+    return 'All Episodes' if flat and sort == CATEGORIES else SORT_NAMES[sort]
 
 # ------------------------------------------------------------------ A-Z
 

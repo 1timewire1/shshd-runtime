@@ -1644,9 +1644,10 @@ class Commands:
             from .desktop_episode_list_hd import SORT_TITLE, SortMenu
             if isinstance(alert, SortMenu):
                 # On Demand's sort menu: a button per sort (the current one named), then Back
-                from .episode_sorting import SORT_NAMES
-                return window('picker', SORT_TITLE, f'Now: {SORT_NAMES[alert.current]}',
-                              [SORT_NAMES[sort] for sort in alert.sorts] + ['Back'],
+                from .episode_sorting import sort_name
+                flat = getattr(picker.model, 'flat_list', False)
+                return window('picker', SORT_TITLE, f'Now: {sort_name(alert.current, flat)}',
+                              [sort_name(sort, flat) for sort in alert.sorts] + ['Back'],
                               lambda i: app.picker_command(('sort', alert.sorts[i]) if i < len(alert.sorts)
                                                            else ('dismiss',)))
             title, text = ((alert.title, ' '.join(t for t in (alert.airdate, alert.price, getattr(alert, 'played', None),

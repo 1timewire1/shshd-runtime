@@ -646,9 +646,10 @@ class HdEpisodeList(HdEpisodePicker):
                              pressed=self.pressed == ('restore',))
         elif self.sortable():
             # On Demand's sort button (owner, 2026-12-05), in Restore's place, named for the list's sort
-            from .episode_sorting import SORT_NAMES
+            from .episode_sorting import sort_name
             restore = pygame.Rect(restore.right - SORT_BUTTON_WIDTH, restore.y, SORT_BUTTON_WIDTH, restore.height)
-            self.draw_button(layer, restore.x, restore.y, label=SORT_NAMES[self.model.sort],
+            self.draw_button(layer, restore.x, restore.y,
+                             label=sort_name(self.model.sort, getattr(self.model, 'flat_list', False)),
                              pressed=self.pressed == SORT_MENU, width=SORT_BUTTON_WIDTH)
             if not dim:
                 self.hits.append((restore, SORT_MENU))
@@ -689,7 +690,8 @@ class HdEpisodeList(HdEpisodePicker):
         """The sort menu on the alert's card: its title, a button per sort (the current one orange; the keyboard's highlight
         drawn pressed), and the back button below them."""
         from .desktop_episode_picker import CARD
-        from .episode_sorting import SORT_NAMES
+        from .episode_sorting import sort_name
+        flat = getattr(self.model, 'flat_list', False)
         self.draw_card(layer)
         left, top = self.card_top_left
         # (four sorts as first laid out; five, with Trophies, closer together to keep the back button on the card; six,
@@ -709,10 +711,11 @@ class HdEpisodeList(HdEpisodePicker):
             rect = pygame.Rect(x, top + first + row * step, width, BUTTON_SIZE[1])
             command = ('sort', sort)
             two = rows < len(menu.sorts)
-            self.draw_button(layer, rect.x, rect.y, orange=sort == menu.current, label=' ' if two else SORT_NAMES[sort],
+            self.draw_button(layer, rect.x, rect.y, orange=sort == menu.current,
+                             label=' ' if two else sort_name(sort, flat),
                              pressed=self.pressed == command or (self.keyboard and menu.focus == index), width=width)
             if two:
-                self.sort_label(layer, SORT_NAMES[sort], rect)
+                self.sort_label(layer, sort_name(sort, flat), rect)
             if sort == menu.current:
                 self.draw_tick_mark(layer, rect.x + 30, rect.centery - 2)
             self.hits.append((rect, command))
