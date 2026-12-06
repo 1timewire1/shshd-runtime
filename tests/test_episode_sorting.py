@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -190,6 +191,12 @@ class ModelTests(unittest.TestCase):
             self.assertFalse(model.unread_settled())
             counts[dough] = unread.Count(frozenset({5}), frozenset())
             self.assertTrue(model.unread_settled())
+            # (each count made in the background is told to the list, whose kept rows then draw again: g54, 2026-12-06)
+            for _ in range(200):
+                if model.counted:
+                    break
+                time.sleep(0.01)
+            self.assertGreaterEqual(model.counted, 1)
 
     def test_now_airing_and_an_add_on_games_grid_take_no_sort(self):
         self.assertIsNone(self.model('az', chronological=True).sort)

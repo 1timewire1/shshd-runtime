@@ -48,6 +48,7 @@ class PickerModel:
         self._count_lock = threading.Lock()
         self._count_wanted, self._count_thread, self._percents = {}, None, {}
         self.reading, self.unread_waiting = reading, set()
+        self.counted = 0                # counts made while this list is up (the list's row cache redraws for each)
         self.title_language = title_language
         self.mega_label = mega_label
         self.chronological = chronological
@@ -189,6 +190,7 @@ class PickerModel:
                     return
                 _, record = self._count_wanted.popitem()
             unread.measure(self.library, record)
+            self.counted += 1
 
     def read_percent(self, record, keys):
         """A row's percentage read (owner, 2026-12-06, from a tester's idea; ROADMAP 3.65): 0 to 99 once a line of the

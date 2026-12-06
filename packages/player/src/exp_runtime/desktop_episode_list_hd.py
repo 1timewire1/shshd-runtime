@@ -592,12 +592,14 @@ class HdEpisodeList(HdEpisodePicker):
         # The rows as drawn, with their hit areas, kept while nothing they show changes (the rows redrawn every frame were
         # half of a list's frame on the g54, 2026-11-30: a 28 ms median). Kept only once the list has stood still a frame,
         # so a scroll or a glide doesn't copy each frame; never for the tick lists, a locked list, or while DSi marks may
-        # still arrive from their background measuring.
+        # still arrive from their background measuring. A read count made in the background draws them again (its row's
+        # percentage: ROADMAP 3.65).
         key = None
         if self.choosing is None and self.locked is None and not getattr(self.model.library, 'dsi_backgrounds', False):
             key = (tuple(clip), self.scroll_y, self.keyboard and self.selected, frozenset(self.expanded), id(self.model),
                    id(self.saved), len(self.saved), id(self.finished), len(self.finished), id(self.trophies),
-                   len(self.trophies), id(getattr(self, 'eligible', None)), self.show_trophies, id(self.card))
+                   len(self.trophies), id(getattr(self, 'eligible', None)), self.show_trophies, id(self.card),
+                   getattr(self.model, 'counted', 0), id(self.read_lines))
         kept = self.__dict__.get('_rows')
         if key is not None and kept is not None and kept[0] == key:
             layer.blit(kept[1], clip.topleft)
