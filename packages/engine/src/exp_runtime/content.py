@@ -932,10 +932,6 @@ class ContentLibrary:
         self.brew_08_backgrounds = False    # '07-badged BREW episodes: '08's shared locations (BREW_08_BACKGROUNDS)
         self.ch_portraits = True        # CoD with its portrait addon (PORTRAIT_ADDON): Claire Hart's sharper originals
         self.hollywood_art = True       # the BREW Surviving Hollywood Preview with `shshw`: the demo's own art (OPTIONAL_ART)
-        # "Claire Hart Portraits" (the profile's BORROWED_PORTRAITS): Soul Searching's cast in their Claire Hart faces, which
-        # the player reads from the other game's library (read_borrowed_portraits): {picture key: the add-on's picture}
-        self.ch_cast = True
-        self.borrowed_portraits = {}
         self.dsi_backgrounds = False    # with `shsdsi`: the DSiWare game's two screens for the backgrounds (dsi.py)
         self.dsi_pixels = 'sharp'       # ...enlarged 'sharp' (nearest neighbour) or 'smooth'
         self.dsi_language = 'off'       # ...and its stories' lines in 'fr', 'it', 'de' or 'es' (HD only), or 'off'
@@ -2096,27 +2092,6 @@ def library_has_optional_art(library, switch):
     return addon is not None and hasattr(library, 'addon') and library.addon(addon) is not None
 
 
-def read_borrowed_portraits(library, table):
-    """shshd-runtime: {picture key: bytes}: the pictures the profile's BORROWED_PORTRAITS `table` takes from add-on
-    `table['addon']` of `library` (the other game's: Soul Searching's cast from CoD's `chc`), each the face of its slot in
-    the look of the character's normal face (the add-on's spec `table['spec']`: `pictures`, reference path -> [look, slot,
-    picture]; `looks`, five pictures each). {} without the add-on, or for a spec that isn't so."""
-    found = library.addon(table['addon']) if hasattr(library, 'addon') else None
-    if found is None:
-        return {}
-    archive, out = found[1], {}
-    try:
-        spec = json.loads(archive.read(table['spec']))
-        for key, (face, slot) in table['portraits'].items():
-            picture = spec['pictures'].get(face)
-            if picture is not None:
-                out[key] = archive.read(spec['looks'][picture[0]][slot])
-    except (ContentError, KeyError, IndexError, TypeError, ValueError, OSError) as error:
-        logging.warning('Could not read the %s portraits: %s', table['addon'], error)
-        return {}
-    return out
-
-
 SKIN_CHOICES = ('auto', 'off', 'classic', 'shadows')       # Story UI (owner, 2026-11-24; Claire Hart UI until 2026-11-25)
 OLD_SKIN_CHOICES = {'cases': 'auto', 'all': 'classic'}      # (its first three choices: Off, Claire Hart Cases, Everywhere)
 
@@ -2184,7 +2159,6 @@ class EpisodeResources:
         self._addon_archives = None
         self._required_addons = None
         self._addon_pictures = {}
-        self._borrowed_keys = {}
 
     @property
     def required_addons(self):
@@ -2475,9 +2449,6 @@ class EpisodeResources:
         sharper = self._addon_portrait(resource_id)
         if sharper is not None:
             return sharper
-        borrowed = self._borrowed_portrait(resource_id)
-        if borrowed is not None:
-            return borrowed
         hires = self._hires_portrait(resource_id)
         if hires is not None:
             return self._bank_read(hires)       # already HD-sized: no twin store fill on top
@@ -2563,40 +2534,9 @@ class EpisodeResources:
     def standard_portrait(self, resource_id):
         """The episode's own portrait (raw bytes) that `read_asset`'s hi-res copy stands in for, so the player can
         show the copy at the size the original fills; None when `read_asset` returns no hi-res copy."""
-        if self._hires_portrait(resource_id) is None and self._addon_portrait(resource_id) is None                 and self._borrowed_portrait(resource_id) is None:
+        if self._hires_portrait(resource_id) is None and self._addon_portrait(resource_id) is None:
             return None
         return self.raw_asset(resource_id)
-
-    def _borrowed_key(self, resource_id):
-        """shshd-runtime: the key of one of this episode's pictures in the profile's BORROWED_PORTRAITS (where the
-        table says the story keeps them), or None."""
-        table = getattr(GAMES.get(getattr(self.library, 'game_id', None)), 'BORROWED_PORTRAITS', None)
-        if table is None or resource_id not in table['ids']:
-            return None
-        if resource_id not in self._borrowed_keys:
-            try:
-                key = hashlib.sha1(self.raw_asset(resource_id)).hexdigest()[:20]
-            except (ContentError, KeyError, OSError):
-                key = None
-            self._borrowed_keys[resource_id] = key if key in table['portraits'] else None
-        return self._borrowed_keys[resource_id]
-
-    def _borrowed_portrait(self, resource_id):
-        """shshd-runtime: the other game's picture of this portrait (the profile's BORROWED_PORTRAITS: "Claire Hart
-        Portraits", Soul Searching's cast from CoD's `chc`), while its switch is on and the player could read it; else None."""
-        pictures = getattr(self.library, 'borrowed_portraits', None)
-        table = getattr(GAMES.get(getattr(self.library, 'game_id', None)), 'BORROWED_PORTRAITS', None)
-        if not pictures or table is None or not getattr(self.library, table['switch'], False):
-            return None
-        return pictures.get(self._borrowed_key(resource_id))
-
-    def borrows_portraits(self):
-        """shshd-runtime: whether this episode has portraits the other game's add-on draws (BORROWED_PORTRAITS) and the
-        player could read them, so the switch changes something."""
-        table = getattr(GAMES.get(getattr(self.library, 'game_id', None)), 'BORROWED_PORTRAITS', None)
-        pictures = getattr(self.library, 'borrowed_portraits', None)
-        return bool(table and pictures) and any(pictures.get(self._borrowed_key(resource_id)) is not None
-                                                 for resource_id in table['ids'])
 
     def _addon_portrait(self, resource_id):
         """shshd-runtime: a sharper copy of this picture from the game's optional portrait addon (the profile's

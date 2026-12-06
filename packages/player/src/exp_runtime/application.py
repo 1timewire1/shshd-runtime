@@ -545,7 +545,6 @@ class Application:
         self.apply_java_look()
         self.apply_brew_08_backgrounds()
         self.apply_hollywood_art()
-        self.apply_ch_cast()
         self.apply_dsi()
         self.apply_ch_portraits()
         self.sync_controller()
@@ -1404,7 +1403,6 @@ class Application:
         self.apply_java_look()
         self.apply_brew_08_backgrounds()
         self.apply_hollywood_art()
-        self.apply_ch_cast()
         self.apply_dsi()
         self.apply_ch_portraits()
         self.sync_controller()
@@ -1810,45 +1808,6 @@ class Application:
         self.library.hollywood_art = self.state.hollywood_art
         if self.game:
             self.game.set_hollywood_art(self.state.hollywood_art)
-
-    def apply_ch_cast(self):
-        """"Claire Hart Portraits" reaches the library, with the pictures it borrows from the other game's library
-        (borrowed_portraits); a paused episode draws its portraits afresh."""
-        self.library.ch_cast = self.state.ch_cast
-        self.library.borrowed_portraits = self.borrowed_portraits()
-        if self.game and hasattr(self.game, 'set_ch_cast'):
-            self.game.set_ch_cast(self.state.ch_cast)
-
-    _borrowed = None                    # (game, the other library's library.json stamp, its pictures) for borrowed_portraits
-
-    def borrowed_portraits(self):
-        """{picture key: bytes}: the pictures this game's profile borrows from the other game's library
-        (BORROWED_PORTRAITS: Soul Searching's cast from CoD's `chc`; content.read_borrowed_portraits), read there as
-        base_title_tune reads its tune; {} without that library or add-on. Kept until its library.json changes."""
-        game = getattr(self.library, 'game_id', None)
-        table = getattr(GAMES.get(game), 'BORROWED_PORTRAITS', None)
-        located = getattr(self, 'library_path', None)
-        if table is None or located is None:
-            return {}
-        path = located(table['game']) / 'library.json'
-        try:
-            stamp = path.stat().st_mtime_ns
-        except OSError:
-            return {}
-        if self._borrowed is None or self._borrowed[:2] != (game, stamp):
-            pictures = {}
-            try:
-                from .content import read_borrowed_portraits
-                with ContentLibrary(path.parent) as library:
-                    pictures = read_borrowed_portraits(library, table)
-            except Exception as error:                  # (its pictures unavailable: the episode's own show)
-                logging.warning('Could not read the %s portraits of %s: %s', table['addon'], table['game'], error)
-            self._borrowed = (game, stamp, pictures)
-        return self._borrowed[2]
-
-    def ch_cast_offered(self):
-        """Whether "Claire Hart Portraits" changes something: the other game's library holds the add-on it borrows from."""
-        return bool(self.library) and bool(self.borrowed_portraits())
 
     def apply_dsi(self):
         """"DSi Backgrounds" and "DSi Pixels" reach the library and a paused episode."""
@@ -2337,7 +2296,6 @@ class Application:
         library.shs11_language = state.shs11_language
         library.story_language = state.story_language
         library.ch_portraits = state.ch_portraits
-        self.apply_ch_cast()
         self.expanded_groups = {'saved'}
         self.episode_scroll = 0
         self.picker, self.shot_cache = None, {}
@@ -3512,7 +3470,6 @@ class Application:
         self.game.java_look = self.state.java_look
         self.game.brew_08_backgrounds = self.state.brew_08_backgrounds
         self.game.hollywood_art = self.state.hollywood_art
-        self.game.ch_cast = getattr(self.state, 'ch_cast', True)
         self.game.dsi_backgrounds, self.game.dsi_pixels = self.state.dsi_backgrounds, self.state.dsi_pixels
         self.game.preferred_language = self.state.preferred_language
         self.game.dsi_language = self.state.dsi_language
@@ -3652,8 +3609,6 @@ class Application:
         self.state.java_look = self.game.java_look
         self.state.brew_08_backgrounds = self.game.brew_08_backgrounds
         self.state.hollywood_art = self.game.hollywood_art
-        if hasattr(self.game, 'ch_cast'):
-            self.state.ch_cast = self.game.ch_cast
         self.state.dsi_backgrounds, self.state.dsi_pixels = self.game.dsi_backgrounds, self.game.dsi_pixels
         if hasattr(self.game, 'preferred_language'):
             self.state.preferred_language = self.game.preferred_language
@@ -4081,7 +4036,7 @@ class Application:
                                'skip_ad_intros', 'autoplay', 'limited_animations', 'disable_choice_timer',
                                'hires_portraits', 'ms3_characters', 'java_look', 'smartphone_music', 'word_grid_skin', 'grids_as_memory', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'undo', 'ch_portraits', 'sd_tints',
                                'dim_backdrops', 'ch_43', 'cast_couples', 'date_salvage', 'arena_minigames', 'brew_08_backgrounds', 'hollywood_art', 'dsi_backgrounds',
-                               'arena_skin', 'unlimited_hints', 'ch_cast'):
+                               'arena_skin', 'unlimited_hints'):
                     raise ValueError('Unknown preference')
                 previous = getattr(self.state, key)
                 setattr(self.state, key, ('all' if previous == 'off' else 'off') if key == 'skip_ahead' else not previous)
@@ -4100,8 +4055,6 @@ class Application:
                     self.apply_brew_08_backgrounds()
                 if key == 'hollywood_art':
                     self.apply_hollywood_art()
-                if key == 'ch_cast':
-                    self.apply_ch_cast()
                 if key == 'dsi_backgrounds':
                     self.apply_dsi()
                 if key == 'smartphone_music':

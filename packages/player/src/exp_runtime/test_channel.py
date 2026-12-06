@@ -684,7 +684,7 @@ class Commands:
             out['prompt'] = dict(title=game.host_prompt['session'].pending.details['title'],
                                  text=game.host_prompt['session'].pending.details['text'],
                                  options=list(game.host_prompt['options']))
-        out['switches'] = {key: getattr(game, key) for key in ('undo', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'java_look', 'hollywood_art', 'ch_cast', 'dsi_backgrounds', 'dsi_pixels', 'preferred_language', 'dsi_language', 'shs11_language', 'story_language', 'skip_minigames',
+        out['switches'] = {key: getattr(game, key) for key in ('undo', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'java_look', 'hollywood_art', 'dsi_backgrounds', 'dsi_pixels', 'preferred_language', 'dsi_language', 'shs11_language', 'story_language', 'skip_minigames',
                                                                 'choice_hints', 'autoplay') if hasattr(game, key)}
         panels = self._panels_state(game)
         if panels is not None:

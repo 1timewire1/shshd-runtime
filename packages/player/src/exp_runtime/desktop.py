@@ -458,7 +458,6 @@ class Desktop:
     java_look = False               # translated BREW episodes: the "Java '08 Look" switch (set_java_look)
     brew_08_backgrounds = False     # '07-badged BREW episodes: the "'08 Backgrounds" switch (set_brew_08_backgrounds)
     hollywood_art = True            # the BREW Surviving Hollywood Preview with `shshw`: the "Hollywood Art" switch (set_hollywood_art)
-    ch_cast = True                  # Soul Searching with CoD's `chc`: the "Claire Hart Portraits" switch (set_ch_cast)
     dsi_backgrounds = False         # with `shsdsi`: the "DSi Backgrounds" switch (set_dsi_backgrounds; off by default, owner)
     dsi_pixels = 'sharp'            # ...and "DSi Pixels" (set_dsi_pixels)
     # General's "Preferred Language" (set_preferred_language; owner, 2026-11-18), and what it gives each add-on's stories
@@ -3065,12 +3064,6 @@ class Desktop:
         switch changes something."""
         return optional_art_offered(self.session.resources, 'hollywood_art')
 
-    def ch_cast_switch(self):
-        """shshd-runtime: whether this episode has portraits the other game's add-on draws (BORROWED_PORTRAITS: Soul
-        Searching's cast with CoD's `chc`), so "Claire Hart Portraits" changes something."""
-        resources = self.session.resources
-        return bool(getattr(resources, 'borrows_portraits', None) and resources.borrows_portraits())
-
     def smartphone_switch(self):
         """shshd-runtime: whether this episode has the smartphone's music (SMARTPHONE_MUSIC_PACKS: translated SHS '11
         episodes), so the "Smartphone Music" switch changes something. It only picks what's heard: the engine and a save
@@ -3340,15 +3333,6 @@ class Desktop:
         library = getattr(self.session.resources, 'library', None)
         if library is not None:
             library.brew_08_backgrounds = enabled
-        self._drop_portraits()
-
-    def set_ch_cast(self, enabled):
-        """shshd-runtime: "Claire Hart Portraits": the library serves the borrowed faces from the next portrait drawn
-        (EpisodeResources._borrowed_portrait), so cached portraits are dropped."""
-        self.ch_cast = enabled
-        library = getattr(self.session.resources, 'library', None)
-        if library is not None:
-            library.ch_cast = enabled
         self._drop_portraits()
 
     def set_hollywood_art(self, enabled):
@@ -4827,7 +4811,6 @@ class Desktop:
                     **({'java_look': self.java_look} if self.java_look_switch() else {}),
                     **({'brew_08_backgrounds': self.brew_08_backgrounds} if self.brew_08_switch() else {}),
                     **({'hollywood_art': self.hollywood_art} if self.hollywood_switch() else {}),
-                    **({'ch_cast': self.ch_cast} if getattr(self, 'ch_cast_switch', None) and self.ch_cast_switch() else {}),
                     **({'dsi_backgrounds': DSI_BACKGROUNDS_NAMES[dsi_backgrounds_value(self.dsi_backgrounds, self.dsi_pixels)]}
                        if self.dsi_switch() else {}),
                     **({'sd_portraits': SD_PORTRAITS_NAMES[self.sd_portraits]}
@@ -5273,8 +5256,6 @@ class Desktop:
                 self.set_brew_08_backgrounds(not self.brew_08_backgrounds)
             elif command[1] == 'hollywood_art':
                 self.set_hollywood_art(not self.hollywood_art)
-            elif command[1] == 'ch_cast':
-                self.set_ch_cast(not self.ch_cast)
             elif command[1] == 'dsi_backgrounds':
                 self.set_dsi_backgrounds(not self.dsi_backgrounds)
             elif command[1] == 'smartphone_music':

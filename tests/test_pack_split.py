@@ -4,7 +4,6 @@ two stories to play; the first ends on a "what next?" choice, the second by load
 import json
 from pathlib import Path
 import tempfile
-from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -281,82 +280,6 @@ class AppTests(unittest.TestCase):
                          ['Keep Yours (Standard)', "HD, from Amanda's Valentine's Day"])
         self.assertEqual(pack_split.preselect(both.copies, False), 0)
         self.assertEqual(pack_split.preselect(both.copies, True), 1)
-
-
-class ClaireHartCastTests(unittest.TestCase):
-    """"Claire Hart Portraits" (decision 8): Soul Searching's cast in their Claire Hart faces, from CoD's `chc` add-on in
-    the other library (the SHS profile's BORROWED_PORTRAITS), found by the hash of the episode's own picture."""
-
-    TABLE = dict(switch='ch_cast', game='cod', addon='chc', spec=26998, ids=range(26005, 26008), portraits={})
-
-    def setUp(self):
-        import hashlib
-        self.own = {26005: b'shs claire normal', 26006: b'shs claire angry', 26007: b'a background'}
-        key = lambda data: hashlib.sha1(data).hexdigest()[:20]
-        self.table = dict(self.TABLE, portraits={key(self.own[26005]): ('faces/Claire_Normal', 0),
-                                                 key(self.own[26006]): ('faces/Claire_Normal', 1)})
-        spec = dict(pictures={'faces/Claire_Normal': [1, 0, 28001]},
-                    looks=[[28000] * 5, [28001, 28002, 28003, 28004, 28001]])
-        pictures = {26998: json.dumps(spec).encode(), 28001: b'ch normal', 28002: b'ch angry'}
-        self.addon = SimpleNamespace(read=pictures.__getitem__)
-
-    def other_library(self, held=True):
-        return SimpleNamespace(addon=lambda name: (dict(revision=3), self.addon) if held and name == 'chc' else None)
-
-    def resources(self, on=True, held=True):
-        from exp_runtime.content import EpisodeResources, read_borrowed_portraits
-        library = SimpleNamespace(game_id='shs', ch_cast=on,
-                                  borrowed_portraits=read_borrowed_portraits(self.other_library(held), self.table))
-        resources = object.__new__(EpisodeResources)
-        resources.library, resources._borrowed_keys = library, {}
-        resources.raw_asset = self.own.__getitem__
-        return resources
-
-    def test_each_face_comes_from_its_slot_in_the_characters_look(self):
-        from exp_runtime.content import read_borrowed_portraits
-        found = read_borrowed_portraits(self.other_library(), self.table)
-        self.assertEqual(sorted(found.values()), [b'ch angry', b'ch normal'])
-        self.assertEqual(read_borrowed_portraits(self.other_library(held=False), self.table), {})
-
-    def test_the_story_shows_them_while_the_switch_is_on(self):
-        with patch.dict('exp_runtime.content.GAMES', {'shs': SimpleNamespace(BORROWED_PORTRAITS=self.table)}):
-            on = self.resources()
-            self.assertEqual([on._borrowed_portrait(r) for r in (26005, 26006, 26007)], [b'ch normal', b'ch angry', None])
-            self.assertTrue(on.borrows_portraits())
-            self.assertIsNone(self.resources(on=False)._borrowed_portrait(26005))
-            self.assertIsNone(on._borrowed_portrait(26100))                 # (outside where the story keeps them)
-            missing = self.resources(held=False)
-            self.assertIsNone(missing._borrowed_portrait(26005))
-            self.assertFalse(missing.borrows_portraits())
-
-    def test_the_table_names_five_faces_for_each_of_the_three(self):
-        from exp_runtime.games import GAMES
-        table = GAMES['shs'].BORROWED_PORTRAITS
-        self.assertEqual((table['game'], table['addon'], table['switch'], len(table['portraits'])), ('cod', 'chc', 'ch_cast', 15))
-        faces = sorted(table['portraits'].values())
-        self.assertEqual(len({face for face, _ in faces}), 3)
-        self.assertEqual(sorted({slot for _, slot in faces}), [0, 1, 2, 3, 4])
-
-    def test_the_switch_is_kept_in_player_json(self):
-        with tempfile.TemporaryDirectory() as directory:
-            record = dict(id='a' * 64, pack_id=7, episode_id=20041, titles=['t'] * 5, name='x.exp')
-            library = SimpleNamespace(directory=Path(directory), episodes=[record], select=lambda selector: record)
-            state = MenuState(library)
-            self.assertTrue(state.ch_cast)
-            state.ch_cast = False
-            state.persist()
-            self.assertFalse(MenuState(library).ch_cast)
-
-
-    def test_the_row_is_shs_own_in_extras(self):
-        import os
-        os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
-        from exp_runtime.desktop_pause_hd import HdPauseMenu
-        from exp_runtime.game_chooser import addon_rows
-        self.assertIn('ch_cast', addon_rows('shs', None))
-        self.assertNotIn('ch_cast', addon_rows('cod', None))
-        rows = HdPauseMenu.option_rows(HdPauseMenu.__new__(HdPauseMenu), 'extras', {'ch_cast': True}, {})
-        self.assertIn(('switch', 'Claire Hart Portraits', 'ch_cast'), rows)
 
 
 if __name__ == '__main__':
