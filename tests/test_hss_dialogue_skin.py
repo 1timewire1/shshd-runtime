@@ -2,6 +2,7 @@
 add-on's manifest skin dresses its episodes on Auto as Claire Hart's does CoD's; its names sit at the box's left end
 (`tab.align`), in a face with its own fill and white edge (`outlines`); its Continue has its own size (`pill_size`).
 On made-up art (no High School Story content)."""
+import importlib.util
 import io
 import json
 from pathlib import Path
@@ -14,6 +15,8 @@ from unittest.mock import patch
 from exp_runtime import addon_features as features
 from exp_runtime.dialogue import DialogueLayout
 from exp_runtime.ui_assets import Rect
+
+HAS_NUMPY = importlib.util.find_spec('numpy') is not None  # (tools/translate's art work; CI has none)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'translate'))
 import hss_dialogue_skin  # noqa: E402
@@ -160,6 +163,7 @@ class HssAddonTests(unittest.TestCase):
                                                           else b'new ' + name.encode())
                                for k, name in enumerate(hss_music.MUSIC_TRACKS)})
 
+    @unittest.skipUnless(HAS_NUMPY, 'tools/translate/hss_addon.campus needs numpy')
     def test_the_campus_loses_both_logos(self):
         # two copies of a made-up campus, the same outside the band, each with a red "logo" on its own side
         import hss_addon
