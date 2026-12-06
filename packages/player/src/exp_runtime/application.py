@@ -2254,8 +2254,10 @@ class Application:
             from .score_lines import case_trophy_eligible
             from .score_lines_data import TROPHY
             addons = [a.get('addon') for a in getattr(library, 'addons', None) or ()]
+            from .score_lines import split_trophy_eligible
             cached = (key, frozenset(e['id'] for e in library.episodes
-                                     if e.get('name') in TROPHY or case_trophy_eligible(e, addons)))   # (I1: cases)
+                                     if e.get('name') in TROPHY or split_trophy_eligible(e)
+                                     or case_trophy_eligible(e, addons)))   # (I1: cases)
             self._trophy_eligible = cached
         return cached[1]
 

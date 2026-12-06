@@ -12,6 +12,18 @@
     SHS wiki's era pages). A Football sequel or premium story stays in its place and names its storyline on its
     second line.
   - Every header still folds. The sources and matches are in `docs/EPISODE_READING_ORDER.md`.
+- **Splitting packs into episodes** (owner, 2026-12-05; `reference/PACK_SPLITTING_PLAN.md`; in progress, nothing
+  offers it yet). Troublemakers 2 and 3, A New Start 2 and 3, and five packs with a side story become one episode
+  per story.
+  - **Engine:** a split episode is the pack's own file without the other stories' scripts, plus a record (resource
+    9, `docs/SCHEMA.md` "Split episode extension") naming the pack's menus it answers and where its story ends. It
+    plays the pack's scripts unchanged, so a game saved in the pack carries on in it.
+  - **Library:** `pack_split.plan` lists each story's copies, with the library's own standalones matched by their
+    text. `pack_split.apply` makes the chosen ones, removes the packs, and moves a pack's saved game to the story it
+    was in. A New Start 4 and 5 and Sets 9-12 can only be removed, once every chapter is held.
+  - **New episodes:** Christmas Stories, all of Troublemakers 3, The Christmas Curse, Magic School Homecoming,
+    Paige's Nightmare After Christmas, Mother's Day and Soul Searching. They have release dates and Reading Order
+    places.
 
 ### Fixed
 

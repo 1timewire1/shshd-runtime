@@ -29,6 +29,7 @@ from .games import GAMES, PROFILES, SHS_ANDROID, SHS_IOS, game_id
 from .addons import IDENTIFIER as ADDON_IDENTIFIER, addon_record
 from .episode_languages import import_fields as language_fields
 from .episode_info import import_fields as info_fields
+from .episode_split import import_fields as split_fields
 from .episode_version import episode_revision
 from .presentation import EFFECTS, presentation_record
 from .addon_features import game_table
@@ -1865,6 +1866,7 @@ class ContentLibrary:
                 record.update(authored_fields(archive, record))
                 record.update(language_fields(archive))
                 record.update(info_fields(archive))         # (its own description, resource 8: episode_info.py)
+                record.update(split_fields(archive))        # (the pack it was split out of, resource 9: episode_split.py)
                 revision = episode_revision(archive)
                 if revision is not None:
                     record['revision'] = revision
@@ -2418,6 +2420,11 @@ class EpisodeResources:
         # shshd-runtime: a save made in an older build of this episode with the same scripts, carried over at import
         # (ContentLibrary.move_episode_files; owner, 2026-11-17)
         if any(content == dict(self.identity, episode_sha256=old) for old in (self.record or {}).get('carries', ())):
+            return True
+        # shshd-runtime: a save made in the pack this episode was split out of (pack_split.py), whose scripts it plays
+        # unchanged; it was moved here because its scene is one of this story's (owner, 2026-12-05)
+        split = (self.record or {}).get('split')
+        if isinstance(split, dict) and content == dict(self.identity, episode_sha256=split.get('sha256')):
             return True
         recorded = getattr(self.library, 'recorded_profile', self.library.profile)
         return recorded != self.library.profile and content == dict(self.identity, profile=recorded)

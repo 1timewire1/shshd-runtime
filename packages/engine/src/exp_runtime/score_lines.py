@@ -123,6 +123,20 @@ def chapter_marks(session, tables=None):
     return marks or None
 
 
+def split_trophy_eligible(record, tables=None):
+    """Whether an episode split out of a pack (episode_split.py) can earn a trophy: its pack has trophy lines, in this
+    split's own chapter where the pack is a bundle (one of CHAPTERS' scripts among the split's)."""
+    from .episode_split import table_name
+    if not isinstance(record, dict) or not record.get('split'):
+        return False
+    tables = _tables(tables)
+    name = table_name(record)
+    if name not in tables.TROPHY:
+        return False
+    chapters = tables.CHAPTERS.get(name)
+    return not chapters or bool(set(chapters) & set(record.get('scripts') or ()))
+
+
 def merge(trophies, chapter_trophies, record_id, name, earned, tables=None):
     """Add one play's `earned` chapter keys (Session.trophies) for library episode `record_id` (file `name`) to the
     player's `trophies` (a set of ids) and `chapter_trophies` ({id: set of scripts}). Returns whether anything changed."""

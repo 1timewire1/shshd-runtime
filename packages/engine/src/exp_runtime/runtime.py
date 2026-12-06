@@ -39,6 +39,7 @@ from .shadows_rounds import ShadowsRound
 from .text_input import input_fonts, validate_name
 from .randomness import NativeRandom, RAND48_INITIAL, RAND48_MASK
 from .vm import BudgetExceeded, KiwiVM, StopKind, VMError, VMStop, linked_layout, signed16
+from .episode_split import split_record, table_name
 
 ARENA_FRAME_CAP_MS = 250                # New Rules' arena: the longest a single frame counts (as the minigames cap theirs)
 LINE_KINDS = ('dialogue', 'message_panel')      # what counts as a line read (F4; skip_ahead.TEXT)
@@ -48,6 +49,21 @@ HISTORY_SIZE = 100                               # G1: the History page's entrie
 # story choice in both games, about 2,700 of them; Football Star's trivia is untimed), and a tick says only "picked".
 PICKED_SALT = b'picked:'
 
+
+
+def split_of(resources):
+    """shshd-runtime: the split episode record (episode_split.py) of an episode split out of a pack, or None."""
+    archive = getattr(resources, 'archive', None)
+    if archive is None or not hasattr(archive, 'entries'):
+        return None
+    cached = getattr(resources, '_split_record', False)
+    if cached is False:
+        cached = split_record(archive)
+        try:
+            resources._split_record = cached
+        except AttributeError:
+            pass
+    return cached
 
 def _history_entry(entry):
     """A saved History entry: [kind, speaker, text], an answer's with its choice's point after (Rewind)."""
@@ -349,6 +365,11 @@ class Session:
     def __init__(self, resources: EpisodeResources, *, start_script: int = 25001, ephemeral: bool = False):
         GAMES[game_id(resources)]  # Fail before executing with a missing adapter.
         self.resources = resources
+        # shshd-runtime (pack splitting, episode_split.py; owner, 2026-12-05): a split episode's record (the pack's menus it
+        # answers, where its story ends) or None. `_split_given` counts the menus answered this play: until the last is,
+        # the pack's lines before it are passed unseen. Not saved: a restored game is past them (from_snapshot).
+        self.split = split_of(resources)
+        self._split_given = 0
         # An ephemeral session (a preview capture) never writes the library's shared tree file.
         self.ephemeral = ephemeral
         self.scene = start_script
@@ -1129,7 +1150,8 @@ class Session:
                 self.engine.name_keys = self.name_keys()
                 self.engine.object_portraits = self.object_portraits()
                 self.engine.narration_portrait = bool(presentation_feature(self.resources, 'narration_portrait'))
-                panel = (dict(vars(self.engine.panel)) if self.skip_promos or self.bonus_forced
+                prelude = self._split_prelude()
+                panel = (dict(vars(self.engine.panel)) if self.skip_promos or self.bonus_forced or prelude
                          else None)                                    # (a skipped line leaves it so)
                 action = self.engine.dispatch(self.vm, resource_exists=self.resources.exists)
                 if action.name == 'cutscene':
@@ -1152,6 +1174,12 @@ class Session:
                     if action.name in ('loading', 'set_scene_badge'):
                         prepare_labels(self, action)
                     continue
+                if action.name == 'choice' and self.split is not None:
+                    split = self._split_choice(action)
+                    if split is True:
+                        continue
+                    if split is not None:
+                        return split
                 if action.name == 'choice':
                     _validate_choice(action.details)
                     self.remaining_ms = action.details['timeout_ms'] or None
@@ -1169,6 +1197,13 @@ class Session:
                     self.engine.choice_ms = 0
                 if action.name == 'character_picker':
                     self._place_picker()
+                if prelude and action.name == 'dialogue':
+                    # (a split episode: the pack's lines before its story's menu, "two stories this week!", unseen)
+                    passed = self._pass_promo_line(panel, action, count=False)
+                    if passed is True:
+                        continue
+                    if passed:
+                        return passed
                 if panel is not None:
                     verdict = self._promo_verdict(action)
                     if verdict == 'skip':
@@ -1229,7 +1264,8 @@ class Session:
                 # new scene discards it.
                 self._reveal_transition()
                 return action
-            if request.kind == StopKind.HALT and self.engine.scheduled_scripts:
+            if (request.kind == StopKind.HALT and self.engine.scheduled_scripts
+                    and not self._split_leaves(self.engine.scheduled_scripts[-1][0])):
                 scene, _flag = self.engine.scheduled_scripts[-1]
                 program = self.resources.program(scene)
                 self.engine.scheduled_scripts.pop()
@@ -1567,7 +1603,7 @@ class Session:
         if self.bonus_scenes == 'off' and not self.vm.gates:
             return
         from .score_lines import gates_for
-        name = (getattr(self.resources, 'record', None) or {}).get('name', '')
+        name = table_name(getattr(self.resources, 'record', None) or {})
         gates = gates_for(name, self.scene, self.trophy_tables)
         self.vm.gates = gates
         self.vm.gate_decide = self._decide_gate if gates else None
@@ -1585,7 +1621,7 @@ class Session:
     def _verdict_start(self, action):
         from .score_lines import verdict_start
         from .promo_lines import forms
-        name = (getattr(self.resources, 'record', None) or {}).get('name', '')
+        name = table_name(getattr(self.resources, 'record', None) or {})
         for text, before in forms(action.details):
             start = verdict_start(name, text, self.trophy_tables)
             if start is not None:
@@ -1657,19 +1693,20 @@ class Session:
         """shshd-runtime (C4): a trophy line shown marks its chapter earned (score_lines.trophy_chapter)."""
         if self.bonus_forced:
             return
-        from .score_lines import trophy_chapter
-        name = (getattr(self.resources, 'record', None) or {}).get('name', '')
+        from .score_lines import WHOLE, trophy_chapter
+        name = table_name(getattr(self.resources, 'record', None) or {})
         from .promo_lines import forms
         key = next((key for text, _ in forms(action.details)
                     for key in (trophy_chapter(name, self.scene, text, self.trophy_tables),) if key is not None), None)
         if key is not None:
-            self.trophies.add(key)
+            # (a split episode plays one chapter of its pack: a trophy line there is its own whole trophy)
+            self.trophies.add(WHOLE if self.split is not None else key)
 
     def _promo_lines(self):
         """shshd-runtime (Skip Promos): the line filter for this episode and the kinds the player skips (None: none)."""
         from .promo_lines import PromoFilter, chosen
         kinds = chosen(self.skip_promos)
-        episode = (getattr(self.resources, 'record', None) or {}).get('name', '')
+        episode = table_name(getattr(self.resources, 'record', None) or {})
         promo = self._promo_filter
         if promo is None or (promo.key, promo.episode) != (kinds, episode):
             promo = PromoFilter(kinds, episode, self.promo_tables)
@@ -1719,7 +1756,40 @@ class Session:
             return False                                # (the story fails ahead: play shows the lead-in)
         return probe._promo_probe[:1] == ['skip']
 
-    def _pass_promo_line(self, panel, action=None):
+    def _split_prelude(self):
+        """Whether a split episode's story menu is still ahead (its lines before it are passed unseen)."""
+        return self.split is not None and self._split_given < len(self.split['answers'])
+
+    def _split_choice(self, action):
+        """A split episode (episode_split.py) at one of its pack's menus: a story menu answered for the player (True: run
+        on; or the screen after a scene fade the answer started), or the story's end where the pack offers what's next
+        (the episode's exit, returned). None for any other choice."""
+        at = [self.scene, action.request.pc]
+        for scene, pc, value in self.split['answers'] if self._split_prelude() else ():
+            # once the story is picked a menu it was picked at is its end (Holiday Special's comes back after the story)
+            if [scene, pc] == at and value in action.details.get('values', ()):
+                self._split_given += 1
+                self.pending = action
+                if self._complete_choice(value):
+                    return True
+                return self._finish_transition()
+        if at in self.split['ends']:
+            return self._split_end(action.request)
+        return None
+
+    def _split_leaves(self, scene):
+        """Whether loading script `scene` takes a split episode out of its story (the pack's next one, in a row): it ends
+        there instead (a HALT with the load left undone, as an episode's last script ends)."""
+        return self.split is not None and 'scripts' in self.split and scene not in self.split['scripts']
+
+    def _split_end(self, request):
+        """The split story's end: the scene closed as an episode's own exit closes it (service 7), at the pack's menu."""
+        self.engine.close_episode()
+        self.pending = EngineAction('episode_exit', request, False)
+        self._reveal_transition()
+        return self.pending
+
+    def _pass_promo_line(self, panel, action=None, *, count=True):
         """Answer the promo line just dispatched (`action`), unseen: the panel as it was before it (`panel`), the script
         resumed (True). A line whose answer starts a scene fade (it closes the scene) starts it, its fade-out cut short:
         the screen goes black at once and the next scene fades in as ever (that screen is returned). A lead-in's look
@@ -1734,14 +1804,16 @@ class Session:
                 return False
             self.pending = action
             self._queue_transition(0)
+            if count:
+                self.promo_skipped += 1
+                if self._promo_filter is not None:
+                    self._promo_filter.last_skipped = True
+            return self._finish_transition()
+        self.vm.resume(0)
+        if count:
             self.promo_skipped += 1
             if self._promo_filter is not None:
                 self._promo_filter.last_skipped = True
-            return self._finish_transition()
-        self.vm.resume(0)
-        self.promo_skipped += 1
-        if self._promo_filter is not None:
-            self._promo_filter.last_skipped = True
         return True
 
     def _cut_promo_line(self, action, keep):
@@ -2528,6 +2600,7 @@ class Session:
             if type(state['scene']) is not int or not 0 <= state['scene'] <= 65535:
                 raise SaveError('Invalid saved scene ID')
             session = cls(resources, start_script=state['scene'])
+            session._split_given = len(session.split['answers']) if session.split is not None else 0
             if state['script_sha256'] != digest(session.vm.program.to_bytes()):
                 raise SaveError('Saved script does not match the loaded script')
             session.vm = KiwiVM.from_snapshot(session.vm.program, state['vm'], linked=session.vm.linked)
@@ -2720,7 +2793,10 @@ class Session:
                 if game_id(resources) == 'cod':
                     for unsupported in ('word_grid', 'football', 'loading', 'survey_confirmation'):
                         allowed.pop(unsupported)
-                if name != 'unhandled_yield' and (name not in allowed or request.yield_id not in allowed[name]):
+                if (name == 'episode_exit' and session.split is not None and request.yield_id in allowed['choice']
+                        and [session.scene, request.pc] in session.split['ends']):
+                    pass                                    # (a split story's end at its pack's menu: Session._split_end)
+                elif name != 'unhandled_yield' and (name not in allowed or request.yield_id not in allowed[name]):
                     raise SaveError('Pending screen does not match its native service')
                 if name in MINIGAMES and 'minigame_started' in details:
                     _typed_value(details['minigame_started'], bool)

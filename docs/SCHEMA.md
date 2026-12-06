@@ -550,3 +550,22 @@ store listing's description. The Creator writes it from a project's
 and **Price**; the Claire Hart translators write each case's Pogo gems (the
 whole case's, on both halves of a split one).
 Native players and upstream exp-runtime never read resource 8.
+
+## Split episode extension (shshd-runtime)
+
+An episode split out of a pack (`pack_split.py`; owner, 2026-12-05) carries
+resource **9** beginning with `SHSHD-SPLIT` and a NUL byte, followed by UTF-8
+JSON with `format: "shshd-split"`, `version: 1`, `pack` (`sha256`, `name`,
+`pack_id`, `episode_id`: the pack it came from), `answers` (`[scene, pc,
+value]` rows: the pack's own menus that pick the story, answered for the
+player when the choice whose request is at `pc` in script `scene` comes up;
+the pack's lines before the last of them are passed unseen), `ends` (`[scene,
+pc]` rows: choices where the story is over and the pack would offer what's
+next; the episode ends there) and optionally `scripts` (the story's scripts:
+a scene load of any other ends the episode), `category` and `order` (where it
+is listed, for a story no catalog knows) (`episode_split.py`). The episode
+keeps the pack's scripts byte for byte, so a save made in the pack is accepted
+by it (`EpisodeResources.same_content`), and the name-keyed tables (trophy
+lines, bonus gates, promo lines) are read under the pack's name. The library
+keeps `split`, `category` and `order` in the episode's record at import.
+Native players and upstream exp-runtime never read resource 9.

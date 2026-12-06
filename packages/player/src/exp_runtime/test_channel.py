@@ -2003,10 +2003,11 @@ class Commands:
             session = game.session
             record = getattr(session.resources, 'record', None) or {}
             from .score_lines import gates_for
+            from .episode_split import table_name
             out['story'] = dict(episode=titles.get(record.get('id'), ''), name=names.get(record.get('id')),
                                 scene=session.scene, earned=sorted(session.trophies),
                                 bonus_forced=bool(session.bonus_forced), bonus_scenes=session.bonus_scenes,
-                                gates=sorted((gates_for(record.get('name', ''), session.scene) or {}).items()))
+                                gates=sorted((gates_for(table_name(record), session.scene) or {}).items()))
         return out
 
     def do_poke(self, rest):

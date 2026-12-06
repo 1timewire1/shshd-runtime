@@ -836,6 +836,42 @@ class MenuState:
                     moved = True
         return moved
 
+    def adopt_split(self, progress):
+        """Packs split into episodes (pack_split.apply; owner, 2026-12-05: progress moves): each (old record, new record,
+        scripts, role) of `progress` hands the new one what the player earned in the old. Another copy of the same story
+        (`scripts` None) hands over all of it. A pack's story (`scripts`, its scripts in the pack) hands over a bundle's
+        chapter trophy earned in those scripts, the lines read in them, and when it was last played; a side-story pack's
+        own story (role 'main') also its finished mark and its trophy. Returns whether anything changed."""
+        changed = False
+
+        def add(table, key):
+            nonlocal changed
+            if key not in table:
+                table.add(key)
+                changed = True
+        for old, new, scripts, role in progress:
+            o, n = old['id'], new['id']
+            if o == n:
+                continue
+            if scripts is None or role == 'main':
+                if o in self.finished:
+                    add(self.finished, n)
+                if o in self.trophies:
+                    add(self.trophies, n)
+            if scripts is None:
+                continue
+            names = {str(s) for s in scripts}
+            if self.chapter_trophies.get(o, set()) & set(scripts):
+                add(self.trophies, n)
+            lines = {key for key in self.read_lines.get(o, ()) if key.split(':', 1)[0] in names}
+            if lines - self.read_lines.get(n, set()):
+                self.read_lines.setdefault(n, set()).update(lines)
+                changed = True
+            if o in self.played and self.played[o] > self.played.get(n, 0):
+                self.played[n] = self.played[o]
+                changed = True
+        return changed
+
     def keep_trophies(self, session):
         """C4: the trophies `session` has earned, added to the player's (score_lines.merge). Returns whether any were new;
         the caller persists (checkpoint does)."""
@@ -845,7 +881,8 @@ class MenuState:
             return False
         from .score_lines import merge
         record = session.resources.record
-        return merge(self.trophies, self.chapter_trophies, record['id'], record.get('name', ''), session.trophies)
+        from .episode_split import table_name
+        return merge(self.trophies, self.chapter_trophies, record['id'], table_name(record), session.trophies)
 
     def settle_trophies(self):
         """C4: a bundle whose chapters are all earned (merged from Sync or a backup) has its own trophy."""
