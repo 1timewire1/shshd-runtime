@@ -1569,6 +1569,26 @@ class ListsTests(unittest.TestCase):
         self.assertGreater(story.index('tert_y'), story.index('prim_0004_c'))
         self.assertLess(story.index('sec_jock'), story.index('prim_0011_game'))
 
+    def test_a_guests_own_story_holds_back_the_stories_they_speak_in(self):
+        # (Ellie speaks in The Cookie Crumbles, out a week after her Who's That Girl?: it follows hers; so does her
+        # sequel, though HSS dated it first and doesn't unlock it by hers: Janey's)
+        SCRIPTS['guest.lua'] = (
+            'function outro_g(co)\n' + 'hss.dlg(co,"ELLIE","Hi.")\n' * 10 + 'end\n'
+            'function outro_y(co)\n' + 'hss.dlg(co,"ELLIE","Cookies!")\n' * 2 + 'end\n')
+        self.addCleanup(SCRIPTS.pop, 'guest.lua')
+        quest = lambda q, scene: dict(id=q, end_script=dict(script_name='guest.lua', scene_name=scene))
+        game = self.game([dict(id='special_0001_g2', quest_list=[quest('g2_1', 'outro_g')])])
+        by_id = {c['id']: c for c in game.config['quest_chain_list']}
+        by_id['upsell_0001_g']['quest_list'] = [quest('g_1', 'outro_g')]
+        by_id['tert_y']['quest_list'] = [quest('y_1', 'outro_y')]
+        released = dict(self.RELEASED, tert_y='2015-01-08', special_0001_g2='2014-12')
+        _, _, story = self.groups(game=game, released=released)
+        self.assertGreater(story.index('tert_y'), story.index('upsell_0001_g'))
+        self.assertGreater(story.index('special_0001_g2'), story.index('upsell_0001_g'))
+        # (the guest's own story doesn't wait for its sequel)
+        _, _, before = self.groups(released=released)
+        self.assertEqual(self.after(story, 'upsell_0001_g'), self.after(before, 'upsell_0001_g'))
+
     def test_a_yearly_rerun_is_dated_by_its_first_run_unless_its_text_names_its_year(self):
         import hss_lists
         self.assertIn('seasonal_0087_newyears2018', hss_lists.PLAYED_RUN_DATED)

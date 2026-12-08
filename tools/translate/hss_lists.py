@@ -81,6 +81,7 @@ GATES = {DATES: 'prim_0003_payton', GUESTS: 'prim_0011_game'}
 PLAYED_RUN_DATED = frozenset({'seasonal_0087_newyears2018', 'premium_0124_countdown2018'})
 YEAR = re.compile(r'(20[12]\d)$')
 FIRST_PLACE = 1                     # (the spread starts after Footbrawl: the tutorial's chapter is the game's opening)
+GUEST_DEBUT_LINES = 10              # (the lines that make a Guest Story a guest's first: Monster High School Story, Cleo's)
 
 
 def chain_kind(chain_id):
@@ -220,6 +221,23 @@ def episode_groups(game, episodes=None, staging=hss_staging.load, released=None)
                 introduced.setdefault(name, i)
     cast = {e['chain']: speakers(game, [e['chain']]) for e in sides}
     floors = {}
+    released_at = {e['chain']: (date[e['chain']] or '9', first[e['chain']]) for e in sides}
+    # Who a guest story introduces: each guest no main chapter introduced, by the first of their introductions (HSS's
+    # upsell_ chains) to give them ten lines or more, in release order (Ellie by Who's That Girl?, before The Cookie
+    # Crumbles has her); then any Guest Story (Cleo, by Monster High School Story). Not a sequel first: Janey's second
+    # story is dated before her first, and HSS doesn't unlock it by that one.
+    debut = {}
+    for e in sorted((e for e in sides if kind[e['chain']] == GUESTS),
+                    key=lambda e: (chain_kind(e['chain']) != 'upsell', released_at[e['chain']])):
+        for name, lines in cast[e['chain']].items():
+            if lines >= GUEST_DEBUT_LINES and name not in introduced:
+                debut.setdefault(name, e)
+
+    def guests_met(e):
+        """The guests' first stories it comes after: those of the guests with lines in it, where they came out first."""
+        return [debut[name] for name, lines in cast[e['chain']].items() if lines >= 2 and name in debut
+                and debut[name] is not e and (released_at[debut[name]['chain']] < released_at[e['chain']]
+                                              or (kind[e['chain']] == GUESTS and chain_kind(e['chain']) != 'upsell'))]
 
     def floor(e):
         """Where it may go no earlier than: its staging's chapter, HSS's unlock, its list's milestone, and the main
@@ -249,6 +267,7 @@ def episode_groups(game, episodes=None, staging=hss_staging.load, released=None)
         after = unlock[e['chain']][1]
         if after is not None and after['chain'] in place:
             at = max(at, place[after['chain']])           # (never before what unlocked it)
+        at = max([at] + [place[d['chain']] for d in guests_met(e) if d['chain'] in place])    # (nor a guest's debut)
         place[e['chain']] = max(at, floor(e))
 
     # The older content, spread: each place after Chapters 2-87 in turn takes the next episodes ready for it (their
@@ -258,7 +277,8 @@ def episode_groups(game, episodes=None, staging=hss_staging.load, released=None)
 
     def ready(e, at):
         after = unlock[e['chain']][1]
-        return floor(e) <= at and (after is None or late(after) or after['chain'] in place)
+        return floor(e) <= at and (after is None or late(after) or after['chain'] in place) and \
+            all(d['chain'] in place for d in guests_met(e))
 
     for at in range(FIRST_PLACE, late_from):
         share, taken = max(1, round(len(pending) / (late_from - at))), 0
@@ -297,6 +317,8 @@ def episode_groups(game, episodes=None, staging=hss_staging.load, released=None)
         members = sorted((e for e in episodes if kind[e['chain']] == k), key=list_key)
         in_list.update((e['chain'], n) for n, e in enumerate(members))
     position = {e['chain']: n for n, e in enumerate(order)}
+    for e in order:                                       # (at one place, a guest's debut first)
+        position[e['chain']] = max([position[e['chain']]] + [position[d['chain']] + 0.5 for d in guests_met(e)])
     story = sorted(episodes, key=lambda e: (place[e['chain']], kind[e['chain']] != MAIN,
                                             position.get(e['chain'], 0), kind[e['chain']], in_list[e['chain']]))
     in_story = {e['chain']: n for n, e in enumerate(story)}

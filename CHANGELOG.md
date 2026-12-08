@@ -91,7 +91,8 @@
   - Places the stories, events and dates released with chapters 88-106 where they came out, never before what unlocks
     them. The release dates come from the HSS wiki and the game's announcements (`hss_release_dates.json`).
   - Waits for milestones: no Dates before The Party Girl, and no Guest Stories until the school is saved in The Final
-    Challenge. A story also waits for the chapter that introduces its cast.
+    Challenge. A story also waits for the chapter that introduces its cast, and for a guest's own story when it has
+    them (Ellie's Who's That Girl? before The Cookie Crumbles, Hannah's before This Means War).
   - Spreads the older side episodes about two or three to a chapter, in release order. The Clique Stories fill the
     early chapters. A yearly event goes by its first run, and the hand-placed episodes still keep their places as
     the earliest they can go.
