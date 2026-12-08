@@ -65,8 +65,9 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # hall and Cinderella's hearth from Choices' new pictures; 33 the clique stories'; 34 the unused draft of Soccer Sabotage
 # in Extras (DRAFT_CHAINS); 35 the promos marked for Skip Promos (episode_groups.promos) and five clique stories placed
 # in Story Order; 36 the 22 Extra Credit quizzes in Extras (extra_credit_chains); 37 Date Night and Matchmaker (FREE_DATES);
-# 38 the bubble game's art, backgrounds and sounds (hss_addon.bubble_art).
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 38
+# 38 the bubble game's art, backgrounds and sounds (hss_addon.bubble_art); 39 Story Order by release dates, milestone gates
+# and a spread of two or three side episodes a chapter (hss_lists, hss_release_dates.json).
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 39
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.

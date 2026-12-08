@@ -1453,79 +1453,146 @@ end
 
 
 class ListsTests(unittest.TestCase):
-    """hss_lists (owner, 2026-12-05; HSS_SIDE_CONTENT_PLAN.md §3 step 4): lists by kind and the story order."""
-    def game(self):
+    """hss_lists (owner, 2026-12-05; HSS_SIDE_CONTENT_PLAN.md §3 step 4): lists by kind and the story order, reworked
+    2026-12-08 (release order, spread over the chapters, the milestones)."""
+    MAINS = ('tutorial', 'prim_0001_a', 'prim_0002_b', 'prim_0003_payton', 'prim_0004_c', 'prim_0011_game')
+    RELEASED = {'sec_jock': '2013-09', 'tert_y': '2013-10', 'seasonal_0001_fall': '2013-11',
+                'premium_0001_story': '2014-01', 'tert_x_1': '2014-02', 'tert_x_2': '2014-03', 'date_0001_d': '2013-08',
+                'upsell_0001_g': '2015-01', 'date_0002_g': '2015-02', 'prim_0012_late': '2017-01-01',
+                'tert_0080_late': '2017-02-01', **{m: '2013-08-01' for m in MAINS}}
+
+    def game(self, extra=()):
         def chain(id, *quests):
             return dict(id=id, quest_list=[dict(id=q, viewing_requirements=v) for q, v in quests])
         after = lambda *quests: dict(completed_quests=list(quests))
         game = FakeGame()
         game.config['quest_chain_list'] = [
-            chain('tutorial', ('t_1', None)), chain('prim_0001_a', ('a_1', None)), chain('prim_0002_b', ('b_1', None)),
-            chain('tert_x_1', ('x1_1', after('b_1'))), chain('tert_x_2', ('x2_1', after('x1_1'))),
-            chain('date_0001_d', ('d_1', after('a_1'))), chain('tert_y', ('y_1', after('t_1'))),
-            chain('premium_0001_story', ('s_1', after('a_1'))),
-            chain('seasonal_0001_fall', ('f_1', dict(completed_quests=['t_1'], game_state_property=dict(key='hss.m10')))),
-            chain('seasonal_0002_feb', ('w_1', dict(completed_quests=['b_1'], game_state_property=dict(key='hss.m2')))),
-            chain('sec_jock', ('j_1', None)), chain('tert_hwu', ('h_1', after('t_1')))]
+            *(chain(m, (f'{m}_1', None)) for m in self.MAINS),
+            chain('tert_x_1', ('x1_1', after('prim_0002_b_1'))), chain('tert_x_2', ('x2_1', after('x1_1'))),
+            chain('date_0001_d', ('d_1', after('prim_0001_a_1'))), chain('tert_y', ('y_1', after('tutorial_1'))),
+            chain('premium_0001_story', ('s_1', after('prim_0001_a_1'))),
+            chain('seasonal_0001_fall', ('f_1', dict(completed_quests=['tutorial_1'],
+                                                      game_state_property=dict(key='hss.m10')))),
+            chain('upsell_0001_g', ('g_1', after('prim_0001_a_1'))), chain('date_0002_g', ('dg_1', after('g_1'))),
+            chain('sec_jock', ('j_1', None)), chain('tert_hwu', ('h_1', after('tutorial_1'))),
+            chain('prim_0012_late', ('l_1', None)),
+            chain('seasonal_0002_feb2018', ('w_1', dict(completed_quests=['prim_0002_b_1'],
+                                                         game_state_property=dict(key='hss.m2')))),
+            chain('tert_0080_late', ('t80_1', None)), *extra]
         return game
 
-    def groups(self, staging=lambda chain: {}):
+    def groups(self, staging=lambda chain: {}, game=None, released=None):
         import hss_lists
-        game = self.game()
+        game = game or self.game()
         episodes = [dict(chain=c['id'], episode=n + 1, first_run=c['id'], runs=[c['id']])
                     for n, c in enumerate(game.chains())]
-        out = hss_lists.episode_groups(game, episodes, staging=staging)
+        out = hss_lists.episode_groups(game, episodes, staging=staging,
+                                       released=self.RELEASED if released is None else released)
         chain = {str(e['episode']): e['chain'] for e in episodes}
         lists = {label: [chain[k] for k, v in sorted(out['episodes'].items(), key=lambda kv: kv[1][1]) if v[0] == n]
                  for n, label in enumerate(out['labels'])}
         story = [chain[k] for k, _ in sorted(out['episodes'].items(), key=lambda kv: kv[1][2])]
         return out, lists, story
 
-    def test_each_kind_has_its_list_in_the_plans_order(self):
+    @staticmethod
+    def after(story, chain):
+        """The main chapter an episode follows in the story."""
+        import hss_lists
+        return [c for c in story[:story.index(chain)] if hss_lists.list_of(c) == hss_lists.MAIN][-1]
+
+    def test_each_kind_has_its_list_in_hss_numbering(self):
         out, lists, story = self.groups()
-        self.assertEqual(out['labels'], ['Main Story', 'Side Stories', 'Dates', 'Events', 'Clique Stories', 'Extras'])
+        self.assertEqual(out['labels'], ['Main Story', 'Side Stories', 'Dates', 'Guest Stories', 'Events',
+                                         'Clique Stories', 'Extras'])
         self.assertEqual(out['story_order'], 'Story Order')
-        self.assertEqual(lists['Main Story'], ['tutorial', 'prim_0001_a', 'prim_0002_b'])
-        self.assertEqual(lists['Side Stories'], ['tert_y', 'tert_x_1', 'tert_x_2'])
+        self.assertEqual(lists['Main Story'], [*self.MAINS, 'prim_0012_late'])
+        self.assertEqual(lists['Side Stories'], ['tert_x_1', 'tert_x_2', 'tert_y', 'tert_0080_late'])  # (the config's)
+        self.assertEqual(lists['Dates'], ['date_0001_d', 'date_0002_g'])
         # (the story premiums, then the holidays by month)
-        self.assertEqual(lists['Events'], ['premium_0001_story', 'seasonal_0002_feb', 'seasonal_0001_fall'])
+        self.assertEqual(lists['Events'], ['premium_0001_story', 'seasonal_0002_feb2018', 'seasonal_0001_fall'])
         self.assertEqual(lists['Extras'], ['tert_hwu'])
         from exp_runtime.addon_features import parse
         import json
         parse(json.dumps({'version': 1, 'game': 'shs', 'pack': hss.PACK_ID, 'episode_groups': out}).encode())
 
-    def test_the_story_order_puts_each_after_what_unlocked_it_and_the_rest_last(self):
+    def test_the_older_side_content_is_spread_over_the_chapters_in_release_order(self):
+        # (owner, 2026-12-08: release order, about even over the chapters, never before its floor)
         _, _, story = self.groups()
-        self.assertEqual(story, ['tutorial', 'tert_y', 'seasonal_0001_fall', 'prim_0001_a', 'date_0001_d',
-                                 'premium_0001_story', 'prim_0002_b', 'tert_x_1', 'tert_x_2', 'seasonal_0002_feb',
-                                 'sec_jock', 'tert_hwu'])
+        side = [c for c in story if c in self.RELEASED and c not in self.MAINS and 'late' not in c]
+        # (the date, out first, waits for The Party Girl and then goes ahead of what came out after it)
+        self.assertEqual(side, ['sec_jock', 'tert_y', 'seasonal_0001_fall', 'premium_0001_story', 'date_0001_d',
+                                'tert_x_1', 'tert_x_2', 'upsell_0001_g', 'date_0002_g'])
+        self.assertEqual(self.after(story, 'sec_jock'), 'prim_0001_a')     # (the spread starts after Footbrawl)
+        self.assertGreater(len({self.after(story, c) for c in side}), 3)
+        self.assertEqual(self.after(story, 'tert_x_1'), self.after(story, 'tert_x_2'))   # (a series reads on together)
+        self.assertEqual(story[-1], 'tert_hwu')                             # (the Extras last)
 
-    def test_a_staged_place_moves_it_and_the_series_after_it(self):
-        import hss_lists
-        _, lists, story = self.groups(lambda chain: {'place': 'prim_0002_b'} if chain == 'tert_y' else {})
-        self.assertEqual(lists['Side Stories'], ['tert_x_1', 'tert_x_2', 'tert_y'])
-        self.assertLess(story.index('prim_0002_b'), story.index('tert_y'))
+    def test_the_milestones_hold_dates_and_guests_back(self):
+        # (a Date only after The Party Girl, a Guest Story only after The Final Challenge, a guest's date after them)
+        _, _, story = self.groups()
+        self.assertGreater(story.index('date_0001_d'), story.index('prim_0003_payton'))
+        self.assertGreater(story.index('upsell_0001_g'), story.index('prim_0011_game'))
+        self.assertGreater(story.index('date_0002_g'), story.index('upsell_0001_g'))
+
+    def test_content_released_with_the_later_chapters_follows_the_chapter_out_before_it(self):
+        _, _, story = self.groups()
+        # (by release: the 2017 side story, then February 2018's event, dated by its name and month)
+        self.assertEqual(story[story.index('prim_0012_late'):], ['prim_0012_late', 'tert_0080_late',
+                                                                 'seasonal_0002_feb2018', 'tert_hwu'])
+
+    def test_a_staged_place_is_a_floor(self):
+        _, _, story = self.groups(lambda chain: {'place': 'prim_0004_c'} if chain == 'tert_y' else {})
+        self.assertGreater(story.index('tert_y'), story.index('prim_0004_c'))
         with self.assertRaises(hss.TranslateError):
             self.groups(lambda chain: {'place': 'tert_x_1'} if chain == 'tert_y' else {})
+        import hss_lists
         self.assertEqual(hss_lists.list_of('v0050_prim_0043_quiz2'), hss_lists.MAIN)
         self.assertEqual(hss_lists.list_of('v0049_tert_ezra_6'), hss_lists.SIDE)
         self.assertEqual(hss_lists.list_of('upsell_0003_beckett'), hss_lists.GUESTS)
 
-    def test_at_one_place_a_date_follows_the_guest_story_that_unlocked_it(self):
-        # (Dates list before Guest Stories, but a guest's date comes after their story; a one-list series stays whole)
-        base = self.game
+    def test_someone_a_chapter_introduced_first_holds_a_side_story_back(self):
+        # (Ezra speaks in a main chapter out before his side stories: they follow it; Koh's side story came first)
+        SCRIPTS['cast.lua'] = (
+            'function outro_c4(co)\n' + 'hss.dlg(co,"EZRA","Hi.")\n' * 3 + 'end\n'
+            'function outro_ez(co)\n' + 'hss.dlg(co,"EZRA","Again.")\n' * 2 + 'end\n'
+            'function outro_g(co)\n' + 'hss.dlg(co,"KOH","Yo.")\n' * 3 + 'end\n')
+        self.addCleanup(SCRIPTS.pop, 'cast.lua')
+        game = self.game()
+        quest = lambda q, scene: dict(id=q, end_script=dict(script_name='cast.lua', scene_name=scene))
+        by_id = {c['id']: c for c in game.config['quest_chain_list']}
+        by_id['prim_0004_c']['quest_list'] = [quest('prim_0004_c_1', 'outro_c4')]
+        by_id['prim_0011_game']['quest_list'] = [quest('prim_0011_game_1', 'outro_g')]
+        by_id['tert_y']['quest_list'] = [dict(quest('y_1', 'outro_ez'))]
+        by_id['sec_jock']['quest_list'] = [dict(quest('j_1', 'outro_g'))]
+        released = dict(self.RELEASED, prim_0011_game='2014-06')
+        _, _, story = self.groups(game=game, released=released)
+        self.assertGreater(story.index('tert_y'), story.index('prim_0004_c'))
+        self.assertLess(story.index('sec_jock'), story.index('prim_0011_game'))
 
-        def game():
-            g = base()
-            g.config['quest_chain_list'] += [
-                dict(id='upsell_0001_g', quest_list=[dict(id='g_1', viewing_requirements=dict(completed_quests=['a_1']))]),
-                dict(id='date_0002_g', quest_list=[dict(id='dg_1', viewing_requirements=dict(completed_quests=['g_1']))])]
-            return g
-        self.game = game
-        _, lists, story = self.groups()
-        self.assertEqual(lists['Dates'], ['date_0001_d', 'date_0002_g'])
-        self.assertEqual(story[story.index('prim_0001_a'):story.index('prim_0002_b')],
-                         ['prim_0001_a', 'date_0001_d', 'upsell_0001_g', 'premium_0001_story', 'date_0002_g'])
+    def test_a_yearly_rerun_is_dated_by_its_first_run_unless_its_text_names_its_year(self):
+        import hss_lists
+        self.assertIn('seasonal_0087_newyears2018', hss_lists.PLAYED_RUN_DATED)
+        game = self.game()
+        episodes = [dict(chain=c['id'], episode=n + 1, first_run=c['id'], runs=[c['id']])
+                    for n, c in enumerate(game.chains())]
+        rerun = next(e for e in episodes if e['chain'] == 'seasonal_0002_feb2018')
+        rerun['first_run'], rerun['runs'] = 'seasonal_0001_fall', ['seasonal_0001_fall', 'seasonal_0002_feb2018']
+        episodes = [e for e in episodes if e['chain'] != 'seasonal_0001_fall']
+        out = hss_lists.episode_groups(game, episodes, staging=lambda chain: {}, released=self.RELEASED)
+        order = sorted(out['episodes'], key=lambda k: out['episodes'][k][2])
+        number = str(rerun['episode'])
+        late = str(next(e['episode'] for e in episodes if e['chain'] == 'prim_0012_late'))
+        self.assertLess(order.index(number), order.index(late))            # (its first run's 2013 date)
+
+    def test_a_yearly_reruns_name_and_month_date_it(self):
+        # (the holiday events' first runs have no date of their own: "valentines2015" and its month do)
+        import hss_lists
+        game = self.game()
+        game.config['quest_chain_list'].insert(-3, dict(id='seasonal_0003_hearts2015', quest_list=[dict(
+            id='h15_1', viewing_requirements=dict(game_state_property=dict(key='hss.m2')))]))
+        self.assertEqual(hss_lists.YEAR.search('seasonal_0003_hearts2015')[1], '2015')
+        _, _, story = self.groups(game=game)
+        self.assertGreater(story.index('seasonal_0003_hearts2015'), story.index('premium_0001_story'))
 
     def test_a_side_story_a_staging_detours_to_is_no_episode(self):
         game = FakeGame()

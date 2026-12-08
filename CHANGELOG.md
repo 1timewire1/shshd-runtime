@@ -85,6 +85,18 @@
   - **Soul Searching's opening** (owner, 2026-12-05): with Skip Promos' Other Games on, its Pogo plug for Claire Hart
     goes and one line stays: "This story stars Claire Hart, a clairvoyant who can sense the memories and feelings held
     in personal objects." The same happens in the whole Amanda's Valentine's Day pack.
+- **High School Story's Story Order follows the game's own history** (owner, 2026-12-08). The side episodes had been
+  all over the place: the 2018 events came after chapter 5, and Beckett and the dates came before Payton's dating
+  lesson in The Party Girl. Also, the player talked as if the school were built up already. The order now:
+  - Places the stories, events and dates released with chapters 88-106 where they came out, never before what unlocks
+    them. The release dates come from the HSS wiki and the game's announcements (`hss_release_dates.json`).
+  - Waits for milestones: no Dates before The Party Girl, and no Guest Stories until the school is saved in The Final
+    Challenge. A story also waits for the chapter that introduces its cast.
+  - Spreads the older side episodes about two or three to a chapter, in release order. The Clique Stories fill the
+    early chapters. A yearly event goes by its first run, and the hand-placed episodes still keep their places as
+    the earliest they can go.
+  - Keeps each list in HSS's own numbering, with a series together and a guest's date after their story. Extras stay
+    at the end. The add-on is revision 39.
 
 ### Fixed
 
