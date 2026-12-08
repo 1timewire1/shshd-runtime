@@ -1589,6 +1589,27 @@ class ListsTests(unittest.TestCase):
         _, _, before = self.groups(released=released)
         self.assertEqual(self.after(story, 'upsell_0001_g'), self.after(before, 'upsell_0001_g'))
 
+    def test_a_guest_placed_by_reading_goes_there_on_top_of_the_spread(self):
+        # (owner, 2026-12-08: the guests' introductions as early as their text allows, so the All-Stars join early)
+        import hss_lists
+        from unittest import mock
+        _, _, before = self.groups()
+        with mock.patch.dict(hss_lists.GATES, {hss_lists.GUESTS: 'prim_0001_a'}):
+            _, _, unplaced = self.groups()
+            with mock.patch.dict(hss_lists.GUEST_PLACES, {'upsell_0001_g': 'prim_0002_b'}):
+                _, _, story = self.groups()
+                self.assertEqual(self.after(story, 'upsell_0001_g'), 'prim_0002_b')
+                self.assertGreater(story.index('date_0002_g'), story.index('upsell_0001_g'))
+                # (the other side episodes keep their order; the share they spread by just no longer counts the guest,
+                # so one may follow a chapter later)
+                side = lambda order: [c for c in order if c != 'upsell_0001_g' and hss_lists.list_of(c) != hss_lists.MAIN]
+                self.assertEqual(side(story), side(unplaced))
+                self.assertLess(story.index('upsell_0001_g'), unplaced.index('upsell_0001_g'))
+            with mock.patch.dict(hss_lists.GUEST_PLACES, {'upsell_0001_g': 'tert_y'}):
+                with self.assertRaises(hss.TranslateError):
+                    self.groups()
+        self.assertNotIn('upsell_0001_g', hss_lists.GUEST_PLACES)
+
     def test_a_yearly_rerun_is_dated_by_its_first_run_unless_its_text_names_its_year(self):
         import hss_lists
         self.assertIn('seasonal_0087_newyears2018', hss_lists.PLAYED_RUN_DATED)

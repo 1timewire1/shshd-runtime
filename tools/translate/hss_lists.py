@@ -77,6 +77,29 @@ def month_of(game, chain_id):
 RELEASES = Path(__file__).with_name('hss_release_dates.json')
 # The milestones (owner, 2026-12-08): a list's episodes go no earlier than after this chapter.
 GATES = {DATES: 'prim_0003_payton', GUESTS: 'prim_0011_game'}
+# The guests' introductions, placed by reading them against the chapters (owner, 2026-12-08): as early as their text
+# allows from Chapter 16 (the school built up), about one every two chapters, so the All-Stars join the school early and
+# can be sent where their clique is (HSS itself unlocked most after Chapters 2-9). {chain: the chapter it follows}; the
+# reading stands in for the cast floor, while HSS's unlock, the milestone and a staged place still hold. Each one's
+# sequel stays where release order puts it, but for Lea's three parts, one musical.
+GUEST_PLACES = {
+    'upsell_0003_beckett': 'prim_0015_showdown',       # (a built-up school: "my school isn't like most other ones")
+    'upsell_0007_shane': 'prim_0017_talent_show',      # (its cheer squad and team, ch. 5; Kara still a bully)
+    'upsell_0001_lea': 'prim_0019_pandora',            # (HSS's unlock; an earlier musical, ch. 10; Kara still a bully)
+    'special_0001_lea_2': 'prim_0019_pandora',
+    'special_0002_lea_3': 'prim_0019_pandora',         # (Kara and Max still sneering)
+    'upsell_0005_chase': 'prim_0021_art_festival',     # (Payton a friend; Asher met in Hope's Story III)
+    'upsell_0011_phoebe': 'prim_0023_country_club',    # (Professor Edwin friendly to the school, from ch. 16)
+    'upsell_0013_ryan': 'prim_0025_greek_holiday',     # (the Artist Hangout, ch. 9)
+    'upsell_0015_dizzy': 'prim_0027_presumed',         # (no ties: anywhere after the milestone)
+    'upsell_0017_hannah': 'prim_0029_clash',           # (Mia a friend with a car, ch. 9 and 24)
+    'upsell_0009_twins': 'prim_0031_cheer',            # (your student government, ch. 28)
+    'upsell_0023_calvin': 'prim_0033_big',             # (Ryan's friend; the marching band plays, ch. 33)
+    'upsell_0021_ellie': 'prim_0035_prefinals',        # (Kara's "total losers": before her truce, ch. 53)
+    'upsell_0019_logan': 'prim_0037_games',            # (Payton a friend)
+    'upsell_0025_quinn': 'prim_0039_rumble',           # (Hope at Statton, ch. 33; Kara and Max a couple, to ch. 59)
+    'upsell_0027_janey': 'prim_0041_halftime',         # (Mia's house, Max hostile but there: after ch. 16)
+}
 # Yearly reruns whose text names their year (the run the episode plays: "Happy 2018!"), dated by that run.
 PLAYED_RUN_DATED = frozenset({'seasonal_0087_newyears2018', 'premium_0124_countdown2018'})
 YEAR = re.compile(r'(20[12]\d)$')
@@ -252,6 +275,10 @@ def episode_groups(game, episodes=None, staging=hss_staging.load, released=None)
         gate = GATES.get(kind[e['chain']])
         met = [introduced[name] for name, lines in cast[e['chain']].items() if lines >= 2 and name in introduced
                and (date[main[introduced[name]]['chain']] or '') <= (date[e['chain']] or '9')]
+        if e['chain'] in GUEST_PLACES:
+            if GUEST_PLACES[e['chain']] not in chapter:
+                raise hss.TranslateError(f'{e["chain"]}: GUEST_PLACES names no main-story chapter')
+            met = [chapter[GUEST_PLACES[e['chain']]]]     # (read: in place of the cast floor)
         found = floors[e['chain']] = max(chapter.get(named, 0), unlock[e['chain']][0] or 0, chapter.get(gate, 0), *met)
         return found
 
@@ -274,6 +301,7 @@ def episode_groups(game, episodes=None, staging=hss_staging.load, released=None)
     # floor reached, what unlocked them placed) in release order, as many as leave an even share for the places left; one
     # taken brings the rest of its series that are ready, so a series reads on together until one has to wait.
     pending = [e for e in order if not late(e)]
+    pending.sort(key=lambda e: e['chain'] not in GUEST_PLACES)      # (a placed guest first, once its chapter is reached)
 
     def ready(e, at):
         after = unlock[e['chain']][1]
@@ -281,16 +309,20 @@ def episode_groups(game, episodes=None, staging=hss_staging.load, released=None)
             all(d['chain'] in place for d in guests_met(e))
 
     for at in range(FIRST_PLACE, late_from):
-        share, taken = max(1, round(len(pending) / (late_from - at))), 0
+        # (a placed guest comes on top of a place's share: the rest keep the places release order gives them)
+        spread = [x for x in pending if x['chain'] not in GUEST_PLACES]
+        share, taken = max(1, round(len(spread) / (late_from - at))), 0
         while taken < share:
             e = next((x for x in pending if ready(x, at)), None)
             if e is None:
                 break
-            for x in [e] + [x for x in pending if x is not e and root[x['chain']][0] is root[e['chain']][0]]:
+            # (a placed guest brings only the parts placed with it: its sequels keep their release order)
+            for x in [e] + [x for x in pending if x is not e and root[x['chain']][0] is root[e['chain']][0]
+                            and (e['chain'] not in GUEST_PLACES or x['chain'] in GUEST_PLACES)]:
                 if x is e or ready(x, at):
                     pending.remove(x)
                     settle(x, at)
-                    taken += 1
+                    taken += x['chain'] not in GUEST_PLACES
     for e in pending:
         settle(e, floor(e))
     for e in order:

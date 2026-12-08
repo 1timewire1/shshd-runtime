@@ -93,6 +93,11 @@
   - Waits for milestones: no Dates before The Party Girl, and no Guest Stories until the school is saved in The Final
     Challenge. A story also waits for the chapter that introduces its cast, and for a guest's own story when it has
     them (Ellie's Who's That Girl? before The Cookie Crumbles, Hannah's before This Means War).
+  - Brings the guests' own stories forward, about one every two chapters from chapter 16. Each one goes as early as
+    its text allows, found by reading it against the chapters: The Hedgehog after The Showdown, The Musical (with its
+    two sequels) after Pandora's Revenge, and so on to Into The Woods after chapter 42. The Musical and Breaking
+    Routine also no longer come after Kara has made friends with you. The guests' sequels and dates stay where
+    release order puts them, and the other side episodes keep their order.
   - Spreads the older side episodes about two or three to a chapter, in release order. The Clique Stories fill the
     early chapters. A yearly event goes by its first run, and the hand-placed episodes still keep their places as
     the earliest they can go.
