@@ -95,6 +95,11 @@
 - **High School Story's unfinished episodes looked finished** (owner, 2026-12-06). In its skin's lists the play and
   pause icons took the skin's teal, a green like a finished episode's. They're now the skin's red; finished episodes
   stay green, and Data Management's tick boxes keep the teal.
+- **The last High School Story screens without its skin** (owner, 2026-12-08). "Miss An Episode?" and the Yes / No
+  windows now wear the skin, as Claire Hart's do in CoD: Delete Saved Game?, Exit Game? before a link,
+  and Data Management's questions and notices. The end menu takes the skin's panel and rows, and each question its
+  popup and pills (`desktop_skin_windows.py`, shared with CoD).
+  - **Story Order** joins "Miss An Episode?" in a game that has one, above Episodes On Demand.
 - **Undo went back chapters after Allow Undo was switched back on** (a tester, CoD's Volume One, 2026-12-06). The tester
   had Allow Undo on in chapter 1, then off. In chapter 3's warehouse fight they switched it on again, and Undo went back
   to chapter 1. The episode's chain kept its old saves while Undo was off.

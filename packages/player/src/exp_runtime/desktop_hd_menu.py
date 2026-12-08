@@ -59,6 +59,12 @@ class HdMenuWindows(HdUi):
     SWITCH_ACTION = 23                  # the end menus' "More EA Games" (doMenuEngineAction 23), now Switch Game
     ROW_TEXT_COLOR, ROW_FILLS, RULE_COLOR, CARD_FILL = ROW_TEXT, ROW_COLORS, RULE, HEADER_FILL
 
+    # "Miss An Episode?" (menu 24) in a game whose Now Airing is its Story Order (an add-on game's, High School Story's):
+    # the Story Order row too, "Want More Content?"'s Now Airing (menu 23, engine action 21) under that name, before
+    # Episodes On Demand; Now Airing's rows take the name wherever they show (owner, 2026-12-08).
+    END_MENU, MISS_MENU, AIRING_ACTION = 23, 24, 21
+    airing_title = None
+
     def __init__(self, library, data, art):
         super().__init__(library)
         self.data, self.art = data, art
@@ -81,6 +87,8 @@ class HdMenuWindows(HdUi):
     def item_label(self, action, variables):
         if self.switch_title and (ENGINE, self.SWITCH_ACTION) in action.steps:
             return self.switch_title
+        if self.airing_title and (ENGINE, self.AIRING_ACTION) in action.steps:
+            return self.airing_title
         return '' if action.label == 3 else self.text_for(action.label, variables)      # string 3 is empty: an arrow button
 
     # Rows never shown (this fork): usage sharing's, by the engine action or the window they open (SHS HD's row is
@@ -94,7 +102,12 @@ class HdMenuWindows(HdUi):
 
     def items(self, menu_id):
         """The window's items (a game may hide the ones its conditions rule out, `checkItemConditions`)."""
-        return [action for action in self.data.items(menu_id) if self.shown(action)]
+        shown = [action for action in self.data.items(menu_id) if self.shown(action)]
+        if self.airing_title and menu_id == self.MISS_MENU:
+            row = next((a for a in self.data.items(self.END_MENU) if (ENGINE, self.AIRING_ACTION) in a.steps), None)
+            if row is not None and row not in shown:
+                shown.insert(0, row)
+        return shown
 
     # ------------------------------------------------------------ geometry
 

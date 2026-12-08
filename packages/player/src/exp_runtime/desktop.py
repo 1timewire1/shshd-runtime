@@ -63,7 +63,6 @@ from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHE
                                drag_scroll, focus_step, place_controls, scroll_press, scroll_release)
 from . import backdrop_fit, frame_shape
 from . import motion as ui_motion
-from .desktop_hd_menu import HdMenuWindows
 from .desktop_badge_hd import HdSceneBadge
 from .ad_intro import has_links, play_option
 from .hd_choice import SELECT_MS, TRANSITION_MS, panel_alpha
@@ -873,7 +872,11 @@ class Desktop:
         if raw is not None:
             try:
                 self.notice_data = MenuEngineData(raw)
-                self.notice_windows = HdMenuWindows(session.resources.library, self.notice_data, self.dialogue_renderer)
+                # (in the episode's Story UI skin where it wears one: High School Story's; owner, 2026-12-08)
+                from .desktop_skin_windows import SkinnedMenuWindows
+                self.notice_windows = SkinnedMenuWindows(session.resources.library, self.notice_data,
+                                                         self.dialogue_renderer)
+                self.notice_windows.skin_from_art = True
                 self.notice_stack = MenuStack(self.notice_data, self._wall_perform)
             except MenuEngineError as error:
                 logging.warning('Native notice/confirm windows unavailable: %s', error)

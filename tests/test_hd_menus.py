@@ -963,6 +963,66 @@ class EndMenuTests(unittest.TestCase):
     def test_end_menu_choice_follows_the_episode(self):
         self.assertEqual((END_MENU, MISS_MENU), (23, 24))
 
+    def windows(self, cls=HdMenuWindows):
+        from exp_runtime.menu_engine import Action
+        actions = {66: Action(66, 'Now Airing', (0, 0), ((ENGINE, 21),)), 67: Action(67, 'Episodes On Demand', (0, 0), ((ENGINE, 22),)),
+                   70: Action(70, 'Episodes On Demand', (0, 0), ((ENGINE, 22),)), 71: Action(71, 'Replay', (0, 0), ((ENGINE, 25),))}
+        rows = {END_MENU: [66, 67], MISS_MENU: [70, 71]}
+        windows = cls.__new__(cls)
+        windows.data = SimpleNamespace(items=lambda menu: [actions[a] for a in rows.get(menu, ())])
+        windows.switch_title = None
+        windows.text_for = lambda value, variables=None: value
+        return windows
+
+    def test_miss_an_episode_offers_a_games_story_order_before_episodes_on_demand(self):
+        # (owner, 2026-12-08: High School Story's Story Order beside Episodes On Demand; Now Airing's row, renamed)
+        windows = self.windows()
+        labels = lambda menu: [windows.item_label(a, None) for a in windows.items(menu)]
+        self.assertEqual(labels(MISS_MENU), ['Episodes On Demand', 'Replay'])        # (no Story Order: as it was)
+        windows.airing_title = 'Story Order'
+        self.assertEqual(labels(MISS_MENU), ['Story Order', 'Episodes On Demand', 'Replay'])
+        self.assertEqual([a.id for a in windows.items(MISS_MENU)][0], 66)           # (Now Airing's own action: 21)
+        self.assertEqual(labels(END_MENU), ['Story Order', 'Episodes On Demand'])
+
+    def test_the_shell_names_the_story_order_of_the_game_open_only(self):
+        from exp_runtime.application_cod import CodShell
+        from exp_runtime.game_chooser import RECENTLY_PLAYED
+        for name, expected in (('Story Order', 'Story Order'), (RECENTLY_PLAYED, None), (None, None)):
+            shell = HdShell.__new__(HdShell)
+            shell.app = SimpleNamespace(airing_name=lambda name=name: name)
+            self.assertEqual(shell.story_order_title(), expected)
+        shell = CodShell.__new__(CodShell)
+        shell.app = SimpleNamespace(airing_name=lambda: 'Story Order')
+        self.assertIsNone(shell.story_order_title())                                 # (CoD's end menus keep theirs)
+
+    def test_shs_hds_windows_take_the_games_skin_where_it_wears_one(self):
+        # (owner, 2026-12-08: the end menu and the Yes / No windows were the last without High School Story's skin)
+        from unittest import mock
+        from exp_runtime.desktop_ch_ui import ChUi
+        from exp_runtime.desktop_skin_windows import SkinnedMenuWindows, StorySkinWindows
+        from exp_runtime.menu_engine import NO_STRING
+        windows = self.windows(SkinnedMenuWindows)
+        menus = {12: SimpleNamespace(id=12, style=2, title='Delete Saved Game?', message='Overwrite?'),
+                 MISS_MENU: SimpleNamespace(id=MISS_MENU, style=6, title='Miss An Episode?', message=NO_STRING),
+                 3: SimpleNamespace(id=3, style=0xff, title='Help', message='About...')}
+        windows.data.menu = menus.get
+        windows.library = library = SimpleNamespace(name='library')
+        episode = SimpleNamespace(name='episode')
+        windows.art = SimpleNamespace(resources=episode)
+        skins = {}
+        with mock.patch.object(ChUi, 'of', side_effect=lambda resources: skins.get(resources.name)), \
+                mock.patch.object(StorySkinWindows, 'draw_popup', return_value='popup'), \
+                mock.patch.object(StorySkinWindows, 'draw_list', return_value='panel'), \
+                mock.patch.object(HdMenuWindows, 'draw', return_value='card'):
+            self.assertEqual([windows.draw(None, m) for m in (12, MISS_MENU, 3)], ['card'] * 3)     # (no skin)
+            skins['library'] = 'hss'
+            self.assertEqual([windows.draw(None, m) for m in (12, MISS_MENU, 3)], ['popup', 'panel', 'card'])
+            windows.skin_from_art = True                    # (an episode's "Exit Game?": the episode's skin)
+            self.assertEqual(windows.draw(None, 12), 'card')
+            skins['episode'] = 'hss'
+            self.assertEqual(windows.draw(None, 12), 'popup')
+        self.assertIs(library, windows.library)
+
 
 class CodWindowTests(unittest.TestCase):
     """Cause of Death's menu-engine windows (desktop_cod_menu.py): SHS HD's layout, CoD's strings, art and item

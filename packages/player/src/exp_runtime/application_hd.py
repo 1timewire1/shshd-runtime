@@ -21,7 +21,7 @@ from . import graphics as pygame
 from . import graphics
 from . import motion as ui_motion
 from .desktop_boot_hd import FLASH_TOTAL, HdBootScreen, JINGLE, LOADING_TIME
-from .desktop_hd_menu import HdMenuWindows
+from .desktop_skin_windows import SkinnedMenuWindows
 from .desktop_main_hd import HdMainMenu
 from .animation_curves import ease_in_out
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
@@ -101,7 +101,8 @@ class HdShell:
         self.boot = HdBootScreen(library)
         self.main = HdMainMenu(library)
         self.data = MenuEngineData(library.hd_raw_resource(17))
-        self.windows = HdMenuWindows(library, self.data, app.renderer.art)
+        # (in the game's Story UI skin where it wears one: High School Story's; owner, 2026-12-08)
+        self.windows = SkinnedMenuWindows(library, self.data, app.renderer.art)
         self.stack = MenuStack(self.data, self.perform)
         # (Options, Help & About and Data Management in the menus' Story UI skin where the game wears one: High School
         # Story's, as CoD's CodPauseMenu does for Claire Hart's; owner, 2026-12-05)
@@ -166,9 +167,19 @@ class HdShell:
         """The menu shown when an episode ends, over `backdrop` (the last frame, already sepia, as a 768 x 1024 surface)."""
         self.stage = 'end'
         self.end_backdrop = self.frame_wide(backdrop)
+        self.windows.airing_title = self.story_order_title()
         self.stack.clear()
         self.stack.queue(self.END_MENU if football else self.MISS_MENU)
         self.window_ms = 0                                  # it pops up (zooms in) like the other windows
+
+    STORY_ORDER_ROW = True          # (CoD's end menus keep their own rows)
+
+    def story_order_title(self):
+        """The game open's Story Order (Application.airing_name: an add-on game's, High School Story's), which "Miss An
+        Episode?" offers too, or None."""
+        from .game_chooser import RECENTLY_PLAYED
+        name = self.app.airing_name() if self.STORY_ORDER_ROW and hasattr(self.app, 'airing_name') else None
+        return name if name not in (None, RECENTLY_PLAYED) else None
 
     @property
     def overlay_active(self):
