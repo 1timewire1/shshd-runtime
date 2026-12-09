@@ -25,7 +25,7 @@ those it tests (D6); elsewhere the pick is a fixed classmate named from the game
     python tools/translate/hss.py build CHAIN --apk ... --out EPISODE.exp [--project EPISODE.expproj]
 """
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 import gzip
 import json
@@ -2006,25 +2006,68 @@ def episode_speakers(episode):
     return found
 
 
+# The slots no All-Star takes (owner, 2026-12-08: an All-Star isn't put into a romance that isn't theirs, nor a line that
+# can't be them), read from the swap slots' lines: (quest, slot) -> None (none of them) or those who don't.
+STAR_FREE_SLOTS = {
+    ('prim_0009_play_7', 1): None, ('prim_0009_play_7', 2): None,                  # (Romeo and Juliet's stage kiss)
+    ('prim_0021_art_festival_5', 2): None, ('prim_0021_art_festival_5', 3): None,  # (a couple's kiss)
+    ('prim_0024_pandora_revealed_7', 3): None,                                     # (dances with their date)
+    ('prim_0025_greek_holiday_7', 3): None, ('prim_0025_greek_holiday_8', 2): None,
+    ('prim_0025_greek_holiday_12', 3): None,                                       # (the kisses of Greek Holiday)
+    ('special_0008_mhfinale_5', 2): None, ('special_0008_mhfinale_5', 3): None,    # ("the love of my life")
+    ('sec_filmmaker_4', 3): None,                                                  # (their significant other)
+    ('sec_prom_2', 2): None, ('sec_prom_3', 1): None, ('sec_prom_3', 2): None,     # (a crush, asked out)
+    ('sec_wes_5', 3): None,                                                        # (would make out with a band guy)
+    ('tert_blog_1_6', 1): None, ('tert_blog_1_6', 2): None,                        # (the blog's couple)
+    ('tert_ezra_1_5', 3): None,                                                    # (life and love with Ezra)
+    ('sec_actor_6', 2): {'SEBASTIAN'},                                             # ("I get to be in a movie?")
+}
+
+
+def star_order(game, seed):
+    """The All-Stars in the order an any-student slot tries them (owner, 2026-12-08: so the same few don't fill them all):
+    those whose clique the game sends for least first, then the rest, each group shuffled by `seed` (the chain: any
+    few who have joined lead as often as each other)."""
+    sends = getattr(game, '_clique_sends', None)
+    if sends is None:
+        sends = Counter(spec['type'] for chain in game.chains() for quest in game.quests(chain)
+                        for spec, _ in sent_specs(quest) if spec['kind'] == 'typed')
+        game._clique_sends = sends
+    stars = list(all_stars(game))
+    cast = game.cast()
+    count = {r: sends.get((cast.get(r) or {}).get('type'), 0) for r in stars}
+    middle = sorted(count.values())[len(stars) // 2]
+    shuffle = random.Random(zlib.crc32(seed.encode())).shuffle
+    rare, rest = [r for r in stars if count[r] < middle], [r for r in stars if count[r] >= middle]
+    shuffle(rare)
+    shuffle(rest)
+    return rare + rest
+
+
 def swap_stars(episode, quest_id, n, spec):
     """The All-Stars who may go for a typed slot in place of its classmate, in config order (owner, 2026-12-08; as HSS sent
-    any student of the clique at your school): of the slot's clique; of its gender where the quest or the staging asks
+    any student of the clique at your school), or for an any-student slot in `star_order` (at most one an episode:
+    fill_slot): of the slot's clique; of its gender where the quest or the staging asks
     one (owner: a scene that expects a guy or a girl keeps one), else either; none the quest excepts or who speaks in the
     episode (their own stories, cameos); and only where the staging doesn't place this classmate (a staged pick other
     than its gender, or one a later quest goes on with: "as"). Whether each has joined is the store's (`admitted`), as
     the story runs. HSS's scripts never test a pick's gender, and the lines that give one ("his car", Ch. 30) are in quests
     that ask it."""
     staged = staged_pick(episode, quest_id, n)
-    if spec['kind'] != 'typed' or set(staged) - {'gender'}:
+    if spec['kind'] not in ('typed', 'generic') or set(staged) - {'gender'}:
         return []
     picks = (episode.staging.get('picks') or {}).values()
     if any(entry.get('as') == f'{quest_id}/{n}' for slots in picks for entry in (slots or {}).values()):
         return []
+    if (quest_id, n) in STAR_FREE_SLOTS and STAR_FREE_SLOTS[quest_id, n] is None:
+        return []
     gender = staged.get('gender') or (spec.get('gender') or '').lower()
     out = []
-    for reference in all_stars(episode.game):
+    typed = spec['kind'] == 'typed'
+    for reference in all_stars(episode.game) if typed else star_order(episode.game, episode.chain.get('id', '')):
         entry = episode.cast.get(reference) or {}
-        if entry.get('type') != spec['type'] or reference in spec['except'] or reference in episode_speakers(episode):
+        if (typed and entry.get('type') != spec['type']) or reference in spec['except'] or \
+                reference in episode_speakers(episode) or reference in STAR_FREE_SLOTS.get((quest_id, n), ()):
             continue
         if gender and (entry.get('gender') or '').lower() != gender:
             continue
@@ -2198,18 +2241,22 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
         builder.pending = ends
         return
     if not candidates:
-        # (an All-Star of the clique who has joined your school goes in the classmate's place, once an episode each;
-        # owner, 2026-12-08)
+        # (an All-Star of the clique who has joined your school goes in the classmate's place, once an episode each; and
+        # one an episode for any student; owner, 2026-12-08)
         ends = []
+        generic = spec['kind'] == 'generic'
         for reference in swap_stars(episode, quest_id, n, spec):
             used = f'star{keys.code(reference)}'
-            yes, no = builder.branch(f'({episode.admitted(reference)} * ({used} == 0))')
+            test = f'({episode.admitted(reference)} * ({used} == 0))'
+            yes, no = builder.branch(f'({test} * (star_any == 0))' if generic else test)
             builder.pending = yes
             builder.add('set', variable=used, params={'expression': '1'})
+            if generic:
+                builder.add('set', variable='star_any', params={'expression': '1'})
             named(reference)
             ends += builder.pending
             builder.pending = no
-            episode.star_slots.append((quest_id, n, reference))
+            episode.star_slots.append((quest_id, n, reference, spec['kind']))
         classmate()
         builder.pending += ends
         return

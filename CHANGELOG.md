@@ -92,11 +92,17 @@
     happens at most once per All-Star in an episode, and skips All-Stars who already speak in that episode.
   - A quest that asks for a guy or a girl only takes an All-Star of that gender. Any other slot takes either.
   - A classmate the staging places, or one a later part goes on with, stays as before.
+  - **A quest that sends any student** can take an All-Star too, but only one such swap per episode, so the
+    made-up classmates don't vanish. The All-Stars whose clique the game rarely sends for come first (Janey,
+    Phoebe, Hannah, Sebastian, Dizzy, Logan). Who goes first is shuffled for each episode.
+  - **No All-Star goes into a romance that isn't theirs:** Romeo and Juliet's stage kiss, the Art Festival couple,
+    Greek Holiday's kisses, the Prom clique story's crush, the blog couple and a few more. Nor does Sebastian, the
+    movie star, ask "You're saying I get to be in a movie?". The list is in `hss.STAR_FREE_SLOTS`.
   - HSS's own checks of who is at your school now answer from the same record. So the All-Star Party, Star-Crossed
     and Get Out the Vote only show the All-Stars you've recruited (before, they showed everyone). Ace, who has no
     recruit part, is always there.
-  - Reach: 188 episodes have a slot an All-Star can take (556 slots). The Student Government twins and Shane fill
-    the most.
+  - Reach: 225 episodes have a slot an All-Star can take (449 clique slots and 200 any-student slots). The Student
+    Government twins and Shane fill the most clique slots.
 - **High School Story's Story Order follows the game's own history** (owner, 2026-12-08). The side episodes had been
   all over the place: the 2018 events came after chapter 5, and Beckett and the dates came before Payton's dating
   lesson in The Party Girl. Also, the player talked as if the school were built up already. The order now:

@@ -538,34 +538,44 @@ class QuestPickTests(unittest.TestCase):
                                            dating_reference_name='AUTUMN'))), ['q1', 'you'])
         self.assertEqual(lines(sent(requirement_type='CHAR_REQUIREMENT_TYPE_SEND_ON_QUEST_TYPED', type='JOCK')), ['q1'])
 
+    @staticmethod
+    def star_game(*slots):
+        """FakeGame with two JOCK All-Stars (Blake, Jade), each with a recruit part, and chain 'three' sending for
+        `slots`: (part, gender or None[, 'generic'])"""
+        game = FakeGame()
+        game.config['game_maker_character_list'] += [
+            dict(reference_name='BLAKE', name='Blake', gender='MALE', type='JOCK'),
+            dict(reference_name='JADE', name='Jade', gender='FEMALE', type='JOCK')]
+        game.config['quest_chain_list'] += [
+            dict(id=f'upsell_0002_{who}recruit', quest_list=[dict(
+                id=f'upsell_0002_{who}recruit_1', title='Joins', quote='', completion_requirements_list=dict(
+                    requirements=[dict(type='COMPLETION_REQUIREMENT_HAS_CHARACTER', character_requirement=dict(
+                        requirement_type='CHAR_REQUIREMENT_TYPE_NAMED', character_reference_name=who.upper()))]),
+                end_script=dict(script_name='two.lua', scene_name='outro_two_1'))]) for who in ('blake', 'jade')]
+
+        def requirement(gender, kind='typed'):
+            fields = {'gender': gender} if gender else {}
+            if kind == 'typed':
+                return sent(requirement_type='CHAR_REQUIREMENT_TYPE_SEND_ON_QUEST_TYPED', type='JOCK', **fields)
+            return sent(requirement_type='CHAR_REQUIREMENT_TYPE_SEND_ON_QUEST_GENERIC', **fields)
+        quests = [dict(id=f'three_{slot[0]}', title=f'Three, Part {slot[0]}', quote='',
+                       completion_requirements_list=dict(requirements=[requirement(*slot[1:])]),
+                       start_script=dict(script_name='one.lua', scene_name='intro_one_2')) for slot in slots]
+        game.config['quest_chain_list'].append(dict(id='three', quest_list=quests))
+        game.config.pop('_cast', None)
+        return game
+
+    def star_speakers(self, game, joined):
+        keys = keys_for(game)
+        project, report = hss.translate(game, 'three', keys=keys, art=FakeArt(game.config))
+        store = {hss.KEY_GENDER: 1, hss.KEY_TYPE: 1, hss.KEY_LOOK: 1}
+        store.update({keys.finished[hss.all_stars(game)[r]]: 1 for r in joined})
+        return [e['speaker'] for e in play(project, [], store) if e['kind'] == 'line' and e['text'] == 'On my way!'], report
+
     def test_an_all_star_who_joined_goes_in_a_classmates_place_once_an_episode(self):
         # (owner, 2026-12-08: a recruited All-Star of the slot's clique goes, as HSS let you send them; automatic, once an
         # episode each, only after their guest story's recruit part; a slot whose quest asks a gender keeps it)
-        def game_with(*slots):
-            game = FakeGame()
-            game.config['game_maker_character_list'] += [
-                dict(reference_name='BLAKE', name='Blake', gender='MALE', type='JOCK'),
-                dict(reference_name='JADE', name='Jade', gender='FEMALE', type='JOCK')]
-            game.config['quest_chain_list'] += [
-                dict(id=f'upsell_0002_{who}recruit', quest_list=[dict(
-                    id=f'upsell_0002_{who}recruit_1', title='Joins', quote='', completion_requirements_list=dict(
-                        requirements=[dict(type='COMPLETION_REQUIREMENT_HAS_CHARACTER', character_requirement=dict(
-                            requirement_type='CHAR_REQUIREMENT_TYPE_NAMED', character_reference_name=who.upper()))]),
-                    end_script=dict(script_name='two.lua', scene_name='outro_two_1'))]) for who in ('blake', 'jade')]
-            quests = [dict(id=f'three_{i}', title=f'Three, Part {i}', quote='', completion_requirements_list=dict(
-                requirements=[sent(requirement_type='CHAR_REQUIREMENT_TYPE_SEND_ON_QUEST_TYPED', type='JOCK',
-                                   **({'gender': g} if g else {}))]),
-                           start_script=dict(script_name='one.lua', scene_name='intro_one_2')) for i, g in slots]
-            game.config['quest_chain_list'].append(dict(id='three', quest_list=quests))
-            game.config.pop('_cast', None)
-            return game
-
-        def speakers(game, joined):
-            keys = keys_for(game)
-            project, report = hss.translate(game, 'three', keys=keys, art=FakeArt(game.config))
-            store = {hss.KEY_GENDER: 1, hss.KEY_TYPE: 1, hss.KEY_LOOK: 1}
-            store.update({keys.finished[hss.all_stars(game)[r]]: 1 for r in joined})
-            return [e['speaker'] for e in play(project, [], store) if e['kind'] == 'line' and e['text'] == 'On my way!'], report
+        game_with, speakers = self.star_game, self.star_speakers
         game = game_with((1, None), (2, None), (3, None))
         self.assertEqual(list(hss.all_stars(game)), ['BLAKE', 'JADE'])
         said, report = speakers(game, [])
@@ -585,6 +595,34 @@ class QuestPickTests(unittest.TestCase):
         episode = hss.Episode(game, keys_for(game), game.chain('three'), art=False)
         self.assertIn('prop(', episode.admitted('BLAKE'))
         self.assertEqual(episode.admitted('AUTUMN'), '1')
+
+    def test_one_all_star_an_episode_goes_for_any_student(self):
+        # (owner, 2026-12-08: a slot for any student tries the All-Stars too, but only one such an episode, those of
+        # the cliques the game sends for least first, turned by the episode, so they aren't overused)
+        game = self.star_game((1, None, 'generic'), (2, None, 'generic'), (3, None))
+        said, report = self.star_speakers(game, [])
+        self.assertFalse({'Blake', 'Jade'} & set(said))
+        self.assertEqual({s[3] for s in report['star_slots']}, {'generic', 'typed'})
+        said, _ = self.star_speakers(game, ['BLAKE'])
+        self.assertEqual(said[0], 'Blake')
+        self.assertNotIn('Blake', said[1:])                              # (one any-student swap; Blake once)
+        said, _ = self.star_speakers(game, ['BLAKE', 'JADE'])
+        self.assertIn(said[0], ('Blake', 'Jade'))
+        self.assertNotIn(said[1], ('Blake', 'Jade'))                     # (the episode's any-student swap is used)
+        self.assertEqual({said[0], said[2]}, {'Blake', 'Jade'})          # (the clique slot takes the other)
+        said, _ = self.star_speakers(self.star_game((1, 'FEMALE', 'generic')), ['BLAKE', 'JADE'])
+        self.assertEqual(said, ['Jade'])
+        # (a slot the list keeps from them: none, or not those named)
+        from unittest import mock
+        game = self.star_game((1, None, 'generic'))
+        with mock.patch.dict(hss.STAR_FREE_SLOTS, {('three_1', 1): None}):
+            self.assertNotIn(self.star_speakers(game, ['BLAKE', 'JADE'])[0][0], ('Blake', 'Jade'))
+        with mock.patch.dict(hss.STAR_FREE_SLOTS, {('three_1', 1): {'BLAKE'}}):
+            self.assertEqual(self.star_speakers(game, ['BLAKE', 'JADE'])[0], ['Jade'])
+        # (the order: the rarely sent cliques' All-Stars first, each group shuffled by the chain)
+        orders = {tuple(hss.star_order(game, f'chain_{i}')) for i in range(20)}
+        self.assertEqual({frozenset(o) for o in orders}, {frozenset(['BLAKE', 'JADE'])})
+        self.assertEqual(len(orders), 2)
 
     def test_a_quests_picks_take_different_looks_and_the_names_they_go_by(self):
         own = hss.generic_gender('_JOCK_')
