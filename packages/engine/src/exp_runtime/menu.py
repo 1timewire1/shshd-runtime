@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from .content import is_bundled
+from .content import is_bundled, progress_ids
 from .episode_index import section_place
 from .languages import PREFERRED_LANGUAGES, TITLE_LANGUAGES, episode_title, language_settings, preferred_from
 from .games import GAMES, game_id
@@ -831,9 +831,11 @@ class MenuState:
         """An updated copy whose scripts are the old one's (content.move_episode_files; its `carries`, the old copies'
         ids) takes over what is kept here under those ids and read by the episode's own id: the lines read (F4) and a
         bundle's chapters earned (C4). Finished, trophies and last played look through `carries` instead. Owner,
-        2026-12-02: an update left them behind. Returns whether anything moved."""
+        2026-12-02: an update left them behind. So does a newer version with other scripts, for the copies it replaced
+        (its `follows`; owner, 2026-12-08): lines read are kept by text as well as place (unread.py), so the % read
+        still counts them. Returns whether anything moved."""
         new, moved = record['id'], False
-        for old in record.get('carries') or ():
+        for old in progress_ids(record):
             for table in (self.read_lines, self.chapter_trophies):
                 if old != new and old in table:
                     table.setdefault(new, set()).update(table.pop(old))

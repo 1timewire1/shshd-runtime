@@ -485,6 +485,15 @@ saved game) is asked about first: the import stops before writing anything,
 and the player chooses Replace or No (keep it beside the new one). A save
 only loads into the build it was made in, so it can't move to the new
 version. Menus without a confirmation window, and Sync Devices, keep it.
+
+A copy replaced this way still hands the new one the player's marks (owner,
+2026-12-08): the new record lists it, and what it carried or followed, as
+`follows`. Finished, the trophy and last played look through `carries` and
+`follows` alike (`content.progress_ids`), and the lines read and a bundle's
+chapter trophies move to the new id (`MenuState.adopt_carried`). Lines read
+are kept by text as well as place, so the % read still counts them. Its
+saves are not accepted.
+
 An episode without a version imports as before: distinct copies stay side by
 side. The translators (`tools/translate`) write version 1, and the creator
 writes a project's **Version** when it has one.

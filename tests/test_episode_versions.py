@@ -190,6 +190,52 @@ class ImportTests(unittest.TestCase):
             self.assertEqual((state.read_lines, state.chapter_trophies), ({new: {'25001:4'}, 'other': {'1:2'}}, {new: {7}}))
             self.assertFalse(state.adopt_carried(record))       # (once)
 
+    def test_a_replaced_copy_hands_its_marks_but_not_its_saves_to_the_new_version(self):
+        """Owner, 2026-12-08 (HSS r40 on the g54): a newer version with other scripts replaced 31 played episodes and their
+        finished marks, play times and lines read stayed under the old ids. They follow it now (`follows`); a save of the
+        old scripts doesn't, as it can't load in the new ones."""
+        from types import SimpleNamespace
+        from exp_runtime.content import EpisodeResources, progress_ids
+        from exp_runtime.menu import MenuState
+        first, second = digest(episode(1, text=b'one')), digest(episode(2, text=b'one', data=b'again'))
+        self.add(episode(1, text=b'one'))
+        self.add(episode(2, text=b'one', data=b'again'))                # (carried: same scripts)
+        with ContentLibrary(self.target) as library:
+            state = MenuState(library)
+            state.finished, state.trophies = {first, 'other'}, {second}
+            state.played = {second: 5.0}
+            state.read_lines = {first: {'25001:4'}, second: {'25001:9'}, 'other': {'1:2'}}
+            state.persist()
+        count, library = self.add(episode(3, text=b'two'))
+        new = digest(episode(3, text=b'two'))
+        self.assertEqual(([(a['id'], b['id']) for a, b in library.last_followed], library.last_carried),
+                         ([(second, new)], []))
+        with ContentLibrary(self.target) as library:
+            record = next(e for e in library.episodes if e['id'] == new)
+            self.assertEqual((record.get('carries'), record['follows']), (None, sorted([first, second])))
+            self.assertEqual(sorted(progress_ids(record)), sorted([first, second]))
+            state = MenuState(library)
+            self.assertTrue(state.adopt_carried(record))
+            self.assertEqual(state.read_lines, {new: {'25001:4', '25001:9'}, 'other': {'1:2'}})
+            app = SimpleNamespace(library=library, state=state)
+            self.assertEqual(self.Application_ids(app), ({new}, {new}, {new: 5.0}))
+        resources = SimpleNamespace(record=record, library=SimpleNamespace(profile='shs'),
+                                    identity=dict(profile='shs', apk_sha256='p' * 64, episode_sha256=new))
+        self.assertFalse(EpisodeResources.same_content(resources, dict(resources.identity, episode_sha256=second)))
+        # A later data-only rebuild of the new version carries it and still follows the older two.
+        self.add(episode(4, text=b'two', data=b'more'))
+        record = next(e for e in ContentLibrary(self.target).episodes if e['pack_id'] == 31000)
+        self.assertEqual((record['carries'], record['follows']), ([new], sorted([first, second])))
+
+    @staticmethod
+    def Application_ids(app):
+        import os
+        os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
+        os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
+        from exp_runtime.application import Application
+        return (Application.finished_ids(app, app.library, app.state), Application.trophy_ids(app, app.library, app.state),
+                Application.played_times(app, app.library, app.state))
+
     def test_a_save_from_a_carried_build_loads(self):
         from types import SimpleNamespace
         from exp_runtime.content import EpisodeResources

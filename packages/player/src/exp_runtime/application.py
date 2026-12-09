@@ -22,7 +22,8 @@ from . import graphics as pygame
 
 from .app_icon import icon_surface, set_window_icon
 from .app_info import PROJECT_URL
-from .content import ContentError, ContentLibrary, ReplaceSavedEpisodes, file_digest, import_game, is_bundled
+from .content import (ContentError, ContentLibrary, ReplaceSavedEpisodes, file_digest, import_game, is_bundled,
+                      progress_ids)
 from .desktop import Desktop, SIZE, DEFAULT_WINDOW_SIZE
 from .application_hd import WARP_UNLOCKED_MENU, HdShell
 from .desktop_app_hd import BROWSER_ROW, AppScreens
@@ -1155,10 +1156,10 @@ class Application:
 
     def mark_read(self, library, ids):
         """Mark as Finished (owner, 2026-11-21): the ticked episodes are finished, the others not; an unticked episode's
-        older copies' marks (`carries`) go with it. Kept at once."""
+        older copies' marks (`carries`, `follows`) go with it. Kept at once."""
         state = self.state
         unticked = {e['id'] for e in library.episodes} - set(ids)
-        carried = {old for e in library.episodes if e['id'] in unticked for old in (e.get('carries') or ())}
+        carried = {old for e in library.episodes if e['id'] in unticked for old in progress_ids(e)}
         before = set(state.finished)
         state.finished = (state.finished - unticked - carried) | set(ids)
         if hasattr(state, 'trophies'):
@@ -1181,7 +1182,7 @@ class Application:
         listed = Application.choice_allowed(self, 'mark_trophies', library)
         ids = set(ids) & listed
         unticked = listed - ids
-        carried = {old for e in library.episodes if e['id'] in unticked for old in (e.get('carries') or ())}
+        carried = {old for e in library.episodes if e['id'] in unticked for old in progress_ids(e)}
         before = (set(state.trophies), set(state.finished))
         state.trophies = (state.trophies - unticked - carried) | ids
         for key in unticked | carried:
@@ -2520,17 +2521,17 @@ class Application:
 
     def finished_ids(self, library=None, state=None):
         """The library's episodes played to their end once (State.finished), a newer copy by the copies it replaced
-        (`carries`): the lists show their play icon green (owner, 2026-11-19)."""
+        (`carries`, `follows`: content.progress_ids): the lists show their play icon green (owner, 2026-11-19)."""
         library, state = library or self.library, state or self.state
         done = state.finished
-        return {e['id'] for e in library.episodes if e['id'] in done or done.intersection(e.get('carries') or ())}
+        return {e['id'] for e in library.episodes if e['id'] in done or done.intersection(progress_ids(e))}
 
     def trophy_ids(self, library=None, state=None):
         """C4: the library's episodes whose best-score trophy was earned (State.trophies), a newer copy by the copies it
         replaced (`carries`), as finished_ids."""
         library, state = library or self.library, state or self.state
         done = getattr(state, 'trophies', set())
-        return {e['id'] for e in library.episodes if e['id'] in done or done.intersection(e.get('carries') or ())}
+        return {e['id'] for e in library.episodes if e['id'] in done or done.intersection(progress_ids(e))}
 
     def trophy_eligible(self, library=None):
         """C4: the library's episodes that can earn a best-score trophy (score_lines_data.TROPHY, by file name), for Show
@@ -2843,12 +2844,12 @@ class Application:
 
     def played_times(self, library=None, state=None):
         """F3: {library id: last played} of the library's episodes, a newer copy by the latest of the copies it replaced
-        (`carries`), as trophy_ids."""
+        (`carries`, `follows`), as trophy_ids."""
         library, state = library or self.library, state or self.state
         played = getattr(state, 'played', {}) or {}
         out = {}
         for record in library.episodes:
-            times = [played[key] for key in (record['id'], *(record.get('carries') or ())) if key in played]
+            times = [played[key] for key in (record['id'], *progress_ids(record)) if key in played]
             if times:
                 out[record['id']] = max(times)
         return out
@@ -4371,9 +4372,10 @@ class Application:
                     self.message = (f'Added {result} missing music tracks.' if result
                                     else 'No missing music tracks to add.')
                 else:
-                    for old, new in getattr(self.library, 'last_carried', ()):
+                    for old, new in (*getattr(self.library, 'last_carried', ()), *getattr(self.library, 'last_followed', ())):
                         # shshd-runtime: an updated copy kept its saves (move_episode_files); the selection, its read
-                        # lines and a bundle's chapter trophies follow it (MenuState.adopt_carried)
+                        # lines and a bundle's chapter trophies follow it (MenuState.adopt_carried), as they follow a
+                        # newer version with other scripts (its `follows`, owner 2026-12-08), whose saves went
                         moved = hasattr(self.state, 'adopt_carried') and self.state.adopt_carried(new)
                         if self.state.selected == old['id']:
                             self.state.selected = new['id']

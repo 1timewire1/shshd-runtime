@@ -173,6 +173,23 @@ def authored_fields(archive, record):
     return {'category': USER_CREATED_LABEL} if found is not None else {}
 
 
+def _following(record, old, own=False):
+    """shshd-runtime (owner, 2026-12-08): `record` with `follows`, the ids of the older copies whose player marks it takes
+    (finished, trophy, last played, lines read: `progress_ids`) but not their saves: those `old` follows, and with `own`
+    (`old` replaced by it, its scripts not the same) `old` itself and the copies it carries."""
+    follows = {*record.get('follows', ()), *old.get('follows', ())}
+    if own:
+        follows |= {old['sha256'], *old.get('carries', ())}
+    follows -= {record['id'], *record.get('carries', ())}
+    return dict(record, follows=sorted(follows)) if follows else dict(record)
+
+
+def progress_ids(record):
+    """shshd-runtime: the older copies' ids whose player marks this copy shows as its own: those it carries (same scripts,
+    saves too) and those it follows (other scripts, marks only)."""
+    return (*(record.get('carries') or ()), *(record.get('follows') or ()))
+
+
 def _with_authored(record, data):
     """An already imported episode filed as authored_fields says, so importing a Creator episode again moves a copy
     imported before the category existed."""
@@ -1804,9 +1821,11 @@ class ContentLibrary:
         raises ReplaceSavedEpisodes naming them; True replaces them too, False keeps them beside the new one.
         `last_replaced`, `last_kept` and `last_older` say what happened. `carried` ({new copy's sha256: old record}) names
         copies remade with the same scripts (a split episode whose art went into the shared add-on: pack_split.share_art),
-        which carry the old one as an update with the same scripts does."""
+        which carry the old one as an update with the same scripts does. A copy replaced by one with other scripts
+        hands the new one its marks but not its saves (`follows`; `last_followed`)."""
         self.last_replaced, self.last_kept, self.last_older = [], [], []
         self.last_carried = []                  # (old copy, new) whose scripts are the same: its progress moves over
+        self.last_followed = []                 # (old copy, new) the old one was replaced by: its marks follow (follows)
         self._importing_manifests = {}          # add-on id -> the manifest of one this import brings (_addon_entry)
         records = {e['id']: e for e in self.episodes if e['id'] not in drop}
         addons = {a['addon']: a for a in self.addons}
@@ -1879,8 +1898,9 @@ class ContentLibrary:
                     old = None
                 if old is not None and sha in records:
                     # (the remade copy is already here, from another device: the old one's files go to it)
-                    records[sha] = dict(records[sha], carries=sorted({*records[sha].get('carries', ()),
-                                                                      *old.get('carries', ()), old['sha256']}))
+                    records[sha] = _following(dict(records[sha], carries=sorted({*records[sha].get('carries', ()),
+                                                                                 *old.get('carries', ()), old['sha256']})),
+                                              old)
                     self.last_carried.append((old, records[sha]))
                     del records[old['id']]
                     continue
@@ -1913,6 +1933,7 @@ class ContentLibrary:
                         if key in old and key not in record:
                             record[key] = old[key]
                     record['carries'] = sorted({*old.get('carries', ()), old['sha256']})
+                    record.update(_following(record, old))
                     self.last_carried.append((old, record))
                     del records[old['id']]
                 revision = episode_revision(archive)
@@ -1931,6 +1952,7 @@ class ContentLibrary:
                             # resource 6) keeps the copy's saves, undo chain and tree: they move to the new copy, which
                             # accepts saves made in the builds it carries (same_content).
                             record['carries'] = sorted({*old.get('carries', ()), old['sha256']})
+                            record.update(_following(record, old))
                             self.last_carried.append((old, record))
                             del records[old['id']]
                             continue
@@ -1938,10 +1960,15 @@ class ContentLibrary:
                             (asking if replace_saved is None else self.last_kept).append(old)
                             continue
                         del records[old['id']]
-                        if old in additions:                    # (an older one earlier in this batch)
+                        # shshd-runtime (owner, 2026-12-08): its marks (finished, trophy, last played, lines read)
+                        # follow the new copy; its saves don't, as they load only in the scripts they were made in
+                        if old in additions:                    # (an older one earlier in this batch: what it followed)
                             additions.remove(old)
+                            record.update(_following(record, old))
                         else:
                             self.last_replaced.append(old)
+                            record.update(_following(record, old, own=True))
+                            self.last_followed.append((old, record))
                 (stage / (sha + '.exp')).write_bytes(data)
                 records[sha] = record
                 additions.append(record)

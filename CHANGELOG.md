@@ -106,6 +106,10 @@
 
 ### Fixed
 
+- **A newer episode version no longer loses your progress** (owner, 2026-12-08). When an update changed an episode's
+  scripts, the copy it replaced took its finished mark, trophy, last played time and lines read with it, so the list
+  showed the episode as new again (31 High School Story episodes on the g54). The new copy now keeps those marks. A
+  game in progress in the old copy still can't move, since a save loads only in the version it was made in.
 - **High School Story playtest fixes** (owner, 2026-12-08):
   - **A line HSS gives the player now shows on the player's side.** The Party Girl's "Are these girls bothering
     you, Payton?" is the player's own line, but it showed on the right, where other characters stand. Pandora Revealed
