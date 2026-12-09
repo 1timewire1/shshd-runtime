@@ -144,7 +144,9 @@ Volume One are imported automatically.
   without SHS HD) goes back to the game chooser, which lists SHS, Cause of
   Death and the add-on games (SHS '07, '08 and '11, New Rules, the Xbox 360
   prototype, Surviving Hollywood and both Claire Hart games), with All Games.
-  Each game has its own library, settings and saves. Shared asset IDs never
+  Its **All Episodes** lists every game's episodes together, in Reading Order
+  (SHS and CoD read together), Release Date, By Game or A-Z; a tap opens the
+  episode in its game. Each game has its own library, settings and saves. Shared asset IDs never
   pull artwork from the other game. The chooser's Add Content sorts files into
   the right game and asks only when it can't tell.
 

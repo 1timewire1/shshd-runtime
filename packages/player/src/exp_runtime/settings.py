@@ -50,6 +50,8 @@ class AppSettings:
         # Hidden (2026-11-27, for timing on the g54): how Choice Hints' worker shares the frames (desktop_choice.WORKER_MODES):
         # "touch" (the default) or "frames" (frames first all the time, the worker running only between them).
         self.hint_worker = None
+        # The chooser's All Episodes list's sort (ROADMAP 3.68; episode_sorting.ALL_EPISODES_SORTS), None for Reading Order
+        self.all_episodes_sort = None
         try:
             data = json.loads(self.path.read_text(encoding='utf-8'))
             if (not isinstance(data, dict) or data.get('version') != 1
@@ -92,6 +94,17 @@ class AppSettings:
             self.test_channel = data['test_channel']
         if data.get('hint_worker') in ('touch', 'frames'):
             self.hint_worker = data['hint_worker']
+        from .episode_sorting import ALL_EPISODES_SORTS
+        if data.get('all_episodes_sort') in ALL_EPISODES_SORTS:
+            self.all_episodes_sort = data['all_episodes_sort']
+
+    def set_all_episodes_sort(self, sort):
+        """The All Episodes list's sort, remembered (ROADMAP 3.68)."""
+        from .episode_sorting import ALL_EPISODES_SORTS
+        if sort not in ALL_EPISODES_SORTS:
+            raise ValueError('Unknown sort')
+        if sort != self.all_episodes_sort:
+            self._write(all_episodes_sort=sort)
 
     def set_update_check(self, enabled):
         if type(enabled) is not bool:
@@ -165,6 +178,8 @@ class AppSettings:
             values['test_channel'] = self.test_channel      # (hidden: kept as it was)
         if self.hint_worker is not None:
             values['hint_worker'] = self.hint_worker        # (hidden: kept as it was)
+        if self.all_episodes_sort is not None:
+            values['all_episodes_sort'] = self.all_episodes_sort
         values.update(changes)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temporary = None

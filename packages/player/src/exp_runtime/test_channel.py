@@ -36,8 +36,10 @@ it's done, so real clocks (fades, timers) run as in play.
                                 (its "Exit Game?" window: `window no`)
     picker                      the episode picker's rows and tiles (id, title, saved, finished, info) and its popup;
                                 `picker tile TITLE|ID`, `picker new|continue|load|delete|close` (the popup), `picker info
-                                TITLE|ID`, `picker restore`, `picker back`
-    ticks                       the open episode tick list (Data Management's, or the chooser's): each episode, ticked
+                                TITLE|ID`, `picker restore`, `picker back`; on the chooser's All Episodes (`press All
+                                Episodes` there) each row's game and line, `picker sort [reading|release|games|az]`,
+                                `picker tile TITLE|ID` (its game opens), `picker back`
+    ticks                      the open episode tick list (Data Management's, or the chooser's): each episode, ticked
     buttons / button WORDS      a screen outside a story and the HD menus (the chooser, Setup, Bulk Import, the file
                                 browser, a game's menus without HD art): its buttons by their command's words, and a
                                 tap on one (`button file NAME`, `button up`, `button folder`, `button episode TITLE`)
@@ -1254,10 +1256,11 @@ class Commands:
         if getattr(self.app, 'screen', None) == 'games':
             # The game chooser's own rows (install guide pictures, 2026-11-30: `press Bulk Import` there read the
             # Options rows of a game that isn't open).
-            command = {'all games': ('all_games',), 'bulk import': ('bulk',)}.get(wanted)
+            command = {'all games': ('all_games',), 'bulk import': ('bulk',),
+                       'all episodes': ('all_episodes',)}.get(wanted)
             if command is None:
-                return dict(ok=False, error=f'no row {rest!r}: All Games or Bulk Import (`options` opens Options, '
-                                            f'`game KEY` a game)')
+                return dict(ok=False, error=f'no row {rest!r}: All Games, All Episodes or Bulk Import (`options` opens '
+                                            f'Options, `game KEY` a game)')
             self.app.command(command)
             result = yield from self._settled(0.6)
             return dict(result, pressed=rest.strip())
@@ -1481,6 +1484,9 @@ class Commands:
         (its menu opens: `window`), `picker sort categories|az|recent|reading|trophies|unread` picks that sort as the menu does (owner,
         2026-12-05); the rows report each header's title, and `sort` names the list's sort."""
         app = self.app
+        chooser = getattr(getattr(app, 'app_screens', None), 'choice', None)
+        if app.screen == 'choice' and getattr(chooser, 'kind', None) == 'all':
+            return (yield from self._all_episodes(chooser, rest))
         picker = getattr(app, 'picker', None)
         if app.screen != 'picker' or picker is None:
             return dict(ok=False, error='the episode picker is not showing (`main play`, `main airing`, `main demand`)')
@@ -1542,6 +1548,42 @@ class Commands:
         app.picker_command(command)
         result = yield from self._settled(0.8)
         return dict(result, pressed=list(command[:1]))
+
+    def _all_episodes(self, chooser, rest):
+        """`picker` on the chooser's All Episodes (`press All Episodes`; ROADMAP 3.68): its rows (each episode's game and
+        second line too), `picker sort [reading|release|games|az]`, `picker tile TITLE|ID` (its game opens, the episode
+        starts or its popup opens), `picker back`."""
+        app, picker, model = self.app, chooser.picker, chooser.model
+        screens = app.app_screens
+        words = rest.split(None, 1)
+        verb = words[0].lower() if words else ''
+        wanted = (words[1] if len(words) > 1 else '').strip().lower()
+        if not verb:
+            rows = [dict(title=row.title, episodes=[
+                dict(id=r['id'][:12], title=model.label(r), game=model.game(r['id']), line=model.subtitle(r),
+                     saved=r['id'] in picker.saved, finished=r['id'] in picker.finished) for r in row.episodes])
+                for row in model.rows]
+            return dict(ok=True, list='all_episodes', rows=rows, sort=model.sort,
+                        menu=list(getattr(picker.alert, 'sorts', ()) or ()) or None)
+        if verb == 'sort':
+            if wanted and wanted not in model.sorts:
+                return dict(ok=False, error=f'a sort is one of {", ".join(model.sorts)}')
+            screens.all_episodes_command(('sort', wanted) if wanted else ('sort_menu',))
+            result = yield from self._settled(0.8)
+            return dict(result, sort=screens.choice.model.sort if screens.choice is not None else None)
+        if verb == 'back':
+            screens.leave_choice()
+            return (yield from self._settled(0.6))
+        if verb != 'tile':
+            return dict(ok=False, error='on All Episodes, picker is one of sort, tile, back')
+        shown = [r for row in model.rows for r in row.episodes]
+        found = ([r for r in shown if len(wanted) >= 6 and r['id'].startswith(wanted)]
+                 or [r for r in shown if wanted and wanted in model.label(r).lower()])
+        if not found:
+            return dict(ok=False, error=f'no episode {wanted!r} in All Episodes')
+        screens.all_episodes_command(('tile', found[0]['id']))
+        result = yield from self._settled(1.2)
+        return dict(result, opened=model.game(found[0]['id']))
 
     def do_game(self, rest):
         key = rest.strip().lower()

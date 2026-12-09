@@ -37,8 +37,9 @@ class AppScreenTests(unittest.TestCase):
         return [command for _, command in self.screens.buttons]
 
     def test_each_screen_offers_the_sd_screens_commands(self):
-        self.assertEqual(self.commands(app(self.root)), [('choose_game', 'shs'), ('choose_game', 'cod'), ('bulk',),
-                                                         ('options',)])
+        # (with the HD chooser's own All Episodes: ROADMAP 3.68)
+        self.assertEqual(self.commands(app(self.root)), [('choose_game', 'shs'), ('choose_game', 'cod'),
+                                                         ('all_episodes',), ('bulk',), ('options',)])
         self.assertEqual(self.commands(app(self.root, screen='bulk')), [('back',), ('browse', 'bulk')])
         self.assertEqual(self.commands(app(self.root, screen='setup')), [('back',), ('browse', 'apk'),
                                                                          ('browse', 'library')])

@@ -934,6 +934,102 @@ class ChooserList:
         episode_thumbnails.release_game_caches()        # its menus' art and fonts go with it
 
 
+class AllEpisodesList:
+    """The chooser's All Episodes (ROADMAP 3.68; owner, 2026-12-09; all_episodes.py): every game's episodes in one list on
+    the app's card, SHS's and CoD's libraries opened for it as ChooserList opens one. Its sort button offers Reading Order,
+    Release Date, By Game and A-Z (remembered: AppSettings.all_episodes_sort); a tap opens the episode in its game as that
+    game's picker would (Application.open_from_all_episodes). Back returns to the chooser."""
+
+    missing = None                      # (ChooserList's: never a missing game's list)
+    kind = 'all'
+
+    def __init__(self, app, card):
+        from .all_episodes import SHORT, AllEpisodesModel, Source, own_dates, own_reading
+        from .content import ContentLibrary
+        from .episode_picker import PickerModel
+        from .episode_sorting import READING
+        from .game_chooser import addon_packs, air_dates, episode_groups, game_list_rows, is_addon_episode, library_games
+        from .menu import MenuState
+        self.app = app
+        self.libraries, self.states, sources = {}, {}, []
+        try:
+            for base in ('shs', 'cod'):
+                path = app.library_path(base)
+                if not (path / 'library.json').is_file():
+                    continue
+                library = ContentLibrary(path, remember_checks=True)
+                self.libraries[base] = library
+                library.ch_dialogue = getattr(getattr(app, 'state', None), 'ch_dialogue', 'auto')
+                state = self.states[base] = MenuState(library, shared=app.settings)
+                packs = addon_packs(base)
+                own = (lambda packs: lambda record: not is_addon_episode(record, packs))(packs)
+                if base == 'cod':
+                    model = PickerModel(library, keep=own)
+                else:                                   # (as Application.ensure_picker builds SHS's)
+                    from .desktop_menu import MenuRenderer
+                    strings = MenuRenderer(library).strings
+                    model = PickerModel(library, mega_label=strings[82], novel_label=strings[302],
+                                        title_language=state.title_language, keep=own)
+                sources.append(Source(base, GAMES[base].TITLE, SHORT[base], model, own_dates(base, model.records),
+                                      own_reading(base, model.records, model.mega_label)))
+            for base, library in self.libraries.items():
+                for game in library_games(library):
+                    packs, sub = game['packs'], game['sub']
+                    groups = episode_groups(base, packs)
+                    keep = (lambda packs: lambda record: record.get('pack_id') in packs)(packs)
+                    grid = (lambda sub, groups: lambda rows: game_list_rows(rows, sub, groups=groups))(sub, groups)
+                    model = PickerModel(library, keep=keep, grid=grid, airdates=air_dates(base, packs, library.episodes),
+                                        title_language=self.states[base].title_language)
+                    if model.records:
+                        sources.append(Source(game['key'], game['title'], game['short'], model, model.airdates))
+            if not sources:
+                raise OSError('No game is set up yet.')
+            self.sources = sources
+            first = next(iter(self.libraries.values()))
+            self.model = AllEpisodesModel(sources, first, getattr(app.settings, 'all_episodes_sort', None) or READING)
+            self.picker = app.picker_classes(first)[1](first, self.model, lambda record: None)
+            self.picker.card = card
+            self.picker.show_restore = False
+            self.picker.enter(None)
+            self.refresh()
+        except Exception:
+            self.close()
+            raise
+
+    def refresh(self):
+        """The rows' play icons, finished marks, trophies and read shares, every game's."""
+        app, picker = self.app, self.picker
+        picker.saved, picker.finished, picker.trophies, lines = set(), set(), set(), {}
+        for base, library in self.libraries.items():
+            state = self.states[base]
+            picker.saved |= {i for i in app.saved_episodes(library) if state.resume_path(i)}
+            picker.finished |= app.finished_ids(library, state)
+            picker.trophies |= app.trophy_ids(library, state)
+            lines.update(getattr(state, 'read_lines', None) or {})
+        picker.eligible = frozenset()
+        picker.show_trophies = 'earned'
+        picker.read_lines = lines
+
+    def set_sort(self, sort):
+        """The list in another sort, remembered; scrolled to its top."""
+        from .all_episodes import AllEpisodesModel
+        self.model = AllEpisodesModel(self.sources, self.model.library, sort)
+        picker = self.picker
+        picker.model, picker.alert, picker.scroll_y = self.model, None, 0
+        picker.expanded = {row.key for row in self.model.rows}
+        try:
+            self.app.settings.set_all_episodes_sort(self.model.sort)
+        except (OSError, ValueError, AttributeError):
+            pass
+
+    def close(self):
+        from . import episode_thumbnails
+        for library in getattr(self, 'libraries', {}).values():
+            library.close()
+        self.libraries = {}
+        episode_thumbnails.release_game_caches()
+
+
 class AppScreens:
     """Draws APP_SCREENS and their cards into an HD canvas; `buttons` are [(rect in frame points, command)]."""
 
@@ -951,6 +1047,17 @@ class AppScreens:
         if not choice.allowed:
             choice.close()
             self.options.notice(*EPISODE_CHOICES[kind][2])
+            return
+        self.choice = choice
+        self.app.show('choice')
+
+    def open_all_episodes(self):
+        """The chooser's All Episodes (ROADMAP 3.68): every game's episodes in one list; Back returns to the chooser."""
+        from .content import ContentError
+        try:
+            choice = AllEpisodesList(self.app, self.card)
+        except (ContentError, OSError) as error:
+            self.options.notice('Cannot Open', str(error))
             return
         self.choice = choice
         self.app.show('choice')
@@ -978,7 +1085,7 @@ class AppScreens:
         choice, self.choice = self.choice, None
         if choice is not None:
             choice.close()
-        if choice is not None and choice.missing is not None:
+        if choice is not None and (choice.missing is not None or choice.kind == 'all'):
             self.app.history = []
             self.app.show('games', remember=False)
             return
@@ -1000,9 +1107,13 @@ class AppScreens:
             picker.pointer_move(app.picker_point(event.pos))
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             command = picker.pointer_up(app.picker_point(event.pos))
-        if command == ('back',):
+        if command == ('back',) and picker.alert is not None and self.choice.kind == 'all':
+            picker.alert = None                         # (the sort menu's back button)
+        elif command == ('back',):
             app._click_sound()
             self.leave_choice()
+        elif command is not None and self.choice.kind == 'all':
+            self.all_episodes_command(command)
         elif command is not None and command[0] == 'locked':
             app._click_sound()
             app.message = picker.locked.get(command[1], '')
@@ -1014,6 +1125,27 @@ class AppScreens:
             app._click_sound()
             self.choice_act()
         return True
+
+    def all_episodes_command(self, command):
+        """All Episodes' sort button and menu, and a tap on an episode: its game opens and the episode with it, as that
+        game's picker opens one (Application.open_from_all_episodes)."""
+        from .desktop_episode_list_hd import SortMenu
+        app, choice = self.app, self.choice
+        picker, kind = choice.picker, command[0]
+        if kind == 'sort_menu':
+            app._click_sound()
+            picker.alert = SortMenu(choice.model.sort, choice.model.sorts)
+        elif kind == 'sort':
+            app._click_sound()
+            choice.set_sort(command[1])
+        elif kind == 'dismiss':
+            picker.alert = None
+        elif kind == 'tile' and command[1] in choice.model.by_id:
+            app._click_sound()
+            game, record_id = choice.model.game(command[1]), command[1]
+            self.choice = None
+            choice.close()
+            app.open_from_all_episodes(game, record_id)
 
     def choice_act(self):
         """The list's verb: back on the Episodes page, Delete and Reset ask there first; the job opens the library for
@@ -1370,10 +1502,11 @@ class AppScreens:
 
     def draw_games(self, app, layer):
         """Choose a Game: the row of games (SHS, CoD, then the add-on games, the one played last first), All Games when
-        there are more than fit (owner, 2026-11-28; C2_DECISIONS.md P2), then Bulk Import and Options."""
+        there are more than fit (owner, 2026-11-28; C2_DECISIONS.md P2), then All Episodes (every game's in one list: ROADMAP
+        3.68, owner 2026-12-09), Bulk Import and Options."""
         tiles = self.chooser_tiles(app)
         more = len(tiles) > GRID_COLUMNS
-        height = 70 + TILE_H + 8 + (ROW if more else 0) + 2 * ROW
+        height = 70 + TILE_H + 8 + (ROW if more else 0) + 3 * ROW
         body, _ = self.page(layer, 'SHSHD Runtime', height, back=False)
         self.card.text(layer, 'Choose a game', 384, body + 18, HEADING_PT, BLUE, center=True)
         inner = PANEL_W - 2 * BORDER - 40
@@ -1381,7 +1514,7 @@ class AppScreens:
         area = pygame.Rect(PANEL_X + BORDER + 20, round(body + 70), inner, TILE_H)
         self.row_area, self.row_max = area, max(0., len(tiles) * width - inner)
         self.glide_row()
-        focus = getattr(app, 'focus_index', 0) % (len(tiles) + len(['all'] * more) + 2) \
+        focus = getattr(app, 'focus_index', 0) % (len(tiles) + len(['all'] * more) + 3) \
             if getattr(app, 'focus', None) == 'buttons' else None
         if focus is not None and focus < len(tiles):
             # (a controller or the keyboard on a tile slid out: the row brings it in)
@@ -1392,7 +1525,8 @@ class AppScreens:
             y = self.draw_tiles(app, layer, tiles, body + 70, row=(width, self.row_x, area)) + 8
         finally:
             layer.set_clip(None)
-        actions = ([('All Games', ('all_games',))] if more else []) + [('Bulk Import', ('bulk',)), ('Options', ('options',))]
+        actions = ([('All Games', ('all_games',))] if more else []) + [
+            ('All Episodes', ('all_episodes',)), ('Bulk Import', ('bulk',)), ('Options', ('options',))]
         for index, (label, command) in enumerate(actions):
             y = self.action(layer, y, label, command, index)
 

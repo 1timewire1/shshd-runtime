@@ -13,8 +13,11 @@ from .episode_index import PickerRow, USER_CREATED_LABEL, sort_key
 CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES, UNREAD = ('categories', 'az', 'recent', 'reading', 'trophies',
                                                                 'unread')
 SORTS = (CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES, UNREAD)   # the menu's order
+# The chooser's All Episodes list (ROADMAP 3.68; owner, 2026-12-09) adds two of its own: by release date, and by game
+RELEASE, BY_GAME = 'release', 'games'
+ALL_EPISODES_SORTS = (READING, RELEASE, BY_GAME, ALPHABETICAL)
 SORT_NAMES = {CATEGORIES: 'Categories', ALPHABETICAL: 'A-Z', RECENT: 'Recently Played', READING: 'Reading Order',
-              TROPHIES: 'Trophies', UNREAD: 'Unread'}
+              TROPHIES: 'Trophies', UNREAD: 'Unread', RELEASE: 'Release Date', BY_GAME: 'By Game'}
 # Trophies' groups (owner, 2026-12-05, from a tester's idea: ROADMAP 3.65), as the Trophies page orders them
 STILL_TO_EARN, EARNED, NO_TROPHY = 'Trophy Still to Earn', 'Trophy Earned', 'No Trophy'
 # Unread's (owner, 2026-12-06; ROADMAP 3.65): an episode's status (PickerModel.unread_status) and its group's header

@@ -363,7 +363,7 @@ class GameChooserTests(unittest.TestCase):
         self.assertEqual(app.screen, 'games')
         app.render()
         self.assertEqual({command for _, command in app.buttons},          # the HD chooser's (desktop_app_hd)
-                         {('choose_game', 'shs'), ('choose_game', 'cod'), ('bulk',), ('options',)})
+                         {('choose_game', 'shs'), ('choose_game', 'cod'), ('all_episodes',), ('bulk',), ('options',)})
         app.choose_game('cod'); app.render()
         self.assertEqual((app.screen, app.selected_game, app.library), ('setup', 'cod', None))
         app.import_paths([self.shs])

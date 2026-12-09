@@ -2368,6 +2368,27 @@ class Application:
         self.state.arriving = record['id']          # (its opening hand-off passes: Session.link_arrival)
         self.enter_episode(resume=True)
 
+    def open_from_all_episodes(self, game, record_id):
+        """A tap on the chooser's All Episodes list (ROADMAP 3.68; owner, 2026-12-09: as the game's own picker): the
+        game opens (`game`, a chooser key), then an episode with no save starts, and a saved one opens its game's list on
+        its New Game / Continue popup."""
+        try:
+            self.choose_game(game)
+        except (ContentError, OSError) as error:
+            self.show_game_chooser()
+            self.message = str(error)
+            return
+        if self.library is None or not any(record['id'] == record_id for record in self.library.episodes):
+            return
+        self.selected = self.state.selected = record_id
+        self.refresh_saves()
+        if record_id in self.saved and self.app_screens is not None:
+            self.open_picker(restore=False, style='list')
+            if self.picker is not None and record_id in self.picker.model.by_id:
+                self.picker_command(('tile', record_id))
+            return
+        self.enter_episode(resume=False)
+
     def other_game_title(self):
         """The HD main menu's fourth button: More Games, as the smartphone game's "More EA Games" button reads, which
         leads to the game chooser (owner, 2026-11-28)."""
@@ -4221,6 +4242,8 @@ class Application:
                 self.switch_games()
             elif kind == 'all_games':
                 self.show('allgames')                   # the chooser's All Games (owner, 2026-11-28)
+            elif kind == 'all_episodes' and self.app_screens is not None:
+                self.app_screens.open_all_episodes()    # the chooser's All Episodes (ROADMAP 3.68)
             elif kind == 'missing_game' and self.app_screens is not None:
                 self.app_screens.open_missing(command[1])
             elif kind == 'episodes':
