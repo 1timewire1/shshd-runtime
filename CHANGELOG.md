@@ -122,6 +122,11 @@
   - **Timed menus with shuffled answers lost an answer.** The engine's shuffle moves the answers but leaves the
     hidden timer answer's row hidden, so "..." could take a real answer's place, as in The Cybersmiler's phone call.
     These 310 menus in 151 scripts are now shuffled once when the episode is built, as Extra Credit's questions are.
+  - **Eleven episodes get better pictures, music or lines.** Examples: the Jeep on Zoo for Two's safari, an
+    elevator up to the gala in You're All That, one field by day and night in Breaking Routine, a school kitchen for the
+    Valentine's cupcakes, and a high-rise restaurant at The Tower. Autumn's upset "it's nice" now plays in The Last
+    Minute Birthday, which is about her birthday; The First Party gives her a happy reply instead. That's Rich drops
+    a narration it repeated and the music change it made two lines apart. The add-on is revision 40.
 - **Long words and italic narration broke out of their boxes** (owner, HSS, 2026-12-08). A word too long for a
   line, such as "betraying-Hearst-by-transferring", now splits after its last hyphen that fits, not mid-word. HD
   narration with italic emphasis now measures its box in the italic face, so the box is wide enough for the line.

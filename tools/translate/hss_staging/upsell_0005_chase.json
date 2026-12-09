@@ -1,5 +1,7 @@
 {
   "about": "You're All That (Guests batch G1, 2026-12-05): heir Chase Cunningham makes you his guest of honor for the Oxford Club's Gold and White Gala, then confesses it's a contest to humiliate the guests; together you turn the mud prank on the Oxfords, and Chase leaves Statton for your school.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's playtest notes, 2026-12-08): sad music from the drive to the country club; the glass elevator up to the gala an elevator inside (was the city at night)."],
   "scenes": {
     "outro_upsell_0005_chase_1": {
       "bg": "cafe", "music": "music_romance_friendly",
@@ -41,7 +43,7 @@
     "intro_upsell_0005_chase_4": {
       "bg": "train_station", "music": "music_romance_tense_brewing",
       "lines": {
-        "6": {"bg": "ch:bgz_romance_int_fireplace_modern_neutral"}
+        "6": {"bg": "ch:bgz_romance_int_fireplace_modern_neutral", "music": "music_romance_love_sad"}
       }
     },
     "outro_upsell_0005_chase_4": {
@@ -54,7 +56,7 @@
       }
     },
     "intro_upsell_0005_chase_5": {
-      "bg": "city/night", "music": "music_romance_wistful",
+      "bg": "ch:bg_ill_int_elevator_executive_fancy_neutral", "music": "music_romance_wistful",
       "lines": {
         "12": {"bg": "ch:bgz_romance_int_gala_formal_neutral", "music": "music_adventure_exciting"}
       }

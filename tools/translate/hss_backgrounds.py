@@ -371,7 +371,22 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_ext_rockcliff_high_green_day',
                      'ch:bgz_romance_ext_pine_peak_day',
                      'ch:bgz_romance_ext_ocean_surfboard_day',
-                     'ch:bgz_romance_ext_lighthouse_florida_day')
+                     'ch:bgz_romance_ext_lighthouse_florida_day',
+                     # revision 40 (the owner's playtest notes, 2026-12-08): an artist's home (The Art of Love), shops at
+                     # night (More Than Friends), a safari Jeep and a general store (Zoo for Two), a hotel elevator (You're
+                     # All That), a clothing store and a football field by day and night (Breaking Routine), a school
+                     # kitchen (Valentine's Day), an office hallway (Hope's Story), a high-rise restaurant (Love and the City)
+                     'ch:bgz_romance_int_apartment_artist_neutral',
+                     'ch:bgz_romance_ext_downtown_shops_night',
+                     'ch:bgz_romance_int_dashboard_safari_day',
+                     'ch:bgz_romance_int_store_general_rustic_neutral',
+                     'ch:bg_ill_int_elevator_executive_fancy_neutral',
+                     'ch:bgz_romance_int_shop_clothing_neutral',
+                     'ch:bgz_romance_ext_football_field_day',
+                     'ch:bgz_romance_ext_football_field_night',
+                     'ch:bgz_romance_int_kitchen_professional_bakery_empty_neutral',
+                     'ch:bg_ill_int_hallway_business_doors_fancy_neutral',
+                     'ch:bgz_romance_int_restaurant_highrise_day')
 ADDON_BG_BASE = 28000
 # The add-on's background ids: the first 400 from 28000, then (2026-12-05, the story premiums) on from 28500, past the
 # music (hss_music: 28400 on). A picture keeps its id once given, as its place in ADDON_BACKGROUNDS does.

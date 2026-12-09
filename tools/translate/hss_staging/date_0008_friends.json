@@ -1,5 +1,7 @@
 {
   "about": "More Than Friends (Dates batch D1, 2026-12-05): Payton asks you out over lattes; a new roller rink, Mexican tapas at Casa Corazon, a packed froyo shop, and a Rainbow Lights concert, where she runs up to the roof afraid a date could cost your friendship. Default place kept (after ch. 3).",
+  "revision": 1,
+  "revision_notes": ["1 (owner's playtest notes, 2026-12-08): arriving at Yummy Yogurt is a street of shops at night; inside stays the shop."],
   "scenes": {
     "inter_preview": {
       "bg": "mall_inside", "music": "music_romance_friendly",
@@ -30,7 +32,7 @@
       }
     },
     "intro_date_0008_friends_4": {
-      "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_upbeat"
+      "bg": "ch:bgz_romance_ext_downtown_shops_night", "music": "music_romance_upbeat"
     },
     "outro_date_0008_friends_4": {
       "bg": "ch:bgz_romance_int_shop_icecream_day", "music": "music_romance_upbeat",

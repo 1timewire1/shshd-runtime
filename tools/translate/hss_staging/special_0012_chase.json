@@ -1,5 +1,7 @@
 {
   "about": "That's Rich (Guests batch G1, 2026-12-05): Chase's sushi detention, a private movie night and a football tryout go sour when Secret Socialite leaks his old Oxford-era interview; a makeover flops, he owns up on the morning announcements, and Julian puts him on the team.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's playtest notes, 2026-12-08): the movie theater's repeats left out (the notification narrated again, Payton's \"you need to see this\" twice), and its tense track starts with the notification."],
   "place": "prim_0004_homecoming",
   "scenes": {
     "intro_special_0012_chase_1": {
@@ -20,11 +22,15 @@
       "bg": "movies", "music": "music_romance_indie_upbeat",
       "narration": ["You pass the invitation on to {QUEST_CHAR_1_NAME} and {QUEST_CHAR_2_NAME}."],
       "lines": {
-        "19": {"music": "music_romance_tense_new"}
+        "19": {"music": "music_romance_tense_brewing"}
       }
     },
     "outro_special_0012_chase_2": {
-      "bg": "movies", "music": "music_romance_tense_brewing"
+      "bg": "movies",
+      "lines": {
+        "0": {"skip": true},
+        "1": {"skip": true}
+      }
     },
     "intro_special_0012_chase_3": {
       "music": "music_romance_tense_electronic"

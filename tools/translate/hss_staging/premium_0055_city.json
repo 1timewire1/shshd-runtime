@@ -1,5 +1,7 @@
 {
   "about": "Love and the City (Events batch P1, 2026-12-05): a heart-shaped card on your locker, and a Saturday in the city with your date (a classmate if you're single): lunch at the top of The Tower, the zoo, a thrift store, the botanical gardens, a lost date on the subway, the Zephyr Bridge at night, and Phantom of the Opera.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's playtest notes, 2026-12-08): lunch at the top of The Tower in a high-rise restaurant with windows all round (was an upscale one)."],
   "picks": {"premium_0055_city_3": {"1": {"as": "premium_0055_city_2/1"}},
             "premium_0055_city_4": {"1": {"as": "premium_0055_city_2/1"}},
             "premium_0055_city_5": {"1": {"as": "premium_0055_city_2/1"}},
@@ -28,7 +30,7 @@
       }
     },
     "outro_premium_0055_city_2": {
-      "bg": "restaurant", "music": "music_romance_romcom",
+      "bg": "ch:bgz_romance_int_restaurant_highrise_day", "music": "music_romance_romcom",
       "lines": {
         "34": {"bg": "city"}
       }

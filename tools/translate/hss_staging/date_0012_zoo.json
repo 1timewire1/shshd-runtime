@@ -1,5 +1,7 @@
 {
   "about": "Zoo for Two (Dates batch D1, 2026-12-05): Payton paints a date invitation on the Prep Hangout windows; the zoo's grand re-opening with manta rays, a safari ride, a soaking elephant show, animal ears from the gift shop, butterflies in the rainforest dome, and the Sky Tram at sunset, while she waits to hear from her sister Preston. Follows More Than Friends in its series (after ch. 3); Preston is only talked about and phoned.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's playtest notes, 2026-12-08): the safari ride from the Jeep (back to the zoo after it); the souvenir shop a general store, not a build-a-bear one."],
   "scenes": {
     "inter_preview": {
       "bg": "quad", "music": "music_romance_friendly",
@@ -23,13 +25,13 @@
       }
     },
     "inter_safari": {
-      "bg": "zoo", "music": "music_romance_adventurous"
+      "bg": "ch:bgz_romance_int_dashboard_safari_day", "music": "music_romance_adventurous"
     },
     "outro_date_0012_zoo_3": {
       "bg": "zoo", "music": "music_romance_hijinks"
     },
     "outro_date_0012_zoo_4": {
-      "bg": "toy_store", "music": "music_romance_comedy_mischief",
+      "bg": "ch:bgz_romance_int_store_general_rustic_neutral", "music": "music_romance_comedy_mischief",
       "lines": {
         "44": {"bg": "zoo", "music": "music_romance_cheerful"},
         "46": {"bg": "jungle"}

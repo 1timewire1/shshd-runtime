@@ -1,5 +1,7 @@
 {
   "about": "Hope's Story (side batch S1, 2026-12-05): Julian's little sister Hope, a freshman at Statton, won't say what's wrong; bowling and a milkshake, her Gossip Board page in the computer lab, the kiss with Asher, Chelsea at the dance studio, the stolen laptop and the new posts.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's playtest notes, 2026-12-08): the dance studio's hallway (no lockers) on arriving and when Hope and Chelsea step out of the class (was the street)."],
   "scenes": {
     "outro_cyberbullying_hopes_story_1_1": {
       "bg": "quad", "music": "music_romance_thoughtful",
@@ -44,7 +46,7 @@
       "bg": "quad", "music": "music_romance_thoughtful"
     },
     "outro_cyberbullying_hopes_story_1_6": {
-      "bg": "street",
+      "bg": "ch:bg_ill_int_hallway_business_doors_fancy_neutral",
       "lines": {
         "7": {"music": "music_romance_tense_electronic"}
       }
@@ -53,7 +55,7 @@
       "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_tense_brewing"
     },
     "outro_cyberbullying_hopes_story_1_7": {
-      "bg": "street", "music": "music_romance_tense_electronic",
+      "bg": "ch:bg_ill_int_hallway_business_doors_fancy_neutral", "music": "music_romance_tense_electronic",
       "lines": {
         "9": {"music": "music_romance_upbeat"},
         "12": {"bg": "ch:bg_romance_int_home_living_room_warm_day"},

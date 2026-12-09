@@ -1,5 +1,7 @@
 {
   "about": "Breaking Routine (Guests batch G1, 2026-12-05): you meet Hearst cheerleader Shane at a college game; Kara steals the routine he choreographed, so he walks across the field at halftime, leads your squad through it and transfers to your school.",
+  "revision": 1,
+  "revision_notes": ["1 (owner's playtest notes, 2026-12-08): trying on outfits in a clothing store (was a gown boutique); Hearst's field one place by day and by night."],
   "place": "prim_0003_payton",
   "scenes": {
     "outro_upsell_0007_shane_1": {
@@ -10,7 +12,7 @@
       }
     },
     "outro_upsell_0007_shane_2": {
-      "bg": "boutique", "music": "music_romance_upbeat",
+      "bg": "ch:bgz_romance_int_shop_clothing_neutral", "music": "music_romance_upbeat",
       "lines": {
         "26": {"music": "music_romance_thoughtful"},
         "35": {"bg": "mall", "music": "music_romance_friendly"}
@@ -28,12 +30,12 @@
     "intro_upsell_0007_shane_4": {
       "bg": "hearst_front", "music": "music_romance_tense_brewing",
       "lines": {
-        "5": {"bg": "hearst_field"},
+        "5": {"bg": "ch:bgz_romance_ext_football_field_day"},
         "16": {"music": "music_romance_upbeat"}
       }
     },
     "outro_upsell_0007_shane_4": {
-      "bg": "hearst_field/night", "music": "music_adventure_exciting",
+      "bg": "ch:bgz_romance_ext_football_field_night", "music": "music_adventure_exciting",
       "lines": {
         "11": {"music": "music_romance_drama"},
         "22": {"music": "music_romance_thoughtful"},
@@ -41,7 +43,7 @@
       }
     },
     "intro_upsell_0007_shane_5": {
-      "bg": "hearst_field/night"
+      "bg": "ch:bgz_romance_ext_football_field_night"
     },
     "outro_upsell_0007_shane_5": {
       "music": "music_romance_action_fun",
