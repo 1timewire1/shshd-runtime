@@ -484,7 +484,7 @@ class HdEpisodeList(HdEpisodePicker):
                 draw_trophy(layer, (right - width / 2) * S, rect.centery * S, TROPHY_SIZE * S, state == 'earned')
                 right -= width + 8
             # How much of it is read (owner, 2026-12-06, from a tester's idea; ROADMAP 3.65): "73%" beside the trophy, once
-            # started and until all of it is read; a translated story shows none (unread.UNCOUNTED_PACKS).
+            # started and until all of it is read; Fall '06 and Surviving Hollywood show none (unread.UNCOUNTED_PACKS).
             percent = getattr(self.model, 'read_percent', None)
             read = percent(record, (self.read_lines or {}).get(record['id'])) if percent is not None else None
             if read is not None:

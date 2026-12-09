@@ -12,10 +12,12 @@ of 100 Points", a survey's answers), and an answer with a name in it ($USR: the 
 Those are read without counting. Every line can be counted, including the other branches' and a bonus scene's, so an
 episode is fully read only once all of it has been seen, over as many playthroughs as that takes.
 
-The translated stories ('07 and '08, New Rules, '11, Surviving Hollywood: UNCOUNTED_PACKS) reshape their text as they
-play ('07/'08 page a long line, New Rules adds its emphasis), so their lines aren't counted for now (owner, 2026-12-06;
-ROADMAP). Checked against the g54's record (2026-12-06): all 2,078 read lines of 18 High School Story, Cause of
-Death, X360 and Claire Hart episodes are in their counts.
+The translated stories count too (ROADMAP 3.66, 2026-12-09): their lines go through say routines, trampolines and shims
+the pass follows, and BREW's ('07, '08) long lines are counted as the pieces they're shown as (split_long). Played
+against explored runs, every line read of 16 '07, '08, New Rules and '11 episodes is counted but '11's quiz questions
+and money lines (built while playing). Fall '06 and Surviving Hollywood (UNCOUNTED_PACKS), calendar sims that build
+much of their text while playing, aren't counted yet. Checked against the g54's record (2026-12-06): all 2,078 read
+lines of 18 High School Story, Cause of Death, X360 and Claire Hart episodes are in their counts.
 
 A count takes about 70 ms on a PC, most of it reading the episode, so it is made once on a background thread and kept
 in the library's `derived` folder by the episode's id (its file's hash)."""
@@ -28,10 +30,10 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 2           # the pass's version: a new one counts every episode again (2: 3.66's frames and branches)
-# The translated games' packs, whose stories reshape their text as they play: '08, '07 (and Fall '06), New Rules, '11 and
-# Surviving Hollywood. X360's (31400), the novel's (32000), Claire Hart's and the add-on stories count.
-UNCOUNTED_PACKS = frozenset({31000, 31100, 31200, 31300, 31600, 31700})
+COUNT_VERSION = 2           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass)
+# Fall '06 and Surviving Hollywood, calendar sims whose text is much of it built while playing (ROADMAP 3.66). Every other
+# pack counts, the other translated games' included.
+UNCOUNTED_PACKS = frozenset({31200, 31700})
 PICKED_SALT = b'picked:'    # runtime.PICKED_SALT
 # BREW's stories ('08, '07, Fall '06) show a line longer than LONGEST_LINE as several, split at sentence ends while playing:
 # tools/translate/brew.py's split_long, whose rule this repeats (a whole line that long is never shown).
@@ -58,7 +60,7 @@ class Count(NamedTuple):
 
 
 def counted(record):
-    """Whether an episode's lines are counted (not a translated story: UNCOUNTED_PACKS)."""
+    """Whether an episode's lines are counted (not Fall '06's or Surviving Hollywood's: UNCOUNTED_PACKS)."""
     return (record.get('pack_id') or 0) not in UNCOUNTED_PACKS
 
 

@@ -203,7 +203,7 @@ class PickerModel:
 
     def read_percent(self, record, keys):
         """A row's percentage read (owner, 2026-12-06, from a tester's idea; ROADMAP 3.65): 0 to 99 once a line of the
-        episode is read and while some of it is left, else None: not started, fully read, a translated story whose lines
+        episode is read and while some of it is left, else None: not started, fully read, a story whose lines
         aren't counted (unread.counted), or not counted yet (`count`)."""
         if not keys or not unread.counted(record):
             return None
@@ -220,7 +220,7 @@ class PickerModel:
 
     def unread_status(self, record):
         """Unread's group for an episode (episode_sorting.unread_rows): Partly or Fully Read by its count, Started when
-        played but not counted (a translated story, or played only before lines were recorded), else Not Started. One not
+        played but not counted (Fall '06 or Surviving Hollywood, or played only before lines were recorded), else Not Started. One not
         counted yet waits in Partly Read (`unread_waiting`) until the app builds the list again."""
         lines, played = self.reading or ({}, frozenset())
         keys = lines.get(record['id'])

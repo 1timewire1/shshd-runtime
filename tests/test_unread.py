@@ -152,10 +152,10 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual([unread.percent(r, t) for r, t in ((0, 50), (1, 500), (499, 500), (250, 500), (5, 5), (0, 0))],
                          [0, 1, 99, 50, 100, 100])
 
-    def test_the_translated_stories_arent_counted(self):
-        for pack in (31000, 31100, 31200, 31300, 31600, 31700):
+    def test_only_fall_06_and_surviving_hollywood_arent_counted(self):
+        for pack in (31200, 31700):
             self.assertFalse(unread.counted(dict(id='x', pack_id=pack)))
-        for pack in (101, 31400, 31500, 31650, 31900, 32000, None):
+        for pack in (101, 31000, 31100, 31300, 31400, 31500, 31600, 31650, 31900, 32000, None):
             self.assertTrue(unread.counted(dict(id='x', pack_id=pack)))
 
 
@@ -185,8 +185,8 @@ class KeptTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             unread.decode(unread.encode(made)[:-1])
 
-    def test_a_translated_story_or_an_unreadable_one_shows_nothing(self):
-        self.assertIsNone(unread.measure(self.library, dict(id='t' * 64, pack_id=31300)))
+    def test_an_uncounted_story_or_an_unreadable_one_shows_nothing(self):
+        self.assertIsNone(unread.measure(self.library, dict(id='t' * 64, pack_id=31700)))
         self.assertEqual(self.opened, [])
 
         def broken(key):
