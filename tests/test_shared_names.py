@@ -202,5 +202,76 @@ class DesktopSharingTests(unittest.TestCase):
         self.assertEqual(alone.session.engine.strings, {'$X': 'y'})     # no table: the session keeps its own
 
 
+class OwnTablesTests(unittest.TestCase):
+    """Owner, 2026-12-09 (ROADMAP 3.69, DATA_MANAGEMENT_PLAN.md stage 3): every add-on game has its own names table."""
+
+    def library(self, directory, game, *records, player=None):
+        if player is not None:
+            (Path(directory) / 'player.json').write_text(json.dumps(dict(version=1, music=True, sound=True, selected=None, **player)))
+        return SimpleNamespace(directory=Path(directory), episodes=list(records), game_id=game,
+                               select=lambda selector: records[0], open_episode=None)
+
+    def test_the_add_on_games_that_shared_the_librarys_table_have_their_own(self):
+        with tempfile.TemporaryDirectory() as directory:
+            shs = dict(id='a' * 64, pack_id=5, episode_id=1, titles=['t'] * 5, name='a.exp')
+            x360 = dict(id='b' * 64, pack_id=31400, episode_id=1, titles=['t'] * 5, name='b.exp')
+            state = MenuState(self.library(directory, 'shs', shs, x360))
+            self.assertIs(state.names_for(shs), state.names)
+            self.assertIs(state.names_for(x360), state.name_sets['x360'])
+            self.assertEqual(state.name_set(x360), 'x360')
+            cod = MenuState(self.library(directory, 'cod', dict(shs, pack_id=31500), dict(x360, pack_id=31900)))
+            self.assertEqual([cod.name_set(record) for record in cod.library.episodes], ['chc', 'ch2'])
+
+    def test_the_split_copies_the_shared_table_and_moves_each_case_journal_to_its_game(self):
+        # The g54's CoD table held Secret in the Shadows' journal beside CoD's own names.
+        player = dict(names={'$Nickname': 'Rookie', '$CADY': 'Cady', '{quest 31900.10 title 0}': 'Part 1',
+                             '{quest 31900.10 lines 0}': 'My husband...', '{answer}': '308'},
+                      stores={'': {'7': 1}})
+        with tempfile.TemporaryDirectory() as directory:
+            cod, classic, shadows = (dict(id=c * 64, pack_id=p, episode_id=1, titles=['t'] * 5, name=f'{c}.exp')
+                                     for c, p in (('a', 20), ('b', 31500), ('c', 31900)))
+            state = MenuState(self.library(directory, 'cod', cod, classic, shadows, player=player))
+            self.assertTrue(state.names_split)
+            self.assertEqual(state.names, {'$Nickname': 'Rookie', '$CADY': 'Cady', '{answer}': '308'})
+            self.assertEqual(state.name_sets['ch2'], dict(player['names']))       # its journal moved, the rest copied
+            self.assertEqual(state.name_sets['chc'], state.names)                  # (another game's journal left out)
+            self.assertEqual((state.stores['chc'], state.stores['ch2']), ({7: 1}, {7: 1}))
+            state.name_sets['ch2']['$CADY'] = 'Cadence'                            # each its own now
+            self.assertEqual(state.names['$CADY'], 'Cady')
+            state.persist()
+            again = MenuState(state.library)
+            self.assertEqual((again.names_split, again.name_sets['ch2']['$CADY']), (True, 'Cadence'))
+            again.names['{quest 31900.11 title 0}'] = 'Part 2'                     # (an older device's sync)
+            self.assertTrue(again.split_names())
+            self.assertNotIn('{quest 31900.11 title 0}', again.names)
+            self.assertEqual(again.name_sets['ch2']['{quest 31900.11 title 0}'], 'Part 2')
+
+    def test_a_game_added_after_the_split_starts_with_an_empty_table(self):
+        with tempfile.TemporaryDirectory() as directory:
+            shs = dict(id='a' * 64, pack_id=5, episode_id=1, titles=['t'] * 5, name='a.exp')
+            library = self.library(directory, 'shs', shs, player=dict(names={'$USR': 'Sam'}))
+            state = MenuState(library)
+            self.assertEqual(state.name_sets, {})
+            state.persist()
+            library.episodes.append(dict(shs, id='b' * 64, pack_id=31400))         # the X360 imported later
+            again = MenuState(library)
+            self.assertEqual(again.names_for(library.episodes[1]), {})
+            self.assertEqual(again.names, {'$USR': 'Sam'})
+
+    def test_restoring_a_backup_from_before_the_split_splits_it(self):
+        from exp_runtime.application import Application
+        with tempfile.TemporaryDirectory() as directory:
+            shs = dict(id='a' * 64, pack_id=5, episode_id=1, titles=['t'] * 5, name='a.exp')
+            x360 = dict(shs, id='b' * 64, pack_id=31400)
+            state = MenuState(self.library(directory, 'shs', shs, x360))
+            live = state.names_for(x360)
+            Application.restore_player(state, dict(names={'$USR': 'Old'}, name_sets={'new_rules': {'$Emily': 'Em'}}))
+            self.assertEqual(state.name_sets, {'new_rules': {'$Emily': 'Em'}, 'x360': {'$USR': 'Old'}})
+            Application.restore_player(state, dict(names={'$USR': 'New'}, name_sets={'x360': {'$USR': 'X'}},
+                                                   names_split=True))
+            self.assertIs(state.name_sets['x360'], live)                             # (in place: a live game's)
+            self.assertEqual((state.names, live), ({'$USR': 'New'}, {'$USR': 'X'}))
+
+
 if __name__ == '__main__':
     unittest.main()

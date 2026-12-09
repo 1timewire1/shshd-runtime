@@ -5,8 +5,10 @@ Native evidence and deliberate desktop adaptations: docs/MAIN_MENU.md.
 """
 from dataclasses import dataclass
 import json
+import logging
 import os
 from pathlib import Path
+import re
 import tempfile
 
 from .content import is_bundled, progress_ids
@@ -269,6 +271,27 @@ def write_trophies(trophies, chapter_trophies):
                 chapter_trophies={key: sorted(scripts) for key, scripts in sorted(chapter_trophies.items()) if scripts})
 
 
+JOURNAL_KEY = re.compile(r'\{quest (\d+)\.')
+
+
+def journal_pack(name):
+    """The pack whose case journal a names-table key holds (`{quest 31900.10 title 0}`: the Creator compiler's
+    journal_forms, named by pack and episode because the table was shared), or None."""
+    found = JOURNAL_KEY.match(name)
+    return int(found.group(1)) if found else None
+
+
+def own_name_set(game, pack):
+    """The names table key of an add-on game's pack with no TRANSLATED_NAME_SETS entry: the game's own chooser key
+    (TITLE_LOOK_PACKS, an add-on manifest's `title_look` too: `x360`, `chc`, `ch2`), so no add-on game shares the
+    library's table (owner, 2026-12-09; ROADMAP 3.69). None for the base game's packs and the translated ones'."""
+    profile = GAMES.get(game)
+    if pack in getattr(profile, 'TRANSLATED_NAME_SETS', {}):
+        return None
+    from .addon_features import game_table
+    return (game_table(game, 'TITLE_LOOK_PACKS', {}) or {}).get(pack)
+
+
 class MenuState:
     """Per-library preferences and selection; saves remain content-bound.
 
@@ -316,6 +339,10 @@ class MenuState:
         # shshd-runtime: a translated game's own table (the game profile's TRANSLATED_NAME_SETS, player.json
         # `name_sets`), so its stories' `$Emily` or `$Date` never meet the smartphone stories' (owner, 2026-10-24).
         self.name_sets = {}
+        # shshd-runtime (owner, 2026-12-09; ROADMAP 3.69, DATA_MANAGEMENT_PLAN.md stage 3): every add-on game has its own
+        # table (own_name_set); the add-on games that shared the library's (the X360's, Claire Hart's, a user-made
+        # add-on's) were given theirs once (split_names), which player.json's `names_split` records.
+        self.names_split = False
         # shshd-runtime (HSS_HU_PLAN.md H2): each game's store, the numbers its episodes carry between them (owner
         # STORE_OWNER's properties, EngineState.store), by the same key its names take (names_for): player.json `stores`,
         # {set key, '' for the library's own: {key: value}}. Shared by the game's sessions (Session.share_store).
@@ -469,8 +496,13 @@ class MenuState:
                                or type(v) is not int for k, v in table.items()) for table in stores.values()):
                     raise ValueError('Invalid saved stores')
                 self.stores.update({str(key): {int(k): v for k, v in table.items()} for key, table in stores.items()})
+                self.names_split = data.get('names_split') is True
             except (ValueError, OSError) as error:
                 self.warning = f'Could not read preferences: {error}'
+        try:
+            self.split_names()                  # (once per library: each add-on game its own names table)
+        except Exception as error:              # (a manifest that can't be read: the tables stay as they were)
+            logging.warning('Names tables not split: %s', error)
         if shared is not None:
             if 'preferred_language' not in shared.preferences and any(
                     key in shared.preferences for key in ('title_language', 'dsi_language', 'shs11_language', 'story_language')):
@@ -634,14 +666,53 @@ class MenuState:
         """The key of the names (and store) an episode's sessions share: its translated game's own (the profile's
         TRANSLATED_NAME_SETS, by pack), the Creator's for an episode made there (presentation `creator`, CREATOR_NAME_SET;
         owner, 2026-11-09), else None for the library's."""
-        profile = GAMES.get(getattr(self.library, 'game_id', None))
+        game = getattr(self.library, 'game_id', None)
+        profile = GAMES.get(game)
         sets = getattr(profile, 'TRANSLATED_NAME_SETS', {})
-        key = sets.get(record.get('pack_id')) if isinstance(record, dict) else None
+        pack = record.get('pack_id') if isinstance(record, dict) else None
+        key = sets.get(pack)
+        if key is None and pack is not None:
+            key = own_name_set(game, pack)
         if key is None and resources is not None:
             from .content import declared
             if declared(resources, 'creator'):
                 key = getattr(profile, 'CREATOR_NAME_SET', None)
         return key
+
+    def split_names(self):
+        """Give each add-on game that shared the library's names table (the X360's, Claire Hart's, a user-made add-on's:
+        own_name_set) a table of its own, once (owner, 2026-12-09; ROADMAP 3.69): a copy of the library's, so a name it
+        used stays (a name two games use is then each game's own), less the case journals of other games. Any time,
+        Secret in the Shadows-style journal keys (`{quest PACK.EPISODE ...}`, the Creator's journal_forms) leave the
+        library's table for their game's: a sync or an older backup can bring them back. Only games with episodes here
+        are split; one added later starts with an empty table. Returns whether anything changed."""
+        library = self.library
+        game = getattr(library, 'game_id', None)
+        held = {record.get('pack_id') for record in getattr(library, 'episodes', None) or ()}
+        owners = {}                                                 # own table key -> its packs held here
+        for pack in held:
+            key = own_name_set(game, pack) if pack is not None else None
+            if key is not None:
+                owners.setdefault(key, set()).add(pack)
+        changed = False
+        if not self.names_split:
+            for key, packs in owners.items():
+                table = self.name_sets.setdefault(key, {})
+                if not table:                       # (an empty one too: a live game's, emptied by a restore)
+                    table.update({name: value for name, value in self.names.items()
+                                  if journal_pack(name) in (None, *packs)})
+                    store = self.stores.get('')
+                    if store:
+                        self.stores.setdefault(key, dict(store))
+                    changed = True
+            self.names_split = True
+        for key, packs in owners.items():
+            moved = [name for name in self.names if journal_pack(name) in packs]
+            for name in moved:
+                self.name_sets.setdefault(key, {}).setdefault(name, self.names[name])
+                del self.names[name]
+            changed = changed or bool(moved)
+        return changed
 
     def names_for(self, record, resources=None):
         """The name-replacement table an episode's sessions share (name_set's)."""
@@ -744,7 +815,7 @@ class MenuState:
                     grid_controls=self.grid_controls, text_animation=self.text_animation,
                     limited_animations=self.limited_animations,
                     names=self.names,      # in the order written: replacement walks the table in that order
-                    name_sets=self.name_sets,
+                    name_sets=self.name_sets, names_split=self.names_split,
                     stores={key: {str(k): v for k, v in table.items()} for key, table in self.stores.items() if table})
         temporary = None
         try:

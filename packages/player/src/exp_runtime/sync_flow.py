@@ -414,6 +414,8 @@ class SyncFlow:
             from .application import stores_from
             for key, table in stores_from(player['stores']).items():       # (the sender's values win, as names do)
                 state.stores.setdefault(key, {}).update(table)
+        if hasattr(state, 'split_names'):
+            state.split_names()             # (an older sender's case journals go to their game's table: ROADMAP 3.69)
         if player.get('warp_unlocked'):
             state.warp_unlocked = True
         if isinstance(player.get('finished'), list):        # (finished on either device: finished on both)

@@ -1417,7 +1417,7 @@ class Application:
         from .menu import write_lines, write_trophies
         # (the trophies too: C4 said they were backed up, but this left them out; and F3's last-played times)
         return dict(names=dict(state.names), name_sets={key: dict(table) for key, table in state.name_sets.items()},
-                    stores=stores_data(getattr(state, 'stores', {})),
+                    names_split=getattr(state, 'names_split', False), stores=stores_data(getattr(state, 'stores', {})),
                     warp_unlocked=state.warp_unlocked, finished=sorted(state.finished),
                     **write_trophies(getattr(state, 'trophies', set()), getattr(state, 'chapter_trophies', {})),
                     played=dict(getattr(state, 'played', {})),
@@ -1609,14 +1609,22 @@ class Application:
             state.names.clear()
             state.names.update({str(key): str(value) for key, value in names.items()})
         if isinstance(name_sets, dict):
-            state.name_sets.clear()
-            state.name_sets.update({str(key): {str(k): str(v) for k, v in table.items()}
-                                    for key, table in name_sets.items() if isinstance(table, dict)})
+            restored = {str(key): {str(k): str(v) for k, v in table.items()}
+                        for key, table in name_sets.items() if isinstance(table, dict)}
+            for table in state.name_sets.values():      # (in place: a live session shares its game's table)
+                table.clear()
+            for key, table in restored.items():
+                state.name_sets.setdefault(key, {}).clear()
+                state.name_sets[key].update(table)
         if isinstance(player.get('stores'), dict) and hasattr(state, 'stores'):
             for table in state.stores.values():
                 table.clear()
             for key, table in stores_from(player['stores']).items():
                 state.stores.setdefault(key, {}).update(table)
+        if hasattr(state, 'split_names'):
+            # A backup from before each add-on game had its own names table is split as the library was (ROADMAP 3.69).
+            state.names_split = player.get('names_split') is True
+            state.split_names()
         if 'warp_unlocked' in player:
             state.warp_unlocked = bool(player['warp_unlocked'])
         if isinstance(player.get('finished'), list):

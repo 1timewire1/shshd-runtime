@@ -1139,6 +1139,32 @@ desktop shares it with every session it plays (`Session.share_names`):
 - Choice previews, the episode explorer and other copied sessions never
   change it.
 
+### One table per game (this fork)
+
+The library's table is the base game's: SHS's or Cause of Death's own
+episodes share it. Each add-on game keeps a table of its own
+(`player.json` `name_sets`, by `MenuState.name_set`), so a name typed in one
+game never changes another's:
+- A translated game's key comes from the profile's `TRANSLATED_NAME_SETS`
+  (`new_rules`, `brew`, `brew07`, `shs11`, `shw`, `hss`), and an SHS episode
+  made in the Creator takes `creator`.
+- Any other add-on game takes its own chooser key (`own_name_set`, from
+  `TITLE_LOOK_PACKS`, an add-on manifest's `title_look` included): the X360's
+  `x360`, Claire Hart Classic's `chc`, Secret in the Shadows' `ch2`, and a
+  user-made add-on's own key (owner, 2026-12-09; ROADMAP 3.69).
+
+Those last games shared the library's table before. `MenuState.split_names`
+gave each one present a table of its own once, recorded as `names_split`: a
+copy of the library's table (so a name two games use stays in both, each its
+own from then on), with each Creator case journal (`{quest PACK.EPISODE …}`
+keys, named by pack because the table was shared) moved to its own game's
+table alone. A game imported later starts with an empty table. A backup from
+before the split is split the same way when it is restored, and journal keys
+an older device syncs over go to their game's table.
+
+Data Management's **Reset Names & Choices** inside a game empties that game's
+tables alone; the game chooser's empties every table in the library.
+
 ### The game store (this fork)
 
 Names are text. A translated game also needs numbers that outlive an episode:
@@ -1157,7 +1183,8 @@ look, who is dating whom and flags an earlier chain set
   keeps the latest values, only adding keys the table lacks (owner,
   2026-11-30).
 - Data Management's **Reset Names & Choices** empties the names and the
-  stores. Backups and Sync Devices carry the stores with the names.
+  stores (inside a game, its own). Backups and Sync Devices carry the stores
+  with the names.
 
 In the Creator, a Score/property node with owner -29999 stores a value and
 `prop(-29999, key)` reads it, so an episode made there can carry numbers to
