@@ -763,6 +763,7 @@ def scan(game: Game):
                 walk(body)
         except (TranslateError, lua_subset.LuaSyntaxError):
             continue
+    result.finished.update(all_stars(game).values())     # (who has joined your school: the All-Star swap, admitted())
     counts = defaultdict(int)
     for chain in game.chains():
         if chain.get('id', '').startswith('date_') and chain.get('dating_reference_name'):
@@ -1318,6 +1319,7 @@ class Episode:
         self.characters = {}
         self.generic_refs = set()       # the generic classmates this chain names (`keys` keeps them: StoreKeys.generics)
         self.typed_picks = []           # (quest, type, gender) of each typed pick (`keys`: StoreKeys.add_pick_looks)
+        self.star_slots = []            # (quest, slot, All-Star) an All-Star may fill (fill_slot, swap_stars)
         self.quest_looks = set()        # the looks the current quest's picks took (one face a pick)
         self.quest_picks = {}           # its classmates (quest_classmate)
         self.asks_couples = calls_any(self.functions, DATING_CALLS)      # (its quests ask the Cast Couples switch)
@@ -1609,7 +1611,9 @@ class Episode:
                 return '1' if self.chain_quests[quest] < self.quest_index else '0'
             key = self.keys.finished.get(quest)
             return prop(key) if key is not None else '0'
-        if name in ('hss.isCharacterAdmitted', 'hss.isQuestAvailable'):
+        if name == 'hss.isCharacterAdmitted':
+            return self.admitted(text_arg())
+        if name == 'hss.isQuestAvailable':
             return '1'                  # (the story's path: everyone it names is at the school)
         if name == 'hss.isPlatformIOS':
             return '0'                  # (the Android game's text)
@@ -1667,6 +1671,14 @@ class Episode:
         if not m:
             raise TranslateError(f'property {prop_name}')
         return int(m.group(1))
+
+    def admitted(self, reference):
+        """hss.isCharacterAdmitted: an All-Star is at your school once their guest story's recruit part is played (its
+        finished flag; owner, 2026-12-08: HSS's own cameo checks, as at The All-Star Party); anyone else the story names
+        is (the story's path)."""
+        quest = all_stars(self.game).get(ALIASES.get(reference, reference))
+        key = self.keys.finished.get(quest) if quest else None
+        return f'({prop(key)} != 0)' if key is not None else '1'
 
     def gender_of(self, reference):
         if reference == 'YOU':
@@ -1958,6 +1970,70 @@ def school_members(game):
     return found
 
 
+def all_stars(game):
+    """{reference: the quest that has them join your school}: the All-Stars, each by the recruit part of their guest story
+    (an `upsell_..recruit` chain's quest that needs them: COMPLETION_REQUIREMENT_HAS_CHARACTER), in config order."""
+    found = getattr(game, '_all_stars', None)
+    if found is not None:
+        return found
+    found = {}
+    for chain in game.chains():
+        if not re.fullmatch(r'upsell_\d{4}_\w+recruit', chain.get('id', '')):
+            continue
+        for quest in game.quests(chain):
+            for requirement in requirements(quest):
+                if requirement.get('type') == 'COMPLETION_REQUIREMENT_HAS_CHARACTER':
+                    reference = (requirement.get('character_requirement') or {}).get('character_reference_name')
+                    if reference:
+                        found.setdefault(ALIASES.get(reference, reference), quest.get('id'))
+    game._all_stars = found
+    return found
+
+
+def episode_speakers(episode):
+    """Everyone who speaks anywhere in the episode's scenes (once a chain)."""
+    found = getattr(episode, '_speakers', None)
+    if found is None:
+        found = set()
+        for quest in episode.quests:
+            for at, kind in quest_scenes(quest):
+                if at and at.get('script_name'):
+                    try:
+                        found.update(speakers(episode.game.script(at['script_name'])))
+                    except TranslateError:
+                        continue
+        episode._speakers = found
+    return found
+
+
+def swap_stars(episode, quest_id, n, spec):
+    """The All-Stars who may go for a typed slot in place of its classmate, in config order (owner, 2026-12-08; as HSS sent
+    any student of the clique at your school): of the slot's clique; of its gender where the quest or the staging asks
+    one (owner: a scene that expects a guy or a girl keeps one), else either; none the quest excepts or who speaks in the
+    episode (their own stories, cameos); and only where the staging doesn't place this classmate (a staged pick other
+    than its gender, or one a later quest goes on with: "as"). Whether each has joined is the store's (`admitted`), as
+    the story runs. HSS's scripts never test a pick's gender, and the lines that give one ("his car", Ch. 30) are in quests
+    that ask it."""
+    staged = staged_pick(episode, quest_id, n)
+    if spec['kind'] != 'typed' or set(staged) - {'gender'}:
+        return []
+    picks = (episode.staging.get('picks') or {}).values()
+    if any(entry.get('as') == f'{quest_id}/{n}' for slots in picks for entry in (slots or {}).values()):
+        return []
+    gender = staged.get('gender') or (spec.get('gender') or '').lower()
+    out = []
+    for reference in all_stars(episode.game):
+        entry = episode.cast.get(reference) or {}
+        if entry.get('type') != spec['type'] or reference in spec['except'] or reference in episode_speakers(episode):
+            continue
+        if gender and (entry.get('gender') or '').lower() != gender:
+            continue
+        if episode.keys.finished.get(all_stars(episode.game)[reference]) is None:
+            continue
+        out.append(reference)
+    return out
+
+
 def pick_choices(episode, quest_id, n, spec, candidates=()):
     """A staged choice's answers for slot n: (the named cast: the names the scenes test, then the "people" staged, else
     those who have joined your school before this quest (a side story: those of them who have spoken in it), in that
@@ -2122,7 +2198,20 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
         builder.pending = ends
         return
     if not candidates:
+        # (an All-Star of the clique who has joined your school goes in the classmate's place, once an episode each;
+        # owner, 2026-12-08)
+        ends = []
+        for reference in swap_stars(episode, quest_id, n, spec):
+            used = f'star{keys.code(reference)}'
+            yes, no = builder.branch(f'({episode.admitted(reference)} * ({used} == 0))')
+            builder.pending = yes
+            builder.add('set', variable=used, params={'expression': '1'})
+            named(reference)
+            ends += builder.pending
+            builder.pending = no
+            episode.star_slots.append((quest_id, n, reference))
         classmate()
+        builder.pending += ends
         return
     labels = [episode.person(c)[1] for c in candidates[:7]] + [classmate_label(episode, quest_id, n, spec)]
     exits = builder.choice(WHO_GOES, labels)
@@ -3279,7 +3368,8 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
         node.x, node.y = 40 + 320 * (i % 12), 80 + 140 * (i // 12)
     report = dict(quests=len(episode.quests), scenes=len(episode.functions), missing=missing,
                   dropped=episode.dropped, nodes=len(project.nodes), characters=len(project.characters),
-                  generics=sorted(episode.generic_refs), typed_picks=list(episode.typed_picks))
+                  generics=sorted(episode.generic_refs), typed_picks=list(episode.typed_picks),
+                  star_slots=list(episode.star_slots))
     if episode.staging:
         counts = {}
         for scene, n, *_ in episode.line_log:
