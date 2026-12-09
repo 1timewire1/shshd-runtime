@@ -131,6 +131,23 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(unread.progress(count, keys), (2, 3))
         self.assertEqual(unread.progress(count, None), (0, 3))
 
+    def test_a_brew_storys_long_line_counts_as_the_lines_it_is_shown_as(self):
+        # ROADMAP 3.66: tools/translate/brew.py's split_long, at sentence ends past 190 characters ('08's Cub Reporter)
+        long = ' '.join(['This sentence is exactly forty-two chars.'] * 6)      # 251 characters
+        words, (text,) = text_words(long)
+        programs = {25001: program(*host_call(13, text, 4), 0x33, words=words)}
+        pieces = unread.split_long(long)
+        self.assertEqual([len(piece) for piece in pieces], [167, 83])
+        self.assertEqual(unread.count_programs(programs, paged=True).lines, {line(piece) for piece in pieces})
+        self.assertEqual(unread.count_programs(programs).lines, {line(long)})     # (any other story: whole)
+
+    def test_a_lines_tail_cut_mid_word_isnt_counted(self):
+        # ROADMAP 3.66 ('11): a value the pass mixed up reads a line from inside another; it never shows
+        words, (whole, inside, other) = text_words('He goes to the Superstore.', 'uperstore.', 'unrelated.')
+        count = unread.count_programs({25001: program(
+            *host_call(13, whole, 4), *host_call(13, inside, 4), *host_call(13, other, 4), 0x33, words=words)})
+        self.assertEqual(count.lines, {line('He goes to the Superstore.'), line('unrelated.')})
+
     def test_a_percentage_never_rounds_to_all_or_nothing(self):
         self.assertEqual([unread.percent(r, t) for r, t in ((0, 50), (1, 500), (499, 500), (250, 500), (5, 5), (0, 0))],
                          [0, 1, 99, 50, 100, 100])

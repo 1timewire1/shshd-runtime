@@ -21,6 +21,7 @@ A count takes about 70 ms on a PC, most of it reading the episode, so it is made
 in the library's `derived` folder by the episode's id (its file's hash)."""
 import bisect
 import logging
+import re
 import struct
 import threading
 from pathlib import Path
@@ -32,10 +33,18 @@ COUNT_VERSION = 2           # the pass's version: a new one counts every episode
 # Surviving Hollywood. X360's (31400), the novel's (32000), Claire Hart's and the add-on stories count.
 UNCOUNTED_PACKS = frozenset({31000, 31100, 31200, 31300, 31600, 31700})
 PICKED_SALT = b'picked:'    # runtime.PICKED_SALT
+# BREW's stories ('08, '07, Fall '06) show a line longer than LONGEST_LINE as several, split at sentence ends while playing:
+# tools/translate/brew.py's split_long, whose rule this repeats (a whole line that long is never shown).
+PAGED_PACKS = frozenset({31000, 31100, 31200})
+LONGEST_LINE = 190
+SENTENCE_END = re.compile(r'(?<!Mr\.)(?<!Ms\.)(?<!Mrs\.)(?<!Dr\.)(?<=[.!?])\s+')
 LINES = frozenset({13, 15, 37, 65, 76})
 PANEL, MENU, OPTION = 33, 1, 3
 OPTION_DETAIL = '\x1f'      # engine.OPTION_DETAIL
 MAX_DEPTH = 8               # how many hops (a parameter, a stored word) a text is followed back
+MAX_PASSES = 4              # passes over a script while jumps back carry new stacks (_Script.scan)
+MAX_ANY = 64                # a merged word keeps at most this many alternatives, else it's unknown
+MAX_CARRIED = 256           # different stacks kept for one jump target; past that, more are merged into one
 
 
 class Count(NamedTuple):
@@ -59,23 +68,40 @@ def _s16(value):
 
 
 def _merged(stacks):
-    """The stack code reached by several jumps (or a jump and the code above it) starts with: their words where they all
-    agree, unknown where they don't, matched from the top (a call takes its arguments from there) as deep as the
-    shallowest. New Rules' say call is reached from one branch per style word, each carrying the same text (ROADMAP 3.66)."""
+    """The stack code reached by several jumps (or a jump and the code above it) starts with, matched from the top (a call
+    takes its arguments from there) as deep as the shallowest that isn't empty (an empty one is a path the pass lost track
+    of): their word where they all agree, else ('any', {words}), any of them. New Rules' say call is reached from one
+    branch per style word, each carrying the same text; '11's lines go through a shim many call sites jump to, each with
+    its own text (ROADMAP 3.66). (Not as deep as the deepest: a loop's stack would grow with every pass.)"""
+    stacks = [stack for stack in stacks if stack] or stacks
     depth = min(len(stack) for stack in stacks)
     tops = [stack[len(stack) - depth:] for stack in stacks]
-    return [word if all(top[index] == word for top in tops[1:]) else None for index, word in enumerate(tops[0])]
+    merged = []
+    for index, word in enumerate(tops[0]):
+        if all(top[index] == word for top in tops[1:]):
+            merged.append(word)
+            continue
+        words = set()
+        for top in tops:
+            other = top[index]
+            words.update(other[1] if other and other[0] == 'any' else (other,))
+            if len(words) > MAX_ANY:
+                break
+        words.discard(None)
+        merged.append(('any', frozenset(words)) if words and len(words) <= MAX_ANY else None)
+    return merged
 
 
 class _Script:
     """One script's pass. A value on the symbolic stack is ('c', n) a constant, ('l', k, r) word k of routine r's frame (a
-    parameter when k <= -3), ('m', a) the word at data address a, or None. A frame word keeps the routine it was read in:
-    a jump carries the stack on to code past another routine's start (the KiWi rewriter's trampolines), where the frame
-    is still the first routine's (ROADMAP 3.66: '07's say routine gets its text so, from routine 146 through 6886)."""
+    parameter when k <= -3), ('m', a) the word at data address a, ('any', {values}) one of those (paths merged), or None.
+    A frame word keeps the routine it was read in: a jump carries the stack on to code past another routine's start (the
+    KiWi rewriter's trampolines), where the frame is still the first routine's (ROADMAP 3.66: '07's say routine gets its
+    text so, from routine 146 through 6886)."""
 
     def __init__(self, program):
         self.program = program
-        self.entries = {}               # pc -> [stack] that jumps carry there
+        self.entries = {}               # pc -> {stack (a tuple): None} that jumps carry there, kept across passes
         self.calls = {}                 # a routine's first pc -> [its callers' stacks, without the return address]
         self.stores = {}                # data address -> {(value, pc)}
         self.yields = []                # (pc, service, args, or None when the count of them isn't known)
@@ -103,12 +129,33 @@ class _Script:
         return None
 
     def scan(self):
+        """Pass over the script again while a jump back to code already passed carries it a stack it hadn't (ROADMAP
+        3.66: '11's lines go through a shim near the start that sites further on jump back to)."""
+        for _ in range(MAX_PASSES):
+            self.calls, self.stores, self.yields, self.memo = {}, {}, [], {}
+            self._again = False
+            self._pass()
+            if not self._again:
+                return
+
+    def _carry(self, target, stack, pc):
+        """A jump at `pc` carries `stack` to `target`."""
+        carried = self.entries.setdefault(target, {})
+        stack = tuple(stack)
+        if stack not in carried:
+            if len(carried) >= MAX_CARRIED:
+                return                  # (bounded: what's carried there already stands for the rest)
+            carried[stack] = None
+            if target <= pc:
+                self._again = True
+
+    def _pass(self):
         stack, a, b, result, stopped = [], None, None, None, False
         by_pc = {i.pc: i for i in self.program.instructions}
         for instruction in self.program.instructions:
             op, arg, pc = instruction.opcode, instruction.operand, instruction.pc
             if pc in self.entries:
-                stack = _merged(self.entries[pc] + ([] if stopped else [stack]))
+                stack = _merged([list(carried) for carried in self.entries[pc]] + ([] if stopped else [stack]))
             elif stopped:
                 stack = []
             stopped = False
@@ -155,11 +202,11 @@ class _Script:
                 stack.append(None)          # (a frame word's address)
             elif op in (0x2A, 0x2B, 0x2E):
                 del stack[-1:]
-                self.entries.setdefault(pc + _s16(arg), []).append(list(stack))     # (a branch: a jump by `arg`)
+                self._carry(pc + _s16(arg), stack, pc)          # (a branch: a jump by `arg`)
             elif op in (0x2C, 0x2D):
-                self.entries.setdefault(pc + _s16(arg), []).append(list(stack))     # (...that keeps the word it tests)
+                self._carry(pc + _s16(arg), stack, pc)          # (...that keeps the word it tests)
             elif op == 0x28:
-                self.entries.setdefault(pc + _s16(arg), []).append(list(stack))
+                self._carry(pc + _s16(arg), stack, pc)
                 stopped = True
             elif op == 0x29:
                 target = by_pc.get(arg)
@@ -170,7 +217,7 @@ class _Script:
                     returns = stack.pop() if stack else None
                     stopped = not (returns and returns[0] == 'ret')
                 else:
-                    self.entries.setdefault(arg, []).append(list(stack))
+                    self._carry(arg, stack, pc)
                     stopped = True
             elif op == 0x3E:
                 value = stack.pop() if stack else None
@@ -210,6 +257,8 @@ class _Script:
         kind = value[0]
         if kind == 'c':
             return frozenset((value[1],))
+        if kind == 'any':
+            return frozenset().union(*(self.values(word, pc, depth) for word in value[1]))
         if kind not in ('m', 'l') or (kind == 'l' and value[1] > -3):
             return frozenset()
         key = (value, value[2] if kind == 'l' else None)
@@ -254,8 +303,39 @@ class _Script:
         return texts
 
 
-def count_programs(programs):
-    """The Count of an episode's scripts ({id: KiwiProgram})."""
+def split_long(text):
+    """tools/translate/brew.py's split_long: a line longer than LONGEST_LINE as the lines BREW's stories show, split at
+    sentence ends (a sentence longer than that stays whole)."""
+    if len(text) <= LONGEST_LINE:
+        return [text]
+    lines, current = [], ''
+    for sentence in SENTENCE_END.split(text):
+        if current and len(current) + 1 + len(sentence) > LONGEST_LINE:
+            lines.append(current)
+            current = sentence
+        else:
+            current = f'{current} {sentence}'.strip()
+    lines.append(current)
+    return lines
+
+
+def _cut_tails(lines):
+    """The texts that are another line's tail cut mid-word ('11's 'uperstore, where the manager...', a value the pass
+    mixed up: ROADMAP 3.66). No line starts so, and one that never shows would keep its episode from being fully read."""
+    cut = set()
+    for text in lines:
+        if not text[:1].islower():
+            continue
+        for other in lines:
+            if len(other) > len(text) and other.endswith(text) and other[-len(text) - 1].isalnum():
+                cut.add(text)
+                break
+    return cut
+
+
+def count_programs(programs, paged=False):
+    """The Count of an episode's scripts ({id: KiwiProgram}); `paged`: a BREW story's, its long lines split as it shows
+    them (PAGED_PACKS)."""
     lines, answers = set(), set()
     for program in programs.values():
         script = _Script(program)
@@ -272,6 +352,9 @@ def count_programs(programs):
                     labels = text.split('|') if service == MENU else [text.partition(OPTION_DETAIL)[0]]
                     answers.update(label.replace('`', '').strip() for label in labels)
     answers = {answer for answer in answers if answer and '$' not in answer}
+    lines -= _cut_tails(lines)
+    if paged:
+        lines = {piece for text in lines for piece in split_long(text)}
     return Count(frozenset(crc32(text.encode('utf-8')) for text in lines),
                  frozenset(crc32(PICKED_SALT + answer.encode('utf-8')) for answer in answers))
 
@@ -355,7 +438,8 @@ def measure(library, record):
     if not counted(record):
         return None
     try:
-        found = count_programs(library.open_episode(record['id']).programs)
+        found = count_programs(library.open_episode(record['id']).programs,
+                               paged=(record.get('pack_id') or 0) in PAGED_PACKS)
     except Exception as error:      # (a damaged or missing file: no mark)
         logging.warning('Unread: %s not counted: %s', record.get('name'), error)
         found = Count(frozenset(), frozenset())
