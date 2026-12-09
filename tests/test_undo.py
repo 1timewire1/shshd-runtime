@@ -254,10 +254,32 @@ class UndoInThePlayer(unittest.TestCase):
             self.ui.host_prompt = dict(action=self.ui.session.pending, options=('Win', 'Lose', 'Play'))
             self.assertFalse(self.ui._undo_restarts())                  # at its skip prompt: back one, as before
             self.ui.host_prompt = None
+            self.assertFalse(self.ui._undo_restarts())                  # no move yet: back one as well
+            self.ui.session.answered += 1                               # (a move in the game)
             self.assertTrue(self.ui._undo_restarts())                   # under way: it starts over
             self.press_u()
         self.assertEqual((self.ui.session.pending.name, self.ui.session.vm.steps_executed), ('choice', steps))
         self.assertEqual(UndoChain(directory(self.temporary.name, 'x')).numbers(), [1, 2])
+
+    def test_undo_again_on_a_game_it_just_landed_on_goes_back_past_it(self):
+        # (found 2026-12-08 looking into a tester's report: with Skip Mini-games off, each Undo restarted the game Undo
+        # had landed on, and nothing before it could be reached)
+        from unittest import mock
+        self.ui.undo = True
+        self.ui.tick(0)
+        answer_screen(self.ui.session, 0)
+        while self.ui.session.pending.name != 'choice':
+            answer_screen(self.ui.session)
+        self.ui.tick(0)                                                 # the second fork, as a game: [1, 2]
+        with mock.patch('exp_runtime.desktop.MINIGAMES', frozenset(('choice',))):
+            self.ui.session.answered += 1                               # played a little
+            self.press_u()                                              # under way: it starts over, on save 2
+            self.ui.fade = None
+            self.assertEqual(UndoChain(directory(self.temporary.name, 'x')).numbers(), [1, 2])
+            self.assertFalse(self.ui._undo_restarts())                  # landed, no move since
+            self.press_u()                                              # back past it, to the first fork
+        self.assertEqual(UndoChain(directory(self.temporary.name, 'x')).numbers(), [1])
+        self.assertEqual(self.ui.session.pending.name, 'choice')
 
     def test_a_skip_prompt_does_not_hold_undo_up(self):
         self.ui.undo = True

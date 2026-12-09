@@ -124,6 +124,11 @@
 
 ### Fixed
 
+- **Undo goes back past a mini-game it lands on** (2026-12-08, looking into a tester's Undo report). With Skip
+  Mini-games off there's no prompt before a game, and an Undo there always started the game over, so once Undo landed
+  on one (a word game, a word grid, football), each further Undo restarted it and nothing before it could be reached.
+  Undo now starts a game over only once it has had a move since the story reached it (or Undo landed on it); before
+  that it goes back one, as it does at the skip prompt.
 - **Typed answers get their faint hint in SHS HD** (owner, 2026-12-05, playing Soul Searching; ROADMAP 3.64). With
   Choice Hints on, SHS's HD entry panel worked the answer out but never drew it. It now shows it as the SD, iPhone and
   Cause of Death panels do. A sweep of every SHS episode in the library, the translations included, found 26 typed

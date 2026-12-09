@@ -447,6 +447,7 @@ class Desktop:
     _undo_chain = None  # (record id, its UndoChain)
     _undo_seen = None   # the pending screen last looked at for a save
     _undo_was_on = None  # Allow Undo as the last frame saw it (None: not looked yet), to see it switched on
+    _undo_arrived = None  # (the screen, the session's answer count) as the story reached it or Undo landed on it
     AUTOPLAY_WAIT_MS = 750
     AUTOPLAY_TITLE_WAIT_MS = 1500
     autoplay_ms = 0
@@ -6676,6 +6677,7 @@ class Desktop:
         if action is None or action is self._undo_seen or session.transitioning:
             return
         self._undo_seen = action
+        self._undo_arrived = (action, session.answered)
         self._attempt(lambda: chain.record(session))
 
     def _drop_stale_undo(self, session):
@@ -6707,8 +6709,19 @@ class Desktop:
             return False
         if self.host_prompt is not None and self.host_prompt['action'] is action:
             return False                                            # (still at its skip prompt)
+        if not self._minigame_played_since_arrival(action):
+            return False                                            # (nothing played yet: back one, as at the prompt)
         chain = self._undo_for(self.session)
         return chain is not None and chain.at_latest(self.session)
+
+    def _minigame_played_since_arrival(self, action):
+        """Whether the game has had a move since the story reached it or Undo landed on it. Without one, Undo goes back
+        one rather than starting it over (found 2026-12-08 looking into a tester's Undo report: with Skip Mini-games off
+        there's no prompt, and each Undo restarted the game Undo had just landed on, so nothing before it was reachable)."""
+        arrived = self._undo_arrived
+        if arrived is None or arrived[0] is not action or arrived[1] != self.session.answered:
+            return True
+        return bool(getattr(getattr(self.session.engine, action.name, None), 'started', False))
 
     def _save_progress(self):
         try:
@@ -6806,6 +6819,7 @@ class Desktop:
             self.session.process.attach(restored, restored=True)
         self.session = restored
         self._undo_seen = restored.pending                          # (it's the chain's end already)
+        self._undo_arrived = (restored.pending, restored.answered)
         self.error, self.music_token = None, None
         self.sound_serial = restored.engine.sound_serial
         self.vibration_serial = restored.engine.vibration_serial
@@ -6839,6 +6853,7 @@ class Desktop:
             self.session.process.attach(restored, restored=True)
         self.session = restored
         self._undo_seen = restored.pending                          # (it's the chain's end already)
+        self._undo_arrived = (restored.pending, restored.answered)
         self.error, self.music_token = None, None
         self.sound_serial = restored.engine.sound_serial
         self.vibration_serial = restored.engine.vibration_serial
