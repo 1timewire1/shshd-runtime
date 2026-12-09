@@ -118,7 +118,7 @@ EPISODE_CHOICES = {
 # shshd-runtime (owner, 2026-12-09; ROADMAP 3.69, DATA_MANAGEMENT_PLAN.md): the Data Management actions that act on the
 # open game alone (data_scope.game_scope), each added as its stage scopes it; the rest still act on the whole library.
 SCOPED_ACTIONS = frozenset({'delete_saves', 'reset_names', 'mark_read', 'mark_trophies', 'delete_episodes',
-                            'export_episodes', 'reset_trees', 'reset_settings'})
+                            'export_episodes', 'reset_trees', 'reset_settings', 'back_up', 'restore'})
 RESTORE_ROWS = 8                # Restore Progress lists this many of the newest backups
 # Backups / Exports Folder (a computer's, owner 2026-10-30): settings key -> (the file browser's kind, its Data page).
 FOLDER_ROWS = {'backup_folder': ('backups', 'data:progress'), 'export_folder': ('exports', 'data:episodes')}
@@ -1442,33 +1442,56 @@ class Application:
         """Where Back Up Progress writes: the chosen folder, else the default."""
         return self.chosen_folder('backup_folder') or self.user_folder('Backups')
 
-    def player_data(self, state=None):
-        """The library's own player.json data a backup carries (taken on the UI thread, before a job starts)."""
+    def player_data(self, state=None, scope=None):
+        """The library's own player.json data a backup carries (taken on the UI thread, before a job starts); with a
+        game's `scope` (data_scope.DataScope), that game's part alone: its names tables and stores, its episodes' marks,
+        and Football Star's warp lock for SHS itself (owner, 2026-12-09; ROADMAP 3.69)."""
         state = state or self.state
         from .menu import write_lines, write_trophies
-        # (the trophies too: C4 said they were backed up, but this left them out; and F3's last-played times)
-        return dict(names=dict(state.names), name_sets={key: dict(table) for key, table in state.name_sets.items()},
-                    names_split=getattr(state, 'names_split', False), stores=stores_data(getattr(state, 'stores', {})),
-                    warp_unlocked=state.warp_unlocked, finished=sorted(state.finished),
-                    **write_trophies(getattr(state, 'trophies', set()), getattr(state, 'chapter_trophies', {})),
-                    played=dict(getattr(state, 'played', {})),
-                    **write_lines(getattr(state, 'read_lines', {})))
+        trophies, chapters = getattr(state, 'trophies', set()), getattr(state, 'chapter_trophies', {})
+        played, lines = dict(getattr(state, 'played', {})), getattr(state, 'read_lines', {})
+        if scope is None or scope.whole:
+            # (the trophies too: C4 said they were backed up, but this left them out; and F3's last-played times)
+            return dict(names=dict(state.names), name_sets={key: dict(table) for key, table in state.name_sets.items()},
+                        names_split=getattr(state, 'names_split', False), stores=stores_data(getattr(state, 'stores', {})),
+                        warp_unlocked=state.warp_unlocked, finished=sorted(state.finished),
+                        **write_trophies(trophies, chapters), played=played, **write_lines(lines))
+        owned, keys = scope.owns_id, scope.name_keys(state)
+        stores = {key: table for key, table in getattr(state, 'stores', {}).items() if key in scope.store_keys(state)}
+        data = dict(names=dict(state.names) if None in keys else {},
+                    name_sets={key: dict(table) for key, table in state.name_sets.items() if key in keys},
+                    names_split=True, stores=stores_data(stores),
+                    finished=sorted(key for key in state.finished if owned(key)),
+                    **write_trophies({key for key in trophies if owned(key)},
+                                     {key: value for key, value in chapters.items() if owned(key)}),
+                    played={key: value for key, value in played.items() if owned(key)},
+                    **write_lines({key: value for key, value in lines.items() if owned(key)}))
+        if scope.base:
+            data['warp_unlocked'] = state.warp_unlocked
+        return data
 
-    def back_up_progress(self, library, player, note='', **bundle):
+    def back_up_progress(self, library, player, note='', scope=None, **bundle):
         """Back Up Progress: the library's saved games, Decision Trees and names into a new file in backup_folder.
-        `bundle` passes write_bundle's keep / options (a sync's backup of what it overwrites). Returns (its file, its
-        manifest)."""
+        `bundle` passes write_bundle's keep / options (a sync's backup of what it overwrites). With a game's `scope`
+        (Back Up Progress in a game; owner, 2026-12-09, ROADMAP 3.69), that game's files alone, named after it, a
+        version 2 bundle (`player`: player_data's part of it). Returns (its file, its manifest)."""
         from datetime import datetime
+        from .data_scope import file_title
         from .progress_bundle import write_bundle
         self.progress_text = 'Packing saved games...'
         stamp = datetime.now().strftime('%Y-%m-%d %H%M%S')
-        target = self.backup_folder() / f'{self.title_of(library)} {stamp}{f" ({note})" if note else ""}.zip'
+        own = scope is not None and not scope.whole
+        name = scope.file_title if own else file_title(self.title_of(library))
+        target = self.backup_folder() / f'{name} {stamp}{f" ({note})" if note else ""}.zip'
         titles = {record['id']: record['titles'][0] for record in library.episodes}
+        if own:
+            bundle.update(keep=scope.owns, scope=dict(key=scope.key, title=scope.title, packs=scope.packs))
         return target, write_bundle(library.directory, library.game_id, player, titles, target, note=note, **bundle)
 
     def start_back_up(self):
-        player = self.player_data()
-        self.start_data_job('Backing up progress', lambda library: self.back_up_progress(library, player),
+        scope = self.data_scope('back_up')
+        player = self.player_data(scope=scope)
+        self.start_data_job('Backing up progress', lambda library: self.back_up_progress(library, player, scope=scope),
                             self.backed_up)
 
     def backed_up(self, result):
@@ -1476,13 +1499,16 @@ class Application:
         count = len(manifest['saved'])
         # (The Decision Trees go too, as Restore's question says: roadmap 9.11, owner 2026-11-19.)
         trees = ', the Decision Trees' if manifest.get('trees') else ''
-        self.shell.notify('Progress Backed Up', f'{count} saved game{"s" if count != 1 else ""}{trees} and the names '
-                          f'went to {self.folder_text(path.parent)}, as "{path.stem}".')
+        self.shell.notify('Progress Backed Up', f'{count} saved game{"s" if count != 1 else ""} of '
+                          f'{manifest.get("title") or self.title_of(None)}{trees} and the names went to '
+                          f'{self.folder_text(path.parent)}, as "{path.stem}".')
 
     def backups(self):
         """This game's backups in backup_folder (and the default one, when another was chosen), newest first:
-        [(file, manifest)]."""
+        [(file, manifest)]: its own (a manifest `scope` of the open game) and the library's whole ones, whose part of
+        this game Restore takes (owner, 2026-12-09; ROADMAP 3.69)."""
         from .progress_bundle import BundleError, read_manifest
+        key = self.data_scope('restore').key
         folders = [self.backup_folder()]
         if self.chosen_folder('backup_folder') is not None:
             folders.append(self.user_folder('Backups'))
@@ -1496,7 +1522,7 @@ class Application:
                     manifest = read_manifest(path)
                 except BundleError:
                     continue
-                if manifest.get('game') == self.library.game_id:
+                if manifest.get('game') == self.library.game_id and manifest.get('scope') in (None, key):
                     found.append((path, manifest))
         return sorted(found, key=lambda item: (item[1].get('created', ''), item[0].stat().st_mtime_ns), reverse=True)
 
@@ -1513,9 +1539,12 @@ class Application:
         return f'{made:%b} {made.day}, {year}{hour}:{made:%M} {"AM" if made.hour < 12 else "PM"}'
 
     @classmethod
-    def backup_label(cls, manifest):
-        """A backup's row: when it was made, and how many saved games it holds (or that Restore made it)."""
+    def backup_label(cls, manifest, whole_marked=False):
+        """A backup's row: when it was made, and how many saved games it holds (or that Restore made it). With
+        `whole_marked` (a game's Restore list), a library's whole backup says so."""
         when = cls.backup_when(manifest, short=True)
+        if whole_marked and not manifest.get('scope'):
+            return f'{when}: whole library' + (f' ({manifest["note"]})' if manifest.get('note') else '')
         if manifest.get('note'):
             return f'{when} ({manifest["note"]})'
         count = len(manifest.get('saved', ()))
@@ -1528,7 +1557,8 @@ class Application:
             self.shell.notify('No Backups', f'Back Up Progress makes one, in {self.folder_text(self.backup_folder())}.')
             return
         self.backup_choices = {f'restore:{index}': path for index, (path, _) in enumerate(backups)}
-        rows = [(f'restore:{index}', self.backup_label(manifest)) for index, (_, manifest) in enumerate(backups)]
+        rows = [(f'restore:{index}', self.backup_label(manifest, whole_marked=True))
+                for index, (_, manifest) in enumerate(backups)]
         self.shell.pause.show_rows('data:restore', 'Restore Progress', rows, 'data:progress')
 
     def restore_progress(self, key):
@@ -1537,32 +1567,40 @@ class Application:
         path = self.backup_choices[key]
         manifest = read_manifest(path)
         when = self.backup_when(manifest)
+        scope = self.data_scope('restore')          # (the open game's part alone: owner, 2026-12-09; ROADMAP 3.69)
+        title = scope.title
+        part = '' if manifest.get('scope') else f' (its part of {title}; the other games\' stay as they are)'
 
         def run():
-            player, options = self.player_data(), self.option_values()
-            self.start_data_job('Restoring progress', lambda library: self._restore(library, path, player, options),
+            player = self.player_data(scope=scope)
+            self.start_data_job('Restoring progress', lambda library: self._restore(library, path, player, None, scope),
                                 self.progress_restored)
         if partial(manifest):
             # A sync's backup holds only what the sync replaced: those episodes go back, the others stay (owner).
-            count = len(manifest.get('saved', ()))
-            text = (f'The {count} episode{"s" if count != 1 else ""} in the backup from {when} get their saved games and '
-                    f'Decision Trees back, and {self.game_title}\'s names go back to the backup\'s. Every other '
-                    f'episode keeps its progress. Your current progress is backed up first.')
+            text = (f'The episodes of {title} in the backup from {when} get their saved games and Decision Trees back, '
+                    f'and {title}\'s names go back to the backup\'s. Every other episode keeps its progress. Your '
+                    f'current progress of {title} is backed up first.')
         else:
-            text = (f'The saved games, Decision Trees and names of {self.game_title} will be replaced by the backup\'s '
-                    f'from {when}. Your current progress is backed up first.')
+            text = (f'The saved games, Decision Trees and names of {title} will be replaced by the backup\'s from '
+                    f'{when}{part}. Your current progress of {title} is backed up first.')
         self.shell.confirm('Restore Progress?', text, 'Restore', run)
 
-    def _restore(self, library, path, player, options=None):
+    def _restore(self, library, path, player, options=None, scope=None):
         """Restore's work: the current progress backed up (with the options, when the backup brings options back: a
-        sync's "before sync" one), then the backup's put in place. Returns (manifest, player data, its options)."""
-        from .progress_bundle import bundle_options, restore_bundle
+        sync's "before sync" one), then the backup's put in place. With a game's `scope` (Restore in a game), that game's
+        progress alone, backed up as its own and restored from the backup's part of it (progress_bundle.restore_part);
+        the options, every game's, stay. Returns (manifest, player data, its options, the scope)."""
+        from .progress_bundle import bundle_options, restore_bundle, restore_part
+        if scope is not None and not scope.whole:
+            self.back_up_progress(library, player, note='before restore', scope=scope)
+            self.progress_text = 'Restoring...'
+            return (*restore_part(library.directory, path, library.game_id, scope.owns), None, scope)
         restored = bundle_options(path)
         self.back_up_progress(library, player, note='before restore',
                               options={key: options[key] for key in restored if key in options}
                               if restored and options else None)
         self.progress_text = 'Restoring...'
-        return (*restore_bundle(library.directory, path, library.game_id), restored)
+        return (*restore_bundle(library.directory, path, library.game_id), restored, None)
 
     # -- Delete Library (step 5) -------------------------------------------------------------------------------------
 
@@ -1676,12 +1714,64 @@ class Application:
                 lines.update(restored.get(key, ()))
         state.persist()
 
+    @staticmethod
+    def restore_player_part(state, player, scope):
+        """A game's part of a restored backup's player.json data into the library's menu state, persisted (Restore in a
+        game; owner, 2026-12-09, ROADMAP 3.69): its names tables and stores replaced (in place: a live game shares
+        them), its episodes' marks, played times and lines read replaced, Football Star's warp lock for SHS itself;
+        every other game's stay. A backup from before each add-on game had its own names is split first, as the
+        library was (MenuState.split_names)."""
+        from types import SimpleNamespace
+        from .menu import MenuState, read_lines, read_played, read_trophies
+        names = player.get('names') if isinstance(player.get('names'), dict) else {}
+        sets = player.get('name_sets') if isinstance(player.get('name_sets'), dict) else {}
+        backup = SimpleNamespace(library=state.library, names={str(k): str(v) for k, v in names.items()},
+                                 name_sets={str(key): {str(k): str(v) for k, v in table.items()}
+                                            for key, table in sets.items() if isinstance(table, dict)},
+                                 stores=stores_from(player['stores']) if isinstance(player.get('stores'), dict) else {},
+                                 names_split=player.get('names_split') is True)
+        MenuState.split_names(backup)
+        for key in scope.name_keys(state):
+            table = state.names if key is None else state.name_sets.setdefault(key, {})
+            table.clear()
+            table.update(backup.names if key is None else backup.name_sets.get(key, {}))
+        if hasattr(state, 'stores'):
+            for key in scope.store_keys(state):
+                table = state.stores.setdefault(key, {})
+                table.clear()
+                table.update(backup.stores.get(key, {}))
+        owned = scope.owns_id
+        finished = {key for key in player.get('finished') or () if isinstance(key, str)}
+        state.finished = {key for key in state.finished if not owned(key)} | {key for key in finished if owned(key)}
+        if hasattr(state, 'trophies'):
+            trophies, chapters = read_trophies(player)
+            state.trophies = {key for key in state.trophies if not owned(key)} | {key for key in trophies if owned(key)}
+            state.chapter_trophies = dict({key: value for key, value in state.chapter_trophies.items() if not owned(key)},
+                                          **{key: value for key, value in chapters.items() if owned(key)})
+            state.settle_trophies()
+        if hasattr(state, 'played'):
+            restored = read_played(player)
+            state.played = dict({key: value for key, value in state.played.items() if not owned(key)},
+                                **{key: value for key, value in restored.items() if owned(key)})
+        if hasattr(state, 'read_lines'):
+            restored = read_lines(player)
+            for key in {key for key in set(state.read_lines) | set(restored) if owned(key)}:
+                lines = state.read_lines.setdefault(key, set())     # (in place: a paused episode keeps its own set)
+                lines.clear()
+                lines.update(restored.get(key, ()))
+        if scope.base and 'warp_unlocked' in player:
+            state.warp_unlocked = bool(player['warp_unlocked'])
+        state.persist()
+
     def progress_restored(self, result):
-        manifest, player, options = result
+        manifest, player, options, scope = result if len(result) == 4 else (*result, None)
         if options:
             self.apply_options(options)
         state = self.state
-        self.restore_player(state, player)
+        if scope is not None and not scope.whole:
+            self.restore_player_part(state, player, scope)
+        else:
+            self.restore_player(state, player)
         state.ended_saves.clear()
         self.shot_cache.clear()
         self.drop_game()                # (a game left for the main menu would hide what came back: see delete_save)
@@ -1689,6 +1779,8 @@ class Application:
         self.picker = None
         here = {record['id'] for record in self.library.episodes}
         saved = [entry.get('id') for entry in manifest.get('saved', ())]
+        if scope is not None and not scope.whole:
+            saved, here = [key for key in saved if scope.owns_id(key)], here & scope.ids
         restored = sum(1 for key in saved if key in here)
         waiting = len(saved) - restored
         self.shell.notify('Progress Restored', f'{restored} saved game{"s" if restored != 1 else ""} restored.'

@@ -664,9 +664,11 @@ class AppOptions:
                     continue
                 seen.add(path.resolve())
                 try:
-                    found.append((path, read_backup(path)))
+                    manifest = read_backup(path)
                 except BundleError:
                     continue
+                if not manifest.get('scope'):           # (a game's own backup is restored in that game: ROADMAP 3.69)
+                    found.append((path, manifest))
         return sorted(found, key=lambda item: (item[1].get('created', ''), item[0].stat().st_mtime_ns), reverse=True)
 
     def backup_label(self, manifest):

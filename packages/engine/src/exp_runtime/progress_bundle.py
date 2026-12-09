@@ -19,6 +19,11 @@ import tempfile
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 FORMAT, VERSION = 'shshd-progress', 1
+# shshd-runtime (owner, 2026-12-09; ROADMAP 3.69): a game's own backup (Back Up Progress in a game: its `scope`, the
+# chooser key, in the manifest) is version 2, so an app from before them refuses it ("made by a newer version") rather
+# than restoring it as a whole library's, every other game's names cleared. A library's whole backup stays version 1.
+GAME_VERSION = 2
+VERSIONS = (VERSION, GAME_VERSION)
 MANIFEST, PLAYER, OPTIONS = 'manifest.json', 'player.json', 'options.json'
 FOLDERS = ('saves', 'dtsaves', 'dtview')
 FILES = ('dtview_tree.json',)
@@ -72,10 +77,12 @@ def member_episode(name):
 
 
 
-def write_bundle(directory, game, player, titles, target, *, note='', keep=None, options=None):
+def write_bundle(directory, game, player, titles, target, *, note='', keep=None, options=None, scope=None):
     """Write the library's progress to `target` (a .zip, replaced whole); returns its manifest. `player` is the
     library's player.json data (PLAYER_KEYS are kept), `titles` {episode id: title} names the saved episodes. `keep`
-    (a test of a progress file's path) leaves the others out; `options` (the shared options) go in `options.json`."""
+    (a test of a progress file's path) leaves the others out; `options` (the shared options) go in `options.json`.
+    `scope`: dict(key, title, packs) of the game the bundle is the own backup of (ROADMAP 3.69), with `keep` its files:
+    a version 2 bundle, restored to that game alone (restore_part)."""
     files = [(name, path) for name, path in progress_files(directory) if keep is None or keep(name)]
     names = [name for name, _ in files]
     saved = saved_ids(names)
@@ -85,7 +92,9 @@ def write_bundle(directory, game, player, titles, target, *, note='', keep=None,
                     note=note, saved=[dict(id=key, title=titles.get(key, '')) for key in saved],
                     trees=sum(1 for name in names if name.endswith('.json.gz')),
                     names=len(player.get('names', {})) + sum(len(table) for table in player.get('name_sets', {}).values()))
-    if keep is not None:
+    if scope is not None:
+        manifest.update(version=GAME_VERSION, scope=scope['key'], title=scope['title'], packs=sorted(scope['packs']))
+    elif keep is not None:
         manifest['partial'] = True      # some of the library's progress only (a sync's backup): restored by merging
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -117,7 +126,7 @@ def read_manifest(path):
         raise BundleError(f'Not a progress backup: {Path(path).name}') from error
     if not isinstance(manifest, dict) or manifest.get('format') != FORMAT:
         raise BundleError(f'Not a progress backup: {Path(path).name}')
-    if manifest.get('version') != VERSION:
+    if manifest.get('version') not in VERSIONS:
         raise BundleError(f'{Path(path).name} was made by a newer version of this app')
     return manifest
 
@@ -128,7 +137,7 @@ def _checked(bundle, game):
         manifest = json.loads(bundle.read(MANIFEST))
     except (KeyError, ValueError) as error:
         raise BundleError('Not a progress backup') from error
-    if not isinstance(manifest, dict) or manifest.get('format') != FORMAT or manifest.get('version') != VERSION:
+    if not isinstance(manifest, dict) or manifest.get('format') != FORMAT or manifest.get('version') not in VERSIONS:
         raise BundleError('Not a progress backup this version reads')
     if manifest.get('game') != game:
         raise BundleError('That backup is of the other game')
@@ -215,6 +224,9 @@ def restore_bundle(directory, path, game):
     directory = Path(directory)
     with ZipFile(path) as bundle:
         manifest, members, player = _checked(bundle, game)
+    if manifest.get('scope'):
+        # (a game's own backup holds that game's progress alone: swapped in whole, it would take every other game's)
+        raise BundleError(f'That backup is {manifest.get("title") or "one game"}\'s own: restore it from that game')
     if partial(manifest):
         return merge_bundle(directory, path, game)
     with ZipFile(path) as bundle:
@@ -242,6 +254,43 @@ def restore_bundle(directory, path, game):
                 raise
         finally:
             shutil.rmtree(stage, ignore_errors=True)
+    return manifest, player
+
+
+def restore_part(directory, path, game, owns):
+    """Restore one game's part of a bundle (Restore Progress in a game; owner, 2026-12-09, ROADMAP 3.69): `owns` tests a
+    progress file's path (data_scope.DataScope.owns). The bundle's files the game owns replace the game's own: those the
+    bundle lacks go too (a save made since), with the game's undo chains; a partial bundle (a sync's backup) replaces
+    only the episodes it holds, as merge_bundle does. Every other game's progress stays. Returns (manifest, its
+    player.json data: all of it, for the caller to take the game's part of)."""
+    directory = Path(directory)
+    with ZipFile(path) as bundle:
+        manifest, members, player = _checked(bundle, game)
+        members = [info for info in members if owns(info.filename)]
+        merging = partial(manifest)
+        replaced = replaced_by([info.filename for info in members]) if merging else (lambda name: True)
+        stage = Path(tempfile.mkdtemp(prefix='.restore-', dir=directory))
+        try:
+            for info in members:
+                target = stage / info.filename
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(bundle.read(info))
+            for name, file in progress_files(directory):
+                if owns(name) and replaced(name):
+                    file.unlink()
+            if not merging and (directory / 'saves').is_dir():
+                for chain in (directory / 'saves').glob('*.shs-undo'):
+                    if chain.is_dir() and owns(f'saves/{chain.name}'):
+                        shutil.rmtree(chain, ignore_errors=True)
+            for info in members:
+                target = directory / info.filename
+                target.parent.mkdir(parents=True, exist_ok=True)
+                (stage / info.filename).replace(target)
+        finally:
+            shutil.rmtree(stage, ignore_errors=True)
+    for folder in (directory / 'dtsaves').glob('*') if (directory / 'dtsaves').is_dir() else ():
+        if folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
     return manifest, player
 
 

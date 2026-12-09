@@ -547,14 +547,15 @@ class LibraryActionTests(unittest.TestCase):
         app.backed_up((path, manifest))
         self.assertIn('2 saved games', app.shell.notify.call_args.args[1])
         app.backed_up((path, dict(manifest, trees=3)))             # (roadmap 9.11: the trees named when it has them)
-        self.assertIn('2 saved games, the Decision Trees and the names', app.shell.notify.call_args.args[1])
+        self.assertIn('2 saved games of Surviving High School, the Decision Trees and the names', app.shell.notify.call_args.args[1])
         # Newer progress: a save deleted, a name changed.
         app.delete_save('a')
         app.state.names['$USR'] = 'Max'
         app.show_backups()
         screen, title, rows, parent = app.shell.pause.show_rows.call_args.args
         self.assertEqual((screen, title, parent, len(rows)), ('data:restore', 'Restore Progress', 'data:progress', 1))
-        self.assertTrue(rows[0][1].endswith(': 2 saves'))
+        self.assertTrue(rows[0][1].endswith(': whole library'))             # (in a game: ROADMAP 3.69)
+        self.assertTrue(app.backup_label(manifest).endswith(': 2 saves'))
         result = app._restore(app.library, app.backup_choices[rows[0][0]], app.player_data())
         app.progress_restored(result)
         self.assertTrue((directory / 'saves' / 'a.shs-auto.json').exists())
@@ -565,6 +566,90 @@ class LibraryActionTests(unittest.TestCase):
         labels = [app.backup_label(m) for _, m in app.backups()]
         self.assertEqual(len(labels), 2)
         self.assertTrue(labels[0].endswith('(before restore)'))              # the newer progress, kept
+
+    def game_backup_app(self):
+        """episode_app with a New Rules episode `n` (a save, a name, a finished mark) and SHS's own progress."""
+        app = self.episode_app()
+        app.library.game_id = 'shs'
+        app.backup_folder = lambda: self.root / 'backups'
+        app.chosen_folder = lambda key: None
+        app.shell = SimpleNamespace(notify=Mock(), pause=Mock(), confirm=Mock())
+        app.library.episodes.append(dict(id='n', sha256='n', titles=['N'], name='N.exp', file='content/n.exp',
+                                         pack_id=31300, legacy=True))
+        directory = app.library.directory
+        (directory / 'saves' / 'n.shs-auto.json').write_text('{"then": 1}')
+        app.state.names['$USR'] = 'Zoe'
+        app.state.name_sets['new_rules'] = {'$Emily': 'Em'}
+        app.state.finished, app.state.played = {'a', 'n'}, {'a': 1.0, 'n': 2.0}
+        return app
+
+    def test_a_games_backup_holds_that_game_alone_and_restores_it_alone(self):
+        # Owner, 2026-12-09 (ROADMAP 3.69): Back Up / Restore Progress in a game are that game's.
+        import zipfile
+        from exp_runtime.progress_bundle import BundleError, GAME_VERSION, read_manifest, restore_bundle
+        app = self.game_backup_app()
+        directory = app.library.directory
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}))
+        scope = app.data_scope('back_up')
+        path, manifest = app.back_up_progress(app.library, app.player_data(scope=scope), scope=scope)
+        self.assertTrue(path.name.startswith('New Rules '))
+        self.assertEqual((manifest['version'], manifest['scope'], manifest['packs']), (GAME_VERSION, 'shs/nr', [31300]))
+        self.assertEqual([entry['id'] for entry in manifest['saved']], ['n'])
+        with zipfile.ZipFile(path) as bundle:
+            self.assertEqual([name for name in bundle.namelist() if '/' in name], ['saves/n.shs-auto.json'])
+            player = json.loads(bundle.read('player.json'))
+        self.assertEqual((player['names'], player['name_sets'], player['finished']),
+                         ({}, {'new_rules': {'$Emily': 'Em'}}, ['n']))
+        self.assertNotIn('warp_unlocked', player)                           # (Football Star's: SHS's own)
+        with self.assertRaises(BundleError):                                 # never swapped in as a whole library's
+            restore_bundle(directory, path, 'shs')
+        # Newer progress in both games: a New Rules save made since, its name changed; SHS's save deleted and name too.
+        (directory / 'saves' / 'n.shs-save.json').write_text('{"since": 1}')
+        (directory / 'saves' / 'n.shs-auto.json').write_text('{"now": 1}')
+        app.state.name_sets['new_rules']['$Emily'] = 'X'
+        app.state.finished.discard('n')
+        app.delete_save('a')
+        app.state.names['$USR'] = 'Max'
+        app.show_backups()
+        rows = app.shell.pause.show_rows.call_args.args[2]
+        self.assertEqual(len(rows), 1)
+        app.restore_progress(rows[0][0])
+        self.assertIn('of New Rules will be replaced', app.shell.confirm.call_args.args[1])
+        result = app._restore(app.library, app.backup_choices[rows[0][0]], app.player_data(scope=scope), None, scope)
+        app.progress_restored(result)
+        self.assertEqual(json.loads((directory / 'saves' / 'n.shs-auto.json').read_text()), {'then': 1})
+        self.assertFalse((directory / 'saves' / 'n.shs-save.json').exists())    # made since: gone with the rest
+        self.assertFalse((directory / 'saves' / 'a.shs-auto.json').exists())    # SHS's stays as it is now
+        self.assertEqual((app.state.names, app.state.name_sets['new_rules']), ({'$USR': 'Max'}, {'$Emily': 'Em'}))
+        self.assertEqual((app.state.finished, app.state.played), ({'a', 'n'}, {'a': 1.0, 'n': 2.0}))
+        before = [m for _, m in app.backups() if m.get('note') == 'before restore']
+        self.assertEqual((len(before), before[0]['scope']), (1, 'shs/nr'))   # the newer progress, kept as its own
+
+    def test_a_game_restores_its_part_of_a_whole_backup_and_the_chooser_lists_whole_ones(self):
+        from exp_runtime.desktop_app_hd import AppOptions
+        app = self.game_backup_app()
+        directory = app.library.directory
+        whole, _ = app.back_up_progress(app.library, app.player_data())
+        app.state.name_sets['new_rules']['$Emily'] = 'X'
+        app.state.names['$USR'] = 'Max'
+        (directory / 'saves' / 'n.shs-auto.json').unlink()
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}))
+        scope = app.data_scope('restore')
+        own, _ = app.back_up_progress(app.library, app.player_data(scope=scope), scope=scope)
+        app.show_backups()
+        labels = [label for _, label in app.shell.pause.show_rows.call_args.args[2]]
+        self.assertEqual(len(labels), 2)
+        self.assertTrue(labels[1].endswith(': whole library'))
+        app.restore_progress('restore:1')
+        self.assertIn("its part of New Rules; the other games' stay", app.shell.confirm.call_args.args[1])
+        app.progress_restored(app._restore(app.library, whole, app.player_data(scope=scope), None, scope))
+        self.assertTrue((directory / 'saves' / 'n.shs-auto.json').exists())
+        self.assertEqual((app.state.names['$USR'], app.state.name_sets['new_rules']), ('Max', {'$Emily': 'Em'}))
+        options = AppOptions.__new__(AppOptions)
+        options.app = app
+        listed = {path for path, _ in options.backups()}
+        self.assertIn(whole, listed)
+        self.assertNotIn(own, listed)                                        # a game's own: restored in that game
 
     def test_a_chosen_folder_takes_backups_and_exports_and_restore_still_finds_the_default_ones(self):
         from exp_runtime.settings import AppSettings
