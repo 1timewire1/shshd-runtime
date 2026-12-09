@@ -122,6 +122,9 @@
   - **Timed menus with shuffled answers lost an answer.** The engine's shuffle moves the answers but leaves the
     hidden timer answer's row hidden, so "..." could take a real answer's place, as in The Cybersmiler's phone call.
     These 310 menus in 151 scripts are now shuffled once when the episode is built, as Extra Credit's questions are.
+- **Long words and italic narration broke out of their boxes** (owner, HSS, 2026-12-08). A word too long for a
+  line, such as "betraying-Hearst-by-transferring", now splits after its last hyphen that fits, not mid-word. HD
+  narration with italic emphasis now measures its box in the italic face, so the box is wide enough for the line.
 - **A long narration's last line ran under a Story UI skin's button** (owner, HSS on the g54, 2026-12-03): in SHS a
   skin's narration box grew HD's 20.9 units a line while its text steps 24.9, so each line lost a little more room. A
   page of six lines met the button, and a seventh went to a page of its own. The box now counts the skin's own step

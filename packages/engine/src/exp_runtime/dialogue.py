@@ -502,7 +502,9 @@ class DialogueLayout:
                 # units in from the frame (15 before the column's 32-unit inset), its top 115 down,
                 # and 46.5 + 20.9 per extra line tall. The body lines are 20.9 apart.
                 body_style = replace(body_style, gap=HD_NARRATOR_GAP)
-                measured = layout_text(font, sizing_text, HD_NARRATOR_WRAP, body_style)
+                # (shshd-runtime: with the emphasis face, as the text is drawn: an emphasised run measured in the body
+                # face overflowed the box; owner, HSS's You're All That, 2026-12-08)
+                measured = layout_text(font, sizing_text, HD_NARRATOR_WRAP, body_style, switch_fonts=switch_fonts)
                 lines = max(1, len(measured.lines))
                 right = dialogue_offset[0]
                 box = Rect(-6 + right, 96, math.ceil(measured.width) + 6, narrator_height(lines, body_style, skin))

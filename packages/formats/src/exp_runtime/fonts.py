@@ -232,7 +232,10 @@ def layout_text(font: BitmapFont, text: str, width: float, style: TextStyle,
             if pen + advance > available:
                 end = text.rfind(' ', start, index + 1)
                 if end <= start:
-                    end = index  # Split a word only when it cannot fit a line.
+                    # Split a word only when it cannot fit a line: shshd-runtime, after its last hyphen that fits
+                    # ("betraying-Hearst-by-" / "transferring", owner 2026-12-08, HSS), else where the line ends.
+                    hyphen = text.rfind('-', start, index)
+                    end = hyphen + 1 if hyphen >= start else index
                 index = end
                 break
             pen += advance

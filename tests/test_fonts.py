@@ -84,6 +84,20 @@ class FontTests(unittest.TestCase):
         with self.assertRaisesRegex(FontError, 'single glyph'):
             layout_text(self.font, 'A', 5, self.style)
 
+    def test_a_word_too_long_for_a_line_splits_after_its_last_hyphen_that_fits(self):
+        # (shshd-runtime, owner 2026-12-08: HSS's "betraying-Hearst-by-transferring" split as "transferrin" / "g")
+        font = BitmapFont.parse(descriptor() + b'char id=45 x=0 y=0 width=2 height=3 xoffset=1 yoffset=2 '
+                                               b'xadvance=4 page=0 chnl=0\r\n')
+        text = 'AA-AAAA'
+        result = layout_text(font, text, 30, self.style)
+        self.assertEqual([text[line.start:line.end] for line in result.lines], ['AA-', 'AAAA'])
+        text = 'AAAAAAA'                                     # (no hyphen: where the line ends, as before)
+        result = layout_text(font, text, 30, self.style)
+        self.assertEqual([text[line.start:line.end] for line in result.lines], ['AAAAA', 'AA'])
+        text = 'A AA-AA'                                     # (a space to break at: the hyphen plays no part)
+        result = layout_text(font, text, 28, self.style)
+        self.assertEqual([text[line.start:line.end] for line in result.lines], ['A', 'AA-AA'])
+
     def test_color_markers_share_toggle_across_wrapped_lines(self):
         result = layout_text(self.font, 'A`V V;X', 15, self.style)
         self.assertEqual([p.color for p in result.glyphs],
