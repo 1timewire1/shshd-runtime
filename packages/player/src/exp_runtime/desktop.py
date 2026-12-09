@@ -59,7 +59,7 @@ from .x360_diss import (ROUND_BACKGROUNDS as X360_ROUND_BACKGROUNDS, ROUND_EPISO
 from .shs11_games import GAME_SOUNDS as SHS11_GAME_SOUNDS, GRID_SOUNDS, PLAY
 from . import desktop_tree_zoom, frame_log, momentum, scene_fade
 from .menu import skip_ahead_mode
-from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHEAD_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, HISTORY_LABEL, KEYS_ACTIVATE, LANGUAGE_NAMES,
+from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHEAD_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, AUTOPLAY_SPEED_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, HISTORY_LABEL, KEYS_ACTIVATE, LANGUAGE_NAMES,
                                drag_scroll, focus_step, place_controls, scroll_press, scroll_release)
 from . import backdrop_fit, frame_shape
 from . import motion as ui_motion
@@ -450,6 +450,10 @@ class Desktop:
     _undo_arrived = None  # (the screen, the session's answer count) as the story reached it or Undo landed on it
     AUTOPLAY_WAIT_MS = 750
     AUTOPLAY_TITLE_WAIT_MS = 1500
+    # General's Autoplay Speed (ROADMAP 3.60): the waits above scaled, by menu.AUTOPLAY_SPEEDS. A line still comes out at
+    # its own pace first (Text Animation), so Fast cuts only the pause after it.
+    AUTOPLAY_PACE = {'slow': 2.0, 'normal': 1.0, 'fast': 0.4}
+    autoplay_speed = 'normal'
     autoplay_ms = 0
     _disable_choice_timer = False
     _untimed = None                 # (action, _UntimedChoice) for the pending timed choice
@@ -2204,7 +2208,7 @@ class Desktop:
 
     def _tick_autoplay(self, elapsed_ms):
         """Autoplay Dialogue: once a dialogue page's text is out (or a title card or message panel is ready), wait
-        AUTOPLAY_WAIT_MS (a title card AUTOPLAY_TITLE_WAIT_MS), then advance it as a tap would. Anything that wants an answer (a choice, name entry, a
+        AUTOPLAY_WAIT_MS (a title card AUTOPLAY_TITLE_WAIT_MS; either at Autoplay Speed's AUTOPLAY_PACE), then advance it as a tap would. Anything that wants an answer (a choice, name entry, a
         mini-game, the portrait picker) waits for the player as usual."""
         action, engine = self.session.pending, self.session.engine
         ready = False
@@ -2226,6 +2230,7 @@ class Desktop:
             return
         self.autoplay_ms += elapsed_ms
         wait = self.AUTOPLAY_TITLE_WAIT_MS if action.name in ('presentation', 'cutscene') else self.AUTOPLAY_WAIT_MS
+        wait *= self.AUTOPLAY_PACE.get(self.autoplay_speed, 1.0)
         if self.autoplay_ms >= wait:
             self.autoplay_ms = 0
             self._answer()
@@ -4809,6 +4814,7 @@ class Desktop:
                     **({'history_row': True} if getattr(self.session, 'history', None) else {}),
                     **({'journal_row': True} if quest_journal.quests(self.session) else {}),
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
+                    autoplay_speed=AUTOPLAY_SPEED_NAMES.get(getattr(self, 'autoplay_speed', 'normal'), AUTOPLAY_SPEED_NAMES['normal']),
                     limited_animations=ui_motion.reduced(),
                     **(self.backdrop_settings() if getattr(self, 'backdrop_settings', None) else {}),
                     **({'hires_portraits': self.hires_portraits} if self.hires_switch() else {}),
@@ -5175,6 +5181,19 @@ class Desktop:
                 self.text_animation = command[2]
             else:
                 self.text_animation = TEXT_ANIMATIONS[(TEXT_ANIMATIONS.index(self.text_animation) + 1) % len(TEXT_ANIMATIONS)]
+            if self.on_settings:
+                self.on_settings()
+            if len(command) > 2:
+                self.pause_hd.back()
+            self._menu_sound()
+            return
+        if kind == 'pause_cycle' and command[1] == 'autoplay_speed':
+            # Autoplay Speed: a value picked on its choice page (then back), or a step to the next.
+            from .menu import AUTOPLAY_SPEEDS
+            current = self.autoplay_speed if self.autoplay_speed in AUTOPLAY_SPEEDS else 'normal'
+            self.autoplay_speed = (command[2] if len(command) > 2 and command[2] in AUTOPLAY_SPEEDS
+                                   else AUTOPLAY_SPEEDS[(AUTOPLAY_SPEEDS.index(current) + 1) % len(AUTOPLAY_SPEEDS)])
+            self.autoplay_ms = 0
             if self.on_settings:
                 self.on_settings()
             if len(command) > 2:

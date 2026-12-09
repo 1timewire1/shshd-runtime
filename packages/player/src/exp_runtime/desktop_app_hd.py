@@ -259,7 +259,8 @@ class AppOptions:
     def settings(self):
         """What the pages offer, as HdShell.settings has it for the main menu (less a library's own rows)."""
         from . import graphics
-        from .desktop_pause_hd import ASPECT_NAMES, CONFIRM_NAMES, GRID_CONTROLS_NAMES, SKIP_AHEAD_NAMES, TEXT_ANIMATION_NAMES
+        from .desktop_pause_hd import (ASPECT_NAMES, AUTOPLAY_SPEED_NAMES, CONFIRM_NAMES, GRID_CONTROLS_NAMES, SKIP_AHEAD_NAMES,
+                                       TEXT_ANIMATION_NAMES)
         v, app = self.values(), self.app
         settings = {key: v[key] for key in ('vibration', 'music', 'sound', 'side_panels', 'choice_hints', 'skip_minigames',
                                             'autoplay', 'limited_animations', 'disable_choice_timer',
@@ -276,6 +277,7 @@ class AppOptions:
                         reset_settings=True,
                         aspect_ratio=ASPECT_NAMES[app.settings.aspect(app.fixed_window)],
                         text_animation=TEXT_ANIMATION_NAMES.get(v.get('text_animation'), TEXT_ANIMATION_NAMES['letters']),
+                        autoplay_speed=AUTOPLAY_SPEED_NAMES.get(v.get('autoplay_speed'), AUTOPLAY_SPEED_NAMES['normal']),
                         skip_ahead=SKIP_AHEAD_NAMES.get(v.get('skip_ahead'), SKIP_AHEAD_NAMES['off']))     # (a choice: F4)
         from .desktop_pause_hd import promo_settings
         settings.update(promo_settings(v['skip_promos']))
@@ -396,6 +398,10 @@ class AppOptions:
                 from .menu import SKIP_AHEAD_MODES
                 current = v.get(key) if v.get(key) in SKIP_AHEAD_MODES else 'off'
                 self.set(key, SKIP_AHEAD_MODES[(SKIP_AHEAD_MODES.index(current) + 1) % len(SKIP_AHEAD_MODES)])
+            elif key == 'autoplay_speed':
+                from .menu import AUTOPLAY_SPEEDS
+                current = v.get(key) if v.get(key) in AUTOPLAY_SPEEDS else 'normal'
+                self.set(key, AUTOPLAY_SPEEDS[(AUTOPLAY_SPEEDS.index(current) + 1) % len(AUTOPLAY_SPEEDS)])
             elif key == 'text_animation':
                 from .dialogue_animation import TEXT_ANIMATIONS
                 current = v.get(key) if v.get(key) in TEXT_ANIMATIONS else 'letters'

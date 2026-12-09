@@ -3640,6 +3640,7 @@ class Application:
         self.game.skip_minigames = self.state.skip_minigames
         self.game.skip_promos = self.state.skip_promos
         self.game.autoplay = self.state.autoplay
+        self.game.autoplay_speed = getattr(self.state, 'autoplay_speed', 'normal')
         self.game.disable_choice_timer = self.state.disable_choice_timer
         self.game.controller_confirm = self.state.controller_confirm
         self.game.grid_controls = self.state.grid_controls
@@ -3781,6 +3782,7 @@ class Application:
         self.state.skip_minigames = self.game.skip_minigames
         self.state.skip_promos = getattr(self.game, 'skip_promos', getattr(self.state, 'skip_promos', []))
         self.state.autoplay = self.game.autoplay
+        self.state.autoplay_speed = getattr(self.game, 'autoplay_speed', getattr(self.state, 'autoplay_speed', 'normal'))
         self.state.limited_animations = ui_motion.reduced()    # (the pause menu's switch sets it: desktop.Desktop)
         self.state.disable_choice_timer = self.game.disable_choice_timer
         self.state.hd_backdrop = self.game.hd_backdrop

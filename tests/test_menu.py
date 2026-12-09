@@ -232,6 +232,14 @@ class LibraryMenuTests(unittest.TestCase):
         state.persist()
         self.assertFalse(MenuState(self.library).arena_minigames)
 
+    def test_autoplay_speed_is_kept_and_normal_by_default(self):
+        # (ROADMAP 3.60, 2026-12-09)
+        state = MenuState(self.library)
+        self.assertEqual(state.autoplay_speed, 'normal')
+        state.autoplay_speed = 'fast'
+        state.persist()
+        self.assertEqual(MenuState(self.library).autoplay_speed, 'fast')
+
     def test_unlimited_hints_is_kept_and_off_by_default(self):
         # (owner, 2026-12-01: an add-on's recharging Hint; H8c)
         state = MenuState(self.library)

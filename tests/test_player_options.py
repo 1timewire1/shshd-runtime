@@ -115,6 +115,48 @@ class DesktopOptionTests(unittest.TestCase):
         ui.tick(20)
         self.assertIsNot(ui.session.pending, line)
 
+    def test_autoplay_speed_scales_the_wait(self):
+        # ROADMAP 3.60: General's Autoplay Speed, Slow / Normal / Fast (desktop.Desktop.AUTOPLAY_PACE)
+        for speed, wait in (('slow', 1500), ('normal', 750), ('fast', 300)):
+            words, (first, second) = text_words('Hi.', 'Next.')
+            ui = self.ui(Resources(program(*host_call(13, first, 0), *host_call(13, second, 0), 0x33, words=words)))
+            ui.autoplay, ui.autoplay_speed = True, speed
+            line = ui.session.pending
+            while not ui.session.engine.dialogue_animation.complete:
+                ui.tick(16)
+            ui.tick(wait - 20)
+            self.assertIs(ui.session.pending, line, speed)
+            ui.tick(20)
+            self.assertIsNot(ui.session.pending, line, speed)
+
+    def test_autoplay_speed_is_a_shared_preference_under_autoplay(self):
+        from types import SimpleNamespace
+        from exp_runtime.desktop_pause_hd import AUTOPLAY_SPEED_LABEL, HdPauseMenu
+        from exp_runtime.menu import accepted_preferences, preference_defaults, shared_preference
+        self.assertEqual(preference_defaults()['autoplay_speed'], 'normal')
+        self.assertTrue(shared_preference('autoplay_speed', 'fast'))
+        self.assertFalse(shared_preference('autoplay_speed', 'warp'))
+        self.assertEqual(accepted_preferences(dict(autoplay_speed='slow', other=1)), dict(autoplay_speed='slow'))
+        rows = HdPauseMenu.option_rows(SimpleNamespace(SWITCH_LABELS=HdPauseMenu.SWITCH_LABELS), 'general',
+                                       dict(autoplay=True, autoplay_speed='Fast', limited_animations=False), {})
+        self.assertEqual(rows[:3], [('switch', HdPauseMenu.SWITCH_LABELS['autoplay'], 'autoplay'),
+                                    ('choice', AUTOPLAY_SPEED_LABEL, 'autoplay_speed'),
+                                    ('switch', HdPauseMenu.SWITCH_LABELS['limited_animations'], 'limited_animations')])
+
+    def test_the_pause_menu_steps_or_picks_autoplay_speed(self):
+        words, (first,) = text_words('Hi.')
+        ui = self.ui(Resources(program(*host_call(13, first, 0), 0x33, words=words)))
+        saved = []
+        ui.on_settings = lambda: saved.append(ui.autoplay_speed)
+        ui.pause_hd.back = lambda: saved.append('back')
+        ui.command(('pause_cycle', 'autoplay_speed'))
+        self.assertEqual(ui.autoplay_speed, 'fast')
+        ui.command(('pause_cycle', 'autoplay_speed'))
+        self.assertEqual(ui.autoplay_speed, 'slow')
+        ui.command(('pause_cycle', 'autoplay_speed', 'normal'))
+        self.assertEqual(saved, ['fast', 'slow', 'normal', 'back'])
+        self.assertEqual(ui._pause_settings()['autoplay_speed'], 'Normal')
+
     def test_autoplay_gives_a_title_card_longer(self):
         words, (title, subtitle, line) = text_words('Chapter One', 'A beginning.', 'After the card.')
         ui = self.ui(Resources(program(*host_call(8, title, subtitle, 1000, 0), *host_call(13, line, 0), 0x33,

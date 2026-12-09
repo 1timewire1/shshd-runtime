@@ -25,7 +25,7 @@ from .desktop_skin_windows import SkinnedMenuWindows
 from .desktop_main_hd import HdMainMenu
 from .animation_curves import ease_in_out
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
-from .desktop_pause_hd import (ASPECT_NAMES, current_name, offered_names, TEXT_ANIMATION_NAMES, CONFIRM_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, MAIN_HELP_ORDER, PAGES,
+from .desktop_pause_hd import (ASPECT_NAMES, current_name, offered_names, TEXT_ANIMATION_NAMES, AUTOPLAY_SPEED_NAMES, CONFIRM_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, MAIN_HELP_ORDER, PAGES,
                                drag_scroll, focus_step, place_controls, scroll_press, scroll_release)
 from .menu_engine import BACK, CUSTOM_MENUS, ENGINE
 from .hd_ui import S, FRAME
@@ -470,6 +470,8 @@ class HdShell:
         settings['start_in'], settings['start_in_names'] = names[self.app.settings.start_in], names
         settings['aspect_ratio'] = ASPECT_NAMES[self.app.settings.aspect(self.app.fixed_window)]
         settings['text_animation'] = TEXT_ANIMATION_NAMES.get(state.text_animation, TEXT_ANIMATION_NAMES['letters'])
+        settings['autoplay_speed'] = AUTOPLAY_SPEED_NAMES.get(getattr(state, 'autoplay_speed', 'normal'),
+                                                              AUTOPLAY_SPEED_NAMES['normal'])
         settings['skip_sound_prompt'] = state.skip_sound_prompt         # Sound's, on the main menu only
         if graphics.controller_connected():
             settings['controller_confirm'] = CONFIRM_NAMES[state.controller_confirm]
@@ -537,7 +539,7 @@ class HdShell:
             state.persist()
             self.app.picker = None                      # the pickers' captions follow the language
             self.app.apply_dsi()                        # ...and the add-ons' stories (the library and a paused episode)
-        elif key in ('controller_confirm', 'grid_controls', 'text_animation'):
+        elif key in ('controller_confirm', 'grid_controls', 'text_animation', 'autoplay_speed'):
             setattr(state, key, value)
             self.app._attempt(state.persist)
             if key == 'controller_confirm':
@@ -971,6 +973,12 @@ class HdShell:
         elif kind == 'pause_cycle' and command[1] == 'grid_controls':
             state = self.app.state
             state.grid_controls = 'hold' if state.grid_controls == 'tap' else 'tap'
+            self.app._attempt(state.persist)
+        elif kind == 'pause_cycle' and command[1] == 'autoplay_speed':
+            from .menu import AUTOPLAY_SPEEDS
+            state = self.app.state
+            current = state.autoplay_speed if state.autoplay_speed in AUTOPLAY_SPEEDS else 'normal'
+            state.autoplay_speed = AUTOPLAY_SPEEDS[(AUTOPLAY_SPEEDS.index(current) + 1) % len(AUTOPLAY_SPEEDS)]
             self.app._attempt(state.persist)
         elif kind == 'pause_cycle' and command[1] == 'text_animation':
             from .dialogue_animation import TEXT_ANIMATIONS

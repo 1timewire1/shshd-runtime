@@ -132,9 +132,13 @@ def skip_ahead_mode(value):
     return value if value in SKIP_AHEAD_MODES else None
 
 
+# General's Autoplay Speed (ROADMAP 3.60, 2026-12-09): how long Autoplay Dialogue waits once a line is out
+# (desktop.Desktop.AUTOPLAY_PACE)
+AUTOPLAY_SPEEDS = ('slow', 'normal', 'fast')
+
 SHARED_PREFERENCES = dict(
     music=bool, sound=bool, vibration=bool, device_vibration=bool, logging_disabled=bool, choice_hints=bool,
-    skip_minigames=bool, skip_promos=list, autoplay=bool, disable_choice_timer=bool,
+    skip_minigames=bool, skip_promos=list, autoplay=bool, autoplay_speed=AUTOPLAY_SPEEDS, disable_choice_timer=bool,
     side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, show_read_lines=bool, show_picked_choices=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, cast_couples=bool, date_salvage=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), unlimited_hints=bool, arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
     controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     show_trophies=('off', 'earned', 'all'), bonus_scenes=('off', 'ask', 'always'),
@@ -426,6 +430,8 @@ class MenuState:
                     self.grid_controls = data['grid_controls']
                 if data.get('text_animation') in TEXT_ANIMATIONS:
                     self.text_animation = data['text_animation']
+                if data.get('autoplay_speed') in AUTOPLAY_SPEEDS:
+                    self.autoplay_speed = data['autoplay_speed']
                 if type(data.get('limited_animations')) is bool:
                     self.limited_animations = data['limited_animations']
                 if data.get('hd_art') in ('off', 'twins', 'fill'):
@@ -582,6 +588,7 @@ class MenuState:
         # General's Text Animation (owner, 2026-11-22): how a dialogue page's text comes out (dialogue_animation.py
         # TEXT_ANIMATIONS): Android's letter by letter (the default, as before), the iOS builds' line wipe, or at once
         self.text_animation = 'letters'
+        self.autoplay_speed = 'normal'     # General's Autoplay Speed (AUTOPLAY_SPEEDS)
         # General's Limited Animations (2026-12-04, for a tester's e-ink display; motion.py): each element shown in its
         # final state at once, no in-between frames. Off by default.
         self.limited_animations = False
@@ -724,7 +731,8 @@ class MenuState:
                     hd_art=self.hd_art,
                     preferred_language=self.preferred_language, choice_hints=self.choice_hints,
                     skip_minigames=self.skip_minigames, skip_promos=list(self.skip_promos),
-                    autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
+                    autoplay=self.autoplay, autoplay_speed=self.autoplay_speed,
+                    disable_choice_timer=self.disable_choice_timer,
                     side_panels=self.side_panels, hd_backdrop=self.hd_backdrop, hires_portraits=self.hires_portraits,
                     ms3_characters=self.ms3_characters, java_look=self.java_look, brew_08_backgrounds=self.brew_08_backgrounds, hollywood_art=self.hollywood_art, dsi_backgrounds=self.dsi_backgrounds, dsi_pixels=self.dsi_pixels, smartphone_music=self.smartphone_music, word_grid_skin=self.word_grid_skin, grids_as_memory=self.grids_as_memory, skip_ahead=self.skip_ahead, show_read_lines=self.show_read_lines, show_picked_choices=self.show_picked_choices, undo=self.undo, ch_portraits=self.ch_portraits, ch_backdrop=self.ch_backdrop, dim_backdrops=self.dim_backdrops, ch_43=self.ch_43, cast_couples=self.cast_couples, date_salvage=self.date_salvage, ch_dialogue=self.ch_dialogue, sd_portraits=self.sd_portraits, sd_tints=self.sd_tints, claire_powerups=self.claire_powerups, claire_round_style=self.claire_round_style,
                     unlimited_hints=self.unlimited_hints, arena_minigames=self.arena_minigames, arena_skin=self.arena_skin,

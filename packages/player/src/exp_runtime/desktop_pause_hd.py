@@ -175,7 +175,7 @@ CHECK_UPDATES_LABEL = 'Check for Updates'      # the release check at launch (up
 # games and addons (owner, 2026-11-02), so the others stay short; like any category, it's hidden when it has no rows.
 OPTION_CATEGORIES = (('general', 'General'), ('sound', 'Sound'), ('controller', 'Controller'), ('extras', 'Extras'),
                      ('addons', 'Add-Ons'), ('data', 'Data Management'))
-GENERAL_KEYS = ('side_panels', 'device_vibration', 'autoplay', 'limited_animations', 'skip_promos', 'backdrop',
+GENERAL_KEYS = ('side_panels', 'device_vibration', 'autoplay', 'autoplay_speed', 'limited_animations', 'skip_promos', 'backdrop',
                 'check_updates')
 EXTRAS_KEYS = ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'undo', 'grids_as_memory',
                'sd_tints')
@@ -244,22 +244,26 @@ PAGE_PARENTS = {}
 # iOS builds' line wipe, or at once (dialogue_animation.TEXT_ANIMATIONS)
 TEXT_ANIMATION_LABEL = 'Text Animation'
 TEXT_ANIMATION_NAMES = {'letters': 'Letter by Letter', 'wipe': 'Line Wipe', 'instant': 'Instant'}
+# General's Autoplay Speed (ROADMAP 3.60, 2026-12-09), under Autoplay Dialogue: the pause before a line advances by itself
+# (menu.AUTOPLAY_SPEEDS; desktop.Desktop.AUTOPLAY_PACE)
+AUTOPLAY_SPEED_LABEL = 'Autoplay Speed'
+AUTOPLAY_SPEED_NAMES = {'slow': 'Slow', 'normal': 'Normal', 'fast': 'Fast'}
 CHOICE_NAMES = {'aspect_ratio': ASPECT_NAMES, 'preferred_language': LANGUAGE_NAMES, 'start_in': START_IN_NAMES,
-                'text_animation': TEXT_ANIMATION_NAMES, 'controller_confirm': CONFIRM_NAMES,
+                'text_animation': TEXT_ANIMATION_NAMES, 'autoplay_speed': AUTOPLAY_SPEED_NAMES, 'controller_confirm': CONFIRM_NAMES,
                 'grid_controls': GRID_CONTROLS_NAMES, 'title_music': TITLE_MUSIC_NAMES, 'title_look': TITLE_LOOK_NAMES,
                 'dsi_backgrounds': DSI_BACKGROUNDS_NAMES, 'backdrop': BACKDROP_NAMES, 'ch_dialogue': CH_DIALOGUE_NAMES,
                 'sd_portraits': SD_PORTRAITS_NAMES, 'claire_powerups': CLAIRE_POWERUPS_NAMES, 'claire_round_style': ROUND_STYLE_NAMES,
                 'skip_promos': dict(PROMO_KINDS), 'show_trophies': SHOW_TROPHIES_NAMES,
                 'bonus_scenes': BONUS_SCENES_NAMES, 'skip_ahead': SKIP_AHEAD_NAMES}
 CHOICE_LABELS = {'aspect_ratio': ASPECT_LABEL, 'preferred_language': PREFERRED_LANGUAGE_LABEL, 'start_in': START_IN_LABEL,
-                 'text_animation': TEXT_ANIMATION_LABEL,
+                 'text_animation': TEXT_ANIMATION_LABEL, 'autoplay_speed': AUTOPLAY_SPEED_LABEL,
                  'controller_confirm': CONFIRM_BUTTON_LABEL, 'grid_controls': GRID_CONTROLS_LABEL,
                  'title_music': TITLE_MUSIC_LABEL, 'title_look': TITLE_LOOK_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL,
                  'backdrop': BACKDROP_LABEL, 'ch_dialogue': CH_DIALOGUE_LABEL, 'claire_powerups': CLAIRE_POWERUPS_LABEL,
                  'sd_portraits': SD_PORTRAITS_LABEL, 'claire_round_style': ROUND_STYLE_LABEL, 'skip_promos': SKIP_PROMOS_LABEL,
                  'show_trophies': SHOW_TROPHIES_LABEL, 'bonus_scenes': BONUS_SCENES_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL}
 CHOICE_PARENTS = {'aspect_ratio': 'options:general', 'preferred_language': 'options:general', 'start_in': 'options:general',
-                  'text_animation': 'options:general',
+                  'text_animation': 'options:general', 'autoplay_speed': 'options:general',
                   'controller_confirm': 'options:controller', 'grid_controls': 'options:controller',
                   'title_music': 'options:extras', 'title_look': 'options:addons', 'dsi_backgrounds': 'options:extras',
                   'backdrop': 'options:general', 'ch_dialogue': 'options:addons', 'claire_powerups': 'options:addons',
@@ -1250,8 +1254,8 @@ class HdPauseMenu:
                     ('switch', strings[14], 'sound'), ('slider', strings[15], 'sound')] + vibration + prompt
         if category == 'general':
             # General's Vibration is the Controller page's when only a controller vibrates (settings['controller_vibration'])
-            rows = [(('choice', BACKDROP_LABEL, key) if key == 'backdrop' else ('choice', SKIP_PROMOS_LABEL, key)
-                     if key == 'skip_promos' else ('switch', self.SWITCH_LABELS[key], key))
+            rows = [(('choice', CHOICE_LABELS[key], key) if key in ('backdrop', 'skip_promos', 'autoplay_speed')
+                     else ('switch', self.SWITCH_LABELS[key], key))
                     for key in GENERAL_KEYS if key in settings
                     and not (key == 'device_vibration' and settings.get('controller_vibration'))]
             if 'text_animation' in settings:

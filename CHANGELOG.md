@@ -4,6 +4,9 @@
 
 ### Added
 
+- **Autoplay Speed** (ROADMAP 3.60). General has a Slow / Normal / Fast choice under Autoplay Dialogue: how long a line
+  stays once it's out before Autoplay moves on (1.5 s, 0.75 s as before, 0.3 s; a title card twice that). It's shared
+  like Autoplay, and the story's pause menu has it too.
 - **Read percentages for the translated stories** (ROADMAP 3.66). '07, '08, New Rules and '11's episodes now show how much
   is read beside the trophy, sort by Unread and have Lines seen on their card, as the other stories do. The count follows
   their say routines and shims and counts BREW's long lines as the pieces they're shown as; on 16 sampled episodes it
