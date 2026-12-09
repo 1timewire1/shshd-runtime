@@ -4,6 +4,9 @@
 
 ### Added
 
+- **Lines seen on the episode's info card** (ROADMAP 3.59). Once a line of an episode is read, its card says how
+  much of it has been seen ("Lines seen: 61%", under Last played), by the same count as the row's percentage: its lines
+  and answers over every playthrough. Fully read shows 100%. Translated stories show none yet, as on their rows.
 - **Sorting Episodes On Demand** (owner, 2026-12-05). A button beside Back, labelled with the list's sort,
   opens Sort Episodes: Categories (as before), A-Z, Recently Played, Reading Order and Trophies. Each game keeps its own sort.
   - **A-Z** gives each letter a header. Numbering such as "01:" and "Set 9:" is ignored.

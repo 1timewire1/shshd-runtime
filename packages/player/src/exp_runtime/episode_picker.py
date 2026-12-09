@@ -33,6 +33,7 @@ class EpisodeInfo:
     airdate: str | None
     price: str | None
     played: str | None = None       # G4 (owner, 2026-11-29): 'Last played: ...' (F3's record), or None
+    seen: str | None = None         # ROADMAP 3.59: 'Lines seen: 62%' once a line is read (unread.py's count), or None
 
 
 class PickerModel:
@@ -327,18 +328,35 @@ class PickerModel:
 
     # G4: {library id: when last played} (Application.played_times), asked as a card opens; the application binds it
     played_times = staticmethod(lambda: {})
+    # ROADMAP 3.59: {library id: read-lines keys} (the player's F4 record), asked as a card opens; the application binds it
+    read_lines = staticmethod(lambda: {})
 
     def info(self, record):
         """The episode's info card (card_info), with when it was last played (G4; owner, 2026-11-29), or None."""
         card = self.card_info(record)
         if card is None:
             return None
+        from dataclasses import replace
+        seen = self.lines_seen(record)
+        if seen is not None:
+            card = replace(card, seen=seen)
         when = (self.played_times() or {}).get(record['id'])
         if when is None:
             return card
         import time
-        from dataclasses import replace
         return replace(card, played='Last played: ' + format_airdate(time.strftime('%Y-%m-%d', time.localtime(when))))
+
+    def lines_seen(self, record):
+        """ROADMAP 3.59 (brainstorm, 2026-11-29): 'Lines seen: 62%' on the card, by the count the row's percentage uses
+        (its lines and answers), once a line of it is read; 100% once all of it is. None for a story whose lines aren't
+        counted, or not counted yet."""
+        keys = (self.read_lines() or {}).get(record['id'])
+        if not keys or not unread.counted(record):
+            return None
+        count = self.count(record)
+        if count is None or not count.total:
+            return None
+        return f'Lines seen: {unread.percent(*unread.progress(count, keys))}%'
 
     def card_info(self, record):
         """The episode's info card, or None. With an imported store listing (CoD's mtxprods), from the episode's own

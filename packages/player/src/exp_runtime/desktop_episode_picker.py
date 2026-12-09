@@ -807,6 +807,12 @@ class HdEpisodePicker(HdUi):
             surface = faded(self.font(INFO_META_POINTS).render(info.played, True, self.TEXT_COLOR), 190)
             layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (y + 2 - (4 if meta else 0)) * S)))
             y += INFO_META_POINTS + (6 if meta else 10)
+        if getattr(info, 'seen', None):
+            # ROADMAP 3.59: how much of it is read, under Last played, as it's drawn
+            shown = bool(meta or getattr(info, 'played', None))
+            surface = faded(self.font(INFO_META_POINTS).render(info.seen, True, self.TEXT_COLOR), 190)
+            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (y + 2 - (4 if shown else 0)) * S)))
+            y += INFO_META_POINTS + (6 if shown else 10)
         bottom = top + 359 - 12
         # The skin's text band first (info_text_top), else straight under the airdate when it only fits from there
         # (Classic's long cases, a line per part): the largest size that fits; at the smallest, what fits of it.

@@ -93,11 +93,31 @@ class RecentlyPlayedScreenTests(unittest.TestCase):
         from types import SimpleNamespace
         from exp_runtime.episode_picker import EpisodeInfo, PickerModel
         when = time.mktime((2026, 11, 29, 12, 0, 0, 0, 0, -1))
-        model = SimpleNamespace(played_times=lambda: {'a': when})
+        model = SimpleNamespace(played_times=lambda: {'a': when}, lines_seen=lambda record: None)
         model.card_info = lambda record: EpisodeInfo('A', 'Text.', None, None) if record['id'] != 'none' else None
         self.assertEqual(PickerModel.info(model, {'id': 'a'}).played, 'Last played: 11/29/2026')
         self.assertIsNone(PickerModel.info(model, {'id': 'b'}).played)
         self.assertIsNone(PickerModel.info(model, {'id': 'none'}))
+
+    def test_the_info_card_says_how_much_of_it_is_read(self):
+        # ROADMAP 3.59 (brainstorm, 2026-11-29): "Lines seen: 62%", by the count the row's percentage uses
+        from types import SimpleNamespace
+        from zlib import crc32
+        from exp_runtime import unread
+        from exp_runtime.episode_picker import EpisodeInfo, PickerModel
+        texts = [f'Line {n}.' for n in range(8)]
+        count = unread.Count(frozenset(crc32(t.encode()) for t in texts), frozenset())
+        keys = {f'25001:{(n << 32) | crc32(t.encode())}' for n, t in enumerate(texts[:5])}
+        model = SimpleNamespace(played_times=lambda: {}, count=lambda record: count,
+                                read_lines=lambda: {'a': keys, 'all': {f'25001:{crc32(t.encode())}' for t in texts}})
+        model.lines_seen = lambda record: PickerModel.lines_seen(model, record)
+        model.card_info = lambda record: EpisodeInfo('A', 'Text.', None, None)
+        self.assertEqual(PickerModel.info(model, {'id': 'a'}).seen, 'Lines seen: 62%')
+        self.assertEqual(PickerModel.info(model, {'id': 'all'}).seen, 'Lines seen: 100%')
+        self.assertIsNone(PickerModel.info(model, {'id': 'b'}).seen)                    # nothing read yet
+        self.assertIsNone(PickerModel.info(model, {'id': 'a', 'pack_id': 31300}).seen)  # a translated story (3.66)
+        model.count = lambda record: None
+        self.assertIsNone(PickerModel.info(model, {'id': 'a'}).seen)                    # not counted yet
 
     def test_the_main_menu_button_is_recently_played_only_in_an_undated_add_on_game(self):
         from exp_runtime.application import Application

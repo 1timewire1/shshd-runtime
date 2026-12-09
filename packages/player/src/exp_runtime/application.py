@@ -2804,6 +2804,7 @@ class Application:
             elif style == 'airing' and self.game_view is not None and not airdates:
                 model.recent = played                   # (F3: the list's title and each row's last-played date)
             model.played_times = self.played_times      # (G4: the info card's Last played, asked as it opens)
+            model.read_lines = lambda: getattr(self.state, 'read_lines', None) or {}     # (3.59: its Lines seen)
             model.reading_signature = reading[2] if reading else None
             model.promos_hidden = skip_other
             cls = self.picker_classes()[0 if style == 'tile' else 1]
