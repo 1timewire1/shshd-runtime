@@ -184,16 +184,19 @@ the eight kinds).
   adds a last row, Let the Timer Run Out, for scenes that need no answer. Off by
   default.
 - **Skip Promos** (Options → General) opens a page of the kinds of promo to
-  skip, each checked on its own: **Ad Intros** (the episodes that open with a
-  High School Story ad, Game of Cones, Part 1 and The Conned Artist, start at
-  their title card; the ad's own "Play the Surviving High School episode!"
-  choice also offers to turn it on), **Store Plugs**, **Social Media**,
-  **Other Games**, **Announcements**, **Next Time & Sneak Peeks** and
-  **Sign-offs**. Their lines pass unseen wherever they come in an episode, in
-  SHS, Cause of Death and the translated games alike; each line was reviewed
-  in its script. Congratulations, bonus-scene markers, cliffhangers, recaps and
-  choices always stay. All off by default; it replaced Skip Ad Intros and Skip
-  Upsell Intros, whose settings carry over.
+  skip, each checked on its own: **Store Plugs**, **Social Media**, **Other
+  Games**, **Announcements**, **Next Time & Sneak Peeks**, **Sign-offs**,
+  **Surveys & Link Questions** and **Faceplace Ads**. Their lines pass unseen
+  wherever they come in an episode, in SHS, Cause of Death and the translated
+  games alike; each line was reviewed in its script. Surveys & Link Questions
+  is the one kind that answers choices: the survey offer gets Skip Survey, a
+  question plugging another game or the novel its "No", and the episodes that
+  open with a High School Story ad (Game of Cones, Part 1 and The Conned
+  Artist) start at their title card; the ad's own "Play the Surviving High
+  School episode!" choice also offers to turn it on. Faceplace Ads keeps the
+  game ads off Football Star's wall. Congratulations, bonus-scene markers,
+  cliffhangers, recaps and other choices always stay. All off by default; it
+  replaced Skip Ad Intros and Skip Upsell Intros, whose settings carry over.
 - **Trophies:** an episode earns one when it shows its own best-result
   verdict ("You got the perfect score!"), a bundle when every chapter has.
   **Show Trophies** (Options → Extras) shows the earned ones beside the play

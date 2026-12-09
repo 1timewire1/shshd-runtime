@@ -71,7 +71,7 @@ GRIDS_AS_MEMORY_LABEL = "Use '11's Memory for Word Grid"     # SHS '11's game in
 SKIP_AD_INTROS_LABEL = 'Skip Ad Intros'
 # Skip Promos (C3, owner 2026-11-28): one row whose page checks the promo kinds to skip (promo_lines.KINDS), each on
 # its own: a multi-check page, the choice page's look with a tick on each kind that is on. It replaced Skip Ad Intros
-# (its Ad Intros) and Skip Upsell Intros.
+# (its Ad Intros, merged into Surveys & Link Questions 2026-12-09) and Skip Upsell Intros.
 SKIP_PROMOS_LABEL = 'Skip Promos'
 VIBRATION_SOUND_LABEL = 'Simulated Vibration Sound'
 # General's switch for the device's own vibrator (owner, 2026-10-29), offered where the host has one
@@ -274,10 +274,11 @@ CHOICE_PARENTS = {'aspect_ratio': 'options:general', 'preferred_language': 'opti
 MULTI_CHOICES = ('skip_promos',)
 
 
-def promo_settings(kinds, *, ad_intros=True):
+def promo_settings(kinds, *, shs=True):
     """Skip Promos' row and page for a host's settings: its value, the kinds offered (CoD's pause and main menu leave
-    Ad Intros out: it has no ad episodes) and the names of those on."""
-    names = {key: name for key, name in PROMO_KINDS if ad_intros or key != 'ad_intros'}
+    SHS's own out, Faceplace Ads: it has no wall) and the names of those on."""
+    from .promo_lines import SHS_ONLY_KINDS
+    names = {key: name for key, name in PROMO_KINDS if shs or key not in SHS_ONLY_KINDS}
     return dict(skip_promos=promo_summary(kinds, tuple(names)), skip_promos_names=names,
                 skip_promos_checked=[names[key] for key in promo_chosen(kinds) if key in names])
 

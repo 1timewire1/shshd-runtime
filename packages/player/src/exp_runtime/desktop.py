@@ -609,13 +609,14 @@ class Desktop:
 
     @property
     def skip_ad_intros(self):
-        """Skip Promos' Ad Intros (the switch it replaced; the ad's own prompt turns it on)."""
-        return 'ad_intros' in self._skip_promos
+        """The switch Skip Promos replaced (the ad's own prompt turns it on): since Ad Intros merged into it (owner,
+        2026-12-09), Skip Promos' Surveys & Link Questions."""
+        return 'surveys' in self._skip_promos
 
     @skip_ad_intros.setter
     def skip_ad_intros(self, value):
         kinds = set(self._skip_promos)
-        self.skip_promos = kinds | {'ad_intros'} if value else kinds - {'ad_intros'}
+        self.skip_promos = kinds | {'surveys'} if value else kinds - {'surveys'}
 
     @property
     def word_grid_skin(self):
@@ -2086,9 +2087,10 @@ class Desktop:
             return
         if play_option(action) == index and not self.skip_ad_intros and self.ad_asked is not action:
             self.ad_asked = action
-            self._open_prompt(action, 'Skip ad intros?',
-                              'Go straight to the title card when an episode opens with High School Story news? '
-                              'It can be turned off again in Options.', ('Yes', 'No'),
+            self._open_prompt(action, 'Skip link questions?',
+                              'Go straight to the title card when an episode opens with High School Story news, and '
+                              'answer survey offers and links to other games for you? It can be turned off again in '
+                              "Options' Skip Promos.", ('Yes', 'No'),
                               lambda answer: self._resolve_ad(action, index, answer))
             return
         self._answer(index)
@@ -4788,10 +4790,10 @@ class Desktop:
         return settings
 
     def _story_settings(self):
-        # Skip Promos acts at every line, so the story's pause menu lists it too (its Ad Intros only as an episode starts;
-        # CoD has no ad episodes, so its page leaves that one out).
+        # Skip Promos acts at every line, so the story's pause menu lists it too (CoD has no Faceplace wall, so its page
+        # leaves Faceplace Ads out).
         resources = getattr(getattr(self, 'session', None), 'resources', None)
-        promos = promo_settings(getattr(self, 'skip_promos', ()), ad_intros=resources is None or game_id(resources) != 'cod')
+        promos = promo_settings(getattr(self, 'skip_promos', ()), shs=resources is None or game_id(resources) != 'cod')
         return dict(**promos, vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
                     aspect_ratio=ASPECT_NAMES[self.aspect_ratio],
                     text_animation=TEXT_ANIMATION_NAMES.get(getattr(self, 'text_animation', 'letters'), TEXT_ANIMATION_NAMES['letters']),

@@ -354,7 +354,7 @@ class HdShell:
                         autoplay=state.autoplay, disable_choice_timer=state.disable_choice_timer,
                         limited_animations=getattr(state, 'limited_animations', False))
         from .desktop_pause_hd import promo_settings
-        settings.update(promo_settings(state.skip_promos, ad_intros=getattr(self.app.library, 'game_id', 'shs') != 'cod'))
+        settings.update(promo_settings(state.skip_promos, shs=getattr(self.app.library, 'game_id', 'shs') != 'cod'))
         if graphics.supports_vibration():
             settings['device_vibration'] = state.device_vibration   # General's Vibration: a device that has one
         settings['side_panels'] = state.side_panels     # (saved since 2026-11-12: Desktop.panels_wanted)

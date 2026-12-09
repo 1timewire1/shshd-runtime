@@ -338,13 +338,16 @@ class LibraryMenuTests(unittest.TestCase):
         state.skip_promos = ['store', 'signoffs']
         state.skip_ad_intros = True                              # (the ad's own prompt turns its kind on)
         state.persist()
-        self.assertEqual(MenuState(self.library).skip_promos, ['ad_intros', 'store', 'signoffs'])
+        self.assertEqual(MenuState(self.library).skip_promos, ['store', 'signoffs', 'surveys'])   # (Ad Intros merged)
         data = json.loads(state.path.read_text())
         self.assertNotIn('skip_upsell_intros', data)
         del data['skip_promos']
         data.update(skip_ad_intros=True, skip_upsell_intros=True)     # a file from before Skip Promos
         state.path.write_text(json.dumps(data))
-        self.assertEqual(MenuState(self.library).skip_promos, ['ad_intros', 'store', 'social', 'other'])
+        self.assertEqual(MenuState(self.library).skip_promos, ['store', 'social', 'other', 'surveys'])
+        data['skip_promos'] = ['ad_intros', 'next']              # a saved Ad Intros reads as the kind it joined
+        state.path.write_text(json.dumps(data))
+        self.assertEqual(MenuState(self.library).skip_promos, ['next', 'surveys'])
         data['skip_promos'] = 'store'                            # not a list: the whole file is refused
         state.path.write_text(json.dumps(data))
         self.assertIn('Invalid player preferences', MenuState(self.library).warning)

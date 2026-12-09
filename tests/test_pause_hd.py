@@ -661,15 +661,18 @@ class CodPauseTests(unittest.TestCase):
         self.menu.state.screen = 'options:general'
         self.settings.update(backdrop='SHS HD', backdrop_names={'off': 'Off', 'hd': 'SHS HD'})
         self.assertIn(('pause_open', 'choice:backdrop'), [c[:2] for _, c in self.buttons()])
-        # CoD's promos take Skip Promos too; its page leaves Ad Intros out (CoD has no ad episodes).
+        # CoD's promos take Skip Promos too; its page leaves Faceplace Ads out (CoD has no wall).
         from exp_runtime.desktop_pause_hd import promo_settings
-        self.settings.update(promo_settings(['ad_intros', 'store'], ad_intros=False))
+        self.settings.update(promo_settings(['faceplace', 'store'], shs=False))
         buttons = [c[:2] for _, c in self.buttons()]
         self.assertIn(('pause_open', 'choice:skip_promos'), buttons)
         self.assertEqual(self.settings['skip_promos'], 'Store Plugs')
         self.menu.state.screen = 'choice:skip_promos'
         picks = [c for _, c in self.buttons() if c[0] == 'pause_cycle']
         self.assertEqual([c[2] for c in picks], ['store', 'social', 'other', 'announcements', 'next', 'signoffs', 'surveys'])
+        self.settings.update(promo_settings(['faceplace', 'store'], shs=True))
+        picks = [c for _, c in self.buttons() if c[0] == 'pause_cycle']
+        self.assertEqual(picks[-1][2], 'faceplace')
 
     def test_cods_own_overrides_and_version_token(self):
         from exp_runtime import desktop_cod_pause, help_text_overrides

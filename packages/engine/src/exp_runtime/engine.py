@@ -171,6 +171,11 @@ class EngineState:
     # Not saved: the HD build's app version when an HD app bundle is imported (Session sets it); switches the
     # few services whose HD handler differs from Android's.
     hd_version = None
+    # Not saved: Skip Promos' Faceplace Ads (ROADMAP 3.67; Session sets it): the digests of the wall posts that only
+    # advertise another game (survey_lines_data.FACEPLACE_ADS), or None while that kind is off; and whether the post
+    # being dropped is one (its continuations go with it).
+    faceplace_ads = None
+    faceplace_ad_dropped = False
     # Not saved: the DSiWare add-on's translation for the language picked (EpisodeResources.dsi_translation; Session sets it).
     translation_source = None
     # Not saved: Claire Hart's rounds (Session sets them): a round by its key (claire_round_style.RoundData, or a Classic
@@ -1592,6 +1597,13 @@ class EngineState:
             # present_dialogue's own established pattern (substitute once at
             # creation, matching real dialogue's raw_text/text split).
             need(3)
+            if self.faceplace_ads and args[1] == -1:
+                from .promo_lines import digest
+                self.faceplace_ad_dropped = digest(self.read_text(vm, args[0])) in self.faceplace_ads
+                if self.faceplace_ad_dropped:           # (an ad by no character: no post, no toast, no alert)
+                    return complete('faceplace_incoming_message', dropped=True)
+            else:
+                self.faceplace_ad_dropped = False
             self.faceplace.incoming_message(self.resolve_text(vm, args[0]), args[1], args[2])
             self.faceplace_toast = FaceplaceToast(self.faceplace.messages[-1])
             return complete('faceplace_incoming_message')
@@ -1626,6 +1638,8 @@ class EngineState:
             # resolve_text, matching yield 115's real-device correction
             # above (substitution applies to displayed text, not the URL).
             need(2)
+            if self.faceplace_ad_dropped:
+                return complete('faceplace_continuation_text', dropped=True)
             post = self.faceplace.incoming_continuation_text(self.resolve_text(vm, args[0]), self.read_text(vm, args[1]))
             self._alert_for(post)
             return complete('faceplace_continuation_text')
@@ -1643,6 +1657,8 @@ class EngineState:
             # return values confirmed discarded. args[1] is caption text --
             # resolve_text, matching yield 115's real-device correction.
             need(3)
+            if self.faceplace_ad_dropped:
+                return complete('faceplace_continuation_image', dropped=True)
             post = self.faceplace.incoming_continuation_image(
                 args[0], self.resolve_text(vm, args[1]), self.read_text(vm, args[2]))
             self._alert_for(post)

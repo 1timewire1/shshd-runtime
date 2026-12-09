@@ -225,9 +225,10 @@ class SettingTests(unittest.TestCase):
     def test_chosen_keeps_known_kinds_in_order(self):
         self.assertEqual(chosen(['next', 'store', 'nonsense', 'store']), ('store', 'next'))
         self.assertEqual(chosen(None), ())
+        self.assertEqual(chosen(['ad_intros', 'store']), ('store', 'surveys'))      # (merged into Surveys & Link Questions)
 
     def test_the_two_settings_it_replaced_carry_over(self):
-        self.assertEqual(migrated(dict(skip_ad_intros=True)), ('ad_intros',))
+        self.assertEqual(migrated(dict(skip_ad_intros=True)), ('surveys',))           # (Ad Intros merged, 2026-12-09)
         self.assertEqual(migrated(dict(skip_upsell_intros=True)), ('store', 'social', 'other'))
         self.assertEqual(migrated(dict(skip_ad_intros=False, skip_upsell_intros=False)), ())
         self.assertEqual(migrated(dict(skip_promos=['signoffs'], skip_ad_intros=True)), ('signoffs',))

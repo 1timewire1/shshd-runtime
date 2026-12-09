@@ -1153,6 +1153,7 @@ class Session:
                 prelude = self._split_prelude()
                 panel = (dict(vars(self.engine.panel)) if self.skip_promos or self.bonus_forced or prelude
                          else None)                                    # (a skipped line leaves it so)
+                self.engine.faceplace_ads = self._faceplace_ads()
                 action = self.engine.dispatch(self.vm, resource_exists=self.resources.exists)
                 if action.name == 'cutscene':
                     try:
@@ -1823,6 +1824,13 @@ class Session:
             if self._promo_filter is not None:
                 self._promo_filter.last_skipped = True
         return True
+
+    def _faceplace_ads(self):
+        """Skip Promos' Faceplace Ads (ROADMAP 3.67): the wall ads' digests for the engine to drop, or None while it's off."""
+        if 'faceplace' not in (self.skip_promos or ()):
+            return None
+        from .survey_lines_data import FACEPLACE_ADS
+        return FACEPLACE_ADS
 
     def _pass_survey(self, panel, action):
         """Surveys & Link Questions (ROADMAP 3.51): a listed choice just dispatched (`action`) answered for the player,

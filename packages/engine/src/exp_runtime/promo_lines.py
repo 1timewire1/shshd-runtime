@@ -19,14 +19,20 @@ answered.
 """
 from hashlib import sha256
 
-KINDS = (('ad_intros', 'Ad Intros'), ('store', 'Store Plugs'), ('social', 'Social Media'), ('other', 'Other Games'),
+KINDS = (('store', 'Store Plugs'), ('social', 'Social Media'), ('other', 'Other Games'),
          ('announcements', 'Announcements'), ('next', 'Next Time & Sneak Peeks'), ('signoffs', 'Sign-offs'),
-         ('surveys', 'Surveys & Link Questions'))
+         ('surveys', 'Surveys & Link Questions'), ('faceplace', 'Faceplace Ads'))
 KIND_KEYS = tuple(key for key, _ in KINDS)
-LINE_KINDS = frozenset(KIND_KEYS) - {'ad_intros'}       # the kinds skipped line by line (ad intros: ad_intro.py)
+# The kinds skipped line by line (Faceplace Ads: the engine's wall, EngineState.faceplace_ads).
+LINE_KINDS = frozenset(KIND_KEYS) - {'faceplace'}
+# SHS's own kinds: Cause of Death has no Faceplace wall, so its pages leave it out.
+SHS_ONLY_KINDS = frozenset({'faceplace'})
+# Kinds merged into another (owner, 2026-12-09): Ad Intros, High School Story's ad opening, is a link question's run, so
+# Surveys & Link Questions skips it now; a saved Ad Intros reads as that kind.
+MERGED = {'ad_intros': 'surveys'}
 # The two settings Skip Promos replaced: Skip Ad Intros, and Skip Upsell Intros (the openings' store, Facebook and
 # other-game plugs).
-LEGACY = {'skip_ad_intros': ('ad_intros',), 'skip_upsell_intros': ('store', 'social', 'other')}
+LEGACY = {'skip_ad_intros': ('surveys',), 'skip_upsell_intros': ('store', 'social', 'other')}
 
 
 def digest(text):
@@ -64,9 +70,9 @@ def forms(details):
 
 
 def chosen(value):
-    """The kinds a saved `skip_promos` holds (unknown ones dropped), in KINDS order."""
+    """The kinds a saved `skip_promos` holds (merged ones as the kind they joined, unknown ones dropped), in KINDS order."""
     try:
-        wanted = set(value or ())
+        wanted = {MERGED.get(key, key) if isinstance(key, str) else key for key in value or ()}
     except TypeError:                       # (not a collection: none)
         return ()
     return tuple(key for key in KIND_KEYS if key in wanted)
@@ -80,7 +86,7 @@ def migrated(data):
 
 
 def summary(kinds, offered=KIND_KEYS):
-    """The row's value: Off, All, or one kind's name / how many are on, of the kinds `offered` (CoD has no ad intros)."""
+    """The row's value: Off, All, or one kind's name / how many are on, of the kinds `offered` (CoD has no Faceplace wall)."""
     kinds = [kind for kind in chosen(kinds) if kind in offered]
     if not kinds:
         return 'Off'

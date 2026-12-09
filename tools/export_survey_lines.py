@@ -1,4 +1,4 @@
-"""Export Skip Promos' Surveys & Link Questions list (packages/engine/src/exp_runtime/survey_lines_data.py) from the
+"""Export Skip Promos' Surveys & Link Questions and Faceplace Ads lists (packages/engine/src/exp_runtime/survey_lines_data.py) from the
 owner's review (reference/SKIP_SURVEYS_REVIEW.md, ROADMAP 3.51, agreed 2026-12-09).
 
     python tools/export_survey_lines.py --shs-library SHS --cod-library COD [--library OTHER ...]
@@ -82,6 +82,12 @@ LINES = {
 PICTURES = {'7_7_Gameofcones1.exp': (26024, 26027, 26028, 26029, 26030),
             'The_Conned_Artist_1_Promotion.exp': (26012, 26015, 26016, 26017, 26018),
             'The_Conned_Artist_2_Promotion.exp': (26021, 26024, 26025, 26026, 26027)}
+# Faceplace Ads (ROADMAP 3.67, owner 2026-12-09; reference/CROSS_GAME_LINKS_REVIEW.md): the posts on Football Star's
+# wall that only advertise another game (each posted by no character, with a "Tap here..." link after it).
+FACEPLACE_ADS = ('Like football? Try Madden NFL 11!', 'Looking for another fun game to try?', 'Feel like taking a drive?',
+                 'Want to try more games?', 'Looking to play something a little scarier?',
+                 'Want to meet a guy who makes Adam look like a helpless kitten by comparison?')
+FACEPLACE_EPISODES = ('Football_Star.exp',)
 # Skipped only right after a skipped line (row 9: Kimi's kiss after her reply).
 CONNECTORS = {'Mwah!': ('6_2_Cheer_Off.exp', '6_3_Howtodateanerd.exp', '6_4_This_Friday_Night.exp',
                         '6_5_TheNewestCheerleader.exp', '6_6_Talent_Search.exp', '6_7_Talent_Show.exp',
@@ -160,6 +166,10 @@ def main():
                 raise SystemExit(f'{text!r} is not in {sorted(missing)}')
             out[digest(text)] = tuple(sorted(episodes))
 
+    for text in FACEPLACE_ADS:
+        if not set(FACEPLACE_EPISODES) & where(text):
+            raise SystemExit(f'{text!r} is not in {FACEPLACE_EPISODES}')
+    ads = tuple(sorted(digest(text) for text in FACEPLACE_ADS))
     pictures = picture_digests((args.shs_library, args.cod_library, *args.library))
     if set(pictures) != set(PICTURES) or len({tuple(digests) for digests in pictures.values()}) != 1:
         raise SystemExit(f'the store pictures differ or are missing: {sorted(pictures)}')
@@ -176,7 +186,9 @@ def main():
             '# Lines skipped with the kind, in these episodes only.', *block('LINES', lines),
             '# Skipped only right after a skipped line, in these episodes.', *block('CONNECTORS', connectors),
             "# Presentations passed with the kind: episode -> their asset ids (another game's store pictures).",
-            *block('PICTURES', PICTURES)]
+            *block('PICTURES', PICTURES),
+            "# Faceplace Ads: the wall posts (by no character) that only advertise another game, by their digests.",
+            f'FACEPLACE_ADS = frozenset({ads!r})', '']
     OUTPUT.write_text('\n'.join(body), encoding='utf-8', newline='\n')
     print(f'{OUTPUT}: {len(options)} by options, {len(questions)} by question, {len(lines)} lines, '
           f'{len(connectors)} connectors')

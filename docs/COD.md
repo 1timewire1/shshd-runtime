@@ -883,7 +883,7 @@ CoD's colours (`cod/hd_art.positional_frames`).
   each opens a page of its own rows (`desktop_pause_hd.OPTION_CATEGORIES`):
   - **General:** Side Panels (SHS only), Vibration (on a device that can vibrate), Aspect Ratio (both games, 2026-11-11;
     see "The background window"), Autoplay Dialogue, Skip Promos (both games, 2026-11-28: its page checks the
-    kinds of promo to skip; CoD's leaves Ad Intros out), Backdrop (one choice in every game, each its own: Off, SHS
+    kinds of promo to skip; CoD's leaves Faceplace Ads out), Backdrop (one choice in every game, each its own: Off, SHS
     HD's collage where one exists, or a held add-on's) and
     Check for Updates (main menu). In CoD, Skip Promos passes the bundle, Facebook, Claire Hart, store and farewell
     lines wherever they come, each reviewed line by line (`promo_lines.py`; it replaced Skip Upsell Intros, which

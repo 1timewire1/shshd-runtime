@@ -139,6 +139,30 @@ class LineTests(unittest.TestCase):
             self.assertEqual(played.advance().name, expected, kinds)
 
 
+class FaceplaceAdTests(unittest.TestCase):
+    """Skip Promos' Faceplace Ads (ROADMAP 3.67): Football Star's wall ads never reach the wall."""
+
+    @staticmethod
+    def wall(kinds, from_id=-1):
+        words, (ad, tap, url, post, line) = text_words('Feel like taking a drive?', 'Tap here to get the authored game!',
+                                                       'http://example.invalid/app', 'Great game today!', 'Story.')
+        resources = Resources(program(*host_call(115, ad, from_id, -1), *host_call(116, tap, url),
+                                      *host_call(115, post, 3, 0), *host_call(13, line, 0), 0x33, words=words))
+        played = Session(resources)
+        played.skip_promos = kinds
+        played.advance()
+        return [(message.text, [c.text for c in message.continuations]) for message in played.engine.faceplace.messages]
+
+    def test_an_ad_and_its_link_never_reach_the_wall(self):
+        self.assertEqual(self.wall(('faceplace',)), [('Great game today!', [])])
+
+    def test_off_or_posted_by_a_character_it_stays(self):
+        shown = [('Feel like taking a drive?', ['Tap here to get the authored game!']), ('Great game today!', [])]
+        self.assertEqual(self.wall(()), shown)
+        self.assertEqual(self.wall(('surveys',)), shown)
+        self.assertEqual(self.wall(('faceplace',), from_id=2), shown)
+
+
 class CountTests(unittest.TestCase):
     def test_the_offer_its_thanks_and_link_answers_arent_counted(self):
         words, (title, offer_options, offer, thanks, story, novel_options, novel, other_options, other) = text_words(
@@ -165,8 +189,8 @@ class TableTests(unittest.TestCase):
                             for name in names))
         self.assertIn(options_digest(['Take Survey.', 'Skip Survey.']), tables.BY_OPTIONS)
 
-    def test_the_kind_is_the_eighth_option(self):
-        self.assertEqual(KINDS[-1], ('surveys', 'Surveys & Link Questions'))
+    def test_the_kind_is_an_option(self):
+        self.assertIn(('surveys', 'Surveys & Link Questions'), KINDS)
         self.assertEqual(summary(['surveys']), 'Surveys & Link Questions')
 
 

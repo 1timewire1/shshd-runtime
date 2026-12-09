@@ -9,7 +9,9 @@
   the novel gets its "No" (or its Continue, as in CoD's Halloween special and High School Story's promotions), along with
   its plug lines, Autumn's High School Story store pictures and the lines that only point at the poll. Neither the offer,
   its thank-you nor a link question counts toward an episode's read percentage any more (every episode is counted again
-  once).
+  once). It takes over Ad Intros, which skipped the same High School Story ad: a saved Ad Intros turns it on.
+- **Skip Promos: Faceplace Ads** (ROADMAP 3.67). Keeps the game ads (Madden NFL 11, The Sims 3, Need for Speed, Pogo
+  Games, Cause of Death) off Football Star's Faceplace wall: no post, no pop-up, no alert. The characters' posts stay.
 - **Autoplay Speed** (ROADMAP 3.60). General has a Slow / Normal / Fast choice under Autoplay Dialogue: how long a line
   stays once it's out before Autoplay moves on (1.5 s, 0.75 s as before, 0.3 s; a title card twice that). It's shared
   like Autoplay, and the story's pause menu has it too.

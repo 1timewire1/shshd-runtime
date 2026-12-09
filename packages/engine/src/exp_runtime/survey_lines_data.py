@@ -53,3 +53,6 @@ PICTURES = {
     'The_Conned_Artist_1_Promotion.exp': (26012, 26015, 26016, 26017, 26018),
     'The_Conned_Artist_2_Promotion.exp': (26021, 26024, 26025, 26026, 26027),
 }
+
+# Faceplace Ads: the wall posts (by no character) that only advertise another game, by their digests.
+FACEPLACE_ADS = frozenset(('06c4f5ec2f688d0f', '0fd344e8a191a890', '1e5f4b10fd71b4c0', '4390e631efa9d2e2', '5870e9f455f1fbf0', 'ab7659f623b5af31'))

@@ -149,7 +149,7 @@ class CodPauseMenu(StorySkinPause, HdPauseMenu):
     # -- screens ----------------------------------------------------------------------------------------------
     def layout(self, settings, host_rows=(), *, message=''):
         # CoD has no side panels and no High School Story ad intros (owner's choice: not listed; its Skip Promos page leaves
-        # Ad Intros out: desktop_pause_hd.promo_settings).
+        # Faceplace Ads out: desktop_pause_hd.promo_settings).
         # Its word quizzes (service 71) take Ask to Skip Mini-Games.
         settings = {key: value for key, value in settings.items()
                     if key not in ('side_panels', 'skip_ad_intros')}

@@ -284,13 +284,14 @@ class MenuState:
 
     @property
     def skip_ad_intros(self):
-        """Skip Promos' Ad Intros (the switch it replaced, kept for its readers and the ad's own prompt)."""
-        return 'ad_intros' in self.skip_promos
+        """The switch Skip Promos replaced, kept for its readers and the ad's own prompt: since Ad Intros merged into it
+        (owner, 2026-12-09), Skip Promos' Surveys & Link Questions."""
+        return 'surveys' in self.skip_promos
 
     @skip_ad_intros.setter
     def skip_ad_intros(self, value):
         from .promo_lines import chosen
-        kinds = set(self.skip_promos) | {'ad_intros'} if value else set(self.skip_promos) - {'ad_intros'}
+        kinds = set(self.skip_promos) | {'surveys'} if value else set(self.skip_promos) - {'surveys'}
         self.skip_promos = list(chosen(kinds))
     def __init__(self, library, *, process=None, shared=None):
         self.library = library
@@ -827,9 +828,7 @@ class MenuState:
         session.bonus_scenes = self.bonus_scenes
         self.adopt_carried(resources.record)
         session.earned_chapters = frozenset(self.chapter_trophies.get(resources.record['id'], ()))
-        if path is None and 'ad_intros' in self.skip_promos:
-            from .ad_intro import skip_ad_intro
-            session = skip_ad_intro(session)
+        # (High School Story's ad opening: Skip Promos' Surveys & Link Questions passes it as the episode plays.)
         self.process.attach(session, restored=path is not None)
         self.selected = resources.record['id']
         self.persist()
