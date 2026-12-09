@@ -26,13 +26,14 @@ def record(id_, title, **values):
 def model(records, rows):
     """A game's own On Demand model, as All Episodes reads one."""
     return SimpleNamespace(records=records, rows=rows, label=lambda r: r['titles'][0], mark=lambda r: None,
+                           has_info=lambda r: 'description' in r, info=lambda r: ('card', r['description']),
                            mark_color=lambda r: None, read_percent=lambda r, keys: None, counted=0, mega_label='Mega Packs')
 
 
 def shs_cod_sources():
     shs = [record('s1', '59: Bringing Home Christmas'), record('s2', "60: New Year's Date"),
            record('s3', '01: Making Some Dough'), record('s4', 'Some Mystery Episode')]
-    cod = [record('c1', 'Volume One'), record('c2', 'Chapter Three: Sins of the Fathers')]
+    cod = [record('c1', 'Volume One'), record('c2', 'Chapter Three: Sins of the Fathers', description='A murder.')]
     shs_model = model(shs, [PickerRow('category:a', 'Season 1', (shs[2],)),
                             PickerRow('category:b', 'Set 3: Holiday Fun', (shs[0], shs[1], shs[3]))])
     cod_model = model(cod, [PickerRow('category:v1', 'Volume One', tuple(cod))])
@@ -112,12 +113,16 @@ class ModelTests(unittest.TestCase):
     def test_each_row_names_its_game_and_a_tap_knows_where_it_goes(self):
         sources, shs, cod = shs_cod_sources()
         all_episodes = AllEpisodesModel(sources + [addon_source()], library=None, sort='nonsense')
-        self.assertEqual(all_episodes.sort, READING)                      # (an unknown sort falls back)
+        self.assertEqual(all_episodes.sort, BY_GAME)                      # (an unknown sort falls back to the first)
         self.assertEqual(all_episodes.game('c1'), 'cod')
         self.assertEqual(all_episodes.game('n1'), 'shs/nr')
         self.assertTrue(all_episodes.subtitle(cod[0]).startswith('CoD - VOLUME ONE - Airdate: '))
         self.assertEqual(all_episodes.subtitle(all_episodes.by_id['n1']), 'New Rules')
+        # Each episode's info card is its own game's (owner, 2026-12-09: the i button beside CoD's, Claire Hart's...).
         self.assertFalse(all_episodes.has_info(shs[0]))
+        self.assertTrue(all_episodes.has_info(cod[1]))
+        self.assertEqual(all_episodes.info(cod[1]), ('card', 'A murder.'))
+        self.assertEqual(AllEpisodesModel(sources, library=None).sort, BY_GAME)
         for sort in ALL_EPISODES_SORTS:
             all_episodes.set_sort(sort)
             self.assertEqual(sorted(r['id'] for row in all_episodes.rows for r in row.episodes),
@@ -210,6 +215,22 @@ class RefreshTests(unittest.TestCase):
         shows.picker = SimpleNamespace()
         shows.refresh()
         self.assertEqual((shows.picker.saved, asked), ({'a' * 64}, ['a' * 64]))
+
+    def test_info_shows_the_card_and_only_a_tap_opens_the_episode(self):
+        from exp_runtime import desktop_app_hd
+        opened = []
+        card = object()
+        model = SimpleNamespace(by_id={'c2': {'id': 'c2'}}, info=lambda record: card, game=lambda i: 'cod')
+        choice = SimpleNamespace(picker=SimpleNamespace(alert=None), model=model, close=lambda: opened.append('closed'))
+        screens = desktop_app_hd.AppScreens.__new__(desktop_app_hd.AppScreens)
+        screens.app = SimpleNamespace(_click_sound=lambda: None,
+                                      open_from_all_episodes=lambda game, i: opened.append((game, i)))
+        screens.choice = choice
+        screens.all_episodes_command(('info', 'c2'))
+        self.assertIs(choice.picker.alert, card)
+        self.assertEqual((opened, screens.choice), ([], choice))         # (the card only: the g54 started the episode)
+        screens.all_episodes_command(('tile', 'c2'))
+        self.assertEqual((opened, screens.choice), (['closed', ('cod', 'c2')], None))
 
     def test_a_list_that_cannot_open_says_so_on_the_chooser(self):
         from exp_runtime import desktop_app_hd

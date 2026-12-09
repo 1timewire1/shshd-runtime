@@ -1,7 +1,7 @@
 """The game chooser's All Episodes list (ROADMAP 3.68; owner, 2026-12-09, from a playtester's idea): every game's
 episodes in one list, on the chooser's card as its Episodes lists are (desktop_app_hd.ChooserList), in one of four sorts:
 
-- **Reading Order** (the default): SHS and Cause of Death read together as the owner's "SHS CoD Reading Order"
+- **Reading Order:** SHS and Cause of Death read together as the owner's "SHS CoD Reading Order"
   spreadsheet reads them, row by row (joint_reading_order.JOINT, exported from it); each game's own Reading Order
   (episode_sorting.reading_order_rows) gives its episodes their places, and an episode that order slots in by date keeps
   its place after the one before it. SHS's own Reading Order headers (a header where the list moves into a season, CoD's
@@ -9,10 +9,12 @@ episodes in one list, on the chooser's card as its Episodes lists are (desktop_a
   guessed beyond the sheet's (owner: a modest list, not a timeline built on assumptions).
 - **Release Date:** a header per year, the episodes with a sourced date (episode_dates, cod/episodes, an add-on game's
   TRANSLATED_AIR_DATES) by date; the rest last, under their game. No date is estimated.
-- **By Game:** SHS, CoD, then the add-on games, each in its own Episodes On Demand categories.
+- **By Game** (the default; owner, 2026-12-09): SHS, CoD, then the add-on games, each in its own Episodes On Demand
+  categories.
 - **A-Z:** every title, numbering left out, as On Demand's A-Z.
 
-Each row's second line names its game, then its category and airdate. A tap acts as the game's own picker does
+Each row's second line names its game, then its category and airdate; an episode with an info card (CoD's store
+listing, Claire Hart's cases...) has its info button, the card as its own game's list shows it. A tap acts as the game's own picker does
 (Application.open_from_all_episodes): the game opens, a new episode starts, a saved one opens New Game / Continue.
 """
 import re
@@ -145,7 +147,7 @@ class AllEpisodesModel:
     list_title = TITLE
     sorts = ALL_EPISODES_SORTS
 
-    def __init__(self, sources, library, sort=READING):
+    def __init__(self, sources, library, sort=BY_GAME):
         self.sources, self.library = sources, library
         self.source_of = {record['id']: source for source in sources for record in source.records}
         self.by_id = {record['id']: record for source in sources for record in source.records}
@@ -155,7 +157,7 @@ class AllEpisodesModel:
 
     def set_sort(self, sort):
         if sort not in ALL_EPISODES_SORTS:
-            sort = READING
+            sort = BY_GAME                  # (the list's first sort; owner, 2026-12-09: By Game or Release Date first)
         self.sort = sort
         self.rows = {READING: lambda: reading_rows(self.sources), RELEASE: lambda: release_rows(self.sources),
                      BY_GAME: lambda: game_rows(self.sources),
@@ -190,9 +192,13 @@ class AllEpisodesModel:
     def counted(self):
         return sum(source.model.counted for source in self.sources)
 
-    # (no info cards, DSi tags or previews here: the game's own lists have them)
+    # Each episode's info card, as its own game's list shows it (owner, 2026-12-09: CoD's, Claire Hart's...); no DSi tags
+    # or previews here: the game's own lists have them.
     def has_info(self, record):
-        return False
+        return self.source_of[record['id']].model.has_info(record)
+
+    def info(self, record):
+        return self.source_of[record['id']].model.info(record)
 
     def dsi_mark(self, record):
         return None

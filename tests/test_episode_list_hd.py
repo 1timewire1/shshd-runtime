@@ -46,6 +46,27 @@ class ListTests(unittest.TestCase):
         headers = [row.key for _, _, row, record in entries if record is None]
         self.assertIn(key, headers)
 
+    def test_the_layout_is_kept_and_the_visible_rows_found_as_a_walk_finds_them(self):
+        # (All Episodes, owner 2026-12-09: rough on the g54 with 1,300 entries built a few times a frame)
+        def walk(top, bottom):
+            out, alternate = [], True
+            for entry in self.list.entries()[0]:
+                if entry[0] + entry[1] > top and entry[0] < bottom:
+                    out.append((entry, alternate))
+                if entry[3] is not None:
+                    alternate = not alternate
+            return out
+        first = self.list.entries()
+        self.assertIs(self.list.entries(), first)
+        total = first[1]
+        for top in range(0, total + 40, 7):
+            for height in (1, ROW_HEIGHT, 3 * ROW_HEIGHT + 5):
+                self.assertEqual(self.list.visible(top, top + height), walk(top, top + height), (top, height))
+        self.list.expanded.discard(self.model.rows[1].key)           # (a fold: laid out afresh)
+        self.assertIsNot(self.list.entries(), first)
+        self.assertLess(self.list.entries()[1], total)
+        self.assertEqual(self.list.visible(0, total), walk(0, total))
+
     def test_a_choice_lists_only_its_episodes_and_ticks_them_by_tap_and_key(self):
         from exp_runtime.desktop_episode_list_hd import CHOICE_ACT, EpisodeChoice
         first, *rest = [r for row in self.model.rows for r in row.episodes]

@@ -38,7 +38,7 @@ it's done, so real clocks (fades, timers) run as in play.
                                 `picker tile TITLE|ID`, `picker new|continue|load|delete|close` (the popup), `picker info
                                 TITLE|ID`, `picker restore`, `picker back`; on the chooser's All Episodes (`press All
                                 Episodes` there) each row's game and line, `picker sort [reading|release|games|az]`,
-                                `picker tile TITLE|ID` (its game opens), `picker back`
+                                `picker tile TITLE|ID` (its game opens), `picker info TITLE|ID`, `picker back`
     ticks                      the open episode tick list (Data Management's, or the chooser's): each episode, ticked
     buttons / button WORDS      a screen outside a story and the HD menus (the chooser, Setup, Bulk Import, the file
                                 browser, a game's menus without HD art): its buttons by their command's words, and a
@@ -1551,7 +1551,7 @@ class Commands:
 
     def _all_episodes(self, chooser, rest):
         """`picker` on the chooser's All Episodes (`press All Episodes`; ROADMAP 3.68): its rows (each episode's game and
-        second line too), `picker sort [reading|release|games|az]`, `picker tile TITLE|ID` (its game opens, the episode
+        second line too), `picker sort [reading|release|games|az]`, `picker info TITLE|ID` (its card), `picker tile TITLE|ID` (its game opens, the episode
         starts or its popup opens), `picker back`."""
         app, picker, model = self.app, chooser.picker, chooser.model
         screens = app.app_screens
@@ -1561,7 +1561,8 @@ class Commands:
         if not verb:
             rows = [dict(title=row.title, episodes=[
                 dict(id=r['id'][:12], title=model.label(r), game=model.game(r['id']), line=model.subtitle(r),
-                     saved=r['id'] in picker.saved, finished=r['id'] in picker.finished) for r in row.episodes])
+                     saved=r['id'] in picker.saved, finished=r['id'] in picker.finished,
+                     info=bool(model.has_info(r))) for r in row.episodes])
                 for row in model.rows]
             return dict(ok=True, list='all_episodes', rows=rows, sort=model.sort,
                         menu=list(getattr(picker.alert, 'sorts', ()) or ()) or None)
@@ -1574,13 +1575,21 @@ class Commands:
         if verb == 'back':
             screens.leave_choice()
             return (yield from self._settled(0.6))
-        if verb != 'tile':
-            return dict(ok=False, error='on All Episodes, picker is one of sort, tile, back')
+        if verb not in ('tile', 'info'):
+            return dict(ok=False, error='on All Episodes, picker is one of sort, tile, info, back')
         shown = [r for row in model.rows for r in row.episodes]
         found = ([r for r in shown if len(wanted) >= 6 and r['id'].startswith(wanted)]
                  or [r for r in shown if wanted and wanted in model.label(r).lower()])
         if not found:
             return dict(ok=False, error=f'no episode {wanted!r} in All Episodes')
+        if verb == 'info':
+            if not model.has_info(found[0]):
+                return dict(ok=False, error=f'{model.label(found[0])} has no info card')
+            screens.all_episodes_command(('info', found[0]['id']))
+            result = yield from self._settled(0.5)
+            alert = picker.alert
+            return dict(result, card=None if alert is None else {
+                key: getattr(alert, key, None) for key in ('title', 'airdate', 'played', 'seen', 'price', 'description')})
         screens.all_episodes_command(('tile', found[0]['id']))
         result = yield from self._settled(1.2)
         return dict(result, opened=model.game(found[0]['id']))
@@ -1693,7 +1702,7 @@ class Commands:
                               lambda i: app.picker_command(('sort', alert.sorts[i]) if i < len(alert.sorts)
                                                            else ('dismiss',)))
             title, text = ((alert.title, ' '.join(t for t in (alert.airdate, alert.price, getattr(alert, 'played', None),
-                                                          alert.description) if t))
+                                                          getattr(alert, 'seen', None), alert.description) if t))
                            if hasattr(alert, 'description') else alert)
             return window('picker', title, text, ['OK'], lambda i: app.picker_command(('dismiss',)))
         opened = getattr(app, 'app_options_open', None)

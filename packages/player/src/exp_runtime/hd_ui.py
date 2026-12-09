@@ -174,7 +174,19 @@ class HdUi:
         return self.font(points).size(text)[0] / S * self.factor()
 
     def wrap(self, text, points, width, lines=None):
-        """Lines of `text` wrapped at `width` points (explicit newlines break); more than `lines` end in an ellipsis."""
+        """Lines of `text` wrapped at `width` points (explicit newlines break); more than `lines` end in an ellipsis.
+        Kept once worked out: a list measured each row's lines word by word every frame (All Episodes' long second lines,
+        ~5 ms a frame on the g54, owner 2026-12-09)."""
+        key = (text, points, width, lines)
+        cache = self.__dict__.setdefault('_wraps', {})
+        kept = cache.get(key)
+        if kept is None:
+            if len(cache) > 1000:
+                cache.clear()
+            kept = cache[key] = tuple(self._wrap(text, points, width, lines))
+        return list(kept)
+
+    def _wrap(self, text, points, width, lines):
         font, out = self.font(points), []
         for paragraph in text.split('\n'):
             current = ''

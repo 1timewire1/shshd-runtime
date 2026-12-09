@@ -8,8 +8,10 @@
   game's episodes in one list: SHS, Cause of Death and each add-on game set up here. Its sort button offers Reading
   Order (SHS and CoD read together, as the "SHS CoD Reading Order" spreadsheet pairs them row by row, under SHS's
   seasons, then each add-on game), Release Date (by year, from sourced dates only; episodes without one come last under
-  their game), By Game and A-Z, and the sort chosen is remembered. Each row names its game. A tap opens the episode in
-  its game as that game's own list would: a new one starts, a saved one shows New Game / Continue.
+  their game), By Game (the first sort) and A-Z, and the sort chosen is remembered. Each row names its game, and an
+  episode with an info card (Cause of Death's, Claire Hart's cases...) has its info button. A tap opens the episode in
+  its game as that game's own list would: a new one starts, a saved one shows New Game / Continue. Lists on the chooser
+  scroll more smoothly on phones (the g54's All Episodes went from about 23 to 48 frames a second).
 - **Skip Promos: Surveys & Link Questions** (ROADMAP 3.51). An eighth kind, the only one that answers choices for the
   player. The survey offer at the end of SHS and New Rules episodes gets Skip Survey. A question plugging another game or
   the novel gets its "No" (or its Continue, as in CoD's Halloween special and High School Story's promotions), along with

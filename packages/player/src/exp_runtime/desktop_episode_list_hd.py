@@ -212,7 +212,16 @@ class HdEpisodeList(HdEpisodePicker):
     # ------------------------------------------------------------ layout
 
     def entries(self):
-        """[(top, height, row, record_or_None)] for every header and, if its row is expanded, its episodes."""
+        """[(top, height, row, record_or_None)] for every header and, if its row is expanded, its episodes; kept while
+        the rows and what's folded stay the same (not while choosing: the tick lists filter by what they allow). All
+        Episodes' 1,300 entries were built afresh two or three times a frame (owner, 2026-12-09: rough on the g54)."""
+        key = None
+        if self.choosing is None:
+            rows = self.model.rows
+            key = (id(rows), len(rows), frozenset(self.expanded))
+            kept = self.__dict__.get('_entries')
+            if kept is not None and kept[0] == key:
+                return kept[1]
         result, y = [], 0
         for row in self.model.rows:
             episodes = self.row_episodes(row)
@@ -226,7 +235,40 @@ class HdEpisodeList(HdEpisodePicker):
                 for record in episodes:
                     result.append((y, ROW_HEIGHT, row, record))
                     y += ROW_HEIGHT
+        if key is not None:
+            # (with the rows themselves held, so their id can't pass to another list; and each entry's row shading, every
+            # other episode, and the tops for visible()'s search)
+            shading, alternate = [], True
+            for entry in result:
+                shading.append(alternate)
+                if entry[3] is not None:
+                    alternate = not alternate
+            laid = (result, y)
+            self._entries = (key, laid, rows, shading, [top + height for top, height, _row, _record in result])
+            return laid
         return result, y
+
+    def visible(self, top, bottom):
+        """[(entry, alternate)]: the entries between list points `top` and `bottom`, each with its row's shading, found
+        by a search, not a walk through every entry (All Episodes, owner 2026-12-09)."""
+        from bisect import bisect_right
+        entries = self.entries()[0]
+        kept = self.__dict__.get('_entries')
+        if kept is None or kept[1][0] is not entries:
+            out, alternate = [], True               # (choosing: the walk)
+            for entry in entries:
+                if entry[0] + entry[1] > top and entry[0] < bottom:
+                    out.append((entry, alternate))
+                if entry[3] is not None:
+                    alternate = not alternate
+            return out
+        shading, ends = kept[3], kept[4]
+        out = []
+        for index in range(bisect_right(ends, top), len(entries)):
+            if entries[index][0] >= bottom:
+                break
+            out.append((entries[index], shading[index]))
+        return out
 
     def content_height(self):
         return self.entries()[1]
@@ -556,6 +598,16 @@ class HdEpisodeList(HdEpisodePicker):
             if kept is not None and kept[0] == key and self.canvas.get_size() == kept[1].get_size():
                 self.canvas.blit(kept[1], (0, 0))
                 return self.canvas
+        else:
+            # On a clear layer (the chooser's lists: AppScreens.draw_choice), the card kept too, copied whole in place of
+            # the layer's clearing and the card drawn afresh (All Episodes on the g54, owner 2026-12-09)
+            geometry = self.card_layout() if self.card is not None else (self.extra,)
+            key = ('clear', (round(self.width * S), round(self.height * S)), dim, id(self.card), geometry, title,
+                   self.TITLE_COLOR)
+            kept = self.__dict__.get('_clear_base')
+            if kept is not None and kept[0] == key:
+                self.see_through = kept[1].copy()
+                return self.see_through
         layer = self.begin_layer(backdrop, dim=dim)
         if self.card is not None:
             # The game's own menu card (see the module docstring): its header, its footer rule and its back button.
@@ -573,7 +625,10 @@ class HdEpisodeList(HdEpisodePicker):
             pygame.draw.line(layer, self.BORDER_COLOR, ((panel.x + 10) * S, divider_y * S),
                              ((panel.right - 10) * S, divider_y * S), max(1, S))
         if key is not None:
-            self._base = (key, layer.copy())
+            if backdrop:
+                self._base = (key, layer.copy())
+            else:
+                self._clear_base = (key, layer.copy())
         return layer
 
     def draw(self, *, backdrop=True):
@@ -610,19 +665,14 @@ class HdEpisodeList(HdEpisodePicker):
             first_hit = len(self.hits)
             layer.set_clip(clip)
             pygame.draw.rect(layer, self.LIST_FILL, clip)
-            alternate = True
-            for top, height, row, record in self.entries()[0]:
+            for (top, height, row, record), alternate in self.visible(self.scroll_y,
+                                                                      self.scroll_y + list_rect.height):
                 y = list_rect.y + top - self.scroll_y
-                if y + height <= list_rect.y or y >= list_rect.bottom:
-                    if record is not None:
-                        alternate = not alternate
-                    continue
                 rect = pygame.Rect(list_rect.x, y, list_rect.width, height)
                 if record is None:
                     self.draw_header(layer, row, rect)
                 else:
                     self.draw_row(layer, record, rect, alternate)
-                    alternate = not alternate
             layer.set_clip(None)
             if key is not None and self.__dict__.get('_rows_last') == key:
                 self._rows = (key, layer.subsurface(clip).copy(), self.hits[first_hit:])

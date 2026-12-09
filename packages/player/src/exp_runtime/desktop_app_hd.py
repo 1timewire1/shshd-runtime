@@ -947,7 +947,7 @@ class AllEpisodesList:
         from .all_episodes import SHORT, AllEpisodesModel, Source, own_dates, own_reading
         from .content import ContentLibrary
         from .episode_picker import PickerModel
-        from .episode_sorting import READING
+        from .episode_sorting import BY_GAME
         from .game_chooser import addon_packs, air_dates, episode_groups, game_list_rows, is_addon_episode, library_games
         from .menu import MenuState
         self.app = app
@@ -986,7 +986,12 @@ class AllEpisodesList:
                 raise OSError('No game is set up yet.')
             self.sources = sources
             first = next(iter(self.libraries.values()))
-            self.model = AllEpisodesModel(sources, first, getattr(app.settings, 'all_episodes_sort', None) or READING)
+            for source in sources:          # (an info card's Last played and Lines seen, as the game's own list binds them)
+                base = source.key.split('/')[0]
+                library, state = self.libraries[base], self.states[base]
+                source.model.played_times = (lambda library, state: lambda: app.played_times(library, state))(library, state)
+                source.model.read_lines = (lambda state: lambda: getattr(state, 'read_lines', None) or {})(state)
+            self.model = AllEpisodesModel(sources, first, getattr(app.settings, 'all_episodes_sort', None) or BY_GAME)
             self.picker = app.picker_classes(first)[1](first, self.model, lambda record: None)
             self.picker.card = card
             self.picker.show_restore = False
@@ -1143,6 +1148,9 @@ class AppScreens:
             choice.set_sort(command[1])
         elif kind == 'dismiss':
             picker.alert = None
+        elif kind == 'info' and command[1] in choice.model.by_id:
+            app._click_sound()
+            picker.alert = choice.model.info(choice.model.by_id[command[1]])
         elif kind == 'tile' and command[1] in choice.model.by_id:
             app._click_sound()
             game, record_id = choice.model.game(command[1]), command[1]
@@ -1199,7 +1207,10 @@ class AppScreens:
             picker.height = self.height
             if hasattr(app, 'menu_top_pad'):
                 picker.top_pad, picker.bottom_pad = app.menu_top_pad(self.height), app.menu_bottom_pad(self.height)
-        layer.blit(picker.draw(backdrop=False), (0, 0))
+        drawn = picker.draw(backdrop=False)
+        if drawn.get_size() == layer.get_size():
+            return drawn            # (the page's layer itself: a second full-screen blend cost the g54 ~6 ms a frame)
+        layer.blit(drawn, (0, 0))
 
     def __init__(self, app=None):
         self.card = AppCard()
@@ -1272,7 +1283,9 @@ class AppScreens:
             # (the chooser opened: its row from the start, where the game played last now is, after SHS and CoD)
             self.row_x = 0.
             self._row_fling().stop()
-        getattr(self, 'draw_' + screen)(app, layer)
+        drawn = getattr(self, 'draw_' + screen)(app, layer)
+        if screen == 'choice' and drawn is not None:
+            layer = drawn           # (a list's own clear layer, as draw_choice hands it on: All Episodes, owner 2026-12-09)
         now = time.monotonic() * 1000
         if self.last is not None and self.last[0] != screen:
             self.slide = (getattr(app, 'transition_direction', 1), self.last[1], now)
