@@ -134,6 +134,12 @@
   - Keeps each list in HSS's own numbering, with a series together and a guest's date after their story. Extras stay
     at the end. The add-on is revision 39.
 
+### Changed
+
+- **Choice Hints' look on SHS HD's rows** (ROADMAP 1.15). A hinted row keeps its own colour under a soft wash of the
+  hint's, with a coloured bar on its left edge, as the Claire Hart skin's rows already had; it was the whole row filled.
+  The older choice box draws them the same way.
+
 ### Fixed
 
 - **Undo goes back past a mini-game it lands on** (2026-12-08, looking into a tester's Undo report). With Skip

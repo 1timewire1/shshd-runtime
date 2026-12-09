@@ -334,3 +334,28 @@ class BackgroundHintTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+@unittest.skipUnless(__import__('importlib').util.find_spec('pygame'), 'desktop extra is not installed')
+class HintLookTests(unittest.TestCase):
+    def test_a_hinted_row_keeps_its_colour_under_a_wash_and_an_edge(self):
+        # ROADMAP 1.15 (owner, 2026-12-09): SHS HD's rows were filled whole with the hint's pastel; now the row's own
+        # colour shows through a wash of it, with an edge bar in the stronger colour the skinned rows use.
+        from types import SimpleNamespace
+        import pygame
+        from exp_runtime.desktop_choice import HINT_COLORS, SKIN_HINT_COLORS, ChoiceRenderer
+        looks = {}
+        for lit in (False, True):
+            canvas = pygame.Surface((200, 40), pygame.SRCALPHA)
+            canvas.fill((255, 255, 255, 255))
+            stand_in = SimpleNamespace(canvas=canvas, **{key: getattr(ChoiceRenderer, key) for key in
+                                                         ('HD_HINT_ALPHA', 'HD_HINT_ALPHA_LIT', 'HD_HINT_EDGE')})
+            ChoiceRenderer.draw_hd_hint(stand_in, pygame.Rect(0, 0, 200, 40), 'gain', lit, 2)
+            self.assertEqual(tuple(canvas.get_at((3, 20)))[:3], SKIN_HINT_COLORS['gain'])
+            self.assertEqual(tuple(canvas.get_at((8, 20)))[:3], tuple(canvas.get_at((150, 20)))[:3])   # (past the edge)
+            looks[lit] = tuple(canvas.get_at((100, 20)))[:3]
+        plain, pastel = (255, 255, 255), HINT_COLORS['gain']
+        for lit, middle in looks.items():
+            self.assertNotEqual(middle, plain)
+            self.assertNotEqual(middle, pastel)                                 # (not filled whole)
+        self.assertGreater(sum(looks[True]), sum(looks[False]))                 # (lighter on the lit row)

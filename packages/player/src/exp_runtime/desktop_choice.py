@@ -729,13 +729,11 @@ class ChoiceRenderer:
                     or pointer is not None and hit.collidepoint(pointer))
             if game is not None:
                 down = game.selected == row.index or game.selected < 0 and focus == row.index
-            if down:
-                color = (tuple(round(c * .9) for c in hint_color) + (255,)) if hint_color else selected
-            else:
-                color = (hint_color + (255,)) if hint_color else odd if row.position % 2 else even
             band = pygame.Surface(area.size, pygame.SRCALPHA)
-            band.fill(color)
+            band.fill(selected if down else odd if row.position % 2 else even)
             self.canvas.blit(band, area.topleft)
+            if hint_color:
+                self.draw_hd_hint(area, hint, down, k)
             rule = max(1, round(k / g.density))
             self.canvas.fill(ROW_SEPARATOR, (area.x, area.bottom - rule, area.width, rule))
             self.draw_hd_label(row, rect, scroll, self.label_home(row, game), g, theme)
@@ -750,6 +748,17 @@ class ChoiceRenderer:
                 self.draw_hd_more(table, up=False)
         self.canvas.set_clip(None)
         return self._finish_hd(target, session, page, scroll, game, buttons, rest, None)
+
+    # A hinted row's cue on SHS HD's rows (owner, 2026-12-09, ROADMAP 1.15: it was the whole row filled): the row keeps
+    # its own colour under a wash of the hint's (lighter on the lit row) and an edge bar in the skin's stronger one.
+    HD_HINT_ALPHA, HD_HINT_ALPHA_LIT, HD_HINT_EDGE = 150, 90, 4
+
+    def draw_hd_hint(self, area, hint, down, k):
+        """A hinted row's tint and edge bar over its band (`area`, pixels)."""
+        tint = pygame.Surface(area.size, pygame.SRCALPHA)
+        tint.fill(HINT_COLORS[hint] + (self.HD_HINT_ALPHA_LIT if down else self.HD_HINT_ALPHA,))
+        self.canvas.blit(tint, area.topleft)
+        self.canvas.fill(SKIN_HINT_COLORS[hint], (area.x, area.y, max(2, round(self.HD_HINT_EDGE * k)), area.height))
 
     def chapter_mark_room(self, page, row):
         """C4: the room (units) a bundle's chapter menu keeps at `row`'s right end for its trophy, or 0."""
@@ -1323,19 +1332,15 @@ class ChoiceRenderer:
             hint = (self.hints[row.index].kind if choice_hints and row.enabled
                     and self.hint_key == self.cached_key and row.index < len(self.hints) else 'unknown')
             hint_color = HINT_COLORS.get(hint)
-            if hint_color is not None:
-                pygame.draw.rect(self.canvas, hint_color, px(rect))
-            if row.enabled and (pressed == ('choose', row.index) or focus == row.index
-                                or pointer is not None and hit.collidepoint(pointer)):
-                if hint_color is not None:
-                    color = tuple(round(channel * .9) for channel in hint_color) + (255,)
-                else:
-                    color = ROW_COLORS.get(page.theme, ROW_COLORS[0])[2] if self.hd() else (
-                        (250, 214, 211, 180) if page.theme == 2 else (170, 225, 249, 180))
+            lit = row.enabled and (pressed == ('choose', row.index) or focus == row.index
+                                   or pointer is not None and hit.collidepoint(pointer))
+            if lit:
+                color = ROW_COLORS.get(page.theme, ROW_COLORS[0])[2] if self.hd() else (
+                    (250, 214, 211, 180) if page.theme == 2 else (170, 225, 249, 180))
                 highlight = pygame.Surface(px(rect).size, pygame.SRCALPHA)
                 highlight.fill(color)
                 self.canvas.blit(highlight, px(rect).topleft)
-            elif self.hd() and hint_color is None:
+            elif self.hd():
                 # Every second row has its own tint; a pressed row shows the pressed color instead.
                 even, odd, _ = ROW_COLORS.get(page.theme, ROW_COLORS[0])
                 tint = odd if row.index % 2 else even
@@ -1343,6 +1348,8 @@ class ChoiceRenderer:
                     band = pygame.Surface(px(rect).size, pygame.SRCALPHA)
                     band.fill(tint)
                     self.canvas.blit(band, px(rect).topleft)
+            if hint_color is not None:
+                self.draw_hd_hint(px(rect), hint, lit, k)       # (as SHS HD's rows: ROADMAP 1.15)
             self.canvas.fill(RULE if self.hd() else (178, 179, 179),
                              (round(rect.x * k), round(rect.y * k), round(rect.width * k), k))
             game = session.engine.word_game
