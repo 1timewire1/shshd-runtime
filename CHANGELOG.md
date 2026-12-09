@@ -106,6 +106,22 @@
 
 ### Fixed
 
+- **High School Story playtest fixes** (owner, 2026-12-08):
+  - **A line HSS gives the player now shows on the player's side.** The Party Girl's "Are these girls bothering
+    you, Payton?" is the player's own line, but it showed on the right, where other characters stand. Pandora Revealed
+    and The Water War had the same problem. In three more, the speaker can be you (whoever dates Katherine, Ezra or
+    the Prom clique's pick), and those lines now check who it is.
+  - **Date nights offer only students at your school.** The Party Girl offered Max, Mia and Kara, who are at Hearst.
+    Mia comes in once she transfers, Nishan, Sakura and Wes once they join, and Max and Kara once their own Date has
+    come in Story Order.
+  - **Dates are titled with whom**, as in "The Art of Love: A Date With Autumn". Title cards keep the title alone.
+    All-Star Date, a "what if" date with Julian, moves from Events to Dates.
+  - **23 Dates now open with HSS's "what if" line** ("Have you ever wondered what it would be like to go on a
+    special date with...?") unless you date that person. Their scripts never had one, because HSS said it on its
+    Fantasy Photo Booth screen. Playing a Date never changes who you date.
+  - **Timed menus with shuffled answers lost an answer.** The engine's shuffle moves the answers but leaves the
+    hidden timer answer's row hidden, so "..." could take a real answer's place, as in The Cybersmiler's phone call.
+    These 310 menus in 151 scripts are now shuffled once when the episode is built, as Extra Credit's questions are.
 - **A long narration's last line ran under a Story UI skin's button** (owner, HSS on the g54, 2026-12-03): in SHS a
   skin's narration box grew HD's 20.9 units a line while its text steps 24.9, so each line lost a little more room. A
   page of six lines met the button, and a seventh went to a page of its own. The box now counts the skin's own step

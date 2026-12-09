@@ -345,6 +345,52 @@ class TranslateTests(unittest.TestCase):
         project, _ = self.translate('date_0001_walk')
         self.assertFalse([n for n in project.nodes if n.kind == 'choice' and n.text.startswith('Start dating')])
 
+    def test_a_shuffled_timed_menu_is_shuffled_at_build_time(self):
+        # (the native shuffle keeps the rows' shown flags in place: the timer's hidden "..." took a real answer's row in
+        # The Cybersmiler; owner, 2026-12-08)
+        SCRIPTS['one.lua'], before = SCRIPTS['one.lua'].replace('"Duck!|Jump!", false, 4', '"Duck!|Jump!", true, 4'), \
+            SCRIPTS['one.lua']
+        try:
+            project, _ = self.translate('one')
+        finally:
+            SCRIPTS['one.lua'] = before
+        quick = next(n for n in project.nodes if n.kind == 'choice' and n.text == 'Quick!')
+        self.assertFalse(quick.params['shuffle'])
+        self.assertEqual(sorted(o.text for o in quick.options[:2]), ['Duck!', 'Jump!'])
+        self.assertEqual((quick.options[2].text, quick.options[2].condition, quick.timeout_option), ('...', '0', 2))
+        jump = [o.text for o in quick.options].index('Jump!')
+        record = play(project, [1, 2, 3, 1, 0, jump])
+        self.assertIn('You jump.', [e['text'] for e in record if e['kind'] == 'line'])
+
+    def test_a_date_is_titled_with_whom_and_opens_with_what_if_unless_you_date_them(self):
+        # (owner, 2026-12-08: "The Art of Love: A Date With Autumn" in the lists, the title card the title alone; a Date
+        # whose script has no "what if" opening of its own gets HSS's, unless you date them)
+        project, _ = self.translate('date_0001_walk')
+        self.assertEqual(project.title, 'A Walk: A Date With Autumn')
+        self.assertEqual([n.text for n in project.nodes if n.kind == 'title'], ['A Walk'])
+        opening = hss.story_text(hss.WHAT_IF.format(name='Autumn'))
+
+        def lines(store):
+            store.update({hss.KEY_GENDER: 1, hss.KEY_TYPE: 1, hss.KEY_LOOK: 1})
+            return [e['text'] for e in play(project, [], store) if e['kind'] == 'line']
+        self.assertEqual(lines({})[0], opening)
+        self.assertNotIn(opening, lines({hss.KEY_PARTNER: self.keys.code('AUTUMN')}))
+        self.assertEqual(self.translate('one')[0].title, 'Big News')       # (not a Date)
+
+    def test_the_story_offers_dates_only_with_those_at_your_school(self):
+        # (owner, 2026-12-08: The Party Girl offered Max, Mia and Kara, Hearst's; Mia once she joins, Max and Kara once
+        # their own Date has come)
+        import types
+        from unittest import mock
+        episode = types.SimpleNamespace(game=self.game, keys=types.SimpleNamespace(partners=['AUTUMN', 'MIA', 'MAX']),
+                                        chain=self.game.chain('one'))
+        with mock.patch.object(hss, 'first_chapters', return_value={'AUTUMN': 1, 'MIA': 2, 'MAX': 2}), \
+                mock.patch.object(hss, 'school_members', return_value={'AUTUMN': (0, 0), 'MIA': (7, 4)}), \
+                mock.patch.object(hss, 'own_date_chapters', return_value={'MAX': 53}):
+            self.assertEqual(hss.date_candidates(episode, 4), ['AUTUMN'])
+            self.assertEqual(hss.date_candidates(episode, 8), ['AUTUMN', 'MIA'])
+            self.assertEqual(hss.date_candidates(episode, 54), ['AUTUMN', 'MIA', 'MAX'])
+
     def test_episodes_play_to_the_end_and_carry_the_store(self):
         store = {}
         # setup: Guy, Prep, the fourth look; then Stay; the pick: Autumn; the quick menu: Jump
@@ -475,6 +521,22 @@ class QuestPickTests(unittest.TestCase):
         self.assertEqual(sorted(male[:2]), ['Cal', 'Dov'])
         self.assertEqual(male[2:2 + len(more)], more)
         self.assertEqual(len(set(male)), 2 + len(more))
+
+    @unittest.skipUnless(HAS_PIL, 'Pillow')
+    def test_a_pick_that_is_the_player_speaks_on_the_players_side(self):
+        # (owner, 2026-12-08: The Party Girl's "Are these girls bothering you, Payton?" is HSS sending the player, but
+        # its line stood on the right, the pick's side; a pick that can be the player, whoever dates someone, branches)
+        def lines(requirement):
+            game = FakeGame()
+            quest = game.chain('one')['quest_list'][1]
+            quest['completion_requirements_list'] = dict(requirements=[requirement])
+            project, _ = hss.translate(game, 'one', keys=keys_for(game), art=FakeArt(game.config))
+            return [n.character for n in project.nodes if n.kind == 'dialogue' and n.text == 'On my way!']
+        self.assertEqual(lines(sent(requirement_type='CHAR_REQUIREMENT_TYPE_SEND_ON_QUEST_NAMED',
+                                    character_reference_name='YOU')), ['you'])
+        self.assertEqual(sorted(lines(sent(requirement_type='CHAR_REQUIREMENT_TYPE_SEND_ON_QUEST_DATING',
+                                           dating_reference_name='AUTUMN'))), ['q1', 'you'])
+        self.assertEqual(lines(sent(requirement_type='CHAR_REQUIREMENT_TYPE_SEND_ON_QUEST_TYPED', type='JOCK')), ['q1'])
 
     def test_a_quests_picks_take_different_looks_and_the_names_they_go_by(self):
         own = hss.generic_gender('_JOCK_')
@@ -1588,6 +1650,12 @@ class ListsTests(unittest.TestCase):
         # (the guest's own story doesn't wait for its sequel)
         _, _, before = self.groups(released=released)
         self.assertEqual(self.after(story, 'upsell_0001_g'), self.after(before, 'upsell_0001_g'))
+
+    def test_all_star_date_is_a_date(self):
+        # (owner, 2026-12-08: listed in Events, though it's a "what if" date with Julian as every Date is)
+        import hss_lists
+        self.assertEqual(hss_lists.list_of('premium_0048_boardwalk'), hss_lists.DATES)
+        self.assertEqual(hss_lists.list_of('premium_0055_city'), hss_lists.EVENTS)
 
     def test_a_guest_placed_by_reading_goes_there_on_top_of_the_spread(self):
         # (owner, 2026-12-08: the guests' introductions as early as their text allows, so the All-Stars join early)

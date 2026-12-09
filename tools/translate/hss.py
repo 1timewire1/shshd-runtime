@@ -136,7 +136,8 @@ GENDERS = {'FEMALE': 1, 'MALE': 2}       # (0: not set up yet)
 # game is played, are set then (Builder.theme).
 THEME_PROPERTY, THEME_MALE, THEME_FEMALE = 651, 1, 2
 THEME_OF_GENDER = f'(1 + ({{gender}} == {GENDERS["FEMALE"]}))'     # (a gender code's colour, as an expression)
-CODE_NONE, CODE_YOU, CODE_CLASSMATE = 0, 1, 2   # who a reference is, as numbers compare: nobody, the player, a classmate
+CODE_NONE, CODE_YOU, CODE_CLASSMATE = 0, 1, 2
+YOU_PICK_LINES = []                     # (chain, 'always' / 'maybe') of each pick's line the player speaks (a survey's)   # who a reference is, as numbers compare: nobody, the player, a classmate
 KEYS_FILE = Path(__file__).with_name('hss_store_keys.json')
 FLAG_BASE, FINISHED_BASE, CODE_BASE = 1000, 6000, 10
 PLAYER_TYPES = ('JOCK', 'NERD', 'PREP')
@@ -1072,6 +1073,24 @@ class Builder:
         shown = self.cue(name or character, self.episode.text(text))
         if shown is None:
             return
+        # (a pick that is the player speaks as the player, on their side: The Party Girl's "Are these girls bothering
+        # you, Payton?" is the player's own line, HSS sending them; owner, 2026-12-08)
+        you = self.episode.slot_you.get(int(character[1:])) if re.fullmatch(r'q[123]', character or '') else None
+        if you == 'always':
+            character, name = self.episode.player()
+        elif you == 'maybe':
+            yes, no = self.branch(f'(qc{character[1:]} == {CODE_YOU})')
+            self.pending = yes
+            player, _ = self.episode.player()
+            self.add('dialogue', text=shown, character=player, expression=expression_slot)
+            ends = self.pending
+            self.pending = no
+            self.add('dialogue', text=shown, character=character, expression=expression_slot)
+            self.pending += ends
+            YOU_PICK_LINES.append((self.episode.chain.get('id'), you))
+            return
+        if you:
+            YOU_PICK_LINES.append((self.episode.chain.get('id'), you))
         if character:
             self.add('dialogue', text=shown, character=character, expression=expression_slot)
         else:
@@ -1251,8 +1270,16 @@ class Builder:
             raise TranslateError(f'a menu of {len(answers)} answers')
         if episode.scene is not None:
             episode.line_log.append((episode.scene, None, self.arm, 'CHOICE', f'{title} [{" | ".join(answers)}]'))
-        exits = self.choice(title, answers, timeout_ms=timeout_ms, shuffle=shuffle,
-                            hidden=bool(timeout_ms) or len(answers) == 1)
+        hidden = bool(timeout_ms) or len(answers) == 1
+        if shuffle and hidden:
+            # (the native shuffle moves labels but leaves the rows' shown flags where they were (engine service 4), so
+            # the hidden answer's "..." could take a real answer's place: shuffled here, once a menu, as Extra Credit's
+            # questions (challenge_order); owner, 2026-12-08: The Cybersmiler's phone call offered "..." for an answer)
+            order = challenge_order(title, answers)
+            shown = self.choice(title, [answers[i] for i in order], timeout_ms=timeout_ms, hidden=True)
+            exits = [shown[order.index(i)] for i in range(len(answers))] + shown[len(answers):]
+        else:
+            exits = self.choice(title, answers, timeout_ms=timeout_ms, shuffle=shuffle, hidden=hidden)
         ends = []
         for i, pending in enumerate(exits):
             self.pending = pending
@@ -1283,6 +1310,7 @@ class Episode:
         self.game_names = {'female': game.names('female'), 'male': game.names('male')}
         self.quest, self.quest_id, self.quest_index = None, '', -1
         self.slots = {}                 # slot -> the current quest's pick: dict(code=expr, name=text, type=expr, gender=expr)
+        self.slot_you = {}              # slot -> 'always' / 'maybe': the pick is (or can be) the player (Builder.line)
         self.string_locals = {}         # a Lua local given a reference name (sec_starting's newFirstCharacterName)
         self.properties = {}            # (quest, key) -> its variable
         self.generics = {}              # name key -> (its default name: text_default, gender)
@@ -1780,7 +1808,7 @@ def place_picks(builder: Builder, episode: Episode, quest):
     quest_id = quest.get('id', '')
     specs = sent_specs(quest)
     scenes = [scene_name(at, quest_id, kind) for at, kind in quest_scenes(quest)]
-    episode.slots = {}
+    episode.slots, episode.slot_you = {}, {}
     episode.quest_looks, episode.quest_picks = set(), {}
     if not specs:
         return
@@ -1803,6 +1831,8 @@ def place_picks(builder: Builder, episode: Episode, quest):
                 break
             fill_slot(builder, episode, quest_id, slot, spec, scenes)
             episode.slots[slot] = slot_record(slot)
+            if spec['kind'] == 'named' and spec['reference'] == 'YOU':
+                episode.slot_you[slot] = 'always'
             slot += 1
 
 
@@ -2014,6 +2044,7 @@ def fill_slot(builder, episode, quest_id, n, spec, scenes):
 
     def named(reference):
         if reference == 'YOU':
+            episode.slot_you.setdefault(n, 'maybe')
             # (the player's type is the store's: rarely asked of a pick)
             set_pick(CODE_YOU, 0, NAME_KEY, 'you', THEME_OF_GENDER.format(gender=prop(KEY_GENDER)))
         else:
@@ -2290,16 +2321,61 @@ def scene_speakers(game, chain, upto):
     return found
 
 
+# Love interests at Hearst, never your school's: the story's dates offer them once their own Date has come in Story Order
+# (owner, 2026-12-08: The Party Girl offered Max and Kara).
+HEARST_LOVE_INTERESTS = ('MAX', 'KARA')
+
+
 def date_candidates(episode, chapter, scene=None):
     """The love interests (StoreKeys.partners) the main story has brought in before `chapter` (and in it, up to and
-    including `scene`), in the order it did (owner, 2026-12-04: only characters who have already appeared)."""
+    including `scene`), in the order it did (owner, 2026-12-04: only characters who have already appeared), and only those
+    at your school by then (owner, 2026-12-08): one who joins it (school_members) once they have, before the scene's quest
+    (Mia, in The Mystery; Payton, at the start of The Party Girl), Hearst's (HEARST_LOVE_INTERESTS) after their own Date."""
     first, keys = first_chapters(episode.game), episode.keys
     order = {p: (first[p], keys.partners.index(p)) for p in keys.partners if first.get(p, 10 ** 6) < chapter}
     if scene is not None:
         for reference in scene_speakers(episode.game, episode.chain, scene):
             if reference in keys.partners and reference not in order:
                 order[reference] = (chapter, len(order))
-    return sorted(order, key=order.get)
+    members, here = school_members(episode.game), (chapter, scene_quest(episode, scene))
+
+    def at_school(reference):
+        if reference in members:
+            return members[reference] < here
+        if reference in HEARST_LOVE_INTERESTS:
+            after = own_date_chapters(episode.game).get(reference)
+            return after is not None and after < chapter
+        return True
+    return sorted((p for p in order if at_school(p)), key=order.get)
+
+
+def scene_quest(episode, scene):
+    """The index of the chain's quest a scene is in (-1 for none: the setup, before the chapter's first)."""
+    if scene is None:
+        return -1
+    for i, quest in enumerate(episode.game.quests(episode.chain)):
+        if any(scene_name(at, quest.get('id', ''), kind) == scene for at, kind in quest_scenes(quest)):
+            return i
+    return -1
+
+
+def own_date_chapters(game):
+    """{Hearst's love interest: the main chapter their own Date follows in Story Order} (hss_lists; found once a Game)."""
+    found = getattr(game, '_own_date_chapters', None)
+    if found is not None:
+        return found
+    import hss_lists
+    episodes = select(game)
+    story = hss_lists.episode_groups(game, episodes)['episodes']
+    found, last = {}, None
+    for e in sorted(episodes, key=lambda e: story[str(e['episode'])][2]):
+        if hss_lists.list_of(e['chain']) == hss_lists.MAIN:
+            last = chapter_number(e['chain'])
+        reference = game.chain(e['chain']).get('dating_reference_name')
+        if reference in HEARST_LOVE_INTERESTS and reference not in found and last is not None:
+            found[reference] = last
+    game._own_date_chapters = found
+    return found
 
 
 def level_key(keys, reference):
@@ -2916,6 +2992,50 @@ def chain_title(quests):
     return latin(re.sub(r',?\s*Part \d+$', '', title).strip() or GAME_TITLE)
 
 
+# A Date's partner where its chain names none (dating_reference_name): All-Star Date is Julian's, a Date in all but its
+# id (premium_); Much Ado About Nick, Nick's.
+DATE_PARTNERS = {'premium_0048_boardwalk': 'JULIAN', 'date_0028_nick': 'NICK'}
+DATE_WITH = '{title}: A Date With {name}'
+
+
+def date_partner(chain):
+    """Who a Date is with (a reference), or None."""
+    return chain.get('dating_reference_name') or DATE_PARTNERS.get(chain.get('id'))
+
+
+# A Date's "what if" opening, in HSS's words (date_0002_memory.lua), for the Dates whose script has none (23 of 37: HSS
+# said so on the Fantasy Photo Booth instead): shown before its first scene unless you date them (owner, 2026-12-08).
+WHAT_IF = '~Have you ever wondered what it would be like to go on a special date with {name}?~'
+WHAT_IF_OWN = re.compile(r"Have you ever wondered|won't ask you")
+
+
+def what_if(episode):
+    """A Date's what-if opening, (its text, the partner's code or None), where its script has none of its own; else
+    None."""
+    import hss_lists
+    chain, game = episode.chain, episode.game
+    partner = date_partner(chain)
+    if not partner or hss_lists.list_of(chain.get('id')) != hss_lists.DATES:
+        return None
+    scripts = dict.fromkeys(i.get('script_name') for q in game.quests(chain)
+                            for i, _ in quest_scenes(q) if i and i.get('script_name'))
+    if any(WHAT_IF_OWN.search(game.script(script)) for script in scripts):
+        return None
+    code = episode.keys.code(partner) if partner in episode.keys.partners else None
+    return WHAT_IF.format(name=episode.person(partner)[1]), code
+
+
+def episode_title(episode):
+    """An episode's name in the lists and menus: its title, a Date's with whom (owner, 2026-12-08: "The Art of Love: A Date
+    With Autumn"; its title card keeps the title alone)."""
+    import hss_lists
+    title, chain = chain_title(episode.quests), episode.chain
+    partner = date_partner(chain)
+    if partner and hss_lists.list_of(chain.get('id')) == hss_lists.DATES:
+        return DATE_WITH.format(title=title, name=episode.person(partner)[1])
+    return title
+
+
 def prologue(body, episode, staged, addon):
     """The staging's prologue: story functions of another script, before the chain's first quest (the tutorial's opening,
     tutorial_start.lua, whose story the game told around its building tutorial), story only: their lines, menus and
@@ -2964,7 +3084,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
         for quest in episode.quests:
             episode.chain_quests.setdefault(quest.get('id'), len(episode.chain_quests))
     staged = episode.staging.get('scenes') or {}
-    project = Project(title=chain_title(episode.quests), game='shs', pack_id=PACK_ID, episode_id=episode_id,
+    project = Project(title=episode_title(episode), game='shs', pack_id=PACK_ID, episode_id=episode_id,
                       episode_version=EPISODE_VERSION + int(episode.staging.get('revision', 0)), nodes=[])
     body = Builder(episode, 'n')
     missing = []
@@ -2977,6 +3097,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     # starts with the first scene that sets none of its own)
     body.first_track = own
     prologue(body, episode, staged, own is not None)
+    opening_what_if = what_if(episode)
 
     def detour(spec, cue):
         """A scene's detour (hss_staging): at its end, a choice between going with another chain (a side story the main
@@ -3017,6 +3138,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
         body.pending += stayed
 
     def play(quests):
+        nonlocal opening_what_if
         for quest in quests:
             quest_id = quest.get('id', '')
             index = episode.chain_quests.get(quest_id, 0)
@@ -3068,6 +3190,14 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
                 body.show(picture)
                 body.play(quest_track)
                 episode.scene, body.scene_line = name, 0
+                if opening_what_if:
+                    text, code = opening_what_if
+                    opening_what_if = None
+                    ends = []
+                    if code is not None:
+                        ends, body.pending = body.branch(f'({prop(KEY_PARTNER)} == {code})')
+                    body.add('dialogue', text=story_text(text))
+                    body.pending += ends
                 for text in cue.get('narration') or ():
                     body.add('dialogue', text=story_text(text, episode.tokens()))
                 body.returns.append([])
@@ -3103,7 +3233,8 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
             opening.add('speakers', params={'player': PLAYER, 'narrator': ''})
     for key, (name, _) in sorted(episode.generics.items()):
         opening.text('text_default', key, name)
-    opening.add('title', text=project.title, params={'subtitle': GAME_TITLE, 'background': opening_picture, 'flag': 0})
+    opening.add('title', text=chain_title(episode.quests),     # (the title card: the title alone, a Date's too)
+                params={'subtitle': GAME_TITLE, 'background': opening_picture, 'flag': 0})
     opening.link(body.nodes[0].id)
 
     speaking = {n.character for n in body.nodes if n.kind == 'dialogue' and n.character}

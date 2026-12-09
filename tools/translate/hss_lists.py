@@ -55,10 +55,16 @@ MAIN_CHAIN = re.compile(r'(v\d{4}_)?(prim_\d{4}_\w+|tutorial\w*)')
 MONTH = re.compile(r'\.m(\d{1,2})\b')
 
 
+# Dates by another id: All-Star Date (a "What if?" date with Julian, as every Date; owner, 2026-12-08).
+DATE_CHAINS = frozenset({'premium_0048_boardwalk'})
+
+
 def list_of(chain_id):
     """The list (an index of LISTS) a chain's episode is in, by its id."""
     if chain_id in EXTRA_CHAINS:
         return EXTRAS
+    if chain_id in DATE_CHAINS:
+        return DATES
     if MAIN_CHAIN.fullmatch(chain_id):
         return MAIN
     kind = re.sub(r'^v\d{4}_', '', chain_id).split('_')[0]
