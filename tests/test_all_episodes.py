@@ -189,6 +189,45 @@ class TapTests(unittest.TestCase):
         self.assertEqual(app.calls, [('choose', 'shs')])
 
 
+class RefreshTests(unittest.TestCase):
+    def test_a_save_outliving_its_episode_is_left_out(self):
+        # The g54's CoD held an autosave of an episode a newer copy had replaced; looking its record up stopped the list
+        # opening at all (2026-12-09). Only the library's own episodes are asked about, as the game's own list does.
+        from exp_runtime.desktop_app_hd import AllEpisodesList
+        library = SimpleNamespace(episodes=[dict(id='a' * 64), dict(id='b' * 64)])
+        asked = []
+
+        def resume_path(i):
+            asked.append(i)
+            if i not in ('a' * 64, 'b' * 64):
+                raise AssertionError('looked up an episode the library lacks')
+            return i == 'a' * 64
+        shows = AllEpisodesList.__new__(AllEpisodesList)
+        shows.libraries = {'cod': library}
+        shows.states = {'cod': SimpleNamespace(resume_path=resume_path, read_lines={})}
+        shows.app = SimpleNamespace(saved_episodes=lambda lib: {'a' * 64, 'gone' * 16},
+                                    finished_ids=lambda lib, state: set(), trophy_ids=lambda lib, state: set())
+        shows.picker = SimpleNamespace()
+        shows.refresh()
+        self.assertEqual((shows.picker.saved, asked), ({'a' * 64}, ['a' * 64]))
+
+    def test_a_list_that_cannot_open_says_so_on_the_chooser(self):
+        from exp_runtime import desktop_app_hd
+        from exp_runtime.content import ContentError
+        screens = desktop_app_hd.AppScreens.__new__(desktop_app_hd.AppScreens)
+        screens.app, screens.card = SimpleNamespace(message=''), None
+        screens.options = SimpleNamespace(notice=lambda *a: self.fail('a notice on the Options page goes unseen'))
+
+        def broken(app, card):
+            raise ContentError('No episodes.')
+        real, desktop_app_hd.AllEpisodesList = desktop_app_hd.AllEpisodesList, broken
+        try:
+            screens.open_all_episodes()
+        finally:
+            desktop_app_hd.AllEpisodesList = real
+        self.assertEqual(screens.app.message, 'No episodes.')
+
+
 class ChooserButtonTests(unittest.TestCase):
     def test_all_episodes_is_above_bulk_import(self):
         import pygame

@@ -1002,7 +1002,10 @@ class AllEpisodesList:
         picker.saved, picker.finished, picker.trophies, lines = set(), set(), set(), {}
         for base, library in self.libraries.items():
             state = self.states[base]
-            picker.saved |= {i for i in app.saved_episodes(library) if state.resume_path(i)}
+            # (only the library's own: a save can outlive its episode, replaced by a newer copy, as the g54's CoD held;
+            # resume_path looks its record up, and the game's own list asks only about the episodes it holds)
+            held = {record['id'] for record in library.episodes}
+            picker.saved |= {i for i in app.saved_episodes(library) & held if state.resume_path(i)}
             picker.finished |= app.finished_ids(library, state)
             picker.trophies |= app.trophy_ids(library, state)
             lines.update(getattr(state, 'read_lines', None) or {})
@@ -1057,7 +1060,7 @@ class AppScreens:
         try:
             choice = AllEpisodesList(self.app, self.card)
         except (ContentError, OSError) as error:
-            self.options.notice('Cannot Open', str(error))
+            self.app.message = str(error)           # (on the chooser: Options' notice would wait unseen on its page)
             return
         self.choice = choice
         self.app.show('choice')
