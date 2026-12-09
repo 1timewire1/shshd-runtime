@@ -414,13 +414,17 @@ class StateAndAppTests(unittest.TestCase):
 
     def test_an_add_on_game_keeps_its_own_sort_among_those_that_suit_it(self):
         # (owner, 2026-12-06): never Reading Order; Recently Played unless Now Airing is that already; Trophies only
-        # with a trophy episode; Unread only with a counted one (not the translated stories yet: ROADMAP 3.66)
+        # with a trophy episode; Unread only with a counted one (New Rules is since ROADMAP 3.66; Surviving Hollywood isn't)
         from exp_runtime.application import Application
         from exp_runtime.game_chooser import RECENTLY_PLAYED
         translated = [dict(id='nr1', pack_id=31300, episode_id=1)]
         self.assertEqual(Application.episode_sorts_offered(self.addon_app(translated, airing=RECENTLY_PLAYED)),
+                         ('categories', 'az', 'unread'))
+        self.assertEqual(Application.episode_sorts_offered(self.addon_app(translated)),
+                         ('categories', 'az', 'recent', 'unread'))
+        uncounted = [dict(id='shw1', pack_id=31700, episode_id=1)]
+        self.assertEqual(Application.episode_sorts_offered(self.addon_app(uncounted, airing=RECENTLY_PLAYED)),
                          ('categories', 'az'))
-        self.assertEqual(Application.episode_sorts_offered(self.addon_app(translated)), ('categories', 'az', 'recent'))
         counted = [dict(id='hss1', pack_id=31650, episode_id=1)]
         self.assertEqual(Application.episode_sorts_offered(self.addon_app(counted, eligible={'hss1'})),
                          ('categories', 'az', 'recent', 'trophies', 'unread'))
