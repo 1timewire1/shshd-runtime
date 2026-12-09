@@ -45,7 +45,8 @@ SOUND_MENU, MUSIC_MENU = 7, 8
 PRIVACY_MENU, LEAVE_MENU, DISABLE_MENU, ENABLE_MENU = 16, 17, 19, 20
 DELETE_MENU, CONNECTION_MENU = 12, 41
 END_MENU, MISS_MENU = 23, 24
-# Data Management's confirmations (title, message, the Yes button's verb); `~game~` is the game's title.
+# Data Management's confirmations (title, message, the Yes button's verb); `~game~` is the title of what the action acts
+# on (Application.data_title: the open game's once the action is scoped, else the library's game).
 DATA_CONFIRMATIONS = {
     'reset_names': ('Reset Names & Choices?', 'The names you typed in ~game~, and the choices a translated game '
                     'remembers between its episodes (its setup answers, earlier decisions), will be forgotten: new games '
@@ -1046,7 +1047,7 @@ class HdShell:
                 run = lambda: self.app.start_data_job(busy, action, getattr(self.app, done))
             else:
                 run = lambda: self.notify(*action())
-            self.confirm(title, message.replace('~game~', self.app.game_title), verb, run)
+            self.confirm(title, message.replace('~game~', self.app.data_title(command[1])), verb, run)
         elif kind == 'pause_action' and command[1] == 'add_episodes':
             self.app.command(('browse', 'episodes'))
         elif kind == 'pause_action' and command[1] == 'open_library':

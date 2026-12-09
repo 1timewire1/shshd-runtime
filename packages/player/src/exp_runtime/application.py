@@ -115,6 +115,9 @@ EPISODE_CHOICES = {
 }
 
 
+# shshd-runtime (owner, 2026-12-09; ROADMAP 3.69, DATA_MANAGEMENT_PLAN.md): the Data Management actions that act on the
+# open game alone (data_scope.game_scope), each added as its stage scopes it; the rest still act on the whole library.
+SCOPED_ACTIONS = frozenset()
 RESTORE_ROWS = 8                # Restore Progress lists this many of the newest backups
 # Backups / Exports Folder (a computer's, owner 2026-10-30): settings key -> (the file browser's kind, its Data page).
 FOLDER_ROWS = {'backup_folder': ('backups', 'data:progress'), 'export_folder': ('exports', 'data:episodes')}
@@ -459,10 +462,11 @@ class Application:
                 library.close()
         return opened()
 
-    def title_of(self, library):
-        """A library's game's title: the open one's own, another's from its game."""
+    def title_of(self, library, action=None):
+        """A library's game's title: the open one's own (with `action`, a Data Management action's: data_title), another's
+        from its game."""
         if library is None or library is self.library:
-            return self.game_title
+            return self.game_title if action is None else self.data_title(action)
         return GAMES[library.game_id].TITLE
 
     def saved_episodes(self, library=None):
@@ -2948,6 +2952,18 @@ class Application:
             return False
         from .game_chooser import air_dates
         return not air_dates(self.library.game_id, self.game_view['packs'], self.library.episodes)
+
+    def data_scope(self, action=None):
+        """What Data Management acts on (data_scope.py): the game the library is open as (an add-on game, or SHS's or
+        CoD's own episodes), or for an `action` not yet in SCOPED_ACTIONS the whole library."""
+        from .data_scope import game_scope, whole_scope
+        if action is not None and action not in SCOPED_ACTIONS:
+            return whole_scope(self.library)
+        return game_scope(self.library, self.game_view)
+
+    def data_title(self, action=None):
+        """The title Data Management's texts name for `action` (its scope's: "High School Story" inside it)."""
+        return self.data_scope(action).title if self.library is not None else self.game_title
 
     def episode_filter(self):
         """Which of the library's episodes its lists hold, Data Management's too (owner, 2026-11-28; C2_DECISIONS.md,

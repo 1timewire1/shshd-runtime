@@ -1,0 +1,108 @@
+"""shshd-runtime: what Data Management acts on (owner, 2026-12-09; ROADMAP 3.69, DATA_MANAGEMENT_PLAN.md).
+
+Inside a game, Data Management touches that game alone: an add-on game (High School Story, New Rules, Claire Hart...)
+its own packs' episodes, SHS or Cause of Death itself its own episodes without the add-on games' (the lists' own
+`Application.episode_filter`). The game chooser's Data Management keeps the whole library (`whole_scope`).
+
+A scope says which episodes are the game's (`keep`), whose progress is its (`ids`: the kept episodes' ids with their
+older copies' `progress_ids`, and Football Star's shared tree for the base game), which progress files are its
+(`owns`), and which names tables and game stores (`name_keys`, `store_keys`). Progress kept for an episode the library
+doesn't hold ("waiting" for it: a backup or sync of an episode not imported here) is no game's: only the whole scope
+holds it (owner, 2026-12-09).
+"""
+from dataclasses import dataclass, field
+import re
+from typing import Callable
+
+from .content import progress_ids
+from .game_chooser import addon_packs, is_addon_episode
+from .games import GAMES
+from .progress_bundle import SHARED_TREE, member_episode
+
+_UNSAFE = re.compile(r'[<>"|?*\x00-\x1f]')
+
+
+def file_title(title):
+    """`title` as a file name's part on every system: "Claire Hart: Secret in the Shadows" -> "Claire Hart - Secret in
+    the Shadows" (Windows takes no colon), a slash a space, the other reserved characters dropped, no trailing dot or space."""
+    text = _UNSAFE.sub('', title.replace(':', ' -').replace('/', ' ').replace('\\', ' ')).strip().rstrip('. ')
+    return re.sub(r'\s+', ' ', text) or 'Game'
+
+
+@dataclass(frozen=True)
+class DataScope:
+    key: str                            # the chooser's key: `shs`, `cod`, `shs/hss`
+    title: str                          # the game's own title ("High School Story"), or the base game's for the library
+    whole: bool                         # the whole library (the chooser's Data Management)
+    keep: Callable = field(repr=False)  # keep(record): whether the episode is the game's
+    records: tuple = field(repr=False)  # the library's episodes `keep` keeps, in its order
+    ids: frozenset = field(repr=False)  # the progress ids that are the game's (see the module's docstring)
+    packs: frozenset = frozenset()      # an add-on game's packs (empty for the base game and the whole library)
+
+    @property
+    def base(self):
+        """SHS or CoD itself (or the whole library), not an add-on game."""
+        return '/' not in self.key
+
+    @property
+    def file_title(self):
+        return file_title(self.title)
+
+    def owns_id(self, episode_id):
+        """Whether an episode id's progress (finished, trophies, played, lines read, saves) is the game's."""
+        return self.whole or episode_id in self.ids
+
+    def owns(self, name):
+        """Whether a progress file (a path under the library, `saves/<id>.shs-save.json`, `dtsaves/<id>/...`,
+        `dtview/<id>.json`, `dtview_tree.json`: progress_bundle.member_episode's names) is the game's."""
+        owner = member_episode(name)
+        return owner is not None and (self.whole or owner in self.ids)
+
+    def name_keys(self, state):
+        """The keys of the names tables the game's episodes use (MenuState.name_set): None is the library's own table.
+        The base game takes the library's table and, where its profile has one, the Creator's own (CREATOR_NAME_SET:
+        a Creator episode is the base game's); the whole library every table."""
+        if self.whole:
+            return {None, *state.name_sets}
+        keys = {state.name_set(record) for record in self.records}
+        if self.base:
+            keys.add(None)
+            creator = getattr(GAMES.get(getattr(state.library, 'game_id', None)), 'CREATOR_NAME_SET', None)
+            if creator is not None:
+                keys.add(creator)
+        return keys
+
+    def store_keys(self, state):
+        """The keys of the game stores the game's episodes keep (MenuState.store_for: by its names' key, '' for the
+        library's own)."""
+        keys = {key or '' for key in self.name_keys(state)}
+        return keys | set(getattr(state, 'stores', None) or ()) if self.whole else keys
+
+
+def _scope(library, key, title, whole, keep, packs=frozenset(), shared_tree=False):
+    records = tuple(record for record in library.episodes if keep(record))
+    ids = {record['id'] for record in records}
+    for record in records:
+        ids.update(progress_ids(record))
+    if shared_tree:
+        ids.add(SHARED_TREE)
+    return DataScope(key=key, title=title, whole=whole, keep=keep, records=records, ids=frozenset(ids),
+                     packs=frozenset(packs))
+
+
+def whole_scope(library):
+    """The whole library (the game chooser's Data Management): every episode, and progress kept for none."""
+    base = library.game_id
+    return _scope(library, base, GAMES[base].TITLE, True, lambda record: True, shared_tree=True)
+
+
+def game_scope(library, view=None):
+    """The game the library is open as: `view`, its add-on game (game_chooser.library_games' entry), or None for SHS's
+    or CoD's own episodes (as Application.episode_filter keeps them)."""
+    base = library.game_id
+    if view is not None:
+        packs = frozenset(view['packs'])
+        return _scope(library, view['key'], view['title'], False, lambda record: record.get('pack_id') in packs, packs)
+    others = addon_packs(base)
+    return _scope(library, base, GAMES[base].TITLE, False, lambda record: not is_addon_episode(record, others),
+                  shared_tree=True)

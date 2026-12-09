@@ -39,6 +39,9 @@ it's done, so real clocks (fades, timers) run as in play.
                                 TITLE|ID`, `picker restore`, `picker back`; on the chooser's All Episodes (`press All
                                 Episodes` there) each row's game and line, `picker sort [reading|release|games|az]`,
                                 `picker tile TITLE|ID` (its game opens), `picker info TITLE|ID`, `picker back`
+    data scope [ACTION]         what Data Management acts on in the open game (ACTION: a row's key, delete_saves...;
+                                the whole library for an action not yet scoped): key, title, whole, episodes, ids,
+                                packs, names and stores tables
     ticks                      the open episode tick list (Data Management's, or the chooser's): each episode, ticked
     buttons / button WORDS      a screen outside a story and the HD menus (the chooser, Setup, Bulk Import, the file
                                 browser, a game's menus without HD art): its buttons by their command's words, and a
@@ -2023,6 +2026,19 @@ class Commands:
         if self.app.library is None:
             raise ValueError('no library is open (`game shs` opens one)')
         return self.app.library
+
+    def do_data(self, rest):
+        verb, _, arg = rest.partition(' ')
+        if verb != 'scope':
+            return dict(ok=False, error='data scope [ACTION]')
+        app = self.app
+        if app.library is None:
+            return dict(ok=False, error='no game open')
+        scope, state = app.data_scope(arg.strip() or None), app.state
+        return dict(ok=True, key=scope.key, title=scope.title, whole=scope.whole, episodes=len(scope.records),
+                    ids=len(scope.ids), packs=sorted(scope.packs),
+                    names=sorted(scope.name_keys(state), key=lambda key: (key is not None, key or '')),
+                    stores=sorted(scope.store_keys(state)))
 
     def do_episodes(self, rest):
         library, wanted = self._library(), rest.strip().lower()
