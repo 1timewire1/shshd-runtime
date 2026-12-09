@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 1           # the pass's version: a new one counts every episode again
+COUNT_VERSION = 2           # the pass's version: a new one counts every episode again (2: 3.66's frames and branches)
 # The translated games' packs, whose stories reshape their text as they play: '08, '07 (and Fall '06), New Rules, '11 and
 # Surviving Hollywood. X360's (31400), the novel's (32000), Claire Hart's and the add-on stories count.
 UNCOUNTED_PACKS = frozenset({31000, 31100, 31200, 31300, 31600, 31700})
@@ -58,9 +58,20 @@ def _s16(value):
     return value - 0x10000 if value & 0x8000 else value
 
 
+def _merged(stacks):
+    """The stack code reached by several jumps (or a jump and the code above it) starts with: their words where they all
+    agree, unknown where they don't, matched from the top (a call takes its arguments from there) as deep as the
+    shallowest. New Rules' say call is reached from one branch per style word, each carrying the same text (ROADMAP 3.66)."""
+    depth = min(len(stack) for stack in stacks)
+    tops = [stack[len(stack) - depth:] for stack in stacks]
+    return [word if all(top[index] == word for top in tops[1:]) else None for index, word in enumerate(tops[0])]
+
+
 class _Script:
-    """One script's pass. A value on the symbolic stack is ('c', n) a constant, ('l', k) the frame's word k (a routine's
-    parameter when k <= -3), ('m', a) the word at data address a, or None."""
+    """One script's pass. A value on the symbolic stack is ('c', n) a constant, ('l', k, r) word k of routine r's frame (a
+    parameter when k <= -3), ('m', a) the word at data address a, or None. A frame word keeps the routine it was read in:
+    a jump carries the stack on to code past another routine's start (the KiWi rewriter's trampolines), where the frame
+    is still the first routine's (ROADMAP 3.66: '07's say routine gets its text so, from routine 146 through 6886)."""
 
     def __init__(self, program):
         self.program = program
@@ -97,8 +108,7 @@ class _Script:
         for instruction in self.program.instructions:
             op, arg, pc = instruction.opcode, instruction.operand, instruction.pc
             if pc in self.entries:
-                carried = self.entries[pc]
-                stack = list(carried[0]) if len(carried) == 1 else []
+                stack = _merged(self.entries[pc] + ([] if stopped else [stack]))
             elif stopped:
                 stack = []
             stopped = False
@@ -145,6 +155,12 @@ class _Script:
                 stack.append(None)          # (a frame word's address)
             elif op in (0x2A, 0x2B, 0x2E):
                 del stack[-1:]
+                self.entries.setdefault(pc + _s16(arg), []).append(list(stack))     # (a branch: a jump by `arg`)
+            elif op in (0x2C, 0x2D):
+                self.entries.setdefault(pc + _s16(arg), []).append(list(stack))     # (...that keeps the word it tests)
+            elif op == 0x28:
+                self.entries.setdefault(pc + _s16(arg), []).append(list(stack))
+                stopped = True
             elif op == 0x29:
                 target = by_pc.get(arg)
                 if target is not None and target.opcode == 0x48:
@@ -169,7 +185,7 @@ class _Script:
             elif op == 0x40:
                 stack.append(('m', arg))
             elif op == 0x41:
-                stack.append(('l', _s16(arg)))
+                stack.append(('l', _s16(arg), self.routine(pc)))
             elif op == 0x42:
                 stack.append(('ret', pc + 1))
             elif op == 0x43:
@@ -196,7 +212,7 @@ class _Script:
             return frozenset((value[1],))
         if kind not in ('m', 'l') or (kind == 'l' and value[1] > -3):
             return frozenset()
-        key = (value, self.routine(pc) if kind == 'l' else None)
+        key = (value, value[2] if kind == 'l' else None)
         if key in self.memo:
             return self.memo[key]
         self.memo[key] = frozenset()

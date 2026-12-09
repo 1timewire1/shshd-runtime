@@ -67,6 +67,29 @@ class CountTests(unittest.TestCase):
             words=words)})
         self.assertEqual(count.lines, {line('Via shim one.'), line('Via shim two.')})
 
+    def test_a_parameter_carried_past_another_routines_start_is_its_own_routines(self):
+        # ROADMAP 3.66 ('07's say routine): a routine jumps on with its frame into code past another routine's start
+        words, (text,) = text_words('Carried on.')
+        count = unread.count_programs({25001: program(
+            (0x1a, text), 0x42, (0x29, 4), 0x33,            # 0-3: call 4 with the text
+            0x48, 0x4a, (0x41, -3), (0x29, 11), 0x33,       # 4-8: push its parameter, jump on
+            0x48, 0x33,                                     # 9-10: another routine's start
+            (0x1a, 0), (0x1f, 13 << 8 | 2), 0x33,           # 11-13: the line, with routine 4's parameter
+            words=words)})
+        self.assertEqual(count.lines, {line('Carried on.')})
+
+    def test_a_call_reached_by_branches_keeps_the_words_they_agree_on(self):
+        # ROADMAP 3.66 (New Rules' say call): one branch per style word, each carrying the same text there
+        words, (text,) = text_words('Styled either way.')
+        count = unread.count_programs({25001: program(
+            (0x1a, text), 0x42, (0x29, 4), 0x33,            # 0-3: call 4 with the text
+            0x48, 0x4a, (0x41, -3), (0x41, -3), (0x2b, 4),  # 4-8: the text, then a branch on it to 12
+            (0x1a, 1), (0x29, 14), 0x33,                    # 9-11: style 1
+            (0x1a, 2), (0x29, 14),                          # 12-13: style 2
+            (0x1f, 13 << 8 | 2), 0x33,                      # 14-15: the line
+            words=words)})
+        self.assertEqual(count.lines, {line('Styled either way.')})
+
     def test_a_text_stored_in_a_word_is_found_where_the_word_is_shown(self):
         words, (first, second) = text_words('Stored one.', 'Stored two.')
         slot = len(words)
