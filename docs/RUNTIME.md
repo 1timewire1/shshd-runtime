@@ -552,7 +552,9 @@ screenshot and tap): `options [PAGE]` opens them at a page (in a story, the paus
 (label, kind, key and value: a switch's on/off, a choice's current value, a pick's tick); `press LABEL` presses one as a
 tap does (its label or key: a page opens, a switch flips, a choice opens its page, a pick is chosen, an action runs and
 its question shows as `window`); `do ACTION` runs a Data Management action by its key (`verify_library`, `back_up`,
-`mark_read`...); `pick TITLE|ID` ticks or unticks an episode in a tick list (Mark as Finished, Delete, Export, Reset
+`mark_read`, `delete_game`, `reset_settings`...; a page they open, such as Reset Settings' three choices or Delete
+<Game>'s two, takes `press`); `data scope [ACTION]` shows what an action acts on in the open game (its key, title,
+episodes, ids, packs, names tables and stores; ROADMAP 3.69); `pick TITLE|ID` ticks or unticks an episode in a tick list (Mark as Finished, Delete, Export, Reset
 Decision Tree) and `act` presses its verb button. `set` takes any option directly: a switch, a choice option (passed to
 an open story too, as its pause menu does),
 `start_in auto|games|shs|cod`, `music_volume|sound_volume 0-100`. `state` names the open game (`game`) and the open
@@ -1163,7 +1165,9 @@ before the split is split the same way when it is restored, and journal keys
 an older device syncs over go to their game's table.
 
 Data Management's **Reset Names & Choices** inside a game empties that game's
-tables alone; the game chooser's empties every table in the library.
+tables alone; the game chooser's empties every table in the library. A game's
+backup and sync carry its own tables alone, and Delete <Game> can remove them
+(MAIN_MENU.md, "Data Management in a game").
 
 ### The game store (this fork)
 

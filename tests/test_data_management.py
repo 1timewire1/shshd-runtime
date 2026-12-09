@@ -773,7 +773,8 @@ class LibraryActionTests(unittest.TestCase):
                 self.assertEqual(app.state.names, {'$USR': 'Zoe'})               # SHS's own stay
                 self.assertEqual(app.settings.clear_game_preferences.called, names)
                 app._switch_to.assert_called_once_with('shs')                    # back to SHS's menu
-                self.assertIn('New Rules was deleted: 1 episode and 1 add-on', app.shell.notify.call_args.args[1])
+                title, text = app.notice_pending                                 # (shown once its menu is idle)
+                self.assertIn('New Rules was deleted: 1 episode and 1 add-on', text)
 
     def test_manage_add_ons_lists_the_add_ons_of_the_game_open(self):
         from unittest.mock import patch

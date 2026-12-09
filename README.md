@@ -224,6 +224,12 @@ the eight kinds).
   supplied by each episode.
 - **Backdrop** (each game its own) fills the space around the game: Off, SHS
   HD's collage, or in Cause of Death's games an add-on's own (Claire Hart's).
+- **Data Management** inside a game acts on that game alone: its episodes,
+  saves, names, backups, sync, Library Info and Storage. Reset Settings there
+  asks whether to reset the game's own settings, the shared ones, or both. An
+  add-on game (New Rules, Claire Hart...) can be deleted on its own with
+  **Delete <Game>**. Whole-library actions (Delete Library, whole backups and
+  syncs, the complete settings reset) are on the game chooser's Options.
 - **Check for Updates** asks this repository's latest release at launch. When a
   newer one exists, **Yes** opens its page in your browser and closes the game;
   nothing is downloaded or installed by the app.

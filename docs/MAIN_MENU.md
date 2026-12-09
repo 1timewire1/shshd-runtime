@@ -875,7 +875,8 @@ Surviving Hollywood, New Rules and the X360 prototype in SHS's; Claire Hart Clas
 add-ons such as User Test in CoD's. Its episodes are the packs whose Title Screen Look is its key. Opening one opens its
 library as that game (`Application.game_view`): the main menu in its Title Screen Look and Music, and Now Airing and
 Episodes On Demand holding its episodes alone. (At first Options and Data Management stayed the whole library's; the
-second pass below gave each game its own.)
+second pass below gave each game its own lists, and ROADMAP 3.69 its own Data Management: see "Data Management in a
+game" below.)
 General's Start In lists the add-on games too (`shs/nr`), Last Played reopens one as it was opened, and the chooser's
 order is kept in settings.json's `played`.
 
@@ -898,6 +899,32 @@ An add-on game of one episode (User Test) has **Play/Resume alone** on its main 
 starts the episode, or with a save opens the New Game / Continue popup by itself (`play_single`; the picker drawn `bare`,
 no grid or buttons), whose back returns to the main menu; the end menus' list buttons go to the main menu too. SHS's own lists keep SD and DSi. The busy card notes that an import can take a
 while, and shows how far it has got (`Application.report_progress`, the import functions' `progress`). Commands are the SD screens' own; the buttons are listed in frame points (`Application.buttons_in_frame`).
+**Data Management in a game** (owner, 2026-12-09; ROADMAP 3.69, reference/DATA_MANAGEMENT_PLAN.md): what a game's
+own Data Management does touches that game alone, so nothing there wipes more than the player meant. A game is an add-on
+game's episodes, or SHS's or CoD's own (not their add-on games'); `data_scope.game_scope` builds it, and
+`Application.data_scope(action)` gives the open game's for the actions in `SCOPED_ACTIONS`.
+- **Episodes:** Mark as Finished, Mark Trophies, Delete, Export and Reset Decision Tree list the game's episodes.
+  Split Packs is SHS's or CoD's own (not in an add-on game).
+- **Progress:** Delete All Saves deletes the game's saves, Decision Trees, finished marks, trophies, played times and
+  lines read; Reset Names & Choices empties its names tables and stores. **Back Up Progress** writes the game's own
+  backup (named after it; a version 2 bundle whose manifest names the game: `progress_bundle.GAME_VERSION`, which an
+  older app refuses) and **Restore Progress** lists the game's backups and the library's whole ones ("whole library"),
+  restoring only the game's part of either (`progress_bundle.restore_part`, `Application.restore_player_part`).
+- **Sync Devices:** sends the game alone (sync protocol 4, the hello's `scope`): its episodes, the add-ons they need,
+  its progress and names, and with Options its own settings rather than the shared ones; the receiver replaces only
+  that game's progress.
+- **Library:** Library Info, Storage, Verify Library, Rebuild Previews and Add-Ons cover the game (Storage shows the
+  library's shared parts apart). SHS or CoD itself counts as a game apart only when its library holds add-on games
+  (`Application.narrowed`); otherwise it is the whole library, as before. Rebuild HD Art stays the library's: its games
+  share the pictures, and its question says so. Delete Library is the chooser's alone; an add-on game has **Delete
+  <Game>**, which asks whether its names and own settings go too, deletes its episodes, progress and the add-ons no
+  other game needs, and returns to SHS's or CoD's menu. SHS and CoD have no delete of their own in the game.
+- **Reset Settings** asks: This Game's Settings, Shared Settings, or Both. The complete reset (Start In, the folders,
+  every game's own settings) is the chooser's.
+- Each game has its own names table ([RUNTIME.md](RUNTIME.md#one-table-per-game-this-fork)).
+- Progress the library holds for episodes it doesn't have ("waiting" progress) is touched only by the chooser's actions.
+The chooser's Data Management keeps acting on whole libraries.
+
 The chooser's Options is the HD main menu's Options (`AppOptions`): the pause menu's own pages, controls and
 input, on the same card. Its value buttons and the sliders' speakers are drawn as shapes too. It reads and writes the
 shared options in `settings.json`, since no library is open there; the next game opened takes them, because the

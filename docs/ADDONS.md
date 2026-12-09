@@ -743,7 +743,7 @@ menu lays a look out (its picture is the look's title, fading in), and the episo
 
 ## Data Management
 
-**Options › Data Management › Add-Ons** lists a library's addons, and hides itself when there are none. From the chooser it's always there, and picks the game first when both have a library. Each addon has:
+**Options › Data Management › Add-Ons** lists a library's addons, and hides itself when there are none. From the chooser it's always there, and picks the game first when both have a library. In a game it lists that game's (owner, 2026-12-09; ROADMAP 3.69; `data_scope.scope_addons`): an add-on game's own add-on and those its episodes need; SHS's or CoD's own, those their episodes need and those no episode needs that are no add-on game's own (the X360 Arena Skin). An add-on game's **Delete <Game>** removes its own add-on and those only its episodes need, unless another game of the library is in the same add-on. Each addon has:
 
 - **Details:** its ID, revision and size, and the episodes that need it. Reading those takes a moment the first time, as the manifest doesn't record them (`ContentLibrary.episode_requires`).
 - **Export:** its file, under its own name, into the Exports folder.

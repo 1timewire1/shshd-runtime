@@ -1757,8 +1757,8 @@ class Application:
 
         def arrived():
             self._switch_to(base)
-            if self.shell is not None:
-                self.shell.notify('Game Deleted', text)
+            # (shown once the base game's menu is idle: a notice queued during its arrival flash was lost; g54, 2026-12-09)
+            self.notice_pending = ('Game Deleted', text)
         if self.shell is not None and self.screen == 'main' and not self.shell.fading:
             self.shell.leave(arrived)
         else:
@@ -4858,6 +4858,9 @@ class Application:
             self.open_split_packs()
         if vars(self).get('art_share_pending') and self.share_art_due():
             self.share_split_art()
+        if vars(self).get('notice_pending') and self.main_menu_idle():
+            notice, self.notice_pending = self.notice_pending, None
+            self.shell.notify(*notice)
         if self.settings.check_for_updates:
             available = self.updates.poll()
             if (available is not None and self.update_prompt is None and self.active
