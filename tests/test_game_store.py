@@ -145,7 +145,8 @@ class StoreFileTests(unittest.TestCase):
             live = state.store_for(hss)
             live[7] = 2
             state.names['$USR'] = 'Sam'
-            host = SimpleNamespace(state=state, title_of=lambda library: 'High School Story')
+            from exp_runtime.data_scope import whole_scope
+            host = SimpleNamespace(state=state, scope_of=lambda library, action: whole_scope(library))
             title, text = Application.reset_names(host, state)
             self.assertEqual(title, 'Names Reset')
             self.assertEqual((live, state.names), ({}, {}))             # (the live session's table, emptied)

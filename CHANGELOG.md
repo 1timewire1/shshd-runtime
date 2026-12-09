@@ -172,6 +172,11 @@
 
 ### Changed
 
+- **Data Management acts on the game that's open** (ROADMAP 3.69, the owner's idea). Inside a game, Delete All Saves,
+  Reset Names & Choices and the Episodes page's lists (Mark as Finished, Mark Trophies, Delete Episodes, Export
+  Episodes, Reset Decision Tree) now touch that game alone: in High School Story, its saves, marks and names, not SHS's;
+  in SHS or Cause of Death, their own episodes, not the add-on games'. Their questions and notices name the game.
+  Split Packs is offered in SHS and CoD themselves. The game chooser's Data Management still acts on whole libraries.
 - **Choice Hints' look on SHS HD's rows** (ROADMAP 1.15). A hinted row keeps its own colour under a soft wash of the
   hint's, with a coloured bar on its left edge, as the Claire Hart skin's rows already had; it was the whole row filled.
   The older choice box draws them the same way.

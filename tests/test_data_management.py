@@ -107,7 +107,7 @@ class LibraryActionTests(unittest.TestCase):
         (directory / 'dtview').mkdir()
         (directory / 'dtview' / 'k.json').write_text('{}')
         (directory / 'dtview_tree.json').write_text('{}')
-        library = SimpleNamespace(directory=directory, episodes=[{'id': 'a'}, {'id': 'b'}],
+        library = SimpleNamespace(directory=directory, episodes=[{'id': 'a'}, {'id': 'b'}], game_id='shs',
                                   select=lambda key: {'id': key})
         (directory / 'player.json').write_text(json.dumps(dict(version=1, music=True, sound=True, selected='a',
                                                                names={'$USR': 'Zoe'})))
@@ -159,7 +159,7 @@ class LibraryActionTests(unittest.TestCase):
     def test_delete_all_saves_of_another_library_leaves_this_ones_live_game_alone(self):
         app = self.app()
         app.game = game = self.live_game('a')
-        other = SimpleNamespace(directory=self.root / 'other', game_id='cod')
+        other = SimpleNamespace(directory=self.root / 'other', game_id='cod', episodes=[])
         (other.directory / 'saves').mkdir(parents=True)
         other_state = SimpleNamespace(ended_saves=set(), finished={'x'}, persist=lambda: None)
         app.delete_all_saves(other, other_state)
@@ -171,12 +171,34 @@ class LibraryActionTests(unittest.TestCase):
         title, message = app.delete_all_saves()
         directory = app.library.directory
         self.assertEqual(title, 'Saves Deleted')
-        self.assertIn('2 saved games', message)
-        for name in ('saves', 'dtsaves', 'dtview', 'dtview_tree.json'):
-            self.assertFalse((directory / name).exists(), name)
+        self.assertIn('2 saved games of Surviving High School', message)
+        self.assertEqual(list((directory / 'saves').iterdir()), [])
+        self.assertFalse((directory / 'dtview_tree.json').exists())          # Football Star's tree is SHS's own
+        self.assertFalse((directory / 'dtsaves' / '1.json.gz').exists())
+        # `k` is no episode here: its tree waits for it, and only the chooser's Delete All Saves takes it (ROADMAP 3.69)
+        self.assertTrue((directory / 'dtsaves' / 'k').is_dir())
+        self.assertTrue((directory / 'dtview' / 'k.json').exists())
         self.assertEqual((app.saved, app.picker, app.shot_cache), (set(), None, {}))
         player = json.loads((directory / 'player.json').read_text())
         self.assertEqual((player['names'], player['finished']), ({'$USR': 'Zoe'}, []))
+        whole = SimpleNamespace(**vars(app.library))                         # the chooser's: a copy of its own
+        app.delete_all_saves(whole, app.state)
+        for name in ('saves', 'dtsaves', 'dtview', 'dtview_tree.json'):
+            self.assertFalse((directory / name).exists(), name)
+
+    def test_delete_all_saves_in_a_game_takes_that_games_alone(self):
+        # Owner, 2026-12-09 (ROADMAP 3.69): Delete All Saves in High School Story left SHS's saves alone.
+        app = self.app()
+        app.library.episodes = [{'id': 'a'}, {'id': 'b', 'pack_id': 31650, 'legacy': True}]
+        app.game_view = dict(key='shs/hss', sub='hss', title='High School Story', packs=frozenset({31650}))
+        directory = app.library.directory
+        app.state.finished, app.state.trophies = {'a', 'b'}, {'a', 'b'}
+        app.state.played = {'a': 1.0, 'b': 2.0}
+        title, message = app.delete_all_saves()
+        self.assertIn('1 saved game of High School Story', message)
+        self.assertEqual(sorted(path.name for path in (directory / 'saves').iterdir()), ['a.shs-auto.json', 'a.shs-shot.jpg'])
+        self.assertTrue((directory / 'dtview_tree.json').exists())          # SHS's Football Star tree stays
+        self.assertEqual((app.state.finished, app.state.trophies, app.state.played), ({'a'}, {'a'}, {'a': 1.0}))
 
     def test_delete_all_saves_takes_the_trophies_too(self):
         # Owner, 2026-11-28 (C4).
@@ -221,10 +243,22 @@ class LibraryActionTests(unittest.TestCase):
 
     def test_reset_names_empties_the_tables(self):
         app = self.app()
-        app.state.name_sets['nr'] = {'$Emily': 'Em'}
+        app.state.name_sets['new_rules'] = {'$Emily': 'Em'}
         app.reset_names()
         data = json.loads((app.library.directory / 'player.json').read_text())
-        self.assertEqual((data['names'], data['name_sets']), ({}, {}))
+        # In SHS, SHS's own table alone: New Rules' is New Rules' (owner, 2026-12-09; ROADMAP 3.69)
+        self.assertEqual((data['names'], data['name_sets']), ({}, {'new_rules': {'$Emily': 'Em'}}))
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}))
+        app.library.episodes.append({'id': 'n', 'pack_id': 31300, 'legacy': True})
+        app.state.names['$USR'] = 'Zoe'
+        title, text = app.reset_names()
+        self.assertEqual((app.state.names, app.state.name_sets), ({'$USR': 'Zoe'}, {'new_rules': {}}))
+        self.assertIn('New Rules', text)
+        whole = SimpleNamespace(**vars(app.library))                         # the chooser's: every table
+        app.state.name_sets['new_rules']['$Emily'] = 'Em'
+        app.state.library = whole
+        app.reset_names(app.state)
+        self.assertEqual((app.state.names, app.state.name_sets), ({}, {'new_rules': {}}))
 
     def test_reset_settings_puts_every_shared_option_back_and_keeps_the_games_own_data(self):
         from exp_runtime.menu import preference_defaults
@@ -337,6 +371,33 @@ class LibraryActionTests(unittest.TestCase):
         self.assertEqual(app.mark_read(app.library, {'f'})[1], 'Nothing changed.')
         app.mark_read(app.library, set())                                    # none ticked: none finished
         self.assertEqual(app.state.finished, set())
+
+    def test_in_a_game_the_episode_lists_and_marks_are_that_games(self):
+        """Owner, 2026-12-09 (ROADMAP 3.69): the Episodes page's lists in an add-on game list its episodes alone, and
+        Mark as Finished leaves every other game's marks as they were."""
+        app = self.episode_app()
+        app.library.episodes.append({'id': 'n', 'sha256': 'n', 'pack_id': 31300, 'legacy': True, 'file': 'n.exp',
+                                     'follows': ['old-n']})
+        self.assertNotIn('n', app.choice_allowed('export_episodes'))           # SHS's lists: its own episodes
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}))
+        self.assertEqual(app.choice_allowed('export_episodes'), {'n'})
+        self.assertEqual(app.choice_allowed('mark_read'), {'n'})
+        self.assertEqual(app.choice_allowed('reset_trees'), set())             # Football Star's tree is SHS's
+        app.state.finished = {'a', 'p', 'old-n'}
+        app.mark_read(app.library, set())                                    # New Rules' unticked: SHS's stay
+        self.assertEqual(app.state.finished, {'a', 'p'})
+        app.mark_read(app.library, {'n'})
+        self.assertEqual(app.state.finished, {'a', 'p', 'n'})
+        self.assertIn('New Rules', app.data_title('delete_episodes'))
+
+    def test_split_packs_is_offered_in_shs_or_cod_itself_alone(self):
+        app = self.app()
+        app.splits_packs = lambda game: True
+        app._split_offer = (getattr(app.library, 'manifest', None), True)
+        app.library.manifest = app._split_offer[0]
+        self.assertTrue(app.split_packs_offered())
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}))
+        self.assertFalse(app.split_packs_offered())
 
     def test_add_content_copies_fonts_into_the_library_and_names_them(self):
         """Owner, 2026-11-21: Add Content takes fonts too, as Bulk Import copies them."""

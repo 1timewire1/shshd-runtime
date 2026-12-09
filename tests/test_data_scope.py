@@ -106,10 +106,10 @@ class AppScopeTests(unittest.TestCase):
     def test_an_action_not_yet_scoped_acts_on_the_whole_library_and_says_so(self):
         from exp_runtime import application
         app = self.app(view('shs', 'nr', 'New Rules', 31300))
-        self.assertEqual(application.SCOPED_ACTIONS, frozenset())               # (each stage adds its actions)
-        self.assertTrue(app.data_scope('delete_saves').whole)
-        self.assertEqual(app.data_title('delete_saves'), 'Surviving High School')
-        self.assertEqual(app.title_of(None, 'delete_saves'), 'Surviving High School')
+        self.assertNotIn('verify_library', application.SCOPED_ACTIONS)         # (each stage adds its actions)
+        self.assertTrue(app.data_scope('verify_library').whole)
+        self.assertEqual(app.data_title('verify_library'), 'Surviving High School')
+        self.assertEqual(app.title_of(None, 'verify_library'), 'Surviving High School')
         self.assertEqual(app.title_of(None), 'Surviving High School')
 
     def test_a_scoped_action_names_the_open_game(self):
@@ -134,10 +134,10 @@ class AppScopeTests(unittest.TestCase):
         shell.app.delete_saves = lambda: ('Saves Deleted', '')
         asked = []
         shell.confirm = lambda title, message, verb, run: asked.append(message)
-        HdShell.activate(shell, ('pause_action', 'delete_saves'))
-        with patch.object(application, 'SCOPED_ACTIONS', frozenset({'delete_saves'})):
+        with patch.object(application, 'SCOPED_ACTIONS', frozenset()):
             HdShell.activate(shell, ('pause_action', 'delete_saves'))
-        self.assertIn('Every saved game of Surviving High School', asked[0])     # not scoped yet: the whole library
+        HdShell.activate(shell, ('pause_action', 'delete_saves'))
+        self.assertIn('Every saved game of Surviving High School', asked[0])     # not scoped: the whole library
         self.assertIn('Every saved game of New Rules', asked[1])
 
 if __name__ == '__main__':

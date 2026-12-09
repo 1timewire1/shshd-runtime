@@ -117,7 +117,8 @@ EPISODE_CHOICES = {
 
 # shshd-runtime (owner, 2026-12-09; ROADMAP 3.69, DATA_MANAGEMENT_PLAN.md): the Data Management actions that act on the
 # open game alone (data_scope.game_scope), each added as its stage scopes it; the rest still act on the whole library.
-SCOPED_ACTIONS = frozenset()
+SCOPED_ACTIONS = frozenset({'delete_saves', 'reset_names', 'mark_read', 'mark_trophies', 'delete_episodes',
+                            'export_episodes', 'reset_trees'})
 RESTORE_ROWS = 8                # Restore Progress lists this many of the newest backups
 # Backups / Exports Folder (a computer's, owner 2026-10-30): settings key -> (the file browser's kind, its Data page).
 FOLDER_ROWS = {'backup_folder': ('backups', 'data:progress'), 'export_folder': ('exports', 'data:episodes')}
@@ -478,47 +479,96 @@ class Application:
                 if path.name.endswith(('.shs-auto.json', '.shs-save.json'))}
 
     def reset_names(self, state=None):
-        """Reset Names & Choices: the library's name tables and game stores emptied (saved games keep the names and
-        values they were saved with: a save's own join the tables again when it is loaded, Session.share_names and
-        share_store; owner, 2026-11-30, HSS_HU_PLAN.md H2). `state`: another library's."""
+        """Reset Names & Choices: the name tables and game stores emptied (saved games keep the names and values they
+        were saved with: a save's own join the tables again when it is loaded, Session.share_names and share_store;
+        owner, 2026-11-30, HSS_HU_PLAN.md H2). In a game, that game's alone (its scope's name_keys / store_keys; owner,
+        2026-12-09, ROADMAP 3.69); `state`: another library's, all of them (the chooser's Data Management)."""
+        scope = self.scope_of(state.library if state is not None else None, 'reset_names')
         state = state or self.state
-        state.names.clear()
-        state.name_sets.clear()
-        for table in getattr(state, 'stores', {}).values():
-            table.clear()               # (emptied in place: a live session shares its game's)
+        for key in scope.name_keys(state):
+            table = state.names if key is None else state.name_sets.get(key)
+            if table is not None:
+                table.clear()           # (emptied in place: a live session shares its game's table and store)
+        stores = getattr(state, 'stores', {})
+        for key in scope.store_keys(state):
+            if key in stores:
+                stores[key].clear()
         state.persist()
-        return 'Names Reset', f'{self.title_of(state.library)} will ask for the names and choices again.'
+        return 'Names Reset', f'{scope.title} will ask for the names and choices again.'
 
     def delete_all_saves(self, library=None, state=None):
         """Delete All Saves: every saved game of the library (the automatic checkpoints, the manual slot and their
         screenshots) and every Decision Tree's scenes and tree. `library` / `state`: another library's (the chooser's
         Data Management), else the open one's, whose menus follow."""
         import shutil
+        scope = self.scope_of(library, 'delete_saves')
         library, state = library or self.library, state or self.state
         directory = library.directory
-        count = len(self.saved_episodes(library))
-        for path in (directory / 'saves', directory / 'dtsaves', directory / 'dtview'):
-            if path.is_dir():
-                shutil.rmtree(path)
-        (directory / 'dtview_tree.json').unlink(missing_ok=True)
-        state.ended_saves.clear()
-        state.finished.clear()                                  # the finished marks go with them (owner, 2026-11-19)
-        if hasattr(state, 'trophies'):                          # and the trophies (owner, 2026-11-28)
-            state.trophies.clear()
-            state.chapter_trophies.clear()
-        if hasattr(state, 'played'):                            # and Recently Played's times (owner, 2026-11-29)
-            state.played.clear()
-        if hasattr(state, 'read_lines'):                        # and the lines read (owner, 2026-11-29: F4)
-            for lines in state.read_lines.values():
-                lines.clear()                                   # (a paused episode's own set stays the record's)
+        count = len({episode for episode in self.saved_episodes(library) if scope.owns_id(episode)})
+        if scope.whole:
+            for path in (directory / 'saves', directory / 'dtsaves', directory / 'dtview'):
+                if path.is_dir():
+                    shutil.rmtree(path)
+            (directory / 'dtview_tree.json').unlink(missing_ok=True)
+        else:
+            # In a game, that game's alone (owner, 2026-12-09; ROADMAP 3.69): each file by whose it is.
+            for path in self.progress_entries(library):
+                if scope.owns_id(self.progress_owner(library, path)):
+                    shutil.rmtree(path) if path.is_dir() else path.unlink(missing_ok=True)
+        owned = scope.owns_id
+        for key in [key for key in state.ended_saves if owned(Path(key[0]).name.split('.', 1)[0])]:
+            del state.ended_saves[key]
+        # The finished marks go with them (owner, 2026-11-19), the trophies (2026-11-28), Recently Played's times and
+        # the lines read (2026-11-29: F4; a paused episode's own set stays the record's, so each is emptied in place).
+        state.finished -= {key for key in state.finished if owned(key)}
+        if hasattr(state, 'trophies'):
+            state.trophies -= {key for key in state.trophies if owned(key)}
+            for key in [key for key in state.chapter_trophies if owned(key)]:
+                del state.chapter_trophies[key]
+        if hasattr(state, 'played'):
+            for key in [key for key in state.played if owned(key)]:
+                del state.played[key]
+        if hasattr(state, 'read_lines'):
+            for key, lines in state.read_lines.items():
+                if owned(key):
+                    lines.clear()
         self._attempt(state.persist)
         if library is self.library:
             self.drop_game()                                    # (a game left for the main menu: see delete_save)
             self.shot_cache.clear()
             self.refresh_saves()
             self.picker = None                                  # the picker's saved-game marks and pictures
-        title = self.title_of(library)
-        return 'Saves Deleted', f'{count} saved game{"s" if count != 1 else ""} of {title} deleted.'
+        return 'Saves Deleted', f'{count} saved game{"s" if count != 1 else ""} of {scope.title} deleted.'
+
+    @staticmethod
+    def progress_entries(library):
+        """The library's progress on disk, each episode's apart: saves/'s files and undo chains, dtsaves/'s episode
+        folders and Football Star's scenes, dtview/'s trees and Football Star's tree file."""
+        directory = Path(library.directory)
+        entries = [directory / 'dtview_tree.json'] if (directory / 'dtview_tree.json').exists() else []
+        for name in ('saves', 'dtsaves', 'dtview'):
+            if (directory / name).is_dir():
+                entries += sorted((directory / name).iterdir())
+        return entries
+
+    @staticmethod
+    def progress_owner(library, path):
+        """Whose progress_entries' entry is: an episode id, or progress_bundle.SHARED_TREE (Football Star's)."""
+        from .progress_bundle import SHARED_TREE
+        folder = Path(path).parent.name if Path(path).parent != Path(library.directory) else ''
+        if folder == 'dtsaves':
+            return Path(path).name if Path(path).is_dir() else SHARED_TREE
+        if folder in ('saves', 'dtview'):
+            return Path(path).name.split('.', 1)[0]
+        return SHARED_TREE                                  # dtview_tree.json
+
+    def scope_of(self, library, action):
+        """What a Data Management action acts on: the open library's, data_scope's (the open game once the action is
+        scoped); another library's (the chooser's), the whole of it."""
+        if library is None or library is self.library:
+            return self.data_scope(action)
+        from .data_scope import whole_scope
+        return whole_scope(library)
 
     delete_saves = delete_all_saves
 
@@ -705,9 +755,10 @@ class Application:
 
     def split_packs_offered(self):
         """Whether Data Management lists Split Packs: an SHS or CoD library holding a pack to split or a set to remove
-        (pack_split.tables). Kept per manifest (it reads each pack's menu script)."""
+        (pack_split.tables), opened as SHS or CoD itself: their packs are the base game's (owner, 2026-12-09; ROADMAP
+        3.69). Kept per manifest (it reads each pack's menu script)."""
         library = self.library
-        if library is None or not self.splits_packs(library.game_id):
+        if library is None or self.game_view is not None or not self.splits_packs(library.game_id):
             return False
         cached = vars(self).get('_split_offer')
         if cached is None or cached[0] is not library.manifest:
@@ -991,9 +1042,11 @@ class Application:
 
     def choice_allowed(self, kind, library=None):
         """The episodes an episode list offers: Delete, the imported ones but the one being played (a built-in one
-        would be extracted again); Export, all; Reset Decision Tree, those with a tree."""
+        would be extracted again); Export, all; Reset Decision Tree, those with a tree. The open library's are the open
+        game's (owner, 2026-12-09; ROADMAP 3.69); another library's (the chooser's) all of its."""
+        scope = self.scope_of(library, kind)
         library = library or self.library
-        episodes = library.episodes
+        episodes = scope.records
         if kind == 'delete_episodes':
             playing = (self.game.session.resources.record['id'] if self.game is not None and library is self.library
                        else None)
@@ -1005,7 +1058,7 @@ class Application:
             from .score_lines_data import TROPHY
             addons = [a.get('addon') for a in getattr(library, 'addons', None) or ()]
             return ({r['id'] for r in episodes if r.get('name') in TROPHY or case_trophy_eligible(r, addons)}
-                    | Application.trophy_ids(self, library))
+                    | {i for i in Application.trophy_ids(self, library) if scope.owns_id(i)})
         return {r['id'] for r in episodes if self.has_tree(r, library)}
 
     def open_choice(self, kind):
@@ -1020,7 +1073,8 @@ class Application:
         self.picker = None
         self.open_picker(restore=False, style='list', sorted_list=False)    # (by category: no sort button)
         if kind == 'mark_read':
-            self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=self.finished_ids(), act_when_empty=True)
+            self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=self.finished_ids() & allowed,
+                                                 act_when_empty=True)
         elif kind == 'mark_trophies':
             self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=Application.trophy_ids(self) & allowed,
                                                  act_when_empty=True)
@@ -1051,7 +1105,7 @@ class Application:
                 return
             self.start_data_job(EPISODE_CHOICES[kind][3], lambda library: work(library, chosen), self.choice_done)
         if kind == 'delete_episodes':
-            self.shell.confirm('Delete Episodes?', f'{count} will be deleted from {self.game_title}, with their saved '
+            self.shell.confirm('Delete Episodes?', f'{count} will be deleted from {self.data_title(kind)}, with their saved '
                                'games and Decision Trees. Add Content brings one back from its file.', 'Delete', run)
         elif kind == 'reset_trees':
             self.shell.confirm('Reset Decision Tree?', f'The Decision Tree of {count} will be cleared, with its saved '
@@ -1162,8 +1216,9 @@ class Application:
         """Mark as Finished (owner, 2026-11-21): the ticked episodes are finished, the others not; an unticked episode's
         older copies' marks (`carries`, `follows`) go with it. Kept at once."""
         state = self.state
-        unticked = {e['id'] for e in library.episodes} - set(ids)
-        carried = {old for e in library.episodes if e['id'] in unticked for old in progress_ids(e)}
+        episodes = self.scope_of(library, 'mark_read').records          # (the open game's: ROADMAP 3.69)
+        unticked = {e['id'] for e in episodes} - set(ids)
+        carried = {old for e in episodes if e['id'] in unticked for old in progress_ids(e)}
         before = set(state.finished)
         state.finished = (state.finished - unticked - carried) | set(ids)
         if hasattr(state, 'trophies'):
@@ -1207,7 +1262,7 @@ class Application:
             library.forget_episode_files(library.select(record_id))
         count = library.remove_episodes(ids)
         return ('Episodes Deleted',
-                f'{count} episode{"s were" if count != 1 else " was"} deleted from {self.title_of(library)}.')
+                f'{count} episode{"s were" if count != 1 else " was"} deleted from {self.title_of(library, 'delete_episodes')}.')
 
     # Where a phone's backups and exports go: the host's own folder for files a player can reach (Android: the app's
     # external files folder), else the player's Downloads (else their home folder).
