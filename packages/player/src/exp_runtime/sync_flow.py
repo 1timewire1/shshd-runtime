@@ -249,10 +249,14 @@ class SyncFlow:
         categories = [key for key, _ in SYNC_CATEGORIES if self.choices[key]]
         games = self.games()
         self.asked = None
-        self.provider = SendProvider(self.app, categories, games)
+        # From inside a game, that game alone (owner, 2026-12-09; ROADMAP 3.69); the chooser sends whole libraries.
+        scope = self.app.data_scope('sync_send') if self.app.library is not None else None
+        from .data_scope import scope_hello
+        self.provider = SendProvider(self.app, categories, games, scope)
         self.session = lan_sync.SendSession(
             device.address, device.port, name=device_name(), app_version=self.app_version(), games=games,
-            categories=categories, backup=self.choices['backup'], provider=self.provider).start()
+            categories=categories, backup=self.choices['backup'], provider=self.provider,
+            scope=scope_hello(scope)).start()
 
     def receive(self):
         """Receive from Another Device: wait for a sender, on a page saying how to be found."""
@@ -381,9 +385,10 @@ class SyncFlow:
             ui.menu.back()
         app = self.app
         if session.status == 'done':
-            for game, (player, options) in pending.items():
+            for game, (player, options, sent) in pending.items():
                 with open_library(app, game) as (library, state):
-                    self.apply(player, options, state)
+                    from .data_scope import sent_scope
+                    self.apply(player, options, state, sent_scope(library, sent))
             if app.library is not None:
                 if received:
                     app.game = None             # (a game left for the main menu would hide what came: see delete_save)
@@ -397,12 +402,15 @@ class SyncFlow:
             self.result = ('Sync Failed', session.message or lan_sync.LOST)
             ui.notify(*self.result)
 
-    def apply(self, player, options, state=None):
+    def apply(self, player, options, state=None, scope=None):
         """A received bundle's names (merged: the sender's win, the receiver's others stay), warp lock, finished episodes
         (added to the receiver's) and options (those this app knows, outside DEVICE_OPTIONS), into `state` (the open
-        library's by default)."""
+        library's by default). With a game's `scope` (a sync sent from inside a game; ROADMAP 3.69), that game's part
+        alone: its names tables and stores, its episodes' marks, its own settings for its options."""
         app = self.app
         state = state if state is not None else app.state
+        if scope is not None and not scope.whole:
+            player = self.scoped(player, state, scope)
         names, name_sets = player.get('names'), player.get('name_sets')
         if isinstance(names, dict):
             state.names.update({str(key): str(value) for key, value in names.items()})
@@ -437,7 +445,9 @@ class SyncFlow:
         # Saved before the options: persist also writes `state`'s shared preferences, read when it was opened, so after
         # them it put the old ones back (the chooser, or another game's bundle; the PC from the g54, 2026-11-19).
         state.persist()
-        if isinstance(options, dict):
+        if isinstance(options, dict) and scope is not None and not scope.whole:
+            self.apply_game_settings(options, scope)
+        elif isinstance(options, dict):
             options = {key: value for key, value in options.items() if key not in DEVICE_OPTIONS}
             if app.state is not None:
                 app.apply_options(options)      # shared: the open game's, whichever game's bundle they came in
@@ -446,6 +456,45 @@ class SyncFlow:
                 from .languages import with_preferred
                 from .menu import accepted_preferences
                 app.settings.set_preferences(accepted_preferences(with_preferred(options)))
+
+    @staticmethod
+    def scoped(player, state, scope):
+        """A received player.json's part that is `scope`'s game's (its names tables and stores, its episodes' marks,
+        Football Star's warp lock for SHS itself): the sender sent no more, but this device decides what is its."""
+        keys, owned = scope.name_keys(state), scope.owns_id
+        out = {}
+        if isinstance(player.get('names'), dict) and None in keys:
+            out['names'] = player['names']
+        if isinstance(player.get('name_sets'), dict):
+            out['name_sets'] = {key: table for key, table in player['name_sets'].items() if key in keys}
+        if isinstance(player.get('stores'), dict):
+            out['stores'] = {key: table for key, table in player['stores'].items() if key in scope.store_keys(state)}
+        if scope.base and 'warp_unlocked' in player:
+            out['warp_unlocked'] = player['warp_unlocked']
+        if isinstance(player.get('finished'), list):
+            out['finished'] = [key for key in player['finished'] if isinstance(key, str) and owned(key)]
+        if 'trophies' in player or 'chapter_trophies' in player:
+            from .menu import read_trophies, write_trophies
+            trophies, chapters = read_trophies(player)
+            out.update(write_trophies({key for key in trophies if owned(key)},
+                                      {key: value for key, value in chapters.items() if owned(key)}))
+        if isinstance(player.get('played'), dict):
+            out['played'] = {key: value for key, value in player['played'].items() if owned(key)}
+        if isinstance(player.get('read_lines'), dict):
+            out['read_lines'] = {key: value for key, value in player['read_lines'].items() if owned(key)}
+        return out
+
+    def apply_game_settings(self, options, scope):
+        """A game's own settings sent with its sync (its Options category: menu.PER_GAME_PREFERENCES), kept as that
+        game's on this device (settings.json `per_game`); the game, open here, takes them at once."""
+        from .menu import PER_GAME_PREFERENCES, accepted_preferences
+        app = self.app
+        values = {key: value for key, value in accepted_preferences(options).items() if key in PER_GAME_PREFERENCES}
+        if not values or not hasattr(app.settings, 'set_game_preferences'):
+            return
+        app._attempt(lambda: app.settings.set_game_preferences(scope.key, values))
+        if app.library is not None and getattr(app, 'chooser_key', None) == scope.key:
+            app.use_game_preferences()
 
     def stop(self):
         """Leave sync: the ear, the waiting room and any session closed, the receiver's stage removed."""
@@ -493,15 +542,26 @@ def library_files(directory):
 class SendProvider:
     """What the sender sends (lan_sync.SendSession's provider), from each game's library."""
 
-    def __init__(self, app, categories, games=None):
+    scope = None                        # (a game's: data_scope.DataScope; set by __init__)
+
+    def __init__(self, app, categories, games=None, scope=None):
         self.app, self.categories = app, set(categories)
         self.games = list(games) if games is not None else [app.library.game_id]
+        self.scope = scope if scope is not None and not scope.whole else None   # a game's alone (ROADMAP 3.69)
         self.folder = None              # where items() packs the bundles (SyncFlow.stop removes it)
         # The open library's state is read now, on the UI thread; another game's when its library is opened.
         self.player = self.player_data(app.state) if app.state is not None else {}
-        self.options = self.shared_options() if 'options' in self.categories else None
+        self.options = ((self.game_settings() if self.scope is not None else self.shared_options())
+                        if 'options' in self.categories else None)
 
     def player_data(self, state):
+        if getattr(self, 'scope', None) is not None:
+            # A game's part (Application.player_data's), of the categories chosen.
+            data = self.app.player_data(state, self.scope)
+            names = {key: data[key] for key in ('names', 'name_sets', 'stores') if key in data}
+            progress = {key: value for key, value in data.items() if key not in names and key != 'names_split'}
+            return dict(**(names if 'names' in self.categories else {}),
+                        **(progress if 'progress' in self.categories else {}))
         player = {}
         if 'names' in self.categories:
             from .application import stores_data
@@ -534,6 +594,30 @@ class SendProvider:
         return with_language_settings({key: value for key, value in values.items()
                                        if key in SHARED_PREFERENCES and key not in DEVICE_OPTIONS})
 
+    def game_settings(self):
+        """A game's own settings (menu.PER_GAME_PREFERENCES), the Options a sync from inside it sends: the shared ones
+        go from the game chooser's sync (owner, 2026-12-09; ROADMAP 3.69)."""
+        from .menu import PER_GAME_PREFERENCES
+        state = self.app.state
+        return {key: getattr(state, key) for key in PER_GAME_PREFERENCES if hasattr(state, key)}
+
+    def keeps(self, library, record):
+        """Whether an episode goes with this sync: every one, or the game's (its scope's)."""
+        return self.scope is None or self.scope.keep(record)
+
+    def addon_kept(self, library):
+        """Which of a library's add-ons go with this sync: all of them; from inside an add-on game, its own and those its
+        episodes declare; from SHS or CoD itself, all but the add-on games' own (game_chooser.library_games)."""
+        if self.scope is None:
+            return lambda addon: True
+        if not self.scope.base:
+            names = {name for record in self.scope.records for name, _ in library.episode_requires(record)}
+            ids = {found[0]['id'] for found in map(library.addon, names) if found is not None}
+            return lambda addon: addon['id'] in ids or addon.get('addon') == self.scope.addon
+        from .game_chooser import library_games
+        others = {game.get('addon') for game in library_games(library)}
+        return lambda addon: addon.get('addon') not in others
+
     @contextmanager
     def library(self, game):
         with open_library(self.app, game) as (library, state):
@@ -545,7 +629,7 @@ class SendProvider:
         for game in games:
             with self.library(game) as (library, _):
                 offer[game] = [record['id'] for record in library.episodes
-                               if 'file' in record and not record.get('builtin')]
+                               if 'file' in record and not record.get('builtin') and self.keeps(library, record)]
         return offer
 
     def offer_addons(self, games):
@@ -554,7 +638,9 @@ class SendProvider:
         offer = {}
         for game in games:
             with self.library(game) as (library, _):
-                offer[game] = [dict(id=addon['id'], addon=addon['addon'], revision=addon['revision']) for addon in library.addons]
+                kept = self.addon_kept(library)
+                offer[game] = [dict(id=addon['id'], addon=addon['addon'], revision=addon['revision'])
+                               for addon in library.addons if kept(addon)]
         return offer
 
     def items(self, games, wanted, addons=None):
@@ -567,8 +653,9 @@ class SendProvider:
             with self.library(game) as (library, player):
                 bundle = folder / f'{game}.zip'
                 titles = {record['id']: record['titles'][0] for record in library.episodes}
+                owns = self.scope.owns if self.scope is not None else (lambda name: True)
                 write_bundle(library.directory, game, player, titles, bundle, note='sync',
-                             keep=lambda name: progress, options=self.options)
+                             keep=lambda name: progress and owns(name), options=self.options)
                 items.append(('progress', f'{game}/progress.zip', bundle))
                 records = {record['id']: record for record in library.episodes}
                 for index, key in enumerate(wanted.get(game) or ()):
@@ -638,24 +725,38 @@ class ReceiveHost:
                 # Shown on both devices, so it names neither side.
                 listed = ', '.join(parts[:-1]) + ' and ' + parts[-1] if len(parts) > 1 else parts[0]
                 listed += f' {"were" if len(parts) > 1 or not parts[0].startswith("1 ") else "was"} synced.'
-            messages.append(f'{GAMES[game].TITLE}: {listed}' if len(games) > 1 else listed[0].upper() + listed[1:])
+            sent = hello.get('scope') if isinstance(hello.get('scope'), dict) else {}
+            if sent.get('title') and str(sent.get('key', '')).startswith(game):
+                messages.append(f'{sent["title"]}: {listed}')      # (a game's sync names the game: ROADMAP 3.69)
+            else:
+                messages.append(f'{GAMES[game].TITLE}: {listed}' if len(games) > 1 else listed[0].upper() + listed[1:])
         return ' '.join(messages)
 
     def apply_game(self, hello, stage, library, state):
         """One game's bundle and episodes, from `stage`; what was synced, as phrases."""
-        from .progress_bundle import bundle_options, merge_bundle, overwritten
+        from .data_scope import sent_scope
+        from .progress_bundle import bundle_options, merge_bundle, overwritten, restore_part
         app = self.app
         parts = []
         bundle = stage / 'progress.zip'
+        scope = sent_scope(library, hello.get('scope'))     # a sync from inside a game: that game's alone (3.69)
         if bundle.is_file():
             options = bundle_options(bundle)
             if hello.get('backup'):
-                # What the merge replaces, kept first (owner: Back Up Receiver First) in this device's backups folder.
-                kept = {key: getattr(state, key) for key in (options or {}) if hasattr(state, key)}
-                app.back_up_progress(library, app.player_data(state), note='before sync', keep=overwritten(bundle),
-                                     options=kept or None)
-            manifest, player = merge_bundle(library.directory, bundle, library.game_id)
-            self.flow.pending[library.game_id] = (player, options)
+                # What the merge replaces, kept first (owner: Back Up Receiver First) in this device's backups folder;
+                # a game's sync keeps the game's (a backup of its own) and no options (its own settings stay in Options).
+                if scope is not None:
+                    app.back_up_progress(library, app.player_data(state, scope), note='before sync',
+                                         keep=overwritten(bundle), scope=scope)
+                else:
+                    kept = {key: getattr(state, key) for key in (options or {}) if hasattr(state, key)}
+                    app.back_up_progress(library, app.player_data(state), note='before sync', keep=overwritten(bundle),
+                                         options=kept or None)
+            if scope is not None:
+                manifest, player = restore_part(library.directory, bundle, library.game_id, scope.owns)
+            else:
+                manifest, player = merge_bundle(library.directory, bundle, library.game_id)
+            self.flow.pending[library.game_id] = (player, options, hello.get('scope'))
             if 'progress' in hello.get('categories', ()):
                 count = len(manifest.get('saved', ()))
                 parts.append(f'{count} saved game{"s" if count != 1 else ""}')

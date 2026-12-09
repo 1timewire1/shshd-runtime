@@ -118,7 +118,8 @@ EPISODE_CHOICES = {
 # shshd-runtime (owner, 2026-12-09; ROADMAP 3.69, DATA_MANAGEMENT_PLAN.md): the Data Management actions that act on the
 # open game alone (data_scope.game_scope), each added as its stage scopes it; the rest still act on the whole library.
 SCOPED_ACTIONS = frozenset({'delete_saves', 'reset_names', 'mark_read', 'mark_trophies', 'delete_episodes',
-                            'export_episodes', 'reset_trees', 'reset_settings', 'back_up', 'restore'})
+                            'export_episodes', 'reset_trees', 'reset_settings', 'back_up', 'restore',
+                            'sync_send', 'sync_receive'})
 RESTORE_ROWS = 8                # Restore Progress lists this many of the newest backups
 # Backups / Exports Folder (a computer's, owner 2026-10-30): settings key -> (the file browser's kind, its Data page).
 FOLDER_ROWS = {'backup_folder': ('backups', 'data:progress'), 'export_folder': ('exports', 'data:episodes')}
@@ -1485,7 +1486,9 @@ class Application:
         target = self.backup_folder() / f'{name} {stamp}{f" ({note})" if note else ""}.zip'
         titles = {record['id']: record['titles'][0] for record in library.episodes}
         if own:
-            bundle.update(keep=scope.owns, scope=dict(key=scope.key, title=scope.title, packs=scope.packs))
+            keep = bundle.get('keep')               # (a "before sync" backup's: what the sync replaces of the game's)
+            bundle.update(keep=scope.owns if keep is None else (lambda name: keep(name) and scope.owns(name)),
+                          scope=dict(key=scope.key, title=scope.title, packs=scope.packs))
         return target, write_bundle(library.directory, library.game_id, player, titles, target, note=note, **bundle)
 
     def start_back_up(self):

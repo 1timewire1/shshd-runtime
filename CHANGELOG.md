@@ -185,7 +185,11 @@
   (before, other games' own settings survived it). Back Up Progress in a game backs up that game alone, in a file named
   after it, and Restore Progress there restores that game alone, from its own backups or its part of the library's
   whole ones (marked "whole library"); every other game keeps its progress. An older version of the app refuses a
-  game's backup instead of restoring it as a whole library's. The game chooser keeps whole-library backups.
+  game's backup instead of restoring it as a whole library's. The game chooser keeps whole-library backups. Sync
+  from inside a game sends that game alone: its saved games, names, marks and episodes, and its own settings in place of
+  the shared options; the receiving device replaces only that game's progress (backing up that game's first, when
+  asked) and keeps its other games as they are. The game chooser still syncs whole libraries. Both devices need this
+  version (sync protocol 4).
 - **Choice Hints' look on SHS HD's rows** (ROADMAP 1.15). A hinted row keeps its own colour under a soft wash of the
   hint's, with a coloured bar on its left edge, as the Claire Hart skin's rows already had; it was the whole row filled.
   The older choice box draws them the same way.

@@ -651,6 +651,51 @@ class LibraryActionTests(unittest.TestCase):
         self.assertIn(whole, listed)
         self.assertNotIn(own, listed)                                        # a game's own: restored in that game
 
+    def test_a_sync_from_a_game_sends_and_takes_that_game_alone(self):
+        # Owner, 2026-12-09 (ROADMAP 3.69): Sync in a game is that game's; the receiver keeps its other games as they are.
+        import zipfile
+        from exp_runtime.data_scope import scope_hello
+        from exp_runtime.sync_flow import ReceiveHost, SendProvider, SyncFlow
+        app = self.game_backup_app()
+        directory = app.library.directory
+        app.library.addons = []
+        app.library_path = lambda game: directory
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}))
+        scope = app.data_scope('sync_send')
+        provider = SendProvider(app, ['progress', 'names', 'episodes'], ['shs'], scope)
+        self.assertEqual(provider.offer(['shs']), {'shs': ['n']})          # (not SHS's own 'a')
+        self.assertEqual(provider.player['name_sets'], {'new_rules': {'$Emily': 'Em'}})
+        self.assertEqual((provider.player['names'], provider.player['finished']), ({}, ['n']))
+        items = provider.items(['shs'], {}, {})
+        with zipfile.ZipFile(items[0][2]) as bundle:
+            self.assertEqual([name for name in bundle.namelist() if '/' in name], ['saves/n.shs-auto.json'])
+        stage = self.root / 'stage' / 'shs'
+        stage.mkdir(parents=True)
+        (stage / 'progress.zip').write_bytes(items[0][2].read_bytes())
+        # The receiver (this library again, its progress changed since): a New Rules save made since, other names.
+        (directory / 'saves' / 'n.shs-save.json').write_text('{}')
+        (directory / 'saves' / 'n.shs-auto.json').write_text('{"now": 1}')
+        app.state.name_sets['new_rules']['$Emily'] = 'X'
+        app.state.names['$USR'] = 'Max'
+        app.state.finished = {'a'}
+        app.game_view = None                                               # (it receives in SHS itself, or anywhere)
+        flow = SyncFlow(app)
+        hello = dict(categories=['progress', 'names'], backup=True, scope=scope_hello(scope))
+        self.assertEqual(ReceiveHost(flow).apply(hello, self.root / 'stage', ['shs']),
+                         'New Rules: 1 saved game and the names were synced.')
+        player, options, sent = flow.pending['shs']
+        from exp_runtime.data_scope import sent_scope
+        flow.apply(player, options, app.state, sent_scope(app.library, sent))
+        self.assertEqual(json.loads((directory / 'saves' / 'n.shs-auto.json').read_text()), {'then': 1})
+        self.assertFalse((directory / 'saves' / 'n.shs-save.json').exists())
+        self.assertTrue((directory / 'saves' / 'b.shs-auto.json').exists())     # SHS's stay
+        self.assertEqual((app.state.names['$USR'], app.state.name_sets['new_rules']), ('Max', {'$Emily': 'Em'}))
+        self.assertEqual(app.state.finished, {'a', 'n'})
+        self.assertFalse([m for _, m in app.backups() if m.get('note') == 'before sync'])  # (not SHS's own)
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}))
+        before = [m for _, m in app.backups() if m.get('note') == 'before sync']
+        self.assertEqual((len(before), before[0].get('scope')), (1, 'shs/nr'))   # New Rules' own, listed there
+
     def test_a_chosen_folder_takes_backups_and_exports_and_restore_still_finds_the_default_ones(self):
         from exp_runtime.settings import AppSettings
         app = self.episode_app()

@@ -44,7 +44,8 @@ import struct
 import threading
 import time
 
-PROTOCOL = 3                    # 2: a sync of both games, and a missing library sent whole; 3: receivers answer a probe
+PROTOCOL = 4                    # 2: a sync of both games, and a missing library sent whole; 3: receivers answer a probe;
+                                # 4: a sync from inside a game is that game's alone (the hello's `scope`; ROADMAP 3.69)
 APP = 'shshd-sync'
 PORT = 47914                    # the receiver's TCP port, when it is free (the address typed by hand needs no port)
 DISCOVERY_PORT = 47915          # the sender's UDP port, for receivers' beacons
@@ -452,10 +453,11 @@ class SendSession(Session):
     - `library_size(game)` and `library_items(game)` ([(path in the library, file)]): a whole library, for a
       receiver that lacks it."""
 
-    def __init__(self, address, port, *, name, app_version, games, categories, backup, provider):
+    def __init__(self, address, port, *, name, app_version, games, categories, backup, provider, scope=None):
         super().__init__(name, app_version)
         self.address, self.port = address, port
         self.games, self.categories, self.backup = list(games), list(categories), bool(backup)
+        self.scope = scope              # dict(key, title, packs): the game a sync from inside one sends alone
         self.provider = provider
         self.full = None                # (games, bytes) of the whole libraries offered after the sync
 
@@ -464,7 +466,8 @@ class SendSession(Session):
         sock.settimeout(IDLE_S)
         channel = self.channel = Channel(sock)
         channel.send(dict(type='hello', protocol=PROTOCOL, app=self.app_version, name=self.name, games=self.games,
-                          categories=self.categories, backup=self.backup, nonce=self.nonce))
+                          categories=self.categories, backup=self.backup, nonce=self.nonce,
+                          **(dict(scope=self.scope) if self.scope else {})))
         reply = channel.expect('hello')
         self._hello(reply)
         if reply.get('error'):

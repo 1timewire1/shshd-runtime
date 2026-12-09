@@ -103,6 +103,28 @@ class SyncFlowTests(unittest.TestCase):
         self.assertIsNone(SendProvider(app, ['names']).options)
         self.assertEqual(SendProvider(app, ['names']).player['names']['$USR'], 'Zoe')
 
+    def test_a_games_sync_takes_its_own_settings_and_its_names_only(self):
+        # Owner, 2026-12-09 (ROADMAP 3.69): a sync from inside a game carries that game's own settings, kept as its own.
+        from exp_runtime.data_scope import DataScope
+        app = app_with(self.root, finished={'k'})
+        app.settings = SimpleNamespace(set_game_preferences=Mock())
+        app._attempt = lambda operation: operation()
+        app.chooser_key, app.use_game_preferences = 'shs/nr', Mock()
+        app.state.name_set = lambda record: 'nr'
+        scope = DataScope(key='shs/nr', title='New Rules', whole=False, keep=lambda record: True, records=({'id': 'n'},),
+                          ids=frozenset({'n'}), packs=frozenset({31300}))
+        SyncFlow(app).apply({'names': {'$USR': 'Sam'}, 'name_sets': {'nr': {'$Hector': 'H'}, 'x360': {'$Pat': 'P'}},
+                             'warp_unlocked': True, 'finished': ['n', 'a']},
+                            {'autoplay': True, 'title_music': 'nr', 'ch_dialogue': 'cases'}, app.state, scope)
+        self.assertEqual(app.state.names, {'$USR': 'Zoe', '$ZOE': 'Max'})          # SHS's own table stays
+        self.assertEqual(app.state.name_sets, {'nr': {'$Emily': 'Em', '$Hector': 'H'}})
+        self.assertFalse(app.state.warp_unlocked)                                # (Football Star's: SHS's own)
+        self.assertEqual(app.state.finished, {'k', 'n'})                          # ('a' is no New Rules episode)
+        app.apply_options.assert_not_called()                                    # the shared options stay
+        key, values = app.settings.set_game_preferences.call_args.args
+        self.assertEqual((key, values.get('title_music'), 'autoplay' in values), ('shs/nr', 'nr', False))
+        app.use_game_preferences.assert_called_once()
+
     def test_a_receiver_takes_the_games_it_has_names_those_it_lacks_and_wants_only_what_it_lacks(self):
         app = app_with(self.root)
         host = ReceiveHost(SyncFlow(app))

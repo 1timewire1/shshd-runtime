@@ -43,6 +43,7 @@ class DataScope:
     records: tuple = field(repr=False)  # the library's episodes `keep` keeps, in its order
     ids: frozenset = field(repr=False)  # the progress ids that are the game's (see the module's docstring)
     packs: frozenset = frozenset()      # an add-on game's packs (empty for the base game and the whole library)
+    addon: str = None                   # an add-on game's own add-on (game_chooser.library_games' `addon`), if known
 
     @property
     def base(self):
@@ -84,7 +85,7 @@ class DataScope:
         return keys | set(getattr(state, 'stores', None) or ()) if self.whole else keys
 
 
-def _scope(library, key, title, whole, keep, packs=frozenset(), shared_tree=False):
+def _scope(library, key, title, whole, keep, packs=frozenset(), shared_tree=False, addon=None):
     records = tuple(record for record in library.episodes if keep(record))
     ids = {record['id'] for record in records}
     for record in records:
@@ -92,7 +93,7 @@ def _scope(library, key, title, whole, keep, packs=frozenset(), shared_tree=Fals
     if shared_tree:
         ids.add(SHARED_TREE)
     return DataScope(key=key, title=title, whole=whole, keep=keep, records=records, ids=frozenset(ids),
-                     packs=frozenset(packs))
+                     packs=frozenset(packs), addon=addon)
 
 
 def whole_scope(library):
@@ -107,7 +108,31 @@ def game_scope(library, view=None):
     base = library.game_id
     if view is not None:
         packs = frozenset(view['packs'])
-        return _scope(library, view['key'], view['title'], False, lambda record: record.get('pack_id') in packs, packs)
+        return _scope(library, view['key'], view['title'], False, lambda record: record.get('pack_id') in packs, packs,
+                      addon=view.get('addon'))
     others = addon_packs(base)
     return _scope(library, base, GAMES[base].TITLE, False, lambda record: not is_addon_episode(record, others),
                   shared_tree=True)
+
+
+def sent_scope(library, sent):
+    """The scope a sync sent from a game names (`sent`: the hello's `scope`, dict(key, title, packs); ROADMAP 3.69), in
+    this device's `library`: its base game's own episodes, or the add-on game with those packs (whether or not its
+    add-on is here yet). None for a sync of whole libraries, or one of another game's library."""
+    if not isinstance(sent, dict) or not isinstance(sent.get('key'), str):
+        return None
+    key = sent['key']
+    if key == library.game_id:
+        return game_scope(library)
+    base, _, sub = key.partition('/')
+    packs = sent.get('packs')
+    if base != library.game_id or not sub or not isinstance(packs, list) or not all(type(p) is int for p in packs):
+        return None
+    return game_scope(library, dict(key=key, sub=sub, title=str(sent.get('title') or sub), packs=frozenset(packs)))
+
+
+def scope_hello(scope):
+    """What a sync's hello says of a game's scope (sent_scope reads it), or None for whole libraries."""
+    if scope is None or scope.whole:
+        return None
+    return dict(key=scope.key, title=scope.title, packs=sorted(scope.packs))
