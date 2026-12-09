@@ -2313,6 +2313,60 @@ class Application:
         if self.shell is not None and self.screen == 'main':
             self.shell.arrive()         # a switch is not a launch: no loading screen or sound question
 
+    def linked_game(self, link, source=None):
+        """Cross-game links (ROADMAP 3.67; owner, 2026-12-09): what a story's or Faceplace's store `link` (from episode
+        `source`, its file name) opens here -- dict(key, title, episode, episode_title), the episode None for the game's
+        main menu -- or None to keep the store page: a game this runtime doesn't play, one not set up here (its library,
+        or an add-on game's add-on, missing), or the game already open with no episode to start."""
+        from .game_chooser import split
+        from .game_links import target
+        found = target(link, source)
+        parts = split(found[0]) if found is not None else None
+        if parts is None or parts[0] not in GAMES:
+            return None
+        (key, names), (base, sub) = found, parts
+        try:
+            data = json.loads((self.library_path(base) / 'library.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            return None
+        title = GAMES[base].TITLE
+        if sub is not None:
+            game = next((game for game in self.chooser_games(base) if game.get('sub') == sub), None)
+            if game is None:
+                return None
+            title = game['title']
+        episodes = {record.get('name'): record for record in data.get('episodes') or () if isinstance(record, dict)}
+        record = next((episodes[name] for name in names if name in episodes), None)
+        if record is None and key == self.chooser_key:
+            return None
+        state = getattr(self, 'state', None)
+        shown = None if record is None else state.title(record) if state is not None else record['titles'][0]
+        return dict(key=key, title=title, episode=record and record.get('name'), episode_title=shown)
+
+    def open_linked_game(self, found):
+        """A cross-game link's Open (linked_game): the story is saved, as Main Menu does, then the other game opens as
+        Switch Game opens it, and its plugged episode (if any) starts as the picker starts one."""
+        if self.game is not None and self.game.active:
+            self.return_to_menu()
+        if self.shell is not None and self.screen == 'main':
+            if not self.shell.fading:
+                self.shell.leave(lambda: self._attempt(lambda: self._open_linked(found)))
+            return
+        self._attempt(lambda: self._open_linked(found))
+
+    def _open_linked(self, found):
+        if self.chooser_key != found['key']:
+            self.choose_game(found['key'])
+        name = found.get('episode')
+        record = next((record for record in getattr(self.library, 'episodes', None) or () if name
+                       and record.get('name') == name), None)
+        if record is None:
+            if self.shell is not None and self.screen == 'main':
+                self.shell.arrive()
+            return
+        self.selected = self.state.selected = record['id']
+        self.enter_episode(resume=True)
+
     def other_game_title(self):
         """The HD main menu's fourth button: More Games, as the smartphone game's "More EA Games" button reads, which
         leads to the game chooser (owner, 2026-11-28)."""
@@ -3629,6 +3683,7 @@ class Application:
         self.game.vibration_enabled = self.state.vibration
         self.game.device_vibration_enabled = self.state.device_vibration
         self.game.url_opener = self.url_opener
+        self.game.link_target, self.game.on_open_game = self.linked_game, self.open_linked_game      # (ROADMAP 3.67)
         self.game.fixed_window = self.fixed_window
         self.game.top_inset = getattr(self, 'top_inset', 0.)     # a phone's status bar over the frame's top (Host)
         self.game.bottom_inset = getattr(self, 'bottom_inset', 0.)   # ...and its navigation / gesture bar at the bottom

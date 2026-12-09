@@ -102,6 +102,7 @@ from .addon_features import game_table
 
 # G3 (owner, 2026-11-29): this player's own questions over a story, in the game's window: their menus and Yes actions
 LOAD_ASK, SAVE_ASK, REWIND_ASK, ASK_ACTIONS = CUSTOM_MENUS + 10, CUSTOM_MENUS + 11, CUSTOM_MENUS + 12, 90000
+OPEN_ASK = CUSTOM_MENUS + 13        # a cross-game link's "Open <game>?" (ROADMAP 3.67)
 REWIND_WARNING = 'Your game goes back to this choice. Progress since then will be lost.'
 LOAD_WARNING = 'Your game goes back to where you saved it. Progress since then will be lost.'
 HISTORY_ANSWER = 'You chose: "{}"'           # G1: an answer picked, on the History page
@@ -1478,6 +1479,12 @@ class Desktop:
                 else:
                     self._notice('Connection Error')
                 return
+            found = self._game_link(link)
+            if found is not None:
+                # ROADMAP 3.67: a game this runtime plays opens here instead (the choice is answered first, as the
+                # store's prompt leaves it to be; one that would stop the episode stays up, as there).
+                self._offer_game(found, None if finished else value)
+                return
             self._offer_link(link)
             if finished:
                 return
@@ -1514,6 +1521,47 @@ class Desktop:
         if not link:
             return None
         return link, probe.episode_exited or (probe.pending is not None and probe.pending.name == 'finished')
+
+    link_target = None              # ROADMAP 3.67 (Application.linked_game): (link, episode name) -> what it opens here
+    on_open_game = None             # ...and Application.open_linked_game, which opens it
+
+    def _game_link(self, link):
+        """What a store link opens in this runtime (Application.linked_game), or None for its store page."""
+        if self.link_target is None or self.on_open_game is None:
+            return None
+        try:
+            return self.link_target(link, self.session.resources.record.get('name'))
+        except Exception as error:                      # noqa: BLE001 -- a link that can't be placed keeps its store page
+            logging.warning('Could not place the link %s: %s', link, error)
+            return None
+
+    def _offer_game(self, found, value=None):
+        """ROADMAP 3.67 (owner, 2026-12-09): "Open <game>?" in the game's window, as the store's "Exit Game?" asks; Open
+        saves this story and opens the other game (its plugged episode, where there is one). `value`, the choice that
+        offered the link, is answered first on Open, and once the window closes on No."""
+        game = found['title']
+        where = f"{found['episode_title']} in {game}" if found.get('episode_title') else game
+        title, message = f'Open {game}?', f'This opens {where}. Your progress in this episode will be saved.'
+
+        def opened():
+            if value is not None:
+                self.link_answer = self.choice_held = None
+                self._answer_now(value)
+            self.on_open_game(found)
+
+        if self.notice_stack is not None:
+            self._ask(OPEN_ASK, title, message, 'Open', opened)
+            if value is not None:
+                self.link_answer = value
+        elif self.session.pending is not None and self.session.pending.name == 'choice':
+            def resolve(index):
+                if index == 0:
+                    opened()
+                elif value is not None:
+                    self._answer_now(value)
+            self._open_prompt(self.session.pending, title, message, ('Open', 'Not Now'), resolve)
+        else:
+            opened()
 
     def _offer_link(self, link):
         """Open a script's link in the browser, behind the app's "Exit Game?" confirmation as the wall's links are. An
@@ -6011,6 +6059,10 @@ class Desktop:
     def _wall_link(self, url):
         """A tap on a wall post's link: "Exit Game?" first where the game has that window, else the link."""
         self._close_panels_now()        # (over the screen they'd hide the window and take its taps)
+        found = self._game_link(url)
+        if found is not None:
+            self._offer_game(found)         # (ROADMAP 3.67: Faceplace's CoD and Pogo Games posts)
+            return
         if self.notice_stack is not None:
             self.wall_link = url
             self.notice_stack.queue(self.exit_menu)

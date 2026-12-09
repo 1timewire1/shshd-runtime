@@ -12,6 +12,12 @@
   once). It takes over Ad Intros, which skipped the same High School Story ad: a saved Ad Intros turns it on.
 - **Skip Promos: Faceplace Ads** (ROADMAP 3.67). Keeps the game ads (Madden NFL 11, The Sims 3, Need for Speed, Pogo
   Games, Cause of Death) off Football Star's Faceplace wall: no post, no pop-up, no alert. The characters' posts stay.
+- **Links to the other games open them here** (ROADMAP 3.67). A story's or Faceplace's link to a game the runtime plays
+  asks "Open <game>?" in the game's own window, naming the episode it starts and saying this episode's progress is
+  saved, then saves and opens that game: What Happened To Colt's two halves open each other (SHS and CoD), the novel
+  links open The Novel (Extended where installed), High School Story's links open its add-on game, Faceplace's Cause of
+  Death posts open CoD and its Pogo Games post opens Claire Hart Classic. A game not set up here keeps its store page,
+  as do links to games the runtime doesn't play.
 - **Autoplay Speed** (ROADMAP 3.60). General has a Slow / Normal / Fast choice under Autoplay Dialogue: how long a line
   stays once it's out before Autoplay moves on (1.5 s, 0.75 s as before, 0.3 s; a title card twice that). It's shared
   like Autoplay, and the story's pause menu has it too.

@@ -197,6 +197,12 @@ the eight kinds).
   game ads off Football Star's wall. Congratulations, bonus-scene markers,
   cliffhangers, recaps and other choices always stay. All off by default; it
   replaced Skip Ad Intros and Skip Upsell Intros, whose settings carry over.
+- **Links to the other games:** a story's or Faceplace's link to a game the
+  runtime plays (SHS, Cause of Death, High School Story, Claire Hart Classic
+  for Pogo Games, the novel's episode) asks "Open <game>?" and opens it here,
+  the current episode saved first; What Happened To Colt's two halves open
+  each other. Games not set up here, and games the runtime doesn't play, keep
+  their store page.
 - **Trophies:** an episode earns one when it shows its own best-result
   verdict ("You got the perfect score!"), a bundle when every chapter has.
   **Show Trophies** (Options → Extras) shows the earned ones beside the play
