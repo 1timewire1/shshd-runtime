@@ -78,6 +78,19 @@ class LinkedGameTests(unittest.TestCase):
         self.assertIsNone(self.app.linked_game(COD))
 
 
+class OpenTests(unittest.TestCase):
+    def test_the_plugged_episode_starts_as_one_arrived_from_the_link(self):
+        from types import SimpleNamespace
+        from exp_runtime.application import Application
+        started = []
+        app = SimpleNamespace(chooser_key='cod', shell=None, screen='main', selected=None,
+                              library=SimpleNamespace(episodes=[dict(id='part-2', name='What_Happened_To_Colt_Part_2.exp')]),
+                              state=SimpleNamespace(arriving=None, selected=None))
+        app.enter_episode = lambda **options: started.append((app.state.arriving, app.selected, options))
+        Application._open_linked(app, dict(key='cod', episode='What_Happened_To_Colt_Part_2.exp'))
+        self.assertEqual(started, [('part-2', 'part-2', dict(resume=True))])
+
+
 class PromptTests(unittest.TestCase):
     FOUND = dict(key='cod', title='Cause of Death', episode='What_Happened_To_Colt_Part_2.exp',
                  episode_title='What Happened To Colt, Part 2')

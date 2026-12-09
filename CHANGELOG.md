@@ -19,7 +19,9 @@
   links open The Novel (Extended where installed), High School Story's links open its add-on game, Faceplace's Cause of
   Death posts open CoD and its Pogo Games post opens Claire Hart Classic. A game not set up here keeps its store page,
   as do links to games the runtime doesn't play. The Colt halves' hand-off (its lead-in lines and question) now shows
-  whatever Skip Promos kinds are on, since it's the story's way on.
+  whatever Skip Promos kinds are on, since it's the story's way on. Part 2 opened from Part 1's question skips its own
+  opening (the "Want to know who Colt is" lines and its "check out Surviving High School?" question) and starts straight
+  into the story; opened any other way, that opening stays.
 - **Autoplay Speed** (ROADMAP 3.60). General has a Slow / Normal / Fast choice under Autoplay Dialogue: how long a line
   stays once it's out before Autoplay moves on (1.5 s, 0.75 s as before, 0.3 s; a title card twice that). It's shared
   like Autoplay, and the story's pause menu has it too.

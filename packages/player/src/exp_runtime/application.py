@@ -2365,6 +2365,7 @@ class Application:
                 self.shell.arrive()
             return
         self.selected = self.state.selected = record['id']
+        self.state.arriving = record['id']          # (its opening hand-off passes: Session.link_arrival)
         self.enter_episode(resume=True)
 
     def other_game_title(self):

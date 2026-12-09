@@ -161,6 +161,25 @@ class ColtHandoffTests(unittest.TestCase):
         self.assertEqual(PromoFilter(KIND_KEYS, 'x.exp').answer(
             dict(text="Would you like to check out 'Cause of Death'?", options=['Yes.', 'No.'])), 1)
 
+    def arrive(self, arriving, before=PART_2, kinds=()):
+        played = fork("Would you like to check out 'Surviving High School'?", 'Yes.|No.', before=before, kinds=kinds,
+                      episode='What_Happened_To_Colt_Part_2.exp')
+        played.link_arrival = arriving
+        return shown(played)
+
+    def test_opened_from_part_1_its_hand_off_passes_into_the_story(self):
+        # (owner, 2026-12-09: from Part 1's question Part 2 starts straight into its story; "No." takes it there)
+        for kinds in ((), ('store',), ('surveys',)):
+            self.assertEqual(self.arrive(True, kinds=kinds), ['Went right.'], kinds)
+
+    def test_opened_otherwise_the_hand_off_is_the_players(self):
+        self.assertEqual(self.arrive(False), [*self.PART_2, 'choice', 'Went left.'])
+
+    def test_the_first_story_line_ends_the_arrival(self):
+        # (the same question later on, the story's end, stays the player's)
+        self.assertEqual(self.arrive(True, before=('A story line.', *self.PART_2)),
+                         ['A story line.', *self.PART_2, 'choice', 'Went left.'])
+
     def test_each_kept_digest_is_one_the_tables_list(self):
         # (a re-export that changed one would leave its line skipped again: this says so)
         from exp_runtime import promo_lines_data

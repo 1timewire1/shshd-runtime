@@ -312,6 +312,11 @@ class Session:
     promo_skipped = 0
     promo_tables = None         # the list (promo_lines_data); a test's own in its place
     _promo_filter = None
+    # shshd-runtime (ROADMAP 3.67): the episode was opened from the other half's link question (What Happened To Colt,
+    # Part 1's "check out 'Cause of Death'?"): its opening hand-off lines pass unseen and its own question is answered
+    # No, whatever kinds are on, until its first other line (owner, 2026-12-09: Part 2 starts straight into the story).
+    # Not saved.
+    link_arrival = False
     # shshd-runtime (C4): a bonus the bonus setting opened for a player who missed it earns no trophy (Stage 5 sets this
     # while such a branch plays); `trophy_tables` is the trophy list (score_lines_data), a test's own in its place.
     bonus_forced = False
@@ -1152,7 +1157,7 @@ class Session:
                 self.engine.narration_portrait = bool(presentation_feature(self.resources, 'narration_portrait'))
                 prelude = self._split_prelude()
                 panel = (dict(vars(self.engine.panel)) if self.skip_promos or self.bonus_forced or prelude
-                         else None)                                    # (a skipped line leaves it so)
+                         or self.link_arrival else None)                                    # (a skipped line leaves it so)
                 self.engine.faceplace_ads = self._faceplace_ads()
                 action = self.engine.dispatch(self.vm, resource_exists=self.resources.exists)
                 if action.name == 'cutscene':
@@ -1724,6 +1729,12 @@ class Session:
     def _promo_verdict(self, action):
         """'skip', ('swap', characters kept) or None for the action just dispatched (a promo line only skips while it's a
         dialogue line; anything else in between ends a run of skipped lines, so a connector after it stays)."""
+        if self.link_arrival and action.name == 'dialogue':
+            from .promo_lines import forms, handoff
+            episode = table_name(getattr(self.resources, 'record', None) or {})
+            if any(handoff(episode, text) for text, _ in forms(action.details)):
+                return 'skip'                       # (the hand-off's opening lines, arriving from the other half)
+            self.link_arrival = False               # (the story's own first line: arrived)
         promo = self._promo_lines()
         if promo is None:
             return None
@@ -1837,6 +1848,12 @@ class Session:
         unseen, a listed store picture passed, or the poll download's wait passed (the script gets 0, as when it fails). True once the script goes on, the
         screen after a scene fade the answer starts, or None: not one of the kind's, or the kind isn't checked."""
         promo = self._promo_lines()
+        index = None
+        if self.link_arrival and action.name == 'choice':
+            from .promo_lines import arrival_answer
+            index = arrival_answer(table_name(getattr(self.resources, 'record', None) or {}), action.details)
+        if index is not None:
+            return self._answer_unseen(panel, action, index, promo)
         if promo is None or 'surveys' not in promo.kinds:
             return None
         if action.name == 'download_poll':
@@ -1857,13 +1874,18 @@ class Session:
         index = promo.answer(action.details)
         if index is None:
             return None
+        return self._answer_unseen(panel, action, index, promo)
+
+    def _answer_unseen(self, panel, action, index, promo):
+        """The choice just dispatched (`action`) answered with option `index` for the player, unseen (_pass_survey)."""
         vars(self.engine.panel).update(panel)
         if self.read_lines is not None and self.noting_lines:
             self.read_lines.add(self.option_key(action, index))
         value = action.details['values'][index]
         self.remaining_ms = None
         self.promo_skipped += 1
-        promo.last_skipped = True
+        if promo is not None:
+            promo.last_skipped = True
         if self._queue_transition(value):
             self.pending = action
             return self._finish_transition()

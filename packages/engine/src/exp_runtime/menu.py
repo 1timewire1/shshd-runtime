@@ -281,6 +281,9 @@ class MenuState:
     # shshd-runtime: whether the player using this state draws storyboard cutscenes (desktop_cutscene; Session.cutscenes). A
     # headless state doesn't, so a story asking takes its other way.
     cutscenes = False
+    # shshd-runtime (ROADMAP 3.67): the episode a cross-game link is opening from the other half's question (its record
+    # id; Session.link_arrival), for the next `session` only.
+    arriving = None
 
     @property
     def skip_ad_intros(self):
@@ -823,6 +826,8 @@ class MenuState:
         session.grids_as_memory = self.grids_as_memory
         session.skip_arena = self.skip_minigames
         session.skip_promos = tuple(self.skip_promos)        # (the line-level skip: Session.advance)
+        # (ROADMAP 3.67: opened from the other half's link question, Session.link_arrival; this start only)
+        session.link_arrival, self.arriving = self.arriving == resources.record['id'], None
         # (C4: a bundle's chapter menu marks the chapters with their trophy, as Extras' Show Trophies says)
         session.show_trophies = self.show_trophies
         session.bonus_scenes = self.bonus_scenes

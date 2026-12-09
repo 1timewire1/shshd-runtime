@@ -42,6 +42,24 @@ HANDOFFS = {
     'What_Happened_To_Colt_Part_2.exp': frozenset(('cc8086696ad7dedc', '618f428fd9ca558c', '775326ce61f36277')),
 }
 
+
+
+def handoff(episode, text):
+    """Whether `text` is one of What Happened To Colt's hand-off lines (or its question) in `episode` (HANDOFFS)."""
+    return digest(text) in HANDOFFS.get(episode, ())
+
+
+def arrival_answer(episode, details):
+    """A half of What Happened To Colt opened from the other's question (ROADMAP 3.67; owner, 2026-12-09: Part 2 starts
+    straight into its story): its own "check out the other game?" question answered No, by the option's index, or None
+    (not that question)."""
+    if not handoff(episode, str(details.get('text') or '')):
+        return None
+    options = [str(option).strip().casefold() for option in details.get('options') or ()]
+    enabled = details.get('enabled') or [True] * len(options)
+    return next((index for index, option in enumerate(options)
+                 if option.rstrip('.!') == 'no' and index < len(enabled) and enabled[index]), None)
+
 LEGACY = {'skip_ad_intros': ('surveys',), 'skip_upsell_intros': ('store', 'social', 'other')}
 
 
