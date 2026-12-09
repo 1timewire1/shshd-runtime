@@ -192,8 +192,7 @@ the eight kinds).
   is the one kind that answers choices: the survey offer gets Skip Survey, a
   question plugging another game or the novel its "No", and the episodes that
   open with a High School Story ad (Game of Cones, Part 1 and The Conned
-  Artist) start at their title card; the ad's own "Play the Surviving High
-  School episode!" choice also offers to turn it on. Faceplace Ads keeps the
+  Artist) start at their title card. Faceplace Ads keeps the
   game ads off Football Star's wall. Congratulations, bonus-scene markers,
   cliffhangers, recaps and other choices always stay. All off by default; it
   replaced Skip Ad Intros and Skip Upsell Intros, whose settings carry over.

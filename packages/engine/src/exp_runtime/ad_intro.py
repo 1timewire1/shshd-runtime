@@ -3,8 +3,8 @@
 Autumn introduces the other game, then a choice offers to go to its App Store page, to see a sneak peek, or to "Play
 the Surviving High School episode!" -- which shows a narrator's "And now..." and then the episode: its title card
 (The Conned Artist) or a "Previously, on..." recap before it (Game of Cones). Skip Promos' Surveys & Link Questions
-passes the ad as the episode plays (it took over Ad Intros, owner 2026-12-09: survey_lines_data); `play_option` is the
-ad's own prompt's, which offers to turn that kind on.
+passes the ad as the episode plays (it took over Ad Intros, owner 2026-12-09: survey_lines_data); `play_option` finds
+the play option for the thumbnail pipeline (episode_thumbnails).
 """
 import re
 

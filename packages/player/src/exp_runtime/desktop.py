@@ -64,7 +64,7 @@ from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHE
 from . import backdrop_fit, frame_shape
 from . import motion as ui_motion
 from .desktop_badge_hd import HdSceneBadge
-from .ad_intro import has_links, play_option
+from .ad_intro import has_links
 from .hd_choice import SELECT_MS, TRANSITION_MS, panel_alpha
 from .hd_ui import FRAME as HD_FRAME, S as HD_S
 from .menu_engine import BACK, CUSTOM_MENUS, ENGINE, MenuEngineData, MenuEngineError, MenuStack
@@ -401,9 +401,10 @@ class Desktop:
     # The same for the Android pause menu's rows (HD's pause menu keeps its own, `pause_hd.state.focus`).
     menu_focus = None
     # A narrator-style choice of this player's own over the pending screen (`_open_prompt`): "Ask to skip mini-games"
-    # before a football game or word grid (Win, Lose or Play), and whether to skip the High School Story ad intros.
+    # before a football game or word grid (Win, Lose or Play). (The High School Story ad's own "skip these?" question went
+    # once Skip Promos' Surveys & Link Questions took Ad Intros over: owner, 2026-12-09.)
     # {'action', 'session', 'options', 'resolve'} while it is up (`session` stands in for the real one when drawing it).
-    # `minigame_played` is the game the player chose to play and `ad_asked` the ad choice already asked about.
+    # `minigame_played` is the game the player chose to play.
     _skip_minigames = False
     _skip_promos = ()
     # Autoplay Dialogue (this player's option): dialogue, title cards and message panels take no taps; once their text
@@ -490,7 +491,6 @@ class Desktop:
     arena_skin = False              # ...drawn in the X360 prototype's look: the "Use X360 Arena Skin" switch (x360_arena_switch)
     host_prompt = None
     minigame_played = None
-    ad_asked = None
     panel_alpha = None          # the HD menu view's alpha for this frame (None: drawn whole)
     panel_overlay = None        # the HD timer layers for this frame (outside the view's fades)
     edge_layer = None
@@ -2127,29 +2127,11 @@ class Desktop:
         return self.host_prompt
 
     def _pick(self, action, index):
-        """Answer the script's choice: the ad's "Play the Surviving High School episode!" first asks whether to skip
-        these intros from now on (ad_intro.py), unless the player already chose to. Disable Choice Timer's last row
-        lets the time run out."""
+        """Answer the script's choice. Disable Choice Timer's last row lets the time run out."""
         if self._timeout_row(action, index):
             self._attempt(self.session.expire_choice)
             return
-        if play_option(action) == index and not self.skip_ad_intros and self.ad_asked is not action:
-            self.ad_asked = action
-            self._open_prompt(action, 'Skip link questions?',
-                              'Go straight to the title card when an episode opens with High School Story news, and '
-                              'answer survey offers and links to other games for you? It can be turned off again in '
-                              "Options' Skip Promos.", ('Yes', 'No'),
-                              lambda answer: self._resolve_ad(action, index, answer))
-            return
         self._answer(index)
-
-    def _resolve_ad(self, action, index, answer):
-        if answer == 0:
-            self.skip_ad_intros = True
-            if self.on_settings:
-                self.on_settings()
-        if self.session.pending is action:
-            self._answer(index)
 
     def _minigame_summary(self, action, outcomes=None):
         """What the game about to start holds, for the skip prompt: football's half and starting score, the quiz's

@@ -9,7 +9,8 @@
   the novel gets its "No" (or its Continue, as in CoD's Halloween special and High School Story's promotions), along with
   its plug lines, Autumn's High School Story store pictures and the lines that only point at the poll. Neither the offer,
   its thank-you nor a link question counts toward an episode's read percentage any more (every episode is counted again
-  once). It takes over Ad Intros, which skipped the same High School Story ad: a saved Ad Intros turns it on.
+  once). It takes over Ad Intros, which skipped the same High School Story ad: a saved Ad Intros turns it on. The ad's
+  own "Skip ad intros?" question is gone, since the kind now covers much more than the ad.
 - **Skip Promos: Faceplace Ads** (ROADMAP 3.67). Keeps the game ads (Madden NFL 11, The Sims 3, Need for Speed, Pogo
   Games, Cause of Death) off Football Star's Faceplace wall: no post, no pop-up, no alert. The characters' posts stay.
 - **Links to the other games open them here** (ROADMAP 3.67). A story's or Faceplace's link to a game the runtime plays
