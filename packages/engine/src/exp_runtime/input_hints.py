@@ -19,6 +19,7 @@ class _Outcome:
     candidates: list[str]
     effects: dict
     route: list[tuple]
+    shown: list[tuple] = None       # what each panel showed (its kind and text): one branch's copy of another's lines
 
 
 def _location(session, action):
@@ -32,7 +33,7 @@ def _trace(session, text, max_steps, max_panels, max_candidates, pause=None):
                                  id(session.vm.program): session.vm.program})
     preview.vm.step_hook = pause         # (a worker's: it steps aside for the frames, as choice_hints' previews do)
     preview.ephemeral = True
-    outcome = _Outcome([], {}, [])
+    outcome = _Outcome([], {}, [], [])
     deadline = preview.vm.steps_executed + max_steps
 
     def observe(action):
@@ -57,6 +58,9 @@ def _trace(session, text, max_steps, max_panels, max_candidates, pause=None):
             if preview.transitioning and preview.engine.scene_transition.phase == 3:
                 preview.engine.scene_transition.clear()
             outcome.route.append(_location(preview, action))
+            details = action.details or {}
+            outcome.shown.append((action.name, str(details.get('speaker')),
+                                  str(details.get('text') or details.get('prompt') or details.get('title'))))
             if action.name in PREVIEW_STOPS:
                 return outcome
             if action.name not in PANELS or len(outcome.route) > max_panels:
@@ -128,7 +132,17 @@ def preview_answer(session, *, max_steps=None, max_panels=96, max_candidates=32,
     # Some puzzles have no feedback cue and simply repeat until accepted. Only
     # use that evidence when every accepted spelling takes the same continuation;
     # distinct silent branches could include a wrong guess corrected by the story.
-    if (not uncertain and accepted and all(base.route[-1] == origin for base in baselines)
-            and all(result.route == accepted[0][1].route for _, result in accepted)):
-        return accepted[0][0]
+    if not uncertain and accepted and all(base.route[-1] == origin for base in baselines):
+        routes = {}
+        for text, result in accepted:
+            # (by what the player is shown and where it stops: a script repeats a branch's lines for each spelling)
+            routes.setdefault((tuple(result.shown), result.route[-1]), []).append(text)
+        if len(routes) == 1:
+            return accepted[0][0]
+        # shshd-runtime (ROADMAP 3.64, SHS 51's "What's Officer Monte's password?"): authors spell the real answer more
+        # than one way ("Moustache", "Mustache") and a give-up word or an Easter egg one way ("Uncle"). The one
+        # continuation that two or more spellings share is the answer; one spelling against one stays uncertain.
+        shared = [texts for texts in routes.values() if len(texts) > 1]
+        if len(shared) == 1:
+            return shared[0][0]
     return None

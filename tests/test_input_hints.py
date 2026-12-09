@@ -81,6 +81,14 @@ class InputHintTests(unittest.TestCase):
         # A separate silent branch may be a story-corrected wrong answer.
         ambiguous = answer_session([('Quartz', ()), ('Cedar', ())])
         self.assertIsNone(preview_answer(ambiguous))
+        # ...unless two spellings share one continuation and the other branch has one spelling (a give-up word).
+        session = answer_session([('Uncle', ()), ('Cedar', [(0x29, 100)]), ('CEDAR', [(0x29, 100)])])
+        p = session.resources.program(25001)
+        code = [(op.opcode, op.operand) if op.operand is not None else op.opcode for op in p.instructions]
+        code += [0x33] * (101 - len(code))
+        session.resources.programs[25001] = program(*code, words=p.main_words)
+        session = Session(session.resources); session.advance()
+        self.assertEqual(preview_answer(session), 'Cedar')
 
     def test_common_later_feedback_does_not_hide_the_actual_answer(self):
         common = host_call(79, 8001)
@@ -113,6 +121,26 @@ class InputHintTests(unittest.TestCase):
 
 class WiderAnswerHintTests(unittest.TestCase):
     """shshd-runtime (reference/CHOICE_HINTS_PLAN.md W1, W5): typed answers in every game, a stop ending a branch."""
+
+    def test_shs_hd_input_panel_draws_the_faint_answer_in_an_empty_field(self):
+        # ROADMAP 3.64: SHS with the HD bundle draws its own panel (_draw_hd), which had no faint answer.
+        from unittest.mock import MagicMock, patch
+        from exp_runtime.desktop_input import HD_NAME_FONT, InputRenderer
+        renderer = InputRenderer.__new__(InputRenderer)
+        renderer.scale, renderer.canvas, renderer.answer = 1, None, 'Cedar'
+        renderer.hd = SimpleNamespace(nodes=lambda *a, **k: (), rectangle=lambda *a: (20, 40, 240, 30))
+        label = SimpleNamespace(lines=(), width=0)
+        renderer.text = SimpleNamespace(layout=lambda *a: label, draw_layout=lambda *a, **k: None,
+                                        font=lambda _: SimpleNamespace(line_height=24, base=20))
+        renderer.title = lambda text: (label, 0, 1)
+        for draft, calls in (('', 1), ('C', 0)):
+            session = SimpleNamespace(pending=SimpleNamespace(details=dict(title='Answer', prompt='Enter the code',
+                                                                             default='', draft=draft)))
+            with patch.object(InputRenderer, 'draw_hint_at', MagicMock()) as hint:
+                renderer._draw_hd(None, session, False)
+            self.assertEqual(hint.call_count, calls)
+            if calls:
+                self.assertEqual(hint.call_args.args[0], HD_NAME_FONT)
 
     def test_an_shs_story_gets_its_typed_answer_too(self):
         session = answer_session([('Quartz', host_call(79, 8003)), ('Cedar', host_call(79, 8007))],

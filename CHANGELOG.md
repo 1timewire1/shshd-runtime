@@ -124,6 +124,17 @@
 
 ### Fixed
 
+- **Typed answers get their faint hint in SHS HD** (owner, 2026-12-05, playing Soul Searching; ROADMAP 3.64). With
+  Choice Hints on, SHS's HD entry panel worked the answer out but never drew it. It now shows it as the SD, iPhone and
+  Cause of Death panels do. A sweep of every SHS episode in the library, the translations included, found 26 typed
+  prompts:
+  - 13 get an answer, among them Soul Searching's "Jacket", Magic School's "Apero", Set 9's "Ruler", Love and War's
+    "Howiebear" and Queen of Hearts' "Glitter".
+  - **Halloween: In Colt Blood** now gets "Moustache". The script also lets you through on "Uncle", a give-up word,
+    so the hint used to stay blank. When the answers that go on split, the hint now takes the continuation that two or
+    more spellings share ("Moustache", "Mustache") over a single word. One spelling against one still gets no hint.
+  - The other 13 are free names (your name, a familiar's, a dragon's, the M.A.S.H., Surviving Hollywood and Fall '06 entries), where a
+    blank hint is right.
 - **A newer episode version no longer loses your progress** (owner, 2026-12-08). When an update changed an episode's
   scripts, the copy it replaced took its finished mark, trophy, last played time and lines read with it, so the list
   showed the episode as new again (31 High School Story episodes on the g54). The new copy now keeps those marks. A

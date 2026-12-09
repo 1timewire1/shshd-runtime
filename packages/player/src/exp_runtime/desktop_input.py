@@ -583,6 +583,9 @@ class InputRenderer:
         entered = self._hd_glyphs(HD_NAME_FONT, draft, 2**31)
         name_font = self.text.font(HD_NAME_FONT)
         nx, ny = name_rect[0] + HD_NAME_X, name_rect[1] + HD_NAME_BASELINE - name_font.base
+        if not draft:                   # (the faint answer, Choice Hints: SHS HD's panel had none, ROADMAP 3.64)
+            self.draw_hint_at(HD_NAME_FONT, nx, ny, name_rect[2] - HD_NAME_X,
+                              TextStyle(name_font.line_height, 0, (255, 255, 255)))
         self.text.draw_layout(self.canvas, HD_NAME_FONT, entered, nx * k, ny * k, scale=k)
         if cursor_visible:
             bar = pygame.Rect(round((nx + entered.width + HD_CURSOR_GAP) * k), round((name_rect[1] + HD_CURSOR_TOP) * k),

@@ -75,6 +75,10 @@ clips to the entry region. Script defaults such as “Guess” remain visible;
 clear them to see the hint. Any typed character hides it. Empty Return still
 hides the keyboard without submitting, and a hint never becomes a draft or
 saved answer. The existing `choice_hints` preference retains its value.
+Every entry panel draws it: the SD and HD SHS panels, the iPhone one, CoD's and
+the skinned ones. SHS's HD panel (`_draw_hd`) lacked it until 2026-12-08
+(ROADMAP 3.64, found playing Soul Searching): the answer was worked out there
+but never drawn.
 
 `input_hints.py` runs isolated copies from the actual pending service 17/40.
 Two different probe inputs identify service-24 comparisons involving the
