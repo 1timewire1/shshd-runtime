@@ -79,7 +79,7 @@ def trophy_rows(rows, earned, eligible):
 def unread_rows(rows, status):
     """Unread (owner, 2026-12-06, from a tester's idea; ROADMAP 3.65): `rows`' episodes (On Demand's, in the game's order)
     under Partly Read, Started, Not Started and Fully Read, by `status(record)` (PARTLY, STARTED, NOT_STARTED or FULLY).
-    Started holds those played whose lines can't be counted: a translated story (unread.UNCOUNTED_PACKS), or one played
+    Started holds those played whose lines can't be counted: a story of unread.UNCOUNTED_PACKS, or one played
     only before lines were recorded (2026-11-29). An empty group has no header."""
     records = [r for row in rows for r in row.episodes]
     statuses = {r['id']: status(r) for r in records}

@@ -148,15 +148,52 @@ class ProgressTests(unittest.TestCase):
             *host_call(13, whole, 4), *host_call(13, inside, 4), *host_call(13, other, 4), 0x33, words=words)})
         self.assertEqual(count.lines, {line('He goes to the Superstore.'), line('unrelated.')})
 
+    def lines_of(self, *texts, **options):
+        words, refs = text_words(*texts)
+        programs = {25001: program(*[word for ref in refs for word in host_call(13, ref, 4)], 0x33, words=words)}
+        return unread.count_programs(programs, **options)
+
+    def test_a_bracketed_line_shown_bare_counts_once_bare(self):
+        # ROADMAP 3.66: brew.py's say and shw_full.py show `(X)` as `X` (narration, or a thought SHS dresses itself)
+        texts = ('(He leans in and kisses.)', 'He leans in and kisses.', '(Only bracketed.)')
+        self.assertEqual(self.lines_of(*texts, bracketed='bare').lines,
+                         {line('He leans in and kisses.'), line('(Only bracketed.)')})
+        # Hollywood shows the player's bare and the narrator's bracketed: either may show, so neither twin counts
+        self.assertEqual(self.lines_of(*texts, bracketed='either').lines, {line('(Only bracketed.)')})
+        self.assertEqual(len(self.lines_of('(Aside.)', 'Aside.').lines), 2)              # (any other story: both)
+        self.assertEqual([unread.bracket_rule(p) for p in (31100, 31700, 101)], ['bare', 'either', None])
+
+    def test_a_brew_line_of_speech_and_asides_counts_as_its_parts(self):
+        # brew.py's shown_parts: `"What?!" (Is she for real?)` is shown as the speech, then the aside as a thought
+        count = self.lines_of('"What?!" (Is she for real?)', '(Whispers.) "Calm down."', paged=True)
+        self.assertEqual(count.lines, {line('What?!'), line('Is she for real?'), line('(Whispers.) "Calm down."')})
+
+    def test_a_brew_event_opener_reads_with_or_without_its_dots(self):
+        # brew.py's dots: `After class.` opening an event shows as `After class...` while its badge is up
+        count = self.lines_of('After class.', 'Lunchtime...', paged=True)
+        self.assertEqual(unread.progress(count, ['25002:1:%d' % line('After class...')]), (1, 2))
+        self.assertEqual(unread.progress(count, ['25002:1:%d' % line('After class.')]), (1, 2))
+        self.assertEqual(unread.progress(count, ['25002:1:%d' % line('Lunchtime.....')]), (0, 2))
+        self.assertEqual(unread.decode(unread.encode(count)), count)
+
+    def test_a_calendar_sims_templates_and_pieces_arent_counted(self):
+        # Fall '06's and Hollywood's scripts hand the pass format templates and pieces of other lines (BUILT_PACKS)
+        texts = ('%s seems to be trying to get my attention.', 'es and gentlemen!', ', right?', ' happy.', '!', 'A',
+                 'Rock|Paper', 'SR...', 'Nabb!', '', 'Scoring 60-69% yields a D.', '(Gulp.)', '"Hi."', "'Sup.", '...', '$USR...', 'Bye!', 'Lisa McNabb!')
+        count = self.lines_of(*texts, built=True)
+        # ('': a message panel's key; '...', the tail of '$USR...', may be a piece: left out, as any tail cut after a letter)
+        self.assertEqual(count.lines, {line(t) for t in texts[9:] if t != '...'})
+        self.assertEqual(len(self.lines_of(*texts).lines), len(texts))               # (any other story: every one)
+
     def test_a_percentage_never_rounds_to_all_or_nothing(self):
         self.assertEqual([unread.percent(r, t) for r, t in ((0, 50), (1, 500), (499, 500), (250, 500), (5, 5), (0, 0))],
                          [0, 1, 99, 50, 100, 100])
 
-    def test_only_fall_06_and_surviving_hollywood_arent_counted(self):
-        for pack in (31200, 31700):
-            self.assertFalse(unread.counted(dict(id='x', pack_id=pack)))
-        for pack in (101, 31000, 31100, 31300, 31400, 31500, 31600, 31650, 31900, 32000, None):
+    def test_every_pack_is_counted(self):
+        # (Fall '06 and Surviving Hollywood since 2026-12-09, with BUILT_PACKS' rule)
+        for pack in (101, 31000, 31100, 31200, 31300, 31400, 31500, 31600, 31650, 31700, 31900, 32000, None):
             self.assertTrue(unread.counted(dict(id='x', pack_id=pack)))
+        self.assertEqual(unread.BUILT_PACKS, {31200, 31700})
 
 
 class KeptTests(unittest.TestCase):
@@ -211,7 +248,9 @@ class KeptTests(unittest.TestCase):
         self.assertEqual(len(self.opened), 3)
 
     def test_an_uncounted_story_or_an_unreadable_one_shows_nothing(self):
-        self.assertIsNone(unread.measure(self.library, dict(id='t' * 64, pack_id=31700)))
+        from unittest import mock
+        with mock.patch.object(unread, 'UNCOUNTED_PACKS', frozenset({31700})):
+            self.assertIsNone(unread.measure(self.library, dict(id='t' * 64, pack_id=31700)))
         self.assertEqual(self.opened, [])
 
         def broken(key):

@@ -16,9 +16,12 @@ episode is fully read only once all of it has been seen, over as many playthroug
 The translated stories count too (ROADMAP 3.66, 2026-12-09): their lines go through say routines, trampolines and shims
 the pass follows, and BREW's ('07, '08) long lines are counted as the pieces they're shown as (split_long). Played
 against explored runs, every line read of 16 '07, '08, New Rules and '11 episodes is counted but '11's quiz questions
-and money lines (built while playing). Fall '06 and Surviving Hollywood (UNCOUNTED_PACKS), calendar sims that build
-much of their text while playing, aren't counted yet. Checked against the g54's record (2026-12-06): all 2,078 read
-lines of 18 High School Story, Cause of Death, X360 and Claire Hart episodes are in their counts.
+and money lines (built while playing). Fall '06 and Surviving Hollywood, calendar sims that build much of their text while
+playing, count too (2026-12-09): only their whole lines (BUILT_PACKS), BREW's bracketed lines as shown (bare), its speech
+with asides as its parts and its event openers with or without their dots; 75-80% of the lines read in 12 explored runs
+of each are counted, the rest built while playing (scores, grades, dates, results). Checked against the g54's record
+(2026-12-06): all 2,078 read lines of 18 High School Story, Cause of Death, X360 and Claire Hart episodes are in their
+counts.
 
 A count takes about 70 ms on a PC, most of it reading the episode, so it is made once on a background thread and kept
 in the library's `derived` folder by the episode's id (its file's hash)."""
@@ -31,16 +34,33 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 3           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
-                            # survey offers and link questions left out)
-# Fall '06 and Surviving Hollywood, calendar sims whose text is much of it built while playing (ROADMAP 3.66). Every other
-# pack counts, the other translated games' included.
-UNCOUNTED_PACKS = frozenset({31200, 31700})
+COUNT_VERSION = 4           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+                            # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims)
+# Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
+# Kept so that one can be switched off again.
+UNCOUNTED_PACKS = frozenset()
 PICKED_SALT = b'picked:'    # runtime.PICKED_SALT
 # BREW's stories ('08, '07, Fall '06) show a line longer than LONGEST_LINE as several, split at sentence ends while playing:
 # tools/translate/brew.py's split_long, whose rule this repeats (a whole line that long is never shown).
 PAGED_PACKS = frozenset({31000, 31100, 31200})
 LONGEST_LINE = 190
+# A BREW story's narration that opens an event, short and ending in one stop, is shown ending in three (brew.py's dots:
+# `After class.` as `After class...`, only while the event's badge is up): either form reads the line. 60 characters is
+# dots' limit (OPENER_WORDS); a few more only add aliases that never come.
+OPENER_DOTS = 64
+# BREW's stories show a line wholly in brackets bare (narration loses them, a thought gets SHS's own: tools/translate/brew.py's
+# say): their data holds both `(X)` and `X`, and only `X` is ever shown, so the bracketed twin isn't counted (it would keep
+# the episode from being fully read). Surviving Hollywood shows the player's bracketed page bare and the narrator's as it
+# is (shw_full.py's page), so either can show: neither twin counts there.
+BRACKET_PACKS = frozenset({31000, 31100, 31200})
+EITHER_BRACKET_PACKS = frozenset({31700})
+# Fall '06 and Surviving Hollywood, calendar sims that build much of their text while playing (ROADMAP 3.66): their scripts
+# hand the pass format templates (`%s seems to be trying to get my attention.`, filled in as shown) and pieces of other lines
+# cut from inside them (`es and gentlemen!`, `, right?`), which never show as written. Only a text that reads as a whole
+# line counts there (_whole); one left out is still read, uncounted.
+BUILT_PACKS = frozenset({31200, 31700})
+FORMAT_CODE = re.compile(r'%\d*[sdcu]')
+WHOLE_START = re.compile(r"[A-Z0-9(\"'$*]|\.\.\.")
 SENTENCE_END = re.compile(r'(?<!Mr\.)(?<!Ms\.)(?<!Mrs\.)(?<!Dr\.)(?<=[.!?])\s+')
 LINES = frozenset({13, 15, 37, 65, 76})
 PANEL, MENU, OPTION = 33, 1, 3
@@ -52,9 +72,11 @@ MAX_CARRIED = 256           # different stacks kept for one jump target; past th
 
 
 class Count(NamedTuple):
-    """An episode's countable lines and answers, each a frozenset of the crc32s its read-lines keys end in."""
+    """An episode's countable lines and answers, each a frozenset of the crc32s its read-lines keys end in; `aliases`,
+    (crc32, crc32) pairs: a line read in another form that counts as its line (BREW's event openers: OPENER_DOTS)."""
     lines: frozenset
     answers: frozenset
+    aliases: frozenset = frozenset()
 
     @property
     def total(self):
@@ -62,7 +84,7 @@ class Count(NamedTuple):
 
 
 def counted(record):
-    """Whether an episode's lines are counted (not Fall '06's or Surviving Hollywood's: UNCOUNTED_PACKS)."""
+    """Whether an episode's lines are counted (not one of UNCOUNTED_PACKS')."""
     return (record.get('pack_id') or 0) not in UNCOUNTED_PACKS
 
 
@@ -307,6 +329,24 @@ class _Script:
         return texts
 
 
+MIXED_PART = re.compile(r'\s*(?:"([^"]*)"|\(([^()]*)\))\s*')
+
+
+def shown_parts(text):
+    """tools/translate/brew.py's shown_parts: the lines a BREW line is shown as. One made only of quoted speech and
+    bracketed asides, led by speech (`"What?!" (Is she for real?)`), is each part bare, in turn; any other is itself."""
+    parts, at = [], 0
+    while at < len(text):
+        match = MIXED_PART.match(text, at)
+        if match is None or match.end() == at:
+            return [text]
+        parts.append((match.group(1), False) if match.group(1) is not None else (match.group(2), True))
+        at = match.end()
+    if not parts or parts[0][1] or all(not aside for _, aside in parts):
+        return [text]
+    return [part for part, _ in parts]
+
+
 def split_long(text):
     """tools/translate/brew.py's split_long: a line longer than LONGEST_LINE as the lines BREW's stories show, split at
     sentence ends (a sentence longer than that stays whole)."""
@@ -337,23 +377,42 @@ def _promo_choice(labels, questions):
             or any(digest(question) in surveys.BY_QUESTION for question in questions))
 
 
-def _cut_tails(lines):
+def _cut_tails(lines, any_case=False):
     """The texts that are another line's tail cut mid-word ('11's 'uperstore, where the manager...', a value the pass
-    mixed up: ROADMAP 3.66). No line starts so, and one that never shows would keep its episode from being fully read."""
+    mixed up: ROADMAP 3.66). No line starts so, and one that never shows would keep its episode from being fully read.
+    `any_case`: a tail starting with a capital too (Fall '06's `SR...` from `$USR...`), cut after a letter, digit or `$`."""
+    ends = {}
+    for other in lines:
+        ends.setdefault(other[-2:], []).append(other)       # (a tail ends as its line does: only those are compared)
     cut = set()
     for text in lines:
-        if not text[:1].islower():
+        if not text or not (text[:1].islower() or any_case):
             continue
-        for other in lines:
-            if len(other) > len(text) and other.endswith(text) and other[-len(text) - 1].isalnum():
+        for other in ends.get(text[-2:], ()):
+            if len(other) > len(text) and other.endswith(text) and (other[-len(text) - 1].isalnum()
+                                                                     or any_case and other[-len(text) - 1] == '$'):
                 cut.add(text)
                 break
     return cut
 
 
-def count_programs(programs, paged=False):
+def bracket_rule(pack):
+    """count_programs' `bracketed` for an episode of `pack`."""
+    return 'bare' if pack in BRACKET_PACKS else 'either' if pack in EITHER_BRACKET_PACKS else None
+
+
+def _whole(text):
+    """Whether a text of BUILT_PACKS' reads as a whole line: no format code, not a piece starting mid-sentence (a space,
+    a small letter, a comma, a lone mark), not one letter, not a menu's `a|b|c`."""
+    return (len(text) > 1 and WHOLE_START.match(text) is not None and FORMAT_CODE.search(text) is None
+            and '|' not in text)
+
+
+def count_programs(programs, paged=False, built=False, bracketed=None):
     """The Count of an episode's scripts ({id: KiwiProgram}); `paged`: a BREW story's, its long lines split as it shows
-    them (PAGED_PACKS)."""
+    them (PAGED_PACKS); `built`: a calendar sim's, only its whole lines (BUILT_PACKS, _whole); `bracketed`: 'bare' for a
+    story that shows its bracketed lines bare (BRACKET_PACKS), 'either' for one that may show them either way
+    (EITHER_BRACKET_PACKS)."""
     lines, answers = set(), set()
     for program in programs.values():
         script = _Script(program)
@@ -374,12 +433,21 @@ def count_programs(programs, paged=False):
                         continue
                     answers.update(label.replace('`', '').strip() for label in labels)
     answers = {answer for answer in answers if answer and '$' not in answer}
-    lines -= _cut_tails(lines)
+    lines -= _cut_tails(lines, any_case=built)
     lines.discard(SURVEY_THANKS)
+    if bracketed:
+        twins = {text for text in lines if text[:1] == '(' and text[-1:] == ')' and text[1:-1] in lines}
+        lines -= twins | ({text[1:-1] for text in twins} if bracketed == 'either' else set())
+    if built:
+        lines = {text for text in lines if text == '' or _whole(text)}      # ('': a message panel's key)
+        answers = {answer for answer in answers if _whole(answer)}
+    aliases = set()
     if paged:
-        lines = {piece for text in lines for piece in split_long(text)}
+        lines = {piece for text in lines for part in shown_parts(text) for piece in split_long(part)}
+        aliases = {(crc32((text + '..').encode('utf-8')), crc32(text.encode('utf-8'))) for text in lines
+                   if len(text) <= OPENER_DOTS and text.endswith('.') and not text.endswith('..')}
     return Count(frozenset(crc32(text.encode('utf-8')) for text in lines),
-                 frozenset(crc32(PICKED_SALT + answer.encode('utf-8')) for answer in answers))
+                 frozenset(crc32(PICKED_SALT + answer.encode('utf-8')) for answer in answers), frozenset(aliases))
 
 
 def progress(count, keys):
@@ -389,6 +457,7 @@ def progress(count, keys):
         _, _, number = str(key).rpartition(':')
         if number.lstrip('-').isdigit():
             seen.add(int(number) & 0xFFFFFFFF)
+    seen |= {line for alias, line in count.aliases if alias in seen}
     return len(seen & count.lines) + len(seen & count.answers), count.total
 
 
@@ -423,17 +492,21 @@ def _held(library):
 
 def encode(count):
     lines, answers = sorted(count.lines), sorted(count.answers)
-    return _MAGIC + struct.pack(f'>II{len(lines)}I{len(answers)}I', len(lines), len(answers), *lines, *answers)
+    aliases = [word for pair in sorted(count.aliases) for word in pair]
+    return _MAGIC + struct.pack(f'>III{len(lines)}I{len(answers)}I{len(aliases)}I', len(lines), len(answers),
+                                len(aliases) // 2, *lines, *answers, *aliases)
 
 
 def decode(data):
-    if data[:4] != _MAGIC or len(data) < 12:
+    if data[:4] != _MAGIC or len(data) < 16:
         raise ValueError('not an unread count')
-    lines, answers = struct.unpack_from('>II', data, 4)
-    if len(data) != 12 + 4 * (lines + answers):
+    lines, answers, aliases = struct.unpack_from('>III', data, 4)
+    if len(data) != 16 + 4 * (lines + answers + 2 * aliases):
         raise ValueError('a truncated unread count')
-    words = struct.unpack_from(f'>{lines + answers}I', data, 12)
-    return Count(frozenset(words[:lines]), frozenset(words[lines:]))
+    words = struct.unpack_from(f'>{lines + answers + 2 * aliases}I', data, 16)
+    pairs = words[lines + answers:]
+    return Count(frozenset(words[:lines]), frozenset(words[lines:lines + answers]),
+                 frozenset(zip(pairs[::2], pairs[1::2])))
 
 
 def known(library, record):
@@ -510,8 +583,9 @@ def measure(library, record):
     if not counted(record):
         return None
     try:
-        found = count_programs(library.open_episode(record['id']).programs,
-                               paged=(record.get('pack_id') or 0) in PAGED_PACKS)
+        pack = record.get('pack_id') or 0
+        found = count_programs(library.open_episode(record['id']).programs, paged=pack in PAGED_PACKS,
+                               built=pack in BUILT_PACKS, bracketed=bracket_rule(pack))
     except Exception as error:      # (a damaged or missing file: no mark)
         logging.warning('Unread: %s not counted: %s', record.get('name'), error)
         found = Count(frozenset(), frozenset())

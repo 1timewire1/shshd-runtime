@@ -42,11 +42,14 @@
   is read beside the trophy, sort by Unread and have Lines seen on their card, as the other stories do. The count follows
   their say routines and shims and counts BREW's long lines as the pieces they're shown as; on 16 sampled episodes it
   holds every line read but the ones built while playing (vote tallies, money, MASH's fortunes, quiz questions) and a
-  dozen in '07's Trick or Treat. Fall '06 and Surviving Hollywood, calendar sims that build much of their text, show none
-  yet. Every episode is counted again once (in the background).
+  dozen in '07's Trick or Treat. Fall '06 and Surviving Hollywood, calendar sims that build much of their text while
+  playing, count their whole lines: a score, grade, date or result line is read without counting. A bracketed line
+  counts as it's shown (BREW shows it bare), a line of speech and asides as its parts, and an event's opening line with
+  or without the dots it gains, so no episode is held below 100% by a form it never shows. Every episode is counted
+  again once (in the background); Fall '06's takes several seconds.
 - **Lines seen on the episode's info card** (ROADMAP 3.59). Once a line of an episode is read, its card says how
   much of it has been seen ("Lines seen: 61%", under Last played), by the same count as the row's percentage: its lines
-  and answers over every playthrough. Fully read shows 100%. Fall '06 and Surviving Hollywood show none yet, as on their rows.
+  and answers over every playthrough. Fully read shows 100%.
 - **Sorting Episodes On Demand** (owner, 2026-12-05). A button beside Back, labelled with the list's sort,
   opens Sort Episodes: Categories (as before), A-Z, Recently Played, Reading Order and Trophies. Each game keeps its own sort.
   - **A-Z** gives each letter a header. Numbering such as "01:" and "Set 9:" is ignored.

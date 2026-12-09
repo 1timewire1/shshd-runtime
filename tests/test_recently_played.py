@@ -115,7 +115,9 @@ class RecentlyPlayedScreenTests(unittest.TestCase):
         self.assertEqual(PickerModel.info(model, {'id': 'a'}).seen, 'Lines seen: 62%')
         self.assertEqual(PickerModel.info(model, {'id': 'all'}).seen, 'Lines seen: 100%')
         self.assertIsNone(PickerModel.info(model, {'id': 'b'}).seen)                    # nothing read yet
-        self.assertIsNone(PickerModel.info(model, {'id': 'a', 'pack_id': 31700}).seen)  # not counted (3.66)
+        from unittest import mock
+        with mock.patch.object(unread, 'UNCOUNTED_PACKS', frozenset({31700})):
+            self.assertIsNone(PickerModel.info(model, {'id': 'a', 'pack_id': 31700}).seen)  # a pack not counted
         model.count = lambda record: None
         self.assertIsNone(PickerModel.info(model, {'id': 'a'}).seen)                    # not counted yet
 
