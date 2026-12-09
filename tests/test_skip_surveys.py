@@ -139,6 +139,37 @@ class LineTests(unittest.TestCase):
             self.assertEqual(played.advance().name, expected, kinds)
 
 
+class ColtHandoffTests(unittest.TestCase):
+    """What Happened To Colt's hand-off between its halves stays whatever kinds are on (owner, 2026-12-09)."""
+    PART_1 = ("To find out what happens next, download 'What Happened To Colt, Part 2' in the game 'Cause of Death', "
+              "now available for FREE on the app store!",
+              "Find out what happens next by downloading 'Cause of Death', now available for FREE on the App store!")
+    PART_2 = ("Want to know who Colt is, or why he's involved in `Cause of Death`?",
+              "Download 'What Happened to Colt, Part 1' in the game `Surviving High School`, now available for free on "
+              "the App Store!")
+
+    def test_every_kind_on_leaves_the_lines_and_questions_to_the_player(self):
+        from exp_runtime.promo_lines import KIND_KEYS
+        for episode, lines, question in (
+                ('What_Happened_To_Colt_1.exp', self.PART_1, "Would you like to check out 'Cause of Death'?"),
+                ('What_Happened_To_Colt_Part_2.exp', self.PART_2,
+                 "Would you like to check out 'Surviving High School'?")):
+            promo = PromoFilter(KIND_KEYS, episode)
+            self.assertEqual([promo.decide(line) for line in lines], [None] * len(lines), episode)
+            self.assertIsNone(promo.answer(dict(text=question, options=['Yes.', 'No.'])), episode)
+        # (elsewhere the same question is still answered)
+        self.assertEqual(PromoFilter(KIND_KEYS, 'x.exp').answer(
+            dict(text="Would you like to check out 'Cause of Death'?", options=['Yes.', 'No.'])), 1)
+
+    def test_each_kept_digest_is_one_the_tables_list(self):
+        # (a re-export that changed one would leave its line skipped again: this says so)
+        from exp_runtime import promo_lines_data
+        from exp_runtime.promo_lines import HANDOFFS
+        listed = (set(promo_lines_data.LINES) | set(survey_lines_data.LINES) | set(survey_lines_data.BY_QUESTION))
+        for episode, keys in HANDOFFS.items():
+            self.assertLessEqual(keys, listed, episode)
+
+
 class FaceplaceAdTests(unittest.TestCase):
     """Skip Promos' Faceplace Ads (ROADMAP 3.67): Football Star's wall ads never reach the wall."""
 

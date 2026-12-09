@@ -18,7 +18,8 @@
   saved, then saves and opens that game: What Happened To Colt's two halves open each other (SHS and CoD), the novel
   links open The Novel (Extended where installed), High School Story's links open its add-on game, Faceplace's Cause of
   Death posts open CoD and its Pogo Games post opens Claire Hart Classic. A game not set up here keeps its store page,
-  as do links to games the runtime doesn't play.
+  as do links to games the runtime doesn't play. The Colt halves' hand-off (its lead-in lines and question) now shows
+  whatever Skip Promos kinds are on, since it's the story's way on.
 - **Autoplay Speed** (ROADMAP 3.60). General has a Slow / Normal / Fast choice under Autoplay Dialogue: how long a line
   stays once it's out before Autoplay moves on (1.5 s, 0.75 s as before, 0.3 s; a title card twice that). It's shared
   like Autoplay, and the story's pause menu has it too.

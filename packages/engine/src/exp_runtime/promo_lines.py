@@ -32,6 +32,16 @@ SHS_ONLY_KINDS = frozenset({'faceplace'})
 MERGED = {'ad_intros': 'surveys'}
 # The two settings Skip Promos replaced: Skip Ad Intros, and Skip Upsell Intros (the openings' store, Facebook and
 # other-game plugs).
+# What Happened To Colt's hand-off between its halves (SHS's Part 1 and CoD's Part 2), kept whatever kinds are on (owner,
+# 2026-12-09): since ROADMAP 3.67 its question opens the other half here, so it's the story's way on, not a plug. By
+# digest: Part 1's "To find out what happens next..." and "Find out what happens next by downloading..." lines and its
+# "check out 'Cause of Death'?" question; Part 2's opening "Want to know who Colt is..." and "Download 'What Happened to
+# Colt, Part 1'..." lines and its closing "check out 'Surviving High School'?" question.
+HANDOFFS = {
+    'What_Happened_To_Colt_1.exp': frozenset(('434f6358c9f7b1b4', '92bff7a36bebc0e2', 'da1e8ed51e8334ec')),
+    'What_Happened_To_Colt_Part_2.exp': frozenset(('cc8086696ad7dedc', '618f428fd9ca558c', '775326ce61f36277')),
+}
+
 LEGACY = {'skip_ad_intros': ('surveys',), 'skip_upsell_intros': ('store', 'social', 'other')}
 
 
@@ -148,6 +158,8 @@ class PromoFilter:
         """The option to answer a choice with for the player (Surveys & Link Questions), by its index, or None (theirs)."""
         if 'surveys' not in self.kinds:
             return None
+        if digest(str(details.get('text') or '')) in HANDOFFS.get(self.episode, ()):
+            return None                         # (What Happened To Colt's hand-off: the player's own)
         options = [str(option) for option in details.get('options') or ()]
         enabled = details.get('enabled') or [True] * len(options)
         wanted = self.surveys.BY_OPTIONS.get(options_digest(options))
@@ -179,6 +191,9 @@ class PromoFilter:
         if not self.kinds:
             return None
         key = digest(text)
+        if key in HANDOFFS.get(self.episode, ()):
+            self.reworded = False               # (What Happened To Colt's hand-off stays: a story line)
+            return None
         if 'surveys' in self.kinds:
             survey = self._survey_line(key, text)
             if survey == 'connector':
