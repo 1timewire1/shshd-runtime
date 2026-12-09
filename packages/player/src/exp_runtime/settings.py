@@ -117,6 +117,11 @@ class AppSettings:
         if values != self.preferences:
             self._write(preferences=values)
 
+    def clear_per_game(self):
+        """Every game's own settings forgotten (the game chooser's Reset Settings)."""
+        if self.per_game:
+            self._write(per_game={})
+
     def set_game_preferences(self, game, values):
         """A game's own values of the per-game settings (`game`: a chooser key); written only when one changed."""
         if not isinstance(game, str) or not valid_start(game) or game in START_IN[:2]:

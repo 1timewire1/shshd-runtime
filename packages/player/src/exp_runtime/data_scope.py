@@ -29,6 +29,11 @@ def file_title(title):
     return re.sub(r'\s+', ' ', text) or 'Game'
 
 
+def possessive(title):
+    """"New Rules'" and "High School Story's", for the texts naming a game's own."""
+    return f"{title}'" if title.endswith('s') else f"{title}'s"
+
+
 @dataclass(frozen=True)
 class DataScope:
     key: str                            # the chooser's key: `shs`, `cod`, `shs/hss`

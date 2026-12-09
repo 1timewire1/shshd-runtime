@@ -260,22 +260,81 @@ class LibraryActionTests(unittest.TestCase):
         app.reset_names(app.state)
         self.assertEqual((app.state.names, app.state.name_sets), ({}, {'new_rules': {}}))
 
-    def test_reset_settings_puts_every_shared_option_back_and_keeps_the_games_own_data(self):
-        from exp_runtime.menu import preference_defaults
+    def reset_app(self):
         from exp_runtime.settings import AppSettings
         app = self.app()
         app.settings = AppSettings(self.root / 'settings.json')
         app.state.shared = app.settings
         app.settings.set_start_in('cod')
         app.settings.set_update_check(False)
-        app.state.autoplay, app.state.music_volume, app.state.warp_unlocked = True, 10, True
         app.apply_hires_portraits = app.sync_controller = app.menu_music_changed = lambda *a, **k: None
         app.set_update_check = app.settings.set_update_check
-        app.reset_settings()
-        self.assertEqual({key: getattr(app.state, key) for key in preference_defaults()}, preference_defaults())
+        app.own_title_tune = lambda: 'shs'
+        app.state.use_game('shs')
+        return app
+
+    def test_reset_settings_in_a_game_asks_which_and_keeps_the_rest(self):
+        # Owner, 2026-12-09 (ROADMAP 3.69): This Game's Settings, Shared Settings or Both; Start In, the folders and
+        # Check for Updates are the chooser's to reset.
+        from exp_runtime.menu import PER_GAME_PREFERENCES, preference_defaults
+        defaults = preference_defaults()
+        app = self.reset_app()
+        app.state.autoplay, app.state.music_volume, app.state.warp_unlocked = True, 10, True
+        app.state.choice_hints, app.state.skip_minigames = True, True
+        app.state.persist()
+        app.settings.set_game_preferences('cod', dict(choice_hints=True))   # another game's own
+        title, text = app.reset_settings('game')
+        self.assertIn("Surviving High School's own settings", text)
+        self.assertEqual((app.state.choice_hints, app.state.skip_minigames), (defaults['choice_hints'], defaults['skip_minigames']))
+        self.assertEqual((app.state.autoplay, app.state.music_volume), (True, 10))      # the shared ones stay
+        self.assertEqual(app.settings.per_game['shs']['choice_hints'], defaults['choice_hints'])
+        app.state.choice_hints = True
+        app.reset_settings('shared')
+        self.assertEqual((app.state.autoplay, app.state.music_volume), (defaults['autoplay'], defaults['music_volume']))
+        self.assertTrue(app.state.choice_hints)                                      # the game's own stay
+        app.state.autoplay = True
+        app.reset_settings('both')
+        shared = {key for key in defaults if key not in PER_GAME_PREFERENCES}
+        self.assertEqual({key: getattr(app.state, key) for key in shared}, {key: defaults[key] for key in shared})
+        self.assertEqual((app.state.choice_hints, app.state.ch_dialogue), (defaults['choice_hints'], 'off'))
         self.assertTrue(app.state.warp_unlocked)                           # a game's own progress stays
-        self.assertEqual((app.settings.start_in, app.settings.check_for_updates), ('auto', True))
+        self.assertEqual((app.settings.start_in, app.settings.check_for_updates), ('cod', False))
+        self.assertEqual(app.settings.per_game['cod'], dict(choice_hints=True))      # other games' own stay
         self.assertEqual(app.settings.preferences['music_volume'], 50)
+
+    def test_the_choosers_reset_settings_puts_back_everything(self):
+        from exp_runtime.desktop_app_hd import AppOptions
+        from exp_runtime.menu import preference_defaults
+        app = self.reset_app()
+        app.settings.set_game_preferences('cod', dict(choice_hints=True))
+        app.settings.set_preferences(dict(autoplay=True))
+        options = AppOptions.__new__(AppOptions)
+        notices = []
+        options.app, options.notice = app, lambda *a: notices.append(a)
+        app.shape_window = lambda: None
+        options.reset()
+        self.assertEqual(app.settings.per_game, {})
+        self.assertEqual(app.settings.preferences['autoplay'], preference_defaults()['autoplay'])
+        self.assertEqual((app.settings.start_in, app.settings.check_for_updates), ('auto', True))
+        self.assertEqual(notices[0][0], 'Settings Reset')
+
+    def test_reset_settings_page_offers_three_choices_then_confirms(self):
+        from exp_runtime.application_hd import HdShell
+        shell = HdShell.__new__(HdShell)
+        app = self.reset_app()
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}))
+        shell.app = app
+        shown, asked = [], []
+        shell.pause = SimpleNamespace(show_rows=lambda *args, **kwargs: shown.append((args, kwargs)))
+        shell.confirm = lambda title, message, verb, run: asked.append((title, message, run))
+        HdShell.activate(shell, ('pause_action', 'reset_settings'))
+        (screen, title, rows, parent), kwargs = shown[0]
+        self.assertEqual((screen, parent), ('data:reset_settings', 'data'))
+        self.assertEqual([label for _, label in rows], ["This Game's Settings", 'Shared Settings', 'Both'])
+        self.assertIn("New Rules' own settings", kwargs['text'])
+        HdShell.activate(shell, ('pause_action', rows[0][0]))
+        self.assertEqual(asked[0][0], 'Reset Settings?')
+        self.assertIn("New Rules' own settings", asked[0][1])
 
     def test_storage_counts_each_part_of_the_folder(self):
         app = self.app()
@@ -540,7 +599,13 @@ class LibraryActionTests(unittest.TestCase):
         app.state.shared = app.settings
         app.apply_hires_portraits = app.sync_controller = app.menu_music_changed = lambda *a, **k: None
         app.set_update_check = app.settings.set_update_check
-        app.reset_settings()
+        app.reset_settings()                                                 # a game's keeps the folders (3.69)
+        self.assertEqual(app.settings.export_folder, str(self.root / 'Exports'))
+        from exp_runtime.desktop_app_hd import AppOptions
+        options = AppOptions.__new__(AppOptions)
+        options.app, options.notice = app, lambda *a: None
+        app.shape_window = lambda: None
+        options.reset()                                                      # the chooser's: the complete reset
         self.assertEqual((app.settings.backup_folder, app.settings.export_folder), (None, None))
         self.assertEqual(app.backup_folder(), default / 'SHSHD Runtime Backups')
 

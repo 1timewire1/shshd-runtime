@@ -179,7 +179,10 @@
   Split Packs is offered in SHS and CoD themselves. The game chooser's Data Management still acts on whole libraries.
   Every add-on game now keeps its own names: the X360 stories, Claire Hart Classic, Secret in the Shadows and add-ons
   made by players shared SHS's or CoD's table before. Each starts from a copy of it, and Secret in the Shadows' case
-  journal moves out of CoD's table into its own.
+  journal moves out of CoD's table into its own. Reset Settings in a game asks what to put back: This Game's Settings
+  (its look, music, hints and mini-game options), Shared Settings (the options every game shares) or Both; the game
+  chooser's Reset Settings is the complete reset, every game's own settings, Start In and the chosen folders included
+  (before, other games' own settings survived it).
 - **Choice Hints' look on SHS HD's rows** (ROADMAP 1.15). A hinted row keeps its own colour under a soft wash of the
   hint's, with a coloured bar on its left edge, as the Claire Hart skin's rows already had; it was the whole row filled.
   The older choice box draws them the same way.

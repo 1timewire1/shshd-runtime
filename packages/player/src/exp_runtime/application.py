@@ -118,7 +118,7 @@ EPISODE_CHOICES = {
 # shshd-runtime (owner, 2026-12-09; ROADMAP 3.69, DATA_MANAGEMENT_PLAN.md): the Data Management actions that act on the
 # open game alone (data_scope.game_scope), each added as its stage scopes it; the rest still act on the whole library.
 SCOPED_ACTIONS = frozenset({'delete_saves', 'reset_names', 'mark_read', 'mark_trophies', 'delete_episodes',
-                            'export_episodes', 'reset_trees'})
+                            'export_episodes', 'reset_trees', 'reset_settings'})
 RESTORE_ROWS = 8                # Restore Progress lists this many of the newest backups
 # Backups / Exports Folder (a computer's, owner 2026-10-30): settings key -> (the file browser's kind, its Data page).
 FOLDER_ROWS = {'backup_folder': ('backups', 'data:progress'), 'export_folder': ('exports', 'data:episodes')}
@@ -588,19 +588,24 @@ class Application:
         self.shot_cache.pop(record['id'], None)
         self.refresh_saves()
 
-    def reset_settings(self):
-        """Reset Settings: every shared option at its default (menu.preference_defaults), Start In and Check for
-        Updates too; saves, names and each game's own data stay."""
-        for key, value in preference_defaults().items():
-            setattr(self.state, key, value)
+    # Reset Settings in a game (owner, 2026-12-09; ROADMAP 3.69): what it puts back, and its page's rows.
+    RESET_PARTS = (('game', "This Game's Settings"), ('shared', 'Shared Settings'), ('both', 'Both'))
+
+    def reset_settings(self, part='both'):
+        """Reset Settings in a game (owner, 2026-12-09; ROADMAP 3.69): `part` 'game' puts the open game's own settings
+        (menu.PER_GAME_PREFERENCES: its Story UI, Backdrop, Title Screen Music, Choice Hints...) back to its defaults,
+        'shared' the options every game shares (menu.preference_defaults less those), 'both' both. Other games' own
+        settings, Start In, the aspect ratio, the chosen folders and Check for Updates stay: the game chooser's Reset
+        Settings (AppOptions.reset) puts back everything. Saves, names and each game's own data stay."""
+        from .menu import PER_GAME_PREFERENCES
+        defaults = preference_defaults()
+        if part in ('shared', 'both'):
+            for key, value in defaults.items():
+                if key not in PER_GAME_PREFERENCES:
+                    setattr(self.state, key, value)
+        if part in ('game', 'both'):
+            self.reset_game_settings(defaults)
         self.state.persist()
-        self.settings.set_start_in('auto')
-        self.set_aspect_ratio(None)
-        for key in ('backup_folder', 'export_folder'):
-            if getattr(self.settings, key, None) is not None:
-                self.settings.set_folder(key, None)
-        if not self.settings.check_for_updates:
-            self.set_update_check(True)
         self.apply_hires_portraits()
         self.apply_ms3_characters()
         self.apply_java_look()
@@ -610,7 +615,33 @@ class Application:
         self.apply_ch_portraits()
         self.sync_controller()
         self.menu_music_changed()
-        return 'Settings Reset', 'Every option is back to its default.'
+        from .data_scope import possessive
+        own = possessive(self.data_title('reset_settings'))
+        return 'Settings Reset', {'game': f'{own} own settings are back to their defaults.',
+                                  'shared': 'The options every game shares are back to their defaults.'}.get(
+            part, f'{own} own settings and the options every game shares are back to their defaults.')
+
+    def reset_game_settings(self, defaults):
+        """The open game's own settings at its defaults: as a game opened the first time takes them (MenuState.use_game),
+        from the defaults rather than the shared values: Story UI on its own skin (else Off), Backdrop on its own
+        add-on's, Title Screen Music on its own tune."""
+        from .game_chooser import own_backdrop, own_skin
+        from .menu import PER_GAME_PREFERENCES
+        values = {name: defaults[name] for name in PER_GAME_PREFERENCES if name in defaults}
+        values['title_music'] = 'default'
+        skin = backdrop = None
+        if self.game_view is not None:
+            skin = own_skin(self.library.game_id, self.game_view['packs'])
+            backdrop = own_backdrop(self.library.game_id, self.game_view['sub'])
+        values['ch_dialogue'] = skin or 'off'
+        if backdrop is not None:
+            values['ch_backdrop'] = backdrop
+        settings = getattr(self, 'settings', None)
+        if settings is not None and hasattr(settings, 'set_game_preferences'):
+            self._attempt(lambda: settings.set_game_preferences(self.chooser_key, values))
+        for name, value in values.items():
+            setattr(self.state, name, value)
+        self.use_game_preferences()
 
     def report_progress(self, text):
         """How far an import has got, from the worker: the busy card's line."""

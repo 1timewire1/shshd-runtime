@@ -443,17 +443,19 @@ class AppOptions:
         elif kind == 'pause_action' and command[1].startswith('sync_device:'):
             app.sync_flow().choose(command[1])
         elif kind == 'pause_action' and command[1] == 'reset_settings':
-            self.ask = ('Reset Settings?', 'Every option (both games share them) goes back to its default: Start In, '
-                        'Check for Updates and the chosen folders too. Saves and names stay.', ('No', 'Reset'),
-                        (None, self.reset))
+            self.ask = ('Reset Settings?', 'Every option goes back to its default: the ones every game shares, each '
+                        "game's own, Start In, Check for Updates and the chosen folders too. Saves and names stay.",
+                        ('No', 'Reset'), (None, self.reset))
 
     def reset(self):
-        """Reset Settings, with no library open: the shared options at their defaults, Start In, the chosen folders
-        and Check for Updates too (Application.reset_settings does the same with one)."""
+        """Reset Settings on the game chooser, the complete reset: the shared options at their defaults, every game's
+        own settings forgotten (each takes the defaults when it opens next), Start In, the chosen folders and Check for
+        Updates too (owner, 2026-12-09; ROADMAP 3.69: a game's Reset Settings asks what of its own to put back)."""
         from .menu import preference_defaults
         from .settings import FOLDERS
         app = self.app
         app.settings.set_preferences(preference_defaults())
+        app.settings.clear_per_game()
         app.settings.set_start_in('auto')
         app.settings.set_aspect_ratio(None)
         getattr(app, 'shape_window', lambda: None)()

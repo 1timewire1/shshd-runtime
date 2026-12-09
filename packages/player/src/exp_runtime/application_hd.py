@@ -54,8 +54,6 @@ DATA_CONFIRMATIONS = {
     'delete_saves': ('Delete All Saves?', 'Every saved game of ~game~ will be deleted, with the Decision Tree\'s '
                      'saved scenes, the finished marks, the trophies and the lines read. Episodes, names and settings '
                      'stay.', 'Delete'),
-    'reset_settings': ('Reset Settings?', 'Every option (both games share them) goes back to its default: Start In, '
-                       'Check for Updates and the chosen folders too. Saves and names stay.', 'Reset'),
     'verify_library': ('Verify Library?', 'Every file of ~game~ is checked against its checksum, which can take a few '
                        'minutes. A damaged episode\'s file is removed: adding the episode again restores it.', 'Verify'),
     'rebuild_previews': ('Rebuild Previews?', 'Every episode preview of ~game~ is drawn again from its title card, '
@@ -1039,6 +1037,24 @@ class HdShell:
             self.app.open_split_packs()
         elif kind == 'pause_action' and command[1].startswith('split:'):
             self.app.split_command(command[1])
+        elif kind == 'pause_action' and command[1] == 'reset_settings':
+            # In a game it asks what to put back (owner, 2026-12-09; ROADMAP 3.69): the complete reset, with Start In
+            # and the folders, is the game chooser's.
+            from .data_scope import possessive
+            own = possessive(self.app.data_title('reset_settings'))
+            self.pause.show_rows('data:reset_settings', 'Reset Settings',
+                                 [(f'reset_settings:{part}', label) for part, label in self.app.RESET_PARTS], 'data',
+                                 text=f"Put back {own} own settings, the options every game shares, or both. "
+                                      'Saves, names and the other games\' own settings stay.')
+        elif kind == 'pause_action' and str(command[1]).startswith('reset_settings:'):
+            from .data_scope import possessive
+            part = command[1].split(':', 1)[1]
+            own = possessive(self.app.data_title('reset_settings'))
+            what = {'game': f'{own} own settings (its look, music, hints and mini-game options) go',
+                    'shared': 'The options every game shares (sound, text, Autoplay, Skip Ahead...) go',
+                    'both': f'{own} own settings and the options every game shares go'}[part]
+            self.confirm('Reset Settings?', f'{what} back to their defaults. Saves and names stay.', 'Reset',
+                         lambda: self.notify(*self.app.reset_settings(part)))
         elif kind == 'pause_action' and command[1] in DATA_CONFIRMATIONS:
             title, message, verb = DATA_CONFIRMATIONS[command[1]]
             action = getattr(self.app, command[1])
