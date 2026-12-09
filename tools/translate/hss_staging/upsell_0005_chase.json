@@ -56,7 +56,7 @@
       }
     },
     "intro_upsell_0005_chase_5": {
-      "bg": "ch:bg_ill_int_elevator_executive_fancy_neutral", "music": "music_romance_wistful",
+      "bg": "ch:bgz_ill_int_elevator_executive_fancy_neutral", "music": "music_romance_wistful",
       "lines": {
         "12": {"bg": "ch:bgz_romance_int_gala_formal_neutral", "music": "music_adventure_exciting"}
       }

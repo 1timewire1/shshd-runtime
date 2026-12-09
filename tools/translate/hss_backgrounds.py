@@ -380,7 +380,7 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_ext_downtown_shops_night',
                      'ch:bgz_romance_int_dashboard_safari_day',
                      'ch:bgz_romance_int_store_general_rustic_neutral',
-                     'ch:bg_ill_int_elevator_executive_fancy_neutral',
+                     'ch:bgz_ill_int_elevator_executive_fancy_neutral',
                      'ch:bgz_romance_int_shop_clothing_neutral',
                      'ch:bgz_romance_ext_football_field_day',
                      'ch:bgz_romance_ext_football_field_night',
