@@ -101,7 +101,8 @@ class MessagePanelTests(unittest.TestCase):
                     (('engine', 'message_panel', 'text'), 'Replaced'),
                     (('engine', 'message_panel'), None), (('pending',), None),
                     (('pending', 'name'), 'unhandled_yield'),
-                    (('pending', 'details'), {'elapsed_ms': 1000})]
+                    (('pending', 'details'), {'elapsed_ms': 1000}),
+                    (('pending', 'details'), {'read_before': 'yes'})]
         for path, value in changes:
             state = s.snapshot(); target = state
             for key in path[:-1]:
@@ -109,6 +110,13 @@ class MessagePanelTests(unittest.TestCase):
             target[path[-1]] = value
             with self.subTest(path=path, value=value), self.assertRaises(SaveError):
                 Session.from_snapshot(r, state)
+
+    def test_a_panel_noted_as_read_saves_and_loads(self):
+        # (Show Read Lines marks the panel read_before; a save there was refused as corrupt, g54 2026-12-09)
+        r = resources(); s = Session(r); s.read_lines = set()
+        self.assertEqual(s.advance().details, {'read_before': False})
+        restored = Session.from_snapshot(r, json.loads(json.dumps(s.snapshot())))
+        self.assertEqual((restored.pending.name, restored.pending.details), ('message_panel', {'read_before': False}))
 
     def test_dynamic_and_empty_strings_bad_input_and_missing_arguments(self):
         r = Resources(program(*host_call(33, -1, 0x7ff5, -20), 0x33))

@@ -22,6 +22,9 @@
   whatever Skip Promos kinds are on, since it's the story's way on. Part 2 opened from Part 1's question skips its own
   opening (the "Want to know who Colt is" lines and its "check out Surviving High School?" question) and starts straight
   into the story; opened any other way, that opening stays.
+- **A game saved at a message screen loads again.** Since Show Read Lines (2026-11-29), a save taken while a message
+  screen (a story's closing card, What Happened To Colt, Part 1's after its link question) was up was refused as corrupt
+  and set aside. It loads now, and a save already set aside that way can be put back under its name.
 - **Autoplay Speed** (ROADMAP 3.60). General has a Slow / Normal / Fast choice under Autoplay Dialogue: how long a line
   stays once it's out before Autoplay moves on (1.5 s, 0.75 s as before, 0.3 s; a title card twice that). It's shared
   like Autoplay, and the story's pause menu has it too.

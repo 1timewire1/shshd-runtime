@@ -2908,7 +2908,10 @@ class Session:
                         raise SaveError('Invalid poll download state')
                 elif name == 'message_panel':
                     panel = engine.message_panel
-                    if (panel is None or len(request.args) < 3 or details
+                    # (G2's `read_before`, Show Read Lines, is the one detail a panel has: since abd63352 a save at a
+                    # panel kept it, and was set aside as corrupt here until 2026-12-09, Colt Part 1's link question)
+                    if (panel is None or len(request.args) < 3 or set(details) - {'read_before'}
+                            or type(details.get('read_before', False)) is not bool
                             or panel.argument != request.args[2]
                             or panel.title != engine.read_text(session.vm, request.args[0])
                             or panel.text != engine.read_text(session.vm, request.args[1])):
