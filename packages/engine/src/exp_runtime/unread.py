@@ -455,6 +455,55 @@ def known(library, record):
     return found
 
 
+def _work_state(library):
+    """The library's background counting: the episodes waiting, its worker thread (None while idle), and how many counts
+    it has made (`made`)."""
+    state = getattr(library, '_unread_work', None)
+    if state is None:
+        state = dict(wanted={}, worker=None, made=0)
+        try:
+            library._unread_work = state
+        except AttributeError:
+            pass
+    return state
+
+
+def request(library, record):
+    """Have an episode counted on the library's one background worker, and kept (`known` finds it then). Each episode
+    is counted once however many lists ask: each list used to start its own thread, and on the g54 (2026-12-09) a few
+    sorts in High School Story's 426 episodes had 18 counting at once, the same episodes in several, the menu stalled
+    13-23 s a tap."""
+    if not counted(record):
+        return
+    with _lock:
+        state = _work_state(library)
+        if record['id'] in _held(library) or record['id'] in state['wanted']:
+            return
+        state['wanted'][record['id']] = record
+        if state['worker'] is None:
+            state['worker'] = threading.Thread(target=_count_wanted, args=(library, state), name='episode-unread',
+                                               daemon=True)
+            state['worker'].start()
+
+
+def _count_wanted(library, state):
+    while True:
+        with _lock:
+            if not state['wanted']:
+                state['worker'] = None
+                return
+            _, record = state['wanted'].popitem()
+        measure(library, record)
+        with _lock:
+            state['made'] += 1
+
+
+def made(library):
+    """How many counts the library's worker has made (a list's kept rows draw again when it changes)."""
+    with _lock:
+        return _work_state(library)['made']
+
+
 def measure(library, record):
     """Count an episode (on a background thread: about 70 ms on a PC) and keep it. An episode that can't be read counts
     as nothing, which no row shows."""

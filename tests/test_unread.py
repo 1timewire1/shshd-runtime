@@ -185,6 +185,31 @@ class KeptTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             unread.decode(unread.encode(made)[:-1])
 
+    def test_lists_asking_together_get_each_count_made_once_on_one_worker(self):
+        # (g54, 2026-12-09: each sort's new list started its own thread; 18 counted High School Story at once)
+        import threading
+        import time
+        gate = threading.Event()
+        opened = self.library.open_episode
+
+        def slow(key):
+            gate.wait(5)
+            return opened(key)
+        self.library.open_episode = slow
+        records = [dict(id=c * 64, name=f'{c}.exp', pack_id=101) for c in 'abc']
+        for _ in range(3):                                  # (three lists, each asking for every row)
+            for record in records:
+                unread.request(self.library, record)
+        workers = [t for t in threading.enumerate() if t.name == 'episode-unread']
+        self.assertEqual(len(workers), 1)
+        gate.set()
+        workers[0].join(5)
+        self.assertEqual(sorted(self.opened), [r['id'] for r in records])
+        self.assertEqual(unread.made(self.library), 3)
+        unread.request(self.library, records[0])            # (made: nothing more to do)
+        time.sleep(0.05)
+        self.assertEqual(len(self.opened), 3)
+
     def test_an_uncounted_story_or_an_unreadable_one_shows_nothing(self):
         self.assertIsNone(unread.measure(self.library, dict(id='t' * 64, pack_id=31700)))
         self.assertEqual(self.opened, [])

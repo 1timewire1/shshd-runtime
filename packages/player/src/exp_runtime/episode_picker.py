@@ -47,11 +47,9 @@ class PickerModel:
         `grid_sorts`: an add-on game's list (`grid`, game_chooser.game_list_rows) takes the sort too (owner,
         2026-12-06)."""
         self.library = library
-        # ROADMAP 3.65's counts (unread.py), made on a background thread as the rows ask for them
-        self._count_lock = threading.Lock()
-        self._count_wanted, self._count_thread, self._percents = {}, None, {}
+        # ROADMAP 3.65's counts (unread.py), made on the library's background worker as the rows ask for them
+        self._percents = {}
         self.reading, self.unread_waiting = reading, set()
-        self.counted = 0                # counts made while this list is up (the list's row cache redraws for each)
         self.title_language = title_language
         self.mega_label = mega_label
         self.chronological = chronological
@@ -183,23 +181,14 @@ class PickerModel:
         """An episode's unread.Count, or None until it's made: then a background thread counts it (about 70 ms an episode
         on a PC, most of it reading the file), and the library keeps it."""
         found = unread.known(self.library, record)
-        if found is None and unread.counted(record):
-            with self._count_lock:
-                self._count_wanted[record['id']] = record
-                if self._count_thread is None:
-                    self._count_thread = threading.Thread(target=self._count_wanted_ones, name='episode-unread', daemon=True)
-                    self._count_thread.start()
+        if found is None:
+            unread.request(self.library, record)
         return found
 
-    def _count_wanted_ones(self):
-        while True:
-            with self._count_lock:
-                if not self._count_wanted:
-                    self._count_thread = None
-                    return
-                _, record = self._count_wanted.popitem()
-            unread.measure(self.library, record)
-            self.counted += 1
+    @property
+    def counted(self):
+        """Counts the library has made in the background (the list's row cache redraws for each)."""
+        return unread.made(self.library)
 
     def read_percent(self, record, keys):
         """A row's percentage read (owner, 2026-12-06, from a tester's idea; ROADMAP 3.65): 0 to 99 once a line of the
