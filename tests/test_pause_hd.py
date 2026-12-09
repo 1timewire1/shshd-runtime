@@ -233,6 +233,12 @@ class HdPauseTests(unittest.TestCase):
         self.assertEqual(command, ('pause_cycle', 'export_folder'))
         self.assertEqual((rect.x, rect.width), (PANEL_X, PANEL_W))
 
+    def test_an_add_on_games_library_page_offers_delete_game_by_its_title(self):
+        # Owner, 2026-12-09 (ROADMAP 3.69): Delete Library is the chooser's; an add-on game has Delete <Game>.
+        self.settings.update(library_info=True, delete_game=True, delete_game_label='Delete New Rules')
+        self.assertEqual(self.menu.option_rows('data:library', self.settings, self.menu.strings()),
+                         [('action', 'Library Info', 'library_info'), ('action', 'Delete New Rules', 'delete_game')])
+
     def test_aspect_ratio_is_generals_first_choice_and_opens_a_page_of_the_shapes(self):
         from exp_runtime.desktop_pause_hd import ASPECT_LABEL, ASPECT_NAMES
         self.settings.update(aspect_ratio=ASPECT_NAMES['fit'], preferred_language='English')

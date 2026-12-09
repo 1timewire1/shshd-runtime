@@ -189,7 +189,11 @@
   from inside a game sends that game alone: its saved games, names, marks and episodes, and its own settings in place of
   the shared options; the receiving device replaces only that game's progress (backing up that game's first, when
   asked) and keeps its other games as they are. The game chooser still syncs whole libraries. Both devices need this
-  version (sync protocol 4).
+  version (sync protocol 4). In a game, the Library page's Library Info, Storage, Verify Library, Rebuild Previews
+  and Add-Ons show that game (Storage lists the parts its library's games share apart); Rebuild HD Art still rebuilds
+  the whole library's, which its games share, and says so. Delete Library is on the game chooser only, and an add-on
+  game has Delete <Game> instead: its episodes, progress and the add-ons no other game uses go, and it asks whether
+  its names and own settings go too, then returns to SHS's or CoD's menu. SHS and CoD have no in-game delete.
 - **Choice Hints' look on SHS HD's rows** (ROADMAP 1.15). A hinted row keeps its own colour under a soft wash of the
   hint's, with a coloured bar on its left edge, as the Claire Hart skin's rows already had; it was the whole row filled.
   The older choice box draws them the same way.

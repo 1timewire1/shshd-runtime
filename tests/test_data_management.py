@@ -696,6 +696,101 @@ class LibraryActionTests(unittest.TestCase):
         before = [m for _, m in app.backups() if m.get('note') == 'before sync']
         self.assertEqual((len(before), before[0].get('scope')), (1, 'shs/nr'))   # New Rules' own, listed there
 
+    def test_in_an_add_on_game_the_library_page_shows_that_game(self):
+        # Owner, 2026-12-09 (ROADMAP 3.69): Info, Storage, Verify and Rebuild Previews cover the open game.
+        from unittest.mock import patch
+        app = self.game_backup_app()
+        directory = app.library.directory
+        app.library.manifest, app.library.kind, app.library.profile = {}, 'apk', 'shs-1.0'
+        app.library.game_title = 'Surviving High School'
+        app.library.addons = []
+        (directory / 'content').mkdir(exist_ok=True)
+        (directory / 'content' / 'n.exp').write_bytes(b'n' * 10)
+        (directory / 'content' / 'a.exp').write_bytes(b'a' * 1000)
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}))
+        info = app.library_info()
+        self.assertTrue(info.startswith('New Rules, in the Surviving High School library'))
+        self.assertIn('Episodes: 1.', info)
+        self.assertIn('Saved games: 1.', info)
+        self.assertIn('Names remembered: 1.', info)                         # (its own table: SHS's $USR is not)
+        storage = app.storage_text(app.library)
+        self.assertIn('Episodes: 10 bytes', storage)
+        self.assertIn("Shared with the Surviving High School library's other games:", storage)
+        self.assertEqual([name for name, *_ in app.library_files(app.library)], ['N'])
+        thumbs = directory / 'thumbs'
+        thumbs.mkdir()
+        for name in ('a.jpg', 'n.jpg', 'n.none'):
+            (thumbs / name).write_bytes(b'x')
+        with patch('exp_runtime.application.PickerModel', lambda library: SimpleNamespace(records=library.episodes)), \
+                patch('exp_runtime.episode_thumbnails.ensure', lambda library, records, progress: len(records)):
+            self.assertEqual(app.rebuild_previews(app.library), 1)
+        self.assertEqual(sorted(path.name for path in thumbs.iterdir()), ['a.jpg'])   # SHS's stays
+        app.game_view = None                     # SHS itself: its own, as New Rules is a game of the library
+        self.assertEqual([name for name, *_ in app.library_files(app.library)], ['A', 'Football Star'])
+
+    def delete_game_app(self):
+        """game_backup_app open as New Rules, its add-on `nr` imported, and SHS's X360 skin (an add-on no episode needs)."""
+        from unittest.mock import Mock
+        app = self.game_backup_app()
+        library = app.library
+        library.game_title = 'Surviving High School'
+        library.addons = [dict(id='nr1', addon='nr', revision=1, title='NR', file='content/nr.zip'),
+                          dict(id='x1', addon='x360', revision=1, title='X360', file='content/x.zip'),
+                          dict(id='s1', addon='shared', revision=1, title='Shared', file='content/s.zip')]
+        library.listed_addons = library.addons
+        needs = {'n': (('nr', 1), ('shared', 1)), 'a': (('shared', 1),)}
+        library.episode_requires = lambda record: needs.get(record['id'], ())
+        library.remove_episodes = Mock(side_effect=lambda ids: len(ids))
+        library.remove_addons = Mock(side_effect=lambda ids: len(ids))
+        library.forget_episode_files = Mock()
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}), addon='nr')
+        app.settings = SimpleNamespace(clear_game_preferences=Mock())
+        app._attempt = lambda operation: operation()
+        app.start_data_job = lambda title, work, done: done(work(library))
+        app._switch_to = Mock()
+        app.screen = 'main'
+        app.shell = SimpleNamespace(notify=Mock(), fading=False, leave=lambda then: then())
+        app.state.stores = {'new_rules': {'k': 1}, '': {'j': 2}}
+        return app
+
+    def test_delete_game_takes_its_episodes_progress_and_own_add_ons_and_asks_about_names(self):
+        from unittest.mock import patch
+        games = [dict(key='shs/nr', sub='nr', title='New Rules', addon='nr', packs=frozenset({31300}))]
+        for names in (False, True):
+            self.root = self.root / f'names-{names}'                     # (a library of its own each time)
+            with self.subTest(names=names), patch('exp_runtime.game_chooser.library_games', lambda library: games):
+                app = self.delete_game_app()
+                directory = app.library.directory
+                self.assertIn("New Rules's 1 episode", app.delete_game_text())
+                app.delete_game(names)
+                app.library.remove_episodes.assert_called_once_with(['n'])
+                app.library.remove_addons.assert_called_once_with(['nr1'])       # (not x360, nor `shared`: SHS's 'a')
+                self.assertFalse((directory / 'saves' / 'n.shs-auto.json').exists())
+                self.assertTrue((directory / 'saves' / 'b.shs-auto.json').exists())
+                self.assertEqual(app.state.finished, {'a'})
+                self.assertEqual('new_rules' in app.state.name_sets, not names)
+                self.assertEqual('new_rules' in app.state.stores, not names)
+                self.assertEqual(app.state.names, {'$USR': 'Zoe'})               # SHS's own stay
+                self.assertEqual(app.settings.clear_game_preferences.called, names)
+                app._switch_to.assert_called_once_with('shs')                    # back to SHS's menu
+                self.assertIn('New Rules was deleted: 1 episode and 1 add-on', app.shell.notify.call_args.args[1])
+
+    def test_manage_add_ons_lists_the_add_ons_of_the_game_open(self):
+        from unittest.mock import patch
+        games = [dict(key='shs/nr', sub='nr', title='New Rules', addon='nr', packs=frozenset({31300}))]
+        app = self.delete_game_app()
+        with patch('exp_runtime.game_chooser.library_games', lambda library: games):
+            self.assertEqual([a['id'] for a in app.listed_addons_of(app.library)], ['nr1', 's1'])
+            app.game_view = None                     # SHS: what its episodes need, and the X360 skin no episode needs
+            self.assertEqual([a['id'] for a in app.listed_addons_of(app.library)], ['x1', 's1'])
+
+    def test_delete_game_is_an_add_on_games_alone(self):
+        app = self.delete_game_app()
+        app.game_view = None
+        app.delete_game(True)
+        app.library.remove_episodes.assert_not_called()
+        self.assertTrue((app.library.directory / 'saves' / 'n.shs-auto.json').exists())
+
     def test_a_chosen_folder_takes_backups_and_exports_and_restore_still_finds_the_default_ones(self):
         from exp_runtime.settings import AppSettings
         app = self.episode_app()

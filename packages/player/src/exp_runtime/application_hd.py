@@ -59,7 +59,8 @@ DATA_CONFIRMATIONS = {
     'rebuild_previews': ('Rebuild Previews?', 'Every episode preview of ~game~ is drawn again from its title card, '
                          'which can take a few minutes.', 'Rebuild'),
     'rebuild_hd_art': ('Rebuild HD Art?', 'The HD pictures ~game~ shows in standard episodes are found again in your '
-                       'HD files, which can take a few minutes.', 'Rebuild'),
+                       'HD files, which can take a few minutes. Every game of the library shares them, so this rebuilds '
+                       'them all.', 'Rebuild'),
 }
 # The Episodes page's rows that open an episode list to choose from (application.EPISODE_CHOICES).
 EPISODE_LISTS = ('delete_episodes', 'export_episodes', 'reset_trees', 'mark_read', 'mark_trophies')
@@ -445,10 +446,13 @@ class HdShell:
         # Data Management's rows (main menu only).
         if self.app.library.listed_addons:
             settings['manage_addons'] = True
+        # (Delete Library is the game chooser's; an add-on game has Delete <Game>: owner, 2026-12-09, ROADMAP 3.69)
         for key in ('add_episodes', 'open_library', 'library_info', 'storage', 'verify_library', 'reset_names',
-                    'delete_saves', 'reset_settings', 'back_up', 'restore', 'sync_send', 'sync_receive',
-                    'delete_library') + EPISODE_LISTS:
+                    'delete_saves', 'reset_settings', 'back_up', 'restore', 'sync_send', 'sync_receive') + EPISODE_LISTS:
             settings[key] = True
+        if self.app.game_view is not None:
+            settings['delete_game'] = True
+            settings['delete_game_label'] = f'Delete {self.app.game_view["title"]}'
         if getattr(state, 'show_trophies', 'earned') == 'off':
             settings.pop('mark_trophies', None)          # (Show Trophies off hides Mark Trophies too; owner, 2026-11-28)
         sync = getattr(self.app, 'sync', None)
@@ -1005,7 +1009,20 @@ class HdShell:
             # G5 (owner, 2026-11-29): the open game's trophies, still to earn and earned
             self.pause.show_text('extras:trophies', 'Trophies', self.app.trophy_list_text(), 'options:extras')
         elif kind == 'pause_action' and command[1] == 'library_info':
-            self.pause.show_text('data:info', 'Library Info', self.app.library_info(), 'data:library')
+            # (a job: in a game, its add-ons are found by reading its episodes' files: ROADMAP 3.69)
+            self.app.start_data_job('Reading library', lambda library: self.app.library_info(library),
+                                    lambda text: self.pause.show_text('data:info', 'Library Info', text, 'data:library'))
+        elif kind == 'pause_action' and command[1] == 'delete_game':
+            title = self.app.game_view['title'] if self.app.game_view is not None else ''
+            self.pause.show_rows('data:delete_game', f'Delete {title}', [
+                ('delete_game:keep', 'Keep Names & Settings'), ('delete_game:all', 'Delete Names & Settings Too')],
+                'data:library', text=self.app.delete_game_text())
+        elif kind == 'pause_action' and command[1].startswith('delete_game:'):
+            names = command[1] == 'delete_game:all'
+            title = self.app.data_title('delete_game')
+            self.confirm(f'Delete {title}?', f'{title} will be deleted'
+                         + (', with its names and own settings.' if names else '; its names and own settings stay.')
+                         + ' This cannot be undone.', 'Delete', lambda: self.app.delete_game(names))
         elif kind == 'pause_action' and command[1] in EPISODE_LISTS:
             self.app.open_choice(command[1])
         elif kind == 'pause_action' and command[1] == 'manage_addons':

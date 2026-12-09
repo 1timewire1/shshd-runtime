@@ -106,10 +106,10 @@ class AppScopeTests(unittest.TestCase):
     def test_an_action_not_yet_scoped_acts_on_the_whole_library_and_says_so(self):
         from exp_runtime import application
         app = self.app(view('shs', 'nr', 'New Rules', 31300))
-        self.assertNotIn('verify_library', application.SCOPED_ACTIONS)         # (each stage adds its actions)
-        self.assertTrue(app.data_scope('verify_library').whole)
-        self.assertEqual(app.data_title('verify_library'), 'Surviving High School')
-        self.assertEqual(app.title_of(None, 'verify_library'), 'Surviving High School')
+        self.assertNotIn('rebuild_hd_art', application.SCOPED_ACTIONS)         # (each stage adds its actions)
+        self.assertTrue(app.data_scope('rebuild_hd_art').whole)
+        self.assertEqual(app.data_title('rebuild_hd_art'), 'Surviving High School')
+        self.assertEqual(app.title_of(None, 'rebuild_hd_art'), 'Surviving High School')
         self.assertEqual(app.title_of(None), 'Surviving High School')
 
     def test_a_scoped_action_names_the_open_game(self):

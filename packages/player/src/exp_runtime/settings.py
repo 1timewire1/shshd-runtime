@@ -122,6 +122,11 @@ class AppSettings:
         if self.per_game:
             self._write(per_game={})
 
+    def clear_game_preferences(self, game):
+        """One game's own settings forgotten (Delete <Game>, its names and settings too; ROADMAP 3.69)."""
+        if game in self.per_game:
+            self._write(per_game={key: values for key, values in self.per_game.items() if key != game})
+
     def set_game_preferences(self, game, values):
         """A game's own values of the per-game settings (`game`: a chooser key); written only when one changed."""
         if not isinstance(game, str) or not valid_start(game) or game in START_IN[:2]:

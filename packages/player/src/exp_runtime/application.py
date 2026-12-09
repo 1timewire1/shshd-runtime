@@ -119,7 +119,8 @@ EPISODE_CHOICES = {
 # open game alone (data_scope.game_scope), each added as its stage scopes it; the rest still act on the whole library.
 SCOPED_ACTIONS = frozenset({'delete_saves', 'reset_names', 'mark_read', 'mark_trophies', 'delete_episodes',
                             'export_episodes', 'reset_trees', 'reset_settings', 'back_up', 'restore',
-                            'sync_send', 'sync_receive'})
+                            'sync_send', 'sync_receive', 'library_info', 'storage', 'verify_library',
+                            'rebuild_previews', 'manage_addons', 'delete_game'})
 RESTORE_ROWS = 8                # Restore Progress lists this many of the newest backups
 # Backups / Exports Folder (a computer's, owner 2026-10-30): settings key -> (the file browser's kind, its Data page).
 FOLDER_ROWS = {'backup_folder': ('backups', 'data:progress'), 'export_folder': ('exports', 'data:episodes')}
@@ -419,6 +420,9 @@ class Application:
         manifest = library.manifest
         kind = {'apk': 'its Android app (APK)', 'ipa': 'its iOS app (IPA)'}.get(library.kind, library.kind)
         version = library.profile.rsplit('-', 1)[-1]
+        scope = self.scope_of(library, 'library_info')
+        if self.narrowed(library, scope):
+            return self.game_info(library, state, scope, kind, version)
         sources = [f'{library.game_title}, from {kind}, version {version}.']
         if manifest.get('hd_ipa'):
             sources.append('With the SHS HD app (IPA): its menus, art and music.')
@@ -443,6 +447,41 @@ class Application:
             'Folder:',
             *folder_lines(library.directory),
         ]
+        return '\n'.join(lines)
+
+    @staticmethod
+    def narrowed(library, scope):
+        """Whether the Library page's rows show `scope`'s game apart from its library (ROADMAP 3.69): an add-on game's,
+        or SHS's or CoD's own when the library holds add-on games beside them (game_chooser.library_games); else the
+        game is the whole library, shown as before."""
+        if scope.whole:
+            return False
+        from .game_chooser import library_games
+        return not scope.base or bool(library_games(library))
+
+    def game_info(self, library, state, scope, kind, version):
+        """Library Info in a game (owner, 2026-12-09; ROADMAP 3.69): that game's episodes, add-ons, saves, trees and names;
+        the folder is the library's, which its other games share."""
+        from .data_scope import scope_addons
+        addons = scope_addons(library, scope)
+        saves = {key for key in self.saved_episodes(library) if scope.owns_id(key)}
+        dtsaves = library.directory / 'dtsaves'
+        trees = sum(1 for path in (dtsaves.rglob('*.json.gz') if dtsaves.is_dir() else ())
+                    if scope.owns(path.relative_to(library.directory).as_posix()))
+        keys = scope.name_keys(state)
+        names = sum(len(state.names if key is None else state.name_sets.get(key, {})) for key in keys)
+        stores = sum(len(table) for key, table in getattr(state, 'stores', {}).items() if key in scope.store_keys(state))
+        lines = [f'{scope.title}, in the {library.game_title} library (from {kind}, version {version}).', '',
+                 f'Episodes: {len(scope.records)}.',
+                 *([f'Add-Ons: {len(addons)}.'] + [f'- {addon["title"]}, revision {addon["revision"]}' for addon in addons]
+                   if addons else []),
+                 f'Saved games: {len(saves)}.',
+                 f'Decision Tree scenes saved: {trees}.',
+                 f'Names remembered: {names}.',
+                 *([f'Story choices remembered: {stores}.'] if stores else []),
+                 '',
+                 f'Folder (the {library.game_title} library\'s, shared with its other games):',
+                 *folder_lines(library.directory)]
         return '\n'.join(lines)
 
     def games_with_libraries(self):
@@ -661,6 +700,9 @@ class Application:
         """Storage's page: what each part of the library takes on disk, and what its drive has free."""
         self.progress_text = 'Measuring...'
         directory = library.directory
+        scope = self.scope_of(library, 'storage')
+        if self.narrowed(library, scope):
+            return self.game_storage_text(library, scope)
         sizes = dict.fromkeys(('Episodes', 'Add-Ons', 'Game apps') + tuple(label for label, _ in STORAGE_PARTS) + ('Other',), 0)
         from .split_art import PART_OF_GAME
         # (Split Packs Art counts with the episodes: part of the game, not an add-on to the player)
@@ -679,16 +721,55 @@ class Application:
         return '\n'.join(lines + ['', f'Total: {size_text(sum(sizes.values()))}',
                                   f'Free on this drive: {size_text(shutil.disk_usage(directory).free)}'])
 
+    def game_storage_text(self, library, scope):
+        """Storage in a game (owner, 2026-12-09; ROADMAP 3.69): what the game's own parts take, then the library's parts
+        its games share, and the library's total."""
+        import shutil
+        from .data_scope import scope_addons
+        directory = library.directory
+        own = dict.fromkeys(('Episodes', 'Add-Ons', 'Saved games', 'Decision Tree', 'Previews'), 0)
+        for record in scope.records:
+            if 'file' in record:
+                own['Episodes'] += disk_size(directory / record['file'])
+            for suffix in ('.jpg', '.none'):
+                own['Previews'] += disk_size(episode_thumbnails.thumbnail_path(library, record).with_suffix(suffix))
+        own['Add-Ons'] = sum(disk_size(directory / addon['file']) for addon in scope_addons(library, scope))
+        for path in self.progress_entries(library):
+            if scope.owns_id(self.progress_owner(library, path)):
+                own['Decision Tree' if path.parent.name in ('dtsaves', 'dtview') or path.name == 'dtview_tree.json'
+                    else 'Saved games'] += disk_size(path)
+        apps = {Path(record['file']).name for key, _ in APP_FILES
+                for record in (library.manifest.get(key),) if isinstance(record, dict) and 'file' in record}
+        shared = dict.fromkeys(('Game apps', 'HD art', 'Fonts'), 0)
+        for name in apps:
+            shared['Game apps'] += disk_size(directory / 'content' / name)
+        shared['HD art'], shared['Fonts'] = disk_size(directory / 'hd_twins'), disk_size(directory / 'fonts')
+        lines = [f'{label}: {size_text(size)}' for label, size in own.items() if size or label != 'Add-Ons']
+        lines += ['', f'{scope.title} in all: {size_text(sum(own.values()))}', '',
+                  f'Shared with the {library.game_title} library\'s other games:']
+        lines += [f'{label}: {size_text(size)}' for label, size in shared.items() if size]
+        return '\n'.join(lines + ['', f'The whole library: {size_text(disk_size(directory))}',
+                                  f'Free on this drive: {size_text(shutil.disk_usage(directory).free)}'])
+
     def library_files(self, library):
         """Every file the library's manifest names, with its checksum: (name, path in the folder, sha256, episode
         record or None)."""
         from .split_art import PART_OF_GAME
         files = [(label, record['file'], record['sha256'], None) for key, label in APP_FILES
                  for record in (library.manifest.get(key),) if isinstance(record, dict) and 'file' in record]
+        episodes, addons = library.episodes, getattr(library, 'addons', ())
+        scope = self.scope_of(library, 'verify_library')
+        if self.narrowed(library, scope):
+            # In a game, its episodes and add-ons, with the app files it needs (owner, 2026-12-09; ROADMAP 3.69); the
+            # base game's split art too, which its split episodes need.
+            from .data_scope import scope_addons
+            listed = scope_addons(library, scope)
+            episodes = scope.records
+            addons = [addon for addon in addons if addon in listed or (scope.base and addon.get('addon') in PART_OF_GAME)]
         return (files + [((record.get('titles') or [record['name']])[0], record['file'], record['sha256'], record)
-                         for record in library.episodes if 'file' in record]
+                         for record in episodes if 'file' in record]
                 + [(f'{addon["title"]} ({"shared art" if addon.get("addon") in PART_OF_GAME else "add-on"})', addon['file'],
-                    addon['sha256'], addon) for addon in getattr(library, 'addons', ())])
+                    addon['sha256'], addon) for addon in addons])
 
     def verify_library(self, library):
         """Verify Library: every file checked against its checksum. A damaged episode's or addon's file is removed (it cannot
@@ -718,7 +799,8 @@ class Application:
         again = f' {restored} built-in episode{"s were" if restored != 1 else " was"} restored from the game\'s app.' \
             if restored else ''
         if not missing and not damaged:
-            self.shell.notify('Library Verified', f'All {checked} files of {self.game_title} are intact.{again}')
+            self.shell.notify('Library Verified', f'All {checked} files of {self.data_title("verify_library")} are '
+                                                  f'intact.{again}')
             return
         apps = {label for _, label in APP_FILES}
         lines = [f'{checked} files checked.{again}', '']
@@ -735,9 +817,21 @@ class Application:
     def rebuild_previews(self, library):
         """Rebuild Previews: every drawn episode preview (and its "no title card" mark) thrown away and drawn again."""
         import shutil
-        shutil.rmtree(library.directory / 'thumbs', ignore_errors=True)
+        scope = self.scope_of(library, 'rebuild_previews')
+        narrowed = self.narrowed(library, scope)
+        if not narrowed:
+            shutil.rmtree(library.directory / 'thumbs', ignore_errors=True)
+        else:
+            # In a game, its episodes' previews alone (owner, 2026-12-09; ROADMAP 3.69).
+            for record in scope.records:
+                for suffix in ('.jpg', '.none'):
+                    episode_thumbnails.thumbnail_path(library, record).with_suffix(suffix).unlink(missing_ok=True)
         episode_thumbnails.forget_failures(library)        # (and this run's failed renders tried again)
         model = PickerModel(library)
+        if narrowed:
+            return episode_thumbnails.ensure(library, [record for record in model.records if scope.owns_id(record['id'])],
+                                             lambda done, total, title: setattr(
+                                                 self, 'progress_text', f'{done + 1} of {total}: {title}'[:44]))
 
         def progress(done, total, title):
             self.progress_text = f'{done + 1} of {total}: {title}'[:44]
@@ -1232,6 +1326,11 @@ class Application:
             self._addon_pages = self.shell, pages
         return pages
 
+    def listed_addons_of(self, library):
+        """Manage Add-Ons' list: the open game's add-ons in a game, the whole library's on the chooser (data_scope.scope_addons)."""
+        from .data_scope import scope_addons
+        return scope_addons(library, self.scope_of(library, 'manage_addons'))
+
     def addon_deleted(self):
         """An addon went: the game left for the main menu may be drawing from it, and the menus' backdrop too."""
         self.game = None
@@ -1606,6 +1705,64 @@ class Application:
         return (*restore_bundle(library.directory, path, library.game_id), restored, None)
 
     # -- Delete Library (step 5) -------------------------------------------------------------------------------------
+
+    def delete_game_text(self):
+        """What Delete <Game>'s page says goes (owner, 2026-12-09; ROADMAP 3.69)."""
+        scope = self.data_scope('delete_game')
+        count = len(scope.records)
+        return (f'{scope.title}\'s {count} episode{"s" if count != 1 else ""}, its saved games, Decision Trees, finished '
+                f'marks and trophies will be deleted, with the add-ons no other game uses. Choose whether its names and '
+                f'own settings go too. {self.library.game_title} and its other games stay. Importing {scope.title} again '
+                f'brings it back.')
+
+    def delete_game(self, names):
+        """Delete <Game> (an add-on game; owner, 2026-12-09, ROADMAP 3.69): its progress (delete_all_saves, the
+        game's), with `names` its names tables, stores and own settings, on this thread; then its episodes and the add-ons
+        only it uses, as a job; then back to the base game's menu."""
+        scope = self.data_scope('delete_game')
+        if scope.base or scope.whole:
+            return
+        self.game = None                                # (a story left for the main menu may be one of its)
+        self.delete_all_saves()
+        if names:
+            state = self.state
+            for key in scope.name_keys(state) - {None}:
+                state.name_sets.pop(key, None)
+            for key in scope.store_keys(state) - {''}:
+                getattr(state, 'stores', {}).pop(key, None)
+            state.persist()
+            settings = getattr(self, 'settings', None)
+            if settings is not None and hasattr(settings, 'clear_game_preferences'):
+                self._attempt(lambda: settings.clear_game_preferences(scope.key))
+
+        def work(library):
+            from .data_scope import deleted_addons
+            self.progress_text = 'Deleting episodes...'
+            addons = [addon['id'] for addon in deleted_addons(library, scope)]
+            for record in scope.records:
+                if 'file' in record:
+                    library.forget_episode_files(record)
+            count = library.remove_episodes([record['id'] for record in scope.records if 'file' in record])
+            return count, library.remove_addons(addons) if addons else 0
+        self.start_data_job(f'Deleting {scope.title}'[:40], work, lambda result: self.game_deleted(scope, result))
+
+    def game_deleted(self, scope, result):
+        """Delete <Game> done: back to the base game's menu, which says what went."""
+        count, addons = result
+        self.addon_deleted()
+        text = (f'{scope.title} was deleted: {count} episode{"s" if count != 1 else ""}'
+                f'{f" and {addons} add-on{chr(115) if addons != 1 else str()}" if addons else ""}. Importing it again '
+                f'brings it back.')
+        base = self.selected_game
+
+        def arrived():
+            self._switch_to(base)
+            if self.shell is not None:
+                self.shell.notify('Game Deleted', text)
+        if self.shell is not None and self.screen == 'main' and not self.shell.fading:
+            self.shell.leave(arrived)
+        else:
+            arrived()
 
     def confirm_delete_library(self):
         """Delete Library's two questions (a library takes long to import again: minutes on a computer, more on a

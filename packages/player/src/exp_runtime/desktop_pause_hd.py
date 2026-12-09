@@ -316,6 +316,7 @@ DATA_PAGES = (('data:library', 'Library', (('library_info', 'Library Info'), ('s
                                            ('verify_library', 'Verify Library'), ('rebuild_previews', 'Rebuild Previews'),
                                            ('rebuild_hd_art', 'Rebuild HD Art'), ('open_library', 'Open Another Library'),
                                            ('delete_library', 'Delete Library'),
+                                           ('delete_game', 'Delete Game'),     # (an add-on game's: its title)
                                            # The chooser's (both games, owner 2026-10-30): a row per game, then both.
                                            ('delete_library_shs', 'Delete Surviving High School'),
                                            ('delete_library_cod', 'Delete Cause of Death'),
@@ -1320,7 +1321,7 @@ class HdPauseMenu:
             # choices show theirs (owner, 2026-11-19; it was on a value button).
             rows = next(rows for screen, _, rows in DATA_PAGES if screen == category)
             return [('folder' if isinstance(settings[key], str) else 'action',
-                     label, key) for key, label in rows if key in settings]
+                     settings.get(key + '_label', label), key) for key, label in rows if key in settings]
         if category in self.row_pages:
             return [(kind[0] if kind else 'action', label, key) for key, label, *kind in self.row_pages[category][1]]
         if category.startswith('choice:'):

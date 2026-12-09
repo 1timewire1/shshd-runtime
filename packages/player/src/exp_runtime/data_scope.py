@@ -136,3 +136,53 @@ def scope_hello(scope):
     if scope is None or scope.whole:
         return None
     return dict(key=scope.key, title=scope.title, packs=sorted(scope.packs))
+
+
+def scope_addons(library, scope):
+    """The add-ons a game's Data Management lists (Manage Add-Ons, Library Info, Storage, Verify; owner, 2026-12-09,
+    ROADMAP 3.69), of ContentLibrary.listed_addons: every one for the whole library; an add-on game's own and those its
+    episodes need; SHS's or CoD's own, those its episodes need and those no episode needs that are no add-on game's own
+    (the X360 Arena Skin). Reads every episode's file the first time (ContentLibrary.episode_requires): off the UI
+    thread."""
+    listed = list(getattr(library, 'listed_addons', ()))
+    if scope is None or scope.whole or not listed:
+        return listed
+    from .game_chooser import library_games
+    owners = {}
+    for game in library_games(library):
+        owners.setdefault(game.get('addon'), set()).add(game['key'])
+    used = {}
+    for record in library.episodes:
+        for name, _ in library.episode_requires(record):
+            used.setdefault(name, set()).add(record['id'])
+
+    def users(addon):
+        return set().union(*(used.get(name, set()) for name in (addon['addon'], *addon.get('supersedes', ()))))
+    kept = []
+    for addon in listed:
+        mine = users(addon) & scope.ids
+        if not scope.base:
+            if mine or scope.key in owners.get(addon['addon'], ()):
+                kept.append(addon)
+        elif mine or (not users(addon) and addon['addon'] not in owners):
+            kept.append(addon)
+    return kept
+
+
+def deleted_addons(library, scope):
+    """The add-ons Delete <Game> takes with an add-on game (owner, 2026-12-09; ROADMAP 3.69): its own, unless another
+    game of the library is in the same add-on, and those only its episodes need. Never Split Packs Art (not listed)."""
+    from .game_chooser import library_games
+    others = {game.get('addon') for game in library_games(library) if game['key'] != scope.key}
+    gone = []
+    for addon in scope_addons(library, scope):
+        names = {addon['addon'], *addon.get('supersedes', ())}
+        users = {record['id'] for record in library.episodes
+                 if any(name in names for name, _ in library.episode_requires(record))}
+        own = addon['addon'] == scope.addon or any(game['key'] == scope.key and game.get('addon') == addon['addon']
+                                                   for game in library_games(library))
+        if addon['addon'] in others:
+            continue
+        if (own and users <= scope.ids) or (users and users <= scope.ids):
+            gone.append(addon)
+    return gone
