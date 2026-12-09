@@ -430,7 +430,7 @@ class MenuRenderer:
                 y = 122 + index * 72
                 self.label(label, (31, y + 2, 178, 30), size=20)
                 if setting == 'skip_promos':
-                    # One row for the seven kinds (promo_lines.KINDS): its button opens their page.
+                    # One row for the eight kinds (promo_lines.KINDS): its button opens their page.
                     from .promo_lines import summary
                     self.button(summary(app.state.skip_promos), (213, y, 78, 29), ('skip_promos',))
                 else:
@@ -440,10 +440,11 @@ class MenuRenderer:
             # Skip Promos' page (C3): each kind of promo on its own, skipped as the episodes play.
             from .promo_lines import KINDS
             self.panel('Skip Promos')
+            # (eight kinds since 3.51: rows 38 apart clear Back, and the labels' column fits the longest on one line)
             for index, (kind, label) in enumerate(KINDS):
-                y = 120 + index * 40
-                self.label(label, (31, y + 5, 178, 30), size=18)
-                self.button('On' if kind in app.state.skip_promos else 'Off', (213, y, 78, 29), ('promo', kind))
+                y = 116 + index * 38
+                self.label(label, (31, y + 5, 200, 30), size=18)
+                self.button('On' if kind in app.state.skip_promos else 'Off', (233, y, 60, 29), ('promo', kind))
         elif screen == 'title_languages':
             self.panel('Preferred Language')
             self.label('Episode names in this language where translations are available. Story text stays in the language of each supplied episode.',

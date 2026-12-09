@@ -7,13 +7,21 @@ digests only. A line on the list for a checked kind is answered before it ever s
 had tapped through it. Some lines apply only in some episodes (a short line that is story elsewhere) or everywhere but
 some (a line that opens the pack it plugs). A **lead-in** ("Before we tally your score, a few messages...") goes only
 when the line after it goes; a **connector** ("And now...") only right after a skipped line. A **swap** shows a line cut
-short while the kind it sets up is skipped. Choices are never skipped. Lines match the script's own text (`$ZOE`, not
-the name shown), with case and runs of spaces folded.
+short while the kind it sets up is skipped. Lines match the script's own text (`$ZOE`, not the name shown), with case
+and runs of spaces folded.
+
+**Surveys & Link Questions** (ROADMAP 3.51, owner 2026-12-09; reference/SKIP_SURVEYS_REVIEW.md) is the one kind that
+answers choices: the survey offer every SHS and New Rules episode ends with ("Take Survey. | Skip Survey.") gets Skip
+Survey, a question that plugs another game or the novel its "No" (survey_lines_data, by the choice's options or its
+question), before either shows. With it go the plugs' lead-ins and replies there (and High School Story's store pictures
+in Autumn's run), the lines that only point at the poll, every earlier poll's results screen ("Poll results:", POLL_RESULTS) and the poll download's wait. Other choices are never
+answered.
 """
 from hashlib import sha256
 
 KINDS = (('ad_intros', 'Ad Intros'), ('store', 'Store Plugs'), ('social', 'Social Media'), ('other', 'Other Games'),
-         ('announcements', 'Announcements'), ('next', 'Next Time & Sneak Peeks'), ('signoffs', 'Sign-offs'))
+         ('announcements', 'Announcements'), ('next', 'Next Time & Sneak Peeks'), ('signoffs', 'Sign-offs'),
+         ('surveys', 'Surveys & Link Questions'))
 KIND_KEYS = tuple(key for key, _ in KINDS)
 LINE_KINDS = frozenset(KIND_KEYS) - {'ad_intros'}       # the kinds skipped line by line (ad intros: ad_intro.py)
 # The two settings Skip Promos replaced: Skip Ad Intros, and Skip Upsell Intros (the openings' store, Facebook and
@@ -25,6 +33,16 @@ def digest(text):
     """A line's key: its script text with case and runs of spaces folded (so `CauseOfDeathEA` / `CauseofDeathEA` and a
     padded "facebook.com/          CauseofDeathEA" share one), hashed."""
     return sha256(' '.join(text.casefold().split()).encode('utf-8')).hexdigest()[:16]
+
+
+def options_digest(options):
+    """A choice's key by its options: each stripped, joined by '|', as `digest` folds it (a script's "Yes, please! | No,
+    thanks..." and the options shown share one)."""
+    return digest('|'.join(str(option).strip() for option in options))
+
+
+# An earlier poll's results (Surveys & Link Questions): every one opens so, whatever numbers follow (226 SHS screens).
+POLL_RESULTS = ('poll results:', '...and here are our poll results so far')
 
 
 def forms(details):
@@ -82,12 +100,17 @@ def toggled(kinds, kind):
 class PromoFilter:
     """Which dialogue lines to skip, for the kinds checked, in one episode (`episode`: its library file name)."""
 
-    def __init__(self, kinds, episode='', tables=None):
+    def __init__(self, kinds, episode='', tables=None, surveys=None):
         if tables is None:
             from . import promo_lines_data as tables
+        if surveys is None:
+            surveys = getattr(tables, 'SURVEYS', None)      # (a test's own tables carry theirs)
+            if surveys is None:
+                from . import survey_lines_data as surveys
         self.kinds = frozenset(chosen(kinds)) & LINE_KINDS
         self.episode = episode or ''
         self.tables = tables
+        self.surveys = surveys
         self.last_skipped = False           # the line just before was skipped (a connector goes too)
         self.reworded = False               # a reworded line shows in this run of promo lines (its connector stays)
 
@@ -115,12 +138,47 @@ class PromoFilter:
             return None if self.episode in episodes else kind
         return None
 
+    def answer(self, details):
+        """The option to answer a choice with for the player (Surveys & Link Questions), by its index, or None (theirs)."""
+        if 'surveys' not in self.kinds:
+            return None
+        options = [str(option) for option in details.get('options') or ()]
+        enabled = details.get('enabled') or [True] * len(options)
+        wanted = self.surveys.BY_OPTIONS.get(options_digest(options))
+        wanted = (wanted,) if wanted else self.surveys.BY_QUESTION.get(digest(str(details.get('text') or '')), ())
+        for index, option in enumerate(options):
+            if digest(option.strip()) in wanted and index < len(enabled) and enabled[index]:
+                return index
+        return None
+
+    def passes_picture(self, details):
+        """Whether a presentation (its `details`) is another game's store picture Surveys & Link Questions passes."""
+        return ('surveys' in self.kinds
+                and details.get('asset_id') in getattr(self.surveys, 'PICTURES', {}).get(self.episode, ()))
+
+    def _survey_line(self, key, text):
+        """'skip', 'connector' or None: `text` (its digest `key`) as Surveys & Link Questions has it here."""
+        surveys = self.surveys
+        if self.episode in surveys.LINES.get(key, ()):
+            return 'skip'
+        if self.episode in surveys.CONNECTORS.get(key, ()):
+            return 'connector'
+        if ' '.join(text.casefold().split()).startswith(POLL_RESULTS):
+            return 'skip'
+        return None
+
     def decide(self, text):
         """'skip', 'leadin' (skip if the next line is skipped), ('swap', characters kept) or ('swap', the line's new text:
         a plug line reworded to stand on its own while the plug around it goes) or None (show it)."""
         if not self.kinds:
             return None
         key = digest(text)
+        if 'surveys' in self.kinds:
+            survey = self._survey_line(key, text)
+            if survey == 'connector':
+                return 'skip' if self.last_skipped else None
+            if survey:
+                return survey
         if key in self.tables.SWAPS:
             kind, keep = self.tables.SWAPS[key]
             if kind in self.kinds and isinstance(keep, str):

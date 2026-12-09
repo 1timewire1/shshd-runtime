@@ -669,7 +669,7 @@ class CodPauseTests(unittest.TestCase):
         self.assertEqual(self.settings['skip_promos'], 'Store Plugs')
         self.menu.state.screen = 'choice:skip_promos'
         picks = [c for _, c in self.buttons() if c[0] == 'pause_cycle']
-        self.assertEqual([c[2] for c in picks], ['store', 'social', 'other', 'announcements', 'next', 'signoffs'])
+        self.assertEqual([c[2] for c in picks], ['store', 'social', 'other', 'announcements', 'next', 'signoffs', 'surveys'])
 
     def test_cods_own_overrides_and_version_token(self):
         from exp_runtime import desktop_cod_pause, help_text_overrides

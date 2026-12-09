@@ -9,7 +9,8 @@ The two are matched by text, not by call: a text shown from two places counts on
 
 What the pass can't see, the count leaves out: a line built while playing (the score lines' "You have earned 50 out
 of 100 Points", a survey's answers), and an answer with a name in it ($USR: the record keeps it with the name put in).
-Those are read without counting. Every line can be counted, including the other branches' and a bonus scene's, so an
+Those are read without counting. Nor are the survey offer, its thank-you and the link questions that plug another game
+(Skip Promos' Surveys & Link Questions answers them; ROADMAP 3.51) counted: none is needed to read an episode whole. Every line can be counted, including the other branches' and a bonus scene's, so an
 episode is fully read only once all of it has been seen, over as many playthroughs as that takes.
 
 The translated stories count too (ROADMAP 3.66, 2026-12-09): their lines go through say routines, trampolines and shims
@@ -30,7 +31,8 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 2           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass)
+COUNT_VERSION = 3           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+                            # survey offers and link questions left out)
 # Fall '06 and Surviving Hollywood, calendar sims whose text is much of it built while playing (ROADMAP 3.66). Every other
 # pack counts, the other translated games' included.
 UNCOUNTED_PACKS = frozenset({31200, 31700})
@@ -321,6 +323,20 @@ def split_long(text):
     return lines
 
 
+# A survey's thank-you (shs.survey.SURVEY_TEXT), shown only to a player who takes it: left out with the offer's answers.
+SURVEY_THANKS = 'Thanks for taking the survey!'
+
+
+def _promo_choice(labels, questions):
+    """Whether a choice (its `labels`, its possible `questions`) is one Skip Promos' Surveys & Link Questions answers:
+    the survey offer, a plug for another game or the novel (survey_lines_data). Its answers aren't counted, so neither
+    taking a survey nor following a link is needed to read an episode whole (ROADMAP 3.51)."""
+    from .promo_lines import digest, options_digest
+    from . import survey_lines_data as surveys
+    return (options_digest(labels) in surveys.BY_OPTIONS
+            or any(digest(question) in surveys.BY_QUESTION for question in questions))
+
+
 def _cut_tails(lines):
     """The texts that are another line's tail cut mid-word ('11's 'uperstore, where the manager...', a value the pass
     mixed up: ROADMAP 3.66). No line starts so, and one that never shows would keep its episode from being fully read."""
@@ -350,11 +366,16 @@ def count_programs(programs, paged=False):
             elif service in LINES:
                 lines |= script.line_refs(service, args, pc)
             elif service in (MENU, OPTION) and len(args) >= 2:
+                questions = (script.texts(args[2], pc) if service == MENU and len(args) > 2 and args[2] is not None
+                             else ())
                 for text in script.texts(args[1] if service == MENU else args[0], pc):
                     labels = text.split('|') if service == MENU else [text.partition(OPTION_DETAIL)[0]]
+                    if service == MENU and _promo_choice(labels, questions):
+                        continue
                     answers.update(label.replace('`', '').strip() for label in labels)
     answers = {answer for answer in answers if answer and '$' not in answer}
     lines -= _cut_tails(lines)
+    lines.discard(SURVEY_THANKS)
     if paged:
         lines = {piece for text in lines for piece in split_long(text)}
     return Count(frozenset(crc32(text.encode('utf-8')) for text in lines),

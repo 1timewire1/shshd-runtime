@@ -161,7 +161,7 @@ Ask to Skip Mini-Games, Allow Skip Ahead, Show Read Lines, Show Picked Choices,
 Allow Undo, Use '11's Memory for Word Grid, Show Trophies and Bonus Scenes.
 Without it, SHS uses the original Android menus: **Options → Cheats** has
 Answer hints, Skip mini-games and Skip promos only (its button opens a page of
-the seven kinds).
+the eight kinds).
 
 - **Choice hints** optionally marks recognized near-term score/relationship
   gains or correct quiz answers green, losses/wrong answers or no-gain

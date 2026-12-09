@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Skip Promos: Surveys & Link Questions** (ROADMAP 3.51). An eighth kind, the only one that answers choices for the
+  player. The survey offer at the end of SHS and New Rules episodes gets Skip Survey. A question plugging another game or
+  the novel gets its "No" (or its Continue, as in CoD's Halloween special and High School Story's promotions), along with
+  its plug lines, Autumn's High School Story store pictures and the lines that only point at the poll. Neither the offer,
+  its thank-you nor a link question counts toward an episode's read percentage any more (every episode is counted again
+  once).
 - **Autoplay Speed** (ROADMAP 3.60). General has a Slow / Normal / Fast choice under Autoplay Dialogue: how long a line
   stays once it's out before Autoplay moves on (1.5 s, 0.75 s as before, 0.3 s; a title card twice that). It's shared
   like Autoplay, and the story's pause menu has it too.

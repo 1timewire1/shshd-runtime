@@ -1204,6 +1204,12 @@ class Session:
                         continue
                     if passed:
                         return passed
+                if panel is not None and action.name in ('choice', 'download_poll', 'presentation'):
+                    passed = self._pass_survey(panel, action)      # (Skip Promos' Surveys & Link Questions)
+                    if passed is True:
+                        continue
+                    if passed:
+                        return passed
                 if panel is not None:
                     verdict = self._promo_verdict(action)
                     if verdict == 'skip':
@@ -1797,6 +1803,8 @@ class Session:
         engine = self.engine
         if panel is not None:
             vars(engine.panel).update(panel)
+        if count and action is not None:
+            self._note_line(action)         # (passed as if tapped through: read, so it never keeps an episode from 100%)
         if engine.scene_transition is not None and engine.scene_value:
             if action is None:
                 if self._promo_filter is not None:
@@ -1814,6 +1822,45 @@ class Session:
             self.promo_skipped += 1
             if self._promo_filter is not None:
                 self._promo_filter.last_skipped = True
+        return True
+
+    def _pass_survey(self, panel, action):
+        """Surveys & Link Questions (ROADMAP 3.51): a listed choice just dispatched (`action`) answered for the player,
+        unseen, a listed store picture passed, or the poll download's wait passed (the script gets 0, as when it fails). True once the script goes on, the
+        screen after a scene fade the answer starts, or None: not one of the kind's, or the kind isn't checked."""
+        promo = self._promo_lines()
+        if promo is None or 'surveys' not in promo.kinds:
+            return None
+        if action.name == 'download_poll':
+            self.vm.resume(0)
+            return True
+        if action.name == 'presentation':
+            if not promo.passes_picture(action.details):
+                return None
+            vars(self.engine.panel).update(panel)
+            self.engine.title_screen = None
+            self.promo_skipped += 1
+            promo.last_skipped = True
+            if self._queue_transition(0):
+                self.pending = action
+                return self._finish_transition()
+            self.vm.resume(0)
+            return True
+        index = promo.answer(action.details)
+        if index is None:
+            return None
+        vars(self.engine.panel).update(panel)
+        if self.read_lines is not None and self.noting_lines:
+            self.read_lines.add(self.option_key(action, index))
+        value = action.details['values'][index]
+        self.remaining_ms = None
+        self.promo_skipped += 1
+        promo.last_skipped = True
+        if self._queue_transition(value):
+            self.pending = action
+            return self._finish_transition()
+        self.engine.result_cells[0] = signed16(value)
+        self.vm.resume(value)
         return True
 
     def _cut_promo_line(self, action, keep):
