@@ -176,6 +176,11 @@
 
 ### Fixed
 
+- **Surviving Hollywood no longer stops at the job board's fifth call** (2026-12-09, found by explored playthroughs).
+  Once all four jobs (pet groomer, advertiser, executive assistant, lifeguard) had been taken, the bulletin board's
+  "(Call them.)" stopped the story with a script error. The demo sets a flag bit there that its 32-bit numbers ignore;
+  the translation's 16-bit flags now leave any bit outside 0-15 alone, as the demo does. The Bright Lights is rebuilt
+  as version 4 (an import replaces the old copy).
 - **Undo goes back past a mini-game it lands on** (2026-12-08, looking into a tester's Undo report). With Skip
   Mini-games off there's no prompt before a game, and an Undo there always started the game over, so once Undo landed
   on one (a word game, a word grid, football), each further Undo restarted it and nothing before it could be reached.

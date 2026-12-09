@@ -62,8 +62,9 @@ from exp_runtime.exp import Metadata, encode_exp  # noqa: E402
 from exp_runtime.vm import KiwiVM, StopKind  # noqa: E402
 from kiwi_rewrite import Rewriter  # noqa: E402
 
-PACK, EPISODE, VERSION = 31700, 1, 3    # episode 1: the lite moves to 2 (owner, 2026-11-14); 2: the owner's g54 notes (2026-11-17);
-                                        # 3: the cards on SHS HD's sunset city (CARD_PICTURE, 2026-11-19)
+PACK, EPISODE, VERSION = 31700, 1, 4    # episode 1: the lite moves to 2 (owner, 2026-11-14); 2: the owner's g54 notes (2026-11-17);
+                                        # 3: the cards on SHS HD's sunset city (CARD_PICTURE, 2026-11-19); 4: the job board's fifth
+                                        # call no longer stops the story (`outside`, 2026-12-09)
 TITLE, SUFFIX = 'The Bright Lights', ' (SHW)'
 ADDON_REQUIRED = 8                      # shshw: the sun as the daytime badge's icon (5), the silhouettes (6), turned (8)
 DRIVER = 25001
@@ -1384,9 +1385,22 @@ class Script:
     def global_clear(self, pc, argc):
         self.r.redirect(pc, 'global_clear', lambda s: (dyn_set(s, GLOBAL_BASE, lambda: s.arg(1), lambda: s.push(0)), s.result(0)))
 
+    @staticmethod
+    def outside(s, bit):
+        """Push whether `bit()` is outside a 16-bit global's 0-15. The demo's globals are Java ints, shifted by `bit & 31`: the job
+        board, once all four jobs are taken, sets bit -1 of global 18 (10004's `P - 1` with P 0), bit 31 there, which nothing
+        reads. Here such a bit is left alone and reads 0 (it divided by the word before `powers`, 0: a division by zero)."""
+        bit(); s.push(0); s.emit(0x0e)
+        s.push(15); bit(); s.emit(0x0e)
+        s.emit(0x11)
+
     def bit_of(self, s, value, bit):
-        """Push bit `bit()` of the 16-bit `value()` (no bit instructions: the top bit is the sign, the rest by division)."""
-        top, negative, divide, end = s.label(), s.label(), s.label(), s.label()
+        """Push bit `bit()` of the 16-bit `value()` (no bit instructions: the top bit is the sign, the rest by division); 0 for a
+        bit outside 0-15 (`outside`)."""
+        top, negative, divide, inside, end = s.label(), s.label(), s.label(), s.label(), s.label()
+        self.outside(s, bit); s.jump_if_zero(inside)
+        s.push(0); s.jump(end)
+        s.label(inside)
         bit(); s.push(15); s.emit(0x0a); s.jump_if_zero(top)
         value(); s.push(0); s.emit(0x0e); s.jump(end)
         s.label(top)
@@ -1403,6 +1417,7 @@ class Script:
         def build(s):
             value = lambda: dyn_get(s, GLOBAL_BASE, lambda: s.arg(1))       # noqa: E731
             on, done = s.label(), s.label()
+            self.outside(s, lambda: s.arg(2)); s.jump_if_nonzero(done)          # (left alone: `outside`)
             s.arg(3); s.push(1); s.emit(0x0a); s.jump_if_nonzero(on)
             self.bit_of(s, value, lambda: s.arg(2)); s.jump_if_zero(done)
             dyn_set(s, GLOBAL_BASE, lambda: s.arg(1), lambda: (value(), table_get(s, self.t.powers(), lambda: s.arg(2)), s.emit(0x51)))

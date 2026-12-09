@@ -72,6 +72,45 @@ class TranslatorRuleTests(unittest.TestCase):
                          "Thanks... but I can't afford it. So... So long.")
         self.assertEqual(shw_full.case_text('use the d-pad. use the ok button.'), 'Use the D-pad. Use the OK button.')
 
+    def test_a_flag_bit_outside_a_globals_sixteen_is_left_alone(self):
+        # The job board (10004), once all four jobs are taken, sets bit -1 of global 18: bit 31 of the demo's Java int, which
+        # nothing reads. It divided by the word before the powers table (0) and stopped the story (2026-12-09).
+        import brew
+        import shw_full
+        from exp_runtime.decode.bytecode import decode_program
+        from exp_runtime.vm import KiwiVM, StopKind
+        from kiwi_rewrite import Rewriter
+        flags = shw_full.GLOBAL_BASE + 18
+
+        def calls(s):
+            for bit in (3, -1, 16, 15):
+                s.push(18); s.push(bit); s.push(1); s.call(27, 3)
+            for key, bit in enumerate((3, -1, 16, 15, 4)):
+                shw_full.set_global(s, 100 + key, lambda b=bit: (s.push(18), s.push(b), s.call(28, 2), s.push_result()))
+        caller = Rewriter(decode_program(brew.upgrade(brew.EMPTY_SCRIPT)))
+        caller.prologue(calls)
+        script = shw_full.Script.__new__(shw_full.Script)
+        script.r = Rewriter(decode_program(caller.finish().to_bytes()), zero_gap=True)
+        script.t = shw_full.Tables(script.r, None)
+        for pc, service, argc in script.r.calls():
+            if service in (27, 28):
+                (script.bit_set if service == 27 else script.bit_get)(pc, argc)
+        vm, numbers, result = KiwiVM(script.r.finish()), {}, 0
+        for _ in range(10000):
+            stop = vm.run()
+            if stop.kind == StopKind.HALT:
+                break
+            self.assertEqual(stop.kind, StopKind.YIELD)
+            a = [v - 65536 if v > 32767 else v for v in stop.args]
+            result = 0
+            if stop.yield_id == 54:
+                numbers[a[0] & 0xFFFF] = a[1]
+            elif stop.yield_id == 55:
+                result = numbers.get(a[0] & 0xFFFF, 0)
+            vm.resume(result)
+        self.assertEqual(numbers[flags] & 0xFFFF, 0x8008)                           # bits 3 and 15; -1 and 16 left alone
+        self.assertEqual([numbers[100 + k] for k in range(5)], [1, 0, 0, 1, 0])
+
     def test_its_scripts_keep_their_numbers_apart(self):
         import shw_full
         self.assertEqual([shw_full.shs_script(r) for r in (10002, 10017, 11000, 11007)], [25002, 25017, 25100, 25107])
