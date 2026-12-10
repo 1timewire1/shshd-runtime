@@ -10,6 +10,10 @@
   Auto still only gives a game's own cases their skin. A narrator's box under Claire Hart's skins in SHS is tall enough
   for its last line. SHS's list also has **Cause of Death**, first past the line: SHS's stories in Cause of Death's own
   look (its boxes, names, choices, pause menu and prompts), every speaker in its one colour. Pick it on the main menu.
+  Cause of Death's list has **Surviving High School** there in turn (with SHS HD set up): its stories in SHS HD's look,
+  each speaker in blue or pink as SHS shows them, from a reviewed list of every face; masked faces and voices with no
+  face go by what the story says, and things that talk (a TV, a phone) are gray. Claire Hart Classic revision 4 and
+  Secret in the Shadows revision 6 carry their casts' colours; on an older revision their speakers are gray there.
 - **Show Unseen Counts** (ROADMAP 3.65, a tester's idea; owner's decisions and look, 2026-12-09). A new Marks switch
   under Show Picked Choices, off by default: under the tick of an answer picked before, the number of lines past it, up
   to the next decision or the end, not read yet. At 0 the tick shows alone. Each picked answer is played on a copy of

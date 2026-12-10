@@ -611,7 +611,12 @@ class DialogueRenderer:
         return rings, art, topleft
 
     def portrait_parts(self, portrait):
-        """_portrait_parts, in Claire Hart Dialogue's ring while a skinned page is drawn."""
+        """_portrait_parts, in Claire Hart Dialogue's ring while a skinned page is drawn; in a look with a speaker key
+        (SHS HD's in Cause of Death), the disc of the speaker's type (game_look.portrait_type)."""
+        from .game_look import portrait_type
+        theme = portrait_type(self.resources, portrait)
+        if theme != portrait.theme:
+            portrait = replace(portrait, theme=theme)
         return self._portrait_parts(portrait, None if self.skin is None else self.skin.get('addon'))
 
     @lru_cache(maxsize=32)
@@ -1726,6 +1731,8 @@ class DialogueRenderer:
         # the speakers' shared colour), the partner's portrait on the other side.
         duet = session.dialogue_duet() if hasattr(session, 'dialogue_duet') else None
         from .game_look import look_theme
+        if hasattr(session, 'look_line') and session.pending is not None and session.pending.name == 'dialogue':
+            details = session.look_line()[0]            # (SHS HD's look in Cause of Death: the speaker key's type)
         theme = page.theme if page.theme is not None else look_theme(self.resources, details['theme'])
         self.portrait_factor = DUET_RING_SCALE if duet is not None else 1
         if self.skin is not None and self.skin.get('box') == 'narrator' and duet is None:

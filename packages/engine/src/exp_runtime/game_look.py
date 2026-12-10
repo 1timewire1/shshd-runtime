@@ -6,6 +6,13 @@ is Cause of Death (`game_id(resources) == 'cod'`) and read the game's own interf
 after the other game's skins) draws SHS's stories that way: their content (scripts, backgrounds, portraits, text) stays
 SHS's, while the interface the renderers ask for is Cause of Death's, read from its library.
 
+Cause of Death's "Surviving High School" choice (the value 'shs', S4) is the same switch the other way, offered only where
+the SHS library holds SHS HD's iPad bundle (owner: HD only). SHS HD colours a speaker by type (1 blue, 2 pink, 3 gray) and
+Cause of Death gives everyone the same one, so that look takes each speaker's type from a key instead (`speaker_type`,
+`look_line`): Cause of Death's own (cod/speaker_types.py, picture fingerprints and names) and each add-on's
+(its resource SPEAKER_TYPES, 26949: Claire Hart's from tools/translate/ch_speaker_key.py). A picture no key holds is gray; a named line without a portrait whose name no key
+holds keeps SHS's own yellow named-line box.
+
 `LookResources` is that pair: an episode's (or the main menu's) resources whose interface reads go to the other game's
 library, opened read only (`look_library`: never activated, never writing its content checks). `look_resources` gives it
 where the choice and the other library are there, and the resources themselves otherwise.
@@ -15,8 +22,8 @@ import logging
 from .games import GAMES
 
 # A game's Story UI values that draw it in another game's look: the other game's key (S3: SHS in Cause of Death's).
-LOOKS = {'shs': ('cod',)}
-LOOK_NAMES = {'cod': 'Cause of Death'}
+LOOKS = {'shs': ('cod',), 'cod': ('shs',)}
+LOOK_NAMES = {'cod': 'Cause of Death', 'shs': 'Surviving High School'}
 # A look's speaker types (entity property 651) as it draws them: Cause of Death has one, normal (1), and its rose set (2)
 # shows wrong in its frame (found in the first Claire Hart translation), so SHS's pink speakers take its normal one
 # (owner's override, CROSS_GAME_SKINS_PLAN.md S3). Blue and gray are Cause of Death's normal and gray already.
@@ -48,8 +55,10 @@ def look_choice(library):
 
 
 def offered_looks(library):
-    """The looks Story UI offers in `library`'s game: those whose game's library the app found (its `neighbours`)."""
-    games = {getattr(reader, 'game_id', None) for reader in getattr(library, 'neighbours', ()) or ()}
+    """The looks Story UI offers in `library`'s game: those whose game's library the app found (its `neighbours`);
+    SHS's only with SHS HD's bundle there (decision 5: HD only)."""
+    games = {getattr(reader, 'game_id', None) for reader in getattr(library, 'neighbours', ()) or ()
+             if getattr(reader, 'game_id', None) != 'shs' or getattr(reader, 'has_hd_ipa', False)}
     return [game for game in LOOKS.get(getattr(library, 'game_id', None), ()) if game in games]
 
 
@@ -157,6 +166,128 @@ class LookResources:
             from .dialogue import DialogueLayout
             kept = self.__dict__['_layout'] = DialogueLayout(self)
         return kept
+
+
+# ---------------------------------------------------------------- speaker types (S4)
+
+def speaker_key(resources):
+    """(faces, names) for a look that colours speakers by type over a game that has none (SHS HD's over Cause of
+    Death's), or None: {picture fingerprint: type} and {speaker name: type, 0 for SHS's yellow named-line box}, Cause of
+    Death's own merged with each add-on's key (`addon_speaker_types`; an add-on's entries win). Kept on the look."""
+    if getattr(resources, 'look_content', None) is None:
+        return None
+    kept = resources.__dict__.get('_speaker_key')
+    if kept is not None:
+        return kept[0]
+    key = None
+    other, content = getattr(resources.library, 'game_id', None), getattr(resources.look_content, 'library', None)
+    if other == 'shs' and getattr(content, 'game_id', getattr(resources.look_content, 'game_id', None)) == 'cod':
+        faces, names = {}, {}
+        table = getattr(GAMES.get('cod'), 'speaker_types', None)
+        if table is not None:
+            table = table()
+            faces.update(table.FACES)
+            names.update(table.NAMES)
+        for extra_faces, extra_names in addon_speaker_types(resources.look_content):
+            faces.update(extra_faces)
+            names.update(extra_names)
+        key = (faces, names)
+    resources.__dict__['_speaker_key'] = (key,)
+    return key
+
+
+SPEAKER_TYPES = 26949               # an add-on's speaker key, JSON (free in every add-on, checked 2026-12-10)
+
+
+def addon_speaker_types(content):
+    """Each add-on of `content`'s library that carries a speaker key (SPEAKER_TYPES, JSON: {"version": 1, "faces":
+    {fingerprint: type}, "names": {name: type}}): ({fingerprint: type}, {name: type}). An add-on (or a revision of one)
+    without it adds nothing, so its speakers are gray (owner, 2026-12-10). Kept in the add-on, not its manifest: Claire
+    Hart's manifests are the profile's (ADDON_MANIFESTS), and a key is the add-on's own data."""
+    library = getattr(content, 'library', content)
+    out = []
+    for record in getattr(library, 'addons', None) or ():
+        try:
+            data = library.addon_json(record['addon'], SPEAKER_TYPES)
+        except Exception as error:          # (a broken key leaves its speakers gray, never the story unplayable)
+            logging.warning('Story UI: add-on %s speaker key could not be read: %s', record.get('addon'), error)
+            continue
+        parsed = parse_speaker_types(data)
+        if parsed is not None:
+            out.append(parsed)
+    return out
+
+
+def parse_speaker_types(data):
+    """({fingerprint: type}, {name: type}) of an add-on's speaker key, or None if it isn't one; bad entries left out."""
+    if not isinstance(data, dict) or data.get('version') != 1:
+        return None
+    faces, names = data.get('faces') or {}, data.get('names') or {}
+    if not isinstance(faces, dict) or not isinstance(names, dict):
+        return None
+    return ({str(k): v for k, v in faces.items() if v in (1, 2, 3) and type(v) is int},
+            {str(k): v for k, v in names.items() if v in (0, 1, 2, 3) and type(v) is int})
+
+
+def speaker_type(resources, asset_id):
+    """The type a look with a speaker key draws the speaker whose picture is `asset_id` in: the key's, 3 (gray) for a
+    picture it doesn't hold; None without a key (the line's own type stands)."""
+    key = speaker_key(resources)
+    if key is None or asset_id is None or asset_id < 0:
+        return None
+    cache = resources.__dict__.setdefault('_speaker_types', {})
+    if asset_id not in cache:
+        from .hd_twins import fingerprint
+        try:
+            cache[asset_id] = key[0].get(fingerprint(resources.raw_asset(asset_id)), 3)
+        except Exception:                   # (an unreadable picture: gray, as an unknown one)
+            cache[asset_id] = 3
+    return cache[asset_id]
+
+
+def portrait_type(resources, portrait):
+    """A shown portrait's type (dialogue_animation.DialoguePortrait) as the look draws it."""
+    theme = speaker_type(resources, getattr(portrait, 'asset_id', None))
+    return look_theme(resources, portrait.theme) if theme is None else theme
+
+
+def character_type(resources, engine, character):
+    """A character's type as the look draws it (the choice page's), from their first picture; their property 651
+    outside a key."""
+    variants = engine.character_art_variants.get(character, ()) if character is not None and character >= 0 else ()
+    theme = speaker_type(resources, variants[0]) if variants and variants[0] > 0 else None
+    if theme is None:
+        theme = look_theme(resources, engine.numbers.get(engine.number_key(character, 651), 0))
+    return theme
+
+
+def look_line(resources, engine, details, emphasis=None):
+    """(details, narration theme) of a dialogue line as a look with a speaker key draws it, or None outside one: a
+    speaker's line takes their picture's type; a named line without a portrait the type of its name (1-3; 0 or an
+    unknown name: SHS's yellow box, None); the emphasis colour the last coloured speaker's (`emphasis`, kept by the
+    caller), else the line's own."""
+    key = speaker_key(resources)
+    if key is None or details.get('presentation_mode') not in (1, 2, 3):
+        return None
+    mode = details['presentation_mode']
+    narration = None
+    if mode == 3:
+        # SHS's named line without a portrait is theme -1 (its brown text in the yellow box); Cause of Death's carry
+        # its one speaker type, which drew the yellow box's text blue.
+        theme = -1
+        named = key[1].get((details.get('speaker') or '').strip())
+        narration = named if named in (1, 2, 3) else None
+    else:
+        character = details.get('visible_character_id', -1)
+        variants = engine.character_art_variants.get(character, ()) if character >= 0 else ()
+        expression = details.get('expression') or 0
+        asset = variants[expression % len(variants)] if variants else None
+        theme = speaker_type(resources, asset)
+        if theme is None:
+            theme = details.get('theme')
+    own = theme if mode != 3 else narration
+    emphasis_theme = own if own in (1, 2) else (emphasis or details.get('emphasis_theme'))
+    return dict(details, theme=theme, emphasis_theme=emphasis_theme), narration
 
 
 UI_PACKS = range(14, 298)       # (the numbered interface members both games share: cod/profile.py SHIFTED_UI)

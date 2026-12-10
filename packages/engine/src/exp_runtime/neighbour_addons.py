@@ -31,6 +31,7 @@ class NeighbourAddons:
         self._loaded = False
         self._game_id = None
         self._addons = []
+        self._hd_ipa = False
         self._indexes = {}
 
     def _load(self):
@@ -40,6 +41,7 @@ class NeighbourAddons:
         try:
             manifest = json.loads((self.directory / 'library.json').read_text(encoding='utf-8'))
             self._game_id = PROFILES[manifest['profile']][0]
+            self._hd_ipa = bool(manifest.get('hd_ipa'))
         except FileNotFoundError:
             return                              # (that game isn't installed: nothing to say)
         except (OSError, ValueError, KeyError, TypeError) as error:
@@ -63,6 +65,13 @@ class NeighbourAddons:
         """The other library's game ('shs', 'cod'), or None if its library.json can't be read."""
         self._load()
         return self._game_id
+
+    @property
+    def has_hd_ipa(self):
+        """Whether the other library holds SHS HD's iPad bundle (its library.json's `hd_ipa`): Story UI offers SHS HD's
+        look in Cause of Death only then (CROSS_GAME_SKINS_PLAN.md S4)."""
+        self._load()
+        return self._hd_ipa
 
     @property
     def addons(self):

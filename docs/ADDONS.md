@@ -517,6 +517,17 @@ is there. It is no skin: `game_look.py` opens the CoD library read only and wrap
 (`LookResources`) so the screens' renderers read CoD's interface (layout bank, packs, faces) and take its code paths,
 while the story's scripts, pictures and text stay SHS's. SHS's pink speakers draw as CoD's one normal type
 (`LOOK_THEMES`). Chosen on the main menu; it applies as a story opens.
+
+**SHS HD's look in Cause of Death** (S4, owner 2026-12-10): CoD's page lists "Surviving High School" first past the divider
+when the SHS library holds SHS HD's iPad bundle (its `library.json` `hd_ipa`; HD only). The same switch the other way, with
+SHS HD's pause menu. SHS HD colours a speaker by type (1 blue, 2 pink, 3 gray) and CoD gives everyone one, so the look
+reads a **speaker key** (`game_look.speaker_type`, `look_line`): CoD's own (`cod/speaker_types.py`, owner-reviewed:
+picture fingerprints, `hd_twins.fingerprint` of the bytes the episode reads, and the speakers without a portrait by
+name) and each add-on's, resource **26949**, JSON `{"version": 1, "faces": {fingerprint: type}, "names": {name: type}}`
+(names: 0 for SHS's yellow named-line box). An add-on's entries win. A picture no key holds is gray, so an add-on, or an
+older revision of one, without a key shows its speakers gray; a named line whose name no key holds keeps the yellow box.
+Claire Hart's keys (chc revision 4, ch2 revision 6) are written by `tools/translate/ch_speaker_key.py` from the reviewed
+portrait folders (`ch_speaker_types.json`), into a built add-on or in the full builds.
 In SHS's narration box a skin's last line clears the skin's own frame (`dialogue.narrator_height`,
 `SKIN_NARRATION_CLEAR`): Claire Hart's frame reaches 10 units below its box where High School Story's reaches 24.
 

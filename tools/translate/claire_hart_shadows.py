@@ -72,8 +72,9 @@ from claire_hart import markdown_table, mp3, norm, story_text      # noqa: E402
 from exp_runtime.claire_round_services import shadows_key  # noqa: E402
 
 PACK_ID = 31900
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'ch2', 'Claire Hart: Secret in the Shadows', 5     # (2: S2b's skin; 3: the title;
-#                                                                         4: the game chooser's icon; 5: the notebook)
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'ch2', 'Claire Hart: Secret in the Shadows', 6     # (2: S2b's skin; 3: the title;
+#                                                                         4: the game chooser's icon; 5: the notebook;
+#                                                                         6: the speaker key, ch_speaker_key.py)
 # Revision 5 (owner, 2026-12-02; reference/V120_PLAN.md I3): the Case Journal as the game's own notebook (its JournalUI /
 # notebookPrefab in HogPTSDcomboScene, `053aa8d9b`): the open book, the round corner button, its arrows and close icon, the
 # page-flip sound, and a spec of the layout (desktop_case_notebook.py, cod/profile.py NOTEBOOKS).
@@ -962,6 +963,9 @@ def addon(mirror, progress=print):
     resources.update(notebook_resources(mirror))                   # (revision 5: the notebook)
     art = mirror.look_banks(ids)
     resources[SPEC] = json.dumps(spec(mirror, art), separators=(',', ':')).encode('utf-8')
+    import ch_speaker_key                                           # (revision 6: the speaker key, SHS HD's look)
+    resources[ch_speaker_key.KEY_RESOURCE] = ch_speaker_key.key_bytes(
+        ch_speaker_key.speaker_key(json.loads(resources[SPEC]), resources.__getitem__, ADDON_ID))
     import ch2_dialogue_skin
     resources.update(ch2_dialogue_skin.build(mirror.root))          # (revision 2: Secret in the Shadows UI)
     resources.update(title_resources(mirror))                       # (revision 3)

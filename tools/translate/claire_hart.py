@@ -1058,6 +1058,9 @@ def addon(mirror, pairs, catalog, sources, extras, sequel, progress=print):
     resources[SPEC] = json.dumps(spec, separators=(',', ':')).encode('utf-8')
     import addon_icons
     addon_icons.add_icons(resources, chslim.CHC_ID)                 # rev 3: the game chooser's icon
+    import ch_speaker_key                                           # rev 4: the speaker key (SHS HD's look)
+    resources[ch_speaker_key.KEY_RESOURCE] = ch_speaker_key.key_bytes(
+        ch_speaker_key.speaker_key(spec, resources.__getitem__, chslim.CHC_ID))
     resources[ADDON_RECORD] = provides_bytes(chslim.CHC_ID, chslim.CHC_TITLE, chslim.CHC_REVISION,
                                              supersedes=((chslim.ADDON_ID, chslim.ADDON_REVISION),))
     report.update(portraits=len(mirror.portraits()), looks=len(spec['looks']), backdrops=len(scenes),

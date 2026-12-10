@@ -192,7 +192,8 @@ class ManifestChoiceTests(unittest.TestCase):
         from exp_runtime.menu import accepted_preferences, shared_preference
         self.assertEqual(CH_DIALOGUE_LABEL, 'Story UI')
         names = offered_names('ch_dialogue', 'cod')
-        self.assertEqual(list(names)[-1:], ['usertest'])
+        from exp_runtime.game_look import LOOKS
+        self.assertEqual([value for value in names if value not in LOOKS['cod']][-1:], ['usertest'])   # (S4's look aside)
         self.assertEqual(names['usertest'], 'User Test')
         self.assertEqual(offered_names('ch_dialogue', 'cod', ['off', 'usertest']), {'off': 'Off', 'usertest': 'User Test'})
         self.assertEqual(offered_names('title_look', 'cod')['usertest'], 'User Test')

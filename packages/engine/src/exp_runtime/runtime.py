@@ -920,12 +920,32 @@ class Session:
         duet = self.dialogue_duet()
         partner = (self.engine.substitute(self.engine.character_names.get(duet.character_id, ''))
                    if duet is not None else None)
-        return self.resources.dialogue_layout().page(action.details, action.details.get('page_start', 0),
+        details, narration_theme = self.look_line()
+        return self.resources.dialogue_layout().page(details, action.details.get('page_start', 0),
                                                     names=self.engine.speaker_names, text_history=self.bitmap_history,
                                                     duet=duet, partner_name=partner,
-                                                    narration_theme=self.narration_theme(),
+                                                    narration_theme=narration_theme,
                                                     extra_rows=self.dialogue_extra_rows if extra_rows is None
                                                     else extra_rows, dialogue_offset=self.dialogue_offset)
+
+    def look_line(self):
+        """shshd-runtime: (the pending line's details, its narration theme) as Story UI's look draws them: SHS HD's look in
+        Cause of Death colours each speaker by the speaker key (game_look.look_line; CROSS_GAME_SKINS_PLAN.md S4),
+        anything else is the line as it is. Only drawing changes: the pending details (and saves) keep the game's own
+        types. The emphasis colour follows the last speaker the look coloured, as the engine's does."""
+        details = self.pending.details
+        from .game_look import look_line, look_resources
+        look = look_resources(self.resources)
+        lined = (look_line(look, self.engine, details, self.__dict__.get('_look_emphasis'))
+                 if look is not self.resources else None)
+        if lined is None:
+            return details, self.narration_theme()
+        details, narration = lined
+        own = details['theme'] if details.get('presentation_mode') in (1, 2) else narration
+        if own in (1, 2):
+            self.__dict__['_look_emphasis'] = own
+        return details, narration if narration is not None else (
+            None if details.get('presentation_mode') == 3 else self.narration_theme())
 
     def narration_theme(self):
         """shshd-runtime: a translated pack's colour for a named line without a portrait (panel mode 3), or None. The

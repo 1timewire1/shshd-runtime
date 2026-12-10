@@ -7,7 +7,7 @@ from unittest import mock
 from exp_runtime import addon_features as features
 from exp_runtime import game_look
 from exp_runtime.content import ContentError
-from exp_runtime.games import COD_IOS, game_id
+from exp_runtime.games import COD_IOS, SHS_IOS, game_id
 from exp_runtime.neighbour_addons import NeighbourAddons
 from test_neighbour_addons import OpenLibrary, write_library
 
@@ -144,6 +144,169 @@ class LookTests(unittest.TestCase):
         self.assertIs(game_look.look_details(content, details), details)
         self.assertEqual([game_look.look_theme(look, theme) for theme in (1, 2, 3, -1)], [1, 1, 3, -1])
         self.assertEqual(game_look.look_theme(content, 2), 2)
+
+
+class Bytes(Part):
+    """Episode resources whose pictures are their own id's bytes (raw_asset)."""
+
+    def raw_asset(self, resource_id):
+        return b'picture %d' % resource_id
+
+
+class KeyedLibrary(Part):
+    """A Cause of Death library holding add-ons with (or without) a speaker key."""
+
+    def __init__(self, keys):
+        super().__init__('cod', 'cod')
+        self.keys = keys
+        self.addons = [{'addon': name} for name in keys]
+
+    def addon_json(self, addon, resource):
+        assert resource == game_look.SPEAKER_TYPES
+        if isinstance(self.keys[addon], Exception):
+            raise self.keys[addon]
+        return self.keys[addon]
+
+
+class Engine:
+    def __init__(self, variants):
+        self.character_art_variants, self.numbers = variants, {}
+
+    def number_key(self, character, key):
+        return (character, key)
+
+
+def mark(resource_id):
+    from exp_runtime.hd_twins import fingerprint
+    return fingerprint(b'picture %d' % resource_id)
+
+
+class SpeakerKeyTests(unittest.TestCase):
+    """S4: SHS HD's look in Cause of Death colours each speaker by the speaker key (owner, 2026-12-10)."""
+
+    def look(self, keys=None, table=None):
+        content = Bytes('cod episode', 'cod')
+        content.library = KeyedLibrary(keys or {})
+        table = table or mock.Mock(FACES={mark(10): 2, mark(11): 1}, NAMES={'Television': 3, 'Voice': 0, 'Figure': 2})
+        patcher = mock.patch.object(game_look.GAMES['cod'], 'speaker_types', lambda: table, create=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return game_look.LookResources(content, Part('shs', 'shs'))
+
+    def test_cause_of_death_offers_shs_hds_look_only_with_its_bundle(self):
+        with_hd = mock.Mock(game_id='shs', has_hd_ipa=True)
+        without = mock.Mock(game_id='shs', has_hd_ipa=False)
+        self.assertEqual(game_look.offered_looks(OpenLibrary('cod', [with_hd])), ['shs'])
+        self.assertEqual(game_look.offered_looks(OpenLibrary('cod', [without])), [])
+        self.assertEqual(game_look.look_choice(OpenLibrary('cod', [with_hd], choice='shs')), 'shs')
+        self.assertEqual(game_look.LOOK_NAMES['shs'], 'Surviving High School')
+
+    def test_the_hd_bundle_is_read_from_the_other_librarys_manifest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_library(root / 'shs', SHS_IOS, {})
+            self.assertFalse(NeighbourAddons(root / 'shs').has_hd_ipa)
+            manifest = root / 'shs' / 'library.json'
+            import json
+            data = json.loads(manifest.read_text(encoding='utf-8'))
+            manifest.write_text(json.dumps(dict(data, hd_ipa={'sha256': 'x'})), encoding='utf-8')
+            self.assertTrue(NeighbourAddons(root / 'shs').has_hd_ipa)
+
+    def test_a_pictures_type_comes_from_the_key_and_an_unknown_one_is_gray(self):
+        look = self.look()
+        self.assertEqual([game_look.speaker_type(look, n) for n in (10, 11, 12)], [2, 1, 3])
+        self.assertIsNone(game_look.speaker_type(look, None))
+        content = Bytes('cod episode', 'cod')
+        content.library = Part('cod', 'cod')
+        self.assertIsNone(game_look.speaker_type(content, 10))           # (no look: the line's own type)
+        shs_over_cod = game_look.LookResources(Bytes('shs episode', 'shs'), Part('cod', 'cod'))
+        shs_over_cod.look_content.library = Part('shs', 'shs')
+        self.assertIsNone(game_look.speaker_key(shs_over_cod))           # (S3's look keeps its own rule)
+
+    def test_an_addons_key_adds_to_cause_of_deaths_and_wins(self):
+        keys = {'chc': {'version': 1, 'faces': {mark(12): 2, mark(10): 1}, 'names': {'Voice': 3}},
+                'old': None, 'bad': {'version': 2, 'faces': {mark(13): 1}},
+                'broken': ValueError('torn')}
+        with self.assertLogs(level='WARNING'):
+            look = self.look(keys)
+            self.assertEqual([game_look.speaker_type(look, n) for n in (10, 11, 12, 13)], [1, 1, 2, 3])
+        self.assertEqual(game_look.speaker_key(look)[1]['Voice'], 3)
+
+    def test_a_key_keeps_only_well_formed_entries(self):
+        parse = game_look.parse_speaker_types
+        self.assertEqual(parse({'version': 1, 'faces': {'a': 1, 'b': 4, 'c': True, 'd': '2'}, 'names': {'X': 0, 'Y': 5}}),
+                         ({'a': 1}, {'X': 0}))
+        self.assertEqual(parse({'version': 1}), ({}, {}))
+        for bad in (None, [], {'version': 2}, {'version': 1, 'faces': ['x']}):
+            self.assertIsNone(parse(bad))
+
+    def test_a_line_takes_its_pictures_type_and_a_portraitless_one_its_names(self):
+        look = self.look()
+        engine = Engine({4: [11, 10, 11, 11, 11]})
+        line = lambda mode, **more: dict({'presentation_mode': mode, 'theme': 1, 'emphasis_theme': 1,
+                                          'visible_character_id': 4, 'expression': 0, 'speaker': ''}, **more)
+        details, narration = game_look.look_line(look, engine, line(1))
+        self.assertEqual((details['theme'], details['emphasis_theme'], narration), (1, 1, None))
+        details, _ = game_look.look_line(look, engine, line(2, expression=1))       # (her other picture: pink)
+        self.assertEqual((details['theme'], details['emphasis_theme']), (2, 2))
+        details, narration = game_look.look_line(look, engine, line(3, speaker='Television'), emphasis=2)
+        self.assertEqual((details['theme'], details['emphasis_theme'], narration), (-1, 2, 3))   # (gray box, SHS text)
+        details, narration = game_look.look_line(look, engine, line(3, speaker=' Figure '))
+        self.assertEqual((details['emphasis_theme'], narration), (2, 2))
+        for name in ('Voice', 'Somebody'):                                  # (yellow: SHS's named-line box)
+            details, narration = game_look.look_line(look, engine, line(3, speaker=name), emphasis=2)
+            self.assertEqual((details['theme'], details['emphasis_theme'], narration), (-1, 2, None))
+        self.assertIsNone(game_look.look_line(look, engine, line(4)))       # (narration as it is)
+        content = Bytes('cod episode', 'cod')
+        content.library = Part('cod', 'cod')
+        self.assertIsNone(game_look.look_line(content, engine, line(1)))
+
+    def test_a_choice_takes_its_characters_first_picture(self):
+        look = self.look()
+        engine = Engine({4: [10, 11], 5: [12]})
+        self.assertEqual([game_look.character_type(look, engine, c) for c in (4, 5)], [2, 3])
+
+
+class CauseOfDeathKeyTests(unittest.TestCase):
+    """The reviewed key (cod/speaker_types.py, owner 2026-12-10): fingerprints and names only."""
+
+    def test_the_key_is_well_formed(self):
+        from exp_runtime.cod import speaker_types as key
+        self.assertEqual(len(key.FACES), 1343)
+        self.assertTrue(all(len(mark) == 20 and int(mark, 16) >= 0 for mark in key.FACES))
+        self.assertEqual(sorted(set(key.FACES.values())), [1, 2, 3])
+        self.assertEqual(sum(value == 3 for value in key.FACES.values()), 2)          # (the bear, the cult crowd)
+        self.assertEqual(len(key.NAMES), 40)
+        self.assertEqual((key.NAMES['Television'], key.NAMES['Voice'], key.NAMES['Figure'], key.NAMES['BULLY']),
+                         (3, 0, 2, 1))
+        self.assertEqual(game_look.parse_speaker_types({'version': 1, 'faces': key.FACES, 'names': key.NAMES}),
+                         (key.FACES, key.NAMES))
+
+
+class ClaireHartKeyTests(unittest.TestCase):
+    """tools/translate/ch_speaker_key.py: an add-on's key from its spec's pictures and the reviewed folders."""
+
+    def test_a_reviewed_folders_pictures_take_its_type(self):
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'translate'))
+        import ch_speaker_key
+        types = ch_speaker_key.folder_types('chc')
+        self.assertEqual((types['ClaireHart'], sum(v == 1 for v in types.values()), sum(v == 2 for v in types.values())),
+                         (2, 38, 34))
+        self.assertEqual(sum(v == 2 for v in ch_speaker_key.folder_types('ch2').values()), 45)
+        pictures = {f'references/characters/{folder}/{folder}_{face}': [0, n, 28000 + i * 5 + n]
+                    for i, folder in enumerate(sorted(types)) for n, face in enumerate(('Normal', 'Angry'))}
+        pictures['references/characters/Unused/Unused_Normal'] = [0, 0, 29999]
+        key = ch_speaker_key.speaker_key({'pictures': pictures}, lambda ident: b'picture %d' % ident, 'chc')
+        self.assertEqual(len(key['faces']), 2 * len(types))
+        claire = sorted(types).index('ClaireHart')
+        self.assertEqual(key['faces'][mark(28000 + claire * 5)], 2)
+        self.assertNotIn(mark(29999), key['faces'])
+        self.assertEqual(game_look.parse_speaker_types(key), (key['faces'], {}))
+        del pictures[next(path for path in pictures if '/ClaireHart/' in path)]
+        del pictures[next(path for path in pictures if '/ClaireHart/' in path)]
+        with self.assertRaises(SystemExit):
+            ch_speaker_key.speaker_key({'pictures': pictures}, lambda ident: b'picture %d' % ident, 'chc')
 
 
 class StoryUiListTests(unittest.TestCase):

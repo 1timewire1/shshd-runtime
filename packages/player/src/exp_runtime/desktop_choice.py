@@ -264,8 +264,8 @@ class ChoiceRenderer:
             if self.layout is None:
                 self.layout = ChoiceLayout(self.resources)
             character = details['character_id']
-            from .game_look import look_theme
-            theme = look_theme(self.resources, session.engine.numbers.get(session.engine.number_key(character, 651), 0))
+            from .game_look import character_type
+            theme = character_type(self.resources, session.engine, character)
             variants = session.engine.character_art_variants.get(character, ())
             has_portrait = character >= 0 and bool(variants) and variants[0] > 0
             page = None

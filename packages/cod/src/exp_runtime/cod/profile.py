@@ -30,6 +30,13 @@ def background_twin_map():
     return hd_twin_map
 
 
+def speaker_types():
+    """This fork's speaker types for SHS HD's look in Cause of Death (`speaker_types.py`: picture fingerprints and the
+    names of portrait-less speakers, owner-reviewed; CROSS_GAME_SKINS_PLAN.md S4)."""
+    from . import speaker_types as table
+    return table
+
+
 def split_art_table():
     """This fork's shipped numbering of the art Split Packs shares between the sets' and collections' split episodes
     (`split_art_data.py`, numbers and digests only; split_art.py)."""
