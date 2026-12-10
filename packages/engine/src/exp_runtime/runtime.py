@@ -3036,7 +3036,9 @@ class Session:
                     # that page once without executing the pending VM call.
                     if state['version'] >= 10 and not reflow_ipa and session.pending.details['page_end'] != saved_end:
                         from .addon_features import story_ui_skins
-                        if not story_ui_skins(game_id(resources)):      # (the other game's library's too)
+                        from .game_look import look_resources
+                        # (the other game's library's skins too, and its own look: game_look.py)
+                        if not story_ui_skins(game_id(resources)) and look_resources(resources) is resources:
                             raise SaveError('Saved dialogue page does not match its layout')
                         # (Story UI's skin lays the page out: one changed since the save reflows the page from its read
                         # offset, as an old IPA save's does. Smoke test 2026-12-03: a sequel case saved in its own skin

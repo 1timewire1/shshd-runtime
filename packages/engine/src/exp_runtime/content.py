@@ -2124,6 +2124,9 @@ class ContentLibrary:
             self.hd_ipa.close()
         if getattr(self, 'shs_hd_art', None) is not None:
             self.shs_hd_art.close()
+        look = self.__dict__.pop('_look_library', None)     # (Story UI's other game's look: game_look.py)
+        if look is not None and look[1] is not None:
+            look[1].close()
 
     def __enter__(self):
         return self
@@ -2212,6 +2215,15 @@ def skin_entry(game, choice, pack):
     from .addon_features import story_ui_skins
     skins = story_ui_skins(game)
     choice = skin_choice(choice)
+    if choice in GAMES:
+        # Another game's own look (game_look.py: no skin; owner, 2026-12-09); Auto, as for its skins, where that game's
+        # library is missing or unreadable.
+        from .addon_features import _open_library
+        from .game_look import look_library
+        library = _open_library(game)
+        if library is not None and look_library(library) is not None:
+            return None
+        choice = 'auto'
     if choice not in ('auto', 'off') and choice not in skins:
         choice = 'auto'                     # (an add-on's skin whose add-on this library lacks)
     if choice == 'off':
@@ -2852,7 +2864,15 @@ class EpisodeResources:
                 raise ContentError(f'Cannot load script {resource_id}: {error}') from error
         return self.programs[resource_id]
 
-    @lru_cache(maxsize=1)
     def dialogue_layout(self):
-        from .dialogue import DialogueLayout
-        return DialogueLayout(self)
+        """The dialogue layout, in the other game's look where Story UI chose it (game_look.py: its layout bank, faces
+        and geometry, owner 2026-12-09); kept."""
+        from .game_look import look_resources
+        look = look_resources(self)
+        if look is not self:
+            return look.dialogue_layout()
+        kept = self.__dict__.get('_dialogue_layout')
+        if kept is None:
+            from .dialogue import DialogueLayout
+            kept = self.__dict__['_dialogue_layout'] = DialogueLayout(self)
+        return kept

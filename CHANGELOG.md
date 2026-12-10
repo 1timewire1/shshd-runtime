@@ -8,7 +8,8 @@
   line: Claire Hart Classic and Secret in the Shadows in SHS, High School Story in Cause of Death. They're read from the
   other game's library as they are, so nothing needs importing twice; with that library gone the choice reads as Auto.
   Auto still only gives a game's own cases their skin. A narrator's box under Claire Hart's skins in SHS is tall enough
-  for its last line.
+  for its last line. SHS's list also has **Cause of Death**, first past the line: SHS's stories in Cause of Death's own
+  look (its boxes, names, choices, pause menu and prompts), every speaker in its one colour. Pick it on the main menu.
 - **Show Unseen Counts** (ROADMAP 3.65, a tester's idea; owner's decisions and look, 2026-12-09). A new Marks switch
   under Show Picked Choices, off by default: under the tick of an answer picked before, the number of lines past it, up
   to the next decision or the end, not read yet. At 0 the tick shows alone. Each picked answer is played on a copy of

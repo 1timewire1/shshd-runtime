@@ -804,9 +804,14 @@ class Desktop:
         self._arena_minigames = bool(getattr(session, 'nr_arena', self._arena_minigames))
         self._grids_as_memory = bool(getattr(session, 'grids_as_memory', self._grids_as_memory))
         self.session = session
-        self.story_text = BitmapTextRenderer(session.resources.library)
-        self.dialogue_renderer = DialogueRenderer(session.resources, self.story_text, self._image, scale=STORY_SCALE)
-        self.choice_renderer = ChoiceRenderer(session.resources, self.story_text, self.dialogue_renderer,
+        # Story UI's other game's look (game_look.py; owner, 2026-12-09): the screens' renderers read their interface
+        # (layout bank, packs, faces) from the other game's library, the minigames and content stay this game's. It
+        # takes effect as a story opens (`ui` is the resources themselves without it).
+        from .game_look import look_resources
+        ui = self.look = look_resources(session.resources)
+        self.story_text = BitmapTextRenderer(ui.library)
+        self.dialogue_renderer = DialogueRenderer(ui, self.story_text, self._image, scale=STORY_SCALE)
+        self.choice_renderer = ChoiceRenderer(ui, self.story_text, self.dialogue_renderer,
                                              scale=STORY_SCALE)
         self.grid_renderer = self.football_renderer = None
         if game_id(session.resources) == 'shs':
@@ -848,29 +853,29 @@ class Desktop:
         if self.dialogue_renderer.game_id() == 'cod':
             # Cause of Death's own Pause / Options / Help & About (its menu engine windows in its own art).
             from .desktop_cod_pause import CodPauseMenu
-            self.pause_hd = CodPauseMenu(session.resources, self.dialogue_renderer, self.story_text)
+            self.pause_hd = CodPauseMenu(ui, self.dialogue_renderer, self.story_text)
         self.badge_hd = HdSceneBadge(self.dialogue_renderer, self._image)
         self.pause_buttons = []
         self.music_volume = self.sound_volume = 1.0
         self.on_settings = None       # called after the pause menu changes music / sound
-        self.picker_renderer = CharacterPickerRenderer(session.resources, self.story_text, self.dialogue_renderer)
-        self.picker_hd = HdCharacterPickerRenderer(session.resources, self.story_text, self.dialogue_renderer)
-        self.picker_cod = CodCharacterPickerRenderer(session.resources, self.story_text, self.dialogue_renderer)
-        self.loading_renderer = LoadingRenderer(session.resources, self.story_text, self.dialogue_renderer)
-        self.loading_hd = HdLoadingRenderer(session.resources, self.dialogue_renderer)
-        self.message_renderer = MessageRenderer(session.resources, self.story_text, self.dialogue_renderer,
+        self.picker_renderer = CharacterPickerRenderer(ui, self.story_text, self.dialogue_renderer)
+        self.picker_hd = HdCharacterPickerRenderer(ui, self.story_text, self.dialogue_renderer)
+        self.picker_cod = CodCharacterPickerRenderer(ui, self.story_text, self.dialogue_renderer)
+        self.loading_renderer = LoadingRenderer(ui, self.story_text, self.dialogue_renderer)
+        self.loading_hd = HdLoadingRenderer(ui, self.dialogue_renderer)
+        self.message_renderer = MessageRenderer(ui, self.story_text, self.dialogue_renderer,
                                                 scale=STORY_SCALE)
-        self.message_hd = HdMessageRenderer(session.resources, self.dialogue_renderer)
-        self.message_cod = CodMessageRenderer(session.resources, self.dialogue_renderer)
-        self.title_renderer = TitleRenderer(session.resources, self.story_text, self.dialogue_renderer)
-        self.title_hd = HdTitleRenderer(session.resources, self.dialogue_renderer)
+        self.message_hd = HdMessageRenderer(ui, self.dialogue_renderer)
+        self.message_cod = CodMessageRenderer(ui, self.dialogue_renderer)
+        self.title_renderer = TitleRenderer(ui, self.story_text, self.dialogue_renderer)
+        self.title_hd = HdTitleRenderer(ui, self.dialogue_renderer)
         self.title_cod = None
         self.dtview_renderer = DTViewRenderer(session.resources, self.story_text, self._image)
         self.faceplace_panel_renderer = FaceplacePanelRenderer(session.resources, self.story_text,
                                                                 self._image, self.dialogue_renderer)
-        self.input_renderer = InputRenderer(session.resources, self.story_text, self.dialogue_renderer,
+        self.input_renderer = InputRenderer(ui, self.story_text, self.dialogue_renderer,
                                             scale=STORY_SCALE)
-        self.faceplace_alert = FaceplaceAlertRenderer(session.resources, self.story_text, self.dialogue_renderer)
+        self.faceplace_alert = FaceplaceAlertRenderer(ui, self.story_text, self.dialogue_renderer)
         self.side_panels = SidePanels(session.resources, self.story_text, self.dialogue_renderer, self.faceplace_alert)
         # The menu engine's own native notice/confirm windows (resource 17), drawn modally over the running
         # episode instead of the game's usual toast: a faceplace wall link opens through the app's own
@@ -902,8 +907,8 @@ class Desktop:
             # with the SHS HD art source like the rest of its HD presentation.
             from .desktop_cod_menu import CONNECTION_ERROR, EXIT_ACTION, EXIT_GAME, CodMenuWindows
             try:
-                self.notice_data = MenuEngineData(session.resources.library.android_asset(15))
-                self.notice_windows = CodMenuWindows(session.resources.library, self.notice_data, self.dialogue_renderer)
+                self.notice_data = MenuEngineData(ui.library.android_asset(15))
+                self.notice_windows = CodMenuWindows(ui.library, self.notice_data, self.dialogue_renderer)
                 self.notice_stack = MenuStack(self.notice_data, self._wall_perform)
                 self.exit_menu, self.exit_action, self.connection_menu = EXIT_GAME, EXIT_ACTION, CONNECTION_ERROR
             except (MenuEngineError, ContentError) as error:
@@ -3275,8 +3280,9 @@ class Desktop:
                 and any(a.get('addon') in ('chcrounds', 'ch2rounds') for a in getattr(library, 'addons', None) or ()))
 
     def ch_dialogue_switch(self):
-        """Whether Story UI has a skin to offer here (this library's or the other game's library's)."""
-        return len(self.ch_dialogue_choices()) > 1
+        """Whether Story UI has a skin to offer here (this library's or the other game's library's). Not in a story drawn
+        in the other game's look (game_look.py): that is chosen on the main menu and takes effect as a story opens."""
+        return self.look is self.session.resources and len(self.ch_dialogue_choices()) > 1
 
     def dim_switch(self):
         """shshd-runtime: whether this episode's backdrops are darkened by the "Dim Backdrops" switch (the game profile's
@@ -4671,7 +4677,7 @@ class Desktop:
         Android's."""
         if self.dialogue_renderer.game_id() == 'cod':
             if self.title_cod is None:
-                self.title_cod = CodTitleRenderer(self.session.resources, self.dialogue_renderer, self.title_renderer)
+                self.title_cod = CodTitleRenderer(self.look, self.dialogue_renderer, self.title_renderer)
             return self.title_cod
         return self.title_hd if self.title_hd.available() else self.title_renderer
 

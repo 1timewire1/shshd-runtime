@@ -381,6 +381,8 @@ class DialogueLayout:
         return frames[4].width, frames[5].width
 
     def prepare_name(self, details, names: SpeakerNames, *, text_history=None):
+        from .game_look import look_details
+        details = look_details(self.resources, details)
         names.basis = deepcopy(names.fonts)
         label = speaker_label(details['speaker'], details['presentation_mode'], details['theme'],
                               self.bank, self.font, names.fonts)
@@ -404,7 +406,12 @@ class DialogueLayout:
         (speaker or narrator) moves up by `up`, so in a taller frame it sits nearer the middle as the choice does (owner,
         2026-11-11), as far as the room above it in the column allows (DIALOGUE_TOP_ROOM). Only where it is drawn: the
         page's text is the same."""
+        from .game_look import look_details, look_theme
         colors = None
+        details = look_details(self.resources, details)     # (the other game's look: its speaker types, game_look.py)
+        narration_theme = look_theme(self.resources, narration_theme)
+        if duet is not None:
+            duet = replace(duet, theme=look_theme(self.resources, duet.theme))
         if narration_theme in (1, 2, 3) and duet is None and details['presentation_mode'] == 3:
             details = dict(details, theme=narration_theme)
         else:

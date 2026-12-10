@@ -1725,7 +1725,8 @@ class DialogueRenderer:
         # shshd-runtime: a translated pack's two-speaker line (Session.dialogue_duet): the box the page chose (gray, or
         # the speakers' shared colour), the partner's portrait on the other side.
         duet = session.dialogue_duet() if hasattr(session, 'dialogue_duet') else None
-        theme = page.theme if page.theme is not None else details['theme']
+        from .game_look import look_theme
+        theme = page.theme if page.theme is not None else look_theme(self.resources, details['theme'])
         self.portrait_factor = DUET_RING_SCALE if duet is not None else 1
         if self.skin is not None and self.skin.get('box') == 'narrator' and duet is None:
             self.portrait_factor = SKIN_NARRATION_RING      # (Claire Hart Dialogue: a narrator's smaller ring)

@@ -511,6 +511,12 @@ the add-ons' files, a record at a time; the app gives each library it opens a re
 `addon_features.story_ui_skins` carry that game as a fifth part and no packs, so Auto never gives one; `skin_source`
 says which library a skin's art and faces come from (a spec's `game`). With the other library gone, the choice reads as
 Auto, as any skin's whose add-on is gone, and is kept. Parts a skin lacks fall back as they always have (High School Story's clock, Claire Hart's timer bar).
+
+**Cause of Death's own look in SHS** (S3): SHS's page lists "Cause of Death" first past the divider when the CoD library
+is there. It is no skin: `game_look.py` opens the CoD library read only and wraps a story's resources
+(`LookResources`) so the screens' renderers read CoD's interface (layout bank, packs, faces) and take its code paths,
+while the story's scripts, pictures and text stay SHS's. SHS's pink speakers draw as CoD's one normal type
+(`LOOK_THEMES`). Chosen on the main menu; it applies as a story opens.
 In SHS's narration box a skin's last line clears the skin's own frame (`dialogue.narrator_height`,
 `SKIN_NARRATION_CLEAR`): Claire Hart's frame reaches 10 units below its box where High School Story's reaches 24.
 

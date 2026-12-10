@@ -2110,8 +2110,15 @@ class Application:
     def ch_dialogue_choices(self):
         """Story UI's choices here: Off, and each skin whose add-on the library holds with its art (Auto retired, owner
         2026-11-28: each game keeps its own value), the other game's library's after this game's (owner, 2026-12-09)."""
-        from .addon_features import held_skins
-        return ['off'] + (held_skins(self.library) if self.library else [])
+        from .addon_features import held_skins, story_ui_skins
+        from .game_look import offered_looks
+        if not self.library:
+            return ['off']
+        # (the other game's own look first after the divider, then its skins: Cause of Death, then Claire Hart's in SHS;
+        # game_look.py, owner 2026-12-09)
+        held, skins = held_skins(self.library), story_ui_skins(self.library.game_id)
+        own = [key for key in held if len(skins.get(key, ())) <= 4]
+        return ['off'] + own + offered_looks(self.library) + [key for key in held if key not in own]
 
     @library_answer
     def claire_powerups_offered(self):

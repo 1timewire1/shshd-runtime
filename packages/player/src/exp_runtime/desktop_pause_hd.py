@@ -308,6 +308,7 @@ def offered_names(key, game, offered=None):
     order) when given. Story UI's also names the other game's library's skins, and given `offered` puts CHOICE_DIVIDER
     before the first of them (addon_features.story_ui_skins: an entry's fifth part)."""
     from .addon_features import choice_names, neighbour_choice_names, story_ui_skins
+    from .game_look import LOOK_NAMES, LOOKS
     names = dict(CHOICE_NAMES[key])
     if key in MANIFEST_CHOICE_KINDS:
         for value, name in choice_names(game, MANIFEST_CHOICE_KINDS[key]).items():
@@ -315,11 +316,12 @@ def offered_names(key, game, offered=None):
         if key == 'ch_dialogue':
             for value, name in neighbour_choice_names(game, MANIFEST_CHOICE_KINDS[key]).items():
                 names.setdefault(value, name)
+            names.update({look: LOOK_NAMES[look] for look in LOOKS.get(game, ())})    # (another game's look: game_look.py)
     if offered is not None:
         names = {value: names[value] for value in offered if value in names}
         if key == 'ch_dialogue':
             skins = story_ui_skins(game)
-            other = next((value for value in names if len(skins.get(value, ())) > 4), None)
+            other = next((value for value in names if len(skins.get(value, ())) > 4 or value in LOOKS.get(game, ())), None)
             if other is not None:
                 values = list(names)
                 at = values.index(other)
