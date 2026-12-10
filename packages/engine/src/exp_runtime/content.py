@@ -800,6 +800,9 @@ class ContentLibrary:
         # Whether opening it may write CONTENT_CHECKS: the player app's own openings pass True; the Creator, tools and
         # tests read a library without writing to it (test_creator_libraries), checking within each opening.
         self.remember_checks = remember_checks
+        # The other games' libraries' add-ons, read only (neighbour_addons; CROSS_GAME_SKINS_PLAN.md): the app sets them
+        # on the library it opens (Application.open_library); none for any other opening.
+        self.neighbours = ()
         try:
             self.manifest = json.loads((self.directory / 'library.json').read_text(encoding='utf-8'))
         except (OSError, ValueError) as error:

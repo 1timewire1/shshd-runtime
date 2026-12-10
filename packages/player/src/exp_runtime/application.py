@@ -489,6 +489,12 @@ class Application:
         taken from SHS's)."""
         return [key for key in GAMES if (self.library_path(key) / 'library.json').is_file()]
 
+    def neighbour_addons(self, game):
+        """The add-ons of every other game's library, read only (neighbour_addons.NeighbourAddons; owner, 2026-12-09,
+        CROSS_GAME_SKINS_PLAN.md S1): Story UI may dress `game` in a skin the other game's library holds."""
+        from .neighbour_addons import NeighbourAddons
+        return tuple(NeighbourAddons(self.library_path(key)) for key in self.games_with_libraries() if key != game)
+
     def opened_library(self, game):
         """A game's library and its menu state, opened for a job of the chooser's Data Management (no library is open
         there): use as `with app.opened_library(game) as (library, state):`; the library closes after."""
@@ -2812,6 +2818,7 @@ class Application:
                 raise ContentError(f'This library belongs to {library.game_title}. '
                                    f'Select {library.game_title} in the game chooser to open it.')
             library.ensure_builtin_episodes()
+            library.neighbours = self.neighbour_addons(library.game_id)
             process_key = (library.game_id, library.kind)
             state = MenuState(library, process=self.processes.get(process_key), shared=self.settings)
             state.cutscenes = True                  # this player draws them (desktop_cutscene)
