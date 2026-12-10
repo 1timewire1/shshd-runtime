@@ -31,7 +31,7 @@ yield IDs and must never be fed into the engine-service dispatcher.
 | 10004 | NowAiring | 127 | Locally imported episode list |
 | 10003 | OnDemand | 91 | All local episodes |
 | 10005 | MoreGames | 252 or 253, depending on ad state | Switch Game; checkpoint progress and open the game chooser (owner, 2026-11-28) |
-| 1006 | Options | Gear artwork | General, Sound, Controller, Extras, Add-Ons and Data Management (HD), or the Android menus' Music/Sound, update checks, episode title language and library controls |
+| 1006 | Options | Gear artwork | General, Display, Reading, Sound, Controller, Play Aids, Marks, Look, Add-Ons and Data Management (HD; General and Extras until ROADMAP 3.70), or the Android menus' Music/Sound, update checks, episode title language and library controls |
 | 10007 | Help/About | Info artwork | Player controls, runtime version and GitHub project link |
 | 10008 | DisableAds | 300 | Omitted; no advertising or purchase system |
 
@@ -497,7 +497,8 @@ menu's entrance and exit transitions. SHS HD's `SHSEngine::notifyNewMenu`
   0.4 s ease-in/out, with no delay. Both kinds wait 0.4 s while a loading
   screen shows.
 - **Back.** Going back runs the same slide the other way. The page categories
-  this player adds (General / Sound / Controller / Extras / Add-Ons / Data Management) slide like native pages.
+  this player adds (General / Display / Reading / Sound / Controller / Play Aids / Marks / Look / Add-Ons / Data Management;
+  General and Extras split into those short pages by ROADMAP 3.70, owner 2026-12-09) slide like native pages.
 - **Pages too tall for the frame** (owner, 2026-11-22). A page of rows that would not fit centred (the main menu's General,
   ten rows, at 3:4) takes a text page's bounds (`page_bounds`: the frame's height less 30 points above and 31 below, and a
   phone's bars) and its rows scroll between the header and the footer, as a text page's lines do: a drag anywhere on them
@@ -508,12 +509,12 @@ menu's entrance and exit transitions. SHS HD's `SHSEngine::notifyNewMenu`
   the Controller page's Confirm Button and Word Grid Controls) shows its current value under its name, in smaller
   letters as the episode lists' airdates, with a `>`. Its row slides in a page of the values, the current one ticked;
   picking one sets it and slides back (`desktop_pause_hd.CHOICE_NAMES`, screen `choice:<key>`). They were buttons that
-  stepped through the values. Extras' DSi Backgrounds (Off, Sharp, Smooth) is one too (owner, 2026-11-19). Data
+  stepped through the values. Look's DSi Backgrounds (Off, Sharp, Smooth) is one too (owner, 2026-11-19). Data
   Management's Exports Folder and Backups Folder show their folder the same way, under the name with a `>`; the row opens
   the folder browser (it was an orange button with the folder's name; owner, 2026-11-19).
 - **Add-Ons on the main menu** (owner, 2026-11-09; since 2026-11-28 only in an add-on game opened from the game chooser):
   the game's own switches (Use Translated Mini-Games and its add-on's). Per-Game Settings is retired, and **Title Screen
-  Music**, a choice page of the tunes the menu can play ([ADDONS.md](ADDONS.md#settings)), is on Extras. Choosing one plays
+  Music**, a choice page of the tunes the menu can play ([ADDONS.md](ADDONS.md#settings)), is on Look. Choosing one plays
   it at once, from its start. The pause menu keeps the game's switches on Add-Ons.
   Native exits (`notifyMenuRemoved` -> `animateView` with the exit byte) are not
   decompiled, so the reverse slide is ours.
@@ -654,31 +655,31 @@ Mini-Games") is another authored, opt-in preference, off by default:
   its story's winning threshold; `WordGame.skip_score`) or nothing.
 - **Play** starts the game, and the same game is not asked again.
 
-**Options → General → Autoplay Dialogue** (this player's, off by default): dialogue, title cards and message panels
+**Options → Reading → Autoplay Dialogue** (this player's, off by default): dialogue, title cards and message panels
 take no taps. Their text reveals at its own pace; then, instead of the Continue pill, they wait 750 ms (a title card
 1500 ms; `Desktop.AUTOPLAY_WAIT_MS` / `AUTOPLAY_TITLE_WAIT_MS`, set longer than the pill's 250 ms expansion to be
 safe) and advance as a tap would. It is not a full autoplay: choices, name entry, the mini-games
 and the portrait picker still wait for the player, and the gear still opens the pause menu.
 
-**Options → General → Text Animation** (this player's, owner 2026-11-22): a dialogue page's text **Letter by Letter**
+**Options → Display → Text Animation** (this player's, owner 2026-11-22): a dialogue page's text **Letter by Letter**
 (Android's cursor, one source index a 1/30 s: the default, as before), in **Line Wipe** (the iOS builds' typed lines,
 `-[SHSTextLayer addTypingAnimations:lineTime:]`, SHS HD 1.4.38 00058634: each visible line's clip slides across it, a
 region's width in 0.6 s, the next line starting once this one's text is out; a tap re-adds them at 0.2 s, as
 `speedUpTyping`, so it hurries the wipe rather than ending it) or **Instant** (the page when its text would start).
 Either of the others keeps the page's clock running to where the letters would have ended, and Autoplay Dialogue
 waits for that too, so it reads the same at any setting. A page keeps the mode it began with; saves keep it (version
-45). Its choice page is on General in the main menu, the story's pause menu and the chooser's Options
+45). Its choice page is on Display in the main menu, the story's pause menu and the chooser's Options
 (`dialogue_animation.TEXT_ANIMATIONS`, `Session._text_reveal`, `DialogueRenderer.draw_wipe`).
 
-**Options → Extras → Disable Choice Timer** (this player's, off by default): a timed choice holds its clock
+**Options → Play Aids → Disable Choice Timer** (this player's, off by default): a timed choice holds its clock
 (`Session.choice_timer`) and is drawn untimed, with one more row, last, **Let the Timer Run Out**, for the scenes
 that need no answer. That row runs the native timeout callback (`Session.expire_choice`), with its own timeout
 result. The word quiz (service 71) keeps its clock; that is Ask to Skip Mini-Games'. Hints mark the real options
 only.
 
-**Options → Extras → Use '11's Memory for Word Grid** (this player's, off by default): letter grids play as SHS '11's Memory. It's offered in SHS with HD's word game art or the `shs11` addon. See [SHS11.md](SHS11.md#memory-in-place-of-letter-grids).
+**Options → Play Aids → Use '11's Memory for Word Grid** (this player's, off by default): letter grids play as SHS '11's Memory. It's offered in SHS with HD's word game art or the `shs11` addon. See [SHS11.md](SHS11.md#memory-in-place-of-letter-grids).
 
-**Options → Extras → Allow Skip Ahead** (this player's, off by default): adds **Skip Ahead** to the pause menu, under Resume, and the **N** key. Either one goes straight to the next thing that needs the player (`skip_ahead.py`), and the screen fades in on it. It is an all-games version of SHS '11's hidden code 4687 (`reference/Other Games/docs/SHS_11_JAVA_ENGINE.md`), and is one-shot, unlike that code. Since F4 (owner, 2026-11-29) it is a choice: **Off**, **All Lines** (as before; the old switch's On) or **Read Lines Only**, which also stops at the first line the player hasn't read. Every line shown is kept as read, by episode, in the library's player.json (`read_lines`: each script's lines as one number, the pc of the call that shows it and a checksum of its text as written, since a translated story shows many lines from one call); a skip notes none of the lines it passes. The record is backed up, restored and synced (read on either device: read on both), and Delete All Saves clears it. **Show Read Lines** (Extras, off by default; G2, owner 2026-11-29) draws a line read before this showing softer: its text on a layer of its own, laid on the box at 150/255, in any font and skin. **Show Picked Choices** (Extras, off by default; owner 2026-11-29) puts a grey tick at the right end of an answer picked before, in any playthrough including this one (`Session.picked_marks`, drawn where a bundle's chapter trophy sits): every choice, quizzes too, since no script marks a quiz. The answers go in the same read-lines record, as their choice's script and pc and a salted checksum of the answer's text (`Session.option_key`; a shuffled quiz keeps its keys), so they're backed up, synced and cleared with the lines. A timer running out isn't a pick. On a dark row (the Claire Hart skins') the tick is drawn light over a dark edge, where its white edge looked washed out (owner, 2026-12-09). **Show Unseen Counts** (Extras, under Show Picked Choices, off by default; ROADMAP 3.65, owner 2026-12-09) puts a number under a picked answer's tick: how many lines past it, up to the next thing the player decides (another choice, a mini-game, a round) or the episode's end, haven't been read yet. The tick shrinks a little to make room; at 0 the tick shows alone, as before. It ticks the picked answers by itself, so it works with Show Picked Choices off. The count is exact for that stretch: each picked answer is played on an isolated copy of the session (as Choice Hints' previews are, on the same worker, after the choice's first frame) and every line it would show is looked up in the read-lines record (`unread.unseen_past`); past the next decision nothing is counted, since what comes depends on what's picked there. A stretch longer than its budget (`UNSEEN_PANELS` screens, `UNSEEN_STEPS` instructions) shows what it counted with a `+`. Until the counts are ready the ticks show alone.
+**Options → Reading → Allow Skip Ahead** (this player's, off by default): adds **Skip Ahead** to the pause menu, under Resume, and the **N** key. Either one goes straight to the next thing that needs the player (`skip_ahead.py`), and the screen fades in on it. It is an all-games version of SHS '11's hidden code 4687 (`reference/Other Games/docs/SHS_11_JAVA_ENGINE.md`), and is one-shot, unlike that code. Since F4 (owner, 2026-11-29) it is a choice: **Off**, **All Lines** (as before; the old switch's On) or **Read Lines Only**, which also stops at the first line the player hasn't read. Every line shown is kept as read, by episode, in the library's player.json (`read_lines`: each script's lines as one number, the pc of the call that shows it and a checksum of its text as written, since a translated story shows many lines from one call); a skip notes none of the lines it passes. The record is backed up, restored and synced (read on either device: read on both), and Delete All Saves clears it. **Show Read Lines** (Extras, off by default; G2, owner 2026-11-29) draws a line read before this showing softer: its text on a layer of its own, laid on the box at 150/255, in any font and skin. **Show Picked Choices** (Extras, off by default; owner 2026-11-29) puts a grey tick at the right end of an answer picked before, in any playthrough including this one (`Session.picked_marks`, drawn where a bundle's chapter trophy sits): every choice, quizzes too, since no script marks a quiz. The answers go in the same read-lines record, as their choice's script and pc and a salted checksum of the answer's text (`Session.option_key`; a shuffled quiz keeps its keys), so they're backed up, synced and cleared with the lines. A timer running out isn't a pick. On a dark row (the Claire Hart skins') the tick is drawn light over a dark edge, where its white edge looked washed out (owner, 2026-12-09). **Show Unseen Counts** (Extras, under Show Picked Choices, off by default; ROADMAP 3.65, owner 2026-12-09) puts a number under a picked answer's tick: how many lines past it, up to the next thing the player decides (another choice, a mini-game, a round) or the episode's end, haven't been read yet. The tick shrinks a little to make room; at 0 the tick shows alone, as before. It ticks the picked answers by itself, so it works with Show Picked Choices off. The count is exact for that stretch: each picked answer is played on an isolated copy of the session (as Choice Hints' previews are, on the same worker, after the choice's first frame) and every line it would show is looked up in the read-lines record (`unread.unseen_past`); past the next decision nothing is counted, since what comes depends on what's picked there. A stretch longer than its budget (`UNSEEN_PANELS` screens, `UNSEEN_STEPS` instructions) shows what it counted with a `+`. Until the counts are ready the ticks show alone.
 
 - **It stops at:** a choice, name entry, the look picker, a quiz, a mini-game, the arena, a service with no handler, and the next title card.
 - **It goes past:** dialogue, message panels, cutscenes, loading and poll screens, and the title card it was pressed on. Their sounds and vibration are dropped. The script still runs as in play, so flags, the tree and the wall keep up, and the music is whichever should be playing at the stop.
@@ -690,7 +691,7 @@ Everything is skipped, read or not. Skipping only what the player has seen is a 
 
 **History** (this player's; owner, 2026-11-29, V120_PLAN.md G1): the story's pause menu has **History** under Save / Load Progress (also the **H** key, not while a name is typed), once the story has shown a line. It is a text page in the game's own card (`story:history`), newest at the bottom and opened there: the story's last 100 lines (`runtime.HISTORY_SIZE`), each with its speaker's name before it (a narrator's line alone), and each answer picked as `You chose: "..."`, after the choice's own line where it has one. Lines a skip passes are on it too (owner, 2026-11-30), though they stay unread for Read Lines Only. The session keeps it (`Session.history`, `[kind, speaker, text]` entries) and so do saves (save version 51; an older save's starts empty), so Continue, Load Progress and Undo show what came before. HD pause menus only. **Rewind** (owner, 2026-11-29): with Allow Undo on, an answer whose choice still has its Undo save (the chain keeps 400) is an underlined link (`rewind:<index>`); tapping it asks "Go Back to This Choice?" in the game's window and loads that save, faded in as Undo is. The saves after it go, so Undo carries on from the choice. Each answer entry keeps its choice's point, `[scene, "choice", pc, steps]` (`undo.point`'s shape); `UndoChain.points` reads each save's point from its file's head.
 
-**Options → Extras → Allow Undo** (this player's, off by default; owner, 2026-11-06): Skip Ahead's inverse (`undo.py`). While it's on, the game keeps a save each time the story reaches one of Skip Ahead's stops (title cards included), taken as it comes up. **Undo** in the pause menu, under Resume, and the **U** key load the latest, so a wrong choice or a lost mini-game can be taken back; the screen fades in on it.
+**Options → Reading → Allow Undo** (this player's, off by default; owner, 2026-11-06): Skip Ahead's inverse (`undo.py`). While it's on, the game keeps a save each time the story reaches one of Skip Ahead's stops (title cards included), taken as it comes up. **Undo** in the pause menu, under Resume, and the **U** key load the latest, so a wrong choice or a lost mini-game can be taken back; the screen fades in on it.
 
 - **Past the latest save:** back to it. **Sitting at it** (an unanswered choice): it's deleted and the one before loads.
 - **In a mini-game under way:** that game starts over from its own save (owner). With Skip Mini-games on, the restart skips the prompt, since Play was already picked; at the skip prompt itself, Undo goes back one, as at any stop. This covers the engine's games (catch, word games and grids, football, SHS '11's, the X360's). New Rules' arena games are the story's own script and undo stop by stop.
@@ -701,7 +702,7 @@ Everything is skipped, read or not. Skipping only what the player has seen is a 
 **Quest Journal** (pause menu, under Resume, Skip Ahead and Undo; owner, 2026-11-14): in a story that keeps a quest journal (the game profile's `TRANSLATED_JOURNALS`: Surviving Hollywood's *The Bright Lights*, whose demo opened it with key 1 or from its pause menu), while it holds a quest. It lists the story's stats first (Money, Looks, Body, Stress, as they stand), then the quests' titles; each opens a page of its lines (`quest_journal.py`, pages as Data Management's). The translation rebuilds the journal whenever the story says it changed and at each map turn, so it's current mid-scene.
 
 In Cause of Death the Choice Hints switch is named **Choice & Answer Hints**, since only CoD has the typed puzzles
-whose faint answers it also shows. A device or controller that can vibrate gets General's **Vibration** switch (on
+whose faint answers it also shows. A device or controller that can vibrate gets Sound's **Vibration** switch (General's until 3.70) (on
 the Controller page when only a controller vibrates); Sound keeps **Simulated Vibration Sound**, this player's buzz.
 
 CoD answer-entry puzzles also show a faint accepted spelling when the field
@@ -931,7 +932,8 @@ shared options in `settings.json`, since no library is open there; the next game
 shared copy wins. Options each game keeps for itself are left out (`ONE_GAME_OPTIONS`: Choice Hints, Ask to Skip Mini-Games,
 the translated games' and add-ons' switches, the backdrops, Dim Backdrops, 4:3 Layout and Preferred Language); each game's own
 Options still has them. Its pages:
-- General, Sound, Controller (with a controller connected) and Extras (no Add-Ons: that page is an add-on game's own);
+- General, Display, Reading, Sound, Controller (with a controller connected), Play Aids, Marks and Look (no Add-Ons: that
+  page is an add-on game's own);
 - Data Management for both games (owner, 2026-10-30), with the Backups and Exports folders and Reset Settings.
   Choosing a folder returns to its page with the notice. Each game that has a library is opened for a row in turn
   (`AppOptions.each`, `Application.opened_library`):

@@ -272,11 +272,11 @@ class ShowTrophiesTests(unittest.TestCase):
         self.assertEqual(MenuState(shelf).show_trophies, 'all')
         self.assertEqual(SHARED_PREFERENCES['show_trophies'], ('off', 'earned', 'all'))
 
-    def test_its_row_is_an_extras_choice(self):
+    def test_its_row_is_a_marks_choice(self):
         from exp_runtime.desktop_pause_hd import CHOICE_PARENTS, SHOW_TROPHIES_LABEL, SHOW_TROPHIES_NAMES, HdPauseMenu
         self.assertEqual(list(SHOW_TROPHIES_NAMES.values()), ['Off', 'Show Earned', 'Show All'])
-        self.assertEqual(CHOICE_PARENTS['show_trophies'], 'options:extras')
-        rows = HdPauseMenu.option_rows(HdPauseMenu.__new__(HdPauseMenu), 'extras', {'show_trophies': 'Show Earned'}, {})
+        self.assertEqual(CHOICE_PARENTS['show_trophies'], 'options:marks')
+        rows = HdPauseMenu.option_rows(HdPauseMenu.__new__(HdPauseMenu), 'marks', {'show_trophies': 'Show Earned'}, {})
         self.assertIn(('choice', SHOW_TROPHIES_LABEL, 'show_trophies'), rows)
 
 

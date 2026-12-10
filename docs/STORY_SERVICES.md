@@ -835,7 +835,7 @@ or saved state, and the engine counts requests in the unsaved
 `EngineState.vibration_serial`. The player answers them two ways, each with its
 own switch, both off by default:
 
-- **General → Vibration** (`device_vibration`) drives the device's own vibrator:
+- **Sound → Vibration** (`device_vibration`; General's until ROADMAP 3.70) drives the device's own vibrator:
   an Android phone's (`platforms/android.py`), an iPhone's, or a connected
   controller's rumble on a desktop (`gamepad.py`). With only a controller to
   vibrate, the switch sits on the Controller page.
@@ -855,7 +855,7 @@ not a custom one-second pattern. The actual sensation is controlled by iOS
 and the device. SHS **00050e40** and CoD **00018c38** also invoke the alert
 when their Vibration setting is enabled.
 
-General's Vibration is offered when the host can vibrate (the Swift host
+Sound's Vibration is offered when the host can vibrate (the Swift host
 reports an iPhone). It persists independently of Music and Sound in
 `player.json`. The shared player consumes each live service-82 request once;
 the transient request count is excluded from saves. Isolated choice previews
@@ -1112,5 +1112,5 @@ Prince Holiday, Bringing Home Christmas and The Storm Part 1 have fewer). This
 player's buzz (PR #10) works in both games: the "Simulated Vibration Sound"
 switch at the end of Options -> Sound, off by default, buzzing once when
 switched on (`SHSEngine::setVibrationEnabled` calls `vibrate` the same way).
-Real device vibration uses the same calls, behind General's own Vibration
+Real device vibration uses the same calls, behind Sound's own Vibration
 switch (the phone's vibrator, an iPhone's, or a controller's rumble).

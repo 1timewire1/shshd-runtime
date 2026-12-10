@@ -272,10 +272,10 @@ class SdPortraitsTests(unittest.TestCase):
 
 
 class SettingTests(unittest.TestCase):
-    def test_extras_lists_sd_portraits_as_a_choice(self):
+    def test_look_lists_sd_portraits_as_a_choice(self):
         from exp_runtime.desktop_pause_hd import CHOICE_PARENTS, SD_PORTRAITS_LABEL, SD_PORTRAITS_NAMES
         self.assertEqual(SD_PORTRAITS_NAMES, {'off': 'Off', 'all': 'Everywhere', 'redesigns': 'Redesigns Only'})
-        self.assertEqual(CHOICE_PARENTS['sd_portraits'], 'options:extras')
+        self.assertEqual(CHOICE_PARENTS['sd_portraits'], 'options:look')
         self.assertEqual(SD_PORTRAITS_LABEL, 'SD Portraits')
 
     def test_extras_has_sd_background_tints_as_a_switch_kept_and_off_by_default(self):

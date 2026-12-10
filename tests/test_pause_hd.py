@@ -39,7 +39,7 @@ class HdPauseTests(unittest.TestCase):
         _, buttons = self.menu.layout(self.settings, **kw)
         return buttons
 
-    def test_an_add_on_games_rows_are_on_its_add_ons_and_title_music_on_extras(self):
+    def test_an_add_on_games_rows_are_on_its_add_ons_and_title_music_on_look(self):
         # Owner, 2026-11-28 (C2_DECISIONS.md second pass 5): Per-Game Settings is retired. SHS and CoD have no Add-Ons; an
         # add-on game's Options hold its own rows there (`addon_game`), and Title Screen Music is on Extras. A choice page
         # goes back to the page it was opened from.
@@ -52,14 +52,14 @@ class HdPauseTests(unittest.TestCase):
         self.assertEqual([c for _, c in self.commands()], [('pause_toggle', 'arena_minigames'), ('pause_toggle', 'java_look'),
                                                           ('pause_toggle', 'hires_portraits'), ('pause_back',)])
         self.menu.main_menu = True
-        state.screen = 'options:extras'
+        state.screen = 'options:look'
         self.assertIn(('pause_open', 'choice:title_music'), [c for _, c in self.commands()])
         self.menu.open('choice:title_music')
         self.menu.slide = None
         self.assertEqual([c for _, c in self.commands()], [('pause_cycle', 'title_music', key) for key in ('default', 'brew')]
                          + [('pause_back',)])
         self.assertFalse(self.menu.back())
-        self.assertEqual(state.screen, 'options:extras')
+        self.assertEqual(state.screen, 'options:look')
 
     def test_pause_rows_are_88_high_and_the_card_is_centered(self):
         buttons = self.commands()
@@ -72,7 +72,7 @@ class HdPauseTests(unittest.TestCase):
 
     def test_a_toggled_switch_slides_its_knob_and_keeps_the_card_animating(self):
         menu, SWITCH_MS = self.menu, self.module.SWITCH_MS
-        menu.state.screen = 'options:extras'
+        menu.state.screen = 'options:aids'
         self.commands()
         self.assertEqual(menu.switches['choice_hints'], (0., 0., SWITCH_MS))     # first shown at rest
         self.assertFalse(menu.animating())
@@ -99,7 +99,7 @@ class HdPauseTests(unittest.TestCase):
         from exp_runtime import graphics
         menu, module = self.menu, self.module
         with patch.object(graphics, 'native_controls', []):
-            menu.state.screen = 'options:extras'
+            menu.state.screen = 'options:aids'
             self.settings['choice_hints'] = True
             buttons = self.commands()
             self.assertIn(('pause_toggle', 'choice_hints'), [c for _, c in buttons])
@@ -140,8 +140,8 @@ class HdPauseTests(unittest.TestCase):
         state = self.menu.state
         state.screen = 'options'
         self.assertEqual([c for _, c in self.commands()],
-                         [('pause_open', 'options:general'), ('pause_open', 'options:sound'),
-                          ('pause_open', 'options:extras'), ('pause_back',)])
+                         [('pause_open', 'options:reading'), ('pause_open', 'options:sound'),
+                          ('pause_open', 'options:aids'), ('pause_back',)])        # (ROADMAP 3.70's short pages)
         state.screen = 'options:sound'
         commands = [c for _, c in self.commands()]
         self.assertEqual([c[:2] for c in commands], [('pause_toggle', 'music'), ('pause_slider', 'music'),
@@ -149,14 +149,16 @@ class HdPauseTests(unittest.TestCase):
                                                      ('pause_back',)])
         track = self.commands()[1][0]
         self.assertEqual((track.left + 10, track.width - 20), (143, 460))
-        state.screen = 'options:general'
+        state.screen = 'options:reading'
         rows = self.commands()
         self.assertEqual([c[:2] for _, c in rows], [('pause_open', 'choice:skip_promos'), ('pause_back',)])
         # Offered settings add their rows: the side panels in a story, the Backdrop choice where there's one to make (in
-        # SHS HD Backdrop's place: one choice each game keeps, third pass 3).
+        # SHS HD Backdrop's place: one choice each game keeps, third pass 3); both on Display.
         self.settings.update(side_panels=False, backdrop='SHS HD')
+        state.screen = 'options:display'
         self.assertEqual([c[1] for _, c in self.commands() if c[0] in ('pause_toggle', 'pause_open')],
-                         ['side_panels', 'choice:skip_promos', 'choice:backdrop'])
+                         ['side_panels', 'choice:backdrop'])
+        state.screen = 'options:reading'
         del self.settings['backdrop']
         # Hi-Res Portraits, offered with New Rules translations (no game tag before it since the third pass, 2b).
         from unittest.mock import patch
@@ -172,21 +174,21 @@ class HdPauseTests(unittest.TestCase):
         self.assertEqual(badge.call_args_list, [])                          # (no tag before it)
         state.screen = screen
         del self.settings['hires_portraits'], self.settings['addon_game']
-        # This player's Autoplay Dialogue comes after the side panels (owner, 2026-10-21).
+        # Reading: this player's Autoplay Dialogue first, then Skip Promos (ROADMAP 3.70).
         self.settings.update(autoplay=False, disable_choice_timer=True)
-        rows = self.menu.option_rows('general', self.settings, self.menu.strings())
+        rows = self.menu.option_rows('reading', self.settings, self.menu.strings())
         self.assertEqual([(key, label) for _, label, key in rows][:2],
-                         [('side_panels', 'Side Panels'), ('autoplay', 'Autoplay Dialogue')])
-        # Extras: the play aids, in the owner's order (2026-10-21).
-        state.screen = 'options:extras'
+                         [('autoplay', 'Autoplay Dialogue'), ('skip_promos', 'Skip Promos')])
+        # Play Aids: in the owner's order (2026-10-21).
+        state.screen = 'options:aids'
         rows = self.commands()
         self.assertEqual([c[:2] for _, c in rows], [('pause_toggle', key) for key in
                                                     ('disable_choice_timer', 'choice_hints', 'skip_minigames')]
                          + [('pause_back',)])
         self.assertGreaterEqual(rows[1][0].top, rows[0][0].bottom)
-        state.screen = 'options:general'
+        state.screen = 'options:display'
         layer, buttons = self.menu.layout(self.settings)
-        self.assertLessEqual(max(rect.bottom for rect, _ in buttons), 1024)        # all eight rows fit the frame
+        self.assertLessEqual(max(rect.bottom for rect, _ in buttons), 1024)        # all its rows fit the frame
         for key in ('autoplay', 'disable_choice_timer'):
             del self.settings[key]
         # Back: the category list, then the pause panel.
@@ -239,20 +241,20 @@ class HdPauseTests(unittest.TestCase):
         self.assertEqual(self.menu.option_rows('data:library', self.settings, self.menu.strings()),
                          [('action', 'Library Info', 'library_info'), ('action', 'Delete New Rules', 'delete_game')])
 
-    def test_aspect_ratio_is_generals_first_choice_and_opens_a_page_of_the_shapes(self):
+    def test_aspect_ratio_is_displays_first_choice_and_opens_a_page_of_the_shapes(self):
         from exp_runtime.desktop_pause_hd import ASPECT_LABEL, ASPECT_NAMES
         self.settings.update(aspect_ratio=ASPECT_NAMES['fit'], preferred_language='English')
-        rows = self.menu.option_rows('general', self.settings, self.menu.strings())
-        # (Skip Promos sits where the two intro switches it replaced were, among the switches)
+        rows = self.menu.option_rows('display', self.settings, self.menu.strings())
+        # (Skip Promos sits where the two intro switches it replaced were, among the switches; on Reading since 3.70)
         choices = [(label, key) for kind, label, key in rows if kind == 'choice' and key != 'skip_promos']
         self.assertEqual(choices[0], (ASPECT_LABEL, 'aspect_ratio'))
         picks = self.menu.option_rows('choice:aspect_ratio', self.settings, self.menu.strings())
         self.assertEqual([(label, key) for _, label, key in picks],
                          [(name, ('aspect_ratio', value)) for value, name in ASPECT_NAMES.items()])
 
-    def test_start_in_opens_a_page_of_its_choices_and_unlock_warping_is_an_extras_action(self):
+    def test_start_in_opens_a_page_of_its_choices_and_unlock_warping_is_a_play_aids_action(self):
         """General's Start In and Preferred Language open a menu page of their values (owner, 2026-11-09), the current one
-        ticked, each row picking its value; back from it is the option's page. Extras' Unlock Warping is an action row,
+        ticked, each row picking its value; back from it is the option's page. Play Aids' Unlock Warping is an action row,
         offered only while the host says the lock is on."""
         from exp_runtime.desktop_pause_hd import START_IN_NAMES
         state = self.menu.state
@@ -276,7 +278,7 @@ class HdPauseTests(unittest.TestCase):
         self.assertNotIn(('pause_toggle', 'skip_sound_prompt'), [c for _, c in self.commands()])   # in a story
         self.settings['skip_sound_prompt'] = False
         self.assertEqual([c for _, c in self.commands()][-2], ('pause_toggle', 'skip_sound_prompt'))
-        state.screen = 'options:extras'
+        state.screen = 'options:aids'
         self.assertNotIn(('pause_action', 'unlock_warp'), [c for _, c in self.commands()])
         self.settings['unlock_warp'] = True
         self.assertEqual([c for _, c in self.commands()][-2], ('pause_action', 'unlock_warp'))
@@ -578,14 +580,14 @@ class CodPauseTests(unittest.TestCase):
         self.assertEqual([c[:2] for _, c in self.buttons()],
                          [('pause_toggle', 'music'), ('pause_slider', 'music'), ('pause_toggle', 'sound'),
                           ('pause_slider', 'sound'), ('pause_back',)])
-        self.menu.state.screen = 'options:extras'
+        self.menu.state.screen = 'options:aids'
         self.assertEqual([c[:2] for _, c in self.buttons()],
                          [('pause_toggle', 'choice_hints'), ('pause_toggle', 'skip_minigames'), ('pause_back',)])
-        rows = self.menu.option_rows('extras', self.settings, self.menu.strings())
+        rows = self.menu.option_rows('aids', self.settings, self.menu.strings())
         self.assertEqual({key: label for _, label, key in rows}['choice_hints'], 'Choice & Answer Hints')
 
     def test_the_add_ons_page_holds_the_translated_games_switches(self):
-        from exp_runtime.desktop_pause_hd import ADDON_KEYS, EXTRAS_KEYS, GENERAL_KEYS
+        from exp_runtime.desktop_pause_hd import ADDON_KEYS, EXTRAS_KEYS, GENERAL_KEYS, OWN_ADDON_ROWS
         # The episode lists' order of their games, '07 to '11, then CoD's; last the two that need two add-ons, Use SHW Art in
         # Preview and the X360 Arena Skin, each with the other game's name in its colour (owner, 2026-11-19).
         from exp_runtime.desktop_pause_hd import LABEL_TINTS, SWITCH_LABELS, TITLE_LOOK_NAMES, TITLE_MUSIC_NAMES
@@ -596,20 +598,21 @@ class CodPauseTests(unittest.TestCase):
         self.assertEqual((SWITCH_LABELS['hollywood_art'], LABEL_TINTS['hollywood_art']), ('Use SHW Art in Preview', 'SHW'))
         self.assertEqual(list(TITLE_MUSIC_NAMES), ['shs', 'cod', 'brew', 'shw', 'nr', 'x360', 'shs11', 'chc', 'ch2'])
         self.assertEqual(list(TITLE_LOOK_NAMES)[2:], ['brew07', 'shw', 'brew08', 'nr', 'x360', 'shs11', 'chc', 'ch2'])
-        self.assertFalse(set(ADDON_KEYS) & (set(GENERAL_KEYS) | set(EXTRAS_KEYS)))
+        # (only SHS's and CoD's own add-on rows are on their pages too: an add-on game's are on its Add-Ons)
+        self.assertEqual(set(ADDON_KEYS) & (set(GENERAL_KEYS) | set(EXTRAS_KEYS)), set(OWN_ADDON_ROWS))
         self.assertEqual(self.menu.option_rows('addons', self.settings, self.menu.strings()), [])   # CoD: no such rows
         self.settings.update(ms3_characters=False, arena_minigames=True, addon_game=True)
         rows = self.menu.option_rows('addons', self.settings, self.menu.strings())
         self.assertEqual([(kind, label, key) for kind, label, key in rows],
                          [('switch', 'Use Translated Mini-Games', 'arena_minigames'), ('switch', 'MS3 Characters', 'ms3_characters')])
 
-    def test_story_ui_is_in_extras_for_every_game(self):
+    def test_story_ui_is_on_look_for_every_game(self):
         # Owner, 2026-11-30: CoD had Story UI in Extras, Claire Hart's games (add-on games) under Add-Ons; it's in Extras
-        # for both, and an add-on game's Add-Ons keep only their own switches and choices.
+        # for both (Look since ROADMAP 3.70), and an add-on game's Add-Ons keep only their own switches and choices.
         self.settings.update(ch_dialogue='Off', claire_powerups='Once')
         for addon_game in (False, True):
             self.settings['addon_game'] = addon_game
-            extras = [key for _, _, key in self.menu.option_rows('extras', self.settings, self.menu.strings())]
+            extras = [key for _, _, key in self.menu.option_rows('look', self.settings, self.menu.strings())]
             addons = [key for _, _, key in self.menu.option_rows('addons', self.settings, self.menu.strings())]
             self.assertIn('ch_dialogue', extras, addon_game)
             self.assertNotIn('ch_dialogue', addons, addon_game)
@@ -664,9 +667,10 @@ class CodPauseTests(unittest.TestCase):
         self.assertEqual(HdPauseMenu.PAGES['push'], (238, 240))
 
     def test_options_lists_the_backdrop_choice_when_offered(self):
-        self.menu.state.screen = 'options:general'
+        self.menu.state.screen = 'options:display'
         self.settings.update(backdrop='SHS HD', backdrop_names={'off': 'Off', 'hd': 'SHS HD'})
         self.assertIn(('pause_open', 'choice:backdrop'), [c[:2] for _, c in self.buttons()])
+        self.menu.state.screen = 'options:reading'
         # CoD's promos take Skip Promos too; its page leaves Faceplace Ads out (CoD has no wall).
         from exp_runtime.desktop_pause_hd import promo_settings
         self.settings.update(promo_settings(['faceplace', 'store'], shs=False))

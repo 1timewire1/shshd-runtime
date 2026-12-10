@@ -73,7 +73,8 @@ it's done, so real clocks (fades, timers) run as in play.
                                 and the DSi's, '11's and the Creator's stories where they have it), any choice
                                 option (title_look, title_music...), `set start_in auto|games|shs|cod`,
                                 `set music_volume|sound_volume 0-100`
-    options [PAGE]              Options at PAGE: general, sound, extras, addons, per_game, controller, data, library,
+    options [PAGE]              Options at PAGE: general, display, reading, sound, aids, marks, look, addons, per_game,
+                                controller, data, library,
                                 episodes, progress, sync, or a screen name (choice:start_in...): the main menu's, the
                                 game chooser's (no game open), or in a story the pause menu's (opened first)
     rows                        the open menu page's rows: label, kind, key, value (the pause menu itself too: Resume,
@@ -1079,7 +1080,10 @@ class Commands:
         return self._settled(1.2)
 
     # -- the main menu's Options and Data Management, by name (owner, 2026-11-21: no screenshot-and-tap) -----------------
-    PAGE_NAMES = {'general': 'options:general', 'sound': 'options:sound', 'extras': 'options:extras',
+    # (ROADMAP 3.70: General and Extras split; `extras` names Play Aids, the old page's first rows)
+    PAGE_NAMES = {'general': 'options:general', 'display': 'options:display', 'reading': 'options:reading',
+                  'sound': 'options:sound', 'aids': 'options:aids', 'play_aids': 'options:aids', 'extras': 'options:aids',
+                  'marks': 'options:marks', 'look': 'options:look',
                   'addons': 'options:addons', 'add-ons': 'options:addons', 'per_game': 'options:addons',
                   'per-game': 'options:addons', 'controller': 'options:controller', 'data': 'options:data',
                   'library': 'data:library', 'episodes': 'data:episodes', 'progress': 'data:progress',
@@ -1117,7 +1121,7 @@ class Commands:
 
     def do_options(self, rest):
         """`options [PAGE]`: Options at PAGE: general, sound, extras, addons, per_game, controller, data, library,
-        episodes, progress, sync, or a screen name (options:extras, data:episodes, choice:start_in). On the main menu,
+        episodes, progress, sync, or a screen name (options:marks, data:episodes, choice:start_in). On the main menu,
         its Options; in a story, the pause menu's (it opens first; Data Management is the main menu's only)."""
         page = rest.strip().lower()
         game = self.game

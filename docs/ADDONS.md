@@ -409,7 +409,7 @@ holding a name the DSi translates shows that name (German renames many character
 shows the stories' DSi titles: SHS's own copies only, as for the lines (a translated game's story of the same name, New Rules'
 Making Some Dough, keeps its title; owner, 2026-11-18). A save keeps the line as shown, and loads in any language (`Engine.shown_forms`).
 
-**Option:** "DSi Backgrounds" (DSi tag) on Extras, the main menu's and the pause menu's: Off (the default), Sharp (nearest
+**Option:** "DSi Backgrounds" (DSi tag) on Look, the main menu's and the pause menu's: Off (the default), Sharp (nearest
 neighbour) or Smooth, when the library holds `shsdsi` (in play: when the episode qualifies). Until 2026-11-19 it was a switch and a
 "DSi Pixels" choice on Add-Ons; they stay two settings underneath (`dsi_backgrounds`, `dsi_pixels`), so Sharp or Smooth is kept
 while it's Off (owner, 2026-11-19). Its language is General's Preferred Language (owner, 2026-11-18; until then a "DSi Language" of its own), with the
@@ -445,7 +445,7 @@ size in play doesn't change, as `standard_portrait` keeps it at the size CoD's p
   translation"), so those moved to `chc`.
 - **Stable IDs:** so that `chc` supersedes it. Both hold each portrait under the same ID.
 
-**Switches:** "HD Portraits in CoD" on Cause of Death's Extras and Claire Hart's green in General's Backdrop, shown when the
+**Switches:** "HD Portraits in CoD" on Cause of Death's Look and Claire Hart's green in Display's Backdrop, shown when the
 addon is imported and on by default. The backdrop takes the place of SHS HD's collage in play and on CoD's menus.
 
 ```sh
@@ -494,7 +494,7 @@ under their scenes (the cod profile's `TRANSLATED_FRAME_BACKDROP`), and name the
 the picture its spec at 26998 (`looks`: 185 looks, a face a look lacks given as its Normal) names there
 (`EpisodeResources._look_bank`). An episode's own resource at such an ID wins.
 
-**Story UI** (Extras, every game's: owner 2026-11-30; it was on an add-on game's Add-Ons; owner, 2026-11-19 as Claire Hart Dialogue, Claire Hart UI 2026-11-22, four choices 2026-11-24,
+**Story UI** (Look, every game's: owner 2026-11-30, on Extras until ROADMAP 3.70; it was on an add-on game's Add-Ons; owner, 2026-11-19 as Claire Hart Dialogue, Claire Hart UI 2026-11-22, four choices 2026-11-24,
 Story UI 2026-11-25 when any add-on's manifest could bring a skin): CoD's dialogue and screens in a translated game's dress.
 Each game keeps its own: a game with a skin of its own (Claire Hart Classic, Secret in the Shadows, an add-on game's) starts on
 it, and any other starts **Off** (CoD's look). A skin by name (**Claire Hart Classic**, **Secret in the Shadows**, or an
@@ -651,7 +651,7 @@ About 573 MB. Story objects are resolved by name (decision G2): 630 of 646; the 
 
 ### `shssd`: SD Portraits
 
-Optional, for SHS's **SD Portraits** and **SD Background Tints** (Options › Extras; the second is offered only with this
+Optional, for SHS's **SD Portraits** and **SD Background Tints** (Options › Look; the second is offered only with this
 add-on; [RUNTIME.md](RUNTIME.md#hd-art-for-standard-episodes-this-fork)). Revision 2. It holds the standard originals of
 the HD portraits an install shows that its own files lack, and (revision 2, 2026-11-25) the standard backgrounds the
 tinted scenes of `TINTS_OF_EPISODE` are fitted from, at 26000 on in no particular order: the app finds each by content
@@ -690,26 +690,26 @@ the X360 Arena Skin's X360).
 | Use X360 Arena Skin | New Rules episodes with `shsx360` imported; in play, also Use Translated Mini-Games on |
 
 They're listed in the episode list's order of their games ('07, '08, New Rules, X360, '11, then CoD's), and last the two that need
-two add-ons, Use SHW Art in Preview and the X360 Arena Skin (owner, 2026-11-19; `desktop_pause_hd.ADDON_KEYS`). DSi Backgrounds is an Extras option (above).
+two add-ons, Use SHW Art in Preview and the X360 Arena Skin (owner, 2026-11-19; `desktop_pause_hd.ADDON_KEYS`). DSi Backgrounds is a Look option (above).
 
 **Each add-on game's own Add-Ons** (owner, 2026-11-28; it was one Per-Game Settings page for all of them): opened as its
 game from the game chooser, a translated game's Options show its own rows alone on Add-Ons (New Rules: Use Translated
 Mini-Games, Hi-Res Portraits and the X360 Arena Skin; Claire Hart's: Dim Backdrops, 4:3 Layout, Power-Ups and Round
-Style; `game_chooser.addon_rows`), as the pause menu shows a story's. **Story UI is on Extras for every game**, an add-on
+Style; `game_chooser.addon_rows`), as the pause menu shows a story's. **Story UI is on Look for every game** (Extras until ROADMAP 3.70), an add-on
 game's too (owner, 2026-11-30: Claire Hart's games had it under Add-Ons, CoD under Extras). SHS's and CoD's own Options
-have no Add-Ons: HD Portraits in CoD is on its Extras, and SHS's DSi Backgrounds, SD Portraits and '11's Memory for Word
-Grid stay on its Extras. Use Translated Mini-Games, Dim Backdrops, 4:3 Layout, Cast Couples, Power-Ups, Round Style, Story UI, Title Screen
-Music and Backdrop, and Extras' Choice Hints and Ask to Skip Mini-Games, keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened the first
+have no Add-Ons: HD Portraits in CoD is on its Look, SHS's DSi Backgrounds and SD Portraits on its Look, and '11's
+Memory for Word Grid and Use Translated Mini-Games on its Play Aids. Use Translated Mini-Games, Dim Backdrops, 4:3 Layout, Cast Couples, Power-Ups, Round Style, Story UI, Title Screen
+Music and Backdrop, and Play Aids' Choice Hints and Ask to Skip Mini-Games, keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened the first
 time takes the shared value saved before games kept their own. Episodes made in the Creator count for a switch through their
 primary add-on.
 
-**Backdrop** (General, every game; owner, 2026-11-28, C2 third pass) is what fills the window beside the frame, one choice
+**Backdrop** (Display, every game; owner, 2026-11-28, C2 third pass) is what fills the window beside the frame, one choice
 joining SHS HD Backdrop's old switch and CoD's Backdrop (`menu.backdrop_value`, kept as `hd_backdrop` and `ch_backdrop`): Off,
 **SHS HD** (SHS HD's collage, with the HD art), and in CoD's games each held add-on's (Claire Hart Classic's green with
 `chslim`, Secret in the Shadows' violet, a made add-on's `side_backdrop`). Each add-on game starts on its own add-on's
 (`game_chooser.own_backdrop`), the others on what they showed before.
 
-**Title Screen Music** (the main menus, on Extras, each game its own; owner, 2026-11-28) chooses the tune the main menu plays,
+**Title Screen Music** (the main menus, on Look, each game its own; owner, 2026-11-28) chooses the tune the main menu plays,
 once, as its own: **Surviving High School** or **Cause of Death** (the other game's read from its library once it's imported,
 `Application.base_title_tune`), or a translated game's title tune from its addon, offered when this library holds that addon
 (`TITLE_MUSIC` in the game's profile). Each game starts on its own: SHS and CoD on theirs, an add-on game on its add-on's (one

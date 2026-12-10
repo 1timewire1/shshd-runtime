@@ -155,12 +155,17 @@ you close the app.
 
 ### Options
 
-With the SHS HD IPA (and for Cause of Death), Options lists **General**,
-**Sound**, **Controller** (with a controller), **Extras**, **Add-Ons** (in an
-add-on game opened from the game chooser) and, on the main menu, **Data
-Management**. Extras holds the play aids: Disable Choice Timer, Choice Hints,
-Ask to Skip Mini-Games, Allow Skip Ahead, Show Read Lines, Show Picked Choices,
-Show Unseen Counts, Allow Undo, Use '11's Memory for Word Grid, Show Trophies and Bonus Scenes.
+With the SHS HD IPA (and for Cause of Death), Options lists short pages, each
+shown where it has rows: **General** (Preferred Language, Start In, Check for
+Updates), **Display** (Aspect Ratio, Side Panels, Backdrop, Limited Animations,
+Text Animation), **Reading** (Autoplay Dialogue, Autoplay Speed, Skip Promos,
+Allow Skip Ahead, Allow Undo), **Sound**, **Controller** (with a controller),
+**Play Aids** (Disable Choice Timer, Choice Hints, Ask to Skip Mini-Games, Use
+'11's Memory for Word Grid), **Marks** (Show Read Lines, Show Picked Choices,
+Show Unseen Counts, Show Trophies, Bonus Scenes), **Look** (DSi Backgrounds,
+SD Portraits, Story UI, HD Portraits in CoD, Title Screen Music), **Add-Ons**
+(in an add-on game opened from the game chooser) and, on the main menu, **Data
+Management**. (Until 2026-12-09 General and Extras held these on two long pages.)
 Without it, SHS uses the original Android menus: **Options → Cheats** has
 Answer hints, Skip mini-games and Skip promos only (its button opens a page of
 the eight kinds).
@@ -175,17 +180,17 @@ the eight kinds).
   grid and word quiz: Win, Lose or Play. Win and Lose finish the game at once
   with that result: football ends at least a touchdown up or down, a quiz with
   the most or the least a quiz can score. It is off by default.
-- **Autoplay Dialogue** (Options → General) advances dialogue by itself 0.75 s
+- **Autoplay Dialogue** (Options → Reading) advances dialogue by itself 0.75 s
   after its text is out (title cards after 1.5 s); choices, name
   entry and mini-games still wait for you. Off by default.
-- **Text Animation** (Options → General) is how dialogue text comes out:
+- **Text Animation** (Options → Display) is how dialogue text comes out:
   Letter by Letter (Android's, the default), Line Wipe (the iOS games' own:
   each line wiped in from the left, a tap hurrying it) or Instant. With
   Autoplay, a page still waits as long as its letters would have taken.
-- **Disable Choice Timer** (Options → Extras) stops timed choices' clocks and
+- **Disable Choice Timer** (Options → Play Aids) stops timed choices' clocks and
   adds a last row, Let the Timer Run Out, for scenes that need no answer. Off by
   default.
-- **Skip Promos** (Options → General) opens a page of the kinds of promo to
+- **Skip Promos** (Options → Reading) opens a page of the kinds of promo to
   skip, each checked on its own: **Store Plugs**, **Social Media**, **Other
   Games**, **Announcements**, **Next Time & Sneak Peeks**, **Sign-offs**,
   **Surveys & Link Questions** and **Faceplace Ads**. Their lines pass unseen
@@ -207,13 +212,13 @@ the eight kinds).
   their store page.
 - **Trophies:** an episode earns one when it shows its own best-result
   verdict ("You got the perfect score!"), a bundle when every chapter has.
-  **Show Trophies** (Options → Extras) shows the earned ones beside the play
+  **Show Trophies** (Options → Marks) shows the earned ones beside the play
   button, on the tiles and on a bundle's chapter menu (Show Earned, the
   default), every one that can be earned with the rest greyed (Show All), or
   none (Off; they're still kept). **Data Management → Mark Trophies** ticks
   them by hand (a ticked episode is marked finished too); Delete All Saves
   clears them.
-- **Bonus Scenes** (Options → Extras, each game its own): when the score
+- **Bonus Scenes** (Options → Marks, each game its own): when the score
   misses an episode's bonus scene, Off plays on as the game does, Ask asks
   "Show the bonus scene anyway?" and Always Show shows it. A bonus opened this
   way earns no trophy, and its "you were perfect" lines are skipped.

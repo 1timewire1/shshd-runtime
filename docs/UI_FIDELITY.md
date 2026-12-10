@@ -653,7 +653,7 @@ more of the actual scene, while the Android-authored 2:3 chrome keeps its
 own proven-correct proportions and position, centered and unchanged inside
 that wider window. `_background_placement` crops HD's 384 × 512-unit frame
 (`FRAME_UNITS`) around the same focal point, offset by `HD_BG_SHIFT`; the UI
-canvas's own crop/scale math is untouched. General's Aspect Ratio can give the
+canvas's own crop/scale math is untouched. Display's Aspect Ratio can give the
 frame another shape (`frame_shape.py`, `_shaped_placement`).
 
 `FUN_000ab048` and `FUN_000ab344` select these presentation modes:
@@ -1012,7 +1012,7 @@ does not resume the VM. Repeated input before that completion cannot acknowledge
 the page. The desktop also stops processing queued game input when a tap
 changes the reveal state, requiring the resulting frame to be displayed first.
 
-**Text Animation (this fork).** General's Text Animation keeps this cadence as **Letter by Letter** (the default)
+**Text Animation (this fork).** Display's Text Animation keeps this cadence as **Letter by Letter** (the default)
 and adds the iOS builds' **Line Wipe** (`-[SHSTextLayer addTypingAnimations:lineTime:]`, SHS HD 00058634: per line a
 clip translating from -width to 0 while the line counter-translates, `lineTime` 0.6 s from `startTypingAnimation:`,
 the next line's begin time stepped by `getDisplayLength(line) / drawRegion.width * lineTime`; `speedUpTyping` re-adds
@@ -1448,7 +1448,7 @@ table's top or bottom edge shows there are more options that way
 option it started on.
 
 The gear opens the recovered Resume/Options/Help & About/Main Menu panel (the
-HD pause menu adds Skip Ahead and Undo when they are allowed in Extras, Save and
+HD pause menu adds Skip Ahead and Undo when they are allowed in Reading, Save and
 Load Progress, History, and a story's Quest or Case Journal);
 its remaining transition limits are in [MAIN_MENU.md](MAIN_MENU.md#pause-menu-and-choice-hints).
 Opening it suspends timer ticks, and keyboard choice shortcuts do not bypass

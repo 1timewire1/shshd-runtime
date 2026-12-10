@@ -87,8 +87,8 @@ class AppScreenTests(unittest.TestCase):
         options.enter()
         layer = pygame.Surface((768 * options.menu.scale, 1024 * options.menu.scale), pygame.SRCALPHA)
         options.draw(layer)
-        self.assertEqual([c for _, c in options.buttons][:4], [('pause_open', f'options:{page}')
-                                                               for page in ('general', 'sound', 'extras', 'data')])
+        self.assertEqual([c for _, c in options.buttons][:-1], [('pause_open', f'options:{page}') for page in
+                                                                ('general', 'display', 'reading', 'sound', 'aids', 'marks', 'data')])
         options.activate(('pause_toggle', 'autoplay'))
         options.activate(('pause_cycle', 'start_in'))
         options.set_volume('music', .25)
@@ -99,6 +99,13 @@ class AppScreenTests(unittest.TestCase):
         options.menu.slide = None
         options.draw(layer)                                                 # every General row has its control
         general = [c for _, c in options.buttons]
+        for page in ('display', 'reading'):                                 # (ROADMAP 3.70: General's old rows)
+            options.menu.open('options:' + page)
+            options.menu.slide = None
+            options.draw(layer)
+            general += [c for _, c in options.buttons]
+        options.menu.open('options:general')
+        options.menu.slide = None
         self.assertIn(('pause_open', 'choice:start_in'), general)
         options.activate(('pause_open', 'choice:start_in'))
         options.menu.slide = None

@@ -102,14 +102,16 @@ class DesktopBuzzTests(unittest.TestCase):
         graphics.set_vibrator(None)
         self.assertNotIn('device_vibration', ui._pause_settings())     # no vibrator: General does not offer it
 
-    def test_general_offers_the_vibrator_and_sound_keeps_the_simulated_sound(self):
+    def test_sound_offers_the_vibrator_after_the_simulated_sound(self):
         from exp_runtime.desktop_pause_hd import DEVICE_VIBRATION_LABEL, HdPauseMenu, VIBRATION_SOUND_LABEL
         menu, strings = HdPauseMenu.__new__(HdPauseMenu), ['label'] * 20
         settings = dict(vibration=False, device_vibration=True, music=True, sound=True)
-        self.assertIn(('switch', DEVICE_VIBRATION_LABEL, 'device_vibration'), menu.option_rows('general', settings, strings))
+        # (General's until ROADMAP 3.70: now Sound's, after the simulated sound)
+        self.assertEqual([key for *_, key in menu.option_rows('sound', settings, strings)][-2:], ['vibration', 'device_vibration'])
+        self.assertIn(('switch', DEVICE_VIBRATION_LABEL, 'device_vibration'), menu.option_rows('sound', settings, strings))
         self.assertIn(('switch', VIBRATION_SOUND_LABEL, 'vibration'), menu.option_rows('sound', settings, strings))
         del settings['device_vibration']
-        self.assertNotIn('device_vibration', [key for *_, key in menu.option_rows('general', settings, strings)])
+        self.assertNotIn('device_vibration', [key for *_, key in menu.option_rows('sound', settings, strings)])
 
 
 def resources(game):

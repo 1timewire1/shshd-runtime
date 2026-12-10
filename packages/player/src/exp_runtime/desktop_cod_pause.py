@@ -18,10 +18,10 @@ takes only its styling from CoD's own menus, measured on IMG_0460 (Pause), IMG_0
   SHS HD's doubles filled with CoD's colours (cod/hd_art.positional_frames).
 * Switches and sliders are UIKit's, as in SHS HD (CoD's photos show no slider; it is drawn as SHS HD's is).
 
-Options lists SHS HD's categories (General, Sound, Extras; `desktop_pause_hd.OPTION_CATEGORIES`): Sound has Game Music,
-Music Volume, Sound FX and Sound FX Volume; General has Autoplay Dialogue and SHS HD Backdrop; Extras has Disable Choice
-Timer, Choice & Answer Hints (CoD's typed puzzles also get faint answers, input_hints.py) and Ask to Skip Mini-Games
-(CoD's word quizzes, service 71). Left out by the owner's
+Options lists SHS HD's categories (`desktop_pause_hd.OPTION_CATEGORIES`; General and Extras split into short pages since
+ROADMAP 3.70): Sound has Game Music, Music Volume, Sound FX and Sound FX Volume; Reading has Autoplay Dialogue, Display
+SHS HD Backdrop; Play Aids has Disable Choice Timer, Choice & Answer Hints (CoD's typed puzzles also get faint answers,
+input_hints.py) and Ask to Skip Mini-Games (CoD's word quizzes, service 71). Left out by the owner's
 choice: Play My Music (the device's music library), and Side Panels and Skip Ad Intros (CoD has no side panels or ad
 intros). The Help & About pages show CoD's own text; SHS's text overrides are SHS's.
 """

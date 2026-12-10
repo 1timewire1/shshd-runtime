@@ -599,7 +599,7 @@ Service 88's notice is SHS HD's letter effect, not Android's typed notice (`cod.
 art's (0, 180), exactly `background_origin`'s focal point. Its chapter card (`SHSUIChapterScreen::animate`: bounds
 320 x 480 at (160, 240)) shows the whole picture fitted to the screen (IMG_0479: the art at 2/3, error 2.0 of 255).
 
-These describe the 3:4 frame, a computer's default. Options › General › Aspect Ratio can make it 2:3, 9:16 or the
+These describe the 3:4 frame, a computer's default. Options › Display › Aspect Ratio can make it 2:3, 9:16 or the
 screen's own shape (phones start in Fit Screen; `frame_shape.py`, 2026-11-11).
 
 **In the 3:4 frame (owner's choice, 2026-10-14).** Backgrounds behave as SHS's SD backgrounds do, filling the frame:
@@ -640,8 +640,8 @@ backgrounds never ran past the art in a 20-episode sample (0 of 2,974 frames).
 ## Claire Hart portraits and backdrop (this fork)
 
 Many of CoD's portraits are Claire Hart Classic's, downscaled about 4.17 times. The optional `chslim` addon holds the
-sharper originals and the green backdrop, with the map from CoD's pictures to them. With it imported, Extras offers
-the HD Portraits in CoD switch, and General's Backdrop adds Claire Hart Classic's green or, with `ch2`, Secret in the
+sharper originals and the green backdrop, with the map from CoD's pictures to them. With it imported, Look offers
+the HD Portraits in CoD switch, and Display's Backdrop adds Claire Hart Classic's green or, with `ch2`, Secret in the
 Shadows' violet (owner, 2026-11-25; a switch, Classic's, until then). See [ADDONS.md](ADDONS.md#chslim-claire-hart-slim).
 
 ## HD backgrounds from SHS HD (this fork)
@@ -881,30 +881,40 @@ CoD's colours (`cod/hd_art.positional_frames`).
   not draw on the device. One is drawn as SHS HD's is.
 - **Options categories (2026-10-14, both games).** Options lists categories, laid out like Help & About's list, and
   each opens a page of its own rows (`desktop_pause_hd.OPTION_CATEGORIES`):
-  - **General:** Side Panels (SHS only), Vibration (on a device that can vibrate), Aspect Ratio (both games, 2026-11-11;
-    see "The background window"), Autoplay Dialogue, Skip Promos (both games, 2026-11-28: its page checks the
-    kinds of promo to skip; CoD's leaves Faceplace Ads out), Backdrop (one choice in every game, each its own: Off, SHS
-    HD's collage where one exists, or a held add-on's) and
-    Check for Updates (main menu). In CoD, Skip Promos passes the bundle, Facebook, Claire Hart, store and farewell
+  - **Short pages (ROADMAP 3.70, owner 2026-12-09).** General (11 rows in SHS) and Extras (15) were split into short
+    pages, each still one tap from Options: **General** (Preferred Language, Start In, Check for Updates), **Display**,
+    **Reading**, **Sound**, **Controller**, **Play Aids**, **Marks**, **Look**, **Add-Ons**, **Data Management**
+    (`desktop_pause_hd.OPTION_PAGE_KEYS`). A page with no rows in a game is left out, as before; a setting's key and
+    value did not change, only its page.
+  - **Display:** Aspect Ratio (both games, 2026-11-11; see "The background window"), Side Panels (SHS only), Backdrop
+    (one choice in every game, each its own: Off, SHS HD's collage where one exists, or a held add-on's), Limited
+    Animations and Text Animation.
+  - **Reading:** Autoplay Dialogue, Autoplay Speed, Skip Promos (both games, 2026-11-28: its page checks the kinds of
+    promo to skip; CoD's leaves Faceplace Ads out), Allow Skip Ahead (Off / All Lines / Read Lines Only) and Allow
+    Undo (docs/MAIN_MENU.md). In CoD, Skip Promos passes the bundle, Facebook, Claire Hart, store and farewell
     lines wherever they come, each reviewed line by line (`promo_lines.py`; it replaced Skip Upsell Intros, which
     passed the 38 openings only).
-  - **Sound:** Game Music and Sound FX, with their sliders, and Simulated Vibration Sound. On the main menu, **Skip Sound Prompt** last (owner,
+  - **Sound:** Game Music and Sound FX, with their sliders, Simulated Vibration Sound and Vibration (on a device that
+    can vibrate; General's until 3.70). On the main menu, **Skip Sound Prompt** last (owner,
     2026-10-29): the launch goes on without "Play with sound?", Music and Sound as they are set.
-  - **Extras** (owner, 2026-10-21): the play aids, Disable Choice Timer, Choice Hints (CoD: Choice & Answer Hints),
-    Ask to Skip Mini-Games (CoD's word quizzes too), Allow Skip Ahead (Off / All Lines / Read Lines Only), Show Read
-    Lines, Show Picked Choices, Show Unseen Counts, Allow Undo (docs/MAIN_MENU.md), in CoD HD Portraits in CoD and Story UI (and Title Screen
-    Music on the main menu), Show Trophies and
-    Bonus Scenes (2026-11-28, V120_PLAN.md C4: 58 CoD episodes have a trophy verdict and a bonus scene behind
-    their score). On the main menu, SHS adds **Unlock Warping** while its
+  - **Play Aids** (Extras' first rows, owner 2026-10-21): Disable Choice Timer, Choice Hints (CoD: Choice & Answer
+    Hints), Ask to Skip Mini-Games (CoD's word quizzes too), in SHS Use '11's Memory for Word Grid and Use Translated
+    Mini-Games.
+  - **Marks:** Show Read Lines, Show Picked Choices, Show Unseen Counts, Show Trophies, the trophy count (opens the
+    list) and Bonus Scenes (2026-11-28, V120_PLAN.md C4: 58 CoD episodes have a trophy verdict and a bonus scene behind
+    their score).
+  - **Look:** DSi Backgrounds, SD Portraits and SD Background Tints (SHS), HD Portraits in CoD, Story UI, and Title
+    Screen Music on the main menu.
+  - On the main menu, SHS's Play Aids adds **Unlock Warping** while its
     story tree is still locked (owner, 2026-10-29): an action row that clears the lock Football Season clears, shows
     the app's own notice (menu 29, "Options Unlocked", string 272, zooming in) and then is gone. Finishing Football Season shows the same
     notice when the main menu next comes up, as `SHSEngine::setAppMode` does (flag +0x6490b).
   - **Controller** (while one is connected): Confirm Button and Word Grid Controls.
   - **Add-Ons** (only in an add-on game opened from the game chooser: its own rows, such as Dim Backdrops, 4:3 Layout,
     Power-Ups and Round Style). Story UI (Off, Claire Hart Classic or Secret in the Shadows, each game its own) is on
-    Extras; SHS and CoD have no Add-Ons page.
+    Look; SHS and CoD have no Add-Ons page.
   - **On the main menu only:**
-    - **Preferred Language** ends General (Episode Titles until 2026-11-18, when it took in the add-ons' DSi Language,
+    - **Preferred Language** starts General (Episode Titles until 2026-11-18, when it took in the add-ons' DSi Language,
       '11 Language and Story Language: the titles, and those add-ons' stories where they have it). Its row shows the current language under its name, in smaller letters as
       the episode lists' airdates, and opens a page of the title languages, the current one ticked; picking one sets
       it and slides back (owner, 2026-11-09: it was a button that stepped through them, as Start In, Confirm Button
@@ -1057,7 +1067,7 @@ layout with CoD's art (owner's choice, 2026-10-14).
   (8215). The menu was silent because the app always asked for SHS's asset; it now takes the game profile's
   `MENU_MUSIC`.
 - **Beside the frame.** With the SHS HD art source, the window around the frame shows SHS HD's faded collage
-  (resource 10), on the menus and in episodes, as SHS HD's do. General's **Backdrop** set to Off (player.json
+  (resource 10), on the menus and in episodes, as SHS HD's do. Display's **Backdrop** set to Off (player.json
   still keeps `hd_backdrop`; this player's own) leaves the dark fill instead. The title painting stretched to
   the window is gone (owner's choice).
 

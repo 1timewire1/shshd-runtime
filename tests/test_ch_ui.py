@@ -513,7 +513,7 @@ class ChScreenTests(unittest.TestCase):
             self.assertEqual(menu.LABEL_COLOR, menu.ui.TEXT)
             self.assertEqual([command for _, command in buttons][:2], [('resume',), ('pause_open', 'options')])
             self.assertEqual(buttons[1][0].height, ROW)
-            menu.state.screen = 'options:general'
+            menu.state.screen = 'options:display'
             layer, buttons = menu.layout({'autoplay': True, 'aspect_ratio': '3:4 (HD)'})
             back = next(rect for rect, command in buttons if command == ('pause_back',))
             self.assertEqual((back.x, back.w, back.h), (PANEL_X + 14, 156, 58))

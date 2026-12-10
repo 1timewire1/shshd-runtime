@@ -172,14 +172,27 @@ CHECK_UPDATES_LABEL = 'Check for Updates'      # the release check at launch (up
 # Options lists categories, each opening a page of its own switches (owner, 2026-10-14; no native strings, this
 # player's own: SHS HD's Options is one page). A row shows when its setting is offered (`layout`'s `settings`), so a
 # game leaves out what does not apply to it.
-# Extras holds the play aids that change how a story plays (owner, 2026-10-21). Add-Ons holds what only concerns translated
-# games and addons (owner, 2026-11-02), so the others stay short; like any category, it's hidden when it has no rows.
-OPTION_CATEGORIES = (('general', 'General'), ('sound', 'Sound'), ('controller', 'Controller'), ('extras', 'Extras'),
+# Add-Ons holds what only concerns translated games and addons (owner, 2026-11-02); like any category, it's hidden when
+# it has no rows. ROADMAP 3.70 (owner, 2026-12-09): General (11 rows in SHS) and Extras (15) split into short pages, each
+# one tap from Options as before: General keeps the app's own choices, Display the screen's, Reading how a story moves on
+# (Skip Ahead and Undo with Autoplay), Play Aids what helps at a choice or a game, Marks what's been read and earned, Look
+# each game's art and look choices. A setting's key is unchanged; only its page moved.
+OPTION_CATEGORIES = (('general', 'General'), ('display', 'Display'), ('reading', 'Reading'), ('sound', 'Sound'),
+                     ('controller', 'Controller'), ('aids', 'Play Aids'), ('marks', 'Marks'), ('look', 'Look'),
                      ('addons', 'Add-Ons'), ('data', 'Data Management'))
-GENERAL_KEYS = ('side_panels', 'device_vibration', 'autoplay', 'autoplay_speed', 'limited_animations', 'skip_promos', 'backdrop',
-                'check_updates')
-EXTRAS_KEYS = ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'undo', 'grids_as_memory',
-               'sd_tints')
+OPTION_PAGE_KEYS = {
+    'general': ('preferred_language', 'start_in', 'check_updates'),
+    'display': ('aspect_ratio', 'side_panels', 'backdrop', 'limited_animations', 'text_animation'),
+    'reading': ('autoplay', 'autoplay_speed', 'skip_promos', 'skip_ahead', 'undo'),
+    'aids': ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'grids_as_memory', 'arena_minigames', 'unlock_warp'),
+    'marks': ('show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'show_trophies', 'trophy_count', 'bonus_scenes'),
+    'look': ('dsi_backgrounds', 'sd_portraits', 'sd_tints', 'ch_portraits', 'ch_dialogue', 'title_music'),
+}
+# (the pages before 3.70, as a name: General's and Extras' rows are now on these)
+GENERAL_KEYS = OPTION_PAGE_KEYS['general'] + OPTION_PAGE_KEYS['display'] + OPTION_PAGE_KEYS['reading'][:3]
+EXTRAS_KEYS = OPTION_PAGE_KEYS['aids'] + OPTION_PAGE_KEYS['reading'][3:] + OPTION_PAGE_KEYS['marks'] + OPTION_PAGE_KEYS['look']
+OWN_ADDON_ROWS = ('arena_minigames', 'ch_portraits')    # SHS's and CoD's own add-on rows: an add-on game's are on Add-Ons
+ACTION_ROWS = ('trophy_count', 'unlock_warp')
 # In the episode lists' order of their games (owner, 2026-11-19): '07, '08, New Rules, X360, '11, then CoD's; last the two
 # that need two add-ons, Use SHW Art in Preview ('07's story with `shshw`) and the X360 Arena Skin.
 ADDON_KEYS = ('arena_minigames', 'brew_08_backgrounds', 'java_look', 'hires_portraits', 'ms3_characters', 'smartphone_music',
@@ -263,13 +276,9 @@ CHOICE_LABELS = {'aspect_ratio': ASPECT_LABEL, 'preferred_language': PREFERRED_L
                  'backdrop': BACKDROP_LABEL, 'ch_dialogue': CH_DIALOGUE_LABEL, 'claire_powerups': CLAIRE_POWERUPS_LABEL,
                  'sd_portraits': SD_PORTRAITS_LABEL, 'claire_round_style': ROUND_STYLE_LABEL, 'skip_promos': SKIP_PROMOS_LABEL,
                  'show_trophies': SHOW_TROPHIES_LABEL, 'bonus_scenes': BONUS_SCENES_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL}
-CHOICE_PARENTS = {'aspect_ratio': 'options:general', 'preferred_language': 'options:general', 'start_in': 'options:general',
-                  'text_animation': 'options:general', 'autoplay_speed': 'options:general',
-                  'controller_confirm': 'options:controller', 'grid_controls': 'options:controller',
-                  'title_music': 'options:extras', 'title_look': 'options:addons', 'dsi_backgrounds': 'options:extras',
-                  'backdrop': 'options:general', 'ch_dialogue': 'options:addons', 'claire_powerups': 'options:addons',
-                  'sd_portraits': 'options:extras', 'claire_round_style': 'options:addons', 'skip_promos': 'options:general',
-                  'show_trophies': 'options:extras', 'bonus_scenes': 'options:extras', 'skip_ahead': 'options:extras'}
+CHOICE_PARENTS = {'controller_confirm': 'options:controller', 'grid_controls': 'options:controller',
+                  'title_look': 'options:addons', 'claire_powerups': 'options:addons', 'claire_round_style': 'options:addons',
+                  **{key: 'options:' + page for page, keys in OPTION_PAGE_KEYS.items() for key in keys}}
 # The choices whose page checks several values (the row's value says how many: promo_lines.summary); a value picked there
 # switches, and the page stays.
 MULTI_CHOICES = ('skip_promos',)
@@ -1249,27 +1258,15 @@ class HdPauseMenu:
         """[(kind, label, key)] of an Options category: 'switch', 'slider', 'cycle' or 'action' rows, those whose
         setting the host offers."""
         if category == 'sound':
-            # This player's buzz in place of the iPhone's vibration (PR #10): last, under its own name. A device's own
-            # vibrator is General's Vibration (DEVICE_VIBRATION_LABEL), a separate switch.
+            # This player's buzz in place of the iPhone's vibration (PR #10), under its own name. A device's own
+            # vibrator is Vibration (DEVICE_VIBRATION_LABEL), a separate switch after it.
             vibration = [('switch', VIBRATION_SOUND_LABEL, 'vibration')] if 'vibration' in settings else []
             prompt = [('switch', SKIP_SOUND_PROMPT_LABEL, 'skip_sound_prompt')] if 'skip_sound_prompt' in settings else []
+            # The device's own vibrator (General's before 3.70), unless only a controller vibrates: the Controller page's
+            device = ([('switch', self.SWITCH_LABELS['device_vibration'], 'device_vibration')]
+                      if 'device_vibration' in settings and not settings.get('controller_vibration') else [])
             return [('switch', strings[12], 'music'), ('slider', strings[13], 'music'),
-                    ('switch', strings[14], 'sound'), ('slider', strings[15], 'sound')] + vibration + prompt
-        if category == 'general':
-            # General's Vibration is the Controller page's when only a controller vibrates (settings['controller_vibration'])
-            rows = [(('choice', CHOICE_LABELS[key], key) if key in ('backdrop', 'skip_promos', 'autoplay_speed')
-                     else ('switch', self.SWITCH_LABELS[key], key))
-                    for key in GENERAL_KEYS if key in settings
-                    and not (key == 'device_vibration' and settings.get('controller_vibration'))]
-            if 'text_animation' in settings:
-                rows.append(('choice', TEXT_ANIMATION_LABEL, 'text_animation'))
-            if 'aspect_ratio' in settings:
-                rows.append(('choice', ASPECT_LABEL, 'aspect_ratio'))
-            if 'preferred_language' in settings:
-                rows.append(('choice', PREFERRED_LANGUAGE_LABEL, 'preferred_language'))
-            if 'start_in' in settings:
-                rows.append(('choice', START_IN_LABEL, 'start_in'))
-            return rows
+                    ('switch', strings[14], 'sound'), ('slider', strings[15], 'sound')] + vibration + device + prompt
         if category == 'controller':
             if 'controller_confirm' not in settings:
                 return []
@@ -1279,31 +1276,18 @@ class HdPauseMenu:
             if 'device_vibration' in settings and settings.get('controller_vibration'):
                 rows.append(('switch', self.SWITCH_LABELS['device_vibration'], 'device_vibration'))
             return rows
-        if category == 'extras':
-            rows = [('choice', CHOICE_LABELS[key], key) if key in CHOICE_NAMES else ('switch', self.SWITCH_LABELS[key], key)
-                    for key in EXTRAS_KEYS if key in settings]          # (Allow Skip Ahead a choice: F4)
-            if 'dsi_backgrounds' in settings:
-                rows.append(('choice', DSI_BACKGROUNDS_LABEL, 'dsi_backgrounds'))
-            if 'sd_portraits' in settings:
-                rows.append(('choice', SD_PORTRAITS_LABEL, 'sd_portraits'))
-            if 'show_trophies' in settings:
-                rows.append(('choice', SHOW_TROPHIES_LABEL, 'show_trophies'))
-            if 'trophy_count' in settings:
-                rows.append(('action', settings['trophy_count'], 'trophy_count'))     # (G5: opens the list)
-            if 'bonus_scenes' in settings:
-                rows.append(('choice', BONUS_SCENES_LABEL, 'bonus_scenes'))
-            if not settings.get('addon_game'):
-                # SHS's and CoD's own add-on rows (owner, 2026-11-28): Creator stories' mini-games, CoD's HD Portraits
-                rows += [('switch', self.SWITCH_LABELS[key], key) for key in ('arena_minigames', 'ch_portraits')
-                         if key in settings]
-            if 'ch_dialogue' in settings:
-                # Story UI in Extras for every game, an add-on game's too (owner, 2026-11-30: Claire Hart's games had it
-                # under Add-Ons, CoD under Extras)
-                rows.append(('choice', CHOICE_LABELS['ch_dialogue'], 'ch_dialogue'))
-            if 'title_music' in settings:
-                rows.append(('choice', TITLE_MUSIC_LABEL, 'title_music'))      # (each game its own, main menu only)
-            if 'unlock_warp' in settings:
-                rows.append(('action', UNLOCK_WARP_LABEL, 'unlock_warp'))
+        if category in OPTION_PAGE_KEYS:
+            rows = []
+            for key in OPTION_PAGE_KEYS[category]:
+                if key not in settings or key in OWN_ADDON_ROWS and settings.get('addon_game'):
+                    continue
+                if key in ACTION_ROWS:
+                    label = settings['trophy_count'] if key == 'trophy_count' else UNLOCK_WARP_LABEL   # (G5: opens the list)
+                    rows.append(('action', label, key))
+                elif key in CHOICE_LABELS:
+                    rows.append(('choice', CHOICE_LABELS[key], key))
+                else:
+                    rows.append(('switch', self.SWITCH_LABELS[key], key))
             return rows
         if category == 'addons':
             # Only an add-on game's own rows (owner, 2026-11-28): SHS and CoD have no Add-Ons; the dependent skins

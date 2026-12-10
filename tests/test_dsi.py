@@ -236,7 +236,7 @@ class EligibilityTests(unittest.TestCase):
 
 
 class SwitchTests(unittest.TestCase):
-    def test_the_settings_are_kept_and_offered_as_one_choice_on_extras(self):
+    def test_the_settings_are_kept_and_offered_as_one_choice_on_look(self):
         # Owner, 2026-11-19: one "DSi Backgrounds" choice on Extras, Off / Sharp / Smooth, in place of Add-Ons' switch and
         # DSi Pixels; the two settings stay as they were saved.
         from exp_runtime.menu import SHARED_PREFERENCES
@@ -246,14 +246,14 @@ class SwitchTests(unittest.TestCase):
         self.assertEqual(SHARED_PREFERENCES['dsi_pixels'], ('sharp', 'smooth'))
         self.assertNotIn('dsi_backgrounds', ADDON_KEYS)
         self.assertEqual(CHOICE_NAMES['dsi_backgrounds'], {'off': 'Off', 'sharp': 'Sharp', 'smooth': 'Smooth'})
-        self.assertEqual(CHOICE_PARENTS['dsi_backgrounds'], 'options:extras')
+        self.assertEqual(CHOICE_PARENTS['dsi_backgrounds'], 'options:look')
         self.assertNotIn('dsi_pixels', CHOICE_NAMES)
         self.assertEqual([dsi_backgrounds_value(*pair) for pair in ((False, 'smooth'), (True, 'sharp'), (True, 'smooth'))],
                          ['off', 'sharp', 'smooth'])
         self.assertEqual(HdPauseMenu.addon_choices(dict(dsi_backgrounds='Off')), [])
         menu = HdPauseMenu.__new__(HdPauseMenu)
         menu.SWITCH_LABELS = HdPauseMenu.SWITCH_LABELS
-        rows = HdPauseMenu.option_rows(menu, 'extras', dict(undo=True, dsi_backgrounds='Smooth'), [''] * 273)
+        rows = HdPauseMenu.option_rows(menu, 'look', dict(undo=True, dsi_backgrounds='Smooth'), [''] * 273)
         self.assertEqual(rows[-1], ('choice', 'DSi Backgrounds', 'dsi_backgrounds'))
 
 

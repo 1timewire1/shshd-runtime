@@ -275,8 +275,9 @@ class ControllerScreenTests(unittest.TestCase):
         menu = HdPauseMenu.__new__(HdPauseMenu)
         phone = dict(device_vibration=True)
         pad = dict(device_vibration=True, controller_confirm='Bottom', grid_controls='Tap', controller_vibration=True)
-        self.assertIn('device_vibration', [key for _, _, key in menu.option_rows('general', phone, [])])
-        self.assertNotIn('device_vibration', [key for _, _, key in menu.option_rows('general', pad, [])])
+        # (Sound's since ROADMAP 3.70: General's before)
+        self.assertIn('device_vibration', [key for _, _, key in menu.option_rows('sound', phone, [''] * 16)])
+        self.assertNotIn('device_vibration', [key for _, _, key in menu.option_rows('sound', pad, [''] * 16)])
         self.assertEqual([key for _, _, key in menu.option_rows('controller', pad, [])],
                          ['controller_confirm', 'grid_controls', 'device_vibration'])
 

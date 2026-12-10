@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Show Unseen Counts** (ROADMAP 3.65, a tester's idea; owner's decisions and look, 2026-12-09). A new Extras switch
+- **Show Unseen Counts** (ROADMAP 3.65, a tester's idea; owner's decisions and look, 2026-12-09). A new Marks switch
   under Show Picked Choices, off by default: under the tick of an answer picked before, the number of lines past it, up
   to the next decision or the end, not read yet. At 0 the tick shows alone. Each picked answer is played on a copy of
   the story in the background, as Choice Hints' previews are, so the count is exact for that stretch. The picked tick
@@ -177,6 +177,14 @@
 
 ### Changed
 
+- **Options in short pages** (ROADMAP 3.70, owner 2026-12-09). General (11 rows in SHS) and Extras (15) are split
+  into short pages, each still one tap from Options: **General** (Preferred Language, Start In, Check for Updates),
+  **Display** (Aspect Ratio, Side Panels, Backdrop, Limited Animations, Text Animation), **Reading** (Autoplay Dialogue,
+  Autoplay Speed, Skip Promos, Allow Skip Ahead, Allow Undo), **Sound** (now with a device's Vibration), **Play Aids**
+  (Disable Choice Timer, Choice Hints, Ask to Skip Mini-Games, '11's Memory for Word Grid, Use Translated Mini-Games),
+  **Marks** (Show Read Lines, Show Picked Choices, Show Unseen Counts, Show Trophies and the trophy list, Bonus Scenes)
+  and **Look** (DSi Backgrounds, SD Portraits, SD Background Tints, HD Portraits in CoD, Story UI, Title Screen Music).
+  A page with nothing for the game open is left out. Settings keep their values: only their pages moved.
 - **Data Management acts on the game that's open** (ROADMAP 3.69, the owner's idea). Inside a game, Delete All Saves,
   Reset Names & Choices and the Episodes page's lists (Mark as Finished, Mark Trophies, Delete Episodes, Export
   Episodes, Reset Decision Tree) now touch that game alone: in High School Story, its saves, marks and names, not SHS's;

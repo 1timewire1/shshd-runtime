@@ -27,7 +27,7 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
 
 ## How a case plays
 
-- **CoD's dialogue, in Claire Hart's dress** with **Story UI** (Extras; each game starts on its own skin):
+- **CoD's dialogue, in Claire Hart's dress** with **Story UI** (Look; each game starts on its own skin):
   Claire Hart's speech bubbles, Romic Bold in its dark red, the name on the bubble's tab, CoD's portrait ring, Continue as
   Classic's Play Now button. Its choices, prompts, windows, pause menu, text entry and portrait picker take Classic's
   panel and rows. The sequel's cases take Secret in the Shadows' own look. Picking **Claire Hart Classic** or **Secret in
@@ -61,8 +61,8 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
 ## Settings
 
 Each Claire Hart game keeps its own. Power-Ups, Round Style, Dim Backdrops, 4:3 Layout and Use Translated Mini-Games are on
-the game's Add-Ons (in a case, the pause menu's); Story UI is on Extras, Backdrop on General, and HD Portraits in CoD on
-Cause of Death's Extras.
+the game's Add-Ons (in a case, the pause menu's); Story UI is on Look, Backdrop on Display, and HD Portraits in CoD on
+Cause of Death's Look.
 
 | Setting | Does | Default |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Cause of Death's Extras.
 | Backdrop | Beside CoD's frame: Off (SHS HD's collage or the dark fill), Claire Hart Classic's green, or Secret in the Shadows' violet (its episode select's, `ch2` 26999); each offered with its add-on. A saved On is Classic's (owner, 2026-11-25) | Claire Hart Classic |
 | Use Translated Mini-Games | The real rounds (with `chcrounds`), else the narrated line | On |
 
-Each game's title screen is its own when it's opened from the game chooser, and Title Screen Music (Extras) offers each
+Each game's title screen is its own when it's opened from the game chooser, and Title Screen Music (Look) offers each
 game's tune: Claire Hart Classic's 13-second main jingle, played once, and its Play Now screen behind CoD's buttons; Secret in the Shadows' (`ch2` revision 3) the same jingle (the sequel ships the same
 file, so it plays with the sequel alone too) and its episode select's violet backdrop under its loading picture's cast and
 logo.

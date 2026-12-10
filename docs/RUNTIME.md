@@ -174,8 +174,8 @@ See [the localization evidence](MAIN_MENU.md#episode-title-languages).
 | Click a football target or press 1–9 | Commit that play; targets change over time |
 | Tap football help / Enter / Space | Continue after its native reading delay |
 | Gear on title, dialogue, choice or mini-game screens | Open the pause menu (Resume, then Skip Ahead, Undo, Save Progress, Load Progress, History and the Quest or Case Journal where offered, Options, Help & About, Main Menu); active game time and music pause |
-| N | Skip Ahead to the next stop (with Extras → Allow Skip Ahead set to All Lines or Read Lines Only; not while a name is typed) |
-| U | Undo back to the last stop kept (with Extras → Allow Undo on; not while a name is typed) |
+| N | Skip Ahead to the next stop (with Reading → Allow Skip Ahead set to All Lines or Read Lines Only; not while a name is typed) |
+| U | Undo back to the last stop kept (with Reading → Allow Undo on; not while a name is typed) |
 | Tab | Show or hide the side panels |
 | Alt+Enter or F11 (a computer) | Borderless full screen on and off: the window fills the display it is on, at that display's own resolution, and returns to its size and place (`Application.toggle_fullscreen`, SDL's desktop full screen). The frame fits it as it fits any window: Fit Screen fills it, a picked shape is letterboxed |
 | Type, Backspace, Enter | Edit a name (up to 16 ASCII letters/digits, subject to native font width); Enter submits a nonempty name or dismisses its alert |
@@ -419,14 +419,14 @@ The earlier tools (`build_hd_twins.py`, `extend_hd_twins.py`,
 list does not cover. Rerun the export after changing that library's store;
 the new `VERSION` makes every library rebuild once.
 
-**SD Portraits** (Options › Extras; SHS only; owner, 2026-11-25) draws
+**SD Portraits** (Options › Look; SHS only; owner, 2026-11-25) draws
 portraits in their standard originals: **Off** (the default), **Everywhere**,
 or **Redesigns Only** (the 54 pairs the HD release redesigned, such as Magic
 School's red-haired player or Madame Fortuna). Backgrounds are never affected.
 An original is drawn at twice its size, as `fill` draws a standard picture,
 so the ring and layout stay the same.
 
-**SD Background Tints** (Options › Extras; SHS, offered only with the
+**SD Background Tints** (Options › Look; SHS, offered only with the
 `shssd` add-on; owner, 2026-11-25) shows an HD episode's scenes tinted as its
 story's standard release showed them: 34_Andy_Cannelloni_PI's noir scenes and
 green hallway, 38_The_Prince_Plot_Part_2's noir. The map's
@@ -463,7 +463,7 @@ Set `SHSHD_TEST_CHANNEL` to a port before launching to let a script drive the ru
 2026-11-06): one command a line on 127.0.0.1, one JSON reply a line. Commands run on the app's own thread between
 frames, as input would, and act on its state rather than the screen: `state` (the screen, the pending story screen with
 its text and options, a skip prompt, switches, the undo chain), `continue`, `answer N`, `type TEXT`, `key NAME`,
-`back`, `skip`, `undo`, `pause`, `resume`, `set KEY on|off`, `aspect 3:4|2:3|9:16|fit|default` (General's Aspect Ratio), `resize W H` (a computer's window at that size, as a drag leaves it: with `aspect fit`, any shape, such as 9:20), `game shs|cod` (as the game picker), `import PATH` (Add
+`back`, `skip`, `undo`, `pause`, `resume`, `set KEY on|off`, `aspect 3:4|2:3|9:16|fit|default` (Display's Aspect Ratio), `resize W H` (a computer's window at that size, as a drag leaves it: with `aspect fit`, any shape, such as 9:20), `game shs|cod` (as the game picker), `import PATH` (Add
 Content with a file the app can read; it waits for the import), `window yes|no|ok|LABEL` (a button of the menu's
 confirmation or notice, which `state` shows as `window`), `open TITLE` (or an
 id prefix; of several imported copies, the newest), `run-until KIND [SECONDS]` (lines advance until that screen, or the

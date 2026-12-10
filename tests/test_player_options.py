@@ -137,11 +137,10 @@ class DesktopOptionTests(unittest.TestCase):
         self.assertTrue(shared_preference('autoplay_speed', 'fast'))
         self.assertFalse(shared_preference('autoplay_speed', 'warp'))
         self.assertEqual(accepted_preferences(dict(autoplay_speed='slow', other=1)), dict(autoplay_speed='slow'))
-        rows = HdPauseMenu.option_rows(SimpleNamespace(SWITCH_LABELS=HdPauseMenu.SWITCH_LABELS), 'general',
+        rows = HdPauseMenu.option_rows(SimpleNamespace(SWITCH_LABELS=HdPauseMenu.SWITCH_LABELS), 'reading',
                                        dict(autoplay=True, autoplay_speed='Fast', limited_animations=False), {})
-        self.assertEqual(rows[:3], [('switch', HdPauseMenu.SWITCH_LABELS['autoplay'], 'autoplay'),
-                                    ('choice', AUTOPLAY_SPEED_LABEL, 'autoplay_speed'),
-                                    ('switch', HdPauseMenu.SWITCH_LABELS['limited_animations'], 'limited_animations')])
+        self.assertEqual(rows, [('switch', HdPauseMenu.SWITCH_LABELS['autoplay'], 'autoplay'),     # (Reading's, 3.70)
+                                ('choice', AUTOPLAY_SPEED_LABEL, 'autoplay_speed')])
 
     def test_the_pause_menu_steps_or_picks_autoplay_speed(self):
         words, (first,) = text_words('Hi.')

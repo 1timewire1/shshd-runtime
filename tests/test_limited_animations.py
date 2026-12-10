@@ -48,14 +48,14 @@ class SettingTests(unittest.TestCase):
         self.assertEqual(accepted_preferences(dict(limited_animations=True)), dict(limited_animations=True))
 
     @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
-    def test_generals_row_and_the_sync_leaves_it_on_its_device(self):
+    def test_displays_row_and_the_sync_leaves_it_on_its_device(self):
         from exp_runtime.desktop_pause_hd import LIMITED_ANIMATIONS_LABEL, HdPauseMenu
         from exp_runtime.sync_flow import DEVICE_OPTIONS
         self.assertIn('limited_animations', DEVICE_OPTIONS)
-        rows = HdPauseMenu.option_rows(SimpleNamespace(SWITCH_LABELS=HdPauseMenu.SWITCH_LABELS), 'general',
-                                       dict(autoplay=False, limited_animations=False), {})
-        self.assertIn(('switch', LIMITED_ANIMATIONS_LABEL, 'limited_animations'), rows)
-        self.assertEqual([key for *_, key in rows][:2], ['autoplay', 'limited_animations'])
+        rows = HdPauseMenu.option_rows(SimpleNamespace(SWITCH_LABELS=HdPauseMenu.SWITCH_LABELS), 'display',
+                                       dict(autoplay=False, limited_animations=False, text_animation='Letters'), {})
+        self.assertIn(('switch', LIMITED_ANIMATIONS_LABEL, 'limited_animations'), rows)     # (Display's since 3.70)
+        self.assertEqual([key for *_, key in rows], ['limited_animations', 'text_animation'])
 
     @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
     def test_the_app_follows_its_state_or_its_preferences(self):

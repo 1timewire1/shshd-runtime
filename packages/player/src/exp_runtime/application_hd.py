@@ -1008,7 +1008,7 @@ class HdShell:
                 self.open_window(WARP_UNLOCKED_MENU)
         elif kind == 'pause_action' and command[1] == 'trophy_count':
             # G5 (owner, 2026-11-29): the open game's trophies, still to earn and earned
-            self.pause.show_text('extras:trophies', 'Trophies', self.app.trophy_list_text(), 'options:extras')
+            self.pause.show_text('extras:trophies', 'Trophies', self.app.trophy_list_text(), 'options:marks')
         elif kind == 'pause_action' and command[1] == 'library_info':
             # (a job: in a game, its add-ons are found by reading its episodes' files: ROADMAP 3.69)
             self.app.start_data_job('Reading library', lambda library: self.app.library_info(library),
