@@ -177,6 +177,10 @@
 
 ### Changed
 
+- **A hinted typed answer opens with an empty field** (owner, 2026-12-09). With Choice Hints on, a typed
+  puzzle whose field the story fills ("Guess" in Soul Searching and Cause of Death's Volume 8, "Password" in Love and
+  War) now opens empty with the faint answer, instead of the word hiding it until you deleted it. Only until you type;
+  a name entry keeps its text.
 - **Options in short pages** (ROADMAP 3.70, owner 2026-12-09). General (11 rows in SHS) and Extras (15) are split
   into short pages, each still one tap from Options: **General** (Preferred Language, Start In, Check for Updates),
   **Display** (Aspect Ratio, Side Panels, Backdrop, Limited Animations, Text Animation), **Reading** (Autoplay Dialogue,

@@ -548,7 +548,7 @@ class ChScreenTests(unittest.TestCase):
         renderer.canvas = pygame.Surface((640, 960), pygame.SRCALPHA)
         renderer.art = SimpleNamespace(game_id=lambda: 'cod', cod_hd_common=lambda: object(), image=lambda b: None,
                                        background_origin=lambda *a: (160, 180))
-        renderer.answer_hint = lambda session, enabled: None
+        renderer.answer_hint = lambda session, enabled, prefilled=False: None
         session = SimpleNamespace(pending=SimpleNamespace(details=dict(title='Your Name', prompt='Who are you?', default='',
                                                                        draft='Claire')),
                                   engine=SimpleNamespace(panel=SimpleNamespace(background_id=-1)))

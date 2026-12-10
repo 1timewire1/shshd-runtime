@@ -168,6 +168,56 @@ class WiderAnswerHintTests(unittest.TestCase):
         self.assertEqual(session.snapshot(), before)
 
 
+class PrefilledFieldTests(unittest.TestCase):
+    """Owner, 2026-12-09: a hinted field the script fills ("Guess": Soul Searching, CoD's Volume 8) opens empty with its
+    faint answer, until the player types; a field with no answer (a name) keeps its text."""
+
+    def renderer(self):
+        from exp_runtime.desktop_input import InputRenderer
+        renderer = InputRenderer.__new__(InputRenderer)
+        renderer.hint_key = renderer.hint = None
+        renderer.scale = 1
+        return renderer
+
+    def test_an_untouched_prefilled_field_is_worked_out_and_emptied_for_its_answer(self):
+        from unittest.mock import patch
+        session = answer_session([('Cedar', host_call(79, 8002))])
+        session.pending.details['draft'] = 'Guess'                     # (as Desktop seeds it)
+        renderer = self.renderer()
+        with patch('exp_runtime.desktop_choice.BACKGROUND_HINTS', False):
+            self.assertIsNone(renderer.answer_hint(session, True))     # not without `prefilled`, as before
+            self.assertEqual(renderer.answer_hint(session, True, True), 'Cedar')
+            self.assertIsNone(renderer.answer_hint(session, False, True))       # Choice Hints off: none
+        details = session.pending.details
+        with patch.object(type(renderer), 'answer_hint', lambda self, *args: 'Cedar'):
+            self.draw_until_answer(renderer, session, prefilled=True)
+        self.assertEqual((details['draft'], renderer.answer), ('', 'Cedar'))
+
+    def test_a_typed_draft_or_a_field_without_an_answer_keeps_its_text(self):
+        from unittest.mock import patch
+        session = answer_session([('Cedar', host_call(79, 8002))])
+        details = session.pending.details
+        renderer = self.renderer()
+        for draft, answer, prefilled in (('Gu', 'Cedar', True), ('Guess', None, True), ('Guess', 'Cedar', False)):
+            details['draft'] = draft
+            with patch.object(type(renderer), 'answer_hint', lambda self, *args, a=answer: a):
+                self.draw_until_answer(renderer, session, prefilled=prefilled)
+            self.assertEqual(details['draft'], draft, (draft, answer, prefilled))
+
+    def draw_until_answer(self, renderer, session, **kw):
+        # draw() works out the answer and empties the field first, then draws; the drawing itself isn't under test here
+        class Drawn(Exception):
+            pass
+
+        def stop(*_):
+            raise Drawn
+        renderer.canvas = SimpleNamespace(fill=stop)
+        try:
+            renderer.draw(None, session, choice_hints=True, cursor_visible=False, **kw)
+        except Drawn:
+            pass
+
+
 class InputHintRenderingTests(unittest.TestCase):
     def test_shared_ipa_rendering_uses_faint_empty_field_only_and_never_submits(self):
         from exp_runtime import graphics

@@ -915,6 +915,7 @@ class Desktop:
         self.notice_pressed = None
         self.input_action = None
         self.input_error = None
+        self.input_typed = False        # (typed or erased in this prompt: a hinted field keeps its script text until then)
         self.input_keyboard = False
         self.text_input_started = None  # Force the first sync to set SDL's state.
         self.picker_pointer_down = False
@@ -1449,6 +1450,7 @@ class Desktop:
             action = None
         if action is not self.input_action:
             self.input_action, self.input_error = action, None
+            self.input_typed = False            # (a hinted field's script text goes until this: InputRenderer.draw)
             self.input_keyboard = action is not None
             if action is not None:
                 action.details.setdefault('draft', action.details['default'])
@@ -2657,7 +2659,7 @@ class Desktop:
                 # (where the host presents the alert itself, input_alert, the entry stays drawn under it)
                 options = (dict(error=self.input_error if pygame.native_controls is None else None,
                                 cursor_visible=self.text_input_started and pygame.time.get_ticks() % 1000 < 500,
-                                choice_hints=self.choice_hints)
+                                choice_hints=self.choice_hints, prefilled=not self.input_typed)
                            if action.name == 'text_input' else {})
                 # The name-entry screen draws at story density (see STORY_SCALE)
                 # and is composited by _present(), like dialogue and choices.
@@ -5846,11 +5848,12 @@ class Desktop:
                     self.command(('choose', index))
             elif action and action.name == 'text_input' and event.key == pygame.K_BACKSPACE:
                 action.details['draft'] = action.details.get('draft', '')[:-1]
-                self.input_error, self.input_keyboard = None, True
+                self.input_error, self.input_keyboard, self.input_typed = None, True, True
             elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_PAGEUP, pygame.K_PAGEDOWN):
                 delta = -60 if event.key in (pygame.K_UP, pygame.K_PAGEUP) else 60
                 self.scroll = min(self.max_scroll, max(0, self.scroll + delta))
         elif event.type == pygame.TEXTINPUT and action and action.name == 'text_input':
+            self.input_typed = True
             if not self.input_error:
                 metrics = self.session.name_input_metrics()
                 for char in event.text:

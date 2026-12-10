@@ -86,11 +86,14 @@ class InputRenderer:
         self.hint_key = self.hint = None
         self.answer = None              # this frame's faint answer (Choice hints), or None
 
-    def answer_hint(self, session, enabled):
+    def answer_hint(self, session, enabled, prefilled=False):
         """exp-runtime v0.6.0's answer hint (input_hints.preview_answer: a typed puzzle's answer, from a bounded script
-        preview) while the field is empty and Choice hints is on: CoD's at first, every game's since 2026-11-27."""
+        preview) while the field is empty and Choice hints is on: CoD's at first, every game's since 2026-11-27.
+        `prefilled`: nothing typed yet, so a field still holding the script's own text (SHS's and CoD's "Guess") is
+        worked out too; `draw` then empties it for the answer (owner, 2026-12-09)."""
         details = session.pending.details
-        if not enabled or details.get('draft', details['default']):
+        draft = details.get('draft', details['default'])
+        if not enabled or draft and not (prefilled and draft == details['default']):
             return None
         key = session, id(session.pending), session.vm.steps_executed
         if key == self.hint_key:
@@ -276,9 +279,14 @@ class InputRenderer:
             self.text.draw_layout(self.canvas, 'PajamaHip24', cursor, entry.x + entered.width, entry.y)
         return [(pygame.Rect(entry.x, entry.y, entry.width, entry.height), ('input_focus',))]
 
-    def draw(self, target, session, *, error=None, cursor_visible=True, choice_hints=False):
+    def draw(self, target, session, *, error=None, cursor_visible=True, choice_hints=False, prefilled=False):
         k = self.scale
-        self.answer = None if error else self.answer_hint(session, choice_hints)
+        self.answer = None if error else self.answer_hint(session, choice_hints, prefilled)
+        details = session.pending.details
+        if self.answer and prefilled and details['default'] and details.get('draft', details['default']) == details['default']:
+            # Owner, 2026-12-09: a hinted field the script fills ("Guess" in Soul Searching and CoD's Volume 8) opens
+            # empty with its faint answer, not the answer under the word; only until the player types (Desktop.input_typed).
+            details['draft'] = ''
         self.canvas.fill((0, 0, 0, 0))
         self.edge_bar = None
         self.pending_background = self.art.image(session.engine.panel.background_id)

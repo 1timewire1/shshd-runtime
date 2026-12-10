@@ -65,14 +65,18 @@ on confirmation.
 
 ### Optional answer hints
 
-**Options › Extras › Choice Hints** also covers typed puzzles on every
+**Options › Play Aids › Choice Hints** also covers typed puzzles on every
 platform: CoD's first, every game's since 2026-11-27 (a Creator story's, a
 translation's; an ordinary name entry has no answer, so it stays blank). The
 answer is worked out on Choice Hints' worker, so it appears a moment after the
 prompt. With the preference enabled, an empty entry field can show one
 accepted spelling at alpha 96/255 in its normal input font. The hint fits and
-clips to the entry region. Script defaults such as “Guess” remain visible;
-clear them to see the hint. Any typed character hides it. Empty Return still
+clips to the entry region. A field the script fills (“Guess” in Soul
+Searching and CoD's Volume 8, “Password” in Love and War) opens empty for the
+hint once one is found, as long as nothing has been typed or erased in it yet
+(owner, 2026-12-09: the hint over the word would look messy; until then the
+word stayed and hid the hint). A field with no answer, such as a name entry,
+keeps its text. Any typed character hides the hint. Empty Return still
 hides the keyboard without submitting, and a hint never becomes a draft or
 saved answer. The existing `choice_hints` preference retains its value.
 Every entry panel draws it: the SD and HD SHS panels, the iPhone one, CoD's and
