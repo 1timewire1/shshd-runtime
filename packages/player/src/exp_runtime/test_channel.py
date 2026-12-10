@@ -20,7 +20,8 @@ it's done, so real clocks (fades, timers) run as in play.
                                 on top (its source: story, message, update, picker, options or menu); `panels` where
                                 an episode has a Decision Tree or Faceplace wall; `hints` at a choice (Choice hints:
                                 ready, working, each option's kind, the preview's ms), `unseen` with Show Unseen
-                                Counts (each picked answer's [count, whole], or "working") and `timer` at a timed one (its
+                                Counts (each picked answer's [count, whole], "working", or {} with none picked) and
+                                `timer` at a timed one (its
                                 remaining_ms of of_ms, running); `picker` (the look picker's portraits),
                                 `input_error`, `page` (an Options page, in a story too), `games` (the chooser's), `job`
                                 `music` in a story (its track's id, position_ms, loops, length_ms), `ambience`
@@ -711,8 +712,9 @@ class Commands:
             if getattr(renderer, 'show_unseen', False):
                 # Show Unseen Counts (3.65 (2)): each picked answer's count, once worked out ([count, whole] or None)
                 ready = renderer.unseen_key is not None and renderer.unseen_key == renderer.cached_key
+                picked = any(mark == 'picked' for mark in ((renderer.cached_details or {}).get('marks') or {}).values())
                 out['unseen'] = ({str(k): (list(v) if v is not None else None) for k, v in sorted(renderer.unseen.items())}
-                                 if ready else 'working')
+                                 if ready else 'working' if picked else {})     # ({}: no answer picked before here)
         if action is not None and action.name == 'choice' and session.remaining_ms is not None:
             # A timed choice's clock: what's left, out of its whole time, and whether it runs (Disable Choice Timer).
             out['timer'] = dict(remaining_ms=session.remaining_ms, of_ms=action.details.get('timeout_ms'),
