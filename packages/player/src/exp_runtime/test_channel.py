@@ -126,7 +126,10 @@ it's done, so real clocks (fades, timers) run as in play.
     profile on|off              profile the app's thread (cProfile) between the two; `off` replies with the costliest
                                 calls by their own time and by their total (`profile off WORD`: only those whose
                                 file or function name contains WORD; `profile off callers NAME`: the callers
-                                of the functions named NAME, e.g. fill or blit, by their time in it)
+                                of the functions named NAME, e.g. fill or blit, by their time in it; `profile off save
+                                NAME`: the whole profile as NAME.prof in the shots' folder, for `get` and pstats)
+    music [seek S [play|set_pos]]  the mixer's stream and the story's cue; `seek`: how long moving the loaded cue to S
+                                seconds takes (ms), as Resume does (play) or with set_pos (not on iOS: its own mixer)
     shot NAME [inline]          save the window as NAME.png in the app's data folder; replies with its path, and with
                                 `inline` its PNG too (base64 `png`), for a device whose files a computer can't read
     log [N]                     the app's last N log lines (default 50), kept since the channel opened
@@ -2005,6 +2008,51 @@ class Commands:
             out['groups'] = _group_frames(tags)
         return out
 
+    def do_music(self, rest):
+        """The mixer's stream: `music` says whether it plays and where the story's cue is; `music seek S [play|set_pos]`
+        times moving the loaded cue to S seconds as Resume does (play(start=S), the default) or with set_pos, ms, and
+        whether the call let other Python threads run meanwhile (`threads_ran`: the interpreter lock was released).
+        The cue keeps playing from there: put it back with Resume or the next scene's cue."""
+        import threading
+        import pygame
+        music = pygame.mixer.music
+        words = rest.split()
+        out = dict(ok=True, busy=bool(music.get_busy()))
+        stream = getattr(self.game, 'music_stream', None)
+        current = getattr(stream, 'current', None)
+        if isinstance(current, dict):
+            out.update(id=current.get('id'), position_ms=round(stream.position() * 1000))
+        if words[:1] != ['seek']:
+            return out
+        if len(words) < 2:
+            return dict(ok=False, error='music seek SECONDS [play|set_pos]')
+        seconds, how = float(words[1]), (words[2] if len(words) > 2 else 'play')
+        ran, stop = [0], [False]
+
+        def count():
+            while not stop[0]:
+                ran[0] += 1
+                time.sleep(0)
+
+        spinner = threading.Thread(target=count, daemon=True)
+        spinner.start()
+        time.sleep(0.02)
+        before = ran[0]
+        started = time.perf_counter()
+        try:
+            if how == 'set_pos':
+                music.set_pos(seconds)
+            else:
+                music.play(loops=-1, start=seconds)
+        except pygame.error as error:
+            stop[0] = True
+            return dict(ok=False, error=str(error))
+        out['ms'] = round((time.perf_counter() - started) * 1000, 1)
+        out['threads_ran'] = ran[0] - before
+        stop[0] = True
+        spinner.join(1)
+        return out
+
     def do_memory(self, rest):
         """The process's memory; `memory holders`: which of the app's objects hold the most pictures and bytes (each
         attribute of the app, its story, their renderers, the library and the story's resources: pygame surfaces and
@@ -2202,13 +2250,21 @@ class Commands:
         only = rest.partition(' ')[2].strip()              # `profile off WORD`: only calls whose file or name has WORD
         channel.profiler.disable()
         stats, channel.profiler = pstats.Stats(channel.profiler), None
+        if only.startswith('save '):
+            # `profile off save NAME`: the whole profile as NAME.prof beside the shots (pstats' own file), for `get` and
+            # a computer's pstats: every caller and callee, not only the costliest rows
+            path = channel.directory / f'{only.split()[1]}.prof'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            stats.dump_stats(str(path))
+            return dict(ok=True, path=str(path), get=f'{path.parent.name}/{path.name}')
         if only.startswith('callers '):
-            # `profile off callers NAME`: who calls the functions named NAME (e.g. fill, blit), costliest first
+            # `profile off callers NAME`: who calls the functions named NAME (e.g. fill, blit, or a part of a built-in's
+            # name: openssl_sha256), costliest first
             name = only.split()[1]
             out = []
             for func, row in stats.stats.items():
                 if func[2] == name or func[2].endswith(f"'{name}' of 'pygame.surface.Surface' objects>") \
-                        or func[2].endswith(f' {name}>'):
+                        or func[2].endswith(f' {name}>') or (func[2].startswith('<built-in') and name in func[2]):
                     for caller, (_, calls, own, _total) in sorted(row[4].items(), key=lambda c: -c[1][2])[:20]:
                         out.append(dict(callee=func[2][:60], call=f'{Path(caller[0]).name}:{caller[1]} {caller[2]}',
                                         calls=calls, own_ms=round(own * 1000, 1)))

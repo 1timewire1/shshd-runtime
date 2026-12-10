@@ -20,6 +20,13 @@ shshd-runtime: a translated pack can make a cue an intro that runs into a loop (
 TRANSLATED_MUSIC_LOOPS: the X360 prototype's `dont_trust_me` and `dont_trust_me_loop`). The intro plays once with the
 loop queued behind it, looping (pygame hands over at the end of the intro); its position counts across both, so the
 pause menu resumes in the right one. A host mixer that cannot queue plays the intro alone.
+
+shshd-runtime: SDL_mixer moves an MP3 to a position by decoding it from the start, about 13.5 ms a second of the song on
+the g54 (2026-12-10: Resume 50 s into a cue held the screen 0.7 s). So once the pause menu's fade has paused pygame's
+own stream, a worker thread moves the paused cue back to the saved position (pygame lets go of the interpreter while
+SDL_mixer seeks), and Resume only unpauses it: the same place, without the wait. Resume before the move has finished
+waits at most SEEK_WAIT_S for it, then tries again the next frame, the music still held. An intro with a loop, and a
+host's mixer, keep the plain restart.
 """
 import atexit
 import hashlib
@@ -28,6 +35,7 @@ import logging
 from pathlib import Path
 import shutil
 import tempfile
+import threading
 import time
 import wave
 
@@ -36,6 +44,7 @@ from .audio import mp3_length_ms
 from .content import ContentError
 
 FADE_MS = 1000
+SEEK_WAIT_S = 0.03      # Resume's longest wait in one frame for the held cue's move to its saved position
 CUE_FOLDER_PREFIX = 'shshd-music-'
 STALE_CUE_FOLDER_S = 86400              # a day: another copy of the player may be using a newer one
 
@@ -128,6 +137,7 @@ class MusicStream:
         self.paused = False      # the stream is paused (the window lost focus, service 83, or a stored cue)
         self.clock = None        # ticks when the played time was last counted
         self.chain = None        # music_id -> the loop's bytes when the cue is an intro, else None (the host's)
+        self.seek = None         # dict(position, thread, ok): the held cue being moved to its saved position (_preseek)
 
     @property
     def loaded(self):
@@ -192,6 +202,7 @@ class MusicStream:
             elif self.fade['store']:
                 self.fade = None
                 self._pause_stream(True)
+                self._preseek()
             else:
                 self._unload(stop=not (self.pending is not None and enabled))     # starting the next cue stops it
         if self.current is not None and self.stored is None and not self.paused and self._finished():
@@ -212,12 +223,19 @@ class MusicStream:
                     self.fade = dict(since=now, ms=FADE_MS, store=True)
                 # A paused stream (an episode left for the main menu and resumed under its pause menu) is silent
                 # already: it stays held, rather than playing for its fade.
-        elif self.stored is not None and (self.fade is None or not self.fade['store']) and not held_back:
+        elif (self.stored is not None and (self.fade is None or not self.fade['store']) and not held_back
+              and self._seek_settled()):
             position, self.stored = self.stored, None
-            if enabled:
-                self._replay(position, now)
-            else:
+            seek, self.seek = self.seek, None
+            if not enabled:
                 self._unload()
+            elif seek is not None and seek['ok'] and seek['position'] == position and self.current.get('loop') is None:
+                # Already there, paused (_preseek): full volume, and the hold below lets it go.
+                self._set_volume(self.volume)
+                self.current.update(start=position, played=0)
+                self.clock = now
+            else:
+                self._replay(position, now)
         holding = paused or (self.stored is not None and (self.fade is None or not self.fade['store']))
         if self.current is not None and holding != self.paused:
             self._pause_stream(holding)
@@ -231,8 +249,8 @@ class MusicStream:
 
     def set_volume(self, volume):
         self.volume = volume
-        if self.fade is None and self.current is not None:
-            self._set_volume(volume)
+        if self.fade is None and self.current is not None and not self._seeking():
+            self._set_volume(volume)        # (while the held cue moves, Resume sets it: SDL_mixer would wait for the move)
 
     def reset(self):
         """Forget everything (a new session); the stream is stopped."""
@@ -317,6 +335,37 @@ class MusicStream:
         current.update(start=position, played=0)
         self.paused, self.clock = False, now
 
+    def _preseek(self):
+        """The pause menu's fade has paused the held cue: on a worker, move pygame's own stream (not a host's) back to
+        the saved position, where Resume unpauses it (the module's docstring). Not an intro with a loop, whose saved
+        position may be in another file."""
+        music = pygame.mixer.music
+        if (self.stored is None or self.current is None or self.current.get('loop') is not None
+                or getattr(music, '__name__', '') != 'pygame.mixer_music' or not hasattr(music, 'set_pos')):
+            return
+        job = dict(position=self.stored, ok=False)
+
+        def move():
+            try:
+                music.set_pos(job['position'])
+                job['ok'] = True
+            except (pygame.error, OSError, ValueError) as error:        # (a stream that ended: Resume restarts it)
+                logging.info('Music %s stays to be restarted: %s', self.current and self.current.get('id'), error)
+
+        job['thread'] = threading.Thread(target=move, name='music-seek', daemon=True)
+        self.seek = job
+        job['thread'].start()
+
+    def _seeking(self):
+        return self.seek is not None and self.seek['thread'].is_alive()
+
+    def _seek_settled(self):
+        """No move running, or it ends within SEEK_WAIT_S (else Resume waits for the next frame)."""
+        if self.seek is None:
+            return True
+        self.seek['thread'].join(SEEK_WAIT_S)
+        return not self.seek['thread'].is_alive()
+
     def _drop_stored(self):
         self.stored = None
         self._unload()
@@ -327,7 +376,7 @@ class MusicStream:
                 pygame.mixer.music.stop()
             except pygame.error as error:
                 logging.warning('Music cannot stop: %s', error)
-        self.current = self.fade = None
+        self.current = self.fade = self.seek = None
         self.paused = False
 
     def _pause_stream(self, pause):

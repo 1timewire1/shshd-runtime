@@ -89,7 +89,12 @@ class NeighbourAddons:
         if found is None:
             return False
         try:
-            return resource_id in self._indexes.setdefault(found[0], file_index(found[1]))
+            index = self._indexes.get(found[0])
+            if index is None:
+                # (not setdefault(key, file_index(...)): that read the file's index again at every question, ten a frame
+                # in the pause menu's Story UI list: 22 ms a frame on the g54, 2026-12-10)
+                index = self._indexes[found[0]] = file_index(found[1])
+            return resource_id in index
         except (ContentError, OSError):
             return False
 

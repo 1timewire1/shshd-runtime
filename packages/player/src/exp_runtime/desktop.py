@@ -2601,6 +2601,12 @@ class Desktop:
         self.edge_layer = None
         self.pending_background = None
         self.pending_background_alpha = 255
+        if self._scene_held_under_pause():
+            # The story is held under the pause menu and its scene was captured sepia when the menu opened (_draw_tinted):
+            # whatever the scene's screen would draw is covered by that picture, so none of it is drawn (a character
+            # picker under the menu held it at 33 ms a frame on the g54, 2026-12-10).
+            self._present()
+            return
         details = action.details if action else {}
         ask = self._host_prompt()
         closed = self._ui_closed(action)
@@ -4683,6 +4689,16 @@ class Desktop:
 
     _tinted = None          # (area, window size, the sepia scene) while a pause menu or notice is open
     _pause_card = None      # (key, the scaled card, its buttons) while the pause menu rests
+
+    def _scene_held_under_pause(self):
+        """Whether the frame is the pause menu resting over the scene captured when it opened (`_tinted`, for this window):
+        not closing, no journal, notice or error over it."""
+        tinted = self._tinted
+        return (self.menu_open and not self.pause_closing and tinted is not None
+                and tinted[0][1] == self.window.get_size() and not self.error
+                and getattr(self, 'notebook', None) is None
+                and not (self.notice_stack is not None and self.notice_stack.stack)
+                and self.pause_hd.available())
 
     def _draw_tinted(self, area):
         """The scene under a pause menu or notice, dimmed sepia. The game is held while one is open, so the tint is

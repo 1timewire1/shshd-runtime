@@ -1182,6 +1182,53 @@ class MusicPlaybackTests(unittest.TestCase):
             ui._sync_audio()
             self.assertFalse(pygame.mixer.music.get_busy())
 
+    def test_resume_unpauses_the_held_cue_moved_to_its_saved_position_on_a_worker(self):
+        # shshd-runtime: SDL_mixer seeks an MP3 by decoding it from the start (0.7 s at Resume on the g54, 2026-12-10), so
+        # the held cue is moved while the menu rests and Resume only unpauses it, at the same position.
+        import pygame
+        ui, resources = self.make_ui(music=8201)
+        sample = BytesIO()
+        with wave.open(sample, 'wb') as stream:
+            stream.setnchannels(1)
+            stream.setsampwidth(2)
+            stream.setframerate(8000)
+            stream.writeframes(b'\0\0' * 16000)
+        resources.read_asset.return_value = sample.getvalue()
+        pygame.mixer.init(frequency=8000, size=-16, channels=1, buffer=128)
+        with patch('pygame.time.get_ticks') as clock:
+            clock.return_value = 10000
+            ui._sync_audio()
+            clock.return_value = 10250
+            ui.command(('menu',))
+            ui._sync_audio()
+            clock.return_value = 11300
+            ui._sync_audio()                                      # the fade has ended: paused, and the move begins
+            seek = ui.music_stream.seek
+            self.assertIsNotNone(seek)
+            seek['thread'].join(5)
+            self.assertTrue(seek['ok'])
+            self.assertAlmostEqual(seek['position'], .25)
+            with patch.object(pygame.mixer.music, 'play', wraps=pygame.mixer.music.play) as play:
+                ui.command(('resume',)); ui.tick(400)
+                ui._sync_audio()
+                play.assert_not_called()                          # unpaused where it was moved, not started again
+            self.assertTrue(pygame.mixer.music.get_busy())
+            self.assertFalse(ui.music_stream.paused)
+            self.assertIsNone(ui.music_stream.seek)
+            self.assertAlmostEqual(ui.music_stream.position(), .25)
+            # A move that failed (the stream had ended) leaves Resume its restart.
+            ui.command(('menu',))
+            ui._sync_audio()
+            clock.return_value = 12400
+            ui._sync_audio()
+            ui.music_stream.seek['thread'].join(5)
+            ui.music_stream.seek['ok'] = False
+            with patch.object(pygame.mixer.music, 'play', wraps=pygame.mixer.music.play) as play:
+                ui.command(('resume',)); ui.tick(400)
+                ui._sync_audio()
+                play.assert_called_once()
+            pygame.mixer.music.stop()
+
     def test_unknown_missing_music_warns_and_sound_effect_ids_stay_exact(self):
         ui, r = self.make_ui(music=8222)
         r.read_asset.side_effect = ContentError('APK resource 8222 is missing')

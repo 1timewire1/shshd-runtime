@@ -1,3 +1,4 @@
+import collections
 import tempfile
 import unittest
 
@@ -106,6 +107,35 @@ class ListTests(unittest.TestCase):
         self.assertTrue(self.list.choosing.can_act())
         self.list.act_focus = True
         self.assertEqual(self.list.key(pygame.K_RETURN), CHOICE_ACT)
+
+    def test_a_scroll_puts_back_kept_rows_exactly_as_drawing_them_again(self):
+        # (g54, 2026-12-10: every visible row drawn again each scrolling frame was ~10 ms of All Episodes' frame)
+        records = [record(500 + n, 501 + n // 6, 40 + n, f'Long list {n}', variant='hd') for n in range(40)]
+        catalog = EpisodeCatalog(CatalogEntry(r['pack_id'], r['episode_id'], r['titles'][0], f'SEASON {r["pack_id"]}',
+                                              '', 'hd') for r in records)
+        library = library_with(self.temporary.name + '/long', records, catalog, previews={})
+        model = PickerModel(library)
+        kept, fresh = (HdEpisodeList(library, model, lambda r: None) for _ in range(2))
+        fresh.row_store = lambda key: None
+        for picker in (kept, fresh):
+            picker.strings = lambda: collections.defaultdict(str)     # (no HD string bank here)
+        kept.saved = fresh.saved = {records[3]['id']}
+        kept.finished = fresh.finished = {records[7]['id']}
+        for scroll in (0, 37, 140, 141, 400, 140, 0, 900, 37):
+            for picker in (kept, fresh):
+                picker.scroll_y = scroll
+                picker.clamp()
+            a, b = kept.draw(backdrop=False).copy(), fresh.draw(backdrop=False).copy()
+            self.assertEqual(kept.scroll_y, fresh.scroll_y)
+            self.assertEqual(pygame.image.tobytes(a, 'RGBA'), pygame.image.tobytes(b, 'RGBA'), scroll)
+            self.assertEqual([(tuple(rect), command) for rect, command in kept.hits],
+                             [(tuple(rect), command) for rect, command in fresh.hits], scroll)
+        self.assertTrue(kept._row_store[1])
+        kept.finished = {records[3]['id']}                  # (what a row shows changed: drawn afresh)
+        fresh.finished = {records[3]['id']}
+        kept.scroll_y = fresh.scroll_y = 0
+        self.assertEqual(pygame.image.tobytes(kept.draw(backdrop=False), 'RGBA'),
+                         pygame.image.tobytes(fresh.draw(backdrop=False), 'RGBA'))
 
     def test_a_header_tap_toggles_its_row_and_is_never_forwarded_as_an_app_command(self):
         key = self.model.rows[0].key

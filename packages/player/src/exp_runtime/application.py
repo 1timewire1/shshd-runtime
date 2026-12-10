@@ -2522,15 +2522,21 @@ class Application:
 
     def addon_rows(self):
         """The add-on rows the main menu's Options may show for the game open (game_chooser.addon_rows)."""
-        from .game_chooser import addon_rows, is_addon_episode, addon_packs
+        from .game_chooser import addon_rows
+        game = getattr(self.library, 'game_id', None)
+        creator = self.game_view is None and self.library is not None and self.creator_minigames()
+        return addon_rows(game, self.game_view['sub'] if self.game_view is not None else None, creator)
+
+    @library_answer
+    def creator_minigames(self):
+        """Whether the game's own episodes (not its add-on games') hold a Creator story's translated minigames: kept per
+        library (Options asks every frame; g54, 2026-12-10: 9.7 ms a frame, a check of every episode)."""
+        from .game_chooser import is_addon_episode, addon_packs
         from .games import has_translated_minigames
         game = getattr(self.library, 'game_id', None)
-        creator = False
-        if self.game_view is None and self.library is not None:
-            packs = addon_packs(game)
-            creator = any(has_translated_minigames(GAMES[game], record, self.library.episode_presentation(record))
-                          for record in self.library.episodes if not is_addon_episode(record, packs))
-        return addon_rows(game, self.game_view['sub'] if self.game_view is not None else None, creator)
+        packs = addon_packs(game)
+        return any(has_translated_minigames(GAMES[game], record, self.library.episode_presentation(record))
+                   for record in self.library.episodes if not is_addon_episode(record, packs))
 
     def mark_played(self):
         """Opening a game counts as playing it (owner, 2026-11-28): Start In's Last Played reopens it as it was opened,
@@ -2996,9 +3002,22 @@ class Application:
         titles, sorted: one per episode file, so an older copy beside a newer one counts once (earned if either has it)."""
         if self.library is None or self.state is None:
             return [], []
+        language = getattr(self.state, 'title_language', 'en')
+        # Kept until the library, the trophies earned, the titles' language or the game open change: Options asks every
+        # frame for its count (g54, 2026-12-10: 7 ms a frame).
+        library = self.library
+        key = (id(library), library.episodes_key() if hasattr(library, 'episodes_key') else None, id(self.state),
+               frozenset(getattr(self.state, 'trophies', ())), language,
+               (getattr(self, 'game_view', None) or {}).get('key'))
+        cached = self.__dict__.get('_trophy_summary')
+        if cached is None or cached[0] != key:
+            cached = self._trophy_summary = (key, Application._trophy_summary_now(self, language))
+        earned, left = cached[1]
+        return list(earned), list(left)
+
+    def _trophy_summary_now(self, language):
         from .episode_index import episode_label
         keep, eligible, earned_ids = self.episode_filter(), self.trophy_eligible(), Application.trophy_ids(self)
-        language = getattr(self.state, 'title_language', 'en')
         by_name = {}
         for record in self.library.episodes:
             if record['id'] in eligible and keep(record):

@@ -313,6 +313,30 @@ def _inspect_ipa(package: ZipFile):
     return root, details, profile
 
 
+_INSPECTIONS = {}               # (kind, path, size, mtime) -> what inspecting a library's own app file answered
+
+
+def _kept_inspection(kind, path, inspect):
+    """`inspect()`'s answer about a library's own app file (content/<sha256>.ipa / .apk, never rewritten in place), kept
+    for the process: each opening of a library inspected its files again, hashing executables and decoding CoD's programs
+    (g54, 2026-12-10: All Episodes, which opens both libraries, took 1.4 s to open, most of it this). A file replaced or
+    touched has another size or time, so is inspected again; a refusal (ContentError) is never kept."""
+    try:
+        stat = Path(path).stat()
+        key = (kind, str(path), stat.st_size, stat.st_mtime_ns)
+    except OSError:
+        return inspect()
+    if key not in _INSPECTIONS:
+        _INSPECTIONS[key] = inspect()
+    return _INSPECTIONS[key]
+
+
+def _inspected_ipa(path, package: ZipFile):
+    """_inspect_ipa of a library's IPA, kept (_kept_inspection)."""
+    root, details, profile = _kept_inspection('ipa', path, lambda: _inspect_ipa(package))
+    return root, dict(details), profile
+
+
 def is_hd_ipa(path) -> bool:
     """Whether `path` is an SHS HD (iPad) app bundle, by its bundle identifier (unvalidated otherwise)."""
     try:
@@ -896,7 +920,7 @@ class ContentLibrary:
             # Retain the existing APK API for clients and old test fixtures.
             self.apk = self.package
             if self.kind == 'ipa':
-                self.app_root, self.app_info, profile = _inspect_ipa(self.package)
+                self.app_root, self.app_info, profile = _inspected_ipa(path, self.package)
                 if _ipa_game(self.app_info['CFBundleIdentifier']) != self.game_id:
                     raise ContentError('IPA game does not match the library profile')
                 if profile != self.profile:
@@ -910,7 +934,7 @@ class ContentLibrary:
                     self.profile = profile
                 self.asset_root = self.app_root + 'res_generated/'
             else:
-                native_hash = _inspect_apk(self.package)
+                native_hash = _kept_inspection('apk', path, lambda: _inspect_apk(self.package))
                 self.app_root = self.asset_root = 'assets/Assets/'
             if self.kind == 'apk' and native_hash != m[self.kind].get('native_sha256'):
                 raise ContentError('Native profile hash does not match the library manifest')
@@ -941,8 +965,10 @@ class ContentLibrary:
         self.music_apk, self.music_members = None, {}
         if 'music_apk' in m:
             try:
-                self.music_apk = ZipFile(self._content_file(m['music_apk'], '.apk'))
-                if _inspect_apk(self.music_apk) != m['music_apk'].get('native_sha256'):
+                music_path = self._content_file(m['music_apk'], '.apk')
+                self.music_apk = ZipFile(music_path)
+                if _kept_inspection('apk', music_path, lambda: _inspect_apk(self.music_apk)) \
+                        != m['music_apk'].get('native_sha256'):
                     raise ContentError('Music APK native profile does not match the library manifest')
                 self.music_members = _apk_music_members(self.music_apk, self.base_members)
             except (BadZipFile, ContentError, OSError) as error:
@@ -976,8 +1002,10 @@ class ContentLibrary:
         self._hd_resource_cache = {}
         if 'hd_ipa' in m:
             try:
-                self.hd_ipa = ZipFile(self._content_file(m['hd_ipa'], '.ipa'))
-                if _inspect_hd_ipa(self.hd_ipa) != m['hd_ipa'].get('executable_sha256'):
+                hd_path = self._content_file(m['hd_ipa'], '.ipa')
+                self.hd_ipa = ZipFile(hd_path)
+                if _kept_inspection('hd', hd_path, lambda: _inspect_hd_ipa(self.hd_ipa)) \
+                        != m['hd_ipa'].get('executable_sha256'):
                     raise ContentError('HD executable hash does not match the library manifest')
             except (BadZipFile, ContentError) as error:
                 self.close()
@@ -992,8 +1020,9 @@ class ContentLibrary:
 
     def _open_shs_hd_art(self, record):
         try:
-            art = ZipFile(self._content_file(record, '.ipa'))
-            if _inspect_hd_ipa(art) != record.get('executable_sha256'):
+            art_path = self._content_file(record, '.ipa')
+            art = ZipFile(art_path)
+            if _kept_inspection('hd', art_path, lambda: _inspect_hd_ipa(art)) != record.get('executable_sha256'):
                 art.close()
                 raise ContentError('HD executable hash does not match the library manifest')
         except (BadZipFile, ContentError) as error:
@@ -1262,7 +1291,11 @@ class ContentLibrary:
         if record['id'] in self._addon_archives:
             return resource_id in self._addon_archives[record['id']].entries
         try:
-            return resource_id in self._addon_indexes.setdefault(record['id'], file_index(self._content_path(record, '.exp')))
+            index = self._addon_indexes.get(record['id'])
+            if index is None:
+                # (read once: setdefault(key, file_index(...)) read the index again at every question; g54, 2026-12-10)
+                index = self._addon_indexes[record['id']] = file_index(self._content_path(record, '.exp'))
+            return resource_id in index
         except (ContentError, OSError):
             return False
 

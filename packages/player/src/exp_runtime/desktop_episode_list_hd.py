@@ -575,6 +575,46 @@ class HdEpisodeList(HdEpisodePicker):
         if info is not None:                  # after the row's own hit, so it wins
             self.hits.append((info.inflate(8, 8), ('info', record['id'])))
 
+    ROW_STORE_SIZE = 96             # rows kept drawn (a screen holds about 16): a scroll back finds them too
+
+    def row_store(self, key):
+        """The rows drawn so far, each kept apart while the list shows them the same (`draw`'s key without the scroll,
+        the place or the open groups), or None where rows can't be kept: a scroll then draws only the rows coming into
+        view (every visible row drawn again each frame was ~10 ms of an All Episodes frame on the g54, 2026-12-10).
+        Only for opaque rows, so a kept row put back is the row drawn in place."""
+        if key is None or not all(len(colour) == 3 or colour[3] == 255
+                                  for colour in (*self.ROW_COLORS, self.SELECTED_COLOR)):
+            return None
+        look = key[2:3] + key[4:]                      # (draw's key: clip, scroll, selection, open groups, the rest)
+        store = self.__dict__.get('_row_store')
+        if store is None or store[0] != look:
+            from collections import OrderedDict
+            store = self._row_store = (look, OrderedDict())
+        return store[1]
+
+    def kept_row(self, layer, rows, record, rect, alternate):
+        """`draw_row` from the row store: drawn once on a clear picture of the row's size, then put back where the row
+        is, its hit areas moved with it."""
+        name = (record['id'], alternate, rect.x, rect.width, rect.height)
+        kept = rows.get(name)
+        if kept is None:
+            picture = pygame.Surface(((rect.right) * S, rect.height * S), pygame.SRCALPHA)
+            hits, self.hits = self.hits, []
+            try:
+                self.draw_row(picture, record, pygame.Rect(rect.x, 0, rect.width, rect.height), alternate)
+                own = self.hits
+            finally:
+                self.hits = hits
+            # (kept without an alpha channel: the row is opaque, and an opaque picture is copied in, not blended)
+            kept = rows[name] = (picture.subsurface((rect.x * S, 0, rect.width * S, rect.height * S)).convert(), own)
+            if len(rows) > self.ROW_STORE_SIZE:
+                rows.popitem(last=False)
+        else:
+            rows.move_to_end(name)
+        picture, own = kept
+        layer.blit(picture, (rect.x * S, rect.y * S))
+        self.hits.extend((hit.move(0, rect.y), command) for hit, command in own)
+
     def draw_panel(self, layer, panel):
         """The card's own translucent base layer (`PANEL_ALPHA`); rows and headers paint fully opaque over it."""
         surface = pygame.Surface((panel.width * S, panel.height * S), pygame.SRCALPHA)
@@ -665,14 +705,17 @@ class HdEpisodeList(HdEpisodePicker):
             first_hit = len(self.hits)
             layer.set_clip(clip)
             pygame.draw.rect(layer, self.LIST_FILL, clip)
+            rows = self.row_store(key)
             for (top, height, row, record), alternate in self.visible(self.scroll_y,
                                                                       self.scroll_y + list_rect.height):
                 y = list_rect.y + top - self.scroll_y
                 rect = pygame.Rect(list_rect.x, y, list_rect.width, height)
                 if record is None:
                     self.draw_header(layer, row, rect)
-                else:
+                elif rows is None:
                     self.draw_row(layer, record, rect, alternate)
+                else:
+                    self.kept_row(layer, rows, record, rect, alternate)
             layer.set_clip(None)
             if key is not None and self.__dict__.get('_rows_last') == key:
                 self._rows = (key, layer.subsurface(clip).copy(), self.hits[first_hit:])

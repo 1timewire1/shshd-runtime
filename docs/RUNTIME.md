@@ -469,7 +469,7 @@ confirmation or notice, which `state` shows as `window`), `open TITLE` (or an
 id prefix; of several imported copies, the newest), `run-until KIND [SECONDS]` (lines advance until that screen, or the
 first stop it can't pass, a skip prompt included), `wait`, `timing on|off` (fps, median, p90, worst frame, and each
 frame of 100 ms or more with the command running and what showed after it), `profile on|off [WORD]` (cProfile on the
-app's thread; the costliest calls, only those naming WORD if given), `pinch FACTOR [MS] [MOVES]` (not on iOS, which has no pygame; two scripted
+app's thread; the costliest calls, only those naming WORD if given; `profile off save NAME` writes the whole profile as NAME.prof beside the shots, for `get` and a computer's pstats), `music [seek S [play|set_pos]]` (the mixer's stream; `seek` times moving the loaded cue to S seconds, ms, as Resume does or with set_pos), `pinch FACTOR [MS] [MOVES]` (not on iOS, which has no pygame; two scripted
 fingers on the open story tree, through Android's own pinch, or a stand-in of it on a desktop), `shot NAME [inline]` (with
 `inline`, the PNG in the reply), `log [N]` (the app's last log lines), `tap X Y` and `drag X1 Y1 X2 Y2 [MS]` (pointer
 events in window pixels, delivered inside the app), `files [PATH]`, `get PATH` and `put PATH BASE64` (the app's data

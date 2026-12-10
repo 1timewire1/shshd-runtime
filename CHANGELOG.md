@@ -187,6 +187,16 @@
 
 ### Changed
 
+- **Faster menus and pause menu on phones** (owner's performance pass, 2026-12-10; testers found menus sometimes
+  slow). Measured on the g54:
+  - Options pages on the main menu went from about 38 to 58 frames a second: the page is kept while it rests, and the
+    settings it reads are worked out once, not every frame.
+  - All Episodes opens in about a fifth of the time (its slowest frame, 1.4 s, is now about 0.3 s) and scrolls at
+    about 55 frames a second instead of 43: list rows are kept as pictures while they scroll.
+  - The pause menu over a story went from about 23 to 51 frames a second. The scene under it was still drawn every
+    frame, hidden by the tinted picture; and Story UI's list read each add-on's index again every frame.
+  - Resume no longer freezes the screen while the music finds its place (0.7 s, 50 s into a song): the song is moved
+    back while the menu rests, so Resume only unpauses it, at the same place as before.
 - **A hinted typed answer opens with an empty field** (owner, 2026-12-09). With Choice Hints on, a typed
   puzzle whose field the story fills ("Guess" in Soul Searching and Cause of Death's Volume 8, "Password" in Love and
   War) now opens empty with the faint answer, instead of the word hiding it until you deleted it. Only until you type;

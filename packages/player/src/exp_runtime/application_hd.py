@@ -777,7 +777,7 @@ class HdShell:
             canvas.blit(layer, layer.get_rect(center=canvas.get_rect().center))
         elif self.pause_open and self.stage == 'main':
             self.pause.pressed = self.pressed
-            layer, self.pause_buttons = self.pause.layout(self.settings())
+            layer, self.pause_buttons = self.options_page(self.settings())
             scale = pause_scale(self.pause_ms)
             size = tuple(max(1, round(length * scale)) for length in layer.get_size())
             if size != layer.get_size():
@@ -786,6 +786,26 @@ class HdShell:
             # (the host's controls in the frame's points, faded with the frame: draw_fade comes after)
             place_controls(self.pause, (FRAME[0] / 2, FRAME[1] / 2), scale, space='frame',
                            alpha=1 - self.fade_level())
+
+    _options_page = None            # (options_page_key, the page laid out, its buttons): the last page, while nothing changes
+
+    def options_page(self, settings):
+        """The Options page laid out (pause.layout's layer and buttons): while it shows the same and nothing slides or
+        moves, the page laid out last, as the chooser's Options (desktop_app_hd.AppCard.draw) and the pause menu over a
+        story (Desktop) keep theirs. Laid out every frame it cost ~10 ms a frame on the g54 sitting still (2026-12-10)."""
+        pause, state = self.pause, self.pause.state
+        fling = state.__dict__.get('fling')             # (a flicked page glides on inside layout: glide_scroll)
+        key = None if pause.animating() or getattr(fling, 'moving', False) else (
+            repr(sorted(settings.items())), state.screen, state.scroll, state.drag, state.focus, pause.pressed,
+            pause.frame_height, getattr(pause, 'top_pad', 0), getattr(pause, 'bottom_pad', 0), id(getattr(pause, 'ui', None)),
+            repr(pause.row_pages), repr(pause.text_pages))
+        kept = self._options_page
+        if key is not None and kept is not None and kept[0] == key:
+            return kept[1], list(kept[2])
+        layer, buttons = pause.layout(settings)
+        # (a switch drawn with a new value has only just started moving)
+        self._options_page = (key, layer, list(buttons)) if key is not None and not pause.animating() else None
+        return layer, buttons
 
     def variables(self):
         strings = self.windows.strings()

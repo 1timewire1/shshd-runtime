@@ -36,6 +36,24 @@ class EpisodeInfo:
     seen: str | None = None         # ROADMAP 3.59: 'Lines seen: 62%' once a line is read (unread.py's count), or None
 
 
+def library_variants(library, prefer):
+    """(resolve_variants, duplicates) of the library's episodes: kept on the library while its episodes stay the same
+    (episodes_key), since every list made from one library asks the same (All Episodes makes 13 of them: about 0.3 s of its
+    opening on the g54, profiled, 2026-12-10). Both are read, never changed, by the lists."""
+    key = library.episodes_key() if hasattr(library, 'episodes_key') else None
+    kept = getattr(library, '_list_variants', None)
+    if key is not None and kept is not None and kept[0] == (key, prefer):
+        return kept[1]
+    records = library.episodes
+    answer = resolve_variants(records, library.catalog), duplicates(records, prefer, bundled=is_bundled)
+    if key is not None:
+        try:
+            library._list_variants = ((key, prefer), answer)
+        except AttributeError:
+            pass
+    return answer
+
+
 class PickerModel:
     def __init__(self, library, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
                 chronological=False, title_language='en', keep=None, grid=None, airdates=None, sort=None, played=None,
@@ -55,8 +73,7 @@ class PickerModel:
         self.chronological = chronological
         self.prefer = HD if library.hd_ipa is not None else STANDARD
         records = library.episodes
-        self.variants = resolve_variants(records, library.catalog)
-        hidden = duplicates(records, self.prefer, bundled=is_bundled)
+        self.variants, hidden = library_variants(library, self.prefer)
         self.records = [r for r in records if r['id'] not in hidden]
         if keep is not None:
             # shshd-runtime: a game's episodes alone (owner, 2026-11-28): the add-on game the library is opened as, or

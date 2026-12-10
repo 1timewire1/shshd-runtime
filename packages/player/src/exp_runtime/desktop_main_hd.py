@@ -186,6 +186,9 @@ class HdMainMenu(HdUi):
     SKIN_LABEL = (25, 21)                       # a label's points: Play/Resume and the rest, the game switch's
 
     def skin(self):
+        kept = self.__dict__.get('_frame_skin')
+        if kept is not None:
+            return kept[0]                      # (asked about ten times a frame: once per frame, by `draw`)
         from .desktop_ch_ui import ChUi
         return ChUi.of(self.library)
 
@@ -358,9 +361,20 @@ class HdMainMenu(HdUi):
         photo = (look is not None and not look.photo_drops) or (t >= INTRO_PHOTO_ZOOM and t >= INTRO_PHOTO_TURN)
         return photo and self.age - INTRO_STRIP_START >= INTRO_STRIP_TIME
 
+    _frame_skin = None
+
     def draw(self, *, buttons=True):
         """Render into the 2x canvas; `self.hits` lists the buttons (points, command) once input is open. With
-        `buttons` off (a window is open over the menu) only the backdrop is drawn."""
+        `buttons` off (a window is open over the menu) only the backdrop is drawn. The skin is looked up once for the
+        frame (about ten lookups a frame, through the add-on tables, were ~1.5 ms of it on the g54, 2026-12-10)."""
+        self._frame_skin = None
+        self._frame_skin = (self.skin(),)
+        try:
+            return self.draw_frame(buttons=buttons)
+        finally:
+            self._frame_skin = None
+
+    def draw_frame(self, *, buttons=True):
         if self.width > FRAME[0]:
             return self.draw_wide(buttons=buttons)
         size = (FRAME[0] * S, round(self.height * S))

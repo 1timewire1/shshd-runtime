@@ -183,6 +183,7 @@ class DesktopOptionTests(unittest.TestCase):
         ui = self.ui(Resources(program(*host_call(71, *refs, 20000, -1, 1, 3000), 0x33, words=words)))
         self.assertEqual(ui.session.pending.name, 'word_game')
         ui.skip_minigames = True
+        ui.PROMPT_QUICK_S = 30          # (the search, not a busy computer's timing: a full run lost the 0.1 s race)
         prompt = ui._host_prompt()
         self.assertIsNotNone(prompt)
         self.assertIn('Word quiz', prompt['session'].pending.details['text'])
@@ -203,6 +204,7 @@ class DesktopOptionTests(unittest.TestCase):
                                        0x21, (0x1a, 4), 0x0d, (0x2b, 5), *host_call(13, mid, 0), (0x29, 28),
                                        *host_call(13, low, 0), 0x33, words=words)))
         ui.skip_minigames = True
+        ui.PROMPT_QUICK_S = 30          # (as above)
         prompt = ui._host_prompt()
         self.assertEqual(prompt['options'], ('Score 6 or more', 'Score 4 to 5', 'Score 0 to 3', 'Play'))
         self.assertIn('3 ways', prompt['session'].pending.details['text'])
