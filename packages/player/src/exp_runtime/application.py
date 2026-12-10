@@ -2109,11 +2109,9 @@ class Application:
     @library_answer
     def ch_dialogue_choices(self):
         """Story UI's choices here: Off, and each skin whose add-on the library holds with its art (Auto retired, owner
-        2026-11-28: each game keeps its own value)."""
-        skins = (game_table(self.library.game_id, 'DIALOGUE_SKINS', None) or {}) if self.library else {}
-        held = [key for key, entry in skins.items()
-                if hasattr(self.library, 'addon_has') and self.library.addon_has(entry[0], entry[1])]
-        return ['off'] + held
+        2026-11-28: each game keeps its own value), the other game's library's after this game's (owner, 2026-12-09)."""
+        from .addon_features import held_skins
+        return ['off'] + (held_skins(self.library) if self.library else [])
 
     @library_answer
     def claire_powerups_offered(self):

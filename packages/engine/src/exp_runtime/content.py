@@ -1305,8 +1305,10 @@ class ContentLibrary:
         entry = skin_entry(self.game_id, getattr(self, 'ch_dialogue', 'auto'), None)
         if entry is None:
             return None
+        from .addon_features import skin_source
+        other = entry[4] if len(entry) > 4 else None          # (another game's skin: its library's reader holds it)
         try:
-            spec = self.addon_json(entry[0], entry[1])
+            spec = skin_source(self, other).addon_json(entry[0], entry[1])
         except ContentError as error:
             logging.warning('The dialogue skin in %s %s is unreadable: %s', entry[0], entry[1], error)
             return None
@@ -1314,7 +1316,7 @@ class ContentLibrary:
             return None
         kept = self.__dict__.get('_menu_skin')
         if kept is None or kept[0] is not spec or kept[1].get('addon') != entry[0]:
-            kept = self._menu_skin = spec, dict(spec, addon=entry[0])
+            kept = self._menu_skin = spec, dict(spec, addon=entry[0], **({'game': other} if other else {}))
         return kept[1]
 
     def addon(self, addon_id: str):
@@ -2205,8 +2207,10 @@ def skin_choice(value):
 def skin_entry(game, choice, pack):
     """shshd-runtime: the dialogue skin (the game profile's DIALOGUE_SKINS entry: add-on, spec, packs, font prefix) Claire
     Hart UI's `choice` gives an episode of translated pack `pack` (None: a screen with no episode, the main menu's): Off none;
-    Auto the skin whose game the pack is, none for any other pack or a menu; a skin by name always that one."""
-    skins = game_table(game, 'DIALOGUE_SKINS', None) or {}
+    Auto the skin whose game the pack is, none for any other pack or a menu; a skin by name always that one, the other
+    game's library's too (addon_features.story_ui_skins: its entry's fifth part names that game; owner, 2026-12-09)."""
+    from .addon_features import story_ui_skins
+    skins = story_ui_skins(game)
     choice = skin_choice(choice)
     if choice not in ('auto', 'off') and choice not in skins:
         choice = 'auto'                     # (an add-on's skin whose add-on this library lacks)
@@ -2423,10 +2427,13 @@ class EpisodeResources:
         entry = skin_entry(game_id(self), getattr(self.library, 'ch_dialogue', 'auto'), feature_pack(self))
         if entry is None:
             return None
+        from .addon_features import skin_source
+        other = entry[4] if len(entry) > 4 else None          # (another game's skin: its library's reader holds it)
         held = self.__dict__.get('_skin')
-        kept = held[1] if held is not None and held[0] == entry[0] else None     # (a choice moved to the other skin)
+        kept = held[1] if held is not None and held[0] == (entry[0], other) else None   # (a choice moved to another)
         if kept is None:
-            data = self.library.addon_resource(entry[0], entry[1]) if hasattr(self.library, 'addon_resource') else None
+            source = skin_source(self.library, other)
+            data = source.addon_resource(entry[0], entry[1]) if hasattr(source, 'addon_resource') else None
             spec = {}
             if data is not None:
                 try:
@@ -2435,8 +2442,8 @@ class EpisodeResources:
                     logging.warning('The dialogue skin in %s %s is unreadable: %s', entry[0], entry[1], error)
                 if not isinstance(spec, dict) or spec.get('version') != 1:
                     spec = {}
-            kept = dict(spec, addon=entry[0]) if spec else {}
-            self._skin = entry[0], kept
+            kept = dict(spec, addon=entry[0], **({'game': other} if other else {})) if spec else {}
+            self._skin = (entry[0], other), kept
         return kept or None
 
     def _look_banks(self, archive, spec):

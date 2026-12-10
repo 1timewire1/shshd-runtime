@@ -1190,6 +1190,8 @@ class Commands:
             row = dict(label=str(label), kind=kind, key=key if isinstance(key, str) else list(key))
             if kind == 'slider':
                 row.update(value=settings.get(key + '_volume'), command=None)       # (`set music_volume N`)
+            elif kind == 'divider':
+                row.update(command=None)                                            # (Story UI's line: nothing to press)
             elif kind == 'pick':
                 option, value = key
                 chosen, checked = settings.get(option), settings.get(option + '_checked')

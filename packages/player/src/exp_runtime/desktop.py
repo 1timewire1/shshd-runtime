@@ -3246,11 +3246,10 @@ class Desktop:
 
     def ch_dialogue_choices(self):
         """Story UI's choices here: Off, and each skin whose add-on the library holds with its art (no Auto: each game
-        keeps its own value, owner 2026-11-28)."""
-        skins = game_table(game_id(self.session.resources), 'DIALOGUE_SKINS', None) or {}
+        keeps its own value, owner 2026-11-28), the other game's library's skins after this game's (owner, 2026-12-09)."""
+        from .addon_features import held_skins
         library = getattr(self.session.resources, 'library', None)
-        return ['off'] + [key for key, entry in skins.items()
-                          if hasattr(library, 'addon_has') and library.addon_has(entry[0], entry[1])]
+        return ['off'] + (held_skins(library) if library is not None else [])
 
     def ch_dialogue_settings(self):
         """The pause menu's Story UI choice (its current name, and the names it offers), or {} with no skin to choose."""
@@ -3276,10 +3275,8 @@ class Desktop:
                 and any(a.get('addon') in ('chcrounds', 'ch2rounds') for a in getattr(library, 'addons', None) or ()))
 
     def ch_dialogue_switch(self):
-        """Whether a Claire Hart game's add-on carries its UI skin (the profile's DIALOGUE_SKINS) in this library."""
-        skins = game_table(game_id(self.session.resources), 'DIALOGUE_SKINS', None) or {}
-        library = getattr(self.session.resources, 'library', None)
-        return hasattr(library, 'addon_has') and any(library.addon_has(entry[0], entry[1]) for entry in skins.values())
+        """Whether Story UI has a skin to offer here (this library's or the other game's library's)."""
+        return len(self.ch_dialogue_choices()) > 1
 
     def dim_switch(self):
         """shshd-runtime: whether this episode's backdrops are darkened by the "Dim Backdrops" switch (the game profile's

@@ -4,6 +4,11 @@
 
 ### Added
 
+- **Story UI across games** (owner, 2026-12-09). Look's Story UI now also lists the other game's skins, after a
+  line: Claire Hart Classic and Secret in the Shadows in SHS, High School Story in Cause of Death. They're read from the
+  other game's library as they are, so nothing needs importing twice; with that library gone the choice reads as Auto.
+  Auto still only gives a game's own cases their skin. A narrator's box under Claire Hart's skins in SHS is tall enough
+  for its last line.
 - **Show Unseen Counts** (ROADMAP 3.65, a tester's idea; owner's decisions and look, 2026-12-09). A new Marks switch
   under Show Picked Choices, off by default: under the tick of an answer picked before, the number of lines past it, up
   to the next decision or the end, not read yet. At 0 the tick shows alone. Each picked answer is played on a copy of

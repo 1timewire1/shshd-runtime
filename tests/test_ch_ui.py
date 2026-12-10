@@ -287,9 +287,9 @@ class SkinOptionTests(unittest.TestCase):
     def test_the_screens_may_have_plain_pills_of_their_own(self):
         # (High School Story's Continue has NEXT in its art: its popups and windows take `ui.pill`'s plain buttons)
         ui, spec = self.skin(pill=[29118, 29118])
-        held = ui.library.addon_resource
+        held = ui.source.addon_resource
         picked = []
-        ui.library = SimpleNamespace(addon_resource=lambda addon, resource: (picked.append(resource), held(addon, resource))[1])
+        ui.source = SimpleNamespace(addon_resource=lambda addon, resource: (picked.append(resource), held(addon, resource))[1])
         ui.pill((120, 40), .5)
         self.assertEqual(picked, [29118])
 

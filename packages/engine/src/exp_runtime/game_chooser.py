@@ -331,7 +331,8 @@ def game_of(game, record):
 def addon_rows(game, sub, creator_minigames=False):
     """The add-on rows the Options of `game` (SHS or CoD) open as add-on game `sub` (None: itself) may show.
     `creator_minigames`: SHS's or CoD's own episodes include Creator stories that ask for translated mini-games."""
-    skins = bool(game_table(game, 'DIALOGUE_SKINS', {}))
+    from .addon_features import story_ui_skins
+    skins = bool(story_ui_skins(game))                  # (the other game's library's skins too, owner 2026-12-09)
     if sub is None:
         rows = set(BASE_ROWS.get(game, ()))
         if skins:

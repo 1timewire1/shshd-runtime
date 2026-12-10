@@ -210,9 +210,23 @@ def dialogue_styles(theme: int, *, narrator: bool = False, emphasis_theme: int =
 def narrator_height(lines, style, skin=None):
     """HD's narration box's height for `lines` lines. A skin's lines stand taller than Trebuchet's 20.9 (24.9): the box
     counts their own step, or a long page ran down behind the button and lost its last line to the next page (owner, on
-    HSS's narration, 2026-12-03). Up to two lines HD's height holds them."""
+    HSS's narration, 2026-12-03). Up to two lines HD's height holds them.
+
+    The last line also clears the skin's frame by SKIN_NARRATION_CLEAR (owner, 2026-12-09: Claire Hart Classic in an SHS
+    story, CROSS_GAME_SKINS_PLAN.md S2): the text starts HD_NARRATOR_TOP down, 14 below the box's top, and Claire Hart's
+    frame reaches 10 units below the box where High School Story's reaches 24, so its third line ran into the frame and
+    under the Continue pill. High School Story's boxes keep their height."""
     height = 8.6 + 20.9 * lines
-    return round(max(height, (style.height + style.gap) * lines - 2) if skin else height)
+    if not skin:
+        return round(height)
+    step = style.height + style.gap
+    below = ((skin.get('narrator') or {}).get('outset') or (0, 0, 0, 0))[3]
+    needed = (HD_NARRATOR_TOP - HD_NARRATOR_BOX_TOP) + step * lines - style.gap + SKIN_NARRATION_CLEAR - below
+    return round(max(height, step * lines - 2, needed))
+
+
+HD_NARRATOR_BOX_TOP = 96                # (the narration box's top: layout, below)
+SKIN_NARRATION_CLEAR = 18.5             # (High School Story's frame, 24 below its box, already clears its lines by this)
 
 
 @dataclass(frozen=True)
@@ -507,7 +521,8 @@ class DialogueLayout:
                 measured = layout_text(font, sizing_text, HD_NARRATOR_WRAP, body_style, switch_fonts=switch_fonts)
                 lines = max(1, len(measured.lines))
                 right = dialogue_offset[0]
-                box = Rect(-6 + right, 96, math.ceil(measured.width) + 6, narrator_height(lines, body_style, skin))
+                box = Rect(-6 + right, HD_NARRATOR_BOX_TOP, math.ceil(measured.width) + 6,
+                           narrator_height(lines, body_style, skin))
                 origin = (right, HD_NARRATOR_TOP)
         else:
             if narration:

@@ -42,6 +42,7 @@ LABEL_BLUE = (85, 130, 215)           # row labels are a lighter blue than the t
 SEPARATOR = (135, 135, 137)
 PANEL_X, PANEL_W, BORDER, RADIUS = 82, 604, 6, 18
 HEADER, ROW, FOOT = 112, 88, 86
+DIVIDER_ROW = 24                    # a choice page's divider (CHOICE_DIVIDER)
 TALL = (30, 993)                      # text pages fill the frame
 TITLE_PX, ROW_PX, TEXT_PX, TEXT_PITCH = 56, 28, 28.8, 31
 INTRO_PAD = 14                          # points above and below a host row page's text in the skin (the legal page's)
@@ -297,16 +298,33 @@ MANIFEST_CHOICE_KINDS = {'ch_dialogue': 'skin', 'backdrop': 'side_backdrop', 'ti
                          'title_music': 'title_music'}
 
 
+# A choice page's divider (owner, 2026-12-09: Story UI lists the other game's skins after its own, past a line): a value no
+# choice has, named '', drawn as a rule with nothing to press.
+CHOICE_DIVIDER = '-'
+
+
 def offered_names(key, game, offered=None):
     """CHOICE_NAMES[key] with the active add-ons' choices for it after the built-in ones; only those in `offered` (in its
-    order) when given."""
-    from .addon_features import choice_names
+    order) when given. Story UI's also names the other game's library's skins, and given `offered` puts CHOICE_DIVIDER
+    before the first of them (addon_features.story_ui_skins: an entry's fifth part)."""
+    from .addon_features import choice_names, neighbour_choice_names, story_ui_skins
     names = dict(CHOICE_NAMES[key])
     if key in MANIFEST_CHOICE_KINDS:
         for value, name in choice_names(game, MANIFEST_CHOICE_KINDS[key]).items():
             names.setdefault(value, name)
+        if key == 'ch_dialogue':
+            for value, name in neighbour_choice_names(game, MANIFEST_CHOICE_KINDS[key]).items():
+                names.setdefault(value, name)
     if offered is not None:
         names = {value: names[value] for value in offered if value in names}
+        if key == 'ch_dialogue':
+            skins = story_ui_skins(game)
+            other = next((value for value in names if len(skins.get(value, ())) > 4), None)
+            if other is not None:
+                values = list(names)
+                at = values.index(other)
+                names = {**{v: names[v] for v in values[:at]}, CHOICE_DIVIDER: '',
+                         **{v: names[v] for v in values[at:]}}
     return names
 
 
@@ -1073,7 +1091,7 @@ class HdPauseMenu:
             category = (state.screen if state.screen in DATA_TITLES or state.screen in self.row_pages
                         or state.screen.startswith('choice:') else state.screen.split(':', 1)[1])
             rows = self.option_rows(category, settings, strings)
-            heights = [SLIDER_ROW if kind == 'slider' else ROW for kind, _, _ in rows]
+            heights = [SLIDER_ROW if kind == 'slider' else DIVIDER_ROW if kind == 'divider' else ROW for kind, _, _ in rows]
             # A host page's text over its rows (the legal page's, from its window's message). Plainly, the header is the
             # window's own (desktop_hd_menu.layout: a two-line title set smaller, the message in the header under it);
             # in the Claire Hart skin, whose panel keeps the title on its tab, the text sits on the panel over the rows
@@ -1143,6 +1161,13 @@ class HdPauseMenu:
                                         place=not scrolling or whole(y, SLIDER_ROW))
                     add(track, ('pause_slider', key, track))
                     y += SLIDER_ROW
+                    continue
+                if kind == 'divider':
+                    # (Story UI's line between this game's skins and the other game's: nothing to press)
+                    self.rect(layer, self.PAGE_BACKGROUND, (PANEL_X + BORDER, y, PANEL_W - 2 * BORDER, DIVIDER_ROW))
+                    self.rect(layer, self.SEPARATOR_COLOR, (PANEL_X + BORDER + 24, y + DIVIDER_ROW / 2 - 1,
+                                                            PANEL_W - 2 * BORDER - 48, 2))
+                    y += DIVIDER_ROW
                     continue
                 command = row_command(kind, key)
                 if kind == 'pick':
@@ -1312,7 +1337,8 @@ class HdPauseMenu:
         if category.startswith('choice:'):
             option = category[7:]
             names = settings.get(option + '_names') or CHOICE_NAMES.get(option, {})
-            return [('pick', name, (option, value)) for value, name in names.items()] if option in settings else []
+            return ([('divider', '', CHOICE_DIVIDER) if value == CHOICE_DIVIDER else ('pick', name, (option, value))
+                     for value, name in names.items()] if option in settings else [])
         return []
 
     @staticmethod

@@ -341,7 +341,9 @@ def deactivate(library):
 def manifests(library):
     """[(add-on id, manifest)] of `library`'s add-ons that carry a valid one for its game; a broken one is skipped with a
     warning (it never stops the library). Kept until the library's add-on list changes."""
-    addons = getattr(library, 'addons', None) or []
+    # (one value for "no add-ons": `or []` made a new list at each call, so a library without any never kept its
+    # manifests, and game_table and story_ui_skins built their tables afresh each time)
+    addons = getattr(library, 'addons', None) or _NO_ADDONS
     kept = library.__dict__.get('_manifests')
     if kept is not None and kept[0] is addons:
         return kept[1]
@@ -368,6 +370,7 @@ def builtin_manifests(game):
     return list((getattr(GAMES.get(game), 'ADDON_MANIFESTS', None) or {}).items())
 
 
+_NO_ADDONS = ()                      # (manifests' "no add-ons")
 _NONE = ()                           # (one value for "no library", so game_table's cache holds with built-in manifests)
 
 
@@ -440,3 +443,78 @@ def choice_names(game, kind):
     for _, manifest in active_manifests(game):
         out.update(names(manifest).get(kind, {}))
     return out
+
+
+# ------------------------------------------------------------------------------- Story UI across games (owner, 2026-12-09)
+# CROSS_GAME_SKINS_PLAN.md S2: Story UI also offers the skins of the other game's library (High School Story's in Cause of
+# Death, Claire Hart's in SHS), read from it by its reader (neighbour_addons; the open library's `neighbours`).
+
+def _open_library(game):
+    ref = _active.get(game)
+    return ref() if ref is not None else None
+
+
+def neighbour_table(reader, table, default=None):
+    """game_table for another game's library, read by `reader` (neighbour_addons.NeighbourAddons): its game's profile
+    table with that library's manifests and its game's built-in ones, kept on the reader."""
+    from .games import GAMES
+    kept = reader.__dict__.setdefault('_tables', {})
+    if table not in kept:
+        game = reader.game_id
+        found = manifests(reader) if game is not None else []
+        built = builtin_manifests(game) if game is not None else []
+        own = {addon for addon, _ in found}
+        kept[table] = _merge(getattr(GAMES.get(game), table, None),
+                             [contributions(addon, manifest).get(table)
+                              for addon, manifest in list(found) + [m for m in built if m[0] not in own]])
+    return default if kept[table] is None else kept[table]
+
+
+def story_ui_skins(game):
+    """Story UI's skins in `game`: its own DIALOGUE_SKINS (game_table), then the other games' libraries' whose keys it
+    lacks, each as (add-on, spec, (), font prefix, that game). With no packs Auto never gives one: a cross-game skin is
+    only ever chosen by name (owner, 2026-12-09). The same dict while nothing changes (vector_text keys on it)."""
+    own = game_table(game, 'DIALOGUE_SKINS', None) or {}
+    library = _open_library(game)
+    readers = getattr(library, 'neighbours', ()) if library is not None else ()
+    if not readers:
+        return own
+    kept = _merged.get((game, 'story_ui'))
+    if kept is not None and kept[0] is own and kept[1] is readers:
+        return kept[2]
+    merged = dict(own)
+    for reader in readers:
+        for key, entry in neighbour_table(reader, 'DIALOGUE_SKINS', {}).items():
+            if key not in merged:
+                merged[key] = (entry[0], entry[1], (), entry[3] if len(entry) > 3 else None, reader.game_id)
+    _merged[(game, 'story_ui')] = (own, readers, merged)
+    return merged
+
+
+def skin_source(library, game=None):
+    """Where a Story UI skin's art is read: `library` (the open one) for its own game's skins, the other game's reader
+    for one of `game`'s (a skin entry's fifth part, a spec's `game`); `library` when it has no such reader."""
+    if game is None or game == getattr(library, 'game_id', None):
+        return library
+    return next((reader for reader in getattr(library, 'neighbours', ()) or () if reader.game_id == game), library)
+
+
+def neighbour_choice_names(game, kind):
+    """{key: name} of the other games' libraries' manifests' choices of `kind` (their skins' names: 'skin')."""
+    library = _open_library(game)
+    out = {}
+    for reader in (getattr(library, 'neighbours', ()) if library is not None else ()):
+        for _, manifest in manifests(reader):
+            out.update(names(manifest).get(kind, {}))
+    return out
+
+
+def held_skins(library):
+    """The keys of Story UI's skins `library` can draw (story_ui_skins, in order): each whose add-on, in `library` or
+    the other game's library, holds its spec."""
+    held = []
+    for key, entry in story_ui_skins(getattr(library, 'game_id', None)).items():
+        source = skin_source(library, entry[4] if len(entry) > 4 else None)
+        if hasattr(source, 'addon_has') and source.addon_has(entry[0], entry[1]):
+            held.append(key)
+    return held

@@ -19,6 +19,9 @@ class ChUi:
     def __init__(self, library, spec):
         self.library, self.spec, self.ui = library, spec, spec['ui']
         self.addon = spec.get('addon', ADDON)          # (the skin's own add-on: chc's, or the sequel's ch2)
+        # (where its art is read: the library, or the other game's library's reader for that game's skin, owner 2026-12-09)
+        from .addon_features import skin_source
+        self.source = skin_source(library, spec.get('game'))
         # (a tab whose ends hold something a title mustn't cover, User Test's bolts: the art pixels from each end it keeps clear)
         self.tab_clear = self.ui.get('panel', {}).get('tab_clear', self.TAB_CLEAR)
         self._pictures, self._made, self._fonts = {}, {}, {}
@@ -71,7 +74,7 @@ class ChUi:
     def picture(self, resource):
         found = self._pictures.get(resource)
         if found is None:
-            data = self.library.addon_resource(self.addon, resource)
+            data = self.source.addon_resource(self.addon, resource)
             if data is None:
                 raise ValueError(f'{self.addon} is missing resource {resource}: import its latest build')
             found = self._pictures[resource] = pygame.image.load(BytesIO(data), 'piece.png').convert_alpha()
@@ -94,7 +97,7 @@ class ChUi:
                 path = system_font_path(key, self.library)
                 found = pygame.font.Font(path, px) if path else pygame.font.Font(None, px)
             else:
-                found = pygame.font.Font(BytesIO(self.library.addon_resource(self.addon, key)), px)
+                found = pygame.font.Font(BytesIO(self.source.addon_resource(self.addon, key)), px)
             self._fonts[(key, px)] = found
         return found
 

@@ -41,7 +41,6 @@ from . import graphics as pygame
 
 from .content import ContentError
 from .fonts import BitmapFont, FontError, Glyph
-from .addon_features import game_table
 
 # Advances and ink boxes are measured once at this pixel size and scaled;
 # integer rounding at 1024 px is far below anything visible.
@@ -559,7 +558,8 @@ def skin_prefix(library, name: str):
     """The skin prefix `name` is a size of (Classic's, the sequel's, or an add-on manifest's skin's `font_prefix`: the
     game's DIALOGUE_SKINS), or None for any other font."""
     global _skin_prefixes
-    skins = game_table(getattr(library, 'game_id', None), 'DIALOGUE_SKINS', None) or _NO_SKINS
+    from .addon_features import story_ui_skins
+    skins = story_ui_skins(getattr(library, 'game_id', None)) or _NO_SKINS
     if _skin_prefixes[0] is not skins:              # (the table is the same object until the add-ons change)
         prefixes = set(SKIN_FONTS) | {entry[3] for entry in skins.values() if len(entry) > 3 and entry[3]}
         _skin_prefixes = (skins, sorted(prefixes, key=len, reverse=True))
@@ -583,11 +583,14 @@ def skin_font(library, name: str) -> BitmapFont:
         base = load_font(library, 'ArialRoundedMTBold16')
         data, slant, outline = None, False, {}
         from .games import GAMES
-        skins = game_table(getattr(library, 'game_id', None), 'DIALOGUE_SKINS', None) or {}
+        from .addon_features import skin_source, story_ui_skins
+        skins = story_ui_skins(getattr(library, 'game_id', None))
         entry = next((e for e in skins.values() if e[3] == prefix), None)
-        if entry is not None and hasattr(library, 'addon_resource'):
+        # (another game's skin's faces are in that game's library: its reader, owner 2026-12-09)
+        source = skin_source(library, entry[4] if entry is not None and len(entry) > 4 else None)
+        if entry is not None and hasattr(source, 'addon_resource'):
             import json
-            spec = library.addon_resource(entry[0], entry[1])
+            spec = source.addon_resource(entry[0], entry[1])
             try:
                 parsed = json.loads(spec) if spec else {}
             except ValueError:
@@ -597,7 +600,7 @@ def skin_font(library, name: str) -> BitmapFont:
             key = 'italic' if italic and not bold and 'italic' in fonts else 'bold' if bold else 'body'
             slant = italic and key != 'italic'
             resource = fonts.get(key)
-            data = library.addon_resource(entry[0], resource) if resource is not None else None
+            data = source.addon_resource(entry[0], resource) if resource is not None else None
             # shshd-runtime: a face drawn in its own colour with a white edge under it (`outlines`: {face: {fill,
             # stroke}}, the stroke a share of its size), as SHS HD's Pajama Hip names are: High School Story's maroon
             # Freshman names (hss_dialogue_skin.py; owner, 2026-11-30).

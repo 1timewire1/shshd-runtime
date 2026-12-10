@@ -81,12 +81,26 @@ class SkinTabTests(unittest.TestCase):
         from exp_runtime.fonts import TextStyle
         plain, skinned = TextStyle(10, HD_NARRATOR_GAP), TextStyle(14, HD_NARRATOR_GAP)
         self.assertEqual([narrator_height(n, plain) for n in (1, 3, 7)], [30, 71, 155])          # HD's own, unchanged
-        self.assertEqual([narrator_height(n, skinned, SPEC) for n in (1, 2)], [30, 50])          # (as they were)
+        hss = dict(SPEC, narrator=dict(SPEC['narrator'], outset=[10, 10, 10, 24]))        # (High School Story's frame)
+        self.assertEqual([narrator_height(n, skinned, hss) for n in (1, 2)], [30, 50])           # (as they were)
         step = skinned.height + skinned.gap
         for lines in range(3, 10):
-            height = narrator_height(lines, skinned, SPEC)
+            height = narrator_height(lines, skinned, hss)
             self.assertEqual(int((height + skinned.gap) / step), lines)                          # every line on one page
             self.assertLess(abs(height - step * lines + 2), 1)                                   # the same room below them
+
+    def test_a_narrators_last_line_clears_a_thin_frame(self):
+        """Owner, 2026-12-09 (Claire Hart Classic in an SHS story): its frame reaches 10 below the box, not High School
+        Story's 24, so the box grows until the last line clears the frame as High School Story's does."""
+        from exp_runtime.dialogue import (HD_NARRATOR_BOX_TOP, HD_NARRATOR_GAP, HD_NARRATOR_TOP, SKIN_NARRATION_CLEAR,
+                                          narrator_height)
+        from exp_runtime.fonts import TextStyle
+        skinned = TextStyle(14, HD_NARRATOR_GAP)
+        step = skinned.height + skinned.gap
+        for lines in range(1, 8):
+            last = HD_NARRATOR_TOP + step * lines - skinned.gap              # (the last line's foot)
+            frame = HD_NARRATOR_BOX_TOP + narrator_height(lines, skinned, SPEC) + 10
+            self.assertGreaterEqual(frame - last, SKIN_NARRATION_CLEAR - .5, lines)
 
     def test_a_long_name_is_set_smaller_beside_the_ring(self):
         """Owner, 2026-11-24: a long name ("ALEXIS VAN DER WALT") ran its tab over a right speaker's ring; it's set smaller

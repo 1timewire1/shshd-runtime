@@ -1470,18 +1470,21 @@ class DialogueRenderer:
         so a cached piece is one skin's: a skin switched in the Story UI setting starts its own (owner, 2026-11-27:
         Shadows -> Classic cut Classic's slices from the sequel's cached box, "Parameter 'height' is invalid")."""
         self.skin = skin
-        owner = None if skin is None else skin.get('addon')
+        # (by add-on and game: the other game's library may hold an add-on of the same name; CROSS_GAME_SKINS_PLAN.md)
+        owner = None if skin is None else (skin.get('addon'), skin.get('game'))
         if owner is not None and owner != self.__dict__.get('_skin_owner'):
             self._skin_art.clear()
             self._skin_owner = owner
 
     def skin_art(self, picture, size=None):
-        """A picture of the skin's add-on, at `size` pixels if given (kept)."""
+        """A picture of the skin's add-on, at `size` pixels if given (kept); another game's skin's from that game's
+        library (its spec's `game`: addon_features.skin_source)."""
         key = picture, None if size is None else tuple(size)
         found = self._skin_art.get(key)
         if found is None:
             if size is None:
-                data = self.resources.library.addon_resource(self.skin['addon'], picture)
+                from .addon_features import skin_source
+                data = skin_source(self.resources.library, self.skin.get('game')).addon_resource(self.skin['addon'], picture)
                 found = pygame.image.load(BytesIO(data)).convert_alpha()
             else:
                 found = pygame.transform.smoothscale(self.skin_art(picture), tuple(max(1, n) for n in size))

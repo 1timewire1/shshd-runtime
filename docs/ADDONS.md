@@ -504,6 +504,16 @@ saved one whose add-on is gone reads as Auto. Saved choices from before carry ov
 Everywhere as Claire Hart Classic. The CoD profile's `DIALOGUE_SKINS` (add-on, spec,
 packs, font prefix) with the manifests' skins; `content.skin_entry` chooses.
 
+**Across games** (owner, 2026-12-09; `reference/CROSS_GAME_SKINS_PLAN.md` S1-S2): the page also offers the other game's
+library's skins, after a divider (`desktop_pause_hd.CHOICE_DIVIDER`): Claire Hart's in SHS, High School Story's in CoD. They
+are read from that library without opening it (`neighbour_addons.NeighbourAddons`: its `library.json` add-on list and
+the add-ons' files, a record at a time; the app gives each library it opens a reader per other game). Their entries in
+`addon_features.story_ui_skins` carry that game as a fifth part and no packs, so Auto never gives one; `skin_source`
+says which library a skin's art and faces come from (a spec's `game`). With the other library gone, the choice reads as
+Auto, as any skin's whose add-on is gone, and is kept. Parts a skin lacks fall back as they always have (High School Story's clock, Claire Hart's timer bar).
+In SHS's narration box a skin's last line clears the skin's own frame (`dialogue.narrator_height`,
+`SKIN_NARRATION_CLEAR`): Claire Hart's frame reaches 10 units below its box where High School Story's reaches 24.
+
 Classic's (`chc`) has Claire Hart's speech bubbles with CoD's attached portrait ring. The text and names are
 Romic Bold (28005; Romic, 28004, lacks `/`, `&` and most accented letters) in Claire Hart's dark red, emphasis in its gold;
 narration is Romic Bold slanted by the player (Classic ships no italic, and Romic is a commercial ITC face);
