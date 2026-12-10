@@ -1404,7 +1404,7 @@ class ContentLibrary:
                 with tempfile.NamedTemporaryFile('w', dir=self.directory, prefix='.checks-', suffix='.json', delete=False,
                                                  encoding='utf-8', newline='\n') as stream:
                     temporary = Path(stream.name)
-                    json.dump(checks, stream, separators=(',', ':'))
+                    stream.write(json.dumps(checks, separators=(',', ':')))
                 temporary.replace(self.directory / self.CONTENT_CHECKS)
             except OSError:
                 pass                            # (only a note: the next open hashes it again)

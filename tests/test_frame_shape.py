@@ -309,6 +309,46 @@ class TitleCardShapeTests(unittest.TestCase):
         self.assertAlmostEqual(cod.ORIGIN[0], 0)
         self.assertAlmostEqual(cod.ORIGIN[1], cod.canvas_size()[1] - 485.5 * 2.4)
 
+    def test_a_card_past_its_wipe_is_drawn_once_until_what_it_shows_changes(self):
+        # Performance pass (g54, 2026-12-10): a still card kept its three full-frame fills a frame while it waited.
+        import os
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
+        import pygame
+        pygame.display.init()
+        pygame.display.set_mode((1, 1))
+        from exp_runtime.desktop_title import HdTitleRenderer
+        fonts = (SimpleNamespace(width=lambda text: 100), SimpleNamespace(width=lambda text: 100))
+        card = object.__new__(HdTitleRenderer)
+        card.canvas = pygame.Surface(card.canvas_size(), pygame.SRCALPHA)
+        card.art = SimpleNamespace(image=lambda asset: None)
+        motion = SimpleNamespace(elapsed_ms=1500)
+        details = dict(asset_id=1, title='Chapter One', subtitle='A beginning.')
+        session = SimpleNamespace(pending=SimpleNamespace(details=details), engine=SimpleNamespace(title_screen=motion))
+        drawn = []
+        with patch.object(HdTitleRenderer, 'fonts', lambda self: fonts), \
+                patch.object(HdTitleRenderer, 'footer', lambda self: ''), \
+                patch.object(HdTitleRenderer, 'region_text', lambda self, font, text, *rest, **kw: drawn.append(text)):
+            card.draw(None, session)
+            self.assertEqual(drawn, ['Chapter One', 'A beginning.'])          # (mid-wipe: drawn every frame)
+            card.draw(None, session)
+            self.assertEqual(len(drawn), 4)
+            motion.elapsed_ms = 3500
+            card.canvas.fill((1, 2, 3, 255))
+            card.draw(None, session)                                          # at rest: drawn once more...
+            self.assertEqual(len(drawn), 6)
+            self.assertEqual(card.canvas.get_at((0, 0)), (0, 0, 0, 0))
+            card.canvas.fill((9, 9, 9, 255))
+            motion.elapsed_ms = 9000
+            card.draw(None, session)                                          # ...then kept as it is
+            self.assertEqual(len(drawn), 6)
+            self.assertEqual(card.canvas.get_at((0, 0)), (9, 9, 9, 255))
+            details['subtitle'] = 'Another.'
+            card.draw(None, session)                                          # what it shows changed: drawn again
+            self.assertEqual(drawn[-1], 'Another.')
+            self.assertEqual(card.canvas.get_at((0, 0)), (0, 0, 0, 0))
+
 
 class BackdropFitTests(unittest.TestCase):
     """Step 2c: a translated pack's frame backdrop, lengthened so its bars stay round the strip."""

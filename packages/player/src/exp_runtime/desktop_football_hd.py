@@ -194,7 +194,7 @@ class HdFootballRenderer:
     def field(self, game):
         """`drawGrassAndLines` / `drawField`: turf tiles sheared by the camera, the yard
         lines and the moving haze."""
-        turf = self.atlas(TURF).frame(0)
+        turf = self.solid_turf(self.atlas(TURF))
         field = self.atlas(FIELD_ATLAS)
         position = game.camera_position
         y0 = wrap_positive(position * -90, 1024)
@@ -221,6 +221,18 @@ class HdFootballRenderer:
         for column in range(3):
             for row in rows:
                 self.canvas.blit(haze, (hx + column * 640, hy - row * 960 + dy))
+
+    def solid_turf(self, atlas):
+        """The turf tile, taken from its sheet once (`frame` copies it out at every call), and without its alpha channel
+        when every pixel of it is opaque: the same picture, copied rather than blended (a screen of turf blended and a
+        tile copied a frame were much of the field's cost on the g54, 2026-12-10)."""
+        kept = self.__dict__.get('_solid_turf')
+        if kept is None or kept[0] is not atlas:
+            from .desktop import opaque_enough
+            turf = atlas.frame(0)
+            solid = turf.convert() if turf.get_masks()[3] and opaque_enough(turf, 255) else turf
+            kept = self._solid_turf = (atlas, solid)
+        return kept[1]
 
     @lru_cache(maxsize=1)
     def haze(self):
@@ -521,7 +533,14 @@ class HdFootballRenderer:
         scale = motion.scale if game.phase != 25 else 1.
         alpha = motion.alpha
         if alpha > 0 and scale > 0:
-            group = self.help_group(game, strings)
+            # The same picture until the side, the instruction or the legend changes: kept, not drawn again each frame
+            # (about 10 ms of a g54 frame under the profiler, its paragraph a glyph at a time, 2026-12-10).
+            key = (game.defense, game.instruction, tuple(legend_codes(game)), strings[77 if game.defense else 76],
+                   strings[166], strings[165])
+            kept = self.__dict__.get('_help_kept')
+            if kept is None or kept[0] != key:
+                kept = self._help_kept = (key, self.help_group(game, strings))
+            group = kept[1]
             ox, oy = self.PANEL_ORIGIN
             if scale != 1:
                 size = max(1, round(group.get_width() * scale)), max(1, round(group.get_height() * scale))

@@ -197,6 +197,10 @@
     frame, hidden by the tinted picture; and Story UI's list read each add-on's index again every frame.
   - Resume no longer freezes the screen while the music finds its place (0.7 s, 50 s into a song): the song is moved
     back while the menu rests, so Resume only unpauses it, at the same place as before.
+  - In stories: the look picker went from about 46 to 60 frames a second and a waiting chapter card from 39 to 54
+    (both keep their picture while nothing moves), and the minute's autosave pauses a story about half as long.
+  - SHS's football game went from about 27 to 55 frames a second (its help panel is kept, and the turf is copied
+    rather than blended).
 - **A hinted typed answer opens with an empty field** (owner, 2026-12-09). With Choice Hints on, a typed
   puzzle whose field the story fills ("Guess" in Soul Searching and Cause of Death's Volume 8, "Password" in Love and
   War) now opens empty with the faint answer, instead of the word hiding it until you deleted it. Only until you type;

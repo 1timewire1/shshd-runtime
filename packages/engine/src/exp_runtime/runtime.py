@@ -3226,7 +3226,9 @@ class Session:
             with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent,
                                              prefix='.save-', delete=False) as stream:
                 temporary = Path(stream.name)
-                json.dump(self.snapshot(), stream, ensure_ascii=False, separators=(',', ':'))
+                # (dumps, not dump: dump streams token by token in Python, dumps encodes in C; the same text. The 60 s
+                # autosave spent ~50 ms here on the g54, 2026-12-10)
+                stream.write(json.dumps(self.snapshot(), ensure_ascii=False, separators=(',', ':')))
                 stream.write('\n')
                 stream.flush()
                 os.fsync(stream.fileno())

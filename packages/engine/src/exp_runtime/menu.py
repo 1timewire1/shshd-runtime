@@ -791,7 +791,7 @@ class MenuState:
             with tempfile.NamedTemporaryFile('w', dir=self.library.directory, prefix='.ended-', suffix='.json',
                                              delete=False, encoding='utf-8', newline='\n') as stream:
                 temporary = Path(stream.name)
-                json.dump(known, stream, separators=(',', ':'))
+                stream.write(json.dumps(known, separators=(',', ':')))
             temporary.replace(target)
         except OSError:
             pass                                # (only a cache: the next launch checks again)
@@ -825,7 +825,7 @@ class MenuState:
             with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=self.library.directory,
                                              prefix='.player-', delete=False) as stream:
                 temporary = Path(stream.name)
-                json.dump(data, stream)
+                stream.write(json.dumps(data))         # (dumps encodes in C; dump token by token in Python)
                 stream.write('\n')
                 stream.flush()
                 os.fsync(stream.fileno())

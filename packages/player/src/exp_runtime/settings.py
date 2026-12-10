@@ -197,7 +197,7 @@ class AppSettings:
             with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=self.path.parent,
                                              prefix='.settings-', delete=False) as stream:
                 temporary = Path(stream.name)
-                json.dump(dict(version=1, **values), stream)
+                stream.write(json.dumps(dict(version=1, **values)))      # (in C: dump encodes in Python)
                 stream.write('\n')
                 stream.flush()
                 os.fsync(stream.fileno())

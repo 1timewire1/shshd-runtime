@@ -176,13 +176,23 @@ class HdCharacterPickerRenderer:
     def draw(self, target, session):
         picker, engine = session.engine.character_picker, session.engine
         canvas, U = self.canvas, self.U
-        canvas.fill((0, 0, 0, 0))
         self.pending_background = self.art.image(engine.panel.background_id)
         theme = panel_theme(session)
         x, y, width, height = self.PANEL
         ui = self.ch_ui()
         if ui is not None and not ('ring' in ui.spec and 'disc' in ui.spec):
             ui = None
+        # Still portraits (no swap running, the button as it was): the canvas keeps the picture last drawn (redrawn, its
+        # five portraits resampled and faded every frame: about 9 ms of a g54 frame under the profiler, 2026-12-10).
+        rest = (id(canvas), id(ui), repr(theme), session.pending.details['text'], self.pressed,
+                tuple((character, engine.character_art_variants.get(character, [-1])[0],
+                       engine.numbers.get(engine.number_key(character, 651), 0), motion.pose, motion.opacity)
+                      for character, motion in zip(picker.characters, picker.portraits)))
+        if rest == self.__dict__.get('_rest_drawn'):
+            self.footer_text = self.strings()[34]
+            return [(pygame.Rect(-32, 422, 92, 58), ('menu',))]
+        self._rest_drawn = None
+        canvas.fill((0, 0, 0, 0))
         if ui is not None:
             # (the skin's panel over the box's place, raised so its title band is where HD's title is)
             s = self.SKIN_ART * U
@@ -225,6 +235,7 @@ class HdCharacterPickerRenderer:
                                   round(self.TITLE_CENTER[1] - (top + bottom) * U / 2), scale=U)
             button = self.button(1 if self.pressed else 0)
             canvas.blit(button, button.get_rect(center=self.BUTTON_CENTER))
+        self._rest_drawn = rest
         self.footer_text = self.strings()[34]
         return [(pygame.Rect(-32, 422, 92, 58), ('menu',))]
 

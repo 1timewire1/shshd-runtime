@@ -186,6 +186,16 @@ class HdTitleRenderer:
         canvas = self.canvas
         self.pending_background = self.art.image(details['asset_id'])
         seconds = 4. if ui_motion.reduced() else motion.elapsed_ms / 1000     # (Limited Animations: as it ends)
+        # Past its wipe and fades the card is still: the canvas keeps the picture last drawn for it (cleared and drawn
+        # again every frame, its three full-frame fills cost 8 ms a frame on the g54 while it waited for a tap).
+        rest = None
+        if seconds >= max(self.BLACK_END_S, self.WIPE_S, self.SUBTITLE_TO_S):
+            rest = (id(canvas), details['title'], details['subtitle'], self.title_region(), self.subtitle_region(),
+                    id(self.fonts()[0]), id(self.fonts()[1]))
+        if rest is not None and rest == self.__dict__.get('_rest_drawn'):
+            self.footer_text = self.footer()
+            return [(pygame.Rect(-32, 422, 92, 58), ('menu',)), (pygame.Rect(0, 0, 320, 480), ('continue',))]
+        self._rest_drawn = None
         # The black layer over the location picture (the text layers sit above it).
         if seconds < self.BLACK_END_S:
             level = 1. if seconds <= self.BLACK_HOLD_S else 1 - (seconds - self.BLACK_HOLD_S) / (
@@ -205,6 +215,7 @@ class HdTitleRenderer:
         fade = max(0., min(1., (seconds - self.SUBTITLE_FROM_S) / (self.SUBTITLE_TO_S - self.SUBTITLE_FROM_S)))
         if fade:
             self.region_text(subtitle_font, details['subtitle'], self.subtitle_region(), 0x1f, alpha=fade)
+        self._rest_drawn = rest
         self.footer_text = self.footer()
         return [(pygame.Rect(-32, 422, 92, 58), ('menu',)), (pygame.Rect(0, 0, 320, 480), ('continue',))]
 
