@@ -445,6 +445,16 @@ class Desktop:
     def show_picked_choices(self, value):
         self.choice_renderer.show_picked = bool(value)
 
+    @property
+    def show_unseen_counts(self):
+        """Extras' Show Unseen Counts (ROADMAP 3.65 (2), owner 2026-12-09): under a picked answer's tick, how many lines
+        past it, to the next decision, are still unread."""
+        return getattr(self.choice_renderer, 'show_unseen', False)
+
+    @show_unseen_counts.setter
+    def show_unseen_counts(self, value):
+        self.choice_renderer.show_unseen = bool(value)
+
     undo = False        # Extras' Allow Undo: a save at each stop, the pause menu's Undo row and the U key (undo.py)
     _undo_chain = None  # (record id, its UndoChain)
     _undo_seen = None   # the pending screen last looked at for a save
@@ -4839,6 +4849,7 @@ class Desktop:
                        and can_skip(self.session) else {}),
                     show_read_lines=getattr(self, 'show_read_lines', False),
                     show_picked_choices=getattr(self, 'show_picked_choices', False),
+                    show_unseen_counts=getattr(self, 'show_unseen_counts', False),
                     undo=self.undo, **({'undo_row': True} if self._undo_ready() else {}),
                     # (F6: Save / Load Progress; a stand-in without them, as tests build, offers neither)
                     **({'save_row': True} if getattr(self, 'save_ready', lambda: False)() else {}),
@@ -5290,6 +5301,8 @@ class Desktop:
                 self.show_read_lines = not self.show_read_lines
             elif command[1] == 'show_picked_choices':
                 self.show_picked_choices = not self.show_picked_choices
+            elif command[1] == 'show_unseen_counts':
+                self.show_unseen_counts = not self.show_unseen_counts
             elif command[1] == 'undo':
                 self.undo = not self.undo
             elif command[1] == 'skip_ad_intros':

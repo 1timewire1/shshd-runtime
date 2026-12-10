@@ -160,7 +160,7 @@ With the SHS HD IPA (and for Cause of Death), Options lists **General**,
 add-on game opened from the game chooser) and, on the main menu, **Data
 Management**. Extras holds the play aids: Disable Choice Timer, Choice Hints,
 Ask to Skip Mini-Games, Allow Skip Ahead, Show Read Lines, Show Picked Choices,
-Allow Undo, Use '11's Memory for Word Grid, Show Trophies and Bonus Scenes.
+Show Unseen Counts, Allow Undo, Use '11's Memory for Word Grid, Show Trophies and Bonus Scenes.
 Without it, SHS uses the original Android menus: **Options → Cheats** has
 Answer hints, Skip mini-games and Skip promos only (its button opens a page of
 the eight kinds).

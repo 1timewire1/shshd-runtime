@@ -601,3 +601,101 @@ def measure(library, record):
         except OSError as error:
             logging.warning('Unread: the count of %s is not kept: %s', record.get('name'), error)
     return found
+
+
+# ROADMAP 3.65 (2), owner 2026-12-09: Extras' Show Unseen Counts, a number under a picked answer's tick: the lines past it,
+# up to the next thing the player decides (or the end), not yet read. Exact for that stretch: the answer is played on an
+# isolated copy of the session, as Choice Hints' previews are, and every line it would show is looked up in the read-lines
+# record. Nothing further: past the next decision the way on depends on what's picked there (the owner chose this stretch
+# over a static estimate of the rest). UNSEEN_STEPS / UNSEEN_PANELS bound a stretch; one cut short counts what it saw and
+# says so (`whole` False: drawn with a +).
+UNSEEN_STEPS = 400_000
+UNSEEN_PANELS = 400
+LINE_ACTIONS = ('dialogue', 'message_panel')        # runtime.LINE_KINDS
+
+
+class Unseen(NamedTuple):
+    count: int          # lines past the answer, to the next decision, not in the record
+    whole: bool         # the stretch was played to its end (else cut by its budget: at least `count`)
+
+
+def unseen_past(session, indices, known, *, max_steps=UNSEEN_STEPS, max_panels=UNSEEN_PANELS, pause=None):
+    """{index: Unseen or None} for the pending choice's answers `indices`, against the read-lines record `known` (a set of
+    Session.line_key). `session` is a copy the caller may spend (its own read_lines left None); each answer runs on a copy
+    of it. None for an answer whose stretch can't be followed (an unknown service, a script error)."""
+    from copy import deepcopy
+    from .choice_hints import PANELS, PREVIEW_STOPS
+    from .content import ContentError
+    from .vm import BudgetExceeded, VMError
+    action = session.pending
+    if action is None or action.name != 'choice':
+        return {}
+    values = action.details.get('values') or ()
+    found = {}
+    for index in indices:
+        if not 0 <= index < len(values):
+            continue
+        if pause is not None:
+            pause()
+        preview = deepcopy(session, {id(session.resources): session.resources, id(session.vm.program): session.vm.program})
+        preview.vm.step_hook = pause
+        preview.ephemeral, preview.read_lines = True, None
+        deadline = preview.vm.steps_executed + max_steps
+        seen, panels, whole = set(), 0, False
+        try:
+            preview._complete_choice(values[index])
+            while preview.vm.steps_executed < deadline:
+                if preview.transitioning and preview.engine.scene_transition.phase == 4:
+                    preview._finish_transition(advance=False)
+                shown = preview.advance(max_steps=deadline - preview.vm.steps_executed, max_events=2000)
+                if preview.transitioning and preview.engine.scene_transition.phase == 3:
+                    preview.engine.scene_transition.clear()
+                if shown.name in PREVIEW_STOPS:
+                    whole = True
+                    break
+                if shown.name not in PANELS:
+                    break                               # (a stop the preview can't pass: what it saw so far, cut)
+                if shown.name in LINE_ACTIONS and shown.request is not None:
+                    key = preview.line_key(shown)
+                    if key not in known:
+                        seen.add(key)
+                if panels == max_panels:
+                    break
+                panels += 1
+                if shown.name == 'vm_pause':
+                    preview.vm.continue_after_pause()
+                    preview.pending = None
+                elif shown.name == 'loading':
+                    if preview.engine.loading.blocking:
+                        preview.vm.resume(0)
+                    preview.engine.loading = preview.pending = None
+                elif shown.name == 'survey_confirmation':
+                    preview._complete_survey(shown)
+                else:
+                    preview._complete_panel()
+                    preview.engine.title_screen = preview.engine.message_panel = None
+        except BudgetExceeded:
+            pass
+        except (ContentError, VMError, OSError, ValueError):
+            found[index] = None
+            continue
+        found[index] = Unseen(len(seen), whole)
+    return found
+
+
+def unseen_for_choice(session, pause=None):
+    """The pending choice's picked answers (Session.picked_marks) with their unseen counts: {index: Unseen or None}. Takes
+    its own copy of `session` (the player's, or Disable Choice Timer's stand-in's real one) and of its record, so it may run
+    on a worker thread while the player's session goes on."""
+    from copy import deepcopy
+    real = getattr(session, 'real_session', session)
+    known = real.read_lines
+    if known is None:
+        return {}
+    picked = sorted(real.picked_marks())
+    if not picked:
+        return {}
+    copy = deepcopy(real, {id(real.resources): real.resources, id(real.vm.program): real.vm.program,
+                           id(known): None})
+    copy.ephemeral, copy.read_lines = True, None
+    return unseen_past(copy, picked, frozenset(known), pause=pause)

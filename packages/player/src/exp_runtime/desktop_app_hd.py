@@ -266,7 +266,7 @@ class AppOptions:
                                             'autoplay', 'limited_animations', 'disable_choice_timer',
                                             'hd_backdrop', 'hires_portraits', 'ms3_characters', 'java_look', 'brew_08_backgrounds',
                                             'hollywood_art', 'smartphone_music', 'word_grid_skin',
-                                            'grids_as_memory', 'show_read_lines', 'show_picked_choices', 'undo',
+                                            'grids_as_memory', 'show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'undo',
                                             'ch_portraits', 'dim_backdrops', 'ch_43',
                                             'arena_minigames', 'arena_skin',
                                             'skip_sound_prompt')}

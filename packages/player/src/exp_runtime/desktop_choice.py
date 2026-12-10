@@ -252,7 +252,8 @@ class ChoiceRenderer:
         game = session.engine.word_game
         # (Show Picked Choices: the record's size too, as a session Undo restores may take the old one's id, and its
         # choice, laid out before the answer, would keep no tick)
-        picked = len(getattr(getattr(session, 'real_session', session), 'read_lines', None) or ()) if self.show_picked else -1
+        picked = (len(getattr(getattr(session, 'real_session', session), 'read_lines', None) or ())
+                  if self.show_picked or self.show_unseen else -1)
         key = id(session), session.scene, session.vm.steps_executed, game.round if game else None, picked
         if game:
             details = dict(details, options=game.options, enabled=[True] * len(game.options), minigame=True)
@@ -663,7 +664,8 @@ class ChoiceRenderer:
                     for row in page.rows)
             hints = (tuple(hint.kind for hint in self.hints) if choice_hints and self.hint_key == self.cached_key
                      else None)
-            rest = (id(page), scroll, downs, hints, id(self.wide), k, timed, game is not None and game.score, id(ui))
+            unseen = self.unseen_key == self.cached_key if self.show_unseen else None     # (Show Unseen Counts' arrival)
+            rest = (id(page), scroll, downs, hints, unseen, id(self.wide), k, timed, game is not None and game.score, id(ui))
             if rest == self.__dict__.get('_rest_key') and self.__dict__.get('_rest_buttons') is not None:
                 if game is not None or timed:
                     self.overlay.fill((0, 0, 0, 0))
@@ -778,30 +780,108 @@ class ChoiceRenderer:
         k = self.scale
         mark = self.cached_details['marks'][row.index]
         if mark == 'picked':
-            self.draw_picked_tick((rect.x + rect.width - room / 2 - 4) * k, (rect.y + rect.height / 2) * k, 0.72 * room * k)
+            x, y, size = (rect.x + rect.width - room / 2 - 4) * k, (rect.y + rect.height / 2) * k, 0.72 * room * k
+            unseen = self.unseen.get(row.index) if self.show_unseen and self.unseen_key == self.cached_key else None
+            ink, rim = self.mark_colours(x, y)
+            if unseen is None or not unseen.count:
+                self.draw_picked_tick(x, y, size, ink, rim)
+                return
+            # (mock-up D, owner 2026-12-09: the count under a smaller tick, in the room the tick has today)
+            small = 0.75 * size
+            self.draw_picked_tick(x, y - 0.42 * small, small, ink, rim)
+            self.draw_unseen_count(f'{unseen.count}' + ('' if unseen.whole else '+'), x, y + 0.55 * small, room * k,
+                                   ink, rim)
             return
         earned = mark == 'earned'
         draw_trophy(self.canvas, (rect.x + rect.width - room / 2 - 4) * k, (rect.y + rect.height / 2) * k, 0.84 * room * k,
                     earned)
 
     show_picked = False     # Extras' Show Picked Choices (Desktop.show_picked_choices)
+    show_unseen = False     # Extras' Show Unseen Counts (Desktop.show_unseen_counts; ROADMAP 3.65 (2)): it ticks the picked
+                            # answers too, each with its count under it
+    unseen = {}             # {row index: unread.Unseen or None} for the page `unseen_key`
+    unseen_key = unseen_job = None
 
     def row_marks(self, session, game=None):
         """The marks at the rows' right ends: a bundle's chapter trophies (C4), else, with Show Picked Choices, the
         story choice's answers picked before ({index: 'earned' / 'eligible' / 'picked'}), or None."""
         from .score_lines import chapter_marks
         marks = chapter_marks(session)
-        if not marks and self.show_picked and not game:
+        if not marks and (self.show_picked or self.show_unseen) and not game:
             real = getattr(session, 'real_session', session)          # (Disable Choice Timer's stand-in)
             marks = real.picked_marks() if hasattr(real, 'picked_marks') else None
         return marks or None
-    PICKED_TICK = (96, 96, 96)      # the tick's grey, over a white edge: it reads on light rows and the dark skins'
+    PICKED_TICK = (96, 96, 96)      # the tick's grey, over a white edge, on a light row
+    # On a dark row (the Claire Hart skins'), light over a dark edge: the white edge looked washed out there (owner,
+    # 2026-12-09, with Show Unseen Counts' mock-ups). A row is dark when what's drawn under the mark is (MARK_DARK).
+    PICKED_TICK_DARK, PICKED_EDGE_DARK, MARK_DARK = (232, 232, 232), (25, 25, 25), 110
 
-    def draw_picked_tick(self, x, y, size):
+    def mark_colours(self, x, y):
+        """A picked answer's tick and count colours, (ink, edge), by the row drawn under (x, y) (canvas pixels)."""
+        try:
+            under = self.canvas.get_at((round(x), round(y)))
+        except (IndexError, pygame.error):
+            return self.PICKED_TICK, (255, 255, 255)
+        if 0.3 * under.r + 0.59 * under.g + 0.11 * under.b < self.MARK_DARK:
+            return self.PICKED_TICK_DARK, self.PICKED_EDGE_DARK
+        return self.PICKED_TICK, (255, 255, 255)
+
+    def draw_unseen_count(self, text, x, y, room, ink, rim):
+        """Show Unseen Counts: `text` centred on (x, y) in the mark's room (`room` pixels wide), with an edge as the tick's."""
+        size = max(9, round(room * 0.4))
+        face = self._unseen_font(size)
+        while size > 7 and face.size(text)[0] > room:
+            size -= 1
+            face = self._unseen_font(size)
+        body, edge = face.render(text, True, ink), face.render(text, True, rim)
+        place = body.get_rect(center=(round(x), round(y)))
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+            self.canvas.blit(edge, place.move(dx, dy))
+        self.canvas.blit(body, place)
+
+    def _unseen_font(self, size):
+        fonts = self.__dict__.setdefault('_unseen_fonts', {})
+        if size not in fonts:
+            # (the system's bold Arial where there is one, as the HD menus' own text; else pygame's font)
+            fonts[size] = pygame.font.Font(pygame.font.match_font('arial', bold=True) or None, size)
+        return fonts[size]
+
+    def _update_unseen(self, session):
+        """Show Unseen Counts (ROADMAP 3.65 (2)): the picked answers' counts for the page on show (unread.unseen_past),
+        worked out on the hints' worker after the choice's first frame (none drawn until they're ready), else now."""
+        marks = (self.cached_details or {}).get('marks') or {}
+        if self.unseen_key == self.cached_key or not any(mark == 'picked' for mark in marks.values()):
+            return
+        from .unread import unseen_past
+
+        def job():
+            from copy import deepcopy
+            real = getattr(session, 'real_session', session)     # (Disable Choice Timer's stand-in)
+            known = frozenset(real.read_lines or ())
+            copy = deepcopy(real, {id(real.resources): real.resources, id(real.vm.program): real.vm.program,
+                                   id(real.read_lines): None})
+            copy.ephemeral, copy.read_lines = True, None
+            return copy, sorted(index for index, mark in marks.items() if mark == 'picked'), known
+        if BACKGROUND_HINTS:
+            if self.__dict__.get('unseen_held') != self.cached_key:
+                self.unseen_held = self.cached_key           # (not against the choice's own first frame)
+                return
+            if self.unseen_job is None or self.unseen_job[0] != self.cached_key:
+                self.unseen_job = (self.cached_key, submit_hint(unseen_past, *job()))
+            elif self.unseen_job[1].done():
+                try:
+                    self.unseen = self.unseen_job[1].result()
+                except Exception:       # noqa: BLE001 -- a count that fails draws the tick alone
+                    self.unseen = {}
+                self.unseen_key, self.unseen_job = self.cached_key, None
+        else:
+            self.unseen, self.unseen_key = unseen_past(*job()), self.cached_key
+
+    def draw_picked_tick(self, x, y, size, ink=None, rim=None):
         """Show Picked Choices: a tick of `size` pixels centred on (x, y), where a chapter's trophy would sit."""
         points = [(x - .5 * size, y), (x - .15 * size, y + .35 * size), (x + .5 * size, y - .4 * size)]
         width = max(2, round(size * .2))
-        for colour, extra in (((255, 255, 255), max(2, round(size * .12))), (self.PICKED_TICK, 0)):
+        for colour, extra in ((rim or (255, 255, 255), max(2, round(size * .12))), (ink or self.PICKED_TICK, 0)):
             pygame.draw.lines(self.canvas, colour, False, points, width + extra)
             for point in points:
                 pygame.draw.circle(self.canvas, colour, point, (width + extra) / 2)
@@ -1299,6 +1379,8 @@ class ChoiceRenderer:
         page = self.page(session)
         if choice_hints:
             self._update_hints(session)
+        if self.show_unseen:
+            self._update_unseen(session)
         scroll = min(page.max_scroll, max(0, scroll))
         if scroll != self.__dict__.get('_hint_scroll', scroll):
             note_scroll()               # (Choice Hints' worker gives way while the list moves)

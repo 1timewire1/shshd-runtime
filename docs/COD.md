@@ -892,7 +892,7 @@ CoD's colours (`cod/hd_art.positional_frames`).
     2026-10-29): the launch goes on without "Play with sound?", Music and Sound as they are set.
   - **Extras** (owner, 2026-10-21): the play aids, Disable Choice Timer, Choice Hints (CoD: Choice & Answer Hints),
     Ask to Skip Mini-Games (CoD's word quizzes too), Allow Skip Ahead (Off / All Lines / Read Lines Only), Show Read
-    Lines, Show Picked Choices, Allow Undo (docs/MAIN_MENU.md), in CoD HD Portraits in CoD and Story UI (and Title Screen
+    Lines, Show Picked Choices, Show Unseen Counts, Allow Undo (docs/MAIN_MENU.md), in CoD HD Portraits in CoD and Story UI (and Title Screen
     Music on the main menu), Show Trophies and
     Bonus Scenes (2026-11-28, V120_PLAN.md C4: 58 CoD episodes have a trophy verdict and a bonus scene behind
     their score). On the main menu, SHS adds **Unlock Warping** while its

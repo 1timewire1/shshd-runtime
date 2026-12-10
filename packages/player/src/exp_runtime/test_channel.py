@@ -19,7 +19,8 @@ it's done, so real clocks (fades, timers) run as in play.
                                 a Claire Hart round's listed names, hint, power-ups and view); `window` for the window
                                 on top (its source: story, message, update, picker, options or menu); `panels` where
                                 an episode has a Decision Tree or Faceplace wall; `hints` at a choice (Choice hints:
-                                ready, working, each option's kind, the preview's ms) and `timer` at a timed one (its
+                                ready, working, each option's kind, the preview's ms), `unseen` with Show Unseen
+                                Counts (each picked answer's [count, whole], or "working") and `timer` at a timed one (its
                                 remaining_ms of of_ms, running); `picker` (the look picker's portraits),
                                 `input_error`, `page` (an Options page, in a story too), `games` (the chooser's), `job`
                                 `music` in a story (its track's id, position_ms, loops, length_ms), `ambience`
@@ -690,7 +691,7 @@ class Commands:
             out['prompt'] = dict(title=game.host_prompt['session'].pending.details['title'],
                                  text=game.host_prompt['session'].pending.details['text'],
                                  options=list(game.host_prompt['options']))
-        out['switches'] = {key: getattr(game, key) for key in ('undo', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'java_look', 'hollywood_art', 'dsi_backgrounds', 'dsi_pixels', 'preferred_language', 'dsi_language', 'shs11_language', 'story_language', 'skip_minigames',
+        out['switches'] = {key: getattr(game, key) for key in ('undo', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'java_look', 'hollywood_art', 'dsi_backgrounds', 'dsi_pixels', 'preferred_language', 'dsi_language', 'shs11_language', 'story_language', 'skip_minigames',
                                                                 'choice_hints', 'autoplay', 'autoplay_speed') if hasattr(game, key)}
         panels = self._panels_state(game)
         if panels is not None:
@@ -705,6 +706,12 @@ class Commands:
             marks = chapter_marks(session)
             if marks:
                 out['marks'] = {str(k): v for k, v in sorted(marks.items())}    # (C4: a bundle's chapter menu's trophies)
+            renderer = getattr(game, 'choice_renderer', None)
+            if getattr(renderer, 'show_unseen', False):
+                # Show Unseen Counts (3.65 (2)): each picked answer's count, once worked out ([count, whole] or None)
+                ready = renderer.unseen_key is not None and renderer.unseen_key == renderer.cached_key
+                out['unseen'] = ({str(k): (list(v) if v is not None else None) for k, v in sorted(renderer.unseen.items())}
+                                 if ready else 'working')
         if action is not None and action.name == 'choice' and session.remaining_ms is not None:
             # A timed choice's clock: what's left, out of its whole time, and whether it runs (Disable Choice Timer).
             out['timer'] = dict(remaining_ms=session.remaining_ms, of_ms=action.details.get('timeout_ms'),

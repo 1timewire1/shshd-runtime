@@ -4,6 +4,11 @@
 
 ### Added
 
+- **Show Unseen Counts** (ROADMAP 3.65, a tester's idea; owner's decisions and look, 2026-12-09). A new Extras switch
+  under Show Picked Choices, off by default: under the tick of an answer picked before, the number of lines past it, up
+  to the next decision or the end, not read yet. At 0 the tick shows alone. Each picked answer is played on a copy of
+  the story in the background, as Choice Hints' previews are, so the count is exact for that stretch. The picked tick
+  is drawn light on dark rows (the Claire Hart skins), where its white edge looked washed out.
 - **All Episodes on the game chooser** (ROADMAP 3.68, a playtester's idea). A button above Bulk Import lists every
   game's episodes in one list: SHS, Cause of Death and each add-on game set up here. Its sort button offers Reading
   Order (SHS and CoD read together, as the "SHS CoD Reading Order" spreadsheet pairs them row by row, under SHS's
