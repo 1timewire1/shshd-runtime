@@ -669,7 +669,7 @@ class ChoiceRenderer:
             rest = (id(page), scroll, downs, hints, unseen, id(self.wide), k, timed, game is not None and game.score, id(ui))
             if rest == self.__dict__.get('_rest_key') and self.__dict__.get('_rest_buttons') is not None:
                 if game is not None or timed:
-                    self.overlay.fill((0, 0, 0, 0))
+                    self._overlay_clear()
                     self._draw_hd_clock(page, session, game, ui)
                 return page, list(self._rest_buttons)
         self._rest_key = self._rest_buttons = None
@@ -680,7 +680,8 @@ class ChoiceRenderer:
         # part in its fades (hd_choice.TRANSITION_MS), so they are drawn apart.
         if self.overlay is None or self.overlay.get_size() != self.canvas.get_size():
             self.overlay = pygame.Surface(self.canvas.get_size(), pygame.SRCALPHA).convert_alpha()
-        self.overlay.fill((0, 0, 0, 0))
+            self.overlay_area = None
+        self._overlay_clear()
         self.pending_background = self.art.image(session.engine.panel.background_id)
         self.pending_background_origin = self.art.background_origin(self.pending_background, session.engine)
         if ui is not None:
@@ -1116,6 +1117,7 @@ class ChoiceRenderer:
         alpha = t / .1 if t < .1 else 1 if t < .9 else (1 - t) / .1
         delta = game.last_delta
         y = capsule.y - 8 * k - page.geometry.effect_rise * t * k
+        self.overlay_area = None            # (drawn by the skin's text: where, unknown, so the whole layer)
         ui.text(self.overlay, f'+{delta}' if delta >= 0 else str(delta), 14 * k, ui.TEAL if delta >= 0 else ui.WRONG,
                 (capsule.centerx, round(y)), alpha=round(255 * max(0., min(1., alpha))))
 
@@ -1259,11 +1261,11 @@ class ChoiceRenderer:
                 # (High School Story's stopwatch at the panel's left, over its lower corner, as its menu has it)
                 rect = self.skin_rect(ui, page)
                 k = self.scale
-                self.overlay.blit(clock, clock.get_rect(midbottom=(round(rect.x + 6 * k), round(rect.bottom + 14 * k))))
+                self._overlay_blit(clock, clock.get_rect(midbottom=(round(rect.x + 6 * k), round(rect.bottom + 14 * k))))
             else:
                 bar, _ = self.skin_footer(ui, page, game is not None)
                 back = ui.picture(ui.ui['timer']['back']).get_height()
-                self.overlay.blit(ui.timer(bar.size, bar.height / back, fraction), bar.topleft)
+                self._overlay_blit(ui.timer(bar.size, bar.height / back, fraction), bar.topleft)
             if game is not None:
                 self._draw_skin_effect(ui, page, game)
             return
@@ -1276,7 +1278,7 @@ class ChoiceRenderer:
             image = self.hd_piece(0, first + frame, 0, cod)
             if image is not None:
                 # g_layerRunningMan's frames are centred on the layer, a point below the wheel's centre.
-                self.overlay.blit(image, image.get_rect(center=(round(cx * k), round((cy + g.running_drop / d) * k))))
+                self._overlay_blit(image, image.get_rect(center=(round(cx * k), round((cy + g.running_drop / d) * k))))
             self._draw_hd_effect(page, game)
         elif page.timer_center is not None and session.remaining_ms is not None:
             self.draw_hd_timer(page.timer_center, session.remaining_ms, session.pending.details['timeout_ms'], g)
@@ -1319,7 +1321,26 @@ class ChoiceRenderer:
         left, top = int(ux * k) - margin, int(uy * k) - margin
         layer = pygame.Surface((round(w / d * k) + 2 * margin, round(h / d * k) + 2 * margin), pygame.SRCALPHA)
         self.text.draw_layout(layer, 'HD_QUIZ_EFFECT', layout, origin[0] * k - left, origin[1] * k - top, scale=k)
-        self.overlay.blit(faded(layer, round(255 * max(0., min(1., alpha)))), (left, top))
+        self._overlay_blit(faded(layer, round(255 * max(0., min(1., alpha)))), (left, top))
+
+    # The overlay holds only the timer, the running man and the score's rise: clearing and compositing the whole
+    # screen-sized layer was about 3 ms of a g54 quiz frame (2026-12-10), so what is drawn on it is kept as one area.
+    overlay_area = None         # the part of the overlay drawn this frame (empty: nothing), or None: unknown, the whole
+
+    def _overlay_clear(self):
+        area = self.overlay_area
+        if area is None:
+            self.overlay.fill((0, 0, 0, 0))
+        elif area.width and area.height:
+            self.overlay.fill((0, 0, 0, 0), area)
+        self.overlay_area = pygame.Rect(0, 0, 0, 0)
+
+    def _overlay_blit(self, image, dest, *args, **kwargs):
+        drawn = self.overlay.blit(image, dest, *args, **kwargs)
+        if self.overlay_area is not None:
+            self.overlay_area = drawn if not (self.overlay_area.width and self.overlay_area.height) else \
+                self.overlay_area.union(drawn)
+        return drawn
 
     def draw_hd_timer(self, center, remaining_ms, timeout_ms, geometry=None):
         """SHSCircleTimerLayer over the timed footer's notch: resource 155's frames 12-27 (CoD: its common pack 126's
@@ -1342,7 +1363,7 @@ class ChoiceRenderer:
             x, y = wedge_position(index, *points, centre=size / 2)
             image = image.copy()
             image = faded(image, round(255 * opacity))
-            self.overlay.blit(image, (round((left + x / d) * k), round((top + y / d) * k)))
+            self._overlay_blit(image, (round((left + x / d) * k), round((top + y / d) * k)))
 
     def _update_hints(self, session):
         """The pending choice's hints (choice_hints.preview_choices) for the page on show: worked out now, or on the

@@ -68,7 +68,10 @@ def describe(session, *, skippable=False):
         summary.update(options=list(live.options), waits_for='an option (press N)')
     elif name == 'word_grid':
         # The board row by row and its width, for `play cells`; its rules pages and results take a tap off the board.
-        summary.update(board=''.join(live.board), width=live.problem.width,
+        # (2026-12-10) `tutorial`: its rules boards (a fixed board, or a page a tap moves on from); `starts`: the cells
+        # a word may still be found from (`play word`).
+        summary.update(board=''.join(live.board), width=live.problem.width, tutorial=bool(live.tutorial),
+                       tap_page=bool(live.tutorial and live.problem.tap_to_advance), starts=len(live.starts),
                        waits_for='cells (play cells A B C...)' if getattr(live, 'input_enabled', False) else 'press or time')
     elif name == 'football':
         # Its rules pages (phases 20-23) take a tap once shown a moment; its play (phase 3) one of the nine targets

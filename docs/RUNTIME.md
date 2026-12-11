@@ -506,7 +506,15 @@ each Power-Up's uses left, the markers shown and `view` (zoom and centre). `play
 the go-ahead or the game's button, a cell for SHS '11's Memory and Reflex, a key code (`nr_arena.KEY_BITS`) or menu pick
 on New Rules' arena, football's tap or a play (0-8), the word game's option; `play cells A B C` drags through the word
 grid's cells (its report gives the board and width; `play press` taps off the board); `play drag I J I2 J2` is a finger
-on the X360 jewel puzzle, down on row I column J (1-8), moved to I2 J2 and lifted once the cursor gets there. Football's, the word game's and the
+on the X360 jewel puzzle, down on row I column J (1-8), moved to I2 J2 and lifted once the cursor gets there. `play word`
+finds one of the grid's own words on the board, from a cell it may still start from (the game's `find_path`), and
+drags through it a cell every 70 ms, so the match, its breaking tiles and the score's rise play as for a finger;
+`play word WORD` that word, `play word miss` two neighbours that start no word; a tutorial's fixed board takes it too,
+a tutorial page that a tap moves on from wants `play press` (the report's `tutorial` and `tap_page`; `starts` counts
+the cells a word may still start from). SHS '11's Memory (a grid's stand-in too) takes `play next`, the word's next
+right box, and `play wrong`; the word game `play right` and `play wrong` (an option among its right words, or not;
+all 2026-12-10, for profiling; `poke tutorials` makes the story's next grid or '11 game open with its rules pages).
+Football's, the word game's and the
 grid's report says which they want (added in v1.1.1's full check, 2026-11-22: they were not drivable before). High
 School Story's bubble game reports its phase, slide, score, time left, stars and best, and its live bubbles and targets
 with `at`, their place in its 768 x 1024 frame pixels: `play press` says yes to its questions and goes on past a slide

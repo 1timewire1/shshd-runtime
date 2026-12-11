@@ -54,6 +54,9 @@ it's done, so real clocks (fades, timers) run as in play.
     play press [N]              the open mini-game's go-ahead or button; a cell 0-8 in SHS '11's games; a key code on
                                 New Rules' arena (-5 OK, -1 to -4 the joystick, 48-57 numbers), a row on its menu;
                                 football's tap, or a play 0-8; the word game's option N
+    play word [WORD|miss]       the word grid: one of its words found on the board and dragged through a cell at a time
+                                (`miss`: two neighbours that start no word); '11's Memory: `play next`, `play wrong`;
+                                the word game: `play right`, `play wrong`
     play cells A B C...         the word grid: a drag through those cells (0 first, row by row); `play press` a tap off
                                 the board
     play find NAME|SLOT         a Claire Hart round: a real tap on that listed object, where nothing listed covers it
@@ -117,6 +120,7 @@ it's done, so real clocks (fades, timers) run as in play.
                                 tests). `picker` rows carry `trophy` (earned, unearned or none, as drawn), `read` (the
                                 percentage read a list row draws, ROADMAP 3.65; null for none) and `state`
                                 a bundle's chapter menu's `marks`
+    poke tutorials              the story's mini-game tutorials as unseen (the word grid's, '11's Memory and Reflex)
     poke number KEY [VALUE [CHARACTER]] | poke word ADDRESS [VALUE]   read or set a story's number (SHS/CoD's score is
                                 key 2000) or script data word ('07/'08's story counters), to reach a score's ending
     delete ID|TITLE             Delete Episodes for one episode, as Data Management does (its saves, screenshots,
@@ -2179,6 +2183,16 @@ class Commands:
         if game is None:
             return dict(ok=False, error='no story is open')
         words = rest.split()
+        if words == ['tutorials']:
+            # (2026-12-10) The story's mini-game tutorials as never seen: the word grid's (shown once a session) and SHS
+            # '11's Memory and Reflex, so the next one opens with its rules pages.
+            engine = game.session.engine
+            flags = ('grid_tutorials_seen', 'shs11_tutorial_seen', 'shs11_reflex_tutorial_seen')
+            before = {flag: getattr(engine, flag, None) for flag in flags}
+            for flag in flags:
+                if hasattr(engine, flag):
+                    setattr(engine, flag, False)
+            return dict(ok=True, before=before)
         if len(words) < 2 or words[0] not in ('number', 'word') or not all(w.lstrip('-').isdigit() for w in words[1:]):
             return dict(ok=False, error='poke number KEY [VALUE [CHARACTER]] | poke word ADDRESS [VALUE]')
         session, values = game.session, [int(w) for w in words[1:]]
@@ -2387,6 +2401,28 @@ class Commands:
             return self._bubbles_play(verb, arg)
         if name == 'x360_puzzle' and verb == 'drag':
             return self._puzzle_drag(session, arg)
+        if name == 'word_grid' and verb == 'word':
+            return self._grid_word(session, arg)
+        if name == 'shs11_memory' and verb in ('next', 'wrong'):
+            # (2026-12-10, profiling) The next right box of the word ('11's `order`), or a box that isn't one of its letters.
+            live = session.engine.shs11_memory
+            if live is None or not live.order or live.next_letter >= len(live.order):
+                return dict(ok=False, error='no letter to find yet (the deal, or between words)')
+            if verb == 'next':
+                value = live.order[live.next_letter]
+            else:
+                value = next((i for i in range(len(live.cells)) if i not in live.order), None)
+                if value is None:
+                    return dict(ok=False, error='every box holds a letter of the word')
+            return self._act(lambda: game._attempt(lambda: session.answer(value)))
+        if name == 'word_game' and verb in ('right', 'wrong'):
+            # (2026-12-10, profiling) An option that is one of its right words (`good`), or one that isn't.
+            live = session.engine.word_game
+            pick = next((i for i, word in enumerate(live.options if live is not None else [])
+                         if (word in live.good) == (verb == 'right')), None)
+            if pick is None:
+                return dict(ok=False, error=f'no {verb} option showing')
+            return self._act(lambda: game.command(('choose', pick)))
         if name == 'word_grid' and verb in ('press', 'cells'):
             # (v1.1.1 check, 2026-11-22) The word grid: a drag through cells (`play cells 0 1 2`, down on the first,
             # through the rest, up on the last), or `play press`, a tap off the board (its rules pages, its results).
@@ -2432,6 +2468,55 @@ class Commands:
                 return dict(ok=False, error=f'the word game takes an option, 0 to {len(options) - 1}')
             return self._act(lambda: game.command(('choose', value)))
         return dict(ok=False, error=f'no mini-game is open ({name})')
+
+    GRID_STEP = 0.07            # s a finger takes from one of the word grid's cells to the next (`play word`)
+
+    def _grid_word(self, session, arg):
+        """The word grid's finger (2026-12-10, for profiling its matches): `play word` finds one of the puzzle's words on
+        the board from a cell it may start from (`find_path`, the game's own search) and drags through it a cell every
+        GRID_STEP, as the desktop's pointer does (down, a move a cell, up), so the selection, the breaking tiles and the
+        score fly as in play; `play word WORD` that word; `play word miss` two neighbouring cells that start no word."""
+        live = session.engine.word_grid
+        if live is None or not live.input_enabled:
+            return dict(ok=False, error='the grid is not taking cells now (its rules, a deal or its results)')
+        board, width = live.board, live.problem.width
+        if live.tutorial and live.problem.tap_to_advance:
+            return dict(ok=False, error='a tutorial page that a tap moves on from: play press')
+        if arg == 'miss':
+            words = live.problem.words
+            path = None
+            for cell in range(len(board)):
+                for other in range(len(board)):
+                    if (other != cell and max(abs(other % width - cell % width), abs(other // width - cell // width)) == 1
+                            and not any(w.startswith(board[cell] + board[other]) for w in words)):
+                        path = [cell, other]
+                        break
+                if path:
+                    break
+            if path is None:
+                return dict(ok=False, error='every pair of neighbours starts a word')
+        else:
+            words = [arg.lower()] if arg else list(live.problem.words)
+            path = next((found for word in words for start in list(live.starts)
+                         for found in [live.find_path(start, word)] if found), None)
+            if path is None:
+                return dict(ok=False, error=f'none of {words[:8]} is on the board from a start still open')
+        game = self.game
+        serial = getattr(live, 'found_serial', 0)
+
+        def finger():
+            game._attempt(lambda: session.grid_pointer('down', path[0]))
+            for cell in path[1:]:
+                end = time.perf_counter() + self.GRID_STEP
+                while time.perf_counter() < end:
+                    yield
+                game._attempt(lambda cell=cell: session.grid_pointer('move', cell))
+            yield
+            game._attempt(lambda: session.grid_pointer('up', path[-1]))
+            result = yield from self._until(lambda: False, 0.3, quiet=True)
+            return dict(result, word=''.join(board[i] for i in path), path=path,
+                        found=getattr(live, 'found_serial', 0) > serial)
+        return finger()
 
     def _puzzle_drag(self, session, arg):
         """The jewel puzzle's finger (2026-12-10, for profiling its matches): down on a jewel, over to another cell in its

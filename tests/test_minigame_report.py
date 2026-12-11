@@ -109,6 +109,54 @@ class ChannelPlayTests(unittest.TestCase):
         self.play(channel, 'press')
         self.assertEqual(moves, [('down', None), ('up', None)])
 
+    def grid(self, board, words, *, tutorial=False, tap=False, starts=None):
+        """A word grid the channel can read (the real find_path), its pointer recorded."""
+        from exp_runtime.shs.word_grid import WordGrid
+        channel, _, _ = self.channel('word_grid')
+        live = SimpleNamespace(board=list(board), problem=SimpleNamespace(width=3, height=2, words=words, tap_to_advance=tap),
+                               tutorial=tutorial, input_enabled=True, found_serial=0)
+        live.find_path = lambda start, word: WordGrid.find_path(live, start, word)
+        live.starts = starts if starts is not None else [i for i in range(6) if any(live.find_path(i, w) for w in words)]
+        channel.app.game.session.engine.word_grid = live
+        moves = []
+        channel.app.game.session.grid_pointer = lambda phase, cell=None: moves.append((phase, cell))
+        return channel, live, moves
+
+    def test_play_word_drags_a_word_found_on_the_board_a_cell_at_a_time(self):
+        # (2026-12-10, profiling the grid's matches) The puzzle's own words, from a cell they may start from, by the real
+        # find_path; a tutorial's fixed board alike; a tutorial page a tap moves on from is play press.
+        with mock.patch.object(self.module.Commands, 'GRID_STEP', 0):
+            for tutorial in (False, True):
+                channel, live, moves = self.grid('catxyz', ['cat'], tutorial=tutorial)       # (rows "cat", "xyz")
+                reply = self.play(channel, 'word')
+                self.assertEqual((reply['word'], reply['path']), ('cat', [0, 1, 2]))
+                self.assertEqual(moves, [('down', 0), ('move', 1), ('move', 2), ('up', 2)])
+            channel, live, moves = self.grid('catxyz', ['cat', 'zy'])
+            self.assertEqual(self.play(channel, 'word zy')['path'], [5, 4])
+            self.assertIn('none of', self.play(channel, 'word dog')['error'])
+            reply = self.play(channel, 'word miss')
+            self.assertEqual(len(reply['path']), 2)
+            self.assertFalse(any(w.startswith(reply['word']) for w in ('cat', 'zy')))
+            channel, live, moves = self.grid('catxyz', ['cat'], tutorial=True, tap=True)
+            self.assertIn('play press', self.play(channel, 'word')['error'])
+            self.assertEqual(moves, [])
+            live.problem.tap_to_advance, live.input_enabled = False, False
+            self.assertIn('not taking cells', self.play(channel, 'word')['error'])
+
+    def test_memorys_next_box_and_the_word_games_right_word(self):
+        channel, answers, _ = self.channel('shs11_memory')
+        channel.app.game.session.engine.shs11_memory = SimpleNamespace(order=[4, 0, 7], next_letter=1, cells=['a'] * 9)
+        self.play(channel, 'next')
+        self.play(channel, 'wrong')
+        self.assertEqual(answers, [0, 1])
+        channel.app.game.session.engine.shs11_memory.next_letter = 3
+        self.assertIn('no letter', self.play(channel, 'next')['error'])
+        channel, _, commands = self.channel('word_game')
+        channel.app.game.session.engine.word_game = SimpleNamespace(options=['dog', 'cat', 'eel'], good=['cat'])
+        self.play(channel, 'right')
+        self.play(channel, 'wrong')
+        self.assertEqual(commands, [('choose', 1), ('choose', 0)])
+
     def test_it_refuses_what_a_player_couldnt_do(self):
         channel, _, _ = self.channel('x360_slot', prompt=dict(options=['Win', 'Lose', 'Play']))
         self.assertIn('skip prompt', self.play(channel, 'press')['error'])

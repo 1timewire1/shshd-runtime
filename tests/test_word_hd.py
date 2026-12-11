@@ -139,7 +139,7 @@ class HdWordTests(unittest.TestCase):
             renderer.backdrop(game, 1)
         self.assertEqual(renderer.turned, 6)
 
-    def test_a_phones_haze_is_frame_sized_and_turns_at_most_thirty_times_a_second(self):
+    def test_a_phones_haze_is_frame_sized_and_turns_at_most_every_haze_quick_ms(self):
         from unittest.mock import patch
         renderer = self.scene_renderer()
         game = SimpleNamespace(visual_ms=0, phase='play', phase_ms=0)
@@ -147,8 +147,9 @@ class HdWordTests(unittest.TestCase):
             for ms in range(0, 1000, 17):               # 60 frames a second
                 game.visual_ms = ms
                 self.assertEqual(renderer.haze_layer(game).get_size(), self.module.FRAME)
-            self.assertLessEqual(renderer.turned, 31)
-            self.assertGreaterEqual(renderer.turned, 24)
+            # (40 ms since 2026-12-10, 25 a second at most: at 60 fps every third frame, 20)
+            self.assertLessEqual(renderer.turned, 1000 // self.module.HAZE_QUICK_MS + 1)
+            self.assertGreaterEqual(renderer.turned, 1000 // (self.module.HAZE_QUICK_MS + 17))
 
     def test_at_a_low_frame_rate_a_phones_haze_still_turns_every_frame(self):
         from unittest.mock import patch

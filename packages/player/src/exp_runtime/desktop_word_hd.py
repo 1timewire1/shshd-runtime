@@ -48,7 +48,9 @@ HAZE_SCALE, HAZE_SPIN = 2 * 2.844, -20.
 QUICK_DRAWING = False               # a phone's cheaper haze and turning cubes (platforms/android.py): `haze_layer`, `turn_ms`
 TURN_STEP_DEGREES = 12              # a real grid's cube, turning 180 in 700 ms, changes pose about 21 times a second then
 TURN_STEP_MS = 33                   # a turning cube's pose lasts this long then
-HAZE_QUICK_MS = 25                  # how often it turns then: every second frame at 60 fps, every frame below 40
+HAZE_QUICK_MS = 40                  # how often it turns then (25 times a second, 0.8 degrees a step): every 25 ms
+                                    # turned it every frame below 40 fps, and in play on the g54 the grid held 28 fps
+                                    # (46 at 40 ms, 2026-12-10)
 HAZE_TURNED_AT = 4                  # the haze is soft, so it turns at a quarter of its size and is then enlarged (a 1456 px turn every frame is slow)
 CLOUD_SPEED = 15
 
@@ -322,7 +324,8 @@ class HdWordRenderer:
             return pygame.transform.smoothscale(self.turned_haze(game, size), size)
         shown = self.__dict__.get('_tall_haze_shown')
         if (shown is None or shown[0] is not game or shown[3] != size
-                or not 0 <= game.visual_ms - shown[1] < HAZE_QUICK_MS):
+                or (deco_ms(game) != shown[4] and not 0 <= game.visual_ms - shown[1] < HAZE_QUICK_MS)):
+            # (deco_ms: under Limited Animations the haze stands still, so it is enlarged once)
             # Into the same two surfaces each time (pygame's `dest`): a new frame-sized one a turn made the enlargement
             # 8 ms of a g54 frame (2026-12-10), and below 40 fps the haze turns every frame.
             surfaces = self.__dict__.get('_tall_haze_surfaces')
@@ -333,7 +336,7 @@ class HdWordRenderer:
             half, whole = surfaces
             pygame.transform.smoothscale(self.turned_haze(game, size), half.get_size(), half)
             pygame.transform.scale(half, size, whole)
-            shown = self._tall_haze_shown = game, game.visual_ms, whole, size
+            shown = self._tall_haze_shown = game, game.visual_ms, whole, size, deco_ms(game)
         return shown[2]
 
     def tall_scene(self, game, background_id):
@@ -379,13 +382,14 @@ class HdWordRenderer:
     def haze_layer(self, game):
         """The haze turned and enlarged to the frame. On a phone that was most of a frame's budget, and past the budget its clocks
         settle at half speed, so there it enlarges in two steps, the second without smoothing (it is soft, and this is 2 px), and
-        turns at most 30 times a second. Time, not frames: at a low frame rate it still turns every frame."""
+        turns at most 25 times a second (HAZE_QUICK_MS). Time, not frames: below 25 fps it still turns every frame."""
         if not QUICK_DRAWING:
             return pygame.transform.smoothscale(self.turned_haze(game), FRAME)
         shown = self._haze_shown
-        if shown is None or shown[0] is not game or not 0 <= game.visual_ms - shown[1] < HAZE_QUICK_MS:
+        if (shown is None or shown[0] is not game
+                or (deco_ms(game) != shown[3] and not 0 <= game.visual_ms - shown[1] < HAZE_QUICK_MS)):
             half = pygame.transform.smoothscale(self.turned_haze(game), (FRAME[0] // 2, FRAME[1] // 2))
-            shown = self._haze_shown = game, game.visual_ms, pygame.transform.scale(half, FRAME)
+            shown = self._haze_shown = game, game.visual_ms, pygame.transform.scale(half, FRAME), deco_ms(game)
         return shown[2]
 
     def backdrop(self, game, background_id):

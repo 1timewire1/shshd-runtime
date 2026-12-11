@@ -503,6 +503,7 @@ class Desktop:
     minigame_played = None
     panel_alpha = None          # the HD menu view's alpha for this frame (None: drawn whole)
     panel_overlay = None        # the HD timer layers for this frame (outside the view's fades)
+    panel_overlay_area = None   # the part of it drawn on (the choice renderer's overlay_area), None: all of it
     edge_layer = None
     _edge_scaled = (None, None, None)   # (edge_layer, size, the layer at that size)
     minigame_shown = None               # (the minigame's state, when it first showed) for its fade in
@@ -2587,7 +2588,10 @@ class Desktop:
         self.dialogue_renderer.gear_pressed = self.press.pressed == ('menu',) and not self.menu_open
         if token != self.screen_token:
             self.screen_token, self.scroll, self.choice_focus = token, 0, None
-        self.canvas.fill((0, 0, 0, 0))
+        if not (self._canvas_was_empty and self._canvas_empty()):
+            # (A screen drawn on its own layer leaves the canvas as it was cleared: clearing a clear canvas again was about
+            # 1 ms of a g54 frame, 2026-12-10; the compare is a tenth of that.)
+            self.canvas.fill((0, 0, 0, 0))
         self.story_layer = None
         self.under_fills_frame = False
         self.story_over_scene = False
@@ -2790,6 +2794,7 @@ class Desktop:
                     if ((closing is None or closing['ms'] < SELECT_MS)
                             and (getattr(page, 'timer_center', None) is not None or getattr(page, 'scored', False))):
                         self.panel_overlay = self.choice_renderer.overlay     # (only a timer or a quiz draws on it)
+                        self.panel_overlay_area = getattr(self.choice_renderer, 'overlay_area', None)
                 if closing is not None:
                     buttons = [button for button in buttons if button[1] == ('menu',)]
                 self.hint_discount_ms += self.choice_renderer.take_hint_ms()
@@ -3047,6 +3052,7 @@ class Desktop:
             renderer.cursor = self.grid_cursor
         return renderer
 
+    _canvas_was_empty = False       # _present found the canvas as render() cleared it
     _backdrop = (None, None)        # (window size, surface) of the last window backdrop
 
     def _canvas_empty(self):
@@ -3704,14 +3710,15 @@ class Desktop:
         target_size = (max(1, round(320 * scale * zoom)), max(1, round(480 * scale * zoom)))
         with frame_log.section('present'):
             # A screen with its own layer leaves the canvas empty: no pass, and nothing to blit.
-            if self._canvas_empty():
+            self._canvas_was_empty = self._canvas_empty()
+            if self._canvas_was_empty:
                 scaled = None
             elif self.canvas.get_size() == target_size:
                 scaled = self.canvas
             else:
                 scaled = pygame.transform.smoothscale(self.canvas, target_size)
-        alpha, overlay = self.panel_alpha, self.panel_overlay
-        self.panel_alpha = self.panel_overlay = None
+        alpha, overlay, overlay_area = self.panel_alpha, self.panel_overlay, self.panel_overlay_area
+        self.panel_alpha = self.panel_overlay = self.panel_overlay_area = None
         if scaled is not None and alpha is not None and alpha < 1:
             scaled = faded(scaled, round(255 * alpha))
         # The column also sits 5.5 units above the frame's bottom edge (box
@@ -3807,8 +3814,13 @@ class Desktop:
         if scaled is not None:
             self.window.blit(scaled, self.viewport)
             ui_layers.append((scaled, self.viewport))
-        if overlay is not None:
-            # (Already the column's size where the story is drawn at the window's density, Android: no resample.)
+        if overlay is not None and overlay.get_size() == target_size and overlay_area is not None:
+            # (Already the column's size where the story is drawn at the window's density, Android: no resample.) Only
+            # the part drawn on it (the choice renderer's overlay_area): the rest is clear.
+            if overlay_area.width and overlay_area.height:
+                at = self.viewport.move(0, -round(self.story_lift * scale))
+                self.window.blit(overlay, (at.x + overlay_area.x, at.y + overlay_area.y), overlay_area)
+        elif overlay is not None:
             self.window.blit(overlay if overlay.get_size() == target_size
                              else pygame.transform.smoothscale(overlay, target_size),
                              self.viewport.move(0, -round(self.story_lift * scale)))
