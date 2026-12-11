@@ -1011,6 +1011,48 @@ class CasingTests(unittest.TestCase):
             cased = casing.recase_program(source, dictionary, names=('zoe', 'sam'), exact={'x': twin})
             self.assertEqual(casing.strings(replace(source, main_words=cased))[0][1], 'Zoe tries to catch Sam, but...')
 
+    def test_the_owners_read_changes_only_case(self):
+        # Owner, 2026-12-11: every New Rules line read (NR_CASING_READ.md); its fixes may only change case.
+        import casing
+        self.assertGreater(len(casing.LINE_FIXES), 200)
+        for key, pieces in casing.LINE_FIXES.items():
+            self.assertRegex(key, r'^[0-9a-f]{16}$')
+            for old, new in pieces:
+                self.assertEqual((old.lower(), len(old)), (new.lower(), len(new)), old)
+                self.assertNotEqual(old, new)
+        for old, new in casing.SHARED_PIECES:
+            self.assertEqual((old.lower(), len(old)), (new.lower(), len(new)), old)
+        line = 'your new mypod plays music.'
+        self.assertEqual(casing.owner_fixes(line, 'Your new mypod plays music.'), 'Your new myPod plays music.')
+        self.assertEqual(casing.owner_fixes('press ok to start', 'Press ok to start'), 'Press OK to start')
+        # A line's own pieces apply to that line only, found by its lowercase text.
+        lines = {casing.line_key('besides, no one cares.'): [['Besides, No one', 'Besides, no one']]}
+        self.assertEqual(casing.owner_fixes('besides, no one cares.', 'Besides, No one cares.', lines=lines),
+                         'Besides, no one cares.')
+        self.assertEqual(casing.owner_fixes('besides, no one knows.', 'Besides, No one knows.', lines=lines),
+                         'Besides, No one knows.')
+
+    def test_a_storys_title_in_a_line_is_cased_as_its_twin_writes_it(self):
+        # The Concert's twin writes "the concert" as ordinary words: only the quoted title and the ending keep capitals.
+        # Winter Queen's writes it as a name, so every "winter queen" does.
+        import casing
+        dictionary = casing.learn([(['see you.'], ['See you.'])])
+        source = program(0x33, words=text_words("tickets for the concert!") + text_words("`the concert`")
+                         + text_words('thanks for playing the concert'))
+        twin = {'a': 'Tickets for the concert!', 'b': 'Everyone loves the concert.'}
+        cased = casing.recase_program(source, dictionary, titles=['14: The Concert'], exact=twin)
+        self.assertEqual([t for _, t in casing.strings(replace(source, main_words=cased))],
+                         ['Tickets for the concert!', '`The Concert`', 'Thanks for playing The Concert'])
+        source = program(0x33, words=text_words('vote for winter queen!'))
+        cased = casing.recase_program(source, dictionary, titles=['25: Winter Queen'],
+                                      exact={'a': 'She is the Winter Queen.'})
+        self.assertEqual(casing.strings(replace(source, main_words=cased))[0][1], 'Vote for Winter Queen!')
+
+    def test_andy_cannellonis_title_is_written_as_its_twin_writes_it(self):
+        import newrules
+        self.assertEqual(newrules.shown_title('37: ANDY Cannelloni, P.I.'), '37: Andy Cannelloni, P.I.')
+        self.assertEqual(newrules.shown_title('14: The Concert'), '14: The Concert')
+
 
 @unittest.skipUnless(HAS_PIL, 'Pillow is not installed')
 class ArenaSkinTests(unittest.TestCase):

@@ -268,6 +268,11 @@
   The older choice box draws them the same way.
 
 ### Fixed
+- New Rules translations' casing, from a read of every line of all 51 stories (owner, 2026-12-11): Best Party Ever's
+  myPod, "Press OK to start" and the other mini-game and survey strings, a story's title inside a line only where its
+  smartphone version writes it so ("the concert", "a skate video"), Andy Cannelloni's title, about 70 single lines our
+  translator missed, and 180 slips the original writers made that the smartphone stories share (listed in
+  SMARTPHONE_CASING_SLIPS.md for a later fix there). Case only; the stories are at version 3.
 - A Cause of Death story in Story UI's Surviving High School look closed the player when a character's
   relationship icon showed (a Creator episode's characters have them). The look now shows SHS HD's own heart, skull
   and smile there, with their ring and fall.

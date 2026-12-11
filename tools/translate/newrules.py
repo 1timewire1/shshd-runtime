@@ -25,9 +25,20 @@ import nr_art
 
 # The stories' version (episode_version.py): a newer one replaces an older copy on import, and a rebuild at the same
 # version replaces it too. Raise it when a build must never be replaced by an earlier one.
-STORY_VERSION = 1
-NAMED_VERSION = 2                       # 2: named lines without a portrait as the owner set them (2026-11-18): off-stage
-                                        # portraits, things gray, crowds yellow, voices by speaker, no all-capital names
+STORY_VERSION = 3                       # 3: the owner's casing read (2026-12-11, casing.owner_fixes) changed every story
+NAMED_VERSION = 3                       # 2: named lines without a portrait as the owner set them (2026-11-18): off-stage
+                                        # portraits, things gray, crowds yellow, voices by speaker, no all-capital names;
+                                        # 3: the casing read, as STORY_VERSION
+# A download's own title written as its smartphone twin writes it (New Rules' header has "ANDY"; the menus only, so the
+# built file keeps its name).
+TITLE_FIXES = (('ANDY Cannelloni', 'Andy Cannelloni'),)
+
+
+def shown_title(title):
+    """`title` as the menus show it (TITLE_FIXES)."""
+    for old, new in TITLE_FIXES:
+        title = title.replace(old, new)
+    return title
 PACK_ID = 31300                         # the owner's block for New Rules (TRANSLATOR_PLAN.md decision 5)
 NARRATOR = 199                          # New Rules narrates without a speaker (box mode -4); SHS needs a character
 PLAYER = 1                              # the primary speaker (74) when a story has no dialogue to judge by
@@ -420,11 +431,12 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
         import casing
         episode = replace(episode, scripts={
             rid: replace(program, main_words=casing.recase_program(program, casing_dictionary, names,
-                                                                   titles=[episode.title, *casing_titles],
+                                                                   titles=[shown_title(episode.title), *casing_titles],
                                                                    unknown=report.unknown,
                                                                    exact=casing_exact,
                                                                    addresses=(episode.text_addresses or {}).get(rid),
-                                                                   headlines=title_card_titles(program)))
+                                                                   headlines=title_card_titles(program),
+                                                                   fixes=True))
             for rid, program in episode.scripts.items()})
         keys = casing.unify_keys(episode.scripts, episode.text_addresses)
         episode = replace(episode, scripts={rid: replace(program, main_words=keys[rid])
@@ -547,7 +559,7 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
     looped = any(number == episode.download_id for number, *_ in TAIL_CALL_LOOPS)
     resources[VERSION_RECORD] = version_bytes(NAMED_VERSION if report.owner_named or looped else STORY_VERSION)
     # The tag tells the importer this is a New Rules story, which the picker never hides as its smartphone version.
-    resources[1] = Metadata(PACK_ID, episode.download_id, (episode.title + TITLE_SUFFIX,) * 5).to_bytes()
+    resources[1] = Metadata(PACK_ID, episode.download_id, (shown_title(episode.title) + TITLE_SUFFIX,) * 5).to_bytes()
     return encode_exp(resources), report
 
 

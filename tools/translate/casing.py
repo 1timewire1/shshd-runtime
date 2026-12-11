@@ -9,6 +9,7 @@ Casing never changes a string's length, so it can be written back into the scrip
 """
 from collections import Counter, defaultdict
 import functools
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -67,6 +68,35 @@ COMMON_ACRONYMS = {word.lower(): word for word in ('DJ', 'TV', 'DVD', 'CD', 'MP3
 # "Winter" from their Winter Queen (King of Diss: "it feels like winter lasted forever"; owner, 2026-10-26).
 OWN_NAMES = {word.lower(): word for word in ('Krystal', 'Nepal', 'Facebook', 'Greggy', 'Greggers', 'Rob', 'Alaskan',
                                              'winter')}
+# The owner's read of every New Rules line (2026-12-11, reference NR_CASING_READ.md). Pieces of New Rules' own mini-game
+# and survey strings, which no smartphone story writes, fixed wherever they appear; its parody MP3 player (the
+# smartphone stories swapped in another one, so they never teach it); and single lines, in `nr_casing_fixes.json`: a
+# line's key is the first 16 hex digits of the SHA-1 of its lowercase text, its value the [as cased, fixed] pieces in it.
+# The single lines are our misses and the smartphone stories' own slips that New Rules copied (the owner had both fixed
+# here; the slips are listed for the smartphone stories in SMARTPHONE_CASING_SLIPS.md). Every fix changes case only.
+SHARED_PIECES = (('Press ok to start', 'Press OK to start'), ('Q, w, and E', 'Q, W, and E'),
+                 ('\nhelp us improve', '\nHelp us improve'), ('\nstreak: ', '\nStreak: '), ('speed Max!', 'speed max!'))
+PARODY_BRANDS = ((re.compile(r'\b[Mm]ypod\b'), 'myPod'),)
+LINE_FIXES = json.loads((Path(__file__).resolve().parent / 'nr_casing_fixes.json').read_text(encoding='utf-8'))
+
+
+def line_key(text):
+    """A line's key in LINE_FIXES: its lowercase text's SHA-1, 16 hex digits."""
+    return hashlib.sha1(text.lower().encode('latin-1')).hexdigest()[:16]
+
+
+def owner_fixes(text, cased, pieces=SHARED_PIECES, lines=LINE_FIXES):
+    """`cased` (the casing of New Rules' `text`) with the owner's read applied: the shared pieces, the parody brands and
+    the line's own pieces. Case only, so the length stays."""
+    for old, new in pieces:
+        cased = cased.replace(old, new)
+    for pattern, written in PARODY_BRANDS:
+        cased = pattern.sub(written, cased)
+    for old, new in lines.get(line_key(text), ()):
+        cased = cased.replace(old, new)
+    return cased
+
+
 # A web address keeps its words as written ("www.facebook.com/...").
 URL = re.compile(r"\S*\.(?:com|net|org)\b\S*", re.IGNORECASE)
 # A grade letter: before -plus/-minus ("a d-plus"), or quoted ("your 'a' game"); only a-f, so "rock 'n' roll" stays.
@@ -361,11 +391,11 @@ def unify_keys(programs, addresses=None):
 
 
 def recase_program(program, dictionary, names=(), titles=(), addresses=None, unknown=None, exact=None,
-                   headlines=()):
+                   headlines=(), fixes=False):
     """The program's main data bank with every string (or those at `addresses`) cased in place. A string the paired
     smartphone story writes too (`exact`: lowercase text -> its casing) takes that casing; one equal to a known
     mixed-case title (`titles`) takes its casing; a name (`names`, lowercase) is title-cased. A title card's title
-    (`headlines`: addresses) is headline-cased."""
+    (`headlines`: addresses) is headline-cased. `fixes`: apply the owner's read (owner_fixes) last."""
     words = list(program.main_words)
     data = bytearray(struct.pack(f'>{len(words)}H', *words))
     known = {title.lower(): title for title in titles}
@@ -374,6 +404,15 @@ def recase_program(program, dictionary, names=(), titles=(), addresses=None, unk
     # casing letter for letter, starting with a capital.
     twin = '\n'.join((exact or {}).values())
     twin_lower = twin.lower()
+    # A title inside a line is written as the title only where the twins write it so at least as often as otherwise:
+    # Winter Queen and Prom Night are names there, while "the concert" and "a skate video" are ordinary words (owner's
+    # read, 2026-12-11). A story with no twin keeps its title; so does a title in quotes or after "playing".
+    cores = []
+    for title in titles:
+        core = re.sub(r'^\d+:\s*', '', title).rstrip('!?.').strip()
+        if core and ' ' in core:
+            as_title = twin.count(core)
+            cores.append((core, as_title >= twin_lower.count(core.lower()) - as_title))
     for address, text in strings(program):
         if addresses is not None and address not in addresses:
             continue
@@ -398,12 +437,13 @@ def recase_program(program, dictionary, names=(), titles=(), addresses=None, unk
             cased = title_case(text)
         else:
             cased = apply(text, dictionary, {w for name in names for w in WORD.findall(name)}, unknown)
-        for title in titles:                                 # the story's own title (and related ones) inside a line
-            core = re.sub(r'^\d+:\s*', '', title).rstrip('!?.').strip()
-            if core and ' ' in core:
-                cased = re.sub(r'\b' + re.escape(core) + r'\b', lambda m: core, cased, flags=re.IGNORECASE)
+        for core, everywhere in cores:                       # the story's own title (and related ones) inside a line
+            pattern = r'\b' + re.escape(core) + r'\b' if everywhere else r"(?:(?<=['`])|(?<=playing ))" + re.escape(core)
+            cased = re.sub(pattern, lambda m: core, cased, flags=re.IGNORECASE)
         if address in headlines:
             cased = headline_case(cased)
+        if fixes:
+            cased = owner_fixes(text, cased)
         cased = cased.encode('latin-1')
         data[address * 2:address * 2 + len(cased)] = cased
     return tuple(struct.unpack(f'>{len(words)}H', bytes(data)))
