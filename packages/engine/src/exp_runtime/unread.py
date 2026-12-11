@@ -545,7 +545,7 @@ def _work_state(library):
     it has made (`made`)."""
     state = getattr(library, '_unread_work', None)
     if state is None:
-        state = dict(wanted={}, worker=None, made=0)
+        state = dict(wanted={}, worker=None, made=0, busy=None)
         try:
             library._unread_work = state
         except AttributeError:
@@ -562,8 +562,8 @@ def request(library, record):
         return
     with _lock:
         state = _work_state(library)
-        if record['id'] in _held(library) or record['id'] in state['wanted']:
-            return
+        if record['id'] in _held(library) or record['id'] in state['wanted'] or record['id'] == state.get('busy'):
+            return                          # (busy: being counted now, not yet held; CI, 2026-12-11: counted twice)
         state['wanted'][record['id']] = record
         if state['worker'] is None:
             state['worker'] = threading.Thread(target=_count_wanted, args=(library, state), name='episode-unread',
@@ -578,9 +578,11 @@ def _count_wanted(library, state):
                 state['worker'] = None
                 return
             _, record = state['wanted'].popitem()
+            state['busy'] = record['id']
         measure(library, record)
         with _lock:
             state['made'] += 1
+            state['busy'] = None
 
 
 def made(library):
