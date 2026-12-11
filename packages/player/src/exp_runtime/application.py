@@ -1401,8 +1401,8 @@ class Application:
         for record_id in ids:
             library.forget_episode_files(library.select(record_id))
         count = library.remove_episodes(ids)
-        return ('Episodes Deleted',
-                f'{count} episode{"s were" if count != 1 else " was"} deleted from {self.title_of(library, 'delete_episodes')}.')
+        place = self.title_of(library, 'delete_episodes')      # (outside the f-string: Python 3.10 reads its quotes)
+        return ('Episodes Deleted', f'{count} episode{"s were" if count != 1 else " was"} deleted from {place}.')
 
     # Where a phone's backups and exports go: the host's own folder for files a player can reach (Android: the app's
     # external files folder), else the player's Downloads (else their home folder).
