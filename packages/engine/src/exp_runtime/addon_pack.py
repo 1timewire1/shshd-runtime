@@ -232,7 +232,8 @@ def speaker_key(data, resources):
         except ValueError:
             looked = {}
         faces, names = looked.get('looks') or [], looked.get('look_names') or []
-        looks = {(names[n] if n < len(names) else f'Look {n + 1}'): pictures for n, pictures in enumerate(faces)}
+        for n, pictures in enumerate(faces):         # a character's several looks share its name: all take the type
+            looks.setdefault(names[n] if n < len(names) else f'Look {n + 1}', []).extend(pictures)
     pictures = {}                                           # {resource: (type, where)}
 
     def typed(number, value, where):

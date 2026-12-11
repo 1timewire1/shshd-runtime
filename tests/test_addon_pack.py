@@ -172,6 +172,16 @@ class SpeakerTypesTests(unittest.TestCase):
         self.assertNotIn(addon_pack.SPEAKER_KEY, addon_pack._resource_files(self.folder))   # (the file isn't a resource)
         self.assertEqual(addon_pack_tool.main([str(self.folder), '--check']), 0)
 
+    def test_a_characters_several_looks_all_take_its_type(self):
+        from exp_runtime import game_look
+        from exp_runtime.hd_twins import fingerprint
+        faces = self.looks()
+        self.write('26998.json', json.dumps({'looks': [list(range(28000, 28005)), list(range(28005, 28010))],
+                                             'look_names': ['Mara', 'Mara']}))
+        self.write('speaker_types.json', json.dumps({'looks': {'Mara': 'pink'}}))
+        parsed = game_look.parse_speaker_types(self.key())
+        self.assertEqual(parsed[0], {fingerprint(data): 2 for data in faces.values()})
+
     def test_without_the_file_there_is_no_key(self):
         self.looks()
         data, _, _ = addon_pack.pack(self.folder)
