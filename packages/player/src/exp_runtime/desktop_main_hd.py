@@ -26,6 +26,7 @@ Decompiled and fitted to `reference/screenshots/main menu/IMG_0124`:
 
 Not decompiled: the exact origin of the button group (fitted to the photo).
 """
+import math
 from functools import lru_cache
 
 from . import graphics as pygame
@@ -315,12 +316,27 @@ class HdMainMenu(HdUi):
             self._photo_1x = photo, pygame.transform.smoothscale(photo, (photo.get_width() // S // coarse,
                                                                         photo.get_height() // S // coarse))
         small = self._photo_1x[1]
-        span = (FRAME[0] + self.height) / zoom / coarse        # the frame's diagonal in photo pixels
-        crop = pygame.Rect(0, 0, min(small.get_width(), round(span)), min(small.get_height(), round(span)))
-        crop.center = small.get_rect().center
+        # Only the part of the photo that lands in the frame is turned: the frame's corners taken back through the turn
+        # and zoom to the photo, their box. A square the frame's diagonal wide (as before) turned two to three times the
+        # pixels while the photo is zoomed in, its first second (g54, 2026-12-10).
+        angle = math.radians(turn)
+        cos, sin = math.cos(angle), math.sin(angle)
+        px, py = round(cx) // coarse, round(cy) // coarse
+        frame_w, frame_h = FRAME[0] // coarse, self.height // coarse
+        middle = small.get_width() / 2, small.get_height() / 2
+        xs, ys = [], []
+        for x, y in ((0, 0), (frame_w, 0), (0, frame_h), (frame_w, frame_h)):
+            dx, dy = (x - px) / zoom, (y - py) / zoom
+            xs.append(middle[0] + dx * cos - dy * sin)
+            ys.append(middle[1] + dx * sin + dy * cos)
+        left, top = math.floor(min(xs)) - 2, math.floor(min(ys)) - 2
+        crop = pygame.Rect(left, top, math.ceil(max(xs)) + 2 - left, math.ceil(max(ys)) + 2 - top).clip(small.get_rect())
+        if not (crop.width and crop.height):
+            return
         image = pygame.transform.rotozoom(small.subsurface(crop), turn, zoom)
-        placed = image.get_rect(center=(round(cx) // coarse, round(cy) // coarse))
-        visible = placed.clip(pygame.Rect(0, 0, FRAME[0] // coarse, self.height // coarse))
+        dx, dy = crop.x + crop.width / 2 - middle[0], crop.y + crop.height / 2 - middle[1]       # (its middle, turned)
+        placed = image.get_rect(center=(round(px + (dx * cos + dy * sin) * zoom), round(py + (dy * cos - dx * sin) * zoom)))
+        visible = placed.clip(pygame.Rect(0, 0, frame_w, frame_h))
         if visible.width > 0 and visible.height > 0:
             piece = image.subsurface(visible.move(-placed.x, -placed.y))
             layer.blit(pygame.transform.smoothscale(piece, (visible.width * S * coarse, visible.height * S * coarse)),

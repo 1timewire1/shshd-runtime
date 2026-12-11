@@ -206,6 +206,11 @@
     cleared once, not twice). The word grid's haze takes about 2 ms less of each frame in play (it is enlarged into
     the same picture each time). Claire Hart's rounds, the BREW catch game, the jewel puzzle, both New Rules arenas
     and Cause of Death's story screens already held 52-60 and are unchanged.
+  - The main menu's entrance: SHS's went from about 42 to 48 frames a second and Cause of Death's from 51 to 56. The
+    menu's song is decoded in the background and starts a frame or two later (it held one frame for 0.3-0.5 s), the
+    photo's spin turns only the part that shows (half the work while it's zoomed in), and the menu's art is read
+    during the EA flash's opening hold rather than on the menu's first frame. Opening a game still holds the game
+    chooser for about 0.25 s.
 - **A hinted typed answer opens with an empty field** (owner, 2026-12-09). With Choice Hints on, a typed
   puzzle whose field the story fills ("Guess" in Soul Searching and Cause of Death's Volume 8, "Password" in Love and
   War) now opens empty with the faint answer, instead of the word hiding it until you deleted it. Only until you type;

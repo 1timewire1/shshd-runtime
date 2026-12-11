@@ -13,6 +13,7 @@ engine (`stack`) and the pause menu's Options / Help pages (`pause`, drawn by de
 (`Application.switch_games`) instead of EA's store page, labelled with the other game's title (owner's choice,
 2026-10-14). The native Connection Error window (menu 41) is no longer reached.
 """
+import logging
 from types import SimpleNamespace
 import webbrowser
 
@@ -144,6 +145,21 @@ class HdShell:
         self.stack.clear()
         self.pause_open = False
         self.pause.reset()
+
+    flash_held = False      # warm_main ran on the last frame (tick)
+
+    def warm_main(self):
+        """The main menu's art read and laid out as the EA flash begins (its first 0.2 s holds the finished loading
+        screen, or black after a game switch), not on the menu's first frame, where reading it (0.2 s on the g54,
+        2026-12-10) held the photo and moved its drop on by as much."""
+        main = getattr(self, 'main', None)
+        if main is None or not hasattr(main, 'main_layout'):
+            return
+        try:
+            self.sync_height()
+            main.main_layout(main.height)
+        except (pygame.error, OSError, ValueError, KeyError) as error:   # (ContentError is a ValueError)
+            logging.debug('Main menu art not read ahead: %s', error)     # (its first frame reads it, and reports it)
 
     def enter_main(self, *, intro=False):
         if intro:
@@ -336,6 +352,13 @@ class HdShell:
             # faded (owner, 2026-11-19).
             self.ask_sound()
         elif self.stage == 'flash':
+            if self.flash_held:
+                # (the frame that read the menu's art took its time on the held loading screen: the flash starts from
+                # where it was rather than jumping on by that much)
+                seconds, self.flash_held = min(seconds, 1 / 60), False
+            if self.flash_age == 0.0:
+                self.warm_main()
+                self.flash_held = True
             self.flash_age += seconds
             if self.boot.flash_done(self.flash_age):
                 self.enter_main(intro=True)

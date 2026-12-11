@@ -356,7 +356,8 @@ def _label(app):
     """A few words on what's showing, for a slow frame."""
     game = app.game if app.screen == 'game' else None
     if game is None:
-        return app.screen
+        stage = getattr(getattr(app, 'shell', None), 'stage', None)
+        return f'{app.screen} ({stage})' if stage and stage != app.screen else app.screen   # (the launch: loading, flash)
     action = game.session.pending
     words = [f'scene {game.session.scene}', action.name if action is not None else 'running']
     if game.host_prompt is not None:

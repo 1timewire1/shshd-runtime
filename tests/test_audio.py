@@ -968,6 +968,7 @@ class MusicPlaybackTests(unittest.TestCase):
         app.audio, app.screen, app.shell = True, 'main', object()
         app.library = Mock(game_id='shs', read_asset=Mock(return_value=b'authored theme'))
         app.state = SimpleNamespace(music=True, music_volume=80)
+        app.menu_music_thread = False                       # (decoded at once: the worker's own test is below)
         with patch('pygame.mixer.Sound') as sound, patch('pygame.time.get_ticks') as clock:
             clock.return_value = 10000
             app.play_menu_music()
@@ -995,6 +996,49 @@ class MusicPlaybackTests(unittest.TestCase):
             app.menu_music_changed()                        # the slider only sets the volume
             self.assertEqual(sound.call_count, 2)
             self.assertEqual(app.menu_sound.set_volume.call_args.args[0], .5)
+
+    def test_the_menus_song_is_decoded_on_a_worker_and_played_by_the_frame_after(self):
+        # (2026-12-10) Decoding the whole song held the main menu's entrance for about 0.4 s on the g54: a worker decodes
+        # it and render's next frame plays it; stopped, switched off or left meanwhile, it never starts.
+        import threading
+        from exp_runtime.application import Application
+        app = Application.__new__(Application)
+        app.audio, app.screen, app.shell = True, 'main', object()
+        app.library = Mock(game_id='shs', read_asset=Mock(return_value=b'authored theme'))
+        app.state = SimpleNamespace(music=True, music_volume=80)
+        app.title_music = lambda: None
+        decoding, release = threading.Event(), threading.Event()
+
+        def slow(**kwargs):
+            decoding.set()
+            release.wait(5)
+            return Mock()
+        with patch('pygame.mixer.Sound', side_effect=slow) as sound:
+            app.play_menu_music()
+            self.assertTrue(decoding.wait(5))
+            self.assertIsNone(app.menu_sound)               # (the frame goes on while it decodes)
+            app._collect_menu_music()
+            self.assertIsNone(app.menu_sound)
+            release.set()
+            for _ in range(500):
+                if app._menu_job['done']:
+                    break
+                threading.Event().wait(0.01)
+            app._collect_menu_music()
+            app.menu_sound.play.assert_called_once_with()
+            self.assertEqual(app.menu_sound.set_volume.call_args.args[0], .8)
+            self.assertEqual(sound.call_args.kwargs['file'].getvalue(), b'authored theme')
+            for stop in (app.stop_menu_music, lambda: setattr(app.state, 'music', False)):
+                app.state.music = True
+                app.play_menu_music()                       # (release is set: decoded at once on the worker)
+                job = app._menu_job
+                stop()
+                for _ in range(500):
+                    if job['done']:
+                        break
+                    threading.Event().wait(0.01)
+                app._collect_menu_music()
+                self.assertIsNone(app.menu_sound)
 
     def test_music_switched_on_in_the_pause_menu_plays_the_menus_song_until_resume(self):
         # SHSEngine +0xb22c: the menu's song plays once the episode's music is held; Resume fades it over 1000 ms and

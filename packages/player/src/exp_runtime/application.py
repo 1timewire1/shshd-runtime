@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 import sys
+import threading
 import time
 import tempfile
 
@@ -251,6 +252,8 @@ class Application:
     shell = None            # the HD launch flow / main menu, when an HD bundle is imported
     menu_sound = None       # the main menu's music (a Sound, so a paused episode keeps its own stream)
     menu_fade = None        # ticks when the Music switch started fading it out (music_stream.FADE_MS)
+    menu_music_thread = True    # the menu's song decoded on a worker (play_menu_music); tests may decode at once
+    _menu_job = None        # the song being decoded: dict(done, sound, error), until _collect_menu_music takes it
     ui_sounds = None        # the selected game's interface sounds (ui_sound.py), loaded on first use
     end_record = None
 
@@ -3531,12 +3534,42 @@ class Application:
             data = self.title_music()
             if data is None:
                 data = self.library.read_asset(GAMES[self.library.game_id].MENU_MUSIC)
-            self.menu_sound = pygame.mixer.Sound(file=BytesIO(data))
-            self.menu_sound.set_volume(self.state.music_volume / 100)
-            self.menu_sound.play()
+            if not (self.menu_music_thread and getattr(pygame.mixer, '__name__', '') == 'pygame.mixer'):
+                self._start_menu_sound(pygame.mixer.Sound(file=BytesIO(data)))
+                return
         except (ContentError, pygame.error) as error:
             logging.debug('Menu music unavailable: %s', error)
             self.menu_sound = None
+            return
+        # Decoding the whole song held the main menu's entrance for one frame of about 0.4 s on the g54 (2026-12-10);
+        # pygame lets go of the GIL while it decodes, so a worker does it and the next frame after it plays it
+        # (_collect_menu_music). Only pygame's own mixer: a host's (iOS) decodes as it likes.
+        job = self._menu_job = dict(done=False, sound=None, error=None)
+
+        def decode():
+            try:
+                job['sound'] = pygame.mixer.Sound(file=BytesIO(data))
+            except (pygame.error, OSError, ValueError) as error:
+                job['error'] = error
+            job['done'] = True
+        threading.Thread(target=decode, name='menu-music', daemon=True).start()
+
+    def _start_menu_sound(self, sound):
+        self.menu_sound = sound
+        self.menu_sound.set_volume(self.state.music_volume / 100)
+        self.menu_sound.play()
+
+    def _collect_menu_music(self):
+        """Each frame: the menu's song once its worker has decoded it, played as play_menu_music did (unless the Music
+        switch went off meanwhile; anything that stopped the menu's music dropped the job)."""
+        job = self._menu_job
+        if job is None or not job['done']:
+            return
+        self._menu_job = None
+        if job['sound'] is None:
+            logging.debug('Menu music unavailable: %s', job['error'])
+        elif self.state.music:
+            self._start_menu_sound(job['sound'])
 
     def own_title_tune(self):
         """The tune a game opens on (owner, 2026-11-28; C2_DECISIONS.md third pass 5b): an add-on game's own (its packs'
@@ -3672,6 +3705,7 @@ class Application:
 
     def stop_menu_music(self):
         self.menu_fade = None
+        self._menu_job = None               # (a song still decoding is dropped when it is done)
         if self.menu_sound is not None:
             self.menu_sound.stop()
             self.menu_sound = None
@@ -4180,6 +4214,7 @@ class Application:
         picture = self.picker.draw(backdrop=False).copy() if self.screen == 'picker' and self.picker else None
         if self.menu_sound is not None and self.menu_fade is None:
             self.menu_fade = pygame.time.get_ticks()
+        self._menu_job = None               # (a song not decoded yet never starts over the loading screen)
         self.shell.load_episode(lambda: self._enter_loaded(options), picture=picture)
         self.show('main', remember=False)
 
@@ -5011,6 +5046,7 @@ class Application:
     @frame_work
     def render(self):
         self._sync_menu_music()
+        self._collect_menu_music()
         self._fade_menu_music()
         if self.app_screens is not None and not AppScreens.handles(self):
             self.app_screens.last = None                # drawn elsewhere: an app screen comes back afresh
