@@ -1224,8 +1224,10 @@ class Session:
                 if action.name == 'character_picker':
                     self._place_picker()
                 if prelude and action.name == 'dialogue':
-                    # (a split episode: the pack's lines before its story's menu, "two stories this week!", unseen)
-                    passed = self._pass_promo_line(panel, action, count=False)
+                    # (a split episode: the pack's lines before its story's menu, "two stories this week!", unseen; read,
+                    # as a promo's passed line is, so a menu script the split keeps never holds it below 100%: Mother's
+                    # Day's two, 2026-12-11)
+                    passed = self._pass_promo_line(panel, action)
                     if passed is True:
                         continue
                     if passed:

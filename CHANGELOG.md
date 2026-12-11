@@ -268,6 +268,11 @@
   The older choice box draws them the same way.
 
 ### Fixed
+- A split episode's read percentage can reach 100% (a tester's report: Volume 8 Preview stuck at 90%). Its pack's
+  menus, which the split answers for the player, and scripts it never plays are no longer counted, and a pack line it
+  passes before its story counts as read. Paige's Nightmare After Christmas split out of A New Start 3 starts at its
+  story instead of showing the season's episode menu (it answered a fifth entry the menu doesn't have); splits already
+  made are mended as they're read. Counts are made again (unread COUNT_VERSION 5).
 - New Rules translations make the player who their smartphone versions do, at the same lines, instead of guessing
   from choices and the narrator (ROADMAP 4.16): choices show the player, as the smartphone stories' do. Best Party
   Ever's Truth or Dare keeps Brendan as the player until the scene changes, since both its choices are his (the

@@ -108,6 +108,25 @@ class CountTests(unittest.TestCase):
                                                       words=words)})
         self.assertEqual(count.answers, {answer('Nobody')})
 
+    def test_a_split_episode_counts_neither_its_pack_menus_nor_a_script_it_never_plays(self):
+        # A tester's report (2026-12-11): Volume 8 Preview, split out of the Valentine's pack, stuck at 90% for the pack's
+        # welcome and story menu, which the split answers for the player (runtime._split_choice)
+        words, (story_line,) = text_words('The story itself.')
+        story = program(*host_call(13, story_line, 0), 0x33, words=words)
+        menu = branching_program()
+        script = unread._Script(menu)
+        script.scan()
+        at = next(pc for pc, service, _ in script.yields if service == unread.MENU)
+        played = unread.count_programs({25001: menu, 25002: story}, split=dict(answers=[[25001, at, 1]], scripts=[25002]))
+        self.assertEqual(played.lines, {line('The story itself.')})
+        self.assertEqual(played.answers, frozenset())
+        # a menu in a script the split keeps (Volume 13's 25002): its answers aren't counted, the script's lines are
+        kept = unread.count_programs({25001: menu, 25002: story},
+                                     split=dict(answers=[[25001, at, 1]], scripts=[25001, 25002]))
+        self.assertEqual(kept.lines, {line('Went left.'), line('Went right.'), line('The story itself.')})
+        self.assertEqual(kept.answers, frozenset())
+        self.assertEqual(unread.count_programs({25001: menu, 25002: story}).answers, {answer('Left'), answer('Right')})
+
     def test_the_keys_a_played_story_records_are_the_ones_counted(self):
         keys, resources = set(), Resources(branching_program())
         count = unread.count_programs(resources.programs)

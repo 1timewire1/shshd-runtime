@@ -120,17 +120,43 @@ def split_bytes(record):
                               separators=(',', ':')).encode('utf-8')
 
 
+# Splits made before a fix to their pack's table: (pack file name, answers as made) -> the answers the story needs.
+# A New Start 3's Paige's Nightmare After Christmas (2026-12-11): the second half's menu has four entries and Paige's is
+# reached through the fourth (Holiday Special's), but splits were made answering a fifth, so the menu was shown.
+REPAIRS = {
+    ('A_New_Start_Season_3.exp', ((25001, 108, 1), (25001, 132, 1), (25001, 219, 4), (25017, 104, 1))):
+        [[25001, 108, 1], [25001, 132, 1], [25001, 219, 3], [25017, 104, 1]],
+}
+
+# Scripts a split keeps only for the menu that starts its story, whose own lines are another story's: (pack file name,
+# answers) -> those scripts. unread doesn't count them, or the split could never be read whole. Paige's Nightmare After
+# Christmas in A New Start 3 starts at Holiday Special's script's menu (25017) and is told in 25018.
+MENU_ONLY_SCRIPTS = {
+    ('A_New_Start_Season_3.exp', ((25001, 108, 1), (25001, 132, 1), (25001, 219, 3), (25017, 104, 1))): (25017,),
+}
+
+
+def menu_only_scripts(record):
+    """The scripts split record `record` keeps only for a menu (MENU_ONLY_SCRIPTS), else ()."""
+    key = (record.get('pack') or {}).get('name'), tuple(tuple(answer) for answer in record.get('answers', ()))
+    return MENU_ONLY_SCRIPTS.get(key, ())
+
+
 def split_record(archive):
-    """The archive's split record, None without one. Raises ContentError for a malformed record."""
+    """The archive's split record, None without one (REPAIRS applied). Raises ContentError for a malformed record."""
     if RESOURCE not in archive.entries:
         return None
     data = archive.read(RESOURCE)
     if not data.startswith(MAGIC):
         return None
     try:
-        return normalize(json.loads(data[len(MAGIC):]))
+        record = normalize(json.loads(data[len(MAGIC):]))
     except (ValueError, UnicodeError, RecursionError) as error:
         raise ContentError(f'Invalid split episode record: {error}') from error
+    mended = REPAIRS.get((record['pack'].get('name'), tuple(tuple(answer) for answer in record['answers'])))
+    if mended is not None:
+        record['answers'] = [list(answer) for answer in mended]
+    return record
 
 
 def import_fields(archive):

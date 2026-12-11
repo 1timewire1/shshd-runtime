@@ -81,11 +81,14 @@ def _file(prefix, title):
 
 
 def _set(name, digest, chapters, *, common=(), halves, first_half, second_half, split, category=None):
-    """A season set: `chapters` (title, (pack, episode), file or None, scripts, extra answers, ends) in order; each is
-    started by answering `common`, then the halves menu (pc `halves`: 0 first half, 1 second), then the half's menu
-    (pc `first_half` or `second_half`) with its place in the half."""
+    """A season set: `chapters` (title, (pack, episode), file or None, scripts, extra answers, ends[, place]) in order;
+    each is started by answering `common`, then the halves menu (pc `halves`: 0 first half, 1 second), then the half's
+    menu (pc `first_half` or `second_half`) with its place in the half: its place in `chapters` unless given (a story
+    reached through another chapter's entry, as Paige's is through Holiday Special's)."""
     stories = []
-    for index, (title, (pack, episode), file, scripts, extra, ends) in enumerate(chapters):
+    for index, chapter in enumerate(chapters):
+        title, (pack, episode), file, scripts, extra, ends = chapter[:6]
+        index = chapter[6] if len(chapter) > 6 else index
         second = index >= split
         answers = tuple(common) + ((MENU, halves, int(second)),
                                    (MENU, second_half if second else first_half, index - split if second else index))
@@ -135,8 +138,10 @@ PACKS = {pack.name: pack for pack in (
          [(t, (1501, 10 * (k + 1)), _file(f'3_{k + 1}', t), s, (), ()) for k, (t, s) in enumerate(zip(_ANS3[:6], _pairs(25002, 6)))]
          + [(_ANS3[6], (1501, 70), '3_7_A_Fallon_Family_Christmas.exp', (25015,), (), ((25015, 2214),)),
             (_ANS3[7], (1501, 80), '3_8_Howards_Holidays.exp', (25017,), ((25017, 104, 0),), ((25017, 104),)),
+            # (Paige's is reached through Holiday Special's entry, the second half's fourth: 2026-12-11, it was given
+            # a fifth the menu doesn't have, so its menu was shown; episode_split.REPAIRS mends splits made so)
             (_PAIGE, (1501, 81), 'Paiges_Nightmare_After_Christmas.exp', (25017, 25018), ((25017, 104, 1),),
-             ((25017, 104),))],
+             ((25017, 104),), 7)],
          common=((MENU, 108, 1),), halves=132, first_half=158, second_half=219, split=4, category=_ANS_CATEGORY),
     # Side stories: the pack's opening menu picks one; the pack's own story keeps its identity.
     Pack('3_7_A_Fallon_Family_Christmas.exp', '2e821263cadeb0b5', 'side', (

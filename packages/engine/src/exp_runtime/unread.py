@@ -34,8 +34,9 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 4           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
-                            # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims)
+COUNT_VERSION = 5           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+                            # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
+                            # 5: a split episode's pack menus left out)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -408,13 +409,24 @@ def _whole(text):
             and '|' not in text)
 
 
-def count_programs(programs, paged=False, built=False, bracketed=None):
+def count_programs(programs, paged=False, built=False, bracketed=None, split=None):
     """The Count of an episode's scripts ({id: KiwiProgram}); `paged`: a BREW story's, its long lines split as it shows
     them (PAGED_PACKS); `built`: a calendar sim's, only its whole lines (BUILT_PACKS, _whole); `bracketed`: 'bare' for a
     story that shows its bracketed lines bare (BRACKET_PACKS), 'either' for one that may show them either way
-    (EITHER_BRACKET_PACKS)."""
+    (EITHER_BRACKET_PACKS); `split`: a split episode's record (episode_split.py), whose pack menus it passes unseen."""
     lines, answers = set(), set()
-    for program in programs.values():
+    # A split episode plays only its own scripts (`scripts`: loading another ends it) after answering its pack's menus for
+    # the player, the lines before them passed unseen (runtime._split_prelude). Neither those menus' answers nor a script
+    # it never plays is counted, or the episode could never be read whole (a tester's report, 2026-12-11: Volume 8
+    # Preview stuck at 90%, Valentine's welcome and its story menu counted).
+    kept = set(split['scripts']) if split and 'scripts' in split else None
+    if kept is not None:
+        from .episode_split import menu_only_scripts
+        kept -= set(menu_only_scripts(split))
+    answered = {(scene, pc) for scene, pc, _ in split['answers']} if split else set()
+    for number, program in programs.items():
+        if kept is not None and number not in kept:
+            continue
         script = _Script(program)
         script.scan()
         for pc, service, args in script.yields:
@@ -429,7 +441,7 @@ def count_programs(programs, paged=False, built=False, bracketed=None):
                              else ())
                 for text in script.texts(args[1] if service == MENU else args[0], pc):
                     labels = text.split('|') if service == MENU else [text.partition(OPTION_DETAIL)[0]]
-                    if service == MENU and _promo_choice(labels, questions):
+                    if service == MENU and (_promo_choice(labels, questions) or (number, pc) in answered):
                         continue
                     answers.update(label.replace('`', '').strip() for label in labels)
     answers = {answer for answer in answers if answer and '$' not in answer}
@@ -584,8 +596,10 @@ def measure(library, record):
         return None
     try:
         pack = record.get('pack_id') or 0
-        found = count_programs(library.open_episode(record['id']).programs, paged=pack in PAGED_PACKS,
-                               built=pack in BUILT_PACKS, bracketed=bracket_rule(pack))
+        from .runtime import split_of
+        resources = library.open_episode(record['id'])
+        found = count_programs(resources.programs, paged=pack in PAGED_PACKS, built=pack in BUILT_PACKS,
+                               bracketed=bracket_rule(pack), split=split_of(resources))
     except Exception as error:      # (a damaged or missing file: no mark)
         logging.warning('Unread: %s not counted: %s', record.get('name'), error)
         found = Count(frozenset(), frozenset())

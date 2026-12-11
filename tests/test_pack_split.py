@@ -143,6 +143,19 @@ class RecordTests(unittest.TestCase):
             starts = [story.answers for story in pack.stories]
             self.assertEqual(len(starts), len(set(starts)), pack.name)
 
+    def test_paiges_story_in_a_new_start_3_goes_through_holiday_specials_entry(self):
+        # 2026-12-11: it answered the second half's menu with a fifth entry the menu doesn't have, so the menu was shown
+        stories = {story.title: story for story in pack_split.PACKS['A_New_Start_Season_3.exp'].stories}
+        holiday, paige = stories['8: Holiday Special'], stories["Paige's Nightmare After Christmas"]
+        self.assertEqual(paige.answers[:-1], holiday.answers[:-1])
+        self.assertEqual((paige.answers[-1], holiday.answers[-1]), ((25017, 104, 1), (25017, 104, 0)))
+        made_so = split([(25001, 108, 1), (25001, 132, 1), (25001, 219, 4), (25017, 104, 1)], scripts=[25017, 25018])
+        made_so['pack'] = dict(made_so['pack'], name='A_New_Start_Season_3.exp')
+        found = episode_split.split_record(ExpArchive(encode_exp({episode_split.RESOURCE:
+                                                                  episode_split.split_bytes(made_so)})))
+        self.assertEqual(found['answers'], [list(answer) for answer in paige.answers])
+        self.assertEqual(episode_split.menu_only_scripts(found), (25017,))     # (Holiday Special's: not counted)
+
 
 def pack_archive():
     return archive({1: Metadata(31000, 1, ('A Pack',) * 5).to_bytes(),
