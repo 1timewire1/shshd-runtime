@@ -215,6 +215,7 @@
     turns 25 times a second rather than every frame, and stands still under Limited Animations); the word game from
     about 40 to 48 (its timer layer is cleared and drawn only where the timer and the running man are); '11's Memory
     for Word Grid from 49 to 52. A screen drawn on its own layer no longer clears the story's canvas again each frame.
+  - The word grid's turning haze no longer shows its corners on tall phones (from 9:16 up): it is a little larger there.
 - **A hinted typed answer opens with an empty field** (owner, 2026-12-09). With Choice Hints on, a typed
   puzzle whose field the story fills ("Guess" in Soul Searching and Cause of Death's Volume 8, "Password" in Love and
   War) now opens empty with the faint answer, instead of the word hiding it until you deleted it. Only until you type;

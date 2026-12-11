@@ -311,8 +311,13 @@ class HdWordRenderer:
 
     def turned_haze(self, game, size=FRAME):
         """The haze turned, the middle of it in the shape of `size` (HD's frame; a taller canvas's), at a quarter."""
-        turned = pygame.transform.rotate(self.haze(), -HAZE_SPIN * deco_ms(game) / 1000)
-        part = pygame.Rect(0, 0, size[0] // HAZE_TURNED_AT, size[1] // HAZE_TURNED_AT).clip(
+        haze = self.haze()
+        turned = pygame.transform.rotate(haze, -HAZE_SPIN * deco_ms(game) / 1000)
+        # (owner, 2026-12-10: on a tall phone the turning square's corners crossed the screen's.) It covers any turn only
+        # if its side is the canvas's diagonal: HD's 768 x 1024 (1280) fits in its 1456, a 9:16 phone's 768 x 1365 doesn't,
+        # so a taller canvas takes a smaller middle, enlarged more.
+        grow = max(1., math.hypot(*size) * 1.02 / (min(haze.get_size()) * HAZE_TURNED_AT))
+        part = pygame.Rect(0, 0, round(size[0] / (HAZE_TURNED_AT * grow)), round(size[1] / (HAZE_TURNED_AT * grow))).clip(
             pygame.Rect(0, 0, *turned.get_size()))
         part.center = turned.get_rect().center
         return turned.subsurface(part)

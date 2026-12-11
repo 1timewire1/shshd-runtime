@@ -46,6 +46,26 @@ class HazeTurnTest(unittest.TestCase):
             self.assertEqual(turns, [1000])
 
 
+class TallHazeCoverTest(unittest.TestCase):
+    def test_a_tall_canvas_never_shows_the_turning_hazes_corners(self):
+        # (owner, 2026-12-10, the g54's 768 x 1707) The haze is 1456 points square: a canvas whose diagonal is longer
+        # takes a smaller middle of it, so at any turn its corners stay off the screen; HD's frame is as it was.
+        renderer = HdWordRenderer.__new__(HdWordRenderer)
+        solid = pygame.Surface((364, 364), pygame.SRCALPHA)
+        solid.fill((200, 200, 200, 255))
+        renderer.haze = lambda: solid
+        for size in ((768, 1024), (768, 1365), (768, 1707)):
+            for degrees in range(0, 91, 5):
+                game = SimpleNamespace(visual_ms=0)
+                with mock.patch.object(desktop_word_hd, 'deco_ms', lambda game, d=degrees: d * 1000 / 20):
+                    part = renderer.turned_haze(game, size)
+                    whole = pygame.transform.smoothscale(part, size)
+                for corner in ((0, 0), (size[0] - 1, 0), (0, size[1] - 1), (size[0] - 1, size[1] - 1)):
+                    self.assertEqual(whole.get_at(corner).a, 255, (size, degrees, corner))
+        game = SimpleNamespace(visual_ms=0)
+        self.assertEqual(renderer.turned_haze(game, (768, 1024)).get_size(), (192, 256))
+
+
 class OverlayAreaTest(unittest.TestCase):
     def test_the_overlay_is_cleared_and_shown_only_where_it_was_drawn(self):
         from exp_runtime.desktop_choice import ChoiceRenderer
