@@ -39,7 +39,7 @@ def apply(workspace, project, operation):
         if changes.get('library'): changes['library'] = str(workspace.path(changes['library']))
         patch_record(project, changes, {'title', 'game', 'pack_id', 'episode_id', 'start', 'language', 'locales', 'library',
                                         'emoticons', 'episode_version', 'description', 'price', 'options', 'journal', 'optional_art',
-                                        'calendars'})
+                                        'calendars', 'speaker_names'})
     elif op in ('node', 'character'):
         key = operation['id']
         if not isinstance(key, str) or not key: raise ProjectError('An edit needs a nonempty ID')

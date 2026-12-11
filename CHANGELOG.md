@@ -13,6 +13,9 @@
 - The Creator's add-on window has a **Speakers** page for a Cause of Death add-on: each look's speaker type (also
   on the look's page), a lone portrait's, and portrait-less speakers by name; the MCP tool `addon_speaker` sets
   them too. A look left unset is named in the add-on's check once others are set.
+- Creator Cause of Death projects say who their people are: a Speaker type on each character (Characters…) and a
+  Speaker names… table for speakers who aren't characters. The export writes them as the episode's speaker key
+  (resource 10), names in every language it carries; Check names unset characters once anyone is typed.
 
 - **Story UI across games** (owner, 2026-12-09). Look's Story UI now also lists the other game's skins, after a
   line: Claire Hart Classic and Secret in the Shadows in SHS, High School Story in Cause of Death. They're read from the

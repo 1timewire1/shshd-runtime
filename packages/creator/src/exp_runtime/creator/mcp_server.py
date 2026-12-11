@@ -80,7 +80,8 @@ def create_server(root):
         {label, key, prefix}: owner-0 properties; quests are Set quest nodes)/optional_art ({"shshw" or "shsdsi":
         {"own picture": add-on picture}}: a DSi location by its left screen)/calendars (see calendar_preview and the
         Calendar notes in schema_get)/description (the episode info card's text, up to 2000 characters, '' for none;
-        other languages in locales[code].description)/price (the card's price line, up to 40 characters, '' for none).
+        other languages in locales[code].description)/price (the card's price line, up to 40 characters, '' for none)/
+        speaker_names (CoD: {line's speaker name: blue/pink/gray/person}, non-characters' types for the SHS look).
         Use project_get's revision."""
         return workspace.update(path, revision, changes)
 
@@ -94,7 +95,8 @@ def create_server(root):
     def edit_character(path: str, revision: str, character_id: str,
                        changes: dict | None = None, remove: bool = False) -> dict:
         """Edit reusable name, portrait, theme (SHS: 1 blue, 2 pink, 3 gray, 0 gold; Cause of Death: 3 an upright name, else
-        its standard one) and five expression asset IDs."""
+        its standard one), five expression asset IDs and speaker_type (Cause of Death: "blue", "pink", "gray" or null, who
+        they are for Story UI's Surviving High School look, which colours each speaker; null is gray)."""
         return workspace.character(path, revision, character_id, changes, remove)
 
     @edit_tool(name='graph_arrange')

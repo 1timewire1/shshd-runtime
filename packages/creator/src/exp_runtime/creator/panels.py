@@ -18,8 +18,22 @@ LIST_TEMPLATES = {
                       animate=True, timed=False, failure_next=-1, success_next=-2),
 }
 
+# Fields edited from a short list rather than typed (key: [(label, value)]).
+CHOICE_FIELDS = {
+    # GENDER_KEY_PLAN.md G4 (owner, 2026-12-10): who a Cause of Death character is, for Story UI's Surviving High School look.
+    'speaker_type': [('Not set (gray)', None), ('Blue', 'blue'), ('Pink', 'pink'), ('Gray', 'gray')],
+}
+NAME_TYPES = [('Person (yellow box)', 'person'), ('Blue', 'blue'), ('Pink', 'pink'), ('Gray (a thing)', 'gray')]
+
+
 def value_field(value, parent=None, key=None):
     """Return a widget and a typed getter; containers have their own row editor."""
+    if key in CHOICE_FIELDS:
+        widget = QComboBox(parent)
+        for label, choice in CHOICE_FIELDS[key]:
+            widget.addItem(label, choice)
+        widget.setCurrentIndex(max(0, widget.findData(value)))
+        return widget, widget.currentData
     if isinstance(value, (dict, list)):
         current = deepcopy(value)
         button = QPushButton(f'Edit {len(value)} ' + ('fields…' if isinstance(value, dict) else 'items…'), parent)
@@ -43,13 +57,16 @@ def value_field(value, parent=None, key=None):
 
 
 class RecordDialog(QDialog):
-    def __init__(self, record, parent=None, title='Edit fields'):
+    def __init__(self, record, parent=None, title='Edit fields', hidden=()):
         super().__init__(parent)
         self.setWindowTitle(title); self.resize(560, 650)
         layout = QVBoxLayout(self)
         scroll = QScrollArea(); scroll.setWidgetResizable(True)
         panel = QWidget(); form = QFormLayout(panel); self.getters = {}
         for key, value in record.items():
+            if key in hidden:                            # (kept as it is, not shown)
+                self.getters[key] = lambda value=deepcopy(value): deepcopy(value)
+                continue
             field, getter = value_field(value, self, key)
             field.setObjectName(key); self.getters[key] = getter
             form.addRow(key.replace('_', ' ').capitalize(), field)
@@ -66,9 +83,9 @@ class RecordDialog(QDialog):
 
 
 class ListDialog(QDialog):
-    def __init__(self, values, parent=None, title='Edit items', template=None):
+    def __init__(self, values, parent=None, title='Edit items', template=None, hidden=()):
         super().__init__(parent)
-        self.value = deepcopy(values); self.template = template
+        self.value = deepcopy(values); self.template = template; self.hidden = hidden
         self.setWindowTitle(title); self.resize(650, 480)
         layout = QVBoxLayout(self); self.items = QListWidget(); layout.addWidget(self.items)
         buttons = QHBoxLayout()
@@ -96,7 +113,7 @@ class ListDialog(QDialog):
         if isinstance(value, list):
             dialog = ListDialog(value, self)
         else:
-            dialog = RecordDialog(value if isinstance(value, dict) else {'value': value}, self)
+            dialog = RecordDialog(value if isinstance(value, dict) else {'value': value}, self, hidden=self.hidden)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.value[row] = dialog.value if isinstance(value, (list, dict)) else dialog.value['value']
             self.refresh(row)
@@ -126,6 +143,62 @@ class ListDialog(QDialog):
         row = self.items.currentRow(); other = row + delta
         if 0 <= row < len(self.value) and 0 <= other < len(self.value):
             self.value[row], self.value[other] = self.value[other], self.value[row]; self.refresh(other)
+
+
+class SpeakerNamesDialog(QDialog):
+    """Speakers who aren't characters, by the name a line shows (GENDER_KEY_PLAN.md G4): Person keeps SHS's yellow box,
+    Blue, Pink or Gray colour it (Gray for a thing: a phone, a radio). `found` are the story's own such speakers."""
+
+    def __init__(self, names, found=(), parent=None):
+        super().__init__(parent)
+        self.setWindowTitle('Speaker names'); self.resize(520, 480); self.found = list(found)
+        layout = QVBoxLayout(self)
+        note = QLabel("Story UI's Surviving High School look colours each speaker in a Cause of Death story. Give the "
+                      'type of each speaker who isn\'t one of your Characters, by the name their lines show. Anyone not '
+                      'listed is a person (the yellow box).')
+        note.setWordWrap(True); layout.addWidget(note)
+        self.table = QTableWidget(0, 2); self.table.setHorizontalHeaderLabels(['Name', 'Type'])
+        self.table.horizontalHeader().setStretchLastSection(True); layout.addWidget(self.table, 1)
+        for name, kind in sorted(names.items()):
+            self.add_row(name, kind)
+        buttons = QHBoxLayout()
+        for label, callback in (('Add', lambda: self.add_row('', 'person')), ('Add the story\'s speakers', self.add_found),
+                                ('Remove', self.remove_row)):
+            button = QPushButton(label); button.clicked.connect(callback); buttons.addWidget(button)
+        layout.addLayout(buttons)
+        done = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        done.accepted.connect(self.accept); done.rejected.connect(self.reject); layout.addWidget(done)
+
+    def add_row(self, name, kind):
+        row = self.table.rowCount(); self.table.insertRow(row)
+        self.table.setItem(row, 0, QTableWidgetItem(name))
+        box = QComboBox()
+        for label, value in NAME_TYPES:
+            box.addItem(label, value)
+        box.setCurrentIndex(max(0, box.findData(kind)))
+        self.table.setCellWidget(row, 1, box)
+
+    def names(self):
+        out = {}
+        for row in range(self.table.rowCount()):
+            item = self.table.item(row, 0)
+            name = ' '.join((item.text() if item else '').split())
+            if name:
+                out[name] = self.table.cellWidget(row, 1).currentData()
+        return out
+
+    def add_found(self):
+        listed = set(self.names())
+        for name in self.found:
+            if name not in listed:
+                self.add_row(name, 'person')
+
+    def remove_row(self):
+        if self.table.currentRow() >= 0:
+            self.table.removeRow(self.table.currentRow())
+
+    def accept(self):
+        self.value = self.names(); super().accept()
 
 
 class CutsceneDialog(QDialog):

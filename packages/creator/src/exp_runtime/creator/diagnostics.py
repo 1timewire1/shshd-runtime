@@ -75,6 +75,14 @@ def diagnose(project):
                           suggestion='Remove or rename this translation to match a current field key.')
         except (KeyError, TypeError, ValueError):
             pass  # Invalid structured tables already have a node diagnostic.
+    if project.game == 'cod' and not project.native and (project.speaker_names
+                                                         or any(c.speaker_type for c in project.characters)):
+        # GENDER_KEY_PLAN.md G4: once anyone has a speaker type, say who hasn't (gray in Story UI's SHS look).
+        unset = [c.name for c in project.characters if c.speaker_type is None]
+        if unset:
+            issue('speaker_type_unset', f'No speaker type for {", ".join(unset)}', field='characters', severity='warning',
+                  suggestion="Set each character's Speaker type (Characters…): unset is gray in Story UI's Surviving "
+                             'High School look.')
     reached, queue = set(), deque([project.start])
     while queue:
         key = queue.popleft()

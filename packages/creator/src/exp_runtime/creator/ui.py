@@ -27,7 +27,7 @@ from .model import (Choice, EMOTICONS, KINDS, OPERATORS, Node, Project, ProjectE
                     project_from_bytes, save_project, Character, is_audio, is_image, validate_structure)
 from .features import NAMES, parameters
 from .editing import Recovery, auto_layout, copy_nodes, paste_nodes
-from .panels import CutsceneDialog, DebugDialog, ListDialog, RecordDialog, TranslationsDialog
+from .panels import CutsceneDialog, DebugDialog, ListDialog, RecordDialog, SpeakerNamesDialog, TranslationsDialog
 from .live import LiveEditor
 from .sharing import SharingError, digest, guard, session_info
 
@@ -375,7 +375,8 @@ class Editor(QMainWindow):
         button = QPushButton('Add node')
         button.clicked.connect(lambda: self.add_node(self.node_kind.currentData()))
         toolbox.addWidget(button)
-        for label, callback in (('Characters…', self.characters), ('Translations…', self.translations),
+        for label, callback in (('Characters…', self.characters), ('Speaker names…', self.speaker_names),
+                                ('Translations…', self.translations),
                                 ('Emoticon images…', self.emoticon_images), ('Quest journal…', self.quest_journal),
                                 ('Optional art…', self.optional_art), ('Calendars…', self.calendars_panel),
                                 ('Add-ons and settings…', self.addon_settings),
@@ -1538,10 +1539,29 @@ class Editor(QMainWindow):
         if self.project.native:
             self.error('Original character definitions remain in their native instructions.'); return
         dialog = ListDialog([asdict(c) for c in self.project.characters], self, 'Characters',
-                            template=asdict(Character(uuid.uuid4().hex[:10], theme=1 if self.project.game == 'cod' else 2)))
+                            template=asdict(Character(uuid.uuid4().hex[:10], theme=1 if self.project.game == 'cod' else 2)),
+                            hidden=() if self.project.game == 'cod' else ('speaker_type',))
         if dialog.exec() == QDialog.DialogCode.Accepted:
             try:
                 candidate = deepcopy(self.project); candidate.characters = [Character(**r) for r in dialog.value]
+                validate_structure(candidate)
+                self.remember(); self.project = candidate; self.refresh()
+            except (ValueError, TypeError) as error: self.error(error)
+
+    def speaker_names(self):
+        """Speakers who aren't characters, by name, for Story UI's Surviving High School look (GENDER_KEY_PLAN.md G4)."""
+        if self.project.game != 'cod':
+            QMessageBox.information(self, 'Speaker names', 'Only Cause of Death stories need these: SHS gives each speaker '
+                                    'their colour itself (each line\'s Color).')
+            return
+        characters = {c.name for c in self.project.characters}
+        found = sorted({' '.join(n.speaker.split()) for n in self.project.nodes
+                        if n.kind in ('dialogue', 'choice', 'input') and n.speaker.strip() and not n.character
+                        and n.speaker not in characters})
+        dialog = SpeakerNamesDialog(self.project.speaker_names, found, self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            try:
+                candidate = deepcopy(self.project); candidate.speaker_names = dialog.value
                 validate_structure(candidate)
                 self.remember(); self.project = candidate; self.refresh()
             except (ValueError, TypeError) as error: self.error(error)

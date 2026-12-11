@@ -22,6 +22,7 @@ from exp_runtime.addons import RESOURCE as ADDON_RESOURCE, requires_bytes
 from exp_runtime.episode_version import RESOURCE as VERSION_RESOURCE, version_bytes
 from exp_runtime.episode_info import RESOURCE as INFO_RESOURCE, info_bytes
 from exp_runtime.episode_languages import RESOURCE as LANGUAGES_RESOURCE, languages_bytes
+from exp_runtime.episode_speakers import RESOURCE as SPEAKERS_RESOURCE, speakers_bytes
 from exp_runtime.presentation import RESOURCE as PRESENTATION_RESOURCE, presentation_bytes
 # An answer's Hint as Choice Hints' silent mark, service 79's resource (the engine's choice_hints.HINT_MARK_NAMES; the core
 # compiler needs only the formats package, so the numbers are kept here too).
@@ -794,6 +795,46 @@ def game_theme(project, theme):
     return (3 if theme == 3 else 1) if project.game == 'cod' else theme
 
 
+SPEAKER_TYPE_NUMBERS = {'person': 0, 'blue': 1, 'pink': 2, 'gray': 3}
+
+
+def speaker_record(project, characters):
+    """The episode's speaker key (resource 10, exp_runtime.episode_speakers; GENDER_KEY_PLAN.md G4), as
+    (characters by script number, names), or None when nothing is set: what Story UI's Surviving High School look over a
+    Cause of Death story colours each speaker. A typed character by their number; a character with no art speaks named
+    lines, so by name too; Speaker names by name, and a one-off portrait speaker of that name by number. A name is keyed
+    in every language the episode carries, as the line shows it (a translated name is still theirs)."""
+    from exp_runtime.episode_languages import STORY_LANGUAGES
+    if project.game != 'cod' or project.native:
+        return None
+    by_number, names = {}, {}
+
+    def every_language(key, fallback):
+        texts = {translated(project, key, fallback), fallback}
+        texts |= {project.locales.get(code, {}).get(key) or '' for code in STORY_LANGUAGES}
+        return {' '.join(text.split()) for text in texts if text and text.strip()}
+
+    artless = artless_characters(project)
+    for c in project.characters:
+        if c.speaker_type is None:
+            continue
+        by_number[characters[c.id]] = SPEAKER_TYPE_NUMBERS[c.speaker_type]
+        if c.id in artless:
+            for name in every_language(f'character.{c.id}.name', c.name):
+                names.setdefault(name, SPEAKER_TYPE_NUMBERS[c.speaker_type])
+    typed = project.speaker_names
+    for key, number in characters.items():          # (one-off portrait speakers: (name, portrait, theme))
+        if isinstance(key, tuple) and typed.get(key[0]) in ('blue', 'pink', 'gray'):
+            by_number[number] = SPEAKER_TYPE_NUMBERS[typed[key[0]]]
+    for name, kind in typed.items():
+        names[name] = SPEAKER_TYPE_NUMBERS[kind]
+    for node in project.nodes:                      # (their name as each language shows it)
+        if node.speaker in typed and not node.character:
+            for name in every_language(f'node.{node.id}.speaker', node.speaker):
+                names.setdefault(name, SPEAKER_TYPE_NUMBERS[typed[node.speaker]])
+    return (by_number, names) if by_number or names else None
+
+
 def artless_characters(project):
     """{id: character} of the characters that never show a portrait: none of their own, no expression images, and no node
     that gives them art or a new name mid-episode (character art 72, a look picked 73, rename 49). Their lines compile as
@@ -1300,6 +1341,11 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
     described = description_record(project)
     if described is not None:
         resources[INFO_RESOURCE] = info_bytes(*described)
+    # Who its people are, for Story UI's Surviving High School look (owner, 2026-12-10; GENDER_KEY_PLAN.md G4).
+    resources.pop(SPEAKERS_RESOURCE, None)
+    speakers = speaker_record(project, characters)
+    if speakers is not None:
+        resources[SPEAKERS_RESOURCE] = speakers_bytes(characters=speakers[0], names=speakers[1])
     return Compilation(encode_exp(resources), locations, variables, shared,
                        {key: value for key, value in characters.items() if isinstance(key, str)})
 

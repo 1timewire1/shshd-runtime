@@ -117,6 +117,9 @@ class Asset:
     addon: str = ''
 
 
+SPEAKER_TYPES = ('blue', 'pink', 'gray')   # (Character.speaker_type; speaker_names adds 'person')
+
+
 @dataclass
 class Character:
     id: str
@@ -124,6 +127,9 @@ class Character:
     portrait: int | None = None
     theme: int = 2
     expressions: list[int | None] = field(default_factory=list)
+    # shshd-runtime: who they are for Story UI's Surviving High School look over a Cause of Death story ('blue', 'pink',
+    # 'gray'; None: not set, drawn gray), written to the episode's speaker key (GENDER_KEY_PLAN.md G4; owner, 2026-12-10).
+    speaker_type: str | None = None
 
 
 @dataclass
@@ -167,6 +173,9 @@ class Project:
     optional_art: dict = field(default_factory=dict)
     # shshd-runtime: the story's calendars (calendar.py; CREATOR_CALENDAR_DESIGN.md), BREW's school days and events.
     calendars: list[dict] = field(default_factory=list)
+    # shshd-runtime: the types of speakers who aren't characters, by the name a line shows ('blue', 'pink', 'gray', or
+    # 'person' for SHS's yellow box): a radio, an announcer, a one-off portrait speaker (GENDER_KEY_PLAN.md G4).
+    speaker_names: dict = field(default_factory=dict)
 
     def node(self, node_id):
         return next(node for node in self.nodes if node.id == node_id)
@@ -283,6 +292,14 @@ def _validate_addons(project):
 def validate_structure(project: Project):
     _validate_addons(project)
     """Check data types and sizes, while allowing unfinished stories to save."""
+    if not isinstance(project.speaker_names, dict) or len(project.speaker_names) > 500:
+        raise ProjectError('Speaker names are at most 500 names, each with its type')
+    for name, kind in project.speaker_names.items():
+        _string(name, 'speaker name', 200)
+        if not name.strip() or name != ' '.join(name.split()):
+            raise ProjectError(f'Speaker name {name!r}: give it as a line shows it, without extra spaces')
+        if kind not in (*SPEAKER_TYPES, 'person'):
+            raise ProjectError(f'Speaker name {name}: its type is one of {", ".join(SPEAKER_TYPES)} or person')
     _string(project.title, 'episode title', 1000)
     _string(project.start, 'start node ID', 100)
     _string(project.library, 'library location', 4096)
@@ -354,6 +371,8 @@ def validate_structure(project: Project):
             raise ProjectError('Character IDs must be nonempty and unique')
         character_ids.add(character.id)
         _integer(character.theme, 0, 3, 'Character color')
+        if character.speaker_type not in (None, *SPEAKER_TYPES):
+            raise ProjectError(f'{character.name}: a speaker type is one of {", ".join(SPEAKER_TYPES)} (or none)')
         if not isinstance(character.expressions, list) or len(character.expressions) not in (0, 5):
             raise ProjectError('Character expressions need exactly five slots')
         for resource in (character.portrait, *character.expressions):
@@ -520,6 +539,10 @@ def project_from_record(data):
         data.setdefault('journal', [])
         data.setdefault('optional_art', {})
         data.setdefault('calendars', [])
+        data.setdefault('speaker_names', {})
+        for character in data.get('characters') or ():
+            if isinstance(character, dict):
+                character.setdefault('speaker_type', None)
         for node in data['nodes']:
             for option in node.get('options', ()):
                 if isinstance(option, dict):

@@ -297,6 +297,24 @@ rules), `addon_preview_file`, `addon_pack`, `addon_install`
 and `project_move_to_addon`. The packer itself is
 `exp_runtime.addon_pack`.
 
+## Speaker types (Cause of Death)
+
+Story UI's **Surviving High School** look draws a Cause of Death story in SHS HD's boxes and colours each speaker blue,
+pink or gray, which Cause of Death's own episodes don't say (owner, 2026-12-10; GENDER_KEY_PLAN.md G4). A Cause of
+Death project says it for its own people:
+
+- **Characters…**: each character's **Speaker type** (Blue, Pink, Gray, or Not set, which is gray). It's who they are, so
+  it holds whatever portrait they show. SHS projects don't show it: SHS gives each speaker their colour itself.
+- **Speaker names…**: speakers who aren't characters, by the name their lines show: a phone or a radio (Gray), an
+  announcer (Person keeps SHS's yellow box), or a one-off portrait speaker (Blue or Pink). **Add the story's speakers**
+  lists the story's own.
+- Once anyone has a type, Check names the characters still unset.
+
+The export writes them as the episode's speaker key (resource 10, [SCHEMA.md](SCHEMA.md)); names are keyed in every
+language the episode carries. Nothing is written when nothing is set. Art taken from an add-on is typed in the add-on
+(its **Speakers** page, [Making an add-on](#making-an-add-on)); the episode's own type wins. In MCP: `character_edit`'s
+`speaker_type` and `project_update`'s `speaker_names`.
+
 ## Episode version
 
 **Version**, beside Pack and Episode, is the episode's version (None, or 1–65535; [SCHEMA.md](SCHEMA.md#episode-version-extension-shshd-runtime)). With one, importing a newer export replaces an older copy of the episode in a player's library instead of sitting beside it; an episode with a game in progress is asked about first. The `.expproj` keeps it as `episode_version` (projects saved before it have none), importing an export brings it back, and MCP's `project` edit takes it.
