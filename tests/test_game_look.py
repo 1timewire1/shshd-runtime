@@ -184,8 +184,13 @@ def mark(resource_id):
 class SpeakerKeyTests(unittest.TestCase):
     """S4: SHS HD's look in Cause of Death colours each speaker by the speaker key (owner, 2026-12-10)."""
 
-    def look(self, keys=None, table=None):
+    def look(self, keys=None, table=None, own=None):
         content = Bytes('cod episode', 'cod')
+        if own is not None:                     # the episode's own resources: its key (resource 10), as an archive holds it
+            import json
+            from exp_runtime.episode_speakers import MAGIC, RESOURCE
+            data = own if isinstance(own, bytes) else MAGIC + json.dumps(own).encode()
+            content.archive = mock.Mock(entries={RESOURCE: 0, 30: 0}, read=lambda number: data)
         content.library = KeyedLibrary(keys or {})
         table = table or mock.Mock(FACES={mark(10): 2, mark(11): 1}, NAMES={'Television': 3, 'Voice': 0, 'Figure': 2})
         patcher = mock.patch.object(game_look.GAMES['cod'], 'speaker_types', lambda: table, create=True)
@@ -265,6 +270,47 @@ class SpeakerKeyTests(unittest.TestCase):
         look = self.look()
         engine = Engine({4: [10, 11], 5: [12]})
         self.assertEqual([game_look.character_type(look, engine, c) for c in (4, 5)], [2, 3])
+
+
+class EpisodeKeyTests(unittest.TestCase):
+    """G1 (GENDER_KEY_PLAN.md, owner 2026-12-10): a story's own episode carries a key too, with its characters by number
+    (a Creator episode's own people, whatever picture shows), winning over the add-ons' and Cause of Death's."""
+
+    look = SpeakerKeyTests.look
+
+    def test_the_episodes_characters_names_and_faces_win(self):
+        own = {'format': 'shshd-speakers', 'version': 1, 'faces': {mark(11): 2}, 'names': {'Voice': 1},
+               'characters': {'4': 2, '5': 1}}
+        keys = {'chc': {'version': 1, 'faces': {mark(11): 3}, 'names': {'Voice': 3}}}
+        look = self.look(keys, own=own)
+        faces, names, characters = game_look.speaker_key(look)
+        self.assertEqual((faces[mark(11)], faces[mark(10)], names['Voice'], characters), (2, 2, 1, {4: 2, 5: 1}))
+        engine = Engine({4: [11], 5: [10], 6: [12]})
+        line = lambda character, **more: dict({'presentation_mode': 1, 'theme': 1, 'emphasis_theme': 1,
+                                               'visible_character_id': character, 'expression': 0, 'speaker': ''}, **more)
+        self.assertEqual([game_look.look_line(look, engine, line(c))[0]['theme'] for c in (4, 5, 6)], [2, 1, 3])
+        self.assertEqual([game_look.character_type(look, engine, c) for c in (4, 5, 6)], [2, 1, 3])
+        self.assertEqual(game_look.look_line(look, engine, line(-1, presentation_mode=3, speaker='Voice'))[1], 1)
+
+    def test_an_episode_without_a_key_or_with_a_broken_one_adds_nothing(self):
+        self.assertEqual(game_look.speaker_key(self.look())[2], {})
+        with self.assertLogs(level='WARNING'):
+            self.assertEqual(game_look.speaker_key(self.look(own=b'\xff not json'))[2], {})
+        for bad in ({'format': 'shshd-speakers', 'version': 2, 'characters': {'4': 1}},
+                    {'format': 'shshd-speakers', 'version': 1, 'characters': {'4': 7}},
+                    {'format': 'shshd-speakers', 'version': 1, 'characters': {'x': 1}}):
+            with self.assertLogs(level='WARNING'):              # (a bad key: none of it, never part of one)
+                self.assertEqual(game_look.speaker_key(self.look(own=bad))[2], {})
+        self.assertIsNone(game_look.episode_speaker_types(mock.Mock(archive=mock.Mock(entries={30: 0}))))
+
+    def test_the_record_round_trips_and_refuses_a_type_that_isnt_one(self):
+        from exp_runtime import episode_speakers as record
+        data = record.speakers_bytes(characters={4: 2, 12: 1}, names={'Radio': 3, 'Voice': 0})
+        archive = mock.Mock(entries={record.RESOURCE: 0}, read=lambda number: data)
+        self.assertEqual(record.episode_speakers(archive), ({}, {'Radio': 3, 'Voice': 0}, {4: 2, 12: 1}))
+        for bad in (dict(characters={4: 0}), dict(names={'X': 4}), dict(faces={'ab': 0})):
+            with self.assertRaises(ValueError):
+                record.speakers_bytes(**bad)
 
 
 class CauseOfDeathKeyTests(unittest.TestCase):

@@ -4,6 +4,10 @@
 
 ### Added
 
+- An episode can carry its own speaker key (resource 10, `episode_speakers.py`): its characters' types by number,
+  and names and pictures as an add-on's key. SHS HD's look over a Cause of Death story reads it after Cause of
+  Death's and the add-ons' keys, and it wins. The Creator will write it for its Cause of Death projects.
+
 - **Story UI across games** (owner, 2026-12-09). Look's Story UI now also lists the other game's skins, after a
   line: Claire Hart Classic and Secret in the Shadows in SHS, High School Story in Cause of Death. They're read from the
   other game's library as they are, so nothing needs importing twice; with that library gone the choice reads as Auto.

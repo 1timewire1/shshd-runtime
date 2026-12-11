@@ -10,8 +10,9 @@ Cause of Death's "Surviving High School" choice (the value 'shs', S4) is the sam
 the SHS library holds SHS HD's iPad bundle (owner: HD only). SHS HD colours a speaker by type (1 blue, 2 pink, 3 gray) and
 Cause of Death gives everyone the same one, so that look takes each speaker's type from a key instead (`speaker_type`,
 `look_line`): Cause of Death's own (cod/speaker_types.py, picture fingerprints and names) and each add-on's
-(its resource SPEAKER_TYPES, 26949: Claire Hart's from tools/translate/ch_speaker_key.py). A picture no key holds is gray; a named line without a portrait whose name no key
-holds keeps SHS's own yellow named-line box.
+(its resource SPEAKER_TYPES, 26949: Claire Hart's from tools/translate/ch_speaker_key.py) and the story's own episode's
+(episode_speakers, its resource 10: a Creator episode's, with its characters by number; GENDER_KEY_PLAN.md G1). A picture no key holds is
+gray; a named line without a portrait whose name no key holds keeps SHS's own yellow named-line box.
 
 `LookResources` is that pair: an episode's (or the main menu's) resources whose interface reads go to the other game's
 library, opened read only (`look_library`: never activated, never writing its content checks). `look_resources` gives it
@@ -171,9 +172,11 @@ class LookResources:
 # ---------------------------------------------------------------- speaker types (S4)
 
 def speaker_key(resources):
-    """(faces, names) for a look that colours speakers by type over a game that has none (SHS HD's over Cause of
-    Death's), or None: {picture fingerprint: type} and {speaker name: type, 0 for SHS's yellow named-line box}, Cause of
-    Death's own merged with each add-on's key (`addon_speaker_types`; an add-on's entries win). Kept on the look."""
+    """(faces, names, characters) for a look that colours speakers by type over a game that has none (SHS HD's over Cause
+    of Death's), or None: {picture fingerprint: type}, {speaker name: type, 0 for SHS's yellow named-line box} and
+    {script character number: type}. Cause of Death's own, merged with each add-on's key (`addon_speaker_types`) and then
+    the story's own episode's (`episode_speaker_types`): the later wins, the episode being the most particular. Only an
+    episode's key has characters (an add-on's numbers would mean nothing in another story). Kept on the look."""
     if getattr(resources, 'look_content', None) is None:
         return None
     kept = resources.__dict__.get('_speaker_key')
@@ -182,7 +185,7 @@ def speaker_key(resources):
     key = None
     other, content = getattr(resources.library, 'game_id', None), getattr(resources.look_content, 'library', None)
     if other == 'shs' and getattr(content, 'game_id', getattr(resources.look_content, 'game_id', None)) == 'cod':
-        faces, names = {}, {}
+        faces, names, characters = {}, {}, {}
         table = getattr(GAMES.get('cod'), 'speaker_types', None)
         if table is not None:
             table = table()
@@ -191,7 +194,12 @@ def speaker_key(resources):
         for extra_faces, extra_names in addon_speaker_types(resources.look_content):
             faces.update(extra_faces)
             names.update(extra_names)
-        key = (faces, names)
+        own = episode_speaker_types(resources.look_content)
+        if own is not None:
+            faces.update(own[0])
+            names.update(own[1])
+            characters.update(own[2])
+        key = (faces, names, characters)
     resources.__dict__['_speaker_key'] = (key,)
     return key
 
@@ -216,6 +224,18 @@ def addon_speaker_types(content):
         if parsed is not None:
             out.append(parsed)
     return out
+
+
+def episode_speaker_types(content):
+    """(faces, names, characters) of the story's own episode's key (episode_speakers, resource 10 of the episode itself),
+    or None. A Creator episode writes it for its own people (GENDER_KEY_PLAN.md G1/G4). A broken key is left out with a
+    warning: its speakers stay gray."""
+    from .episode_speakers import episode_speakers
+    try:
+        return episode_speakers(getattr(content, 'archive', None))
+    except Exception as error:
+        logging.warning('Story UI: the episode\'s speaker key could not be read: %s', error)
+        return None
 
 
 def parse_speaker_types(data):
@@ -252,8 +272,11 @@ def portrait_type(resources, portrait):
 
 
 def character_type(resources, engine, character):
-    """A character's type as the look draws it (the choice page's), from their first picture; their property 651
-    outside a key."""
+    """A character's type as the look draws it (the choice page's): the episode key's for them, else from their first
+    picture; their property 651 outside a key."""
+    key = speaker_key(resources)
+    if key is not None and character in key[2]:
+        return key[2][character]
     variants = engine.character_art_variants.get(character, ()) if character is not None and character >= 0 else ()
     theme = speaker_type(resources, variants[0]) if variants and variants[0] > 0 else None
     if theme is None:
@@ -279,10 +302,12 @@ def look_line(resources, engine, details, emphasis=None):
         narration = named if named in (1, 2, 3) else None
     else:
         character = details.get('visible_character_id', -1)
-        variants = engine.character_art_variants.get(character, ()) if character >= 0 else ()
-        expression = details.get('expression') or 0
-        asset = variants[expression % len(variants)] if variants else None
-        theme = speaker_type(resources, asset)
+        theme = key[2].get(character)                    # (an episode's own character: theirs, whatever picture shows)
+        if theme is None:
+            variants = engine.character_art_variants.get(character, ()) if character >= 0 else ()
+            expression = details.get('expression') or 0
+            asset = variants[expression % len(variants)] if variants else None
+            theme = speaker_type(resources, asset)
         if theme is None:
             theme = details.get('theme')
     own = theme if mode != 3 else narration

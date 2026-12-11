@@ -594,3 +594,21 @@ art is, which the episode's own pictures no longer tell; the library files the
 episode by it. A split made before its game shared the art (whole copies) is
 made again with `art` as its library opens (`pack_split.share_art`): the same
 bytes a fresh split gives, carrying the old copy (`carries`).
+
+## Episode speaker key extension (shshd-runtime)
+
+An episode may contain resource **10** beginning with `SHSHD-SPEAKERS` and a
+NUL byte, followed by UTF-8 JSON with `format: "shshd-speakers"`, `version: 1`
+and optionally `characters` (`{"4": 2}`: script character number to type),
+`names` (speaker name of a named line without a portrait to type, 0 for SHS's
+yellow named-line box) and `faces` (picture fingerprint, `hd_twins.fingerprint`,
+to type), types 1 blue, 2 pink, 3 gray (`episode_speakers.py`; owner,
+2026-12-10, GENDER_KEY_PLAN.md G1). SHS HD's look over a Cause of Death story
+(Story UI "Surviving High School") colours each speaker by type, which Cause of
+Death's own episodes don't carry: it reads Cause of Death's key, each add-on's
+(the add-on's resource 26949, ADDONS.md) and then this one, which wins; a
+character the episode types keeps it whatever picture they show. The Creator
+writes it for a Cause of Death project's characters. A malformed record is set
+aside with a warning (its speakers stay gray). Resource 10 was free in every
+Cause of Death and SHS episode (checked 2026-12-10). Native players and
+upstream exp-runtime never read resource 10.
