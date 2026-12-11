@@ -469,7 +469,7 @@ confirmation or notice, which `state` shows as `window`), `open TITLE` (or an
 id prefix; of several imported copies, the newest), `run-until KIND [SECONDS]` (lines advance until that screen, or the
 first stop it can't pass, a skip prompt included), `wait`, `timing on|off` (fps, median, p90, worst frame, and each
 frame of 100 ms or more with the command running and what showed after it), `profile on|off [WORD]` (cProfile on the
-app's thread; the costliest calls, only those naming WORD if given; `profile off save NAME` writes the whole profile as NAME.prof beside the shots, for `get` and a computer's pstats), `music [seek S [play|set_pos]]` (the mixer's stream; `seek` times moving the loaded cue to S seconds, ms, as Resume does or with set_pos), `pinch FACTOR [MS] [MOVES]` (not on iOS, which has no pygame; two scripted
+app's thread; the costliest calls, only those naming WORD if given; `profile off save NAME` writes the whole profile as NAME.prof beside the shots, for `get` and a computer's pstats), `music [seek S [play|set_pos]]` (the mixer's stream; `seek` times moving the loaded cue to S seconds, ms, as Resume does or with set_pos), `layers` (the open story's last frame: the window, the frame, and each layer's size beside the area it fills and whether it has alpha, whether the frame is covered and the UI canvas empty: a layer not its area's size is resampled every frame), `pinch FACTOR [MS] [MOVES]` (not on iOS, which has no pygame; two scripted
 fingers on the open story tree, through Android's own pinch, or a stand-in of it on a desktop), `shot NAME [inline]` (with
 `inline`, the PNG in the reply), `log [N]` (the app's last log lines), `tap X Y` and `drag X1 Y1 X2 Y2 [MS]` (pointer
 events in window pixels, delivered inside the app), `files [PATH]`, `get PATH` and `put PATH BASE64` (the app's data
@@ -505,7 +505,8 @@ also lists its names (slot, name, object, found), the count, score, multiplier, 
 each Power-Up's uses left, the markers shown and `view` (zoom and centre). `play press [VALUE]` is the player's press:
 the go-ahead or the game's button, a cell for SHS '11's Memory and Reflex, a key code (`nr_arena.KEY_BITS`) or menu pick
 on New Rules' arena, football's tap or a play (0-8), the word game's option; `play cells A B C` drags through the word
-grid's cells (its report gives the board and width; `play press` taps off the board). Football's, the word game's and the
+grid's cells (its report gives the board and width; `play press` taps off the board); `play drag I J I2 J2` is a finger
+on the X360 jewel puzzle, down on row I column J (1-8), moved to I2 J2 and lifted once the cursor gets there. Football's, the word game's and the
 grid's report says which they want (added in v1.1.1's full check, 2026-11-22: they were not drivable before). High
 School Story's bubble game reports its phase, slide, score, time left, stars and best, and its live bubbles and targets
 with `at`, their place in its 768 x 1024 frame pixels: `play press` says yes to its questions and goes on past a slide

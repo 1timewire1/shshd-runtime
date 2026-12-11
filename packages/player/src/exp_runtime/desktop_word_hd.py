@@ -323,8 +323,17 @@ class HdWordRenderer:
         shown = self.__dict__.get('_tall_haze_shown')
         if (shown is None or shown[0] is not game or shown[3] != size
                 or not 0 <= game.visual_ms - shown[1] < HAZE_QUICK_MS):
-            half = pygame.transform.smoothscale(self.turned_haze(game, size), (size[0] // 2, size[1] // 2))
-            shown = self._tall_haze_shown = game, game.visual_ms, pygame.transform.scale(half, size), size
+            # Into the same two surfaces each time (pygame's `dest`): a new frame-sized one a turn made the enlargement
+            # 8 ms of a g54 frame (2026-12-10), and below 40 fps the haze turns every frame.
+            surfaces = self.__dict__.get('_tall_haze_surfaces')
+            if surfaces is None or surfaces[1].get_size() != size:
+                half_size = (size[0] // 2, size[1] // 2)
+                surfaces = self._tall_haze_surfaces = (pygame.Surface(half_size, pygame.SRCALPHA).convert_alpha(),
+                                                       pygame.Surface(size, pygame.SRCALPHA).convert_alpha())
+            half, whole = surfaces
+            pygame.transform.smoothscale(self.turned_haze(game, size), half.get_size(), half)
+            pygame.transform.scale(half, size, whole)
+            shown = self._tall_haze_shown = game, game.visual_ms, whole, size
         return shown[2]
 
     def tall_scene(self, game, background_id):

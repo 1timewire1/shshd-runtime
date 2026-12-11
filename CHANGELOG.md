@@ -201,6 +201,11 @@
     (both keep their picture while nothing moves), and the minute's autosave pauses a story about half as long.
   - SHS's football game went from about 27 to 55 frames a second (its help panel is kept, and the turf is copied
     rather than blended).
+  - Mini-games: High School Story's bubble game went from 52 to 59 frames a second (over its opaque background the
+    canvas is opaque, and nothing is drawn under it), and SHS '11's Memory and Reflex from 53 to 58 (the canvas is
+    cleared once, not twice). The word grid's haze takes about 2 ms less of each frame in play (it is enlarged into
+    the same picture each time). Claire Hart's rounds, the BREW catch game, the jewel puzzle, both New Rules arenas
+    and Cause of Death's story screens already held 52-60 and are unchanged.
 - **A hinted typed answer opens with an empty field** (owner, 2026-12-09). With Choice Hints on, a typed
   puzzle whose field the story fills ("Guess" in Soul Searching and Cause of Death's Volume 8, "Password" in Love and
   War) now opens empty with the faint answer, instead of the word hiding it until you deleted it. Only until you type;

@@ -226,7 +226,12 @@ class Shs11MemoryRenderer:
         for frame, (x, width) in zip(grid['frames'], grid['places']):
             piece = self.piece(grid['picture'], frame)
             if frame[2] != width:
-                piece = pygame.transform.smoothscale(piece, (round(width * ART), piece.get_height()))
+                key = ('stretched', grid['picture'], tuple(frame[:4]), width)       # (made once, not every frame)
+                stretched = self._images.get(key)
+                if stretched is None:
+                    stretched = self._images[key] = pygame.transform.smoothscale(
+                        piece, (round(width * ART), piece.get_height()))
+                piece = stretched
             surface.blit(piece, (round(x * ART), self.grid_y))
         tiles = spec['tiles']
         numbers = spec['numbers']
@@ -322,12 +327,14 @@ class Shs11MemoryRenderer:
         size = self.canvas_size()
         if self.canvas is None or self.canvas.get_size() != size:
             self.canvas = pygame.Surface(size, pygame.SRCALPHA)
+            self.canvas.fill((0, 0, 0, 0))
         if size == FRAME:
             self.dy = 0
             self.draw_game(session, self.canvas)
             return
+        # Only the game's 3:4 is drawn on (draw_game clears it): the bands above and below stay clear as made. Clearing
+        # the whole taller canvas as well was 3.5 ms of a g54 frame (2026-12-10).
         self.dy = (size[1] - FRAME[1]) // 2
-        self.canvas.fill((0, 0, 0, 0))
         self.draw_game(session, self.canvas.subsurface((0, self.dy, *FRAME)))
 
     def draw_game(self, session, surface):

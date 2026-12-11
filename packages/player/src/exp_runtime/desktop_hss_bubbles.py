@@ -68,7 +68,7 @@ class HssBubblesRenderer:
         self.top_pad = 0                # in canvas pixels)
         self.size = FRAME
         self._game = None
-        self._cover = None              # (background, size, surface)
+        self._cover = None              # (background, size, surface, opaque)
 
     fills_frame = True                  # the canvas is the frame's shape (Desktop: story_fills_frame)
 
@@ -98,12 +98,18 @@ class HssBubblesRenderer:
         key = (game.background, self.size)
         if self._cover is None or self._cover[:2] != key:
             picture = self.picture(BACKGROUND_BASE + game.background)
+            # An opaque background (HSS's are) as an opaque copy, for an opaque canvas: see draw. Judged on the picture
+            # itself and scaled without its alpha: smoothscale leaves an opaque picture's alpha at 251-253 here and there.
+            from .desktop import opaque_enough
+            solid = opaque_enough(picture, 255)
+            if solid:
+                picture = pygame.opaque(picture.convert())
             scale = max(self.size[0] / picture.get_width(), self.size[1] / picture.get_height())
             if abs(scale - 1) > 1e-6:
                 picture = pygame.transform.smoothscale(picture, (max(self.size[0], round(picture.get_width() * scale)),
                                                                  max(self.size[1], round(picture.get_height() * scale))))
             x, y = (picture.get_width() - self.size[0]) // 2, (picture.get_height() - self.size[1]) // 2
-            self._cover = (*key, picture.subsurface((x, y, *self.size)).copy())
+            self._cover = (*key, picture.subsurface((x, y, *self.size)).copy(), solid)
         return self._cover[2]
 
     def drop_images(self):
@@ -196,10 +202,18 @@ class HssBubblesRenderer:
         game = session.engine.hss_bubbles
         self._game = game
         self.size = self.canvas_size()
-        if self.canvas is None or self.canvas.get_size() != self.size:
-            self.canvas = pygame.Surface(self.size, pygame.SRCALPHA)
+        cover = self.cover(game)
+        # Over an opaque background the canvas is opaque too: the background is copied rather than blended, and the
+        # player draws nothing under a canvas that hides the whole frame (Desktop._frame_covered). With its alpha
+        # channel both were a third of a g54 frame (2026-12-10).
+        solid = self._cover[3]
+        if (self.canvas is None or self.canvas.get_size() != self.size
+                or self.__dict__.get('_canvas_solid') != solid):
+            self.canvas = (pygame.opaque(pygame.Surface(self.size).convert()) if solid
+                           else pygame.Surface(self.size, pygame.SRCALPHA))
+            self._canvas_solid = solid
         surface = self.canvas
-        surface.blit(self.cover(game), (0, 0))
+        surface.blit(cover, (0, 0))
         self.buttons = []
         closing = {e['corner']: e for e in game.effects if e['kind'] == CLOSE}
         for target in game.targets:

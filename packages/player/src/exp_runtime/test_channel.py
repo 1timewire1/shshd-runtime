@@ -2063,6 +2063,31 @@ class Commands:
             out['maps'] = _maps()
         return out
 
+    def do_layers(self, rest):
+        """The open story's last frame as layers (2026-12-10, for profiling): the window, the frame, and each layer's
+        size beside the area it fills, with whether it has an alpha channel. A layer not its area's size is resampled
+        every frame, and one with alpha is blended rather than copied."""
+        game = self._need_game()
+
+        def surface(name):
+            found = getattr(game, name, None)
+            if found is None or not hasattr(found, 'get_size'):
+                return None
+            return dict(size=list(found.get_size()), alpha=bool(found.get_masks()[3]))
+        frame = getattr(game, 'bg_viewport', None)
+        picture = getattr(game, 'picture_frame', None)
+        return dict(ok=True, window=list(game.window.get_size()), frame=list(frame) if frame is not None else None,
+                    picture_frame=list(picture) if picture is not None else None,
+                    viewport=list(game.viewport) if getattr(game, 'viewport', None) is not None else None,
+                    **{name: surface(name) for name in ('canvas', 'story_layer', 'under_layer', 'edge_layer')},
+                    story_fills_frame=bool(getattr(game, 'story_fills_frame', False)),
+                    under_fills_frame=bool(game.__dict__.get('under_fills_frame')),
+                    story_below=bool(getattr(game, 'story_below', False)),
+                    covered=bool(game._frame_covered(None)) if hasattr(game, '_frame_covered') else None,
+                    canvas_empty=bool(game._canvas_empty()) if hasattr(game, '_canvas_empty') else None,
+                    canvas_drawn=list(game.canvas.get_bounding_rect()) if getattr(game, 'canvas', None) is not None
+                    else None)
+
     def do_gc(self, rest):
         """Live Python objects by type after a full collection (`gc nocollect` only counts): `types` gives the story's
         big objects (sessions, VMs, renderers, surfaces), so a copy kept by mistake shows as a count above one."""
@@ -2343,7 +2368,8 @@ class Commands:
         arena, a row on its menu; football's tap, or a play 0-8; the word game's option N); `play cells A B C` (the word
         grid: a drag through those cells; `play press` a tap off its board); the HSS bubble game: `play press`, `play no`,
         `play drop [ID]`; Claire Hart's rounds: `play find NAME|SLOT`, `play miss`, `play hint`,
-        `play powerup focus|locator|clairvoyance|time_warp`, `play pick SLOT` (the Psychic Locator), `play continue`."""
+        `play powerup focus|locator|clairvoyance|time_warp`, `play pick SLOT` (the Psychic Locator), `play continue`; the
+        X360 jewel puzzle: `play drag I J I2 J2` (a finger down on row I column J, moved to I2 J2 and lifted, 1-8)."""
         game = self._need_game()
         words = rest.split(None, 1)
         if not words:
@@ -2358,6 +2384,8 @@ class Commands:
             return self._claire_play(verb, arg)
         if name == 'hss_bubbles':
             return self._bubbles_play(verb, arg)
+        if name == 'x360_puzzle' and verb == 'drag':
+            return self._puzzle_drag(session, arg)
         if name == 'word_grid' and verb in ('press', 'cells'):
             # (v1.1.1 check, 2026-11-22) The word grid: a drag through cells (`play cells 0 1 2`, down on the first,
             # through the rest, up on the last), or `play press`, a tap off the board (its rules pages, its results).
@@ -2403,6 +2431,24 @@ class Commands:
                 return dict(ok=False, error=f'the word game takes an option, 0 to {len(options) - 1}')
             return self._act(lambda: game.command(('choose', value)))
         return dict(ok=False, error=f'no mini-game is open ({name})')
+
+    def _puzzle_drag(self, session, arg):
+        """The jewel puzzle's finger (2026-12-10, for profiling its matches): down on a jewel, over to another cell in its
+        row or column, held until the cursor gets there (tick steps it after the finger), then lifted."""
+        try:
+            i, j, i2, j2 = (int(word) for word in arg.split())
+        except ValueError:
+            return dict(ok=False, error='play drag takes a row and column, then the row and column to drag to (1-8)')
+        from .x360_games import RUNNING
+        game = session.engine.x360_puzzle
+        if game is None or game.phase != RUNNING:
+            return dict(ok=False, error='the puzzle is not running')
+        game.grab(i, j)
+        game.drag(i2, j2)
+        result = yield from self._until(lambda: (game.cursor_i, game.cursor_j) == (game.target or [i2, j2]) or
+                                        game.target is None, 2.0, quiet=True)
+        game.let_go()
+        return dict(result, cursor=[game.cursor_i, game.cursor_j])
 
     def _bubbles_play(self, verb, arg):
         """High School Story's bubble game: `play press` (yes to a question, the next slide, the goals' OK), `play no`, or
