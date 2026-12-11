@@ -671,6 +671,54 @@ class NewRulesShimTests(unittest.TestCase):
         found = self.nr.announcements(source, {'kim': {0}, 'jake': {3}}, Counter(), {0: 0, 3: 1})
         self.assertEqual(sorted(found.values()), [0, 3])       # her: Kim, not Jake; "play as next" names no one
 
+    def twin_pair(self, lines):
+        """(twin, ours): a smartphone-style twin and a New Rules script telling `lines` ((text, speaker, switch)), the
+        twin switching the player (74) before each line with a switch; a speaker None is narration."""
+        twin_words, twin_code, our_words, our_code = [], [], [], []
+        for text, speaker, switch in lines:
+            if switch is not None:
+                twin_code += [(0x1A, switch), call(74, 1)]
+            if speaker is None:
+                twin_code += [(0x1A, 32), (0x1A, len(twin_words)), (0x1A, 0), call(65, 3)]
+                our_code += [(0x1A, len(our_words)), call(43, 1)]
+            else:
+                twin_code += [(0x1A, len(twin_words)), (0x1A, speaker), (0x1A, 0), call(13, 3)]
+                our_code += [(0x1A, len(our_words)), (0x1A, speaker), call(40, 2)]
+            twin_words += text_words(text.upper())          # the twins are cased; New Rules is lowercase
+            our_words += text_words(text)
+        return program(*twin_code, 0x33, words=twin_words), program(*our_code, 0x33, words=our_words)
+
+    def test_a_paired_story_switches_the_player_where_its_twin_does(self):
+        # ROADMAP 4.16: the twin's switch goes on the line telling the same as the twin's next line, and a switch
+        # before the twin's first line is the start; TWIN_SWITCH_SKIPS leave the twins' wrong switches out.
+        lines = [('meanwhile, at the mall...', None, 2), ('we need a plan, and fast!', 2, None),
+                 ('sure thing, chief. what now?', 0, None), ('a girl walks into the room.', None, None),
+                 ('what is going on in here?', 4, 4), ('nothing much, just planning.', 2, None),
+                 ('later, back at the house...', None, 0), ('home sweet home, at last!', 0, None)]
+        twin, ours = self.twin_pair(lines)
+        episode = self.nr.Episode(9, 'Test', {25001: ours})
+        pcs = [i.pc for i in ours.instructions if i.opcode == 0x1f]
+        self.assertEqual(self.nr.twin_cast([[twin]], episode), {2: 2, 0: 0, 4: 4})
+        switches, start, unmatched = self.nr.twin_switches([[twin]], episode)
+        self.assertEqual((switches, start, unmatched), ({(25001, pcs[0]): 2, (25001, pcs[4]): 4,
+                                                         (25001, pcs[6]): 0}, 2, 0))
+        skipped, _, _ = self.nr.twin_switches([[twin]], episode, frozenset(('what is going on in here',)))
+        self.assertNotIn((25001, pcs[4]), skipped)
+        self.assertIn((25001, pcs[6]), skipped)
+
+    def test_a_twin_switch_goes_on_the_copy_followed_by_the_same_lines(self):
+        # a line told in two branches: the switch goes on the copy whose next lines are the twin's
+        twin, _ = self.twin_pair([('the hallway is quiet today.', None, None), ('hello there, everyone!', 1, 1),
+                                  ('the first branch goes on.', 0, None), ('and it keeps on going.', 1, None)])
+        _, other = self.twin_pair([('hello there, everyone!', 1, None), ('the other branch is here.', 0, None),
+                                   ('with lines of its own.', 1, None)])
+        _, first = self.twin_pair([('hello there, everyone!', 1, None), ('the first branch goes on.', 0, None),
+                                   ('and it keeps on going.', 1, None)])
+        episode = self.nr.Episode(9, 'Test', {25001: other, 25002: first})
+        pc = next(i.pc for i in first.instructions if i.opcode == 0x1f)
+        switches, _, _ = self.nr.twin_switches([[twin]], episode)
+        self.assertEqual(switches, {(25002, pc): 1})
+
     def test_a_round_of_jumping_cursor_choices_becomes_a_word_game(self):
         # a round function: two choices of a good (0) and a bad (1) answer, counting good answers in a word -> B
         words = text_words('think!') + text_words('yes!') + text_words('um...') + [0]

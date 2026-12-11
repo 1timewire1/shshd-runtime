@@ -268,6 +268,11 @@
   The older choice box draws them the same way.
 
 ### Fixed
+- New Rules translations make the player who their smartphone versions do, at the same lines, instead of guessing
+  from choices and the narrator (ROADMAP 4.16): choices show the player, as the smartphone stories' do. Best Party
+  Ever's Truth or Dare keeps Brendan as the player until the scene changes, since both its choices are his (the
+  smartphone story switches to Spike as he walks in). Stories with no smartphone version keep the guesses. The stories
+  are at version 4; their text is unchanged.
 - New Rules translations' casing, from a read of every line of all 51 stories (owner, 2026-12-11): Best Party Ever's
   myPod, "Press OK to start" and the other mini-game and survey strings, a story's title inside a line only where its
   smartphone version writes it so ("the concert", "a skate video"), Andy Cannelloni's title, about 70 single lines our

@@ -194,6 +194,7 @@ def main(argv=None):
         dictionary = exact = None
         titles = []
         games = []
+        twins = []
         if args.library and downloads:
             import casing
             import pairs
@@ -201,9 +202,11 @@ def main(argv=None):
                                                                   twin_files=twin_files)
             if twin is not None:
                 games = pairs.twin_word_games(downloads, args.library, twin)
+            twins = casing.twin_records(downloads, args.library, twin_of=twin, twin_files=twin_files)
         data, report = newrules.translate(episode, art, music=music, casing_dictionary=dictionary, casing_exact=exact,
                                           twin_games=games, casing_titles=titles, hires_art=hires_art,
-                                          borrow_from=full, addon=addon, arena=args.arena)
+                                          borrow_from=full, addon=addon, arena=args.arena,
+                                          twin_programs=twin_scripts(args.library, twins) if twins else None)
         target = args.out / f'NR_{episode.download_id:02d}_{safe(episode.title)}.exp'
         target.write_bytes(data)
         print(f'{path.name}: {episode.title!r} -> {target} ({len(data) // 1024} KB, {report.looks} looks, '
@@ -217,6 +220,20 @@ def main(argv=None):
             review.write_text(''.join(f'{count}\t{word}\n' for word, count in report.unknown.most_common()),
                               encoding='utf-8')
             print(f'  {len(report.unknown)} words left lowercase for review: {review.name}')
+        if report.twin_switches or report.twin_unmatched:
+            print(f'  player switches from the twin: {report.twin_switches} lines'
+                  + (f', {report.twin_unmatched} switches with no matching line' if report.twin_unmatched else ''))
+
+
+def twin_scripts(library, records):
+    """Each twin's scripts (ROADMAP 4.16: the player switches newrules.translate takes), in resource order."""
+    from exp_runtime.exp import ExpArchive
+    result = []
+    for record in records:
+        archive = ExpArchive((Path(library) / record['file']).read_bytes())
+        result.append([newrules.decode_program(archive.read(r)) for r in sorted(archive.entries)
+                       if archive.read(r)[:4] == b'kiwi'])
+    return result
 
 
 def translate_shs11(args):

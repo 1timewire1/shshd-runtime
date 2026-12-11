@@ -114,6 +114,17 @@ ABBREVIATION = re.compile(r"(?:\b(?:mr|mrs|ms|dr|vs|jr|sr|st)\.|(?<![A-Za-z.])(?
                           re.IGNORECASE)
 
 
+def twin_records(expd_folder, library, twin_of=None, twin_files=()):
+    """The library records of the episodes telling the download `twin_of`'s story (pairs.related), or of a built-in
+    story's twin files (`twin_files`, by name)."""
+    import pairs as pairing
+    records = list(pairing.related(Path(expd_folder), Path(library), twin_of)) if twin_of is not None else []
+    if twin_files:
+        manifest = json.loads((Path(library) / 'library.json').read_text(encoding='utf-8'))
+        records += [record for record in manifest['episodes'] if record.get('name') in twin_files and 'file' in record]
+    return records
+
+
 def learn_from_library(expd_folder, library, exclude=(), twin_of=None, twin_files=()):
     """The dictionary learned from every New Rules download paired with a library episode (pairs.py), and, for the
     download named `twin_of`, the strings of the episodes telling its story (`pairs.related`: its twin, or both
@@ -134,10 +145,7 @@ def learn_from_library(expd_folder, library, exclude=(), twin_of=None, twin_file
                   for _, t in strings(decode_program(archive.read(r)))]
         data.append(([t for p in episode.scripts.values() for _, t in strings(p)], theirs))
     titles, related = [], []
-    records = list(pairing.related(Path(expd_folder), Path(library), twin_of)) if twin_of is not None else []
-    if twin_files:
-        manifest = json.loads((Path(library) / 'library.json').read_text(encoding='utf-8'))
-        records += [record for record in manifest['episodes'] if record.get('name') in twin_files and 'file' in record]
+    records = twin_records(expd_folder, library, twin_of, twin_files)
     if records:
         for record in records:
             archive = ExpArchive((Path(library) / record['file']).read_bytes())

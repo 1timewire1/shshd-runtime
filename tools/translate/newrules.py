@@ -25,7 +25,7 @@ import nr_art
 
 # The stories' version (episode_version.py): a newer one replaces an older copy on import, and a rebuild at the same
 # version replaces it too. Raise it when a build must never be replaced by an earlier one.
-STORY_VERSION = 3                       # 3: the owner's casing read (2026-12-11, casing.owner_fixes) changed every story
+STORY_VERSION = 4                       # 3: the owner's casing read (2026-12-11, casing.owner_fixes); 4: twin player switches (4.16)
 NAMED_VERSION = 3                       # 2: named lines without a portrait as the owner set them (2026-11-18): off-stage
                                         # portraits, things gray, crowds yellow, voices by speaker, no all-capital names;
                                         # 3: the casing read, as STORY_VERSION
@@ -183,6 +183,8 @@ class Report:
     calls: dict = field(default_factory=dict)       # (New Rules service, argc) -> count
     unmapped: dict = field(default_factory=dict)
     looks: int = 0
+    twin_switches: int = 0                          # lines the twins' player switches went on (twin_switches)
+    twin_unmatched: int = 0                         # twin switches whose line no New Rules line tells
     owner_named: int = 0                            # named lines the owner's 2026-11-18 rules changed (NAMED_VERSION)
     unknown_look_sites: int = 0
     unknown: Counter = field(default_factory=Counter)      # words casing left lowercase (the review list)
@@ -406,7 +408,8 @@ def music_resource(index):
 
 
 def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing_dictionary=None, casing_exact=None,
-              twin_games=(), casing_titles=(), hires_art=None, borrow_from=None, addon=None, arena=False):
+              twin_games=(), casing_titles=(), hires_art=None, borrow_from=None, addon=None, arena=False,
+              twin_programs=None):
     """The SHS `.exp` bytes for one New Rules episode. `addon`: the resource IDs the New Rules addon holds (its archive's
     entries), which the episode then leaves out and reads from the addon it declares; None to carry its own copies.
     `hires_art`: the X1i jar's parts, for the second, HD-sized
@@ -417,7 +420,9 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
     `borrow_from`: the full story a retelling (King of Diss Lite) takes its lines' expressions and its voices' colours
     from (borrowed_presentation). `arena`: where the player has New Rules' minigame arena (SHS 70(ARENA_QUERY)), the
     minigames play there as New Rules wrote them, else as today: a built-in story's library calls enter the library's
-    games (library_game), and a download's platform queries before an arena round answer 2 (arena_code)."""
+    games (library_game), and a download's platform queries before an arena round answer 2 (arena_code).
+    `twin_programs`: the smartphone twins' scripts (a list per twin), whose player switches the story takes
+    (twin_switches, ROADMAP 4.16); without them the player is guessed (scene_players, announcements, choosers)."""
     report = report or Report()
     resources = {}
     sexes = {}
@@ -483,12 +488,32 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
     backdrop = art.backdrop() if FRAME_BACKDROP not in held else None
     if backdrop is not None:
         resources[FRAME_BACKDROP] = nr_art.png(backdrop)
+    switches = None
+    if twin_programs:
+        switches, twin_start, report.twin_unmatched = twin_switches(
+            twin_programs, episode, TWIN_SWITCH_SKIPS.get(episode.download_id, frozenset()))
+        import casing
+        for key, who in TWIN_SWITCH_LINES.get(episode.download_id, {}).items():
+            for rid, program in episode.scripts.items():
+                texts = dict(casing.strings(program))
+                for i in program.instructions:
+                    if i.opcode == 0x1f and i.operand >> 8 in SWITCH_LINE_SERVICES \
+                            and any(line.startswith(key) for line in call_texts(program, i.pc, i.operand & 255,
+                                                                                  texts)):
+                        switches[rid, i.pc] = who
+        report.twin_switches = len(switches)
+        if not switches and report.twin_unmatched > 1:      # its twins switch, but none of their lines are here (the
+            switches = None                                 # '11 Demos' excerpts): the guesses, as before
     for rid, program in sorted(episode.scripts.items()):
         rewriter = Rewriter(program, zero_gap=True)
         guards = keyboard_guards(program)
         arena_pcs, arena_guards = arena_code(program) if arena and episode.library is None else ((), ())
-        players = scene_players(program, names, scores)
-        handovers = announcements(program, names, scores, sexes)
+        if switches is None:
+            players = scene_players(program, names, scores)
+            handovers = announcements(program, names, scores, sexes)
+        else:
+            players = {'start': twin_start} if twin_start is not None and rid - episode.script_offset == 25001 else {}
+            handovers = {}
         # Arena rounds are the downloads'; a built-in story's timed menus are its own (Dancing Queen's "choose a move!").
         rounds = word_games(program) if episode.library is None else {}
         quiet = game_transitions(program, set(rounds), {pc for pc, _, _ in library_calls(program)})
@@ -522,6 +547,11 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
             elif service in DROPPED:
                 rewriter.redirect(pc, 'drop', lambda s: s.result(0))
             elif handler is not None:
+                who = (switches or {}).get((rid, pc))
+                if who is not None:                         # the twin's switch, before this line
+                    def redirect(at, key, build, who=who, plain=rewriter.redirect):
+                        return plain(at, ('twin player', who, key), lambda s: (set_player(s, who), build(s)))
+                    rewriter.redirect = redirect
                 handler(rewriter, pc, argc, dict(last_line=last_line, rid=rid, bank_of=bank_of, report=report,
                                                  program=program, music=music, names=names, primary=primary,
                                                  service=service, keyboard_guards=guards, scores=scores,
@@ -529,7 +559,10 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
                                                  scene_players=players, announcements=handovers,
                                                  player=player, episode_id=episode.download_id, sexes=sexes,
                                                  quiet_transitions=quiet, borrowed=borrowed,
-                                                 borrowed_themes=borrowed_themes, extra_speaker=extra_speaker))
+                                                 borrowed_themes=borrowed_themes, extra_speaker=extra_speaker,
+                                                 paired=switches is not None))
+                if who is not None:
+                    del rewriter.redirect                   # the instance's wrapper: back to Rewriter.redirect
             else:
                 report.unmapped[key] = report.unmapped.get(key, 0) + 1
                 rewriter.redirect(pc, ('unmapped', service), lambda s: s.result(0))
@@ -894,7 +927,7 @@ def choice(rewriter, pc, argc, context):
     names_speaker = who is not None or title is not None and title.startswith('$')
 
     def build(s):
-        if who is not None:
+        if who is not None and not context.get('paired'):
             set_player(s, who)
         s.text(CHOICE_TITLE); s.arg(2)
         if names_speaker:
@@ -903,7 +936,7 @@ def choice(rewriter, pc, argc, context):
             s.arg(1)
         padded_limit(s, 4)
         s.push(TIMEOUT_OPTION)
-        s.push(who if who is not None else -2 if context.get('player', True) else NARRATOR)
+        s.push(who if who is not None and not context.get('paired') else -2 if context.get('player', True) else NARRATOR)
         s.push(-1); s.push(1)
         s.call(1, 8)
     rewriter.redirect(pc, ('choice', names_speaker, who, context.get('player', True)), build)
@@ -920,7 +953,7 @@ def begin_choice(rewriter, pc, argc, context):
     names_speaker = who is not None or title is not None and title.startswith('$')
 
     def build(s):
-        if who is not None:
+        if who is not None and not context.get('paired'):
             set_player(s, who)
         s.text(CHOICE_TITLE)
         if names_speaker:
@@ -931,7 +964,7 @@ def begin_choice(rewriter, pc, argc, context):
         s.push(TIMEOUT_OPTION)
         if who is None and not context.get('player', True):
             s.push(NARRATOR)                                # no player: the narrator's choice
-        elif who is None:
+        elif who is None or context.get('paired'):
             push_player(s)
         else:
             s.push(who)
@@ -1078,6 +1111,315 @@ def announcements(program, names, scores, sexes=None):
         if who is not None:
             result[pc] = who
     return result
+
+
+# ROADMAP 4.16 (owner, 2026-12-11): a story with a smartphone twin makes the player who the twin does, where the twin
+# does: each of the twin's switches (74 with a constant) goes on the New Rules line telling the same text as the twin's
+# next line after it, in place of the guesses (scene_players, announcements, choosers), which stay for stories with no
+# twin. The two number their casts alike (Brendan 0, Spike 1, Howard 2...). TWIN_SWITCH_SKIPS are the twins' own wrong
+# switches, left out (the smartphone stories get them with ROADMAP 3.61's corrective layer): download -> the normalized
+# text of the twin line the switch comes before. Best Party Ever: the twin makes Spike the player as he walks in on the
+# Truth or Dare, but both of that scene's choices are Brendan's, so Brendan stays until the scene changes (owner).
+TWIN_SWITCH_SKIPS = {16: frozenset(('what s his problem',))}
+# Switches the twins make that no reading of their code places: download -> {how the normalized line starts: the
+# character it makes the player}. Quest Rewards re-enters its own script after a choice and picks the scene from a
+# saved number, so its switches to Brendizzle after Brendan's "(I should...)" (the riddle: consult Hanid Smythe, hear
+# it again or stall) and "(What should I do? Should I...)" (come clean or fight) land on whichever answer comes next.
+TWIN_SWITCH_LINES = {28: {'i d just like a moment to consult with my associate here': 1,
+                          'well it s just that you see': 1,
+                          'i ve got a small piece of fluff in my ear': 1,
+                          'hanid smythe i i haven t exactly been honest with you': 1,
+                          'hanid smythe i m sorry to do this to you': 1}}
+SWITCH_LINE_SERVICES = frozenset((40, 41, 42, 43, 11, 12))
+# The twins' services that show text (ENGINE_ABI.md): lines (13, 15, 65, 76), choices, a message; not a title card
+# (8), which New Rules shows as no line.
+TWIN_LINE_SERVICES = frozenset((13, 15, 65, 76, 1, 2, 33))
+SWITCH_TEXT_MIN = 12
+SWITCH_STOP_TEXTS = frozenset(('make your choice',))
+
+
+# The text arguments (0-based) of the services twin_switches reads: New Rules' (TEXT_ARGUMENTS) and the twins' SHS
+# services (ENGINE_ABI.md). A negative first word of 40-42, 13 or 15 is a mode, and the words after it move up one.
+SWITCH_TEXT_ARGUMENTS = {40: (0,), 41: (1,), 42: (1,), 43: (0,), 11: (0, 1), 12: (0,),
+                         13: (0,), 15: (1,), 65: (1,), 76: (1,), 8: (0, 1), 1: (0, 1), 2: (0, 1), 33: (0, 1)}
+
+
+def call_texts(program, pc, argc, texts, minimum=SWITCH_TEXT_MIN):
+    """The normalized texts (casing.norm) a call is given as constants in its text arguments, at least `minimum`
+    letters long (long enough to tell a line by)."""
+    import casing
+    base = program.previous_data_count or 0
+    values = pushed_values(program, pc, argc)
+    positions = SWITCH_TEXT_ARGUMENTS.get(program.instructions[pc].operand >> 8, ())
+    shift = 1 if program.instructions[pc].operand >> 8 in (40, 41, 42, 13, 15) and values and values[0] is not None \
+        and values[0] < 0 else 0
+    found = []
+    for position in positions:
+        if position + shift >= len(values) or values[position + shift] is None:
+            continue
+        value = values[position + shift]
+        text = texts.get(value, texts.get(value - base))
+        if text is None:
+            continue
+        key = casing.norm(text)
+        if len(key) >= max(minimum, 1) and key not in SWITCH_STOP_TEXTS:
+            found.append(key)
+    return found
+
+
+def shown_next(program, pc, texts, steps=400, switch_stops=True, services=TWIN_LINE_SERVICES,
+               minimum=SWITCH_TEXT_MIN):
+    """The pc of the first call showing text (call_texts) that runs from `pc` on: straight on, through unconditional
+    jumps, into called code (SAVE_RETURN, then a jump) and back out after it, taking a branch's fall-through; None at
+    the script's return or end, or (with `switch_stops`) another switch (74) first."""
+    instructions, seen, returns = program.instructions, set(), []
+    while 0 <= pc < len(instructions) and steps and (pc, len(returns)) not in seen:
+        seen.add((pc, len(returns)))
+        steps -= 1
+        i = instructions[pc]
+        if i.opcode == 0x1f:
+            if i.operand >> 8 == 74 and switch_stops:
+                return None
+            if i.operand >> 8 in services and call_texts(program, pc, i.operand & 255, texts, minimum):
+                return pc
+        if i.opcode == 0x29:
+            pc = i.operand
+        elif i.opcode == 0x28:
+            pc = (pc + (i.operand - 0x10000 if i.operand > 0x7fff else i.operand)) & 0xffff
+        elif i.opcode == 0x42:                              # SAVE_RETURN: a call, which resumes at pc + 2
+            returns.append(pc + 2)
+            pc += 1
+        elif i.opcode == 0x43:                              # RETURN: back after the call, if it was followed in
+            if not returns:
+                return None
+            pc = returns.pop()
+        elif i.opcode == 0x33:
+            return None
+        else:
+            pc += 1
+    return None
+
+
+def shown_first(program, pc, texts, steps=3000):
+    """The pcs of the first lines (call_texts, TWIN_LINE_SERVICES) every path from `pc` reaches: both ways at each
+    branch, through jumps and calls; a path stops at its first line, another switch (74), a return or the end."""
+    instructions, found, seen = program.instructions, set(), set()
+    stack = [(pc, ())]
+    while stack and steps:
+        pc, returns = stack.pop()
+        while 0 <= pc < len(instructions) and steps and (pc, returns) not in seen:
+            seen.add((pc, returns))
+            steps -= 1
+            i = instructions[pc]
+            if i.opcode == 0x1f:
+                if i.operand >> 8 == 74:
+                    break
+                if i.operand >> 8 in TWIN_LINE_SERVICES and call_texts(program, pc, i.operand & 255, texts, 1):
+                    found.add(pc)                           # a short line too ("What the...?!"): it comes first
+                    break
+            if i.opcode == 0x29:
+                pc = i.operand
+            elif i.opcode == 0x28:
+                pc = (pc + (i.operand - 0x10000 if i.operand > 0x7fff else i.operand)) & 0xffff
+            elif 0x2a <= i.opcode <= 0x2e:                  # a branch: both ways
+                stack.append(((pc + (i.operand - 0x10000 if i.operand > 0x7fff else i.operand)) & 0xffff, returns))
+                pc += 1
+            elif i.opcode == 0x42:
+                returns = returns + (pc + 2,)
+                pc += 1
+            elif i.opcode == 0x43:
+                if not returns:
+                    break
+                pc, returns = returns[-1], returns[:-1]
+            elif i.opcode == 0x33:
+                break
+            else:
+                pc += 1
+    return sorted(found)
+
+
+SWITCH_CONTEXT = 3                      # twin_switches: the lines after a switch's line that must tell the same
+
+
+def following(program, pc, texts, count=SWITCH_CONTEXT, services=TWIN_LINE_SERVICES):
+    """The normalized texts of the `count` lines shown after the one at `pc` (one shown twice counted once)."""
+    found, visited = [], {pc}
+    first = call_texts(program, pc, program.instructions[pc].operand & 255, texts)[:1]
+    while len(found) < count:
+        pc = shown_next(program, pc + 1, texts, switch_stops=False, services=services)
+        if pc is None or pc in visited:                     # the end, or a loop back to a line already seen
+            break
+        visited.add(pc)
+        key = call_texts(program, pc, program.instructions[pc].operand & 255, texts)[0]
+        if key not in first + found:
+            found.append(key)
+    return found
+
+
+def alike(a, b):
+    """Two normalized lines tell the same: equal, one starts the other (New Rules splits some of the twins' lines), or
+    one ends the other but for a word or two (New Rules drops an opening "Ha!")."""
+    return a == b or min(len(a), len(b)) >= 20 and (a.startswith(b) or b.startswith(a)
+                                                     or abs(len(a) - len(b)) <= 6 and (a.endswith(b) or b.endswith(a)))
+
+
+TWIN_SPOKEN = frozenset((13, 15, 65, 76))                # the twins' lines (not title cards or choices)
+
+
+def speakers(program, services, texts):
+    """{normalized line: character} for a program's spoken lines naming their character by a constant: New Rules' 40
+    ([mode], text, character...) or the twins' 13 (text, character...) and 65 (character, text...)."""
+    found = {}
+    for i in program.instructions:
+        if i.opcode != 0x1f or i.operand >> 8 not in services:
+            continue
+        service, argc = i.operand >> 8, i.operand & 255
+        values = pushed_values(program, i.pc, argc)
+        keys = call_texts(program, i.pc, argc, texts)
+        if not keys or len(values) < 2:
+            continue
+        if service == 65:
+            who = values[0]
+        elif service == 40 and values[0] is not None and values[0] < 0:
+            who = values[2] if len(values) > 2 else None
+        else:
+            who = values[1]
+        if who is not None and 0 <= who < 200:
+            found[keys[0]] = who
+    return found
+
+
+def twin_cast(twin_programs, episode):
+    """{twin character: New Rules character}, by which of ours most often speaks the lines a twin character does."""
+    import casing
+    ours = {}
+    for program in episode.scripts.values():
+        ours.update(speakers(program, (40,), dict(casing.strings(program))))
+    votes = {}
+    for programs in twin_programs:
+        for program in programs:
+            for key, who in speakers(program, (13, 65), dict(casing.strings(program))).items():
+                if key in ours:
+                    votes.setdefault(who, {}).setdefault(ours[key], 0)
+                    votes[who][ours[key]] += 1
+    return {who: max(counts, key=counts.get) for who, counts in votes.items()}
+
+
+def line_before(program, pc, texts):
+    """The pc of the line (SWITCH_LINE_SERVICES, call_texts) shown before the one at `pc` in code order, or None."""
+    for at in range(pc - 1, -1, -1):
+        i = program.instructions[at]
+        if i.opcode == 0x1f and i.operand >> 8 in SWITCH_LINE_SERVICES and call_texts(program, at, i.operand & 255,
+                                                                                         texts, 1):
+            return at
+    return None
+
+
+def lines_between(program, pc, key, texts):
+    """How many lines (any length) run from the one at `pc` to the next line telling `key`: 1 for the line right
+    before it."""
+    count = 0
+    while pc is not None and count < 10:
+        count += 1
+        pc = shown_next(program, pc + 1, texts, switch_stops=False, minimum=1)
+        if pc is not None and key in call_texts(program, pc, program.instructions[pc].operand & 255, texts):
+            return count
+    return 1
+
+
+def twin_switches(twin_programs, episode, skips=frozenset()):
+    """({(rid, pc): character} for the New Rules lines (SWITCH_LINE_SERVICES) the twins' switches go on, the player at
+    the start (the twin's switch before its first line, else None), and the twins' switches no line matched).
+    `twin_programs`: each twin's scripts in order. A switch's line is the first one the twin shows after it; it goes on
+    the New Rules lines telling the same (alike) whose next lines (SWITCH_CONTEXT) tell the same as the twin's next
+    ones, the best-matching copies where a line is told in several places (a short line in two scenes, a scene copied
+    per branch)."""
+    import casing
+    ours = {}                                               # normalized text -> [(rid, pc)]
+    our_texts = {}
+    for rid, program in sorted(episode.scripts.items()):
+        texts = our_texts[rid] = dict(casing.strings(program))
+        for i in program.instructions:
+            if i.opcode == 0x1f and i.operand >> 8 in SWITCH_LINE_SERVICES:
+                for key in call_texts(program, i.pc, i.operand & 255, texts):
+                    ours.setdefault(key, []).append((rid, i.pc))
+    keys = sorted(ours)
+
+    def places(key, after):
+        candidates = [place for line in keys if alike(key, line) for place in ours[line]]
+        scored = []
+        for rid, pc in candidates:
+            theirs = following(episode.scripts[rid], pc, our_texts[rid], SWITCH_CONTEXT + 1, SWITCH_LINE_SERVICES)
+            scored.append((sum(any(alike(a, b) for b in theirs) for a in after), (rid, pc)))
+        if not scored:
+            return []
+        best = max(score for score, _ in scored)
+        if best == 0 and len(scored) > 1 and len(key) < 30:
+            return []                                       # a short line in several places, none followed alike
+        return [(score, place) for score, place in scored if score == best]
+
+    cast = twin_cast(twin_programs, episode)
+    result, scores, start, unmatched = {}, {}, None, 0
+    first_program = True
+    for programs in twin_programs:
+        for program in programs:
+            texts = dict(casing.strings(program))
+            if first_program:                               # the switch before the twin's first line: the start
+                for i in program.instructions:
+                    if i.opcode != 0x1f:
+                        continue
+                    if i.operand >> 8 == 74:
+                        value = pushed_values(program, i.pc, 1)[0]
+                        if value is not None and value >= 0:
+                            start = cast.get(value, value)
+                    elif i.operand >> 8 in TWIN_SPOKEN and call_texts(program, i.pc, i.operand & 255, texts):
+                        break
+            for i in program.instructions:
+                if i.opcode != 0x1f or i.operand >> 8 != 74:
+                    continue
+                value = pushed_values(program, i.pc, 1)[0]
+                if value is None or value < 0:
+                    continue
+                firsts = shown_first(program, i.pc + 1, texts)
+                if not firsts:
+                    unmatched += 1
+                    continue
+                value = cast.get(value, value)
+                for at in firsts:                           # each path's first line (a branch right after it)
+                    line_keys = call_texts(program, at, program.instructions[at].operand & 255, texts)
+                    if any(key in skips for key in line_keys):
+                        continue
+                    after = following(program, at, texts)
+                    found = next((p for key in line_keys for p in [places(key, after)] if p), [])
+                    if not found and after:                 # reworded here ("barkeep" for "barmaid"): the line
+                        found = []                          # before the copy of the twin's next line found here,
+                        short = call_texts(program, at, program.instructions[at].operand & 255, texts, 1)
+                        for n, line in enumerate(after):    # as many lines before it as the twin has
+                            back = lines_between(program, at, line, texts)
+                            if not line_keys and back > 1 and not short:
+                                break
+                            for score, (rid, pc) in places(line, after[n + 1:]):
+                                for _ in range(back):
+                                    pc = line_before(episode.scripts[rid], pc, our_texts[rid]) if pc is not None \
+                                        else None
+                                if pc is None:
+                                    continue
+                                here = call_texts(episode.scripts[rid], pc, episode.scripts[rid].instructions[pc].operand
+                                                  & 255, our_texts[rid], 1)
+                                # a short line (under SWITCH_TEXT_MIN) must be the same here; a reworded one is the
+                                # line right before (back 1) and long
+                                if (short and not line_keys and short[0] not in here) or \
+                                        (line_keys and (back != 1 or not any(len(k) >= SWITCH_TEXT_MIN for k in here))):
+                                    continue
+                                found.append((score, (rid, pc)))
+                            if found:
+                                break
+                    unmatched += not found
+                    for score, place in found:                  # a copy two switches reach: the better followed
+                        if place not in scores or score > scores[place]:
+                            result[place], scores[place] = value, score
+            first_program = False
+    return result, start, unmatched
 
 
 def location(rewriter, pc, argc, context):
