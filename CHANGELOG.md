@@ -255,6 +255,9 @@
   The older choice box draws them the same way.
 
 ### Fixed
+- The Creator's SHS colour menu named its colours wrongly: "Pink" gave a blue speaker, "Blue" a pink one and "Gray" a
+  gold one. It now reads Gold, Blue, Pink, Gray, the colours SHS draws; saved projects compile exactly as before, so a
+  line that looked wrong in the menu was always drawn as it now reads.
 
 - **Surviving Hollywood no longer stops at the job board's fifth call** (2026-12-09, found by explored playthroughs).
   Once all four jobs (pet groomer, advertiser, executive assistant, lifeguard) had been taken, the bulletin board's

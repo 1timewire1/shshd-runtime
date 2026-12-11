@@ -21,7 +21,7 @@ from .addons import (ADDON_FEATURES, AddonsNeeded, NODE_ADDONS, OPTIONAL_NODE_AD
                      require_node_addon, set_primary_addon, use_addon_asset)
 from .cutscenes import blank_spec, cutscene_assets, read_project_spec, save_cutscene
 from .assets import addon_asset_ids, image_png, import_library_image, player_library
-from .compiler import QUERY_NAMES, compile_project, export_project, export_native_slot
+from .compiler import QUERY_NAMES, SHS_COLOURS, compile_project, export_project, export_native_slot
 from exp_runtime.cutscene_spec import read_spec
 from .model import (Choice, EMOTICONS, KINDS, OPERATORS, Node, Project, ProjectError,
                     project_from_bytes, save_project, Character, is_audio, is_image, validate_structure)
@@ -635,8 +635,10 @@ class Editor(QMainWindow):
                                  "and a ghostly voice have it).")
                 form.addRow('Name', style)
             elif node.kind in ('dialogue', 'choice'):
-                color = self.combo([('Gray', 0), ('Pink', 1), ('Blue', 2), ('Gold', 3)],
-                                   node.theme, lambda value: self.set_node('theme', value))
+                # SHS's own (property 651, docs/UI_FIDELITY.md): 1 blue, 2 pink, 3 gray, anything else gold. The menu read
+                # Gray 0 / Pink 1 / Blue 2 / Gold 3 until 2026-12-10, so its Pink drew blue; the numbers were always right.
+                color = self.combo(SHS_COLOURS, node.theme,
+                                   lambda value: self.set_node('theme', value))
                 color.setEnabled(not node.character and (node.kind == 'choice' or node.portrait is not None))
                 color.setToolTip('Portrait and choice color. Narration and dialogue without a portrait use the game\'s fixed style.')
                 form.addRow('Color', color)

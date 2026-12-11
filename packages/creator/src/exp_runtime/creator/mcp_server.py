@@ -93,7 +93,8 @@ def create_server(root):
     @edit_tool(name='character_edit')
     def edit_character(path: str, revision: str, character_id: str,
                        changes: dict | None = None, remove: bool = False) -> dict:
-        """Edit reusable name, portrait, theme and five expression asset IDs."""
+        """Edit reusable name, portrait, theme (SHS: 1 blue, 2 pink, 3 gray, 0 gold; Cause of Death: 3 an upright name, else
+        its standard one) and five expression asset IDs."""
         return workspace.character(path, revision, character_id, changes, remove)
 
     @edit_tool(name='graph_arrange')

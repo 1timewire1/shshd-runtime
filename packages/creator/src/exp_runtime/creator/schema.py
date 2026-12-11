@@ -224,7 +224,7 @@ def node_schema(kind=None):
             properties[name].update(minimum=-1 if kind == 'dialogue' and name == 'expression' else 0,
                                     maximum=3 if name == 'theme' else 4)
     if 'theme' in properties:
-        properties['theme']['description'] = ("SHS: 0 gray, 1 pink, 2 blue, 3 gold. Cause of Death has its grey box only: 3 gives an "
+        properties['theme']['description'] = ("SHS: 1 blue, 2 pink, 3 gray, 0 gold (the speaker's box, name and text colour). Cause of Death has its grey box only: 3 gives an "
                                               "upright name, any other value its standard slanted one (compiler.COD_THEMES).")
     if 'options' in properties:
         properties['options'].update(minItems=2, maxItems=8, items=dict(type='object', additionalProperties=False,

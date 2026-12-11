@@ -785,6 +785,8 @@ class Compilation:
 # name, and 3 for an upright name (its narrator, and Holiday Interlude's Ghostly Specter); its pink-red 2 and 0 never. A CoD
 # project's colours come out as one of those two: 3 stays, anything else is 1. SHS keeps all four.
 COD_THEMES = {1: 'Standard', 3: 'Upright name'}
+# SHS's (character number 651, docs/UI_FIDELITY.md `FUN_000a81d8`): 1 blue, 2 pink, 3 gray, anything else (0) gold.
+SHS_COLOURS = [('Gold', 0), ('Blue', 1), ('Pink', 2), ('Gray', 3)]
 
 
 def game_theme(project, theme):
