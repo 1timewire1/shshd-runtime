@@ -95,6 +95,36 @@ class AddonWindowTests(unittest.TestCase):
         self.assertEqual(manifest['look_banks'], {'spec': 26998, 'base': 30000})
         self.assertEqual(w.check(), [])
 
+    def test_the_speakers_page_and_a_look_s_speaker_type(self):
+        # G3 (GENDER_KEY_PLAN.md, owner 2026-12-10): who its people are, for SHS HD's look over Cause of Death.
+        from PySide6.QtWidgets import QComboBox, QPushButton
+        w = self.window
+        w.add_paths('portrait', [picture(self.root / f'Ann {n}.png', (256, 256), (n * 50, 0, 0)) for n in range(2)])
+        self.go('looks')
+        with patch('exp_runtime.creator.addon_window.QInputDialog.getText', return_value=('Ann', True)):
+            w.add_files()
+        kind = w.detail_area.widget().findChildren(QComboBox)[-1]           # (after the five faces)
+        kind.setCurrentIndex(kind.findData('pink'))
+        self.assertEqual(self.folder.look_type(0), 'pink')
+        self.go('speakers')
+        with patch('exp_runtime.creator.addon_window.QInputDialog.getText', return_value=('Radio', True)):
+            w.add_speaker_name()
+        self.assertEqual(self.folder.speakers['names'], {'Radio': 'person'})
+        boxes = w.detail_area.widget().findChildren(QComboBox)
+        self.assertEqual([box.currentData() for box in boxes], ['pink', 'person'])
+        boxes[1].setCurrentIndex(boxes[1].findData('gray'))
+        self.assertEqual(self.folder.speakers['names'], {'Radio': 'gray'})
+        remove = [b for b in w.detail_area.widget().findChildren(QPushButton) if b.text() == 'Remove'][0]
+        remove.click()
+        self.assertEqual(self.folder.speakers, {'looks': {'Ann': 'pink'}})
+        self.go('portrait')                                                 # (a portrait in a look takes the look's)
+        self.assertEqual(len(w.detail_area.widget().findChildren(QComboBox)), 0)
+        w.items.setCurrentRow(1)
+        alone = w.detail_area.widget().findChildren(QComboBox)
+        alone[0].setCurrentIndex(alone[0].findData('gray'))
+        self.assertEqual(self.folder.speakers['pictures'], {'28001': 'gray'})
+        self.assertEqual(w.check(), [])
+
     def test_the_skin_page_starts_a_skin(self):
         from PySide6.QtWidgets import QLabel, QPushButton
         w = self.window

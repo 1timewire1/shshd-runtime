@@ -36,7 +36,7 @@ class AddonMCPTests(unittest.IsolatedAsyncioTestCase):
                     await client.initialize()
                     names = {tool.name for tool in (await client.list_tools()).tools}
                     for name in ('addon_create', 'addon_get', 'addon_check', 'addon_add_files', 'addon_change_file',
-                                 'addon_set', 'addon_look', 'addon_preview_file', 'addon_pack', 'addon_install',
+                                 'addon_set', 'addon_look', 'addon_speaker', 'addon_preview_file', 'addon_pack', 'addon_install',
                                  'project_move_to_addon'):
                         self.assertIn(name, names)
 
@@ -53,6 +53,12 @@ class AddonMCPTests(unittest.IsolatedAsyncioTestCase):
                                         names=['Ann']))['result']
                     look = await call('addon_look', addon='made', action='add', name='Ann', faces=faces * 5)
                     self.assertEqual(look['result'], 30000)
+                    typed = await call('addon_speaker', addon='made', type='pink', look=0)        # (G3, 2026-12-10)
+                    self.assertEqual(typed['looks'][0]['speaker_type'], 'pink')
+                    typed = await call('addon_speaker', addon='made', type='gray', name='Radio')
+                    self.assertEqual(typed['speakers'], {'looks': {'Ann': 'pink'}, 'names': {'Radio': 'gray'}})
+                    wrong = await client.call_tool('addon_speaker', dict(addon='made', type='person', look=0))
+                    self.assertTrue(wrong.isError)                                    # ('person' is a name's only)
                     await call('addon_set', addon='made', part='slice', value={'backdrop': 26000, 'centre': 500})
                     await call('addon_set', addon='made', part='ambience',
                                value={'backdrop': 26000, 'sound': 26900, 'share': 0.3})

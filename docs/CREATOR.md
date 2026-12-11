@@ -263,6 +263,11 @@ change to it as you go: there's no Save.
   listed at once, finds, score, power-ups (Secret in the Shadows', or one Hint refilling), the "Not So Fast" lock, and
   where the keys start (another add-on's rounds mustn't share them). The rounds play on Secret in the Shadows' round
   screen, or the add-on's own HUD files (Other files; [ADDONS.md](ADDONS.md#rounds)). **Try in player…** plays one.
+- **Speakers** (Cause of Death add-ons): who its people are, for Story UI's Surviving High School look, which colours
+  each speaker blue, pink or gray (owner, 2026-12-10). Each look's type (also on the look's own page), a portrait outside
+  a look (on its Portraits page), and speakers of named lines without a portrait by name (Person keeps SHS's yellow
+  box; Gray is for a thing, such as a phone). Anyone not set is gray. Kept in `speaker_types.json` and packed as the
+  add-on's speaker key ([ADDONS.md](ADDONS.md#speaker-types)).
 - **Skin:** a Story UI skin for its lines (Auto wears it in its episodes). **Start a skin** draws plain pieces in your
   colours (boxes, name tab, portrait ring and disc, story object slot, Continue pill: pictures you can replace with your
   own art) on CoD's own faces; or use a skin spec made elsewhere. The page sketches a line, and sets the colours, which
@@ -287,7 +292,7 @@ report says what stayed and why. Undo puts the files back in the episode (they s
 
 In MCP: `addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file` (rename, replace, remove,
 mirror), `addon_set` (identity, tag, flag, frame and side backdrops, title music and look, ambience, slice, icon),
-`addon_look`, `addon_skin` (start, get, set, font prefix, remove), `addon_round` (scenes, objects, groups, rounds,
+`addon_look`, `addon_speaker` (a look's, a picture's or a name's speaker type), `addon_skin` (start, get, set, font prefix, remove), `addon_round` (scenes, objects, groups, rounds,
 rules), `addon_preview_file`, `addon_pack`, `addon_install`
 and `project_move_to_addon`. The packer itself is
 `exp_runtime.addon_pack`.

@@ -23,6 +23,8 @@ import zlib
 
 ADDON_JSON, FEATURES_JSON, CREATOR_JSON = 'addon.json', 'features.json', '_creator.json'
 SPEAKERS_JSON = 'speaker_types.json'      # its people's types (addon_pack.speaker_key; GENDER_KEY_PLAN.md G2)
+SPEAKER_PARTS = ('looks', 'pictures', 'names')
+SPEAKER_TYPES = ('blue', 'pink', 'gray')     # a look's or picture's; a name may also be 'person' (SHS's yellow box)
 FEATURES = 26948                     # the manifest's own resource (addon_features.FEATURES): never a file's
 LOOKS_SPEC = 26998                   # looks and 4:3 slices (look_banks / backdrop_slices), written from the folder
 TITLE_SPEC = 26960                   # the Title Screen Look's spec, written from the folder
@@ -95,6 +97,7 @@ class AddonFolder:
     icon: dict = field(default_factory=dict)           # {picture, smooth}: its picker icon (26950, addon_icons.py)
     skin: dict = field(default_factory=dict)           # its Story UI skin's spec (29100, addon_skin.py), {} for none
     rounds: dict = field(default_factory=dict)         # its rounds as made here (_rounds.json, addon_rounds.py), {} for none
+    speakers: dict = field(default_factory=dict)       # who its people are (speaker_types.json): {looks, pictures, names}
 
     # -- making and opening --------------------------------------------------------------------------------------------
     @classmethod
@@ -147,6 +150,14 @@ class AddonFolder:
                 folder.rounds = json.loads((path / ROUNDS_JSON).read_text(encoding='utf-8'))
             except ValueError as error:
                 raise AddonFolderError(f'{ROUNDS_JSON}: not JSON: {error}') from error
+        if (path / SPEAKERS_JSON).is_file():
+            try:
+                speakers = json.loads((path / SPEAKERS_JSON).read_text(encoding='utf-8'))
+            except ValueError as error:
+                raise AddonFolderError(f'{SPEAKERS_JSON}: not JSON: {error}') from error
+            if isinstance(speakers, dict):
+                folder.speakers = {part: dict(speakers.get(part) or {}) for part in SPEAKER_PARTS
+                                   if isinstance(speakers.get(part), dict) and speakers.get(part)}
         for file in sorted(path.iterdir()):
             match = NUMBERED.fullmatch(file.name) if file.is_file() else None
             if match is None or file.name.startswith(('_', '.')):
@@ -290,6 +301,8 @@ class AddonFolder:
             del self.manifest['ambience']
         for look in self.looks:
             look['faces'] = [None if face == entry.number else face for face in look['faces']]
+        self.speakers.get('pictures', {}).pop(str(entry.number), None)
+        self._tidy_speakers()
         for part, key in (('side_backdrop', 'resource'), ('title_music', 'resource')):
             if (self.manifest.get(part) or {}).get(key) == entry.number:
                 del self.manifest[part]
@@ -640,7 +653,11 @@ class AddonFolder:
     def set_look(self, index, *, name=None, faces=None):
         look = self.looks[index]
         if name is not None:
-            look['name'] = clean_name(name)
+            new = clean_name(name)
+            typed = self.speakers.get('looks', {})
+            if look['name'] in typed and new != look['name']:      # (its speaker type goes with it)
+                typed[new] = typed.pop(look['name'])
+            look['name'] = new
         if faces is not None:
             if len(faces) != 5:
                 raise AddonFolderError('a look has five faces: ' + ', '.join(FACES))
@@ -649,8 +666,58 @@ class AddonFolder:
 
     def remove_look(self, index):
         """Take a look out (the later looks' numbers move down one)."""
-        del self.looks[index]
+        name = self.looks.pop(index)['name']
+        if not any(look['name'] == name for look in self.looks):
+            self.speakers.get('looks', {}).pop(name, None)
+            self._tidy_speakers()
         self.save()
+
+    # -- who its people are (GENDER_KEY_PLAN.md G3) --------------------------------------------------------------------
+    def look_type(self, index):
+        """A look's speaker type ('blue', 'pink', 'gray') or None (gray in SHS HD's look over Cause of Death)."""
+        return self.speakers.get('looks', {}).get(self.looks[index]['name'])
+
+    def set_speaker_type(self, value, *, look=None, picture=None, name=None):
+        """Who someone is, for SHS HD's look over Cause of Death (the packer's speaker key, ADDONS.md "Speaker types"): a
+        look by index, a picture by number, or a portrait-less speaker's name; `value` 'blue', 'pink' or 'gray' ('person'
+        too for a name: SHS's yellow box), None to clear."""
+        if sum(part is not None for part in (look, picture, name)) != 1:
+            raise AddonFolderError('give one of a look, a picture or a name')
+        allowed = SPEAKER_TYPES + (('person',) if name is not None else ())
+        if value is not None and value not in allowed:
+            raise AddonFolderError(f'a speaker type is one of {", ".join(allowed)} (or none)')
+        if look is not None:
+            if not 0 <= look < len(self.looks):
+                raise AddonFolderError(f'there is no look {look}')
+            part, key = 'looks', self.looks[look]['name']
+        elif picture is not None:
+            self._of(picture, 'portrait', 'picture')
+            part, key = 'pictures', str(picture)
+        else:
+            key = ' '.join(str(name).split())
+            if not key:
+                raise AddonFolderError('a speaker\'s name is empty')
+            part = 'names'
+        table = self.speakers.setdefault(part, {})
+        if value is None:
+            table.pop(key, None)
+        else:
+            table[key] = value
+        self._tidy_speakers()
+        self.save()
+
+    def speaker_data(self):
+        """speaker_types.json's bytes as the packer takes them, or None: the types of the looks that are packed (a look
+        missing a face is left out of the looks spec until it has one, and so is its type)."""
+        if not self.speakers:
+            return None
+        packed = {look['name'] for look in self.looks if all(type(face) is int for face in look['faces'])}
+        out = dict(self.speakers, looks={k: v for k, v in self.speakers.get('looks', {}).items() if k in packed})
+        out = {part: table for part, table in out.items() if table}
+        return json.dumps(out, ensure_ascii=False).encode('utf-8') if out else None
+
+    def _tidy_speakers(self):
+        self.speakers = {part: table for part, table in self.speakers.items() if table}
 
     # -- writing -------------------------------------------------------------------------------------------------------
     def specs(self):
@@ -718,6 +785,11 @@ class AddonFolder:
         (self.path / ADDON_JSON).write_text(json.dumps(about, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
         (self.path / FEATURES_JSON).write_text(json.dumps(self.full_manifest(), ensure_ascii=False, indent=1) + '\n',
                                                encoding='utf-8')
+        if self.speakers:
+            (self.path / SPEAKERS_JSON).write_text(json.dumps(self.speakers, ensure_ascii=False, indent=1) + '\n',
+                                                   encoding='utf-8')
+        elif (self.path / SPEAKERS_JSON).is_file():
+            (self.path / SPEAKERS_JSON).unlink()
         if self.rounds:
             from .addon_rounds import ROUNDS_JSON
             (self.path / ROUNDS_JSON).write_text(json.dumps(self.rounds, ensure_ascii=False, indent=1) + '\n',
@@ -750,10 +822,9 @@ class AddonFolder:
         manifest = self.full_manifest()
         declares = [key for key in manifest if key not in ('version', 'game', 'pack')]
         about = dict(self.about, game=self.game)
-        speakers = self.path / SPEAKERS_JSON                # (its people's types: the packer makes the speaker key)
         data, checked, numbers = pack_resources(json.dumps(about).encode('utf-8'), self.resources(),
                                                 json.dumps(manifest).encode('utf-8') if declares else None,
-                                                speakers.read_bytes() if speakers.is_file() else None)
+                                                self.speaker_data())
         if write_to is not None:
             Path(write_to).write_bytes(data)
         return data, checked, numbers
@@ -774,6 +845,11 @@ class AddonFolder:
         if self.skin:
             from .addon_skin import problems as skin_problems
             problems.extend(skin_problems(self.skin, set(self.entries), self.full_manifest()['skin'].get('font_prefix')))
+        typed = self.speakers.get('looks', {})
+        if self.game == 'cod' and typed and self.looks:
+            unset = [look['name'] for look in self.looks if look['name'] not in typed]
+            if unset:
+                problems.append(f'no speaker type for {", ".join(unset)}: gray in SHS HD\'s look')
         for backdrop, centre in sorted(self.slices.items()):
             size = self.picture_size(backdrop)
             if size and not 0 <= centre <= size[0]:

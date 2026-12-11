@@ -10,6 +10,9 @@
 - An add-on folder can say who its people are in `speaker_types.json` (looks, pictures and portrait-less names as
   blue, pink, gray or person); `tools/addon_pack.py` and the Creator pack it as the add-on's speaker key
   (resource 26949), checked first, and `--check` lists who is what (ADDONS.md "Speaker types").
+- The Creator's add-on window has a **Speakers** page for a Cause of Death add-on: each look's speaker type (also
+  on the look's page), a lone portrait's, and portrait-less speakers by name; the MCP tool `addon_speaker` sets
+  them too. A look left unset is named in the add-on's check once others are set.
 
 - **Story UI across games** (owner, 2026-12-09). Look's Story UI now also lists the other game's skins, after a
   line: Claire Hart Classic and Secret in the Shadows in SHS, High School Story in Cause of Death. They're read from the

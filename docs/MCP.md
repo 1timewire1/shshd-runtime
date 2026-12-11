@@ -194,7 +194,7 @@ available: `project_update`, `graph_edit_node`, `character_edit`,
 `asset_import_library_image`.
 
 Add-ons have their own tools (`addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file`,
-`addon_set`, `addon_look`, `addon_round`, `addon_skin`, `addon_preview_file`, `addon_pack`, `addon_install`) and
+`addon_set`, `addon_look`, `addon_speaker`, `addon_round`, `addon_skin`, `addon_preview_file`, `addon_pack`, `addon_install`) and
 `project_move_to_addon`; see [CREATOR.md](CREATOR.md).
 
 `checkpoint_create`, `checkpoint_list` and `checkpoint_restore` support named

@@ -162,6 +162,51 @@ class AddonFolderTests(unittest.TestCase):
         self.assertIn('look Ann has no Normal', problems[0])
         self.assertNotIn('look_banks', f.full_manifest())                    # (a look without its faces is left out)
 
+    def test_speaker_types_follow_the_looks_and_pack_as_the_key(self):
+        # G3 (GENDER_KEY_PLAN.md, owner 2026-12-10): who its people are, for SHS HD's look over Cause of Death.
+        from exp_runtime import game_look
+        from exp_runtime.hd_twins import fingerprint
+        f, made = self.folder, self.filled()
+        ann = made['faces']
+        f.add_look('Ann', [ann[0]] * 5)
+        f.add_look('Bo', [ann[1]] * 5)
+        f.set_speaker_type('pink', look=0)
+        f.set_speaker_type('gray', picture=ann[2])
+        f.set_speaker_type('person', name='  The   Voice ')
+        self.assertEqual(f.check(), ['no speaker type for Bo: gray in SHS HD\'s look'])
+        f.set_speaker_type('blue', look=1)
+        f.set_look(0, name='Annie')                                     # (its type goes with it)
+        self.assertEqual(f.speakers, {'looks': {'Annie': 'pink', 'Bo': 'blue'}, 'pictures': {str(ann[2]): 'gray'},
+                                      'names': {'The Voice': 'person'}})
+        again = AddonFolder.open(f.path)
+        self.assertEqual((again.speakers, again.look_type(0)), (f.speakers, 'pink'))
+        self.assertEqual(f.check(), [])
+        data, _, _ = f.pack()
+        key = game_look.parse_speaker_types(json.loads(ExpArchive(data).read(26949)))
+        mark = lambda number: fingerprint(f.read(number))
+        self.assertEqual(key, ({mark(ann[0]): 2, mark(ann[1]): 1, mark(ann[2]): 3}, {'The Voice': 0}))
+        for wrong in (dict(look=0, value='person'), dict(look=5, value='blue'), dict(name=' ', value='blue'),
+                      dict(picture=made['beach'], value='blue'), dict(look=0, name='X', value='blue')):
+            value = wrong.pop('value')
+            with self.subTest(wrong=wrong), self.assertRaises(AddonFolderError):
+                f.set_speaker_type(value, **wrong)
+        f.remove(ann[2])                                                # (its picture's type goes)
+        f.remove_look(1)                                                # (and a look's)
+        f.set_speaker_type(None, name='The Voice')
+        f.set_speaker_type(None, look=0)
+        self.assertEqual(f.speakers, {})
+        self.assertFalse((f.path / 'speaker_types.json').exists())
+        self.assertNotIn(26949, ExpArchive(f.pack()[0]).entries)
+
+    def test_a_look_missing_a_face_leaves_its_type_out_until_it_has_one(self):
+        f, made = self.folder, self.filled()
+        f.add_look('Ann', [made['faces'][0]] * 5)
+        f.set_speaker_type('pink', look=0)
+        f.remove(made['faces'][0])
+        problems = f.check()
+        self.assertTrue(any('has no' in problem for problem in problems), problems)
+        self.assertFalse(any('speaker' in problem for problem in problems), problems)   # (it packs, without that look)
+
     def test_a_problem_the_packer_finds(self):
         n = self.filled()
         self.folder.add('file', b'not json', '.json', 'broken', number=29150)

@@ -19,8 +19,10 @@ def summary(folder, *, problems=True):
         files.setdefault(entry.kind, []).append(dict(number=number, name=entry.name, file=entry.file))
     out = dict(id=folder.addon_id, title=folder.about.get('title'), revision=folder.about.get('revision'),
                game=folder.game, path=str(folder.path), manifest=folder.full_manifest(), files=files,
-               looks=[dict(number=LOOK_BASE + 5 * n, name=look['name'], faces=dict(zip(FACES, look['faces'])))
+               looks=[dict(number=LOOK_BASE + 5 * n, name=look['name'], faces=dict(zip(FACES, look['faces'])),
+                           speaker_type=folder.look_type(n))
                       for n, look in enumerate(folder.looks)],
+               speakers=folder.speakers,
                slices={str(k): v for k, v in sorted(folder.slices.items())}, title_look=folder.title_look, icon=folder.icon,
                skin=bool(folder.skin), rounds=round_summary(folder))
     if problems:
@@ -177,6 +179,18 @@ def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
                 folder.set_look(index, name=name, faces=faces)
             else:
                 folder.remove_look(index)
+        return change(addon, apply)
+
+    @write_tool(name='addon_speaker')
+    def addon_speaker(addon: str, type: Literal['blue', 'pink', 'gray', 'person'] | None = None,
+                      look: int | None = None, picture: int | None = None, name: str | None = None) -> dict:
+        """Who someone is, for Story UI's Surviving High School look over Cause of Death, which colours each speaker blue,
+        pink or gray (docs/ADDONS.md "Speaker types"): give one of `look` (its index), `picture` (a portrait not in a
+        look) or `name` (a speaker of named lines without a portrait; 'person' keeps SHS's yellow box, 'gray' is for a
+        thing such as a phone). type None clears it; anyone not set is gray. The packer makes the add-on's speaker key
+        (resource 26949) from these. Only Cause of Death add-ons need it."""
+        def apply(folder):
+            folder.set_speaker_type(type, look=look, picture=picture, name=name)
         return change(addon, apply)
 
     @write_tool(name='addon_round')

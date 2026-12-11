@@ -16,7 +16,13 @@ from .addon_folder import FACES, KINDS, LOOK_BASE, AddonFolder, AddonFolderError
 
 PAGES = (('backdrop', 'Backdrops'), ('portrait', 'Portraits'), ('looks', 'Looks'), ('music', 'Music'),
          ('sound', 'Sounds'), ('picture', 'Pictures'), ('font', 'Fonts'), ('file', 'Other files'),
-         ('round', 'Round pictures'), ('rounds', 'Rounds'), ('skin', 'Skin'), ('settings', 'Settings'))
+         ('round', 'Round pictures'), ('rounds', 'Rounds'), ('skin', 'Skin'), ('speakers', 'Speakers'),
+         ('settings', 'Settings'))
+WHOLE_PAGES = ('settings', 'skin', 'rounds', 'speakers')    # (one page, no list of items)
+SPEAKER_CHOICES = (('Not set (gray)', None), ('Blue', 'blue'), ('Pink', 'pink'), ('Gray', 'gray'))
+NAME_CHOICES = (('Person (yellow box)', 'person'), ('Blue', 'blue'), ('Pink', 'pink'), ('Gray (a thing)', 'gray'))
+SPEAKERS_NOTE = ("Story UI's Surviving High School look colours each speaker in a Cause of Death story blue, pink or "
+                 "gray, and Cause of Death doesn't say which: set it here for your looks (anyone not set is gray).")
 SKIN_PIECES = (('speaker', 'Speaker box', ('speaker', 'picture')), ('narrator', 'Narrator box', ('narrator', 'picture')),
                ('tab', 'Name tab', ('tab', 'picture')), ('ring', 'Portrait ring', ('ring',)), ('disc', 'Ring disc', ('disc',)),
                ('slot', 'Story object slot', ('slot',)), ('pill', 'Continue pill', ('pill', 0)),
@@ -250,13 +256,13 @@ class AddonWindow(QMainWindow):
                 item = QListWidgetItem(f'{LOOK_BASE + 5 * n} · {look["name"]}')
                 item.setData(Qt.ItemDataRole.UserRole, n)
                 self.items.addItem(item)
-        elif page not in ('settings', 'skin', 'rounds'):
+        elif page not in WHOLE_PAGES:
             for entry in self.folder.of_kind(page):
                 item = QListWidgetItem(self.label(entry.number))
                 item.setData(Qt.ItemDataRole.UserRole, entry.number)
                 self.items.addItem(item)
         self.items.blockSignals(False)
-        whole = page in ('settings', 'skin', 'rounds')
+        whole = page in WHOLE_PAGES
         self.items.setEnabled(not whole)
         self.add_button.setEnabled(not whole)
         self.remove_button.setEnabled(not whole)
@@ -265,6 +271,8 @@ class AddonWindow(QMainWindow):
             self.set_detail(self.settings_page())
         elif page == 'skin':
             self.set_detail(self.skin_page())
+        elif page == 'speakers':
+            self.set_detail(self.speakers_page())
         elif page == 'rounds':
             from .addon_rounds_page import RoundsPage
             self.rounds_page = RoundsPage(self)
@@ -333,6 +341,12 @@ class AddonWindow(QMainWindow):
             mirror.clicked.connect(lambda: self.guard(self.folder.mirror, number) is None and self.show_item())
             form.addWidget(QLabel('Portraits face left, toward the line they speak; the player mirrors them on the right.'))
             form.addWidget(mirror)
+            if self.folder.game == 'cod' and not any(number in look['faces'] for look in self.folder.looks):
+                row = QHBoxLayout()               # (a portrait in a look takes the look's type)
+                row.addWidget(QLabel('Speaker type'))
+                row.addWidget(self.choice(SPEAKER_CHOICES, self.folder.speakers.get('pictures', {}).get(str(number)),
+                                          lambda value: self.guard(self.folder.set_speaker_type, value, picture=number)), 1)
+                form.addLayout(row)
         form.addStretch(1)
         self.set_detail(widget)
 
@@ -501,8 +515,67 @@ class AddonWindow(QMainWindow):
             faces.addLayout(cell)
         column.addLayout(faces)
         column.addWidget(QLabel('Faces may repeat: a character with one picture uses it five times.'))
+        if self.folder.game == 'cod':
+            row = QHBoxLayout()
+            row.addWidget(QLabel('Speaker type'))
+            kind = self.choice(SPEAKER_CHOICES, self.folder.look_type(index),
+                               lambda value: self.guard(self.folder.set_speaker_type, value, look=index))
+            kind.setToolTip(SPEAKERS_NOTE)
+            row.addWidget(kind, 1)
+            column.addLayout(row)
         column.addStretch(1)
         return widget
+
+    # -- who its people are (GENDER_KEY_PLAN.md G3) -------------------------------------------------------------------
+    def choice(self, choices, current, on_change):
+        box = QComboBox()
+        for label, value in choices:
+            box.addItem(label, value)
+        box.setCurrentIndex(max(0, box.findData(current)))
+        box.currentIndexChanged.connect(lambda _: on_change(box.currentData()))
+        return box
+
+    def speakers_page(self):
+        widget = QWidget()
+        form = QFormLayout(widget)
+        if self.folder.game != 'cod':
+            form.addRow(QLabel('Only Cause of Death add-ons need this: SHS gives each character their colour itself.'))
+            return widget
+        note = QLabel(SPEAKERS_NOTE)
+        note.setWordWrap(True)
+        form.addRow(note)
+        form.addRow(QLabel('<b>Looks</b>'))
+        if not self.folder.looks:
+            form.addRow(QLabel('No looks yet (Looks: New look…).'))
+        for n, look in enumerate(self.folder.looks):
+            form.addRow(look['name'], self.choice(SPEAKER_CHOICES, self.folder.look_type(n),
+                                                  lambda value, n=n: self.guard(self.folder.set_speaker_type, value, look=n)))
+        typed = self.folder.speakers.get('pictures', {})
+        if typed:
+            form.addRow(QLabel('<b>Portraits outside a look</b> (set on the Portraits page)'))
+            for number, value in sorted(typed.items(), key=lambda item: int(item[0])):
+                form.addRow(self.label(int(number)), QLabel(value.capitalize()))
+        form.addRow(QLabel('<b>Speakers without a portrait</b>: a named line with no picture (a phone, a radio, an '
+                           'announcer).'))
+        for name, value in sorted(self.folder.speakers.get('names', {}).items()):
+            row = QHBoxLayout()
+            row.addWidget(self.choice(NAME_CHOICES, value,
+                                      lambda kind, name=name: self.guard(self.folder.set_speaker_type, kind, name=name)), 1)
+            remove = QPushButton('Remove')
+            remove.clicked.connect(lambda _=False, name=name: self.guard(self.folder.set_speaker_type, None, name=name)
+                                   is None and self.show_page())
+            row.addWidget(remove)
+            form.addRow(name, row)
+        add = QPushButton('Add a name…')
+        add.clicked.connect(self.add_speaker_name)
+        form.addRow(add)
+        return widget
+
+    def add_speaker_name(self):
+        name, ok = QInputDialog.getText(self, 'Speaker without a portrait', 'Their name, as the line shows it ("Radio"):')
+        if ok and name.strip():
+            self.guard(self.folder.set_speaker_type, 'person', name=name)
+            self.show_page()
 
     # -- the skin (stage 6) ----------------------------------------------------------------------------------------------
     def colour_button(self, colour, on_change):
