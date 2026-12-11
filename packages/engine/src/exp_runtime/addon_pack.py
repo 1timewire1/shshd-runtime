@@ -7,6 +7,11 @@ The folder holds:
 - `addon.json`: {"id": "ust", "title": "User Test", "revision": 1} and optionally "pack" (its metadata's pack number; by
   default the manifest's) and "supersedes" ({"old-id": revision}: add-ons this one stands in for).
 - `features.json` (optional): the manifest (addon_features; resource 26948), checked as the player checks it.
+- `speaker_types.json` (optional): who its people are, for a look that colours speakers by type (SHS HD's over Cause of
+  Death; owner 2026-12-10, GENDER_KEY_PLAN.md G2): {"looks": {look name: "blue" | "pink" | "gray"}, "pictures":
+  {resource: type}, "names": {speaker name: type or "person"}}. Packed as the add-on's speaker key (resource 26949,
+  game_look.SPEAKER_TYPES): each look's five pictures (the looks spec, 26998) and each named picture fingerprinted from
+  the folder's own bytes, names as they are ("person": SHS's yellow named-line box).
 - every other file is a resource, named by its number: `26999.png`, `26000-rounds.json`, `29100 skin.json`. A name
   starting with `_` or `.`, and README files, are left out (notes beside the art).
 
@@ -15,6 +20,7 @@ Checks before anything is written:
 - the manifest names only resources the folder has;
 - its rounds spec's keys are in its declared range and name scenes that exist;
 - a picker icon spec (26950) is well formed;
+- the speaker types name looks and pictures the folder has, in types there are;
 - JSON files parse and pictures open.
 
 The archive is then read back as the player will read it (its record, its manifest). Nothing here is User Test's or any game's:
@@ -31,6 +37,11 @@ from .exp import ExpArchive, Metadata, encode_exp
 
 FIRST_RESOURCE = 10
 ICON_SPEC, ICON_SPEC_VERSION = 26950, 1
+LOOKS_SPEC = 26998                   # the looks and 4:3 slices ({"looks": [[five pictures]...], "look_names": [...]})
+SPEAKER_KEY = 26949                  # the add-on's speaker key (game_look.SPEAKER_TYPES), made from speaker_types.json
+SPEAKERS_JSON = 'speaker_types.json'
+TYPES = {'blue': 1, 'pink': 2, 'gray': 3}
+NAME_TYPES = dict(TYPES, person=0)
 NUMBERED = re.compile(r'(\d+)(?:[ ._-].*)?')
 PICTURES = ('.png', '.jpg', '.jpeg')
 DEFAULT_PACK = 32200                 # a metadata pack for an add-on with no manifest pack (it has no episodes)
@@ -44,7 +55,7 @@ def _resource_files(folder):
     """{resource: path} of the folder's numbered files (in subfolders too)."""
     found = {}
     for path in sorted(folder.rglob('*')):
-        if not path.is_file() or path.name in ('addon.json', 'features.json'):
+        if not path.is_file() or path.name in ('addon.json', 'features.json', SPEAKERS_JSON):
             continue
         if path.name.startswith(('_', '.')) or path.stem.upper().startswith('README'):
             continue
@@ -197,10 +208,65 @@ def read_manifest(data, resources):
     return manifest
 
 
-def pack_resources(about_data, files, manifest_data=None):
-    """The add-on's bytes from addon.json's bytes, its files ({resource: (file name, bytes)}) and features.json's bytes
-    (None: no manifest), checked (PackError says what is wrong). Returns (bytes, manifest or None, resource numbers).
-    The Creator's add-on folders and this module's `pack` both come here."""
+def speaker_key(data, resources):
+    """The speaker key (resource 26949's JSON, as dict) from speaker_types.json's bytes and the add-on's `resources`:
+    {"version": 1, "faces": {fingerprint: type}, "names": {name: type}}. Raises PackError."""
+    from .hd_twins import fingerprint
+    try:
+        spec = json.loads(data)
+    except ValueError as error:
+        raise PackError(f'{SPEAKERS_JSON}: not JSON: {error}') from error
+    if not isinstance(spec, dict) or not set(spec) <= {'looks', 'pictures', 'names'} \
+            or not all(isinstance(spec.get(part, {}), dict) for part in ('looks', 'pictures', 'names')):
+        raise PackError(f'{SPEAKERS_JSON}: {{"looks": {{name: type}}, "pictures": {{resource: type}}, "names": {{name: type}}}}')
+
+    def kind(where, value, table=TYPES):
+        if value not in table:
+            raise PackError(f'{SPEAKERS_JSON}: {where} is {value!r}: give one of {", ".join(table)}')
+        return table[value]
+
+    looks = {}
+    if spec.get('looks'):
+        try:
+            looked = json.loads(resources[LOOKS_SPEC]) if LOOKS_SPEC in resources else {}
+        except ValueError:
+            looked = {}
+        faces, names = looked.get('looks') or [], looked.get('look_names') or []
+        looks = {(names[n] if n < len(names) else f'Look {n + 1}'): pictures for n, pictures in enumerate(faces)}
+    pictures = {}                                           # {resource: (type, where)}
+
+    def typed(number, value, where):
+        if pictures.get(number, (value,))[0] != value:
+            raise PackError(f'{SPEAKERS_JSON}: {where} and {pictures[number][1]} share a picture but not a type')
+        pictures[number] = (value, where)
+
+    for name, value in spec.get('looks', {}).items():
+        if name not in looks:
+            raise PackError(f'{SPEAKERS_JSON}: looks names "{name}", which the add-on\'s looks ({LOOKS_SPEC}) lack')
+        for number in looks[name]:
+            typed(number, kind(f'look "{name}"', value), f'look "{name}"')
+    for number, value in spec.get('pictures', {}).items():
+        if not str(number).isdigit() or int(number) not in resources:
+            raise PackError(f'{SPEAKERS_JSON}: pictures names {number}, which the folder lacks')
+        typed(int(number), kind(f'picture {number}', value), f'picture {number}')
+    faces, seen = {}, {}
+    for number, (value, where) in sorted(pictures.items()):
+        if number not in resources:
+            raise PackError(f'{SPEAKERS_JSON}: {where} names picture {number}, which the folder lacks')
+        mark = fingerprint(resources[number])
+        if faces.get(mark, value) != value:
+            raise PackError(f'{SPEAKERS_JSON}: {where} and {seen[mark]} share a picture but not a type')
+        faces[mark], seen[mark] = value, where
+    names = {str(name).strip(): kind(f'name "{name}"', value, NAME_TYPES) for name, value in spec.get('names', {}).items()}
+    if '' in names:
+        raise PackError(f'{SPEAKERS_JSON}: a name is empty')
+    return {'version': 1, 'faces': faces, 'names': names}
+
+
+def pack_resources(about_data, files, manifest_data=None, speakers_data=None):
+    """The add-on's bytes from addon.json's bytes, its files ({resource: (file name, bytes)}), features.json's bytes
+    (None: no manifest) and speaker_types.json's (None: no speaker key), checked (PackError says what is wrong). Returns
+    (bytes, manifest or None, resource numbers). The Creator's add-on folders and this module's `pack` both come here."""
     about, record = read_about(about_data)
     resources = {}
     for number, (name, data) in sorted(files.items()):
@@ -208,8 +274,13 @@ def pack_resources(about_data, files, manifest_data=None):
             raise PackError(f'{name}: resource numbers are {FIRST_RESOURCE} to 65535')
         if number == FEATURES:
             raise PackError(f'{name}: the manifest goes in features.json')
+        if number == SPEAKER_KEY and speakers_data is not None:
+            raise PackError(f'{name}: the speaker key is made from {SPEAKERS_JSON}; give one or the other')
         _check_file(number, name, data)
         resources[number] = data
+    if speakers_data is not None:
+        resources[SPEAKER_KEY] = json.dumps(speaker_key(speakers_data, resources), ensure_ascii=False,
+                                            separators=(',', ':'), sort_keys=True).encode('utf-8')
     manifest = None
     if manifest_data is not None:
         manifest = read_manifest(manifest_data, resources)
@@ -242,9 +313,10 @@ def pack(folder, *, write_to=None):
     except FileNotFoundError as error:
         raise PackError('the folder needs addon.json: {"id": ..., "title": ..., "revision": ...}') from error
     files = {number: (path.name, path.read_bytes()) for number, path in _resource_files(folder).items()}
-    manifest_path = folder / 'features.json'
+    manifest_path, speakers_path = folder / 'features.json', folder / SPEAKERS_JSON
     data, manifest, numbers = pack_resources(about_data, files,
-                                             manifest_path.read_bytes() if manifest_path.is_file() else None)
+                                             manifest_path.read_bytes() if manifest_path.is_file() else None,
+                                             speakers_path.read_bytes() if speakers_path.is_file() else None)
     if write_to is not None:
         Path(write_to).write_bytes(data)
     return data, manifest, numbers

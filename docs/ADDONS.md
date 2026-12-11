@@ -811,6 +811,7 @@ python tools/addon_pack.py my-addon --check          # check it, write nothing
 | --- | --- |
 | `addon.json` | `{"id": "made", "title": "A Made Game", "revision": 1}`; optionally `"pack"` (its metadata's pack, by default the manifest's) and `"supersedes"` (`{"old-id": revision}`) |
 | `features.json` | the manifest (below); optional |
+| `speaker_types.json` | who your people are, for SHS HD's look over Cause of Death ([Speaker types](#speaker-types)); optional |
 | `26999 frame.png`, `26000-rounds.json`, ... | each resource, named by its number (10 to 65535); subfolders are fine |
 | `_notes.txt`, `README.md` | left out |
 
@@ -818,7 +819,8 @@ The packer refuses, before writing anything:
 - a number used twice or out of range;
 - a file the manifest names that the folder lacks (an ambience loop included);
 - a round key outside the declared range;
-- JSON that doesn't parse, or a picture that doesn't open.
+- JSON that doesn't parse, or a picture that doesn't open;
+- a speaker type for a look or picture the add-on lacks, a type that isn't one, or one picture given two types.
 
 It then reads the result back as the player will. Raise `revision` with every rebuild you hand out, so an import replaces
 the older copy ([Revisions and rebuilding](#revisions-and-rebuilding)). Your episodes name the addon in their resource 4
@@ -977,6 +979,31 @@ sounds play once and only its music loops.
 
 MP3 loops repeat without a gap on desktop (SDL_mixer 2.8 drops the encoder's padding). Make each one a seamless loop
 of its own, and set its level against your music's.
+
+### Speaker types
+
+Cause of Death gives every speaker one type, and SHS HD's look over a Cause of Death story (Story UI "Surviving High
+School") colours each by theirs: blue, pink or gray. A Cause of Death add-on says who its people are in
+`speaker_types.json`; the packer turns it into the add-on's speaker key, resource **26949** (owner, 2026-12-10;
+GENDER_KEY_PLAN.md G2):
+
+```json
+{"looks": {"Mara": "pink", "Tom": "blue"},
+ "pictures": {"29300": "gray"},
+ "names": {"Radio": "gray", "Ann": "pink", "Voice": "person"}}
+```
+
+- **`looks`:** by the names in the add-on's looks spec (26998's `look_names`). Each of the look's five pictures takes the
+  type.
+- **`pictures`:** any other picture by its resource number (a portrait that isn't part of a look).
+- **`names`:** speakers of named lines without a portrait. `"person"` keeps SHS's yellow named-line box, while a type
+  colours it: gray for a thing (a phone, a radio), blue or pink for someone you know.
+- **Types:** `"blue"`, `"pink"` and `"gray"`.
+
+Anyone left out is gray in that look, and a name left out keeps the yellow box. The pictures are matched by their bytes
+(`hd_twins.fingerprint`), so an episode showing the add-on's picture gets its type. A story's own episode can carry a
+key too (SCHEMA.md, resource 10: the Creator writes it for its characters), and that wins. `tools/addon_pack.py --check`
+lists who is what. Don't also put a `26949` file in the folder: the packer refuses both.
 
 ### By hand
 

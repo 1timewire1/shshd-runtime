@@ -138,5 +138,65 @@ class PackTests(unittest.TestCase):
             self.assertEqual(features.round_source('shs', 31005), ('made', 26000, 'shadows'))
 
 
+class SpeakerTypesTests(unittest.TestCase):
+    """G2 (GENDER_KEY_PLAN.md, owner 2026-12-10): speaker_types.json packed as the add-on's speaker key (26949), which
+    SHS HD's look over Cause of Death reads (game_look.addon_speaker_types). A made-up add-on only."""
+
+    setUp = PackTests.setUp
+    write = PackTests.write
+
+    def looks(self):
+        faces = {28000 + n: png((n * 20, 40, 90)) for n in range(10)}
+        for number, data in faces.items():
+            self.write(f'{number}.png', data)
+        self.write('26998.json', json.dumps({'looks': [list(range(28000, 28005)), list(range(28005, 28010))],
+                                             'look_names': ['Mara', 'Tom']}))
+        self.write('29300.png', png((200, 0, 0)))
+        return faces
+
+    def key(self):
+        data, _, _ = addon_pack.pack(self.folder)
+        return json.loads(ExpArchive(data).read(addon_pack.SPEAKER_KEY))
+
+    def test_looks_pictures_and_names_become_the_key_the_look_reads(self):
+        from exp_runtime import game_look
+        from exp_runtime.hd_twins import fingerprint
+        faces = self.looks()
+        self.write('speaker_types.json', json.dumps({'looks': {'Mara': 'pink', 'Tom': 'blue'}, 'pictures': {'29300': 'gray'},
+                                                     'names': {'Radio': 'gray', ' Voice ': 'person', 'Ann': 'pink'}}))
+        key = self.key()
+        parsed = game_look.parse_speaker_types(key)
+        expected = {fingerprint(data): 2 if number < 28005 else 1 for number, data in faces.items()}
+        expected[fingerprint((self.folder / '29300.png').read_bytes())] = 3
+        self.assertEqual(parsed, (expected, {'Radio': 3, 'Voice': 0, 'Ann': 2}))
+        self.assertNotIn(addon_pack.SPEAKER_KEY, addon_pack._resource_files(self.folder))   # (the file isn't a resource)
+        self.assertEqual(addon_pack_tool.main([str(self.folder), '--check']), 0)
+
+    def test_without_the_file_there_is_no_key(self):
+        self.looks()
+        data, _, _ = addon_pack.pack(self.folder)
+        self.assertNotIn(addon_pack.SPEAKER_KEY, ExpArchive(data).entries)
+
+    def test_each_mistake_is_named(self):
+        self.looks()
+        for spec, says in ((({'looks': {'Nobody': 'blue'}}), 'Nobody'),
+                           ({'looks': {'Mara': 'green'}}, 'green'),
+                           ({'pictures': {'29999': 'blue'}}, '29999'),
+                           ({'names': {'Ann': 'blue', '': 'pink'}}, 'empty'),
+                           ({'names': {'Ann': 'man'}}, 'person'),
+                           ({'colours': {}}, 'looks'),
+                           ({'looks': {'Mara': 'pink'}, 'pictures': {'28001': 'blue'}}, 'share a picture')):
+            self.write('speaker_types.json', json.dumps(spec))
+            with self.subTest(spec=spec):
+                with self.assertRaises(addon_pack.PackError) as caught:
+                    addon_pack.pack(self.folder)
+                self.assertIn(says, str(caught.exception))
+        self.write('speaker_types.json', json.dumps({'looks': {'Mara': 'pink'}}))
+        self.write('26949.json', json.dumps({'version': 1, 'faces': {}, 'names': {}}))
+        with self.assertRaises(addon_pack.PackError) as caught:
+            addon_pack.pack(self.folder)
+        self.assertIn('one or the other', str(caught.exception))
+
+
 if __name__ == '__main__':
     unittest.main()

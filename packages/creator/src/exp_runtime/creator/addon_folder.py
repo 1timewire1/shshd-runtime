@@ -22,6 +22,7 @@ import re
 import zlib
 
 ADDON_JSON, FEATURES_JSON, CREATOR_JSON = 'addon.json', 'features.json', '_creator.json'
+SPEAKERS_JSON = 'speaker_types.json'      # its people's types (addon_pack.speaker_key; GENDER_KEY_PLAN.md G2)
 FEATURES = 26948                     # the manifest's own resource (addon_features.FEATURES): never a file's
 LOOKS_SPEC = 26998                   # looks and 4:3 slices (look_banks / backdrop_slices), written from the folder
 TITLE_SPEC = 26960                   # the Title Screen Look's spec, written from the folder
@@ -749,8 +750,10 @@ class AddonFolder:
         manifest = self.full_manifest()
         declares = [key for key in manifest if key not in ('version', 'game', 'pack')]
         about = dict(self.about, game=self.game)
+        speakers = self.path / SPEAKERS_JSON                # (its people's types: the packer makes the speaker key)
         data, checked, numbers = pack_resources(json.dumps(about).encode('utf-8'), self.resources(),
-                                                json.dumps(manifest).encode('utf-8') if declares else None)
+                                                json.dumps(manifest).encode('utf-8') if declares else None,
+                                                speakers.read_bytes() if speakers.is_file() else None)
         if write_to is not None:
             Path(write_to).write_bytes(data)
         return data, checked, numbers

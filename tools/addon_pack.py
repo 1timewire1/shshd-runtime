@@ -8,6 +8,9 @@ The folder holds:
 - `addon.json`: {"id": "ust", "title": "User Test", "revision": 1} and optionally "pack" (its metadata's pack number; by
   default the manifest's) and "supersedes" ({"old-id": revision}: add-ons this one stands in for).
 - `features.json` (optional): the manifest (addon_features; resource 26948), checked as the player checks it.
+- `speaker_types.json` (optional): its people's types for SHS HD's look over Cause of Death, packed as the add-on's
+  speaker key (resource 26949): {"looks": {look name: "blue" | "pink" | "gray"}, "pictures": {resource: type},
+  "names": {speaker name: type or "person"}}.
 - every other file is a resource, named by its number: `26999.png`, `26000-rounds.json`, `29100 skin.json`. A name
   starting with `_` or `.`, and README files, are left out (notes beside the art).
 
@@ -50,6 +53,15 @@ def main(argv=None):
     parts = ', '.join(key for key in (manifest or {}) if key not in ('version', 'game', 'pack')) or 'no manifest'
     where = 'checked' if args.check else f'-> {args.out}'
     print(f'{len(numbers)} resources, {len(data) // 1024} KB; declares: {parts}; {where}')
+    speakers = args.folder / 'speaker_types.json'
+    if speakers.is_file():
+        import json
+        spec = json.loads(speakers.read_text(encoding='utf-8'))
+        for part in ('looks', 'pictures', 'names'):
+            for kind in ('blue', 'pink', 'gray', 'person'):
+                who = sorted(str(k) for k, v in (spec.get(part) or {}).items() if v == kind)
+                if who:
+                    print(f'  speakers, {part} {kind} ({len(who)}): {", ".join(who)}')
     return 0
 
 
