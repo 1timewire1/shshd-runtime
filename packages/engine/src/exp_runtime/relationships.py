@@ -10,6 +10,11 @@ from .games import GAMES
 
 FLASH_ASSETS = {asset: flash for game in GAMES.values() for asset, flash in game.RELATIONSHIP_FLASH.items()}
 LOSS_ASSETS = {asset: loss for game in GAMES.values() for asset, loss in game.RELATIONSHIP_LOSS.items()}
+# SHS HD's icon for any game's: each lists its heart, skull and smile in that order (engine.prepare_relationship). Cause of
+# Death's 3000-3002 are SHS's 3010-3012, so its story in SHS HD's look (Story UI, game_look.py) shows SHS HD's icons and
+# flourish (2026-12-10: its 3002 raised a KeyError there).
+HD_ICONS = {asset: GAMES['shs'].RELATIONSHIP_ASSETS[n] for game in GAMES.values()
+            for n, asset in enumerate(game.RELATIONSHIP_ASSETS)} if 'shs' in GAMES else {}
 
 
 def fraction(elapsed, duration):
@@ -172,15 +177,16 @@ class RelationshipAnimation:
             return ()
         count = change.previous_count if change.loss else change.count
         first, result = change.gain_from, []
+        icon = HD_ICONS.get(change.asset_id, change.asset_id)
         for index in range(min(count, len(slots))):
             sx, sy = slots[index]
-            asset, x, y = change.asset_id, sx, sy
+            asset, x, y = icon, sx, sy
             flash_asset, flash_scale, flash_alpha = -1, 0.0, 0
             if index >= change.count:
                 t = (self.elapsed_ms - self.delay_ms) / self.HD_LOSS_MS
                 if t >= 1:
                     continue
-                asset = {3010: 3014, 3011: 3016, 3012: 3018}[asset]
+                asset = {3010: 3014, 3011: 3016, 3012: 3018}.get(asset, asset)
                 x, y = self._loss_point(sx, sy, slots[0][0], max(0., t))
             elif first is not None and index >= first:
                 age = self.elapsed_ms - self.delay_ms - self.HD_STAGGER_MS * (index - first)
@@ -194,7 +200,7 @@ class RelationshipAnimation:
                     # The ring's bounds animation is removed on completion and the layer's own bounds are empty, so the
                     # ring is gone as soon as it has grown to full size.
                     ring = age - self.HD_ARC_MS
-                    flash_asset = {3010: 3013, 3011: 3015, 3012: 3017}[asset]
+                    flash_asset = {3010: 3013, 3011: 3015, 3012: 3017}.get(asset, -1)
                     flash_scale, flash_alpha = .5 + .5 * ring / self.HD_RING_MS, 255
             result.append(IndicatorPose(asset, x, y, 0, flash_asset, flash_scale, flash_alpha))
         return tuple(result)

@@ -79,6 +79,18 @@ class HdRelationshipFlourishTests(unittest.TestCase):
         motion.elapsed_ms = 500 + 300 + 500
         self.assertEqual([(p.x, p.y) for p in motion.hd_poses(right_slots, mirror=True)], right_slots[:2])
 
+    def test_cause_of_death_s_icons_take_shs_hd_s_in_its_look(self):
+        # (2026-12-10) A Cause of Death story in SHS HD's look (Story UI, game_look.py) draws HD's flourish: its heart,
+        # skull and smile (3000-3002) are SHS's 3010-3012, with their rings and falls; 3002 raised a KeyError before.
+        for cod, shs, ring, fall in ((3000, 3010, 3013, 3014), (3001, 3011, 3015, 3016), (3002, 3012, 3017, 3018)):
+            motion = self.animation(1, 2, asset=cod, previous_asset=cod)
+            motion.elapsed_ms = 500 + 300 + 250
+            pose = motion.hd_poses(self.SLOTS)[1]
+            self.assertEqual((pose.asset_id, pose.flash_asset), (shs, ring))
+            lost = self.animation(2, 1, asset=cod, previous_asset=cod)
+            lost.elapsed_ms = 500
+            self.assertEqual(lost.hd_poses(self.SLOTS)[1].asset_id, fall)
+
     def test_lost_icon_rides_the_circle_then_falls(self):
         motion = self.animation(2, 1)
         motion.elapsed_ms = 500

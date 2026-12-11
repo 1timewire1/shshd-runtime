@@ -2,6 +2,7 @@
 from dataclasses import replace
 from functools import lru_cache
 from io import BytesIO
+import logging
 
 from .graphics import faded
 from . import graphics as pygame
@@ -984,6 +985,9 @@ class DialogueRenderer:
         own = self.translated_badge(asset_id, k)
         if own is not None:
             return own
+        looks = getattr(self.resources, 'look_icons', None)
+        if looks is not None and asset_id in looks():
+            return self.look_icon(asset_id, k)
         library = getattr(self.resources, 'library', self.resources)
         if getattr(library, 'kind', 'apk') != 'ipa':
             return self.chrome_image(asset_id, k)
@@ -995,6 +999,29 @@ class DialogueRenderer:
     def drop_translated_badges(self):
         """Forget the translated relationship icons drawn so far (a look switch has changed which pictures they are)."""
         self._badges.clear()
+
+    def look_icon(self, asset_id, k):
+        """A relationship icon of the look a story is drawn in (Story UI; game_look.LookResources.look_icons: SHS HD's for a
+        Cause of Death story), read through the look, at its Android size times `k` as chrome_image() sizes one; the story's
+        own pictures (the image loader's) don't hold it (2026-12-10). None if it can't be read."""
+        key = ('look', asset_id, k)
+        found = self._badges.get(key, False)
+        if found is False:
+            try:
+                data = self.resources.read_asset(asset_id)
+                if data.startswith((b'\x89PNG', b'\xff\xd8')):
+                    image = pygame.image.load(BytesIO(data)).convert_alpha()
+                else:
+                    frame = ImagePack.parse(data).images[0]
+                    image = pygame.image.frombytes(frame.pixels, (frame.width, frame.height), frame.mode).convert_alpha()
+                width, height = _decoded_size(self.resources.android_asset(asset_id))
+                size = round(width * k), round(height * k)
+                found = image if image.get_size() == size else pygame.transform.smoothscale(image, size)
+            except (ContentError, pygame.error, OSError, ValueError, IndexError) as error:
+                logging.warning('Story UI: relationship icon %s cannot be read: %s', asset_id, error)
+                found = None
+            self._badges[key] = found
+        return found
 
     def translated_badge(self, asset_id, k):
         """This pack's own picture for a relationship icon, at the size SHS's would be, or None. The pictures all have the

@@ -154,9 +154,29 @@ class LookResources:
 
     def android_asset(self, resource_id):
         """An interface pack the other game's (its numbered UI members), any other asset (a portrait) the story's."""
-        if resource_id in UI_PACKS:
+        if resource_id in UI_PACKS or resource_id in self.look_icons():
             return self._other.android_asset(resource_id)
         return self._content.android_asset(resource_id)
+
+    def read_asset(self, resource_id):
+        """The story's pictures, but the look's own relationship icons (`look_icons`)."""
+        if resource_id in self.look_icons():
+            return self._other.read_asset(resource_id)
+        return self._content.read_asset(resource_id)
+
+    def look_icons(self):
+        """SHS HD's relationship icons, rings and falls (3010-3018), which SHS HD's look draws for any story's heart, skull
+        and smile (relationships.HD_ICONS; 2026-12-10: a Cause of Death story's showed 'Image 3012 could not be
+        displayed'). Only in SHS's look: Cause of Death's own draw the story's icons as ever."""
+        kept = self.__dict__.get('_icon_ids')
+        if kept is None:
+            game = GAMES.get(getattr(self._other, 'game_id', None))
+            kept = frozenset()
+            if getattr(self._other, 'game_id', None) == 'shs' and game is not None:
+                kept = frozenset(game.RELATIONSHIP_ASSETS) | frozenset(game.RELATIONSHIP_FLASH.values()) \
+                    | frozenset(game.RELATIONSHIP_LOSS.values())
+            self.__dict__['_icon_ids'] = kept
+        return kept
 
     def dialogue_skin(self):
         return None                                 # (the look stands in for a skin)

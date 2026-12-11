@@ -123,6 +123,19 @@ class LookTests(unittest.TestCase):
             self.assertIs(look.dialogue_layout(), look.dialogue_layout())       # (its own, kept)
         layout.assert_called_once_with(look)
 
+    def test_shs_hd_s_look_reads_its_own_relationship_icons(self):
+        # (2026-12-10) The HD meter draws SHS's 3010-3018 for a Cause of Death story's heart, skull and smile
+        # (relationships.HD_ICONS), so they're read from SHS's library; Cause of Death's look keeps the story's own.
+        content = Part('cod episode', 'cod')
+        content.library = Part('cod', 'cod')
+        look = game_look.LookResources(content, Part('shs', 'shs'))
+        for icon in (3010, 3012, 3013, 3018):
+            self.assertEqual((look.read_asset(icon), look.android_asset(icon)), ('shs', 'shs'))
+        self.assertEqual(look.read_asset(3002), 'cod episode')
+        self.assertEqual(look.read_asset(26001), 'cod episode')
+        other = game_look.LookResources(Part('shs episode', 'shs'), Part('cod', 'cod'))
+        self.assertEqual((other.read_asset(3000), other.read_asset(3012)), ('shs episode', 'shs episode'))
+
     def test_resources_take_the_look_only_when_chosen(self):
         content = Part('shs episode', 'shs')
         content.library = self.library

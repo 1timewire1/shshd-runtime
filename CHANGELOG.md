@@ -268,6 +268,9 @@
   The older choice box draws them the same way.
 
 ### Fixed
+- A Cause of Death story in Story UI's Surviving High School look closed the player when a character's
+  relationship icon showed (a Creator episode's characters have them). The look now shows SHS HD's own heart, skull
+  and smile there, with their ring and fall.
 - The Creator's SHS colour menu named its colours wrongly: "Pink" gave a blue speaker, "Blue" a pink one and "Gray" a
   gold one. It now reads Gold, Blue, Pink, Gray, the colours SHS draws; saved projects compile exactly as before, so a
   line that looked wrong in the menu was always drawn as it now reads.
