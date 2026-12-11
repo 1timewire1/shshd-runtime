@@ -1686,9 +1686,14 @@ class Session:
     def option_key(self, action, index):
         """An answer's key in the read-lines record (picked-before marks, owner 2026-11-29): its choice's script and pc,
         and a checksum of the answer's text (a translated quiz shuffles them, so not its place), salted apart from the
-        lines'. Kept in the same record, it is backed up, synced and cleared with them."""
+        lines'. Kept in the same record, it is backed up, synced and cleared with them. The text is the story's own
+        (`native_options`, engine.native_text), so an answer keys alike in any language the story is shown in and
+        matches its count (unread); a choice saved before it had them keys by what's shown."""
         from zlib import crc32
-        text = str((action.details.get('options') or ())[index]).replace('`', '').strip()
+        options = action.details.get('options') or ()
+        native = action.details.get('native_options')
+        shown = native if isinstance(native, list) and len(native) == len(options) else options
+        text = str(shown[index]).replace('`', '').strip()
         return f'{self.scene}:{(max(0, action.request.pc) << 32) | crc32(PICKED_SALT + text.encode("utf-8"))}'
 
     def picked_marks(self):

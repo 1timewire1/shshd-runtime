@@ -141,6 +141,27 @@ class CountTests(unittest.TestCase):
             seen.append(unread.progress(count, keys))
         self.assertEqual(seen, [(2, 4), (4, 4)])        # (one way: a line and an answer of each; both: all of it)
 
+    def test_an_answer_picked_in_another_language_counts_as_the_storys_own(self):
+        # 2026-12-11: answers were keyed as shown, so one picked in '11's Italian (or a DSi or Story Language) matched
+        # none of the count, made from the scripts; they key by the story's own text now (engine.native_text)
+        class Shouted:
+            def line(self, text, remember=True):
+                return text.upper()
+
+        keys, resources = set(), Resources(branching_program())
+        count = unread.count_programs(resources.programs)
+        session = Session(resources)
+        session.engine.hd_version = '1.4.38'
+        session.engine.translation_source = lambda language=None: Shouted()
+        session.read_lines = keys
+        session.advance()
+        self.assertEqual(session.pending.details['options'], ['LEFT', 'RIGHT'])
+        answer_screen(session, 1)
+        while not session.episode_exited and session.pending is not None and session.pending.name == 'dialogue':
+            answer_screen(session)
+        self.assertEqual(unread.progress(count, keys), (2, 4))
+        self.assertIn(answer('Right'), {int(key.rpartition(':')[2]) & 0xFFFFFFFF for key in keys})
+
 
 class ProgressTests(unittest.TestCase):
     def test_progress_matches_by_text_and_leaves_out_what_isnt_counted(self):

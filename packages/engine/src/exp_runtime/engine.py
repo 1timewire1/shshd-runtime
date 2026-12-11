@@ -647,6 +647,13 @@ class EngineState:
         """FUN_0009f9fc/00096c9c applies stored text substitutions repeatedly."""
         return self.substitute(self.read_text(vm, reference))
 
+    def native_text(self, vm: KiwiVM, reference: int) -> str:
+        """shshd-runtime: a text as the story has it, names put in: not in a picked language, nor with the game's
+        DISPLAY_CHARACTERS. A choice keeps its answers so too (`native_options`), which key them in the read-lines record
+        (Session.option_key): the count of an episode's answers is made from its scripts, so an answer picked in Italian
+        or with a curly quote matched none (2026-12-11)."""
+        return self.substitute(self.read_text(vm, reference), display=False)
+
     def title_details(self, vm: KiwiVM, args):
         # 0009fa3c does not dereference a negative title. Its Android
         # promotional branch is separate from the title card itself.
@@ -1254,16 +1261,18 @@ class EngineState:
             text = self.resolve_text(vm, args[2]) if y == 1 and args[2] >= 0 else ''
             if y == 1:
                 options = self.resolve_text(vm, args[1]).split('|')
+                native = self.native_text(vm, args[1]).split('|')
                 # FUN_000b04b8 leaves a blank last field when it is whitespace.
                 if options and not options[-1].strip():
                     options[-1] = ''
                 if self.brew_menus and len(options) > 1 and all(ord(c) <= 0x20 for c in options[-1]):
                     options.pop()                       # shshd-runtime: BREW's menus (Fall '06's math answers end in `|`)
                 character = self.ui_defaults.get(74, -1) if args[5] == -2 else args[5]
+                extra = dict(native_options=native[:len(options)]) if len(native) >= len(options) else {}
                 return EngineAction('choice', request, False, dict(
                     title=title, text=text, options=options, values=list(range(len(options))),
                     enabled=[True] * len(options), timeout_ms=max(0, args[3]),
-                    timeout_result=args[4], character_id=character, portrait_mode=args[7],
+                    timeout_result=args[4], character_id=character, portrait_mode=args[7], **extra,
                 ))
             self.choice_builder = dict(title=title, text=self.resolve_text(vm, args[1]),
                                        options=[], values=[], enabled=[], timeout_ms=max(0, args[2]),
@@ -1409,6 +1418,8 @@ class EngineState:
             # a place: Surviving Hollywood's Where to?; owner, 2026-11-14), which the HD menu shows under its label in
             # smaller letters; the label alone is the option everywhere else.
             label, _, detail = self.resolve_text(vm, args[0]).partition(OPTION_DETAIL)
+            if 'native_options' in builder or not builder['options']:
+                builder.setdefault('native_options', []).append(self.native_text(vm, args[0]).partition(OPTION_DETAIL)[0])
             builder['options'].append(label)
             if detail or builder.get('details'):
                 builder.setdefault('details', [''] * (len(builder['options']) - 1)).append(detail)
@@ -1427,7 +1438,7 @@ class EngineState:
                 count = len(details['options'])
                 for index in range(count):
                     other = self.random.below(count)
-                    for key in ('options', 'values', 'details'):    # (shshd-runtime: a detail goes with its label)
+                    for key in ('options', 'values', 'details', 'native_options'):  # (shshd-runtime: with its label)
                         if key not in details:
                             continue
                         items = details[key]

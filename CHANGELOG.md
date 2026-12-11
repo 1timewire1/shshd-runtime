@@ -268,6 +268,9 @@
   The older choice box draws them the same way.
 
 ### Fixed
+- An answer picked in another language (SHS '11's Italian, a DSiWare language, a Creator story's Story Language)
+  counts toward its episode's read percentage and shows its picked mark in any language: answers are kept by the
+  story's own text, as lines already were. Answers picked in another language before this are picked again once.
 - A split episode's read percentage can reach 100% (a tester's report: Volume 8 Preview stuck at 90%). Its pack's
   menus, which the split answers for the player, and scripts it never plays are no longer counted, and a pack line it
   passes before its story counts as read. Paige's Nightmare After Christmas split out of A New Start 3 starts at its
