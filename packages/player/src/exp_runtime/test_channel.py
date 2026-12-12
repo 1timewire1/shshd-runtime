@@ -1093,7 +1093,7 @@ class Commands:
 
     # -- the main menu's Options and Data Management, by name (owner, 2026-11-21: no screenshot-and-tap) -----------------
     # (ROADMAP 3.70: General and Extras split; `extras` names Play Aids, the old page's first rows)
-    PAGE_NAMES = {'general': 'options:general', 'display': 'options:display', 'reading': 'options:reading',
+    PAGE_NAMES = {'display': 'options:display', 'reading': 'options:reading',
                   'sound': 'options:sound', 'aids': 'options:aids', 'play_aids': 'options:aids', 'extras': 'options:aids',
                   'marks': 'options:marks', 'look': 'options:look',
                   'addons': 'options:addons', 'add-ons': 'options:addons', 'per_game': 'options:addons',
@@ -1132,7 +1132,7 @@ class Commands:
         return shell.pause, shell.settings(), shell.activate
 
     def do_options(self, rest):
-        """`options [PAGE]`: Options at PAGE: general, sound, extras, addons, per_game, controller, data, library,
+        """`options [PAGE]`: Options at PAGE: display, reading, sound, aids, marks, look, addons, controller, data, library,
         episodes, progress, sync, or a screen name (options:marks, data:episodes, choice:start_in). On the main menu,
         its Options; in a story, the pause menu's (it opens first; Data Management is the main menu's only)."""
         page = rest.strip().lower()
