@@ -223,6 +223,23 @@ class LibraryTests(unittest.TestCase):
             self.assertFalse(library.open_episode(one['id']).same_content(dict(saved['content'], episode_sha256='e' * 64)))
             self.assertFalse(pack_split.plan(library).changes)          # nothing left to split
 
+    def test_a_game_saved_at_the_packs_menu_is_not_reported_lost(self):
+        # (v1.2.1 smoke test: First Date, First Kiss, First Kill, saved at its menu, was "a game that could not be kept")
+        saves = self.target / 'saves'
+        with ContentLibrary(self.target) as library:
+            resources = PackResources()
+            resources.identity = library.open_episode(self.pack_record['id']).identity
+            session = Session(resources)
+            session.advance()
+            answer_screen(session)
+            self.assertEqual(session.scene, 25001)              # at the menu, no story picked yet
+            saves.mkdir(exist_ok=True)
+            session.save(saves / (self.pack_record['id'] + '.shs-auto.json'))
+        with ContentLibrary(self.target) as library:
+            result = pack_split.apply(library, pack_split.plan(library))
+            self.assertEqual((result.lost, result.moved), ([], []))
+            self.assertEqual(len(result.added), 2)
+
     def test_a_held_copy_is_kept_with_keep_only_missing_and_replaced_with_replace_all(self):
         held = archive({1: Metadata(31000, 1, ('One',) * 5).to_bytes(), 25001: first_story().to_bytes()})
         path = self.root / 'one.exp'

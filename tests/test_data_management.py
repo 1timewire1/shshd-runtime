@@ -329,7 +329,10 @@ class LibraryActionTests(unittest.TestCase):
         shell.confirm = lambda title, message, verb, run: asked.append((title, message, run))
         HdShell.activate(shell, ('pause_action', 'reset_settings'))
         (screen, title, rows, parent), kwargs = shown[0]
-        self.assertEqual((screen, parent), ('data:reset_settings', 'data'))
+        # (v1.2.1 smoke test: its Back went to 'data', which isn't a page, and drawing it stopped the app)
+        self.assertEqual((screen, parent), ('data:reset_settings', 'options:data'))
+        from exp_runtime.desktop_pause_hd import DATA_TITLES, PAGES
+        self.assertTrue(parent in DATA_TITLES or parent in PAGES or parent.startswith('options'))
         self.assertEqual([label for _, label in rows], ["This Game's Settings", 'Shared Settings', 'Both'])
         self.assertIn("New Rules' own settings", kwargs['text'])
         HdShell.activate(shell, ('pause_action', rows[0][0]))

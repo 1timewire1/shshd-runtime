@@ -1104,7 +1104,8 @@ class HdShell:
             from .data_scope import possessive
             own = possessive(self.app.data_title('reset_settings'))
             self.pause.show_rows('data:reset_settings', 'Reset Settings',
-                                 [(f'reset_settings:{part}', label) for part, label in self.app.RESET_PARTS], 'data',
+                                 [(f'reset_settings:{part}', label) for part, label in self.app.RESET_PARTS],
+                                 'options:data',          # (v1.2.1 smoke: 'data' isn't a page; Back stopped the app)
                                  text=f"Put back {own} own settings, the options every game shares, or both. "
                                       'Saves, names and the other games\' own settings stay.')
         elif kind == 'pause_action' and str(command[1]).startswith('reset_settings:'):

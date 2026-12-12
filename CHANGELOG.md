@@ -268,6 +268,10 @@
   The older choice box draws them the same way.
 
 ### Fixed
+- Back on a game's Reset Settings page (Data Management) stopped the app: it went to a page that doesn't exist
+  instead of Data Management.
+- Split Packs no longer reports "a game in progress could not be kept" for a pack saved at its own menu, before any
+  story was picked (Cause of Death's First Date, First Kiss, First Kill): there was nothing of a story to keep.
 - All Episodes runs at 60 frames a second on the iPad, standing still and scrolling (it held 57, and 49 while
   scrolling): the app screens' orange and blue buttons are made once and kept, not drawn again every frame.
 - All Episodes no longer shows the top of the chooser's kiwi over its card's edge on a 3:4 screen (iPad).

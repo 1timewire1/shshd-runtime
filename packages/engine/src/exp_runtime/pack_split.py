@@ -494,6 +494,14 @@ def apply(library, plan, picks=None):
     result.progress[:0] = [(drop[record_id], held, scripts, 'chapter')
                            for record_id, found in plan.chapters.items() for scripts, held in found]
     result.added = made
+    # The scenes of each pack's own menus (where its stories' answers are given): a game saved there has no story to
+    # carry on in, but nothing of one is lost either (v1.2.1 smoke test: First Date, First Kiss, First Kill saved at its
+    # menu was reported as a game that couldn't be kept).
+    menus = {}
+    for row in plan.rows:
+        for copy in row.copies:
+            if not copy.held:
+                menus.setdefault(copy.record['id'], set()).update(answer[0] for answer in copy.story.answers)
     for record in drop.values():
         scene = _saved_scene(library, record)
         target = next((new for (pack_id, story), new in by_story.items()
@@ -501,7 +509,7 @@ def apply(library, plan, picks=None):
         if target is not None:
             library.move_episode_files(record, target)
             result.moved.append((record, target))
-        elif scene is not None:
+        elif scene is not None and scene not in menus.get(record['id'], ()):
             result.lost.append(record)
         library.forget_episode_files(record)
         (library.directory / record['file']).unlink(missing_ok=True)
