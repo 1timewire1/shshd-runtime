@@ -72,6 +72,20 @@ class TestChannelTests(unittest.TestCase):
                 app.chooser_key = chosen[-1] if chosen else app.chooser_key
         self.assertEqual(chosen, ['cod', 'cod/chc', 'shs/nr'])
 
+    def test_set_side_panels_flips_the_storys_switch_not_its_panels(self):
+        # v1.2.1 smoke test, 2026-12-12: `set side_panels off` replaced the open story's panels with False, and its
+        # next frame failed. It sets the switch the pause menu's toggle flips, and never a story attribute that isn't one.
+        panels = object()
+        game = SimpleNamespace(side_panels=panels, side_panels_enabled=True, sound=object())
+        state = SimpleNamespace(side_panels=True, sound=True, persist=lambda: None)
+        app = SimpleNamespace(game=game, screen='game', state=state)
+        channel = self.module.Commands(None, app)
+        self.assertTrue(channel.do_set('side_panels off')['ok'])
+        self.assertIs(game.side_panels, panels)
+        self.assertIs(game.side_panels_enabled, False)
+        self.assertTrue(channel.do_set('sound off')['ok'])
+        self.assertIsNot(game.sound, False)                  # (not a switch of the story's: left alone)
+
     def test_press_takes_the_game_choosers_own_rows(self):
         # Install guide pictures, 2026-11-30: `press Bulk Import` on the chooser read a game's Options rows and failed.
         sent = []

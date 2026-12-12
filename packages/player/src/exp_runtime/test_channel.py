@@ -192,6 +192,8 @@ KEYS = _keys()
 REPLY_TIMEOUT_S = 300
 HANG_S = 15                     # the app's thread silent this long: its stacks are written (_watch)
 SLOW_MS = 100
+# `set` switches the open story keeps under another name ({settings key: story attribute}; smoke test, 2026-12-12)
+GAME_SWITCHES = {'side_panels': 'side_panels_enabled'}
 TEXT_KEYS = ('text', 'title', 'prompt', 'speaker', 'options', 'story_photo', 'story_photo_leaving')   # (the sequel's photo: its resource)
 
 
@@ -1415,10 +1417,13 @@ class Commands:
         setattr(state, key, wanted)                                 # as Options' toggle does: kept, then passed on
         state.persist()
         apply = getattr(self.app, 'apply_' + key, None)
+        # (the open story's switch, as its pause menu's toggle flips it: Side Panels is `side_panels_enabled`, since the
+        # story's `side_panels` are the panels themselves; only ever a switch, never what a story keeps under that name)
+        game_key = GAME_SWITCHES.get(key, key)
         if apply is not None:
             apply()
-        elif self.app.game is not None and hasattr(self.app.game, key):
-            setattr(self.app.game, key, wanted)
+        elif self.app.game is not None and type(getattr(self.app.game, game_key, None)) is bool:
+            setattr(self.app.game, game_key, wanted)
         return dict(ok=True, key=key, value=getattr(state, key))
 
     def do_aspect(self, rest):
