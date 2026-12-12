@@ -2261,3 +2261,63 @@ def tearDownModule():
 if __name__ == '__main__':
     unittest.main()
 
+
+
+class LinearEpisodeTests(unittest.TestCase):
+    """linear_episode: a read-along episode re-staged as a Creator project shows the same lines, faces, backgrounds, music
+    and title cards (the novel's Chapters 1-4; NOVEL_BOOK1_PLAN.md)."""
+
+    @staticmethod
+    def png(colour):
+        import io
+        from PIL import Image
+        out = io.BytesIO()
+        Image.new('RGB', (8, 8), colour).save(out, 'PNG')
+        return out.getvalue()
+
+    def source(self, choice=False):
+        from exp_runtime.creator import Asset, Character, Choice, Node, Project, compile_project
+        faces = [Asset(26000 + n, f'Emily {n}', self.png((10 * n, 0, 0))) for n in range(5)]
+        assets = faces + [Asset(26010, 'Pool', self.png((0, 0, 200))), Asset(26011, 'Card', self.png((0, 200, 0)))]
+        nodes = [Node('start', 'speakers', params={'player': 'emily', 'narrator': ''}, next='bg'),
+                 Node('bg', 'background', asset=26010, next='tune'),
+                 Node('tune', 'music', params={'resource': 8203, 'loop': True}, next='card'),
+                 Node('card', 'title', text='The Novel', params={'subtitle': 'Chapter One', 'background': 26011}, next='a'),
+                 Node('a', text='Emily dives in.', next='b'),
+                 Node('b', text='(Smile at all costs.)', character='emily', expression=2, next='c'),
+                 Node('c', text='Nice!', speaker='Chant', next='quiet' if not choice else 'ask'),
+                 Node('quiet', 'stop_audio', next='end'),
+                 Node('end', 'end')]
+        if choice:
+            nodes.insert(-1, Node('ask', 'choice', text='Swim?', options=[Choice('Yes', 'end'), Choice('No', 'end')]))
+        project = Project(title='T', pack_id=32000, episode_id=30, nodes=nodes, assets=assets,
+                          characters=[Character('emily', 'Emily', 26000, 1, [a.id for a in faces])])
+        return compile_project(project)
+
+    def shown(self, data):
+        import hashlib
+        from exp_runtime.exp import ExpArchive
+        from linear_episode import trace
+        archive = ExpArchive(data)
+
+        def image(resource):
+            return hashlib.sha1(archive.read(resource)).hexdigest() if resource in archive.entries else resource
+        return [(item['kind'], item.get('speaker'), item.get('text'), item.get('subtitle'), item.get('presentation'),
+                 image(item['background']), item['music'],
+                 image(item['base'] + item['expression']) if item.get('base') is not None else None)
+                for item in trace(data)]
+
+    def test_the_project_shows_what_the_episode_shows(self):
+        from exp_runtime.creator import compile_project
+        from linear_episode import project_of
+        source = self.source()
+        project = project_of(source, title='T (Complete)', pack=32000, episode=31, version=1)
+        self.assertEqual(self.shown(compile_project(project)), self.shown(source))
+        self.assertEqual(project.characters[0].name, 'Emily')
+        self.assertEqual(project.nodes[0].params['player'], project.characters[0].id)
+        self.assertEqual([n.params['resource'] for n in project.nodes if n.kind == 'music'], [8203])
+
+    def test_an_episode_with_a_choice_is_refused(self):
+        from linear_episode import NotLinear, trace
+        with self.assertRaises(NotLinear):
+            trace(self.source(choice=True))
