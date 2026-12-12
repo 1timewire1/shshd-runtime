@@ -72,6 +72,9 @@ MAX_DEPTH = 8               # how many hops (a parameter, a stored word) a text 
 MAX_PASSES = 4              # passes over a script while jumps back carry new stacks (_Script.scan)
 MAX_ANY = 64                # a merged word keeps at most this many alternatives, else it's unknown
 MAX_CARRIED = 256           # different stacks kept for one jump target; past that, more are merged into one
+MAX_STACK = 256             # words of the stack the pass keeps, from the top: calls and services read near the top, and a
+                            # script that never clears it (a user's test story, 2026-12-12: 2,750 words at 3,100 jump targets) ran
+                            # the count past 5 GB
 
 
 class Count(NamedTuple):
@@ -170,7 +173,7 @@ class _Script:
     def _carry(self, target, stack, pc):
         """A jump at `pc` carries `stack` to `target`."""
         carried = self.entries.setdefault(target, {})
-        stack = tuple(stack)
+        stack = tuple(stack[-MAX_STACK:])
         if stack not in carried:
             if len(carried) >= MAX_CARRIED:
                 return                  # (bounded: what's carried there already stands for the rest)
@@ -183,6 +186,8 @@ class _Script:
         by_pc = {i.pc: i for i in self.program.instructions}
         for instruction in self.program.instructions:
             op, arg, pc = instruction.opcode, instruction.operand, instruction.pc
+            if len(stack) > 2 * MAX_STACK:
+                del stack[:-MAX_STACK]
             if pc in self.entries:
                 stack = _merged([list(carried) for carried in self.entries[pc]] + ([] if stopped else [stack]))
             elif stopped:

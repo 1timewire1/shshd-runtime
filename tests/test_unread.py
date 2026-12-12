@@ -140,6 +140,16 @@ class CountTests(unittest.TestCase):
         self.assertEqual(unread.unscheduled({25001: unknown, 25004: unknown}), set())
         self.assertEqual(unread.unscheduled({25002: unknown}), set())       # (no first script: a split's own start)
 
+    def test_a_script_that_never_clears_its_stack_keeps_only_its_top(self):
+        # A story whose code never clears the stack (2026-12-12: 2,750 words at 3,100 jump targets) ran the count past
+        # 5 GB; the pass keeps the top MAX_STACK words, where calls and services read
+        words, (text,) = text_words('Still found.')
+        filler = [(0x1A, 7)] * (3 * unread.MAX_STACK)
+        script = unread._Script(program(*filler, (0x2A, 2), *host_call(13, text, 0), 0x33, words=words))
+        script.scan()
+        self.assertTrue(all(len(stack) <= unread.MAX_STACK for stacks in script.entries.values() for stack in stacks))
+        self.assertEqual(unread.count_programs({25001: script.program}).lines, {line('Still found.')})
+
     def test_the_keys_a_played_story_records_are_the_ones_counted(self):
         keys, resources = set(), Resources(branching_program())
         count = unread.count_programs(resources.programs)

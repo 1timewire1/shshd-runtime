@@ -8,6 +8,10 @@
   whose one line ("Test2.") the read count included. Scripts no part of a story schedules are now left out of its
   count, when every script it schedules is known (a scan of every SHS and Cause of Death episode found only this one,
   and New Rules' copy of it). Every episode is counted again once.
+- Counting a story's lines for the read marks could use several gigabytes of memory on a very long script whose code
+  never clears its stack (a user's own test story), enough to close the app on a phone. The count now keeps only the
+  top of the stack, where it reads; every other episode's count is unchanged, and counting the whole library is faster
+  and uses less memory.
 
 ## 1.2.1 (shshd-runtime)
 
