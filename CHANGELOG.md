@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (shshd-runtime)
+
+### Fixed
+
+- The Wrong Side of Town (Season 1) could never be read past 99%: it carries a leftover test script, never played,
+  whose one line ("Test2.") the read count included. Scripts no part of a story schedules are now left out of its
+  count, when every script it schedules is known (a scan of every SHS and Cause of Death episode found only this one,
+  and New Rules' copy of it). Every episode is counted again once.
+
 ## 1.2.1 (shshd-runtime)
 
 ### Added

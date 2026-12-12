@@ -34,9 +34,9 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 5           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+COUNT_VERSION = 6           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
-                            # 5: a split episode's pack menus left out)
+                            # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -65,6 +65,8 @@ WHOLE_START = re.compile(r"[A-Z0-9(\"'$*]|\.\.\.")
 SENTENCE_END = re.compile(r'(?<!Mr\.)(?<!Ms\.)(?<!Mrs\.)(?<!Dr\.)(?<=[.!?])\s+')
 LINES = frozenset({13, 15, 37, 65, 76})
 PANEL, MENU, OPTION = 33, 1, 3
+SCHEDULE = 10               # service 10 (script, flag): schedules the next script (ENGINE_ABI)
+START_SCRIPT = 25001        # runtime.Session's first script
 OPTION_DETAIL = '\x1f'      # engine.OPTION_DETAIL
 MAX_DEPTH = 8               # how many hops (a parameter, a stored word) a text is followed back
 MAX_PASSES = 4              # passes over a script while jumps back carry new stacks (_Script.scan)
@@ -409,6 +411,30 @@ def _whole(text):
             and '|' not in text)
 
 
+def unscheduled(scripts):
+    """The scripts ({id: scanned _Script}) no script reached from the first schedules (service 10), when every schedule's
+    script is known; none otherwise, so an episode whose schedules can't all be read counts every script as before. The
+    Wrong Side of Town carries a test script nothing loads ("Test2."): counted, it held the episode at 99% (owner,
+    2026-12-12)."""
+    if START_SCRIPT not in scripts:
+        return set()
+    reached, todo = set(), [START_SCRIPT]
+    while todo:
+        number = todo.pop()
+        if number in reached or number not in scripts:
+            continue
+        reached.add(number)
+        script = scripts[number]
+        for pc, service, args in script.yields:
+            if service != SCHEDULE:
+                continue
+            targets = script.values(args[0], pc) if args else frozenset()
+            if not targets:
+                return set()
+            todo.extend(targets)
+    return set(scripts) - reached
+
+
 def count_programs(programs, paged=False, built=False, bracketed=None, split=None):
     """The Count of an episode's scripts ({id: KiwiProgram}); `paged`: a BREW story's, its long lines split as it shows
     them (PAGED_PACKS); `built`: a calendar sim's, only its whole lines (BUILT_PACKS, _whole); `bracketed`: 'bare' for a
@@ -424,11 +450,16 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
         from .episode_split import menu_only_scripts
         kept -= set(menu_only_scripts(split))
     answered = {(scene, pc) for scene, pc, _ in split['answers']} if split else set()
+    scripts = {}
     for number, program in programs.items():
         if kept is not None and number not in kept:
             continue
-        script = _Script(program)
+        scripts[number] = script = _Script(program)
         script.scan()
+    if kept is None:
+        for number in unscheduled(scripts):
+            del scripts[number]
+    for number, script in scripts.items():
         for pc, service, args in script.yields:
             if service == PANEL:
                 lines.add('')               # (a message panel's key has no text: Session.line_key)

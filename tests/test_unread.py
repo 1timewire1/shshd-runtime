@@ -127,6 +127,19 @@ class CountTests(unittest.TestCase):
         self.assertEqual(kept.answers, frozenset())
         self.assertEqual(unread.count_programs({25001: menu, 25002: story}).answers, {answer('Left'), answer('Right')})
 
+    def test_a_script_nothing_schedules_isnt_counted(self):
+        # The Wrong Side of Town carries a test script nothing loads ("Test2."): counted, it held the episode at 99%
+        # (owner, 2026-12-12)
+        words, (first, second, stray) = text_words('First.', 'Second.', 'Test2.')
+        programs = {25001: program(*host_call(13, first, 0), *host_call(10, 25002, 0), 0x33, words=words),
+                    25002: program(*host_call(13, second, 0), 0x33, words=words),
+                    25004: program(*host_call(65, 34, stray, 0), 0x33, words=words)}
+        self.assertEqual(unread.count_programs(programs).lines, {line('First.'), line('Second.')})
+        # a schedule whose script can't be read leaves every script counted, as before
+        unknown = SimpleNamespace(yields=[(0, unread.SCHEDULE, None)], values=lambda value, pc: frozenset())
+        self.assertEqual(unread.unscheduled({25001: unknown, 25004: unknown}), set())
+        self.assertEqual(unread.unscheduled({25002: unknown}), set())       # (no first script: a split's own start)
+
     def test_the_keys_a_played_story_records_are_the_ones_counted(self):
         keys, resources = set(), Resources(branching_program())
         count = unread.count_programs(resources.programs)
