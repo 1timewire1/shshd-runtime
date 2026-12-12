@@ -21,6 +21,10 @@ Every chapter shipped twice: **On Demand** (paid, first) and **Now Airing** (fre
 or more in the biweekly era). Premium Content packs were On Demand only. Both dates are kept; the picker shows the
 first release as "Airdate" (`cod/episodes.py` `RELEASE_DATES`).
 
+The episodes Split Packs makes (owner, 2026-12-05; `cod/split_table.py`) take their dates from the table below: a
+chapter or interlude its row's first release under the store's title, a collection's stories the collection's date.
+Volume 13's March of Madness: A Good Day and Volume 14 Prologue were only ever in the Volume 13 set and take its date.
+
 ## Schedule history (from the posts)
 
 - **2010-12-17:** free edition launches (Volume 1 plus Volume 2, Chapter 1 in Now Airing); new chapters on Fridays.

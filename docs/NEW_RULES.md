@@ -45,7 +45,8 @@ python tools/translate/translate.py newrules EPISODE.expd --pud RES_LARGE_PUD --
 ```
 
 `EPISODE` can also be `king-of-diss`, `dancing-queen` or `king-of-diss-lite` (with `--lite JAR`). `--downloads DIR` names the `.expd`
-folder to learn capitals from. `--library` is an SHS library, for the same purpose. See [ADDONS.md](ADDONS.md#shsnr-new-rules) for what the
+folder to learn capitals from. `--library` is an SHS library, for the same purpose; a story whose smartphone version is in it also
+takes that version's player switches (below). See [ADDONS.md](ADDONS.md#shsnr-new-rules) for what the
 addon holds.
 
 `tools/translate/nr_arena_test.py ARENA_DIR` writes a menu episode, *Minigame Arena Test*, that plays every library game and a round of each
@@ -64,9 +65,18 @@ stay exactly as they were.
   the native harness handle it unchanged.
 - **The compact dialogue stream** (service 48) is static data, so each stream becomes straight-line KiWi in an appended block.
 - **The service map** in brief: 40–43 → 13/76, 11–14 → 1–4, 15–18 → 54/55/46/47, 20–23 → 50–53, 32 → 70, 34 → 10, 35 → 11, 49 → 17.
-- **Text** gets its capitals back from a dictionary learned from the 45 stories paired with smartphone twins (`casing.py`).
+- **Text** gets its capitals back from a dictionary learned from the 45 stories paired with smartphone twins (`casing.py`). The
+  owner's read of every line (2026-12-11) adds fixes, case only (`casing.owner_fixes`): the mini-game and survey strings no smartphone
+  story teaches ("Press OK to start"), the parody myPod, and single lines in `nr_casing_fixes.json`, keyed by a hash of their lowercase
+  text. A story's title inside a line takes its capitals only where its twin writes it so, else only in quotes or after "playing".
+- **Who the player is** (service 74; ROADMAP 4.16, owner, 2026-12-11). A story with a smartphone twin in `--library` takes the twin's
+  player switches (`twin_switches`): each goes on the New Rules line telling the same as the twin's next line, so choices show the
+  player as the twin's do. `TWIN_SWITCH_SKIPS` leaves out Best Party Ever's switch to Spike at the Truth or Dare (Brendan stays until
+  the scene changes, as both its choices are his), and `TWIN_SWITCH_LINES` places Quest Rewards' switches, which no reading of its
+  code does. Stories with no twin, and the '11 Demos, keep the guesses from choices and the narrator (`scene_players`,
+  `announcements`).
 - **Title cards** show the SHS picture picked for each (`TITLE_CARD_BACKGROUNDS`). The two built-in stories with no opening card get one before their first line (`ADDED_TITLE_CARDS`; owner, 2026-11-11): Dancing Queen takes the smartphone Homecoming Queen's, `Meet the new girl...` over 1108, under its own name, and King of Diss has its name alone over 1090. King of Diss Lite opens on its own `Chapter 1` card.
-- **Named lines** (owner, 2026-11-18; reference/TRANSLATION_AUDITS.md §4; `named_theme`, `named_dialogue`). New Rules colours a line without a portrait by whoever is listed on stage (h.java), so its radio spoke in Spike's blue. Here a cast member speaking off stage has their own portrait (Skazz, Howard, Taylor, Kel...; King of Diss's Ryan narrates as #17, the present-day Ryan). The loudspeaker, the newswoman and Ryan's mom, whom no cast has, speak with a look of their own (`EXTRA_LOOKS`: the sports announcer's, the clerk's, King of Diss's mom), as characters 90 and up. Things are gray (`OBJECT_SPEAKERS`, phones, the speaker and music included), crowds yellow (`CROWD_SPEAKERS`), a voice the colour of whoever the lines around it show speaking (`VOICE_LINES`, else gray), and a group of one sex keeps New Rules' colour (All four guys, The guys: blue). An all-capitals name shows only its first capital (`CROWD` is `Crowd`). A story these rules change, or Train That Brain!, is revision 2 (`NAMED_VERSION`).
+- **Named lines** (owner, 2026-11-18; reference/TRANSLATION_AUDITS.md §4; `named_theme`, `named_dialogue`). New Rules colours a line without a portrait by whoever is listed on stage (h.java), so its radio spoke in Spike's blue. Here a cast member speaking off stage has their own portrait (Skazz, Howard, Taylor, Kel...; King of Diss's Ryan narrates as #17, the present-day Ryan). The loudspeaker, the newswoman and Ryan's mom, whom no cast has, speak with a look of their own (`EXTRA_LOOKS`: the sports announcer's, the clerk's, King of Diss's mom), as characters 90 and up. Things are gray (`OBJECT_SPEAKERS`, phones, the speaker and music included), crowds yellow (`CROWD_SPEAKERS`), a voice the colour of whoever the lines around it show speaking (`VOICE_LINES`, else gray), and a group of one sex keeps New Rules' colour (All four guys, The guys: blue). An all-capitals name shows only its first capital (`CROWD` is `Crowd`). A story these rules change, or Train That Brain!, is written at `NAMED_VERSION` (2; 3 since the casing read), the others at `STORY_VERSION` (3 since the casing read, 4 since the twins' player switches).
 - **Train That Brain!'s menu loops** (`TAIL_CALL_LOOPS`; owner, 2026-11-18). Its `Keep up the brain training?` > Yes calls the menu again as its last act, leaving a frame each time, and New Rules' stack (256 words) overflowed after about 33 rounds. That call keeps its caller's return instead (LEAVE for SAVE_RETURN), so the menu runs as a loop; the translator refuses a story whose code there isn't that tail call. SHS '11's The New Girl, which overflows the same way, is left as the original.
 - **Art is rendered up front,** so the runtime needs no new formats:
   - **Portraits:** five expressions per look, from the paper dolls, with a second set from the X1i jar's redrawn art at +1000
@@ -85,7 +95,7 @@ stay exactly as they were.
 
 ## Minigames: two forms
 
-A translated story carries both forms and picks at each game. With **Use Translated Mini-Games** on (Options › Add-Ons, on by default), the
+A translated story carries both forms and picks at each game. With **Use Translated Mini-Games** on (Options › Add-Ons; Play Aids in SHS itself; on by default), the
 player answers service 70 selector 200 with 1 and the arena plays. With it off, or on any other player, the query answers 0 and the story takes
 its fallback.
 

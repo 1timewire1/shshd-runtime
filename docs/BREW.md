@@ -2,7 +2,7 @@
 
 *Surviving High School* '07 and '08 ran on Qualcomm BREW phones, built by Centerscore. They share one engine and are a calendar simulation: a story schedules events on dates and times, and a day planner runs them. This fork is translating their stories into ordinary episodes.
 
-**State: complete** (2026-11-09). All 125 stories play: the whole '08 Campaign (63 stories, pack 31000), the 55 Classic stories and six M.A.S.H. packs as '07 (31100), and Fall '06 Football Season (31200), with the `shsbrew` addon (revision 12). Every story's scripted runs match the Tardy-Slip reference player's lines, speakers and menus on its tested answer paths. A story that met something new stopped on it instead of guessing; none does now. Episodes made in the Creator can take BREW as their primary add-on ([CREATOR.md](CREATOR.md#the-primary-add-on-and-extras)).
+**State: complete** (2026-11-09). All 125 stories play: the whole '08 Campaign (63 stories, pack 31000), the 55 Classic stories and six M.A.S.H. packs as '07 (31100), and Fall '06 Football Season (31200), with the `shsbrew` addon (revision 15 now). Every story's scripted runs match the Tardy-Slip reference player's lines, speakers and menus on its tested answer paths. A story that met something new stopped on it instead of guessing; none does now. Episodes made in the Creator can take BREW as their primary add-on ([CREATOR.md](CREATOR.md#the-primary-add-on-and-extras)).
 
 None of the games' code runs here, and no file of them ships with the runtime: `tools/translate` reads the player's own copies.
 

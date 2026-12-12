@@ -66,7 +66,7 @@ With the skin, sounds are HD's word game sounds, chosen by ear by the owner (`GR
 
 ### Memory in place of letter grids
 
-**Options → Extras → Use '11's Memory for Word Grid**, off by default, plays Memory wherever an SHS episode has a letter grid (service 96). It's our own idea: '11 only swapped a grid for Memory once. It needs only HD's art or the addon, and these games always have the skin when HD's art is there. It carries its own instructions, reworded for touch screens.
+**Options → Play Aids → Use '11's Memory for Word Grid**, off by default, plays Memory wherever an SHS episode has a letter grid (service 96). It's our own idea: '11 only swapped a grid for Memory once. It needs only HD's art or the addon, and these games always have the skin when HD's art is there. It carries its own instructions, reworded for touch screens.
 
 `grid_memory` leaves a grid alone if it has pictures, a word that won't fit the 9 tiles, no score to reach, or a very short time. A round takes '11's usual points and its middle speed. The target is 75% of what a steady pace would score through the grid's own time. The story still gets the grid's own result: reached or not.
 

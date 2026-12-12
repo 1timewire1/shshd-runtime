@@ -49,7 +49,7 @@ The selected choice connects to two dialogue paths. Its inspector sets a
 
 | Node/control | Authoring behavior |
 | --- | --- |
-| Dialogue, choice | Narration, named text, portraits, expressions 0–4 or the character default, native themes (SHS: blue 1, pink 2, gray 3, gold 0; Cause of Death: its grey box with the name standard or upright, as its own episodes have it), timed answers and conditional options |
+| Dialogue, choice | Narration, named text, portraits, expressions 0–4 or the character default, native themes (SHS's Color menu: Gold 0, Blue 1, Pink 2, Gray 3, as SHS draws them; Cause of Death: its grey box with the name standard or upright, as its own episodes have it), timed answers and conditional options |
 | Player / narrator | Native primary speaker (74) and the character whose lines become narration (75); both change mid-episode |
 | Background, pan | Image selection, automatic speaker tracking or left/center/right alignment |
 | Music, sound, stop audio | Native resource IDs or embedded MP3/WAV, looping flag, immediate runtime stop; listen to a library or embedded track. SHS: a "then loop" track the music runs into (see below) |
@@ -266,8 +266,8 @@ change to it as you go: there's no Save.
 - **Speakers** (Cause of Death add-ons): who its people are, for Story UI's Surviving High School look, which colours
   each speaker blue, pink or gray (owner, 2026-12-10). Each look's type (also on the look's own page), a portrait outside
   a look (on its Portraits page), and speakers of named lines without a portrait by name (Person keeps SHS's yellow
-  box; Gray is for a thing, such as a phone). Anyone not set is gray. Kept in `speaker_types.json` and packed as the
-  add-on's speaker key ([ADDONS.md](ADDONS.md#speaker-types)).
+  box; Gray is for a thing, such as a phone). Anyone not set is gray; once a look is set, the check names the looks
+  still unset. Kept in `speaker_types.json` and packed as the add-on's speaker key ([ADDONS.md](ADDONS.md#speaker-types)).
 - **Skin:** a Story UI skin for its lines (Auto wears it in its episodes). **Start a skin** draws plain pieces in your
   colours (boxes, name tab, portrait ring and disc, story object slot, Continue pill: pictures you can replace with your
   own art) on CoD's own faces; or use a skin spec made elsewhere. The page sketches a line, and sets the colours, which
@@ -308,12 +308,13 @@ Death project says it for its own people:
 - **Speaker names…**: speakers who aren't characters, by the name their lines show: a phone or a radio (Gray), an
   announcer (Person keeps SHS's yellow box), or a one-off portrait speaker (Blue or Pink). **Add the story's speakers**
   lists the story's own.
-- Once anyone has a type, Check names the characters still unset.
+- Once anyone has a type, **Validate** warns of the characters still unset (`speaker_type_unset`).
 
 The export writes them as the episode's speaker key (resource 10, [SCHEMA.md](SCHEMA.md)); names are keyed in every
 language the episode carries. Nothing is written when nothing is set. Art taken from an add-on is typed in the add-on
-(its **Speakers** page, [Making an add-on](#making-an-add-on)); the episode's own type wins. In MCP: `character_edit`'s
-`speaker_type` and `project_update`'s `speaker_names`.
+(its **Speakers** page, [Making an add-on](#making-an-add-on)); the episode's own type wins. The `.expproj` keeps them
+as each character's `speaker_type` and the project's `speaker_names`. In MCP: `character_edit`'s `speaker_type` and
+`project_update`'s `speaker_names`.
 
 ## Episode version
 
@@ -360,7 +361,7 @@ A round of Secret in the Shadows is 20000 + case × 100 + part × 10 + the round
 the `ch2rounds` add-on as the sequel plays it; put it behind **Real minigames?** asking about Secret in the Shadows' rounds
 instead. The player's **Round Style** may play either under the other's rules.
 
-**Real minigames?** stores 1 where the player plays the game it asks about and 0 elsewhere, which should take your other path. Its **Asks about** list has seven: the X360 games (slot machine, leash, jewel puzzle, Diss Practice), the Diss Battle, SHS '11's games, the catch game and (CoD projects) Claire Hart's rounds, Secret in the Shadows' rounds and an add-on's rounds. Each has its own question, since a player may have one and not another (an SHSHD Runtime from before the Diss Battle has the other X360 games). A project with a game not behind a question about it is refused.
+**Real minigames?** stores 1 where the player plays the game it asks about and 0 elsewhere, which should take your other path. Its **Asks about** list has ten: the X360 games (slot machine, leash, jewel puzzle, Diss Practice), the Diss Battle, SHS '11's games, the catch game, (CoD projects) Claire Hart's rounds, Secret in the Shadows' rounds and an add-on's rounds, High School Story's bubble game, and two that aren't games: whether High School Story's **Cast Couples** and **Date Salvage** switches are on for the episode (1 where they are). Each has its own question, since a player may have one and not another (an SHSHD Runtime from before the Diss Battle has the other X360 games). A project with a game not behind a question about it is refused.
 
 ## Storyboard cutscenes
 

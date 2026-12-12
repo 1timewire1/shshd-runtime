@@ -45,7 +45,7 @@ application offsets `+0x6aaec/+0x6aaf0`, which correspond to scene offsets
 
 ### Optional minigame skips
 
-**Options › Extras › Ask to Skip Mini-Games** (Options → Cheats → Skip
+**Options › Play Aids › Ask to Skip Mini-Games** (Options → Cheats → Skip
 mini-games in the Android menus) is an authored feature, disabled by default
 and saved separately from Choice Hints. Before **each** service-71, 94 or 96
 minigame, the shared player (desktop, iOS and Android) uses the native
@@ -65,6 +65,10 @@ once; a slower one stands in with service 91's loading band (its native 0.4 s
 delay and 0.4 s entrance) until it is ready, the game held as under the prompt.
 Undo's restart, which answers Play, waits for it instead (owner, 2026-11-07:
 M.A.S.H. 3 and 4's catch prompts took 2 s on the g54).
+Undo starts a game over only once it has had a move since the story reached it
+or Undo landed on it; before that, Undo goes back one, as it does at the skip
+prompt (`Desktop._undo_restarts`, 2026-12-08: with the prompt off, each Undo
+restarted the game it had just landed on).
 
 This covers SHS football and word grids, plus the four-option word-selection
 game shared with CoD. The inspected CoD collection contains service-71 calls;
@@ -404,7 +408,7 @@ camera `000cc398/000c7ef8/000c7f98/0004e114`.
 
 ### 5.4 As SHS '11's Memory
 
-With **Options → Extras → Use '11's Memory for Word Grid** on (this player's own, off by default), a letter grid plays as SHS '11's Memory instead, and returns the grid's own result. See [SHS11.md](SHS11.md#memory-in-place-of-letter-grids) for which grids qualify. The story can't tell the difference, and a grid with pictures, or one Memory can't hold, stays a grid.
+With **Options → Play Aids → Use '11's Memory for Word Grid** on (this player's own, off by default), a letter grid plays as SHS '11's Memory instead, and returns the grid's own result. See [SHS11.md](SHS11.md#memory-in-place-of-letter-grids) for which grids qualify. The story can't tell the difference, and a grid with pictures, or one Memory can't hold, stays a grid.
 
 ## 6. Sprite-atlas and glyph-font payload schemas
 

@@ -127,8 +127,9 @@ Product := every product field above except `granted` and `$class`, as stored (s
                         files: [{ file, pack, episode, titles: [5 x str] }] }
 ```
 
-Keeping every product, including the set chapters, is deliberate: a later feature to split the Volume sets into
-their chapters can use each chapter's own entry. The owner's listing keeps 462 KB of JSON.
+Keeping every product, including the set chapters, is deliberate: Split Packs (v1.2.1, `pack_split.py`,
+`cod/split_table.py`) makes the Volume sets' chapters episodes with the store's titles, ids and files, so each chapter's
+info card finds its own entry. The owner's listing keeps 462 KB of JSON.
 
 ## Import
 
@@ -147,15 +148,20 @@ their chapters can use each chapter's own entry. The owner's listing keeps 462 K
 `Store.product(record)`:
 - Takes the products that name **exactly one file** whose name, without `.exp` and the variant suffixes above,
   matches the episode's filename or one of its aliases (case-insensitive).
-- Products naming several files describe a set and are skipped.
+- Products naming several files describe a set and are skipped, with one exception: a file sold only in combos
+  (Volumes 2-4 were sold two chapters at a time) takes its own paragraph of the combo's description, the one headed by
+  its title, with no price (`_chapters`).
 - **Preference:** the On Demand (paid) copy, then text without U+FFFD, then the earliest upload.
 - A Volume set's EXP (`Volume_6.exp`) takes its own set product, not its chapters'.
 
 The info card (`PickerModel.info`) shows:
 - the picker's own title;
 - the airdate from docs/COD_RELEASE_DATES.md, not `releaseDate`;
-- "Free", or the currency symbol and `itemPrice` ("$0.99");
+- "Free", or the currency symbol and `itemPrice` ("$0.99"), or no price for a combo's chapter;
 - `desc`, trimmed.
+
+An episode with no product (a collection's split story, a Creator episode) shows its own description (resource 8,
+`episode_info.py`) instead.
 
 Volume One has no product: with a listing imported, it shows the App Store listing's description (supplied by the
 owner, `VOLUME_ONE_DESCRIPTION`), priced Free.

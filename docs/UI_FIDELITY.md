@@ -463,7 +463,10 @@ ordinary path is:
    included in line fitting.**
 3. Accept a glyph that exactly fits. On overflow, scan backward to an ASCII
    space and wrap there. If the word has no earlier space, split at the
-   overflow glyph. Native layout aborts when a single glyph exceeds the
+   overflow glyph. (This fork, owner 2026-12-08, from High School Story: such a
+   word splits after its last hyphen that fits, "betraying-Hearst-by-" /
+   "transferring", and at the overflow glyph only when it has none;
+   `fonts.layout_text`.) Native layout aborts when a single glyph exceeds the
    available width; the compatible core reports this condition explicitly.
 4. Store source start/end byte offsets for each line. The native object retains
    up to 32 pairs; the Python layout retains all computed pairs. No truncation
@@ -1019,6 +1022,13 @@ the next line's begin time stepped by `getDisplayLength(line) / drawRegion.width
 them at 0.2 s) and **Instant**. Their pages keep the clock running to the letters' end, which Autoplay waits for.
 Saves (version 45) add `text_mode`, `wipe_lines` (each visible line's wipe in ms at 0.6 s a width) and `wipe_ms`.
 
+**Limited Animations (this fork).** Display's Limited Animations (off by default; `motion.reduced()`, owner
+2026-12-04 for an e-ink screen) shows each page in its final state from its first frame, as a tap leaves it
+(`DialogueAnimation.reduce`): portrait in its ring, box open, name shown, text out at once (as Instant), Continue
+expanded, relationship icons at rest and the expression already crossfaded. The page's clock still starts where its
+text would have, so Autoplay waits as long as the letters would have taken. Script-visible clocks, input gates and
+random draws are unchanged; only the line's expression reaches the hidden last-expression history at once.
+
 **Saved state.** `engine.dialogue_animation` contains `text_length` (length of
 the remaining substring, or on iOS the page's), `portrait` and `previous` (nullable objects containing
 `character_id`, resolved `asset_id`, `mode`, `theme`), `changed`, `page_turn`,
@@ -1445,7 +1455,12 @@ and keys, and on a touch screen by dragging, which carries on gliding after a
 flick (`momentum.Fling`, touch hosts only). A white fade with a chevron at the
 table's top or bottom edge shows there are more options that way
 (`desktop_choice.draw_hd_more`; owner, 2026-11-09). A drag never presses the
-option it started on.
+option it started on. A Choice Hints row (this fork's option) keeps its own
+colour under a wash of the hint's (alpha 150, 90 on the lit row) with a narrow
+bar of the stronger hint colour on its left edge (`HD_HINT_ALPHA`,
+`HD_HINT_ALPHA_LIT`, `HD_HINT_EDGE`; ROADMAP 1.15, owner 2026-12-09), as the
+skinned rows already had; before, the hint's pastel filled the row. The older
+choice box draws hinted rows the same way.
 
 The gear opens the recovered Resume/Options/Help & About/Main Menu panel (the
 HD pause menu adds Skip Ahead and Undo when they are allowed in Reading, Save and
@@ -1741,6 +1756,13 @@ The descriptor must match the current portrait and its saved cache entries.
 Effect poses, sound choice and extra dialogue delay are derived, not serialized
 as image frames. Older dialogue saves initialize settled icons and caches
 without changing their saved text progress or replaying sounds.
+
+Story UI's cross-game looks (this fork, 2026-12-10): Cause of Death's heart, skull
+and smile (3000–3002) are SHS's 3010–3012 in the same order, so a Cause of Death
+story drawn in SHS HD's look shows SHS HD's icons, rings and falls
+(`relationships.HD_ICONS`), read from SHS's library through the look
+(`game_look.LookResources.look_icons`). Cause of Death's own look keeps the
+story's icons.
 
 Tests cover smileys, hearts, skulls, suppression, the count mapping, cache reads
 by actual VM services, frame-rate-independent gain/loss timing, shortest-arc

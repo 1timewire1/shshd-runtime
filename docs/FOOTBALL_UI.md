@@ -279,3 +279,10 @@ boundary rounding outside the verified star/fragment routines, unusual native
 node placements and exact GPU sampling still need recording-level verification.
 The renderer must not invent random particle calls or script-visible results to
 hide those gaps. Other unsupported host services remain explicit stops.
+
+**Limited Animations** (this fork's Display switch, off by default; `motion.reduced()`) changes only the HD
+renderer (`desktop_football_hd.py`): the haze holds still, the cyan play ring neither turns nor pulses, no
+touchdown stars are drawn (HD's come from a private generator, not the engine's stream) and each countdown number
+shows whole while it counts. Clocks, phases, input gates and random draws are unchanged, and the Android renderer
+above draws as before. The HD renderer also keeps its help panel's picture until the side, instruction or legend
+changes, and copies a fully opaque turf tile rather than blending it (performance pass, 2026-12-10).

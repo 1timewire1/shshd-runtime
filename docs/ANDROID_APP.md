@@ -143,10 +143,12 @@ rotation; the host re-makes it on SDL's thread.
 
 A phone's clocks hold 60 fps only if frames fit the budget, so one slow effect costs more than its own time. On Android (`platforms/android.py`):
 
-- `desktop_word_hd.QUICK_DRAWING` rounds the word game's cube poses to fewer steps, leaves moving pieces unsmoothed, and limits its haze by time, not by frames. Limiting it by frames made it visibly choppy.
+- `desktop_word_hd.QUICK_DRAWING` rounds the word game's cube poses to fewer steps, leaves moving pieces unsmoothed, and limits its haze by time, not by frames: it turns at most every 40 ms (`HAZE_QUICK_MS`, 25 times a second). Limiting it by frames made it visibly choppy.
 - `desktop_dialogue.REUSE_AT_REST` reuses a settled dialogue line's pieces (`dialogue_animation.at_rest`).
 
-Measured on a Moto g54 in the owner's play, 2026-11-04: dialogue about 56 fps, Memory's skin 52, Reflex's skin 53, a real word grid 55 at rest (37 before `graphics.faded` stopped blending opaque frames), and the story tree's pinch 51-57 fps (2026-11-12). The 60-second autosave waits until a minigame ends; on story screens it still costs one 60-100 ms frame a minute.
+Measured on a Moto g54 in the owner's play, 2026-11-04: dialogue about 56 fps, Memory's skin 52, Reflex's skin 53, a real word grid 55 at rest (37 before `graphics.faded` stopped blending opaque frames), and the story tree's pinch 51-57 fps (2026-11-12). The 60-second autosave waits until a minigame ends; on story screens it still costs one slow frame a minute (about 74 ms since saves are written with `json.dumps`, 2026-12-10).
+
+The 2026-12-10 performance pass (v1.2.1, measured on the g54 over the test channel) kept still pictures in place of redrawing them on every platform: Options pages 38 to 58 fps, All Episodes scrolling 43 to 55, the pause menu over a story 23 to 51, football 27 to 55, and the word grid in play with real matches 28 to 46. Under Limited Animations the grid's haze stands still. The CHANGELOG lists the rest.
 
 ## CoD colors
 

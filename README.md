@@ -151,7 +151,9 @@ Volume One are imported automatically.
   the right game and asks only when it can't tell.
 
 Select an episode in Play/Resume. Imported episodes and progress persist when
-you close the app.
+you close the app. In Episodes On Demand, the button beside Back sorts the list
+(Categories, A-Z, Recently Played, Reading Order, Trophies or Unread, each game
+its own), and a started episode shows how much of it you've read.
 
 ### Options
 
@@ -161,9 +163,10 @@ Updates), **Display** (Aspect Ratio, Side Panels, Backdrop, Limited Animations,
 Text Animation), **Reading** (Autoplay Dialogue, Autoplay Speed, Skip Promos,
 Allow Skip Ahead, Allow Undo), **Sound**, **Controller** (with a controller),
 **Play Aids** (Disable Choice Timer, Choice Hints, Ask to Skip Mini-Games, Use
-'11's Memory for Word Grid), **Marks** (Show Read Lines, Show Picked Choices,
-Show Unseen Counts, Show Trophies, Bonus Scenes), **Look** (DSi Backgrounds,
-SD Portraits, Story UI, HD Portraits in CoD, Title Screen Music), **Add-Ons**
+'11's Memory for Word Grid, Use Translated Mini-Games), **Marks** (Show Read
+Lines, Show Picked Choices, Show Unseen Counts, Show Trophies, Bonus Scenes),
+**Look** (DSi Backgrounds, SD Portraits, SD Background Tints, HD Portraits in
+CoD, Story UI, Title Screen Music), **Add-Ons**
 (in an add-on game opened from the game chooser) and, on the main menu, **Data
 Management**. (Until 2026-12-09 General and Extras held these on two long pages.)
 Without it, SHS uses the original Android menus: **Options → Cheats** has
@@ -181,7 +184,8 @@ the eight kinds).
   with that result: football ends at least a touchdown up or down, a quiz with
   the most or the least a quiz can score. It is off by default.
 - **Autoplay Dialogue** (Options → Reading) advances dialogue by itself 0.75 s
-  after its text is out (title cards after 1.5 s); choices, name
+  after its text is out (title cards after 1.5 s); **Autoplay Speed** under it
+  makes that 1.5 s (Slow) or 0.3 s (Fast), title cards twice that. Choices, name
   entry and mini-games still wait for you. Off by default.
 - **Text Animation** (Options → Display) is how dialogue text comes out:
   Letter by Letter (Android's, the default), Line Wipe (the iOS games' own:
@@ -234,7 +238,9 @@ the eight kinds).
   asks whether to reset the game's own settings, the shared ones, or both. An
   add-on game (New Rules, Claire Hart...) can be deleted on its own with
   **Delete <Game>**. Whole-library actions (Delete Library, whole backups and
-  syncs, the complete settings reset) are on the game chooser's Options.
+  syncs, the complete settings reset) are on the game chooser's Options. In
+  SHS and Cause of Death, the Episodes page's **Split Packs** turns a pack of
+  several stories into one episode per story, its saved game moved along.
 - **Check for Updates** asks this repository's latest release at launch. When a
   newer one exists, **Yes** opens its page in your browser and closes the game;
   nothing is downloaded or installed by the app.
@@ -309,20 +315,20 @@ fork does not publish to PyPI. Install from a release's downloaded wheels:
 
 ```sh
 # EXP readers, bytecode decoders and the inspect/extract CLI
-python -m pip install --find-links ./wheels "shshd-runtime[tools]==1.2.0"
+python -m pip install --find-links ./wheels "shshd-runtime[tools]==1.2.1"
 
 # Headless engine with one or both games, for a custom player UI
-python -m pip install --find-links ./wheels "shshd-runtime[engine,shs]==1.2.0"
-python -m pip install --find-links ./wheels "shshd-runtime[engine,shs,cod]==1.2.0"
+python -m pip install --find-links ./wheels "shshd-runtime[engine,shs]==1.2.1"
+python -m pip install --find-links ./wheels "shshd-runtime[engine,shs,cod]==1.2.1"
 
 # Full desktop player with both games
-python -m pip install --find-links ./wheels "shshd-runtime[player]==1.2.0"
+python -m pip install --find-links ./wheels "shshd-runtime[player]==1.2.1"
 
 # Visual episode creator (exp-runtime v0.6.0's), with both games and player previews
-python -m pip install --find-links ./wheels "shshd-runtime[creator]==1.2.0"
+python -m pip install --find-links ./wheels "shshd-runtime[creator]==1.2.1"
 
 # Creator MCP server without Qt (combine with [creator] for live editing)
-python -m pip install --find-links ./wheels "shshd-runtime[creator-mcp]==1.2.0"
+python -m pip install --find-links ./wheels "shshd-runtime[creator-mcp]==1.2.1"
 ```
 
 The bare `shshd-runtime` install supplies file tools; `[desktop]` is an alias

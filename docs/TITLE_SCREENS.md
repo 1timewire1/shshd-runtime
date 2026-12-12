@@ -136,6 +136,12 @@ and resizing never advance the VM or animation. Native panel reconstruction
 the entrance. The desktop keeps the live screen and its clocks while paused;
 it does not reproduce every Android application reconstruction branch.
 
+**Limited Animations** (this fork's Display switch, off by default; `motion.reduced()`) draws the card as its
+entrance ends: full background, whole title, subtitle at scale 1 (`TitleScreen.settled()` in the SD renderer, 4 s
+into the HD one). Only the drawing changes: the session's clocks, the 1667 ms input gate and the saved fields above
+run as before. Once the HD card's wipe and fades are over, `HdTitleRenderer` keeps the picture it last drew while it
+waits for a tap rather than drawing it again every frame (performance pass, 2026-12-10).
+
 ## Save schema, version 11
 
 The engine adds `title_screen`, required exactly while `pending.name` is

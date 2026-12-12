@@ -34,7 +34,7 @@ component installs.
 | `linux-x64` | `ubuntu-22.04` | tar.gz preserving executable modes and links |
 | `macos-arm64` | `macos-15` | ZIP containing the Apple Silicon app |
 | `macos-x64` | `macos-15-intel` | ZIP containing the Intel app |
-| `ios-arm64-unsigned` | `macos-26` | Unsigned IPA for users to sign and install |
+| `ios-arm64-unsigned` | `macos-26` (`macos-15-intel` when **iOS builds** is run by hand with its Intel option, without the simulator check) | Unsigned IPA for users to sign and install |
 | `shshd-runtime-android` | `ubuntu-24.04` | Android APK, signed with the release key (version tags only) |
 
 After a successful run, development downloads are under **Actions → Builds
@@ -70,7 +70,7 @@ The release body comes from [RELEASE.md](../RELEASE.md) at the repository root.
 Update it before tagging a version. [CHANGELOG.md](../CHANGELOG.md) records
 release history, with upcoming changes under **Unreleased**.
 
-The prepared release notes ([RELEASE.md](../RELEASE.md)) describe this fork's **v1.2.0**. Upstream's
+The prepared release notes ([RELEASE.md](../RELEASE.md)) describe this fork's **v1.2.1**. Upstream's
 earlier releases remain documented in the changelog.
 
 exp-runtime v0.6.0 added an optional seventh distribution, the episode creator (`shshd-runtime-creator` here). Its wheel

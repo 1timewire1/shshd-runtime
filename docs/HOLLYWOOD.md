@@ -7,7 +7,8 @@ and the low-end 1.0.4 build (88K) retells it in silhouettes. The studies are `re
 and `SURVIVING_HOLLYWOOD_ENGINE.md`. This fork translates both into `.exp` episodes on the SHS presentation, with the demo's own art,
 frame, music and minigames.
 
-**State: final** (owner, 2026-11-17). *The Bright Lights* is at version 2, and *The Bright Lights (Lite)* at version 1.
+**State: final** (owner, 2026-11-17). *The Bright Lights* is at version 4 (3: the sunset city cards; 4: the job board fix
+below), and *The Bright Lights (Lite)* at version 2 (its sunset city card).
 
 None of the demo's code runs here, and no file of it ships with the runtime: `tools/translate` reads the player's own jars.
 
@@ -72,6 +73,9 @@ data and its state in saved numbers.
   lowercase. Then every line was read in context (twice, the second time by three readers apart), and the lines the rules
   can't get right are written out whole in `tools/translate/shw_casing_fixes.json` (only their case may differ, which a test
   checks). The owner's calls are in `reference/Other Games/docs/SURVIVING_HOLLYWOOD_CASING.md`.
+- **Flags.** The demo's globals are Java ints; here they're 16-bit saved numbers, and a flag bit outside 0-15 is left alone
+  and reads 0 (`outside`). The job board's "(Call them.)", once all four jobs are taken, sets such a bit (bit -1, which Java
+  shifts to 31 and nothing reads); it stopped the story with a script error before version 4 (2026-12-09).
 
 **Checked** against Tardy-Slip's engine (`engine/shw.js`, which follows the demo's Java) on 16 random months: the same lines,
 the same scripts and the same numbers to the end.
@@ -95,7 +99,7 @@ mapping.
 
 ## Settings
 
-- **Title Screen Music** (Extras) offers the demo's main-menu tune; opened from the game chooser, Surviving Hollywood's
+- **Title Screen Music** (Look) offers the demo's main-menu tune; opened from the game chooser, Surviving Hollywood's
   main menu wears its spotlight panel over the city map.
 - **Use Translated Mini-Games** and **Ask to Skip Mini-Games**, as for the other translated games.
 - **Use SHW Art in Preview**, for the Preview.

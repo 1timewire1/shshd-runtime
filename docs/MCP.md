@@ -155,8 +155,9 @@ playback/display support depends on the client.
    and `creator://examples/branching`.
 2. Use `project_list`, `project_create` or `project_import_exp`, then
    `project_get` for a summary and current revision. `view="full"` pages node
-   records without embedded image bytes. Graph tools search dialogue/choices,
-   fetch a neighborhood and find bounded structural paths to an ending.
+   records without embedded image bytes. Graph tools search dialogue/choices
+   (`graph_search_nodes`), fetch a neighborhood (`graph_get_subgraph`) and find
+   bounded structural paths to an ending (`graph_find_paths`).
    Structural paths do not prove that runtime conditions permit traversal.
 3. Submit `project_preview_edits` with a revision and 1–200 operations for a
    diff and diagnostics. Submit the same operations to `project_apply_edits`
@@ -176,7 +177,7 @@ Batch operations share the following vocabulary:
 
 | `op` | Fields and behavior |
 | --- | --- |
-| `project` | Patch `changes`: title/game/IDs/start/language/locales/library/emoticons (six image IDs or null), `episode_version`, `description`, `price`, `options`, `journal`, `optional_art`, `calendars`. |
+| `project` | Patch `changes`: title/game/IDs/start/language/locales/library/emoticons (six image IDs or null), `episode_version`, `description`, `price`, `options`, `journal`, `optional_art`, `calendars`, `speaker_names` (Cause of Death: `{name: "blue"/"pink"/"gray"/"person"}` for speakers who aren't characters). |
 | `node`, `character` | Supply `id` and `changes`, or `remove: true`. |
 | `connect` | Set `source`, `target`, and `field`: `next`, `otherwise` or `options.N.target`. |
 | `rename_node` | Set `id` and `new_id`; update edges, start and translation keys. |
@@ -191,7 +192,14 @@ removing a node or character requires reconnecting references in that batch.
 Use `schema_get` for node-specific fields. Focused single-edit tools remain
 available: `project_update`, `graph_edit_node`, `character_edit`,
 `graph_arrange`, `asset_import_image`, `asset_import_audio` and
-`asset_import_library_image`.
+`asset_import_library_image`. In a Cause of Death project, `character_edit`'s
+`speaker_type` (`"blue"`, `"pink"`, `"gray"` or null) says who a character is for
+Story UI's Surviving High School look ([CREATOR.md](CREATOR.md#speaker-types-cause-of-death)).
+
+`asset_use_addon` takes a picture, sound or cutscene from a library's add-on by
+reference (or, with `copy`, embeds a picture or sound), `project_set_primary_addon`
+makes an add-on the episode's primary (`edition` `'08` or `'07` for `shsbrew`),
+and `asset_save_cutscene` embeds a storyboard cutscene's spec for a cutscene node.
 
 Add-ons have their own tools (`addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file`,
 `addon_set`, `addon_look`, `addon_speaker`, `addon_round`, `addon_skin`, `addon_preview_file`, `addon_pack`, `addon_install`) and
@@ -228,7 +236,8 @@ preserves bank length and addresses.
 ## Reproducible playtests
 
 `playtest_start` opens an isolated session, initially paused at its first node.
-An optional unsigned 32-bit seed initializes both native random streams. Pass
+An optional unsigned 32-bit seed initializes both native random streams, and
+`language` (`en`, `fr`, `it`, `de` or `es`) plays a language the project carries. Pass
 an imported `library` (or save it on the project) for original layout metrics
 and screenshots. Asset-free tests exercise story logic with fallback metrics.
 There are at most eight live sessions; `playtest_list` and `playtest_close`

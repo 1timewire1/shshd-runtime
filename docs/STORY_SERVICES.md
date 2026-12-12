@@ -546,7 +546,9 @@ native installation is not recoverable.
 Services 50 and 51 share the numeric map used by services 44/45/52/53/54/55.
 The map value is a signed **32-bit** integer; ordinary setters sign-extend
 their argument and ordinary VM getters narrow their return to 16 bits.
-The key remains `(s16(owner)*65536+s16(key)) mod 2^32`.
+The key remains `(s16(owner)*65536+s16(key)) mod 2^32`. shshd-runtime: owner
+-29999 (`engine.STORE_OWNER`) reads and writes the game store, by key, instead
+([ENGINE_ABI.md](ENGINE_ABI.md#31-numeric-variables)).
 
 ```text
 50(owner,key,bit,value):
@@ -774,8 +776,9 @@ the operating system running the app.
 
 This table is Android's. SHS HD answers 6 with its app version in slot 0, 10
 with 2 and 11 with 0; Cause of Death answers 10 with 1 and 11 with 0. Selectors
-200-205 are shshd-runtime's own (whether a translated game's real minigames or
-cutscenes play: [ENGINE_ABI.md](ENGINE_ABI.md) section 5).
+200-212 are shshd-runtime's own (whether a translated game's real minigames,
+cutscenes or story-object pictures play, and High School Story's Cast Couples
+and Date Salvage switches: [ENGINE_ABI.md](ENGINE_ABI.md) section 5).
 
 Selector 6 does not initialize or replace dynamic slot 0 and does not copy
 `last_input` into it. The returned handle refers to that mutable slot just as
@@ -917,6 +920,11 @@ panel helper `000a7cdc` and sender `0007b448`, then sets the host wait flag.
 The sender is an empty function; this binary provides no submission response.
 The runtime deliberately permits the script's ordinary opt-in and question
 choices and completes the survey locally, as requested by the owner.
+
+With Skip Promos' **Surveys & Link Questions** on (ROADMAP 3.51, off by
+default), the session answers the survey offer with its Skip Survey option
+before it shows, and a `download_poll` completes with 0 at once, without the
+Loading bar (`Session._pass_survey`, `promo_lines.py`).
 
 The audited local library contains 235 service-9 calls across 232 episodes.
 All use seven arguments and upload type 2. Their result handling branches on

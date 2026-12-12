@@ -98,9 +98,14 @@ relationship effects and correct/wrong sound cues as choice hints. A silent
 retry loop can also establish acceptance when the probes both return to this
 input and all accepted spellings follow the same subsequent panels. Distinct
 silent branches remain uncertain: one could be a wrong guess corrected by
-the story. Merely matching a string in a name field is insufficient.
+the story. One exception (ROADMAP 3.64, 2026-12-08, Halloween: In Colt Blood):
+when exactly one continuation is shared by two or more accepted spellings
+("Moustache", "Mustache") and the others each have one ("Uncle", a give-up
+word), the shared one's first spelling is the hint. One spelling against one
+stays uncertain. Merely matching a string in a name field is insufficient.
 
-Each trace is bounded to 12,000 VM steps and 96 panels, with at most 32
+Each trace is bounded to 12,000 VM steps (scaled by a translated pack's
+`TRANSLATED_PREVIEW_STEPS`, as Choice Hints' are) and 96 panels, with at most 32
 comparison candidates and a stop at the next decision. Unknown services,
 ambiguous outcomes and exhausted budgets produce no placeholder. No episode
 names or answer tables are embedded. The cache belongs to the current pending

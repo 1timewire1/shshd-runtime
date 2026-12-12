@@ -131,7 +131,7 @@ then Skip Ahead, Undo, Save Progress, Load Progress, History and the Quest
 Journal (the Case Journal in Cause of Death) when they are offered, Options,
 Help & About and Main Menu. Without SHS HD, Save Progress and Load Progress are
 in paused Options.
-**Options → Extras → Choice Hints** optionally marks recognized score and
+**Options → Play Aids → Choice Hints** optionally marks recognized score and
 relationship effects, classroom and timed word answers, and short sequences
 with deferred rewards. Uncertain consequences remain unmarked. Pause rows and
 choice options highlight under a held finger; releasing on the same row
@@ -302,15 +302,26 @@ the New Rules arena about 10 fps (21.6 Mpx drawn a frame), the catch game about
 6, the jewel puzzle and Diss Practice 10–12, with Python at 2–10 ms.
 
 Frames are now composited on the GPU (`NativeCanvas.compose`,
-`LayerCompositor`). A big node whose ops only stack pictures (blits, stretches,
+`LayerCompositor`). A big node (at least 250,000 pixels, at most 64 ops:
+`composeMinimumPixels`, `composeMaximumOps`) whose ops only stack pictures (blits, stretches,
 opaque fills) becomes a Core Animation layer, and its pieces become sublayers:
 positioned, stretched, faded and clipped by Core Animation. Everything else
 (text, shapes, blends, part-transparent fills, colour matrices, projected
 quads) is still drawn by CoreGraphics into a picture, which that layer shows.
 Layers are kept by node, so an unchanged subtree costs nothing, and a moving
 sprite no longer redraws every full-size layer above it. The simulator self-test
-checks a composited frame against the drawn pixels. Cheaper options were checked
-earlier and set aside:
+checks a composited frame against the drawn pixels.
+
+A node of more than 64 ops is drawn into a picture on the CPU every time it
+changes, so a screen that moves keeps its layers' ops few. The episode grid draws
+each tile into a picture of its own, kept while it looks the same
+(`desktop_episode_picker.py`, native drawing only): its layer had about 100 ops a
+frame, and scrolling Play/Resume went from 16–30 to 55–60 fps on the iPad (v1.2.1).
+A copy of a piece of an opaque picture stays opaque (`platforms/drawing.py`), so
+blitting it over a canvas covers what was there: High School Story's bubble game
+had kept every frame's bubbles under the new ones (3 fps, now 58).
+
+Cheaper options were checked earlier and set aside:
 - The PNG encoding of Python's pictures is already at its fastest setting.
 - Using the iPad's native BGRA bitmap format would trade one conversion for
   another, since the PNG art would then be converted, and the self-test reads

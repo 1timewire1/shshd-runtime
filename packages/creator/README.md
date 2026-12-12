@@ -3,7 +3,7 @@
 Optional visual desktop editor for new SHS and CoD episodes, from exp-runtime v0.6.0 (Josh Mcdaniel's EXP Runtime
 Creator), packaged under this fork's names. Author dialogue, choices, branches, characters, audio, minigames and
 translations, save portable projects and export native CSPUD/KiWi EXP files for SHSHD Runtime and the original
-games. Original-slot export preserves an existing episode's catalog IDs. Native KiWi loader/VM checks pass for SHS
+games. Its add-on window makes SHSHD Runtime add-ons (shared pictures, sounds, looks, skins and rounds). Original-slot export preserves an existing episode's catalog IDs. Native KiWi loader/VM checks pass for SHS
 Android, SHS iOS and CoD iOS; full original-app playback remains unverified.
 
 Install the desktop editor from a source checkout, then launch it:
@@ -13,7 +13,8 @@ python -m pip install './packages/creator[desktop]'
 shshd-creator
 ```
 
-This fork's releases do not include standalone Creator downloads.
+Releases from v1.1.0 also carry standalone **SHSHD Runtime Creator** downloads for Windows, macOS and Linux, which
+need no Python; the download is its own MCP server with `--mcp` (`docs/CREATOR.md`, "Standalone builds and MCP").
 
 The Python authoring API needs only `shshd-runtime-formats`. The `desktop` extra
 adds Qt, the shared player and both game adapters. No game assets are included.

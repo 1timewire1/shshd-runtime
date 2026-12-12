@@ -293,6 +293,10 @@ native alias IDs, ambiguous categories, atomic catalog/EXP imports, persistence,
 original corpus coverage, category-based season boundaries, collapsible search,
 scrolled/resized pointer targets, and navigation back to the same list position.
 
-Some EXPs hold several episodes behind a menu (a season's pack, a set). The episode splitter that would list each as
-its own entry is planned for after v1.1.0; its survey of those packs, and the test split that comes first, are in
-[EPISODE_SPLITTER.md](EPISODE_SPLITTER.md).
+The categories above are the list's first sort, **Categories**. The sort button beside Back (2026-12-05,
+`episode_sorting.py`) also offers A-Z, Recently Played, Reading Order, Trophies and Unread, each game keeping its own;
+Reading Order's sources are in [EPISODE_READING_ORDER.md](EPISODE_READING_ORDER.md).
+
+Some EXPs hold several episodes behind a menu (a season's pack, a set). Split Packs (Data Management's Episodes page,
+v1.2.1) makes each story its own episode, with a category and place in the list (`pack_split.Story`); the survey of those packs and what was built
+are in [EPISODE_SPLITTER.md](EPISODE_SPLITTER.md).

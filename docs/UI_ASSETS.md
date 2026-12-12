@@ -234,7 +234,7 @@ height before calling `FUN_001755f0` to upload its texture. The image accessors
 respectively. Width and row stride stay unchanged: the final 12 rows are
 omitted from the texture, and the portrait sprite uses the reduced height.
 This crop is a runtime operation, not an on-disk PNG or image-pack header field.
-`DialogueRenderer.portrait()` performs it after masking and before horizontal
+`DialogueRenderer.portrait(..., crop=True)` performs it after masking and before horizontal
 flipping, returning the same cropped texture to dialogue, choices and the
 appearance picker. Consumers position its center using the separately halved
 texture and frame heights (see [UI_FIDELITY.md](UI_FIDELITY.md#box-portrait-and-text-placement));

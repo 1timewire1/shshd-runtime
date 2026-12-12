@@ -9,7 +9,8 @@ owner asked for it on 2026-12-05; the decisions are in `reference/EPISODE_SORTIN
 - **The order:** the community's recommended SHS reading order, from the owner's spreadsheet "SHS CoD Reading Order"
   (three tabs). SHS's order runs down the SHS tab's column A, then its column C. After that come the "SHS CoD 1" and
   "SHS CoD 2" tabs' SHS columns: A ("SHS 1"), D ("SHS 2"), then G ("SHS 3"). The CoD columns beside them (B, E, H) are
-  Cause of Death's order, row-aligned with SHS's, kept for a later CoD sort. The spreadsheet has 262 SHS entries.
+  Cause of Death's order, row-aligned with SHS's (see "Cause of Death" below; the game chooser's All Episodes reads
+  the two together, `joint_reading_order.py` from `tools/export_joint_order.py`). The spreadsheet has 262 SHS entries.
 - **The storylines:** the SHS wiki's five "List of Episodes" era pages, read on 2026-12-05. The wiki refuses automated
   fetches, so they were read in a browser. Each page links the next: Football, The Classics, The New Girl, A New
   Start, Troublemakers. Each page lists its seasons, then its Premium Content, plus Summer Season and Additional
@@ -45,6 +46,14 @@ matched by hand:
 
 That gives 273 library titles in order.
 
+**Split Packs** (owner, 2026-12-05; `pack_split.py`) added the episodes split out of packs, which the table below
+doesn't list. They follow their pack: 6: Christmas Stories just before Troublemakers 2, Troublemakers 3's eight
+chapters (1: The Date ... 8: Hart Attack) right after its bundle, and each side story right after its main story
+(Soul Searching after Amanda's Valentine's Day, Mother's Day after 4: The Last Straw, The Christmas Curse after A
+Fallon Family Christmas, Paige's Nightmare After Christmas after Holiday Special, Magic School Homecoming after College
+Scavenger Hunt). The two Magic School ones (The Christmas Curse, Magic School Homecoming) have no storyline, as
+Magic School's books have none (`episode_reading_order.py`).
+
 ## What the order leaves out
 
 - **The bundles sold again after their episodes** (`episode_dates.REDUNDANT_BUNDLES`: A New Start 2-5, Sets 9-12).
@@ -69,7 +78,8 @@ the current header. Its second line names its storyline instead of the airdate, 
 story. Episodes the wiki doesn't list name their category instead (Magic School, Battle of the Schools...).
 
 The wiki's Train That Brain, King of Diss, President's Day and Fitting In have no library episode. Nor do the
-episodes inside the A New Start Season 1 and Troublemakers 3 bundles.
+episodes inside the A New Start Season 1 bundle, or Troublemakers 3's until its pack is split (the split chapters
+take their Season 3 entries).
 
 ## The table
 
@@ -351,7 +361,7 @@ episodes inside the A New Start Season 1 and Troublemakers 3 bundles.
 
 ## Cause of Death
 
-Episodes On Demand sorts Cause of Death's list the same four ways (owner, 2026-12-05; `reference/COD_SPLIT_SORT_PLAN.md`).
+Episodes On Demand sorts Cause of Death's list the same ways as SHS's (owner, 2026-12-05; `reference/COD_SPLIT_SORT_PLAN.md`).
 Its order is `packages/cod/src/exp_runtime/cod/reading_order.py`.
 
 - **The order:** the spreadsheet's CoD columns: B, E and H on "SHS CoD 1", then the same on "SHS CoD 2". That is 168

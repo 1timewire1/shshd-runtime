@@ -462,6 +462,8 @@ resources (`chslim.contents(chc=True)`) and everything else of Classic's, used b
 superseding chslim at revision 2). **Revision 2** (2026-11-21) adds the Claire Hart skin's pieces for CoD's other screens
 (29109–29118, below); the Classic tester zip carries it (2026-11-24). A library with revision 1 keeps CoD's look on those
 screens, its dialogue skinned as before. **Revision 3** (2026-11-25) adds only its [picker icon](#picker-icons).
+**Revision 4** (2026-12-10) adds only its speaker key (26949, `tools/translate/ch_speaker_key.py`: below, and
+[Speaker types](#speaker-types)); with an older revision its speakers are gray in SHS HD's look over Cause of Death.
 
 ```sh
 python tools/translate/claire_hart.py addon --mirror CLAIRE_HART_DIR --pairs PAIRS.txt --catalog COD_CATALOG_PORTRAITS \
@@ -477,6 +479,7 @@ python tools/translate/claire_hart.py places --mirror CLAIRE_HART_DIR --out clai
 | 26000–26786 | The 787 scenes' clean pictures (each layout's base layer, without the hidden objects), in the scene folders' sorted order: Classic's own PNGs (paletted; full brightness, dimmed at draw time) |
 | 26800 | An extra scene for a title card: the sequel's Van der Walt Den without its objects, which E265's store picture shows (from the sequel's mirror, `--sequel`) |
 | 26900–26932 | The 33 tracks, MP3 128 kb/s |
+| 26949 | Revision 4: the speaker key, JSON (the owner-reviewed portrait folders' types, `ch_speaker_types.json`, by picture fingerprint) |
 | 26960–26962, 26990 | The Title Screen Look (its spec, Classic's Play Now forest, its logo) and Title Screen Music (the main jingle) |
 | 26998 | The spec, JSON (version 1): `looks` (each look's 5 picture IDs: Normal, Angry, Happy, Sad, Surprised), `look_names`, `pictures` (portrait path → look, slot, ID), `scenes` (folder → backdrop ID, the 3:4 slice's left edge in the scene's pixels), `music` (track → ID), `story_objects` (picture path → ID) |
 | 27000–27644 | The 645 story-object pictures, Classic's own PNGs |
@@ -524,7 +527,8 @@ SHS HD's pause menu. SHS HD colours a speaker by type (1 blue, 2 pink, 3 gray) a
 reads a **speaker key** (`game_look.speaker_type`, `look_line`): CoD's own (`cod/speaker_types.py`, owner-reviewed:
 picture fingerprints, `hd_twins.fingerprint` of the bytes the episode reads, and the speakers without a portrait by
 name) and each add-on's, resource **26949**, JSON `{"version": 1, "faces": {fingerprint: type}, "names": {name: type}}`
-(names: 0 for SHS's yellow named-line box). An add-on's entries win. A picture no key holds is gray, so an add-on, or an
+(names: 0 for SHS's yellow named-line box). An add-on's entries win over CoD's, and the story's own episode's key
+(resource 10, `episode_speakers.py`: a Creator episode's, its characters by number) over both. A picture no key holds is gray, so an add-on, or an
 older revision of one, without a key shows its speakers gray; a named line whose name no key holds keeps the yellow box.
 Claire Hart's keys (chc revision 4, ch2 revision 6) are written by `tools/translate/ch_speaker_key.py` from the reviewed
 portrait folders (`ch_speaker_types.json`), into a built add-on or in the full builds.
@@ -622,8 +626,9 @@ The add-on of the translated Secret in the Shadows cases (Other Games/docs/CLAIR
 31900. `tools/translate/claire_hart_shadows.py addon` writes it from the sequel's mirror (build 232). **Revision 1**
 (2026-11-24) has the story's art and music; **revision 2** adds Secret in the Shadows UI (the dialogue skin, above);
 **revision 3** (2026-11-25) adds the Title Screen Look and Music (`--patch` gives a revision 2 build the title without
-rebuilding it); **revision 4** (2026-11-25) only its [picker icon](#picker-icons); **revision 5** (2026-12-02) the Case Journal's notebook. The
-cases need revision 1; the tester zip carries revision 5. About 653 MB.
+rebuilding it); **revision 4** (2026-11-25) only its [picker icon](#picker-icons); **revision 5** (2026-12-02) the Case Journal's notebook;
+**revision 6** (2026-12-10) only its speaker key (26949, `tools/translate/ch_speaker_key.py`, as `chc`'s). The
+cases need revision 1; the tester zips carry revision 6 (2026-12-10). About 653 MB.
 
 ```sh
 python tools/translate/claire_hart_shadows.py addon --mirror CH2_DIR --out OUT_DIR [--patch OUT_DIR/CH_Shadows.exp]   # FFmpeg on PATH
@@ -636,6 +641,7 @@ python tools/translate/claire_hart_shadows.py report --mirror CH2_DIR
 | 26000–26519 | The scenes' clean bases (each round layout's `default` layer, without the objects; else the template), the game's own files at their own size and full brightness, in the scene folders' sorted order. `ch2rounds` takes the same pictures from here |
 | 26900–26936 | The 37 tracks, MP3 128 kb/s |
 | 26940 | The Case Journal's cue, `DS_Call_Attention` |
+| 26949 | Revision 6: the speaker key, JSON (as `chc`'s) |
 | 26960–26961, 26990 | Revision 3: the Title Screen Look (its spec and the loading picture's cast over the violet backdrop) and Title Screen Music (the main jingle, the same file as Classic's) |
 | 26998 | The spec, JSON (as `chc`'s): looks, look names, pictures, scenes and their slices, tracks, story objects |
 | 26999 | The violet backdrop beside CoD's frame (the episode select's own); also the **Backdrop** setting's Secret in the Shadows choice |
@@ -691,6 +697,18 @@ the tester bulk zip) shows: every HD portrait in INSTALL's files whose originals
 episode's own different look in `SD_OF_EPISODE`) are all absent from INSTALL. For the v1.1.0 bulk zip that is 471
 pictures (the tinted scenes' 22 backgrounds among them). Without it, SD Portraits still shows every original the library's standard episodes hold.
 
+### `split-art`: Split Packs Art
+
+Made by the library itself, never built or imported by hand (owner, 2026-12-05; `split_art.py`). Data Management's
+**Split Packs** turns a pack into one episode per story (`pack_split.py`; the split record is resource 9,
+[SCHEMA.md](SCHEMA.md#split-episode-extension-shshd-runtime)). Where the game numbers a pack's art (`cod/split_art_data.py`, `shs/split_art_data.py`, from
+`tools/export_split_art.py`), its split episodes keep only their scripts and require this add-on, which holds each
+distinct piece once at a fixed number from 50000 on; a split episode's record maps its own art numbers to them. The
+numbers are the same in every library, so an import or a LAN sync merges two libraries' copies piece by piece. A pack
+whose bytes differ from the numbered ones keeps whole copies. Splits made before their game shared its art are made
+again with it shared as their library opens (`pack_split.share_art`). It counts as part of the game: Data Management's
+Add-Ons page doesn't list it, Storage counts it with the episodes, and Sync and Export Episodes still carry it.
+
 ## Settings
 
 Switches that only concern translated games and addons live on **Options › Add-Ons** (`ADDON_KEYS` in `desktop_pause_hd.py`), which
@@ -713,6 +731,7 @@ the X360 Arena Skin's X360).
 | Dim Backdrops | Claire Hart's translated cases (pack 31500); on by default |
 | 4:3 Layout | Claire Hart's translated cases and any add-on's sliced scenes (`backdrop_slices`); on by default |
 | Cast Couples | High School Story's episodes (`TRANSLATED_CAST_COUPLES`): its cast couples (Nishan and Sakura, Julian and Autumn, Mia and Katherine, Kallie and Koh, Ezra and Payton, Calvin and Ryan) date where the player dates neither; off by default, each game its own (owner, 2026-12-01) |
+| Date Salvage | High School Story's episodes (`TRANSLATED_DATE_SALVAGE`): a failed date night may be salvaged, as HSS's paid salvage was; off by default, each game its own (owner, 2026-12-04) |
 | Use SHW Art in Preview | The Surviving Hollywood Preview, with `shshw` imported |
 | Use X360 Arena Skin | New Rules episodes with `shsx360` imported; in play, also Use Translated Mini-Games on |
 
@@ -725,8 +744,8 @@ Mini-Games, Hi-Res Portraits and the X360 Arena Skin; Claire Hart's: Dim Backdro
 Style; `game_chooser.addon_rows`), as the pause menu shows a story's. **Story UI is on Look for every game** (Extras until ROADMAP 3.70), an add-on
 game's too (owner, 2026-11-30: Claire Hart's games had it under Add-Ons, CoD under Extras). SHS's and CoD's own Options
 have no Add-Ons: HD Portraits in CoD is on its Look, SHS's DSi Backgrounds and SD Portraits on its Look, and '11's
-Memory for Word Grid and Use Translated Mini-Games on its Play Aids. Use Translated Mini-Games, Dim Backdrops, 4:3 Layout, Cast Couples, Power-Ups, Round Style, Story UI, Title Screen
-Music and Backdrop, and Play Aids' Choice Hints and Ask to Skip Mini-Games, keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened the first
+Memory for Word Grid and Use Translated Mini-Games on its Play Aids. Use Translated Mini-Games, Dim Backdrops, 4:3 Layout, Cast Couples, Date Salvage, Power-Ups, Round Style, Unlimited Hints, Story UI, Title Screen
+Music, Backdrop and Bonus Scenes, and Play Aids' Choice Hints and Ask to Skip Mini-Games, keep **a value per game** (`menu.PER_GAME_PREFERENCES`, settings.json `per_game`); a game opened the first
 time takes the shared value saved before games kept their own. Episodes made in the Creator count for a switch through their
 primary add-on.
 
@@ -770,7 +789,7 @@ menu lays a look out (its picture is the look's title, fading in), and the episo
 
 ## Data Management
 
-**Options › Data Management › Add-Ons** lists a library's addons, and hides itself when there are none. From the chooser it's always there, and picks the game first when both have a library. In a game it lists that game's (owner, 2026-12-09; ROADMAP 3.69; `data_scope.scope_addons`): an add-on game's own add-on and those its episodes need; SHS's or CoD's own, those their episodes need and those no episode needs that are no add-on game's own (the X360 Arena Skin). An add-on game's **Delete <Game>** removes its own add-on and those only its episodes need, unless another game of the library is in the same add-on. Each addon has:
+**Options › Data Management › Add-Ons** lists a library's addons, and hides itself when there are none. From the chooser it's always there, and picks the game first when both have a library. In a game it lists that game's (owner, 2026-12-09; ROADMAP 3.69; `data_scope.scope_addons`): an add-on game's own add-on and those its episodes need; SHS's or CoD's own, those their episodes need and those no episode needs that are no add-on game's own (the X360 Arena Skin). An add-on game's **Delete <Game>** removes its own add-on and those only its episodes need, unless another game of the library is in the same add-on. **Split Packs Art** ([below](#split-art-split-packs-art)) is part of the game, not listed here, so it is never exported or deleted from this page. Each addon has:
 
 - **Details:** its ID, revision and size, and the episodes that need it. Reading those takes a moment the first time, as the manifest doesn't record them (`ContentLibrary.episode_requires`).
 - **Export:** its file, under its own name, into the Exports folder.
@@ -786,7 +805,7 @@ Elsewhere:
 
 ## Sync Devices
 
-The send page's **Episodes & Add-Ons** switch sends every addon the other device lacks or holds at a lower revision, whether or not an episode being sent needs it, as optional addons aren't declared by anything. A same-revision rebuild stays where it is, since neither device can tell which is newer. An addon standing in for another counts as holding it, and receiving a full pack deletes the slim one it supersedes.
+The send page's **Episodes & Add-Ons** switch sends every addon the other device lacks or holds at a lower revision, whether or not an episode being sent needs it, as optional addons aren't declared by anything. A same-revision rebuild stays where it is, since neither device can tell which is newer. An addon standing in for another counts as holding it, and receiving a full pack deletes the slim one it supersedes. A sync from inside a game (sync protocol 4; ROADMAP 3.69, `sync_flow.addon_kept`) sends only that game's: from an add-on game, its own add-on and those its episodes declare; from SHS or CoD, every add-on but the add-on games' own.
 
 They travel in the offer step of [`lan_sync.py`](../packages/engine/src/exp_runtime/lan_sync.py), as `addons` beside `episodes`. A whole library sent to a device without one carries them already.
 
@@ -820,6 +839,7 @@ The packer refuses, before writing anything:
 - a file the manifest names that the folder lacks (an ambience loop included);
 - a round key outside the declared range;
 - JSON that doesn't parse, or a picture that doesn't open;
+- a picker icon spec (26950) that isn't well formed or names a picture the folder lacks;
 - a speaker type for a look or picture the add-on lacks, a type that isn't one, or one picture given two types.
 
 It then reads the result back as the player will. Raise `revision` with every rebuild you hand out, so an import replaces

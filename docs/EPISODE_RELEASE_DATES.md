@@ -3,9 +3,11 @@
 External research, not decompilation: none of this is embedded in the APK/IPA or recoverable from the binary, so
 it carries a different kind of evidence than the rest of `docs/`. Compiled to drive a chronological "Now Airing"
 list (grouped by year, earliest first) as a cross-check on the library's own completeness, separate from the
-episode picker's native category grouping (`EPISODE_CATALOG.md`).
+episode picker's native category grouping (`EPISODE_CATALOG.md`). The dates live in
+`packages/engine/src/exp_runtime/episode_dates.py` (`RELEASE_DATES`), which the episode info card's airdate and the
+game chooser's All Episodes Release Date sort also read.
 
-## 9 episodes have no separate picker entry -- but their content is already in the library
+## 9 episodes had no separate picker entry -- their content was in the season packs (now split)
 
 Checking the assembled dates against [centerscorefan.netlify.app](https://centerscorefan.netlify.app/)'s own
 canonical episode order (see below) turned up nine consecutive Troublemakers Season 3 (and one Season 2) titles
@@ -42,6 +44,14 @@ season pack, not the original per-week releases. The owner's call: leave the bun
 with how every other season bundle in this library already works, rather than trying to split it into individually
 dated sub-episodes. These nine titles will not appear as their own rows in the "Now Airing" chronological list;
 their content is already playable, just under the season's own single title and date.
+
+**Superseded by Split Packs (owner, 2026-12-05).** Data Management's Split Packs now makes one episode per story
+of these packs (`pack_split.py`, SCHEMA.md "Split episode extension"), so the nine are their own entries, dated as
+in the table above under their split titles (`1: The Date` ... `8: Hart Attack`, `6: Christmas Stories`;
+`episode_dates.py`). The same change dated five split side stories that have no row in this document: `The
+Christmas Curse` (2012-12-21), `Magic School Homecoming` (2013-11-15), `Paige's Nightmare After Christmas`
+(2012-12-28), `Mother's Day` (2012-05-10) and `Soul Searching: A Claire Hart Story` (2012-02-13). Their sources
+are not recorded here.
 
 ## Sources, in priority order
 

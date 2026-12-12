@@ -656,7 +656,8 @@ twin store (`hd_twins/`, the same store SHS uses).
 - **Sources:** the player's own files only. These are the SHS library Switch Game leads to (its HD episodes, read
   without becoming the app's library) and the SHS HD bundle linked to the CoD library.
 - **Lookup:** each SHS HD picture is read where the map says. If that episode is not the player's, the build scans the
-  rest of the SHS library for the same fingerprint. About 17 s for the 64 pictures.
+  rest of the SHS library for the same fingerprint. About 17 s for the 64 pictures. A picture the map places in A New
+  Start 2 or 3 is also found in those sets' split episodes (Split Packs), without that scan.
 - **Rebuilds:** when the map version changes, or when a build that missed pictures sees the SHS library's HD episode
   count change (the SHS library newly found, or more episodes imported).
 
@@ -677,6 +678,25 @@ applies the 2x fill that SHS's standard episodes get. The background window take
 
 Not covered: CoD's night, tinted and composited versions of SHS scenes (18 edited pairs and 9 car shots in the
 catalogue). Episode backgrounds of CoD 1.3.4's own episode set are covered only where their bytes match 1.4.7's.
+
+## SHS HD's look over Cause of Death (this fork)
+
+Story UI's **Surviving High School** choice (Look, past the line; owner, 2026-12-10; offered where the SHS library
+holds SHS HD's iPad bundle) draws CoD's stories in SHS HD's boxes, names, choices, pause menu and prompts, read from
+the SHS library (`game_look.py`, `LookResources`); the scripts, pictures and text stay CoD's. SHS HD colours each
+speaker by type (1 blue, 2 pink, 3 gray), which CoD's episodes never say, so the look reads speaker keys
+(`game_look.speaker_key`):
+- **CoD's own** (`cod/speaker_types.py`, generated from the owner's review of 324 faces): each picture's fingerprint
+  (`hd_twins.fingerprint` of the bytes the episode reads), and the names of named lines without a portrait (3 a thing,
+  such as a phone or a TV; 0 keeps SHS's yellow named-line box). Masked faces and voices with no face go by what the
+  story says.
+- **Each add-on's** (resource 26949; Claire Hart's from `chc` revision 4 and `ch2` revision 6), which wins over CoD's.
+- **The episode's own** (resource 10, `episode_speakers.py`: a Creator episode's, its characters by number), which wins
+  over both.
+
+A picture no key holds is gray; a named line whose name no key holds keeps the yellow box. A character's relationship
+icon shows SHS HD's heart, skull and smile. The add-on side is in [ADDONS.md](ADDONS.md#speaker-types), the Creator's in
+[CREATOR.md](CREATOR.md#speaker-types-cause-of-death).
 
 ## The portrait picker
 
@@ -911,7 +931,9 @@ CoD's colours (`cod/hd_art.positional_frames`).
     notice when the main menu next comes up, as `SHSEngine::setAppMode` does (flag +0x6490b).
   - **Controller** (while one is connected): Confirm Button and Word Grid Controls.
   - **Add-Ons** (only in an add-on game opened from the game chooser: its own rows, such as Dim Backdrops, 4:3 Layout,
-    Power-Ups and Round Style). Story UI (Off, Claire Hart Classic or Secret in the Shadows, each game its own) is on
+    Power-Ups and Round Style). Story UI (Off, Claire Hart Classic or Secret in the Shadows, each game its own; past a
+    line, the other game's: High School Story's skin and **Surviving High School**, SHS HD's look, in CoD; the Claire Hart
+    skins and **Cause of Death** in SHS: [ADDONS.md](ADDONS.md#chc-claire-hart-classic), "Across games") is on
     Look; SHS and CoD have no Add-Ons page.
   - **On the main menu only:**
     - **Preferred Language** starts General (Episode Titles until 2026-11-18, when it took in the add-ons' DSi Language,
@@ -926,30 +948,44 @@ CoD's colours (`cod/hd_art.positional_frames`).
       or library; a game without a library opens the chooser instead.
     - **Data Management** (owner, 2026-10-29) lists four pages, then Add-Ons and Reset Settings:
       - **Library:** Library Info, Storage (what each part of the library takes, and the drive's free space),
-        Verify Library, Rebuild Previews, Rebuild HD Art, Open Another Library, Delete Library.
-        Delete Library asks twice, then deletes the library's own parts (`application.LIBRARY_PARTS`, never
-        anything else in its folder) and goes to the game chooser.
+        Verify Library, Rebuild Previews, Rebuild HD Art, Open Another Library, and on the game chooser Delete
+        Library (a row per game, then both). Delete Library asks twice, then deletes the library's own parts
+        (`application.LIBRARY_PARTS`, never anything else in its folder) and goes to the game chooser. An add-on game
+        has **Delete <Game>** instead; SHS and CoD have no in-game delete.
       - **Add Content** (on Data Management's own page, first, since 2026-11-21): episodes, add-ons and fonts.
-      - **Episodes:** Mark as Finished, Mark Trophies, Delete Episodes, Export Episodes, Exports Folder, Reset Decision Tree.
-      - **Progress:** Back Up Progress, Restore Progress, Backups Folder, Reset Names, Delete All Saves.
+      - **Episodes:** Mark as Finished, Mark Trophies, Delete Episodes, Split Packs (SHS and CoD, while a pack is
+        there; see "The episode screens"), Export Episodes, Exports Folder, Reset Decision Tree.
+      - **Progress:** Back Up Progress, Restore Progress, Backups Folder, Reset Names & Choices, Delete All Saves.
       - **Sync Devices:** Send to Another Device, Receive from Another Device.
       - **Add-Ons** (with any in the library; [ADDONS.md](ADDONS.md#data-management)).
+
+      **Inside a game it acts on that game** (ROADMAP 3.69, owner 2026-12-09; `data_scope.py`): Delete All Saves,
+      Reset Names & Choices, the Episodes page's lists, Back Up / Restore Progress, Sync, Library Info, Storage,
+      Verify Library, Rebuild Previews and Add-Ons touch that game alone (in a Claire Hart game, its cases, not CoD's
+      own); Rebuild HD Art still rebuilds the library's, which its games share, and says so. Each add-on game keeps its
+      own names. Reset Settings there asks what to put back: This Game's Settings, Shared Settings or Both. The game
+      chooser's Data Management acts on whole libraries, as before.
 
       **Back Up Progress** writes a progress bundle (`progress_bundle.py`) to `Downloads/SHSHD Runtime Backups`. The
       bundle is a zip of the library's saved games, Decision Trees, name tables and warp lock, with a manifest.
       Options are not in it: both games share them, in `settings.json`. Every save and tree is named by its
       episode's content id, the SHA-256 of the episode's file, which is the same in any library imported from that
       file. So a bundle restores into any library of the same game. Progress for an episode the library lacks waits
-      there until the episode is added.
+      there until the episode is added. In a game (3.69) it backs up that game alone, in a file named after it; the
+      game chooser's backs up whole libraries. An older app refuses a game's backup rather than restore it as a whole
+      library's.
 
-      **Restore Progress** lists that game's eight newest backups. Choosing one asks first, backs up the current
+      **Restore Progress** lists that game's eight newest backups. In a game it restores that game alone, from its own
+      backups or its part of a whole library's (marked "whole library"); every other game keeps its progress. Choosing one asks first, backs up the current
       progress (a "before restore" backup, which is also how a restore is undone), and then replaces the progress
       with the backup's. The bundle is checked whole before anything changes: its game, and every file's path. A
       swap that fails puts the library's own progress back.
 
       **Sync Devices** (owner, 2026-10-30) sends a game's progress to another device on the same network
-      (`lan_sync.py` moves the files, `sync_flow.py` is the app's side). In a game it sends that game. From the game
-      chooser's Options it sends both games, or the one chosen on the send page's **Games** row.
+      (`lan_sync.py` moves the files, `sync_flow.py` is the app's side). In a game it sends that game alone (sync
+      protocol 4, ROADMAP 3.69): its saved games, names, marks, episodes and add-ons, and its own settings in place of
+      the shared options; the receiver replaces only that game's progress and keeps its other games. From the game
+      chooser's Options it sends whole libraries: both games, or the one chosen on the send page's **Games** row.
       - **Send to Another Device:** switches for Saved Games & Trees, Names, Options and Episodes & Add-Ons, plus Back Up
         Receiver First. Then **Find Receiver** lists the receivers heard on the network.
       - **Receive from Another Device:** a page showing this device's name and address while it waits.
@@ -1009,7 +1045,9 @@ CoD's colours (`cod/hd_art.positional_frames`).
   Options are shared by both games (owner, 2026-10-29): the switches, the sliders and the Preferred Language
   live in the app's `settings.json` (`preferences`, `menu.SHARED_PREFERENCES`) as well as each game's
   `player.json`, and the shared copy wins. The first launch takes them from the game saved most recently. Game data
-  stays per library: the selected episode, the name tables, the warp lock and the HD art mode.
+  stays per library: the selected episode, the name tables, the warp lock and the HD art mode. A few settings are each
+  game's own (owner, 2026-11-28: Story UI, Backdrop, Title Screen Music, Choice Hints, Ask to Skip Mini-Games, Bonus Scenes
+  and the add-on games' rows; `menu.PER_GAME_PREFERENCES`, settings.json `per_game`; [ADDONS.md](ADDONS.md#settings)).
 - **Left out.** Play My Music: it opens the device's music library, which a desktop doesn't have.
 
 **Help & About.** The pages use SHS HD's page layout (a long title, such as "Episodes On Demand", takes two lines,
@@ -1164,6 +1202,19 @@ fallback.
   catalogue put Premium Content and Side Stories right after Volume One instead. User-Created Episodes come last.
 - **Episodes in a category** go by first release, which is the order the owner listed Premium Content in.
 
+**Sorting** (owner, 2026-12-05; `reference/COD_SPLIT_SORT_PLAN.md`). Episodes On Demand's sort button, beside Back,
+offers Categories (above), A-Z (chapters filed by their names), Recently Played, Reading Order (`cod/reading_order.py`:
+the "SHS CoD Reading Order" spreadsheet's CoD columns, a header per Volume and its name, side stories and collections
+where they are read, the Claire Hart cases last, a group per game), Trophies (while Show Trophies is on) and Unread.
+Each game keeps its own sort.
+
+**Split Packs** (owner, 2026-12-05; `pack_split.py`, `cod/split_table.py`). Data Management's Episodes page turns
+Volumes 2-13 and 15 into their chapters and interludes, and the eight story collections into their stories; Volume One
+stays whole. A chapter takes the store's title, ids and file and stays in its Volume's row; a collection's story takes
+the collection's category and its own description. The split episodes keep only their scripts: their art is held once
+in the library's Split Packs Art add-on ([ADDONS.md](ADDONS.md#split-art-split-packs-art)). A pack's saved game moves to
+the story it was in. The Christmas Curse stays with SHS where the SHS library holds a copy (`pack_split.held_keys`).
+
 **Now Airing.** Episodes are grouped by the year of their first release (docs/COD_RELEASE_DATES.md); a Volume set takes
 its Chapter One's date, as SHS's season bundles do. Nothing is set apart:
 - CoD has no vote packs and no redundant bundles.
@@ -1227,13 +1278,16 @@ library keeps of it, and its coverage are in [COD_STORE.md](COD_STORE.md).
   through Add Content or a drop.
 - **What the library keeps** (`store` in library.json, `content/<sha>.json`): every product field except `granted`,
   each product's `binPack` byte for byte, and its parsed contents. So the chapters inside the Volume sets keep their
-  own entries, for splitting the sets later. The file's user record (device and account identifiers, push token,
+  own entries, which Split Packs' chapters take. The file's user record (device and account identifiers, push token,
   analytics) is never kept.
 - **Which product an episode takes:** the single-file product named after its file. The store's `_NA` / `_OD` /
   `_airing` / `_NOW_AIRING_ONLY` suffixes fold. When there are two, the On Demand (paid) copy wins. The Now Airing
   Special was only ever free, so it takes its free copy.
 - **Bundles:** a Volume set takes its own set product. Products naming several files (bundles, combos) describe a set
-  and are skipped.
+  and are skipped, but a chapter sold only in combos (Volumes 2-4, two at a time) takes its own paragraph of the
+  combo's description, with no price.
+- **No product:** a split collection's story, a Claire Hart case or a Creator episode shows its own description
+  (resource 8, `episode_info.py`) where it has one.
 - **Price:** "Free" or the store's amount, e.g. "$0.99".
 - **Volume One** was never sold. Its card uses the App Store listing's description, supplied by the owner, priced
   Free, and is shown only when a store listing is imported.

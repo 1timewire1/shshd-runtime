@@ -1,9 +1,9 @@
 # Episode splitter
 
-**Status: survey only (owner, 2026-10-30).** Nothing is split yet. This file will describe the episode splitter once it
-is built. For now it records the packs found in both games: EXPs that hold several episodes behind a menu, so the
-splitter can turn each into separate entries in the episode list. The next step is a test split of one pack, before a
-full system is planned.
+**Status: built as Split Packs (owner, 2026-12-05; v1.2.1).** This file began as the survey (owner, 2026-10-30) of
+the packs found in both games: EXPs that hold several episodes behind a menu, so the splitter can turn each into
+separate entries in the episode list. The survey below is kept as it was; [What was built](#what-was-built) says
+which packs split and how. The plan is `reference/PACK_SPLITTING_PLAN.md` (CoD's `reference/COD_SPLIT_SORT_PLAN.md`).
 
 ## How the packs were found
 
@@ -171,14 +171,29 @@ two-chapter combos for Volumes 2-5 and 11. The owner has 14 and 16 as chapters a
 | What Happened To Colt, Part 2 | "Check out Surviving High School?", then the episode either way |
 | Chapter Four: Sunrise; Chapter Seven: Sunset | Ordinary story choices before the card |
 
-## Next: a test split
+## What was built
 
-One pack is split by hand first, to answer:
-- **Starting a chapter:** how the split entry enters the pack at its chapter (replaying the menu's answers, or
-  starting at the chapter's own script), and what the pack does when that chapter ends (on to the next chapter, or
-  back to its menu).
-- **What stays shared:** the pack's resources and file are one, so the split entries point into it rather than copy
-  it.
-- **Saves and the Decision Tree:** both key off the episode record today.
-- **The list:** each split entry's title, category and order, and for CoD the chapter product's description and
-  price on the info card.
+**Split Packs**, on Data Management's Episodes page in SHS and Cause of Death (when a pack is there), and offered after
+an import that brings a pack. The test split's questions were answered this way:
+- **Starting a chapter:** a split episode is the pack's own file without the other stories' scripts, plus a split
+  record (resource 9, `episode_split.py`; [SCHEMA.md](SCHEMA.md#split-episode-extension-shshd-runtime)) naming the
+  pack's menu answers that start its story and the choices where it ends. It plays the pack's scripts unchanged.
+- **What stays shared:** each split holds its own scripts. The art is held once, in a "Split Packs Art" add-on the
+  library makes itself (`split_art.py`; each piece numbered in `shs/split_art_data.py` and `cod/split_art_data.py`),
+  which counts as part of the game, not as an add-on.
+- **Saves and the Decision Tree:** a pack's saved game moves to the story it was in (`pack_split.apply`), and a split
+  plays the pack's scripts byte for byte, so it carries on there.
+- **The list:** stories take a held copy's title and ids, else the originals' pattern; CoD's chapters take the store's
+  titles, ids and files, with descriptions for the collections' stories. Each has a release date and a Reading Order
+  place.
+
+**What splits** (`pack_split.PACKS`, CoD's `cod/split_table.py`), each only when its menu script is the one the table
+was made from:
+- **SHS:** Troublemakers 2 and 3, A New Start 2 and 3, and the side-story packs 7: A Fallon Family Christmas,
+  College Scavenger Hunt, 8: Holiday Special, 4: The Last Straw and Amanda's Valentine's Day. A New Start 4 and 5 and
+  Sets 9-12 are only offered for removal, once the library holds every chapter (`REMOVABLE`). Season 1: A New Start
+  stays whole: its later episodes take the player's names and scores from Episode One's script.
+- **Cause of Death:** Volumes 2-13 and 15 become their chapters and interludes, and the eight story collections their
+  stories. Volume One stays whole. The Christmas Curse stays with SHS when the SHS library holds a copy
+  (`pack_split.held_keys`).
+- **Not split:** the sequential packs, Romeo and Juliet's acts, the vote packages and the '11 Demos.

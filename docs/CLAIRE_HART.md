@@ -32,6 +32,10 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
   Classic's Play Now button. Its choices, prompts, windows, pause menu, text entry and portrait picker take Classic's
   panel and rows. The sequel's cases take Secret in the Shadows' own look. Picking **Claire Hart Classic** or **Secret in
   the Shadows** in a game puts that look on its episodes and the main menu's screens. Off is CoD's own look.
+- **Across games** (owner, 2026-12-09): SHS's Story UI also offers both Claire Hart skins, past a line, read from the CoD
+  library as they are. Cause of Death's **Surviving High School** there draws a case in SHS HD's look, each speaker blue,
+  pink or gray: `chc` revision 4 and `ch2` revision 6 carry their casts' speaker key (`tools/translate/ch_speaker_key.py`,
+  [ADDONS.md](ADDONS.md#speaker-types)); on an older revision their speakers are gray there.
 - **Narration** shows Claire's portrait (or the chapter's narrator's) beside a narrator box, as Classic does.
 - **Scenes** are cut to a 3:4 slice that fills CoD's frame, panning with the speaker as CoD's scenes do. The slice of each scene
   is set in `chc`'s spec, and an episode may move it in its own resource 7 (`backdrop_slices.py`). Beside the frame on wide
@@ -66,7 +70,7 @@ Cause of Death's Look.
 
 | Setting | Does | Default |
 | --- | --- | --- |
-| Story UI | Off, Claire Hart Classic, Secret in the Shadows (above) | The game's own |
+| Story UI | Off, Claire Hart Classic, Secret in the Shadows, then past a line the other game's looks (above) | The game's own |
 | Power-Ups | Once Each Round, Unlimited, Off | Once Each Round |
 | Round Style | Each Game's Own, Claire Hart Classic, Secret in the Shadows: which game's rules and round screen both games' rounds play under (shown with both rounds add-ons) | Each Game's Own |
 | Dim Backdrops | The scenes darkened to 110/255, as Classic drew them | On |

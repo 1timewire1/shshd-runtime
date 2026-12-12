@@ -107,7 +107,7 @@ All rows derive from `native-yield-dispatcher.c`. Additional evidence is in `nat
 | 67 (`43`) | none required by case | Explicit native default/no-op path; ordinary completion still removes the supplied argument frame. | 0 | C (SHS: native default; CoD stops) |
 | 68 (`44`) | none required by case | Explicit native default/no-op path; ordinary completion still removes the supplied argument frame. | 0 | C (SHS: native default; CoD stops) |
 | 69 (`45`) | none required by case | Explicit native default/no-op path; ordinary completion still removes the supplied argument frame. | 0 | C (SHS: native default; CoD stops) |
-| 70 (`46`) | a1 selector; extra words ignored | Android build query: 2→2, 3→6, 6→0x7ff5, 9→1; remaining selectors return 0 except 11, which compares native current/weekly-episode objects and stays unsupported on Android-profile SHS. HD answers 10→2 and 11→0 (6 its app version), CoD 10→1 and 11→0; shshd-runtime's selectors 200–205 are in section 5. [Contract](STORY_SERVICES.md#build-and-application-query-service-70). | word | C (fixed selectors; HD, CoD 11); X (Android 11) |
+| 70 (`46`) | a1 selector; extra words ignored | Android build query: 2→2, 3→6, 6→0x7ff5, 9→1; remaining selectors return 0 except 11, which compares native current/weekly-episode objects and stays unsupported on Android-profile SHS. HD answers 10→2 and 11→0 (6 its app version), CoD 10→1 and 11→0; shshd-runtime's selectors 200–212 are in section 5. [Contract](STORY_SERVICES.md#build-and-application-query-service-70). | word | C (fixed selectors; HD, CoD 11); X (Android 11) |
 | 71 (`47`) | 8 words: title, description, good/bad lists, duration ms, character, portrait mode, refresh ms | Timed word choices; raw text, libc random deals, ±1 scoring clamped at zero. See [mini-game schema](MINIGAMES.md#3-service-71-timed-word-choices). | score in R and UI cell 0 | P |
 | 72 (`48`) | character, art base ID | Initializes five character-art slots, probes IDs base+1..base+4 and falls back to base when absent. | 0 | C (resource probes in Session) |
 | 73 (`49`) | a1 character | Returns first art word at game state `+0xb1c + 10*a1` via `FUN_00095c48`. | word | C |
@@ -137,11 +137,11 @@ All rows derive from `native-yield-dispatcher.c`. Additional evidence is in `nat
 | 97 (`61`) | bool(a1), a2; extra words ignored | `FUN_0007b8d4` stores automatic/fixed background-pan policy and immediately requests alignment a2 (1=left, 2=center, 3=right; other values hold position). [Contract](UI_FIDELITY.md#background-panning). | 0 | C |
 | 98 (`62`) | none read here | `FUN_000843c8` clears the application loading overlay, resets its timer and restores input. HD dismisses a non-blocking loading screen. | 0 | C (SHS: `hideLoadingBar`; CoD stops) |
 | 99 (`63`) | bool(a1) | `FUN_00082adc` is exactly `mov r0,#0; bx lr` in this release; ordinary completion, no host +0x118 flag. | 0 | C |
-| 100 (`64`) | t(1), bool(a2) | Optionally sets scene `+0x1b`, invokes application helper, then passes text to `FUN_000db5e0`; SHS HD and CoD 1.4.7 save and open the URL. Here it completes with 0 and a `://` link is kept for the host to offer behind Exit Game. | 0 | C (SHS and CoD: 0, link kept) |
+| 100 (`64`) | t(1), bool(a2) | Optionally sets scene `+0x1b`, invokes application helper, then passes text to `FUN_000db5e0`; SHS HD and CoD 1.4.7 save and open the URL. Here it completes with 0 and a `://` link is kept for the host to offer behind Exit Game; a link to a game this runtime plays offers "Open <game>?" instead (`game_links.py`). | 0 | C (SHS and CoD: 0, link kept) |
 
 shshd-runtime completes the rows marked "SHS" with the HD build's `SHSScript::syscall` behaviour (`engine.SHS_HD_YIELDS`), for both SHS editions; Cause of Death still stops at them.
 
-IDs beyond 100 take the inspected Android dispatcher's default path. The HD build's 101-120 are in section 6 and shshd-runtime's own 200-225 in sections 5.1-5.6b; any other unknown ID stays an explicit stop. The Python host intentionally does not treat unknown IDs as successful no-ops.
+IDs beyond 100 take the inspected Android dispatcher's default path. The HD build's 101-120 are in section 6 and shshd-runtime's own 200-227 in sections 5.1-5.6d; any other unknown ID stays an explicit stop. The Python host intentionally does not treat unknown IDs as successful no-ops.
 
 ### Imported SHS corpus follow-up
 
@@ -162,8 +162,10 @@ explicitly verified SHS IDs were enabled; unknown IDs still retain their frames.
 
 SHS service 100 has 23 calls across 15 supplied episodes. shshd-runtime now
 completes it with 0 for SHS and CoD alike; a URL argument is kept for the host to
-offer behind Exit Game (`engine.store_link`). The save, the scene flag `+0x1f` and
-leaving the app are not modelled. The native evidence follows.
+offer behind Exit Game (`engine.store_link`). A store link to a game this runtime
+plays (`game_links.LINKS`) asks "Open <game>?" instead, then saves the story and
+opens that game here (`Application.linked_game`; ROADMAP 3.67). The native save,
+the scene flag `+0x1f` and leaving the app are not modelled. The native evidence follows.
 It is not CoD 1.3.4's default path: SHS reads a URL and flag, sets a scene flag
 when requested, and saves state before platform handoff. SHS iOS names the
 helpers `saveGame` and `exitAndShowURL`; Android calls `0008b618` and `000db5e0`.
@@ -191,6 +193,8 @@ map_key = (s16(owner) * 65536 + s16(key)) & 0xffffffff
 ```
 
 Global operations use owner 0. This is signed arithmetic followed by 32-bit wrapping, **not** concatenating two unsigned halves. For owner 1, key -1, the map key is 65535, not 131071. Ordinary setters sign-extend their 16-bit argument into the native 32-bit map. Services 50/51 also access its high bits; ordinary VM getters narrow to 16 bits. Evidence: `FUN_00096474` and `FUN_00095bdc`.
+
+shshd-runtime: services 50–53 with owner -29999 (`engine.STORE_OWNER`) read and write the game store (`EngineState.store`, by key; save version 52) instead of this map, kept across a game's episodes ([RUNTIME.md](RUNTIME.md#the-game-store-this-fork)). Every other owner is as above.
 
 ### 3.2 Stored strings and dynamic slots
 

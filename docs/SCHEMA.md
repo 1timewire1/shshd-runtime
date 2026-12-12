@@ -330,8 +330,10 @@ define this runtime's reader or the EXP wire format.
 The EXP wire format is shared by SHS and CoD; its pack/episode numbers do not
 reliably identify a game. The selected runtime library supplies that identity.
 New `library.json` files use `format: exp-content-library`, `version: 1`, and
-`game: shs|cod`. Profiles are `shs-android-1.0.9`, `shs-ios-assets-v1` and
-`cod-ios-assets-v1`; the game, profile and source package must agree.
+`game: shs|cod`. Profiles are `shs-android-1.0.9`, `shs-ios-assets-v1`,
+`cod-ios-assets-v1` and CoD's free releases' `cod-ios-free-assets-v1` and
+`cod-ios-free-localized-assets-v1` (`games.PROFILES`); the game, profile and
+source package must agree.
 
 Legacy `shs-content-library` versions 1 (APK), 2 (IPA) and 3 (IPA plus music
 APK) remain readable in place. Primary source and episode records retain
@@ -387,7 +389,8 @@ exp-runtime never read 3. Every member is optional:
 | `date_first` | `true` | Title and date cards show the date as the title |
 | `three_word_games` | `true` | A word game (71) may have three words, one or two of them good |
 | `big_pickers` | `true` | A portrait picker (78) may offer up to ten photos |
-| `narration_portrait` | `true` | A narrator line whose narrator has art shows its portrait, the box attached to it, no name plate (Claire Hart's narration). The only member a Cause of Death episode may declare (its profile's `PRESENTATION_RECORD`); SHS episodes may declare every member |
+| `narration_portrait` | `true` | A narrator line whose narrator has art shows its portrait, the box attached to it, no name plate (Claire Hart's narration). A Cause of Death episode may declare only this, `addons`, `aliases`, `minigames`, `journal` and `choice_loops` (its profile's `PRESENTATION_RECORD`); SHS episodes may declare every member |
+| `choice_loops` | `true` | Choice Hints read an answer that only loops back to its question as a wrong one (a Cause of Death story made in the Creator; an SHS one's `creator` says the same) |
 | `minigames` | `true` | The episode plays translated mini-games, so the player offers their switch for it |
 | `aliases` | `{"resource": [addon, resource]}` | A picture or sound taken from an extra add-on, under one of the episode's numbers. One aliased to the episode's first required add-on counts as that add-on's own number for its switches ("'08 Backgrounds") |
 | `optional_art` | `{addon: {"resource": addon resource}}` | Pictures an optional add-on draws instead of the episode's own while it's imported and its switch is on (the profile's `OPTIONAL_ART`): the BREW Surviving Hollywood Preview with `shshw` and "Hollywood Art" |
@@ -403,7 +406,7 @@ behind it.
 
 The runtime honours the record in the SHS profile (`PRESENTATION_RECORD`;
 `content.presentation_feature`). Episodes translated by `tools/translate`
-(packs 31000-31700) keep their settings in the profile's `TRANSLATED_*`
+(packs 31000-31999) keep their settings in the profile's `TRANSLATED_*`
 tables, which take precedence. An episode naming a primary add-on reads the
 tables of that add-on's translated pack (`ADDON_FEATURE_PACKS`:
 `content.feature_pack`), but only for the settings that need the add-on's
@@ -544,7 +547,7 @@ never read resource 7.
 
 ## Episode description extension (shshd-runtime)
 
-An episode may contain resource **8** beginning with `SHSHD-INFO `, followed
+An episode may contain resource **8** beginning with `SHSHD-INFO\0`, followed
 by UTF-8 JSON with `format: "shshd-info"`, `version: 1`, `description` (1–2000
 characters, the episode's own language) and optionally `descriptions`,
 `{code: text}` in other languages, and `price`, one line of up to 40
