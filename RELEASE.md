@@ -72,9 +72,10 @@ finds its place. On the iPad the episode grid scrolls at 55-60 frames a second i
   over to the new copy.
 - **Surviving Hollywood stopped at the job board's fifth call.** The Bright Lights is rebuilt as version 4.
 - **New Rules stories** now make the player who their smartphone versions do, and their casing is corrected from a read
-  of every line (version 4).
+  of every line. The updated stories replace the old copies when imported; a story in progress has to start again.
 - **An answer picked in another language** counts toward the episode's read percentage and shows its picked mark.
-- **Episodes that ask for your look before their title card** get a preview again.
+- **Episodes that ask for your look before their title card** (Lauren's Story, Matteo's Date, Peter's Story and
+  Sierra's Challenge) now get a preview on the grid.
 - **Long words and italic narration broke out of their boxes:** a word too long for a line now splits after a hyphen,
   and HD narration with italic emphasis measures its box in the italic face.
 
@@ -85,7 +86,8 @@ finds its place. On the iPad the episode grid scrolls at 55-60 frames a second i
 - **Sync Devices:** both devices need v1.2.1.
 - **Read counts:** after updating, every episode is counted once in the background.
 - **Add-ons:** a newer version of an episode replaces the older copy when imported and keeps your marks; a game in
-  progress in the old copy can't move to it.
+  progress in the old copy can't move to it. Claire Hart's speakers show in SHS HD's look in their colours with the
+  newer add-ons (Classic revision 4, Secret in the Shadows revision 6); the earlier ones show them gray.
 
 ## Downloads
 
