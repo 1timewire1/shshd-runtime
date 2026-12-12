@@ -719,8 +719,10 @@ class Commands:
             renderer = getattr(game, 'choice_renderer', None)
             if getattr(renderer, 'show_unseen', False):
                 # Show Unseen Counts (3.65 (2)): each picked answer's count, once worked out ([count, whole] or None)
-                ready = renderer.unseen_key is not None and renderer.unseen_key == renderer.cached_key
-                picked = any(mark == 'picked' for mark in ((renderer.cached_details or {}).get('marks') or {}).values())
+                # (a choice not drawn yet has no cached page: v1.2.1 smoke test, New Rules' arena test's first choice)
+                ready = renderer.unseen_key is not None and renderer.unseen_key == getattr(renderer, 'cached_key', None)
+                details = getattr(renderer, 'cached_details', None) or {}
+                picked = any(mark == 'picked' for mark in (details.get('marks') or {}).values())
                 out['unseen'] = ({str(k): (list(v) if v is not None else None) for k, v in sorted(renderer.unseen.items())}
                                  if ready else 'working' if picked else {})     # ({}: no answer picked before here)
         if action is not None and action.name == 'choice' and session.remaining_ms is not None:

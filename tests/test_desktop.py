@@ -780,6 +780,18 @@ class DesktopTests(unittest.TestCase):
         # a subsurface still reports *a* bounding rect for whatever of the pill happens to overlap it.
         self.assertEqual(renderer.wide.get_bounding_rect().width, pill_size[0] // 2)
 
+    def test_a_choice_not_drawn_yet_has_no_cached_details(self):
+        # (v1.2.1 smoke test: the test channel's state read them before New Rules' arena test's first choice was drawn)
+        os.environ['SDL_VIDEODRIVER'] = 'dummy'
+        from exp_runtime.desktop_choice import ChoiceRenderer
+        import pygame
+
+        self.addCleanup(pygame.quit)
+        pygame.display.init()
+        pygame.display.set_mode((1, 1))
+        renderer = ChoiceRenderer(None, None, None)
+        self.assertIsNone(renderer.cached_details)
+
     def test_choice_timer_wheel_fills_proportionally_to_elapsed_time(self):
         # Real HD device confirmed: a timed choice shows a filling wheel,
         # not this build's own "Xs" footer text. The exact native per-frame

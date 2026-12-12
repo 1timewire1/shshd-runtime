@@ -215,7 +215,7 @@ class ChoiceRenderer:
         self.wide = pygame.Surface((320 * scale + 2 * self.margin, 480 * scale), pygame.SRCALPHA).convert_alpha()
         self.canvas = self.wide.subsurface((self.margin, 0, 320 * scale, 480 * scale))
         self.footer_text = ''
-        self.cached_key = self.cached_page = None
+        self.cached_key = self.cached_page = self.cached_details = None
         self.hint_key = None
         self.hints = ()
         self.hint_ms = 0            # preview time not yet handed to Desktop (take_hint_ms)
