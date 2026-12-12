@@ -292,6 +292,8 @@ class AppTests(unittest.TestCase):
         both = pack_split.Row(side.key, side.title, [held, pack_split.Copy(pack, 'hd', False, side)])
         self.assertEqual([label(both, copy) for copy in both.copies],
                          ['Keep Yours (Standard)', "HD, from Amanda's Valentine's Day"])
+        underscored = dict(name='3_1.exp', titles=['A New Start 3: The Dance_Dilemma'])     # (iPad, 2026-12-11)
+        self.assertEqual(label(new, pack_split.Copy(underscored, 'hd', False, side)), 'New, from A New Start 3: The Dance Dilemma')
         self.assertEqual(pack_split.preselect(both.copies, False), 0)
         self.assertEqual(pack_split.preselect(both.copies, True), 1)
 

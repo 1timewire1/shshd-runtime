@@ -939,7 +939,9 @@ class Application:
         plan = self.split_plan
         mode = 'Replace All' if self.split_replace else 'Keep Only Missing'
         rows = [('split:mode', f'Copies: {mode}')]
-        rows += [(f'split:row:{index}', f'{row.title} - {self.split_copy_label(row, row.copies[self.split_picks[row.key]])}')
+        # (titles as the episode lists show them: an underscore left in a title, "The Dance_Dilemma", read as a space)
+        rows += [(f'split:row:{index}', f"{row.title.replace('_', ' ')} - "
+                  f'{self.split_copy_label(row, row.copies[self.split_picks[row.key]])}')
                  for index, row in enumerate(plan.rows)]
         packs = len(plan.packs)
         text = (f'{packs} pack{"s" if packs != 1 else ""} become{"s" if packs == 1 else ""} '
@@ -965,7 +967,7 @@ class Application:
         if len(row.copies) == 1 and copy.story.role == 'main':
             return 'Without Its Side Story'                 # (a side-story pack's own story, its pack's identity)
         pack = (copy.record.get('titles') or [copy.record['name']])[0]
-        return f'{"New" if len(row.copies) == 1 else variant}, from {pack}'
+        return f'{"New" if len(row.copies) == 1 else variant}, from {pack.replace("_", " ")}'
 
     def split_command(self, key):
         """A Split Packs row: the copies' mode, a story's copy (the next one), or Split Packs (asked first)."""

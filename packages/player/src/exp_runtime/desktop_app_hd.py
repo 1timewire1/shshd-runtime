@@ -79,20 +79,13 @@ class AppCard(HdPauseMenu):
         return pygame.font.Font(pygame.font.match_font('arial', bold=True), round(points * self.scale))
 
     def gradient_box(self, box, stops, radius):
-        """A rounded box whose colour runs down through `stops` (evenly spaced), at the layer's density."""
+        """A rounded box whose colour runs down through `stops` (evenly spaced), at the layer's density: made once per
+        size, colours and corner, then kept (iPad, 2026-12-11: All Episodes drew its back button's 126 strips anew each
+        frame, each one a drawing step iOS's backend blends in Python: ~15 ms a frame, 49 fps scrolling)."""
         x, y, w, h = box
-        width, height = round(w * S), round(h * S)
-        surface = pygame.Surface((width, height), pygame.SRCALPHA)
-        for row in range(height):
-            t = row / max(1, height - 1) * (len(stops) - 1)
-            i = min(int(t), len(stops) - 2)
-            f = t - i
-            surface.fill(tuple(round(a + (b - a) * f) for a, b in zip(stops[i], stops[i + 1])) + (255,), (0, row, width, 1))
-        mask = pygame.Surface((width, height), pygame.SRCALPHA)
-        pygame.draw.rect(mask, (255, 255, 255, 255), (0, 0, width, height), border_radius=round(radius * S))
-        surface.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
-        return surface
-
+        # (keyed by the drawing backend's Surface too: a picture made for iOS's drawing backend can't be drawn by
+        # pygame's, and a test run switches between them)
+        return _gradient_box(pygame.Surface, round(w * S), round(h * S), tuple(map(tuple, stops)), round(radius * S))
     def button(self, layer, box, label=None, *, orange=True, lit=False, arrow=False):
         """A footer button (HD's are 156 x 58): orange, or blue with the back arrow; darker while held or lit."""
         x, y, w, h = box
@@ -1245,17 +1238,20 @@ class AppScreens:
     height = FRAME[1]
     dy = 0
 
-    @lru_cache(maxsize=2)
-    def backdrop(self, height=FRAME[1]):
-        """The dark gradient with the kiwi at the top: it stays put under every page (a tall card covers it)."""
+    @lru_cache(maxsize=4)
+    def backdrop(self, height=FRAME[1], kiwi=True):
+        """The dark gradient with the kiwi at the top: it stays put under every page (a tall card covers it). Without
+        it under All Episodes, whose card is the game lists' and starts above the kiwi's top (iPad, 2026-12-11: the
+        kiwi's top showed over the card's edge, faded by it)."""
         size = (FRAME[0] * S, round(height * S))
         surface = pygame.Surface(size)
         top, bottom = BACKDROP
         for y in range(size[1]):
             f = y / (size[1] - 1)
             surface.fill(tuple(round(a + (b - a) * f) for a, b in zip(top, bottom)), (0, y, size[0], 1))
-        icon = icon_surface(KIWI * S)
-        surface.blit(icon, ((size[0] - icon.get_width()) // 2, round((KIWI_Y + (height - FRAME[1]) / 2) * S)))
+        if kiwi:
+            icon = icon_surface(KIWI * S)
+            surface.blit(icon, ((size[0] - icon.get_width()) // 2, round((KIWI_Y + (height - FRAME[1]) / 2) * S)))
         return surface
 
     def draw(self, app):
@@ -1275,7 +1271,8 @@ class AppScreens:
             self.options.enter()                        # Options opens on its list (or the page asked for)
         # The pages are drawn on a clear layer over a backdrop that stays put (owner, 2026-10-30): the gradient with the
         # kiwi, which only a card over it hides; a library's browser has its game's main menu there instead.
-        canvas = (self.game_backdrop(app) if screen == 'browser' else None) or self.backdrop(self.height).copy()
+        canvas = ((self.game_backdrop(app) if screen == 'browser' else None)
+                  or self.backdrop(self.height, screen != 'choice').copy())
         if canvas.get_height() < round(self.height * S):
             # (A game's main menu still drawn at 3:4 behind the browser: centred on the gradient.)
             whole = self.backdrop(self.height).copy()
@@ -1829,3 +1826,19 @@ class AppScreens:
             commands = (('update_no',), ('update_yes',)) if app.can_quit else (('update_no',),)
             self.window(layer, UPDATE_TITLE, update_message(app.update_prompt.version, can_quit=app.can_quit),
                         ('No', 'Yes') if app.can_quit else ('OK',), commands)
+
+
+@lru_cache(maxsize=32)
+def _gradient_box(_backend, width, height, stops, radius):
+    """HdScreen.gradient_box's picture: `width` x `height` pixels, `radius` its corners in pixels. Kept, so callers only
+    blit it."""
+    surface = pygame.Surface((width, height), pygame.SRCALPHA)
+    for row in range(height):
+        t = row / max(1, height - 1) * (len(stops) - 1)
+        i = min(int(t), len(stops) - 2)
+        f = t - i
+        surface.fill(tuple(round(a + (b - a) * f) for a, b in zip(stops[i], stops[i + 1])) + (255,), (0, row, width, 1))
+    mask = pygame.Surface((width, height), pygame.SRCALPHA)
+    pygame.draw.rect(mask, (255, 255, 255, 255), (0, 0, width, height), border_radius=radius)
+    surface.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    return surface

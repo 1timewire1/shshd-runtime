@@ -268,6 +268,10 @@
   The older choice box draws them the same way.
 
 ### Fixed
+- All Episodes runs at 60 frames a second on the iPad, standing still and scrolling (it held 57, and 49 while
+  scrolling): the app screens' orange and blue buttons are made once and kept, not drawn again every frame.
+- All Episodes no longer shows the top of the chooser's kiwi over its card's edge on a 3:4 screen (iPad).
+- Split Packs shows titles as the episode lists do ("The Dance Dilemma", not "The Dance_Dilemma").
 - An answer picked in another language (SHS '11's Italian, a DSiWare language, a Creator story's Story Language)
   counts toward its episode's read percentage and shows its picked mark in any language: answers are kept by the
   story's own text, as lines already were. Answers picked in another language before this are picked again once.

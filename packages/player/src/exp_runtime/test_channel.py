@@ -1134,6 +1134,11 @@ class Commands:
         episodes, progress, sync, or a screen name (options:marks, data:episodes, choice:start_in). On the main menu,
         its Options; in a story, the pause menu's (it opens first; Data Management is the main menu's only)."""
         page = rest.strip().lower()
+        from .desktop_pause_hd import PAGES
+        if page and page not in self.PAGE_NAMES and page not in PAGES and page not in ('options', 'pause', 'help') \
+                and ':' not in page:
+            # (iPad, 2026-12-11: `options back` opened a page named "back", and drawing it stopped the app)
+            return dict(ok=False, error=f'no page {page!r}: {", ".join(self.PAGE_NAMES)} or a screen name')
         game = self.game
         if game is not None:
             if not game.menu_open:

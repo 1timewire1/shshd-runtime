@@ -245,6 +245,9 @@ class TestChannelTests(unittest.TestCase):
         channel, _ = self.menu_channel('options')
         with mock.patch.object(channel, '_settled', self.settled):
             self.assertEqual(self.finish(channel.do_options('episodes'))['page'], 'data:episodes')
+            # (iPad, 2026-12-11: an unknown name opened a page the menu couldn't draw, which stopped the app)
+            self.assertFalse(self.finish(channel.do_options('back'))['ok'])
+            self.assertEqual(self.finish(channel.do_options('data:library'))['page'], 'data:library')
 
     def test_pick_and_act_work_the_tick_lists(self):
         from exp_runtime.desktop_episode_list_hd import CHOICE_ACT, EpisodeChoice
