@@ -412,6 +412,23 @@ class NativeDrawingTests(unittest.TestCase):
         self.assertEqual(pixels.getpixel((30, 10)), (10, 20, 30, 255))
         self.assertEqual(pixels.getpixel((2, 75)), (10, 20, 30, 255))                  # outside both parts
 
+    def test_a_copied_piece_of_an_opaque_picture_still_covers_a_canvas(self):
+        """HSS's bubble game cuts its background from an opaque picture (subsurface, copy) and blits it over its canvas
+        each frame. The copy lost `opaque`, so the blit never covered the canvas and every frame's bubbles stayed under
+        it: 3 fps on the iPad. A copy of a see-through picture's piece stays see-through."""
+        picture = d.Surface.from_pixels(Image.new('RGBA', (50, 70), (10, 120, 200, 255))).convert()
+        cover = picture.subsurface((5, 5, 40, 60)).copy()
+        self.assertTrue(cover.opaque)
+        see_through = d.Surface.from_pixels(Image.new('RGBA', (50, 70), (10, 120, 200, 128)))
+        self.assertFalse(see_through.subsurface((0, 0, 10, 10)).copy().opaque)
+        canvas = d.Surface((40, 60)).convert()
+        sprite = d.Surface.from_pixels(Image.new('RGBA', (4, 4), (255, 0, 0, 128)))
+        for frame in range(50):
+            canvas.blit(cover, (0, 0))
+            for i in range(5):
+                canvas.blit(sprite, (i * 8, frame % 30))
+        self.assertEqual(len(canvas._ops), 6)
+
     def test_an_animations_frames_are_sent_once_and_old_pictures_go_past_the_budget(self):
         """The X360 puzzle's gems cycle through their frames: a picture a frame stops showing stays on the host, so
         its PNG isn't sent (and decoded on the iPad) again when it comes round; past KEEP_PIXELS the least recently

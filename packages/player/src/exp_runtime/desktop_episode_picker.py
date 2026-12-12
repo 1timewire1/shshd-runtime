@@ -28,6 +28,7 @@ appears to darken the main menu it is drawn over, going by the owner's own scree
 guess -- `BACKDROP_DIM_ALPHA`); and each row's catalog category is captioned in the otherwise-empty gutter above its
 tiles, which is this player's own addition with no native equivalent to measure.
 """
+from collections import OrderedDict
 from functools import lru_cache
 from io import BytesIO
 
@@ -500,11 +501,38 @@ class HdEpisodePicker(HdUi):
         state = shown(self.show_trophies, record['id'], self.trophies, self.eligible)
         if state is not None:
             # The best-score trophy (C4, mock-up T1): on a plate at the tile's bottom left, as the SD mark's.
-            plate = pygame.Surface((34 * S, 30 * S), pygame.SRCALPHA)
-            pygame.draw.rect(plate, (0, 0, 0, 150), plate.get_rect(), border_radius=6 * S)
-            layer.blit(plate, ((x + 8) * S, (y + TILE[1] - 40) * S))
+            layer.blit(self.trophy_plate(), ((x + 8) * S, (y + TILE[1] - 40) * S))
             draw_trophy(layer, (x + 25) * S, (y + TILE[1] - 25) * S, 22 * S, state == 'earned')
         self.caption(layer, record, x, y)
+
+    # A tile drawn into a picture of its own, kept while it looks the same (native drawing only: iOS). Its shadow, face,
+    # tags and caption were each a step of the grid's layer, about 100 a frame, and the iOS host composites a layer on
+    # the GPU only up to 64 steps: the grid was redrawn on the CPU each scrolled frame, 16-30 fps on the iPad (v1.2.1
+    # smoke test, 2026-12-12). (Not with pygame: its blend onto a see-through picture darkens part-transparent edges.)
+    PIECE_ORIGIN = (-16, -20)                        # points from the tile's top left: its shadow and caption fit
+    PIECE_SIZE = (TILE_STEP + 24, TILE[1] + 46)
+    PIECES_KEPT = 300
+
+    def draw_tile_piece(self, layer, record, x, y):
+        from .trophy_icon import shown
+        mark = self.model.mark(record)
+        look = (id(self.tile_image(record)), bool(self.keyboard and record['id'] == self.selected), mark,
+                self.model.mark_color(record) if mark is not None else None, self.model.has_info(record),
+                shown(self.show_trophies, record['id'], self.trophies, self.eligible), self.model.label(record))
+        pieces = self.__dict__.setdefault('_pieces', OrderedDict())
+        kept = pieces.get(record['id'])
+        if kept is None or kept[0] != look:
+            piece = pygame.Surface((self.PIECE_SIZE[0] * S, self.PIECE_SIZE[1] * S), pygame.SRCALPHA)
+            self.draw_tile(piece, record, -self.PIECE_ORIGIN[0], -self.PIECE_ORIGIN[1])
+            kept = pieces[record['id']] = (look, piece)
+            while len(pieces) > self.PIECES_KEPT:
+                pieces.popitem(last=False)
+        pieces.move_to_end(record['id'])
+        layer.blit(kept[1], ((x + self.PIECE_ORIGIN[0]) * S, (y + self.PIECE_ORIGIN[1]) * S))
+
+    @lru_cache(maxsize=2)
+    def divider(self, width):
+        return pygame.transform.smoothscale(self.bundle_image('VT_divider.png'), (width, 4 * S))
 
     def info_rect(self, record, x, y):
         """A tile's info button (points), where SHS's SD mark sits (bottom-aligned with it, left of it if both
@@ -515,9 +543,22 @@ class HdEpisodePicker(HdUi):
         right = x + TILE[0] - 8 - (self.mark_width(mark) + 8 if mark is not None else 0)
         return pygame.Rect(right - INFO_PLATE[0], y + TILE[1] - 10 - INFO_PLATE[1], *INFO_PLATE)
 
+    # The tiles' plates are made once each, not every frame: on iOS a picture made afresh is drawn again by the host, and
+    # High School Story's list (a tag, an info button and often a trophy on every tile) scrolled at 30 fps on the iPad
+    # with them made each frame (v1.2.1 smoke test, 2026-12-12).
+    @lru_cache(maxsize=1)
+    def trophy_plate(self):
+        plate = pygame.Surface((34 * S, 30 * S), pygame.SRCALPHA)
+        pygame.draw.rect(plate, (0, 0, 0, 150), plate.get_rect(), border_radius=6 * S)
+        return plate
+
     def draw_info_mark(self, layer, rect):
         """The tile's info button in the SD mark's style: its dark plate, an "i" in a ring in its text colour."""
-        plate = pygame.Surface((rect.width * S, rect.height * S), pygame.SRCALPHA)
+        layer.blit(self.info_plate(rect.width, rect.height), (rect.x * S, rect.y * S))
+
+    @lru_cache(maxsize=4)
+    def info_plate(self, width, height):
+        plate = pygame.Surface((width * S, height * S), pygame.SRCALPHA)
         pygame.draw.rect(plate, (0, 0, 0, 150), plate.get_rect(), border_radius=6 * S)
         center = plate.get_rect().center
         pygame.draw.circle(plate, MARK_COLOR, center, 9 * S, round(1.5 * S))
@@ -525,7 +566,7 @@ class HdEpisodePicker(HdUi):
         stem = pygame.Rect(0, 0, 3 * S, 7 * S)
         stem.midtop = (center[0], center[1] - 1 * S)
         pygame.draw.rect(plate, MARK_COLOR, stem, border_radius=1 * S)
-        layer.blit(plate, (rect.x * S, rect.y * S))
+        return plate
 
     def draw_info_icon(self, layer, cx, cy, size=INFO_ICON):
         """The info button: the list's play / pause icon ring with an "i" for its glyph."""
@@ -548,13 +589,17 @@ class HdEpisodePicker(HdUi):
         """A small "SD" tag on episodes that come from the standard (non-HD) release; this player's own addition.
         An episode translated from another SHS game shows its game's tag ("NR") on the same plate, in its game's
         colour lightened for the dark plate (owner, 2026-10-25)."""
+        layer.blit(self.mark_plate(mark, None if color is None else tuple(color)), (x * S, y * S))
+
+    @lru_cache(maxsize=32)
+    def mark_plate(self, mark, color):
         width, height = self.mark_width(mark), 20
         plate = pygame.Surface((width * S, height * S), pygame.SRCALPHA)
         pygame.draw.rect(plate, (0, 0, 0, 150), plate.get_rect(), border_radius=6 * S)
         tint = MARK_COLOR if color is None else tuple(round(c + (255 - c) * MARK_TINT) for c in color)
         text = self.font(13).render(mark, True, tint)
         plate.blit(text, text.get_rect(center=plate.get_rect().center))
-        layer.blit(plate, (x * S, y * S))
+        return plate
 
     def draw_row_label(self, layer, row, top):
         """The row's catalog category, right-aligned in the otherwise-empty gutter above its tiles; this player's
@@ -565,10 +610,14 @@ class HdEpisodePicker(HdUi):
             return                                      # (an add-on game's wrapped rows after its first: no caption)
         width = round(self.measure(row.title, ROW_LABEL_POINTS))
         x, y, pad = self.width - 16 - width, top + 1, 6
-        plate = pygame.Surface(((width + 2 * pad) * S, (ROW_LABEL_POINTS + 4) * S), pygame.SRCALPHA)
-        pygame.draw.rect(plate, (0, 0, 0, 130), plate.get_rect(), border_radius=5 * S)
-        layer.blit(plate, ((x - pad) * S, (y - 2) * S))
+        layer.blit(self.row_label_plate(width + 2 * pad), ((x - pad) * S, (y - 2) * S))
         self.text(layer, row.title, ROW_LABEL_POINTS, x, y, outline=False)
+
+    @lru_cache(maxsize=64)
+    def row_label_plate(self, width):
+        plate = pygame.Surface((width * S, (ROW_LABEL_POINTS + 4) * S), pygame.SRCALPHA)
+        pygame.draw.rect(plate, (0, 0, 0, 130), plate.get_rect(), border_radius=5 * S)
+        return plate
 
     def plain_backdrop(self):
         """The main menu's backdrop, undimmed (the list screens' card sits over it as the menus' cards do)."""
@@ -607,6 +656,7 @@ class HdEpisodePicker(HdUi):
             return layer
         if BACKGROUND_PREVIEWS:
             self.want_nearby()
+        pieces = getattr(layer, 'native', False)
         for index, row in enumerate(self.model.rows):
             top = index * ROW_HEIGHT - self.scroll_y + self.top_pad
             if top + ROW_HEIGHT <= 0 or top >= self.height:
@@ -616,15 +666,16 @@ class HdEpisodePicker(HdUi):
                 x = self.tile_x + column * TILE_STEP - offset
                 if x + TILE[0] + 20 <= 0 or x - 20 >= self.width:
                     continue
-                self.draw_tile(layer, record, x, top + TILE_Y)
+                if pieces:
+                    self.draw_tile_piece(layer, record, x, top + TILE_Y)
+                else:
+                    self.draw_tile(layer, record, x, top + TILE_Y)
                 self.hits.append((pygame.Rect(x, top + TILE_Y, *TILE).clip(self.frame_rect), ('tile', record['id'])))
                 info = self.info_rect(record, x, top + TILE_Y)
                 if info is not None:          # after the tile's own hit, so it wins
                     self.hits.append((info.inflate(8, 8).clip(self.frame_rect), ('info', record['id'])))
             self.draw_row_label(layer, row, top)
-            divider = self.bundle_image('VT_divider.png')
-            layer.blit(pygame.transform.smoothscale(divider, (round((self.width - 20) * S), 4 * S)),
-                       (10 * S, (top + ROW_HEIGHT - 2) * S))
+            layer.blit(self.divider(round((self.width - 20) * S)), (10 * S, (top + ROW_HEIGHT - 2) * S))
         back = pygame.Rect(BACK_X, self.button_y, *BUTTON_SIZE)
         restore = pygame.Rect(self.width - BACK_X - BUTTON_SIZE[0], self.button_y, *BUTTON_SIZE)
         dim = bool(self.popup or self.alert)

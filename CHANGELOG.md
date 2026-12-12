@@ -268,6 +268,15 @@
   The older choice box draws them the same way.
 
 ### Fixed
+- iOS: the episode grid (Play/Resume's tiles) scrolls at 55-60 frames a second on the iPad; it ran at 16-30. Each tile
+  is now drawn once into a picture of its own and kept while it looks the same, so the iOS side moves the grid on the
+  GPU instead of redrawing every tile's shadow, card, tags and caption on the CPU each frame.
+- iOS: a copied piece of an opaque picture stays opaque. High School Story's bubble game cut its background that way,
+  its canvas kept every frame's bubbles under the new ones, and the iPad drew them all again each frame (3 frames a
+  second; now 58).
+- Episodes that ask for the player's look before their title card get a preview again: the preview maker picked the
+  first portrait over and over instead of confirming it, and marked the episode as having no card (every High School
+  Story episode). Episodes marked that way are tried once more.
 - Back on a game's Reset Settings page (Data Management) stopped the app: it went to a page that doesn't exist
   instead of Data Management.
 - Split Packs no longer reports "a game in progress could not be kept" for a pack saved at its own menu, before any

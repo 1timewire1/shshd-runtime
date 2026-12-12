@@ -1,5 +1,6 @@
 from io import BytesIO
 import json
+from collections import defaultdict
 from types import SimpleNamespace
 from pathlib import Path
 import struct
@@ -477,7 +478,9 @@ class TitleCardRunTests(unittest.TestCase):
     def test_answers_what_an_episode_asks_before_its_title_card(self):
         session = FakeSession('dialogue', 'choice', 'character_picker', 'text_input', 'loading', 'presentation')
         self.assertTrue(episode_thumbnails.run_to_title_card(session))
-        self.assertEqual(session.answers, [None, 1, 0, 'Player'])        # the first enabled choice option
+        # The first enabled choice option; the character picker confirmed as it stands (None: an index only brings a
+        # portrait to the front, and High School Story's every episode asked for the look again and again).
+        self.assertEqual(session.answers, [None, 1, None, 'Player'])
         self.assertEqual(session.ticks, [episode_thumbnails.CHOICE_PACE_MS, 3001])
         self.assertEqual(session.pending.name, 'presentation')
 
@@ -562,6 +565,45 @@ class ScreenTests(unittest.TestCase):
         self.assertIs(picker.tile_image(record_), face)
         shot = pygame.Surface((216 * S, 400 * S)).convert()
         self.assertIsNot(picker.tile_image(record_), face)
+
+    def test_on_native_drawing_a_tile_is_a_kept_picture_until_it_looks_different(self):
+        """iOS: each tile drawn into a picture of its own and kept, so the grid's layer is a few dozen steps the host
+        composites on the GPU (about 100 a frame were redrawn on the CPU: 16-30 fps scrolling on the iPad)."""
+        class NativeLayer:                      # (a native layer: draw sees `native`, and its blits are counted)
+            native = True
+
+            def __init__(self, size):
+                self.size, self.blits = size, []
+
+            def get_size(self):
+                return self.size
+
+            def blit(self, source, at, *args, **kwargs):
+                self.blits.append((source, at))
+        picker = self.picker
+        layer = NativeLayer(picker.canvas.get_size())
+        picker.begin_layer = lambda backdrop=True, dim=True: layer
+        # (What the fake library cannot draw, around the tiles: the menu's strings, buttons, labels and captions.)
+        picker.strings = lambda: defaultdict(str)
+        picker.draw_button = picker.draw_overlay = picker.draw_row_label = picker.caption = lambda *a, **k: None
+        picker.divider = lambda width: pygame.Surface((width, 4))
+        with patch.object(picker, 'draw_tile', wraps=picker.draw_tile) as draw_tile:
+            picker.draw()
+            drawn = draw_tile.call_count
+            self.assertGreater(drawn, 0)
+            self.assertTrue(all(isinstance(call.args[0], pygame.Surface) for call in draw_tile.call_args_list))
+            first_frame = list(layer.blits)
+            layer.blits.clear()
+            picker.draw()                                       # the same look: the same pictures again
+            self.assertEqual(draw_tile.call_count, drawn)
+            pieces = lambda blits: [source for source, _at in blits if source.get_size() == tuple(
+                length * S for length in picker.PIECE_SIZE)]
+            self.assertEqual(len(pieces(first_frame)), drawn)
+            self.assertEqual(pieces(layer.blits), pieces(first_frame))
+            picker.keyboard, picker.selected = True, self.first  # the selection ring: that one tile drawn again
+            picker.draw()
+            self.assertEqual(draw_tile.call_count, drawn + 1)
+        self.assertLess(len(layer.blits), 64)
 
     def test_keys_move_between_tiles_and_rows_and_enter_opens(self):
         picker = self.picker

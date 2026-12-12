@@ -31,8 +31,9 @@ BUNDLE = 'Payload/Surviving_HS.app/'
 MISSING = 'missingEpisodePreview.jpg'
 # The content of the `.none` marker an episode without a title card gets. Bumped when `run_to_title_card` learns to get
 # past something new, so episodes marked by an older pipeline are tried once more (2: the High School Story ad's choice;
-# 3: minigames and paced choices, CoD's Sunset; 4: BORROWED_CARDS; 5: a cutscene's held picture).
-MARKER = b'5'
+# 3: minigames and paced choices, CoD's Sunset; 4: BORROWED_CARDS; 5: a cutscene's held picture; 6: the character
+# picker confirmed, High School Story's every episode).
+MARKER = b'6'
 # Episodes with no title card of their own (no service 8 in any script), shown a sibling's card with their own subtitle
 # (owner, 2026-10-21): (game, pack, episode) -> ((pack, episode) of the card's episode, subtitle). CoD's Fourth of July
 # Special, Part 2 opens on the picture of Part 1's card.
@@ -117,7 +118,10 @@ def run_to_title_card(session):
         elif name in ('word_game', 'word_grid', 'football'):
             session.skip_minigame(True)
         elif name == 'character_picker':
-            session.answer(0)
+            # Confirmed as it stands: `answer(0)` only brings a portrait to the front, so an episode that asks for the
+            # player's look before its card (every High School Story episode) was picked over and over until MAX_STEPS
+            # and marked as having no card (owner, 2026-12-12: HSS never had previews, on the g54 or the iPad).
+            session.answer()
         elif name == 'text_input':
             session.answer('Player')
         else:

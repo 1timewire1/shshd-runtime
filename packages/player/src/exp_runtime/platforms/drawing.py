@@ -647,8 +647,11 @@ class SurfaceView(Surface):
     PICTURE_PIECE = 65_536          # pixels: a subsurface of a picture this small is a picture itself
 
     def copy(self):
+        # (A copy of a window onto an opaque surface is opaque too. Without that, HSS's bubble game cut its background
+        # from an opaque picture and the copy no longer covered the canvas when blitted over it: every frame's bubbles
+        # stayed under it, and the iPad drew them all each frame, 3 fps (v1.2.1 smoke test, 2026-12-12).)
         result = Surface.from_node(self.snapshot())
-        result._alpha = self._alpha
+        result._alpha, result.opaque = self._alpha, self.opaque
         return result
 
     def subsurface(self, rect):
