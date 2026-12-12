@@ -240,6 +240,14 @@ MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'Augus
 DATE_CAPTION = re.compile(rb'^([^\n]+)\n(' + b'|'.join(m.encode() for m in MONTHS) + rb') %d$')
 EVENT_NAME = 'Event'
 PLAYER = 0                              # BREW's character 0, You, is the player: SHS's primary speaker (74)
+# Stories told through a lead instead of You (owner, 2026-12-12; ROADMAP 4.15). Four have no You: their character 0 is Event, so
+# the lead (cast slot 1) asked every choice from the right while a nameless Event asked it. Rock Band, Part 2 has a You that never
+# speaks; its opening says the decisions "will revolve around Spud" (slot 2). The player is on the left and asks the choices.
+STORY_PLAYERS = {'Out of this World Fashions': 1, 'Revenge of the Geeks': 1, 'Science Camp': 1, 'The Tea Leaf': 1,
+                 'Rock Band, Part 2': 2}
+# Menus titled with the name of the one deciding (BREW's menus are otherwise titled You): that character asks the choice, and the
+# player is the story's own again after it (owner, 2026-12-12: MoonDog's first answer, Raven's two rhymes).
+CHOICE_ASKERS = {'Rock Band, Part 2': {'MoonDog': 6, 'Raven': 3}}
 NAME_WORDS = 24                         # room for a character's name, for a voice with no picture
 NIGHT_FROM = 1080                       # sky mode -1 is night from this minute (screens.js drawSky)
 NARRATOR = 199                          # no speaker; SHS needs a character (as newrules.NARRATOR)
@@ -270,6 +278,7 @@ CHOICE_TITLE = 'Make your choice!'      # for a quiz: the real player answers, a
 YOU_TITLE = 'You'
 CHOICE_TITLED = (YOU_TITLE, 'Food you like', 'Food you hate')
 MENU_OWN_TITLE = 5                      # the menu words' flag: 1 while the pending menu shows a title of its own
+MENU_ASKER = 6                          # the menu words' asker, in a story with CHOICE_ASKERS: the named one, else the player
 # The portrait choice's title (27): BREW's string 51 is `Pick Your Best Self Portrait`, wider than the HD picker's one line (412 of
 # 300 units in its title face; the native picker overlaps a second line), so this shorter one (275).
 PORTRAIT_TITLE = 'Pick a Self Portrait'
@@ -897,6 +906,13 @@ def menu(rewriter, pc, argc, context):
             set_word(s, context['menu'], lambda: s.text(CHOICE_TITLE))
             set_word(s, context['menu'] + MENU_OWN_TITLE, lambda: s.push(0))
             s.label(other)
+        if context['askers']:
+            set_word(s, context['menu'] + MENU_ASKER, lambda: s.push(context['player_id']))
+            for address, character in context['askers']:
+                other = s.label()
+                s.arg(1); s.push(address); s.emit(0x0a); s.jump_if_zero(other)
+                set_word(s, context['menu'] + MENU_ASKER, lambda character=character: s.push(character))
+                s.label(other)
         set_word(s, context['menu'] + 1, lambda: s.arg(2))
         set_word(s, context['menu'] + 2, lambda: s.push(-1))
         set_word(s, context['menu'] + 4, lambda: s.push(-1))
@@ -921,6 +937,8 @@ def spinning_menu(rewriter, pc, argc, context):
     def build(s):
         set_word(s, context['menu'], lambda: s.text(TIMED_TITLE))
         set_word(s, context['menu'] + MENU_OWN_TITLE, lambda: s.push(0))
+        if context['askers']:
+            set_word(s, context['menu'] + MENU_ASKER, lambda: s.push(context['player_id']))
         set_word(s, context['menu'] + 1, lambda: s.arg(2))
         set_word(s, context['menu'] + 2, lambda: s.push(-1))
         set_word(s, context['menu'] + 4, lambda: s.arg(1))
@@ -987,7 +1005,9 @@ def wait(rewriter, pc, argc, context):
         set_word(s, context['menu'], lambda: s.text(CHOICE_TITLE))
         s.label(kept)
         if context['player']:
-            resolve_look(s, lambda: s.push(PLAYER), context)
+            resolve_look(s, lambda: s.push(context['player_id']), context)
+            if context['askers']:
+                resolve_look(s, lambda: s.emit(0x40, context['menu'] + MENU_ASKER), context)
             s.emit(0x40, context['menu'])
         else:
             timed, chosen = s.label(), s.label()
@@ -1004,7 +1024,11 @@ def wait(rewriter, pc, argc, context):
         s.emit(0x40, context['last_line'])
         s.label(asked)
         s.emit(0x40, context['menu'] + 2); s.emit(0x40, context['menu'] + 3)
-        s.push(-2 if context['player'] else NARRATOR); s.push(-1); s.push(CHOICE_PORTRAIT)
+        if context['askers']:
+            s.emit(0x40, context['menu'] + MENU_ASKER)
+        else:
+            s.push(-2 if context['player'] else NARRATOR)
+        s.push(-1); s.push(CHOICE_PORTRAIT)
         s.call(1, 8)
         s.push_result()
         badge_off(s)
@@ -1189,7 +1213,7 @@ def catch_game(rewriter, pc, argc, context):
             s.emit(0x40, buffer); s.jump_if_nonzero(have)
             s.push(buffer); s.text('|'.join(fill)); s.call(25, 2)
             s.label(have)
-        resolve_look(s, lambda: s.push(PLAYER), context)
+        resolve_look(s, lambda: s.push(context['player_id']), context)
         low, flagged = s.label(), s.label()
         for address in context['catch_low']:
             s.emit(0x40, page + 1); s.push(address); s.emit(0x0a); s.jump_if_nonzero(low)
@@ -1226,7 +1250,7 @@ def catch_game(rewriter, pc, argc, context):
         s.label(swapped)
         s.push(bad); s.push(good)
         s.label(lists)
-        s.push(WORD_GAME_MS); s.push(PLAYER); s.push(1); s.push(WORD_GAME_REFRESH_MS)
+        s.push(WORD_GAME_MS); s.push(context['player_id']); s.push(1); s.push(WORD_GAME_REFRESH_MS)
         s.call(71, 8)
         s.push_result()                                     # local 3: the result
         badge_off(s)
@@ -1381,7 +1405,7 @@ def word_game(rewriter, start, context):
         s.emit(0x23, 0); s.emit(0x41, 0); s.push(1); s.emit(0x50); s.emit(0x3e); s.emit(0x15)
         s.jump(top)
         s.label(end)
-        resolve_look(s, lambda: s.push(PLAYER), context)
+        resolve_look(s, lambda: s.push(context['player_id']), context)
         titled, title, described, described_end = s.label(), s.label(), s.label(), s.label()
         s.emit(0x40, page + 1); s.push(-1); s.emit(0x0a); s.jump_if_zero(titled)
         s.text(TIMED_TITLE); s.jump(title)
@@ -1396,7 +1420,7 @@ def word_game(rewriter, start, context):
         s.label(question)
         push_named(s, context, lambda: s.emit(0x40, context['named_question']), context.get('named_text'))
         s.label(described_end)
-        s.push(good); s.push(bad); s.push(WORD_GAME_MS); s.push(PLAYER); s.push(1); s.push(WORD_GAME_REFRESH_MS)
+        s.push(good); s.push(bad); s.push(WORD_GAME_MS); s.push(context['player_id']); s.push(1); s.push(WORD_GAME_REFRESH_MS)
         s.call(71, 8)
         s.push_result()                                     # local 2: the result
         badge_off(s)
@@ -3303,7 +3327,7 @@ def drop_page_pauses(rewriter):
             rewriter.code[pc + 1] = (0x29, rewriter.code_base + pc + 2)
 
 
-def script_context(rewriter, script, looks, player, program, catch_sizes=None, late=()):
+def script_context(rewriter, script, looks, player, program, catch_sizes=None, late=(), player_id=PLAYER, askers=None):
     """What a script's shims share: scratch words in its data, and its bracketed strings' bare twins. `late`: [(address, text)] of
     lines appended after the data that stand for lines of its own (funky_monkey_grown), taken as its own."""
     start = spin_routine(program)
@@ -3349,8 +3373,9 @@ def script_context(rewriter, script, looks, player, program, catch_sizes=None, l
                 plate=rewriter.words([-1]), plate_scan=rewriter.words([0, 0]) if any(i.opcode == 0x1f and i.operand >> 8 == 15 for i in program.instructions) else None,
                 plate_name=rewriter.words([0] * NAME_WORDS) if any(i.opcode == 0x1f and i.operand >> 8 == 15 for i in program.instructions) else None,
                 plates=any(i.opcode == 0x1f and i.operand >> 8 == 15 for i in program.instructions), **named_words(program, rewriter, start),
-                last_line=rewriter.words([-1]), dots=rewriter.words([0, 0, 0, 0]), opener_now=rewriter.words([0]), dots_buffer=rewriter.words([0] * (OPENER_WORDS + 4)), narration=rewriter.words([-1]), menu=rewriter.words([-1, -1, -1, 0, -1, 0]),
-                name_buffer=rewriter.words([0] * NAME_WORDS), hash_temp=rewriter.words([0]), line_twin=rewriter.words([-1]), player=player,
+                last_line=rewriter.words([-1]), dots=rewriter.words([0, 0, 0, 0]), opener_now=rewriter.words([0]), dots_buffer=rewriter.words([0] * (OPENER_WORDS + 4)), narration=rewriter.words([-1]), menu=rewriter.words([-1, -1, -1, 0, -1, 0] + ([player_id] if askers else [])),
+                name_buffer=rewriter.words([0] * NAME_WORDS), hash_temp=rewriter.words([0]), line_twin=rewriter.words([-1]), player=player, player_id=player_id,
+                askers=tuple((address, askers[text]) for address, text in strings.items() if text in (askers or {})),
                 bracketed=thoughts, game_words=game_words, routine=start, long_lines=long_lines, pieces=rewriter.words([-1, 0, 0]),
                 you_titles=tuple(address for address, text in strings.items() if text in CHOICE_TITLED),
                 captions=[(address, *badge[:1], rewriter.text(badge[1])) for address in helper_calls(program, [14, 72])
@@ -3558,7 +3583,8 @@ def _translate(archive_resources, name, spec, pack, episode, suffix, card, calen
             STORY_FIXES[name](rewriter)
         sizes = {int(picture): tuple(entry[1:]) for picture, entry in spec.get('catch', {}).get('pictures', {}).items()
                  if int(picture) not in own_missing}
-        context = script_context(rewriter, script, table, not title.startswith('Quiz '), program, sizes, late)
+        context = script_context(rewriter, script, table, not title.startswith('Quiz '), program, sizes, late,
+                                 STORY_PLAYERS.get(story_title, PLAYER), CHOICE_ASKERS.get(story_title))
         context['kind'] = 'season' if season else 'calendar' if calendar else 'single'
         context['program'], context['script_map'] = program, script_map
         context['own_missing'] = own_missing
@@ -3599,7 +3625,7 @@ def _translate(archive_resources, name, spec, pack, episode, suffix, card, calen
             word_game(rewriter, context['routine'], context)
         if script == FIRST_SCRIPT:
             # With the calendar, the setup also queues the story script, whose prologue runs the events (calendar_step).
-            rewriter.prologue(lambda s: (s.push(NARRATOR), s.call(75, 1), s.push(PLAYER), s.call(74, 1),
+            rewriter.prologue(lambda s, player=context['player_id']: (s.push(NARRATOR), s.call(75, 1), s.push(player), s.call(74, 1),
                                          s.push(EVENT_CHARACTER_KEY), s.push(-1), s.call(54, 2),
                                          s.push(NARRATOR), s.text(''), s.call(64, 2),
                                          s.push(NARRATOR), s.push(-1), s.call(72, 2),

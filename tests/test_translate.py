@@ -1457,6 +1457,23 @@ class BrewShimTests(unittest.TestCase):
         self.assertEqual(self.brew.tidy(b'(Whispers.) "Calm down, little guy..."'), b'(Whispers.) Calm down, little guy...')
         self.assertEqual(self.brew.shown_parts(b'(Whispers.) Calm down, little guy...'), [(b'(Whispers.) Calm down, little guy...', False)])
 
+    def test_a_story_told_through_a_lead_asks_with_the_lead_and_a_named_menu_with_its_one(self):
+        # Owner, 2026-12-12 (ROADMAP 4.15): four stories have no You (character 0 is Event), so the lead is the player; Rock Band,
+        # Part 2's menus titled MoonDog and Raven are theirs to answer, and Spud's otherwise
+        brew = self.brew
+        self.assertEqual({brew.STORY_PLAYERS[t] for t in ('Out of this World Fashions', 'Revenge of the Geeks', 'Science Camp',
+                                                          'The Tea Leaf')}, {1})
+        self.assertEqual(brew.STORY_PLAYERS['Rock Band, Part 2'], 2)
+        words = text_words('MoonDog') + text_words('Raven') + text_words('You')
+        rewriter = Rewriter(program(0x33, words=words))
+        plain = self.context(rewriter)
+        self.assertEqual((plain['player_id'], plain['askers']), (brew.PLAYER, ()))
+        rewriter = Rewriter(program(0x33, words=words))
+        asked = brew.script_context(rewriter, 25001, {}, True, rewriter.program, player_id=2,
+                                    askers=brew.CHOICE_ASKERS['Rock Band, Part 2'])
+        self.assertEqual(asked['player_id'], 2)
+        self.assertEqual(sorted(character for _, character in asked['askers']), [3, 6])
+
     def test_choice_options_lose_brackets_but_lines_keep_theirs(self):
         self.assertEqual(self.brew.tidy(b"(Play it off like it's a joke.)|(Kiss Angie.)"), b"Play it off like it's a joke.|Kiss Angie.")
         self.assertEqual(self.brew.tidy(b'"Yes."|(Shrug.)'), b'Yes.|Shrug.')
