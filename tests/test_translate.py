@@ -2321,3 +2321,80 @@ class LinearEpisodeTests(unittest.TestCase):
         from linear_episode import NotLinear, trace
         with self.assertRaises(NotLinear):
             trace(self.source(choice=True))
+
+
+class NovelScenesTests(unittest.TestCase):
+    """novel_scenes: scene files added after a converted episode, the book's words read by reference (authored text)."""
+    chapters = {5: ['', 'CHAPTER FIVE', 'The next day, Alicia walked over.', '“Hello there,” said Alicia, “old friend.” She left.',
+                    '“Thanks.”']}
+
+    def base(self):
+        from exp_runtime.creator import Asset, Character, Node, Project
+        faces = [Asset(26020 + n, f'Emily {n}', LinearEpisodeTests.png((n, 0, 0))) for n in range(5)]
+        nodes = [Node('start', 'speakers', params={'player': 'char7', 'narrator': ''}, next='c1'),
+                 Node('c1', text='Chapter Four ends.', next='end'), Node('end', 'end')]
+        return Project(title='T', pack_id=32000, episode_id=30, nodes=nodes, assets=faces,
+                       characters=[Character('char7', 'Emily', 26020, 2, [a.id for a in faces])])
+
+    def book(self, scene, **options):
+        from novel_scenes import Book, parse
+        project = self.base()
+        book = Book(project, card={'title': 'The Novel', 'asset': -1}, chapters=self.chapters, renames={'Alicia': 'Ali'},
+                    **options)
+        for step in parse(scene):
+            book.step(step)
+        book.finish()
+        return project, book
+
+    def test_references_read_the_books_quotations_and_narration(self):
+        from novel_scenes import resolve
+        self.assertEqual(resolve('@5.3', self.chapters, {}), 'Hello there, old friend.')
+        self.assertEqual(resolve('@5.3 q0,1 j="..."', self.chapters, {}), 'Hello there... Old friend.')
+        self.assertEqual(resolve('@5.3 q1', self.chapters, {}), 'old friend.')
+        self.assertEqual(resolve('@5.2', self.chapters, {'Alicia': 'Ali'}, narration=True), 'The next day, Ali walked over.')
+        self.assertEqual(resolve('Well. + @5.4', self.chapters, {}), 'Well. Thanks.')
+
+    def test_scenes_follow_the_episode_with_their_staging(self):
+        project, book = self.book('title Chapter Five\nbg 1030\nmusic 8207\n> @5.2\nEmily 2: @5.4\nChant: Go!\n'
+                                  'Mrs. Lee 1: Hi.\nmusic stop\n',
+                                  cast={'Mrs. Lee': {'base': 2400, 'theme': 2}})
+        kinds = [node.kind for node in project.nodes]
+        self.assertEqual(kinds, ['speakers', 'dialogue', 'title', 'background', 'music', 'dialogue', 'dialogue', 'dialogue',
+                                 'dialogue', 'stop_audio', 'end'])
+        chain, node = [], project.nodes[0]
+        by_id = {n.id: n for n in project.nodes}
+        while node.kind != 'end':
+            chain.append(node.kind); node = by_id[node.next]
+        self.assertEqual(chain, kinds[:-1])
+        said = [n for n in project.nodes if n.kind == 'dialogue'][1:]
+        self.assertEqual((said[0].character, said[0].text), ('', 'The next day, Ali walked over.'))
+        self.assertEqual((said[1].character, said[1].expression, said[1].text), ('char7', 2, 'Thanks.'))
+        self.assertEqual((said[2].speaker, said[2].character), ('Chant', ''))
+        self.assertEqual(said[3].character, next(c.id for c in project.characters if c.name == 'Mrs. Lee'))
+        self.assertEqual([a.id for a in project.assets if a.data is None], [1030, 2400, 2401, 2402, 2403, 2404])
+
+    def test_a_look_swaps_a_characters_art_and_back(self):
+        from novel_scenes import LOOK_BASE
+        files = [LinearEpisodeTests.png((200, n, 0)) for n in range(5)]
+        project, book = self.book('look Emily pink\nEmily: Hi.\nlook Emily\n',
+                                  looks={'Emily pink': {'character': 'Emily', 'files': files}})
+        art = [n.asset for n in project.nodes if n.kind == 'character_art']
+        self.assertEqual(art, [LOOK_BASE, 26020])
+        self.assertEqual([a.data for a in project.assets if LOOK_BASE <= a.id < LOOK_BASE + 5], files)
+
+    def test_mistakes_name_their_line(self):
+        from novel_scenes import SceneError, parse
+        with self.assertRaisesRegex(SceneError, 'ch05:2'):
+            parse('bg 1030\nbg pool\n', 'ch05')
+        with self.assertRaisesRegex(SceneError, 'no look'):
+            self.book('look Emily gold\n')
+        with self.assertRaisesRegex(SceneError, 'no paragraph'):
+            self.book('Emily: @5.40\n')
+
+    def test_the_whole_book_plays(self):
+        from exp_runtime.creator import compile_project
+        from linear_episode import trace
+        project, _ = self.book('title Chapter Five\nbg 1030\n> @5.2\nEmily 2: @5.4\n')
+        shown = [(x['kind'], x.get('speaker'), x.get('text'), x.get('subtitle')) for x in trace(compile_project(project))]
+        self.assertEqual(shown, [('line', '', 'Chapter Four ends.', None), ('title', None, 'The Novel', 'Chapter Five'),
+                                 ('line', '', 'The next day, Ali walked over.', None), ('line', 'Emily', 'Thanks.', None)])
