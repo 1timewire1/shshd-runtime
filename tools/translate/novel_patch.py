@@ -118,10 +118,11 @@ def text_of(item, chapters, renames):
 
 
 def split_long(text):
-    """Lines of at most LONGEST_LINE characters, at sentence ends, as the episode's own long speeches are."""
+    """Lines of at most LONGEST_LINE characters, at sentence ends, as the episode's own long speeches are (never before a
+    lowercase word, which carries its sentence on after "...")."""
     lines, current = [], ''
     for sentence in re.split(SENTENCE_END, text):
-        if current and len(current) + 1 + len(sentence) > LONGEST_LINE:
+        if current and len(current) + 1 + len(sentence) > LONGEST_LINE and not sentence[:1].islower():
             lines.append(current)
             current = sentence
         else:

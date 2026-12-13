@@ -1192,6 +1192,9 @@ class NovelPatchTests(unittest.TestCase):
         lines = split_long('A long sentence goes here. ' * 12)
         self.assertGreater(len(lines), 1)
         self.assertTrue(all(len(line) <= LONGEST_LINE for line in lines))
+        carried = split_long('A long sentence goes here. ' * 6 + 'It trails off... and then it carries on.')
+        self.assertFalse(any(line[:1].islower() for line in carried))
+        self.assertIn('It trails off... and then it carries on.', ' '.join(carried))
 
     def test_patch_keeps_everything_it_does_not_name(self):
         prog = self.patched([
