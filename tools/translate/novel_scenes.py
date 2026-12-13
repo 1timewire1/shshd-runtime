@@ -318,19 +318,30 @@ def build(config_path):
     return project, groups
 
 
+def episode_bytes(project):
+    """The compiled episode without the Creator's authoring record (resource 2): the book stands in for an EA episode,
+    so the library files it under its pack's season like the episode it replaces, not under User-Created Episodes
+    (content.authored_fields). Nothing that plays an episode reads that record; only the Creator's own opener does."""
+    from exp_runtime.authored import RESOURCE
+    from exp_runtime.creator import compile_project
+    from exp_runtime.exp import ExpArchive, encode_exp
+    archive = ExpArchive(compile_project(project))
+    return encode_exp({rid: archive.read(rid) for rid in archive.entries if rid != RESOURCE})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('book', type=Path)
     parser.add_argument('--exp', type=Path)
     parser.add_argument('--project', type=Path)
     args = parser.parse_args()
-    from exp_runtime.creator import compile_project, save_project
+    from exp_runtime.creator import save_project
     project, groups = build(args.book)
     lines = sum(node.kind == 'dialogue' for node in project.nodes)
     if args.project:
         save_project(project, args.project)
     if args.exp:
-        args.exp.write_bytes(compile_project(project))
+        args.exp.write_bytes(episode_bytes(project))
     print(f'{lines} lines, {groups} scene group(s), {len(project.characters)} characters')
 
 

@@ -2386,6 +2386,20 @@ class NovelScenesTests(unittest.TestCase):
         self.assertEqual(said[3].character, next(c.id for c in project.characters if c.name == 'Mrs. Lee'))
         self.assertEqual([a.id for a in project.assets if a.data is None], [1030, 2400, 2401, 2402, 2403, 2404])
 
+    def test_the_episode_is_filed_like_the_one_it_replaces(self):
+        from exp_runtime.authored import RESOURCE
+        from exp_runtime.content import authored_fields
+        from exp_runtime.creator import compile_project
+        from exp_runtime.exp import ExpArchive
+        from novel_scenes import episode_bytes
+        project, _book = self.book('> @5.2\n')
+        made, plain = ExpArchive(episode_bytes(project)), ExpArchive(compile_project(project))
+        self.assertIn(RESOURCE, plain.entries)
+        self.assertNotIn(RESOURCE, made.entries)
+        self.assertEqual(authored_fields(made, {}), {})
+        self.assertEqual(sorted(made.entries), sorted(r for r in plain.entries if r != RESOURCE))
+        self.assertEqual(made.read(1), plain.read(1))
+
     def test_a_cast_member_can_bring_faces_of_their_own(self):
         from novel_scenes import Book, LOOK_BASE
         project = self.base()

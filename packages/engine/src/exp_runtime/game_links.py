@@ -14,7 +14,8 @@ LINKS = (
     ('404195897', None, 'cod', ()),                                                     # L7 Faceplace's CoD posts
     ('338277745', 'What_Happened_To_Colt_Part_2.exp', 'shs', ('What_Happened_To_Colt_1.exp',)),     # L4
     ('338277745', None, 'shs', ()),
-    ('514075411', None, 'shs', ('Surviving_High_School_The_Novel_Extended.exp', '13_3_Novel.exp')),  # L5 the novel
+    ('514075411', None, 'shs', ('Surviving_High_School_The_Novel_Complete.exp', 'Surviving_High_School_The_Novel_Extended.exp',
+                                    '13_3_Novel.exp')),  # L5 the novel (Complete: 2026-12-12)
     ('373416293', None, 'cod/chc', ()),                 # L11 Pogo Games: Claire Hart Classic (owner, 2026-12-09)
 )
 

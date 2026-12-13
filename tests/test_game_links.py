@@ -28,7 +28,8 @@ class TableTests(unittest.TestCase):
         self.assertEqual(target(COD), ('cod', ()))
         self.assertEqual(target(COD, 'What_Happened_To_Colt_1.exp'), ('cod', ('What_Happened_To_Colt_Part_2.exp',)))
         self.assertEqual(target(SHS, 'What_Happened_To_Colt_Part_2.exp'), ('shs', ('What_Happened_To_Colt_1.exp',)))
-        self.assertEqual(target(NOVEL)[1], ('Surviving_High_School_The_Novel_Extended.exp', '13_3_Novel.exp'))
+        self.assertEqual(target(NOVEL)[1], ('Surviving_High_School_The_Novel_Complete.exp', 'Surviving_High_School_The_Novel_Extended.exp',
+                                                  '13_3_Novel.exp'))
         self.assertEqual(target(POGO), ('cod/chc', ()))         # (Pogo Games: Claire Hart Classic, owner's pick)
 
     def test_other_games_keep_their_store_page(self):

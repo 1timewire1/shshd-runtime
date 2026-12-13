@@ -2,6 +2,13 @@
 
 ## Unreleased (shshd-runtime)
 
+### Changed
+
+- The SHS novel's whole first book, "Surviving High School: The Novel (Complete)", is filed, sorted and linked where
+  the Extended adaptation it replaces was (The New Girl's Premium Content, Story Order and the joint order, the novel
+  links), and is no longer listed under User-Created Episodes. Extended keeps its places for libraries that still
+  hold it.
+
 ### Fixed
 
 - The Wrong Side of Town (Season 1) could never be read past 99%: it carries a leftover test script, never played,

@@ -20,9 +20,9 @@ class ReadingOrderDataTests(unittest.TestCase):
         from exp_runtime.episode_dates import REDUNDANT_BUNDLES, RELEASE_DATES, VOTE_PACKAGES
         from exp_runtime.episode_reading_order import READING_ORDER, STORYLINES
         self.assertEqual(len(READING_ORDER), len(set(READING_ORDER)))
-        # (the novel's Extended adaptation is this player's own: it has no release date)
+        # (the novel's Extended adaptation and the Complete book that replaces it are this player's own: no release date)
         self.assertEqual([t for t in READING_ORDER if t not in RELEASE_DATES],
-                         ['Surviving High School: The Novel (Extended)'])
+                         ['Surviving High School: The Novel (Extended)', 'Surviving High School: The Novel (Complete)'])
         self.assertFalse(REDUNDANT_BUNDLES & set(READING_ORDER))            # (they go last, under Mega Packs)
         self.assertLessEqual(set(STORYLINES), set(RELEASE_DATES) | set(READING_ORDER))
         # the twelve vote packages right after Homecoming Princesses (owner)

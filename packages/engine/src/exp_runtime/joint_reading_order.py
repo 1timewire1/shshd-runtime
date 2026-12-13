@@ -315,6 +315,7 @@ JOINT = (
     ('cod', 'Life Lessons, Deadly Desires'),
     ('shs', 'Surviving High School: The Novel'),
     ('shs', 'Surviving High School: The Novel (Extended)'),
+    ('shs', 'Surviving High School: The Novel (Complete)'),
     ('shs', 'Special Novel Chapter'),
     ('cod', 'Alma Maltara'),
     ('cod', 'Follow the L.E.A.D.E.R.'),

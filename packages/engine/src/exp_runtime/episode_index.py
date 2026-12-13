@@ -294,7 +294,7 @@ def episode_category(record, variant, catalog, *, mega_label, novel_label, bundl
     if record.get('category'):
         return record['category']        # shshd-runtime: set on import (content.legacy_fields, authored_fields)
     if record['pack_id'] == NOVEL_PACK:
-        return novel_label               # shshd-runtime: the novel's Extended adaptation (no catalog knows its pack)
+        return novel_label               # shshd-runtime: the novel's Extended adaptation or Complete book (no catalog knows its pack)
     other = STANDARD if variant == HD else HD
     pack_season = season_label(record)
     for source in (variant, other):

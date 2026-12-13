@@ -272,7 +272,7 @@ take their Season 3 entries).
 | 185 | Special: The Storm, Part Two | SHS CoD 1!G32 | The New Girl - Premium Content |
 | 186 | Special: Getting Over Howard | SHS CoD 1!G33 | The New Girl - Premium Content |
 | 187 | Surviving High School: The Novel | SHS CoD 1!G34 | The New Girl - Premium Content |
-| 188 | Surviving High School: The Novel (Extended) | SHS CoD 1!G34 | The New Girl - Premium Content |
+| 188 | Surviving High School: The Novel (Extended), then (Complete) | SHS CoD 1!G34 | The New Girl - Premium Content |
 | 189 | Special Novel Chapter | SHS CoD 1!G34 | A New Start - Premium Content |
 | 190 | Season 1: A New Start | SHS CoD 1!G36 | A New Start - Season 1: A New Start |
 | 191 | 1: Howard's Return | SHS CoD 1!G37 | A New Start - Season 2: Howard's Return |

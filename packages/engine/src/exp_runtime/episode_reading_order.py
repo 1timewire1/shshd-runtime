@@ -209,6 +209,7 @@ READING_ORDER = (
     'Special: Getting Over Howard',
     'Surviving High School: The Novel',
     'Surviving High School: The Novel (Extended)',
+    'Surviving High School: The Novel (Complete)',     # (2026-12-12: the whole Book 1, replacing Extended)
     'Special Novel Chapter',
     'Season 1: A New Start',
     "1: Howard's Return",
@@ -499,6 +500,7 @@ STORYLINES = {
     'Special: Getting Over Howard': ('The New Girl', 'Premium Content'),
     'Surviving High School: The Novel': ('The New Girl', 'Premium Content'),
     'Surviving High School: The Novel (Extended)': ('The New Girl', 'Premium Content'),
+    'Surviving High School: The Novel (Complete)': ('The New Girl', 'Premium Content'),
     'Special Novel Chapter': ('A New Start', 'Premium Content'),
     'Season 1: A New Start': ('A New Start', 'Season 1: A New Start'),
     "1: Howard's Return": ('A New Start', "Season 2: Howard's Return"),
