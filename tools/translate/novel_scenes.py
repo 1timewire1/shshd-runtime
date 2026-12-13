@@ -179,8 +179,12 @@ class Book:
         self.by_name = {character.name: character for character in project.characters}
         self.original_art = {character.id: character.portrait for character in project.characters}
         assets = {asset.id for asset in project.assets}
+        drawn = {}                      # (cast members with faces of their own: added after the looks, below)
         for name, spec in (cast or {}).items():
             if name in self.by_name:
+                continue
+            if 'files' in spec:
+                drawn[name] = spec
                 continue
             base = spec['base']
             faces = [base + n for n in range(EXPRESSIONS)]
@@ -200,6 +204,17 @@ class Book:
             for n, data in enumerate(spec['files']):
                 project.assets.append(Asset(next_id + n, f'{name} {n}', data))
             self.looks[name] = next_id
+            next_id += EXPRESSIONS
+        for name, spec in drawn.items():
+            if len(spec['files']) != EXPRESSIONS:
+                raise SceneError(f'cast {name!r}: needs {EXPRESSIONS} pictures, one a face')
+            faces = list(range(next_id, next_id + EXPRESSIONS))
+            for n, data in enumerate(spec['files']):
+                project.assets.append(Asset(next_id + n, f'{name} {n}', data))
+            character = Character(f'cast{len(project.characters)}', name, next_id, spec.get('theme', 2), faces)
+            project.characters.append(character)
+            self.by_name[name] = character
+            self.original_art[character.id] = next_id
             next_id += EXPRESSIONS
         project.assets.sort(key=lambda asset: asset.id)
         self.end = next(node for node in project.nodes if node.kind == 'end')
@@ -291,7 +306,9 @@ def build(config_path):
     looks = {name: {'character': spec['character'], 'files': [(folder / f).read_bytes() for f in spec['files']]}
              for name, spec in config.get('looks', {}).items()}
     chapters = read_paragraphs(folder / config['epub'], config.get('chapter_offset', 0))
-    book = Book(project, card=config['card'], cast=config.get('cast'), looks=looks, chapters=chapters,
+    cast = {name: dict(spec, files=[(folder / f).read_bytes() for f in spec['files']]) if 'files' in spec else spec
+            for name, spec in config.get('cast', {}).items()}
+    book = Book(project, card=config['card'], cast=cast, looks=looks, chapters=chapters,
                 renames=config.get('renames', {}))
     for scene in config.get('scenes', []):
         path = folder / scene

@@ -2383,6 +2383,18 @@ class NovelScenesTests(unittest.TestCase):
         self.assertEqual(said[3].character, next(c.id for c in project.characters if c.name == 'Mrs. Lee'))
         self.assertEqual([a.id for a in project.assets if a.data is None], [1030, 2400, 2401, 2402, 2403, 2404])
 
+    def test_a_cast_member_can_bring_faces_of_their_own(self):
+        from novel_scenes import Book, LOOK_BASE
+        project = self.base()
+        files = [LinearEpisodeTests.png((0, n, 0)) for n in range(5)]
+        Book(project, card={'title': 'The Novel'}, chapters=self.chapters,
+             looks={'Emily pink': {'character': 'Emily', 'files': [LinearEpisodeTests.png((9, n, 9)) for n in range(5)]}},
+             cast={'Mara': {'files': files}, 'Mrs. Lee': {'base': 2400}})
+        mara = next(c for c in project.characters if c.name == 'Mara')
+        self.assertEqual(mara.portrait, LOOK_BASE + 5)              # (after the looks)
+        self.assertEqual(mara.expressions, list(range(LOOK_BASE + 5, LOOK_BASE + 10)))
+        self.assertEqual([a.data for a in project.assets if a.id in mara.expressions], files)
+
     def test_hidden_badges_stay_hidden_for_added_characters(self):
         from linear_episode import hide_badges
         from novel_scenes import Book
