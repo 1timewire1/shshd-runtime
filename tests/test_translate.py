@@ -2326,7 +2326,8 @@ class LinearEpisodeTests(unittest.TestCase):
 class NovelScenesTests(unittest.TestCase):
     """novel_scenes: scene files added after a converted episode, the book's words read by reference (authored text)."""
     chapters = {5: ['', 'CHAPTER FIVE', 'The next day, Alicia walked over.', '“Hello there,” said Alicia, “old friend.” She left.',
-                    '“Thanks.”']}
+                    '“Thanks.”', '*Fine*, she thought. *Keep going*', 'Chatter9: Well… what’s new?',
+                    '“Ask your—um—brother,” said Emily.']}
 
     def base(self):
         from exp_runtime.creator import Asset, Character, Node, Project
@@ -2353,6 +2354,15 @@ class NovelScenesTests(unittest.TestCase):
         self.assertEqual(resolve('@5.3 q1', self.chapters, {}), 'old friend.')
         self.assertEqual(resolve('@5.2', self.chapters, {'Alicia': 'Ali'}, narration=True), 'The next day, Ali walked over.')
         self.assertEqual(resolve('Well. + @5.4', self.chapters, {}), 'Well. Thanks.')
+
+    def test_thoughts_messages_and_carried_on_sentences(self):
+        from novel_scenes import resolve
+        self.assertEqual(resolve('@5.5 i', self.chapters, {}), '(Fine. Keep going.)')
+        self.assertEqual(resolve('@5.5 i1', self.chapters, {}), '(Keep going.)')
+        self.assertEqual(resolve('@5.6 t', self.chapters, {}), "Well... What's new?")
+        self.assertEqual(resolve('@5.7', self.chapters, {}), 'Ask your... Um... Brother.')
+        self.assertEqual(resolve('@5.7 k', self.chapters, {}), 'Ask your... um... brother.')
+        self.assertEqual(resolve('@5.6 t k', self.chapters, {}), "Well... what's new?")
 
     def test_scenes_follow_the_episode_with_their_staging(self):
         project, book = self.book('title Chapter Five\nbg 1030\nmusic 8207\n> @5.2\nEmily 2: @5.4\nChant: Go!\n'

@@ -74,15 +74,16 @@ def read_paragraphs(path, offset):
     return chapters
 
 
-def house_style(text, renames):
+def house_style(text, renames, capital=True):
     """A book quotation in the episode's conventions: straight quotes, `emphasis`, ... for dashes and ellipses, and a
-    capital after ... as the episode writes it."""
+    capital after ... as the episode writes it (`capital` False: the words carry on the sentence, and stay lowercase)."""
     for old, new in renames.items():
         text = re.sub(rf'\b{re.escape(old)}\b', new, text)
     text = text.replace('’', "'").replace('‘', "'").replace('“', '"').replace('”', '"').replace('*', '`')
     text = re.sub(r'\s*…\s*\.?', '... ', text)
     text = re.sub(r'\s*—\s*', '... ', text).strip()
-    text = re.sub(r'\.\.\. (`?)([a-z])', lambda m: f'... {m.group(1)}{m.group(2).upper()}', text)
+    if capital:
+        text = re.sub(r'\.\.\. (`?)([a-z])', lambda m: f'... {m.group(1)}{m.group(2).upper()}', text)
     return unicodedata.normalize('NFKD', text).encode('ascii', 'ignore').decode('ascii')    # naive, resume, as EA has them
 
 
@@ -105,7 +106,7 @@ def reference(item, chapters, renames):
             following = None if last else chosen[index + 1].strip()
             part = part if following and following[0].islower() else part[:-1] + '.'
         joined += part + ('' if last else ' ')
-    text = house_style(joined, renames)
+    text = house_style(joined, renames, capital=not item.get('keep_case'))
     if 's' in item:
         first, end = item['s']
         text = ' '.join(re.split(SENTENCE_END, text)[first:end])

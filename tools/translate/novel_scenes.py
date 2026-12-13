@@ -23,7 +23,10 @@ A scene file, one step a line (blank lines and lines starting with # are skipped
     Emily 2: @5.12 q0,1 s1-3    without a portrait
 
 A reference is @CHAPTER.PARAGRAPH (paragraphs count from the top, the heading included), optionally q (which quotations,
-from 0; all if omitted), s (sentences FIRST-END, end excluded) and j="..." (the joiner between quotations, a space added after it: j=","). Parts may
+from 0; all if omitted), s (sentences FIRST-END, end excluded) and j="..." (the joiner between quotations, a space added after it: j=",").
+In narration, one with no q is the paragraph's own words. t takes a chat or text message's words (after "Sender: "); i, a
+thought: the paragraph's italic passages (i0,2 for some), in parentheses; k keeps a lowercase word after "..."
+(the sentence carries on: "ask your... um... brother"; Story Corrections rule 1). Parts may
 be chained with " + ". Long text becomes several lines at sentence ends, as the episode's own long speeches are.
 """
 import argparse
@@ -58,8 +61,9 @@ class Step:
 
 
 LINE = re.compile(r'^(?P<name>[^:>#@][^:]*?)(?:\s+(?P<face>[0-4]))?:\s*(?P<text>.+)$')
-PART = re.compile(r'^@(?P<ch>\d+)\.(?P<p>\d+)(?P<rest>(?:\s+(?:[qs]\S+|j="[^"]*"))*)$')
-OPTION = re.compile(r'([qs])(\S+)|j="([^"]*)"')
+PART = re.compile(r'^@(?P<ch>\d+)\.(?P<p>\d+)(?P<rest>(?:\s+(?:[qs]\S+|i[\d,]*|[tk]|j="[^"]*"))*)$')
+OPTION = re.compile(r'([qsi])([\d,-]*)|j="([^"]*)"|\b([tk])\b')
+ITALICS = re.compile(r'\*([^*]+)\*')
 
 
 def parse(text, name='scene'):
@@ -108,8 +112,14 @@ def resolve(text, chapters, renames, where='scene', narration=False):
         if not found:
             raise SceneError(f'{where}: not a reference: {part!r}')
         item = {'ch': int(found['ch']), 'p': int(found['p'])}
-        for key, value, joiner in OPTION.findall(found['rest']):
-            if key == 'q':
+        for key, value, joiner, typed in OPTION.findall(found['rest']):
+            if typed == 't':
+                item['typed'] = True
+            elif typed == 'k':
+                item['keep_case'] = True
+            elif key == 'i':
+                item['italics'] = [int(n) for n in value.split(',')] if value else None
+            elif key == 'q':
                 item['q'] = [int(n) for n in value.split(',')]
             elif key == 's':
                 first, _, end = value.partition('-')
@@ -117,11 +127,14 @@ def resolve(text, chapters, renames, where='scene', narration=False):
             else:
                 item['join'] = joiner
         try:
-            if narration and 'q' not in item:
-                try:
-                    words = house_style(chapters[item['ch']][item['p']], renames)
-                except (KeyError, IndexError):
-                    raise PatchError(f'no paragraph {item}') from None
+            if 'italics' in item:
+                parts.append(thought(item, chapters, renames))
+                continue
+            if item.get('typed') or narration and 'q' not in item:
+                words = paragraph(item, chapters)
+                if item.get('typed'):
+                    words = words.partition(': ')[2] or words      # (a chat or text message: its words, not the sender)
+                words = house_style(words, renames, capital=not item.get('keep_case'))
                 if 's' in item:
                     words = ' '.join(re.split(SENTENCE_END, words)[item['s'][0]:item['s'][1]])
                 parts.append(words)
@@ -129,7 +142,30 @@ def resolve(text, chapters, renames, where='scene', narration=False):
                 parts.append(reference(item, chapters, renames))
         except PatchError as error:
             raise SceneError(f'{where}: {error}') from None
-    return ' '.join(parts)
+    return re.sub(r'\.\.\.\.+', '...', ' '.join(parts))      # (a sentence's period before the book's ellipsis)
+
+
+def paragraph(item, chapters):
+    try:
+        return chapters[item['ch']][item['p']]
+    except (KeyError, IndexError):
+        raise PatchError(f'no paragraph {item}') from None
+
+
+def thought(item, chapters, renames):
+    """A paragraph's italic passages (a character's thoughts: *Fine*, she thought. *Keep going.*) as a thought line,
+    "(Fine. Keep going.)": the chosen passages, a period between two where the next starts a new sentence."""
+    found = ITALICS.findall(paragraph(item, chapters))
+    chosen = [found[i] for i in item['italics']] if item['italics'] else found
+    if not chosen:
+        raise PatchError(f'no italics in {item}')
+    joined = ''
+    for part in (part.strip() for part in chosen):
+        if joined and part[:1].isupper() and joined[-1] not in '.!?':
+            joined += '.'
+        joined = f'{joined} {part}'.strip()
+    joined = house_style(joined, renames, capital=not item.get('keep_case'))
+    return f'({joined if joined[-1:] in ".!?" else joined + "."})'
 
 
 class Book:
