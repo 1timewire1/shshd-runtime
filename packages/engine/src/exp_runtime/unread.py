@@ -34,9 +34,10 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 6           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+COUNT_VERSION = 7           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
-                            # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out)
+                            # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out; 7: the
+                            # writers' debug lines left out)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -373,6 +374,10 @@ def split_long(text):
 
 # A survey's thank-you (shs.survey.SURVEY_TEXT), shown only to a player who takes it: left out with the offer's answers.
 SURVEY_THANKS = 'Thanks for taking the survey!'
+# The writers' own error checks: a script that finds itself scheduled wrongly, or a variable unset, shows `Error! Error! ...
+# Investigate this bug or explode!` (The Graduation List, in Season 2 and the Mega Pack). No route of play reaches one, so
+# counted they held the episode at 99% (Story Corrections rule 8, owner 2026-12-12; found 2026-12-13).
+DEBUG_LINE = re.compile(r'Error! Error! .*Investigate this bug or explode!')
 
 
 def _promo_choice(labels, questions):
@@ -483,6 +488,7 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
     answers = {answer for answer in answers if answer and '$' not in answer}
     lines -= _cut_tails(lines, any_case=built)
     lines.discard(SURVEY_THANKS)
+    lines = {text for text in lines if not DEBUG_LINE.fullmatch(text)}
     if bracketed:
         twins = {text for text in lines if text[:1] == '(' and text[-1:] == ')' and text[1:-1] in lines}
         lines -= twins | ({text[1:-1] for text in twins} if bracketed == 'either' else set())

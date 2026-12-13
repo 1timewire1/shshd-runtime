@@ -140,6 +140,16 @@ class CountTests(unittest.TestCase):
         self.assertEqual(unread.unscheduled({25001: unknown, 25004: unknown}), set())
         self.assertEqual(unread.unscheduled({25002: unknown}), set())       # (no first script: a split's own start)
 
+    def test_the_writers_debug_lines_arent_counted(self):
+        # The Graduation List's error checks (`Error! Error! ... Investigate this bug or explode!`) show on no route of
+        # play: counted, they held it at 99% (owner, 2026-12-13)
+        words, (story, debug, robot) = text_words(
+            'The story.', 'Error! Error! A variable has not been activated. Investigate this bug or explode!',
+            'Error! Error! Initiating self-destruct!')
+        count = unread.count_programs({25001: program(
+            *host_call(13, story, 0), *host_call(65, 3, debug, 0), *host_call(13, robot, 0), 0x33, words=words)})
+        self.assertEqual(count.lines, {line('The story.'), line('Error! Error! Initiating self-destruct!')})
+
     def test_a_script_that_never_clears_its_stack_keeps_only_its_top(self):
         # A story whose code never clears the stack (2026-12-12: 2,750 words at 3,100 jump targets) ran the count past
         # 5 GB; the pass keeps the top MAX_STACK words, where calls and services read
