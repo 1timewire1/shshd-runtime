@@ -2386,6 +2386,32 @@ class NovelScenesTests(unittest.TestCase):
         self.assertEqual(said[3].character, next(c.id for c in project.characters if c.name == 'Mrs. Lee'))
         self.assertEqual([a.id for a in project.assets if a.data is None], [1030, 2400, 2401, 2402, 2403, 2404])
 
+    def test_an_opening_replaces_what_plays_before_the_first_card(self):
+        from exp_runtime.creator import Node
+        from novel_scenes import Book, parse
+        project = self.base()
+        project.nodes = [Node('start', 'speakers', params={'player': 'char7', 'narrator': ''}, next='b1'),
+                         Node('b1', 'relationship', character='char7', params={'hide': True}, next='p1'),
+                         Node('p1', 'background', asset=1030, next='p2'),
+                         Node('p2', text='Watch our new show!', next='t1'),
+                         Node('t1', 'title', text='The Novel', params={'subtitle': 'Chapter One'}, next='c1'),
+                         Node('c1', text='Chapter One begins.', next='end'), Node('end', 'end')]
+        chapters = {**self.chapters, 0: ['', 'PROLOGUE', 'Rain fell on the road.', 'A car went by.']}
+        book = Book(project, card={'title': 'The Novel', 'asset': -1}, chapters=chapters)
+        book.opening(parse('title Prologue\nbg 1079\n> @0.2\n> @0.3\n'))
+        book.step(parse('Emily: Later.\n')[0])
+        book.finish()
+        by_id, chain, node = {n.id: n for n in project.nodes}, [], project.nodes[0]
+        while node.kind != 'end':
+            chain.append((node.kind, node.params.get('subtitle', '') if node.kind == 'title' else node.text or ''))
+            node = by_id[node.next]
+        self.assertEqual(chain, [('speakers', ''), ('relationship', ''), ('title', 'Prologue'), ('background', ''),
+                                 ('dialogue', 'Rain fell on the road.'), ('dialogue', 'A car went by.'),
+                                 ('title', 'Chapter One'), ('dialogue', 'Chapter One begins.'), ('dialogue', 'Later.')])
+        self.assertEqual([n.kind for n in project.nodes][:7], [k for k, _ in chain[:7]])     # (listed in story order)
+        self.assertNotIn('p2', by_id)
+        self.assertEqual(len({n.id for n in project.nodes}), len(project.nodes))
+
     def test_the_episode_is_filed_like_the_one_it_replaces(self):
         from exp_runtime.authored import RESOURCE
         from exp_runtime.content import authored_fields

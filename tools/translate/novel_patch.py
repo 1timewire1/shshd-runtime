@@ -47,8 +47,9 @@ class PatchError(ValueError):
 
 
 def read_paragraphs(path, offset):
-    """{chapter: [paragraph text]} from an EPUB, the chapter number being the file's number minus `offset`. Paragraph
-    numbers count from the top of the chapter, the empty first entry and the printed heading included."""
+    """{chapter: [paragraph text]} from an EPUB, the chapter number being the file's number minus `offset`; a prologue
+    (prologue.html) is chapter 0. Paragraph numbers count from the top of the chapter, the empty first entry and the
+    printed heading included."""
     book = zipfile.ZipFile(path)
     root = re.search(r'full-path="([^"]+)"', book.read('META-INF/container.xml').decode('utf-8')).group(1)
     folder = PurePosixPath(root).parent
@@ -61,16 +62,17 @@ def read_paragraphs(path, offset):
     chapters = {}
     for ident in re.findall(r'<itemref[^>]*idref="([^"]+)"', package):
         name = items[ident]
-        found = re.fullmatch(r'chapter(\d+)\.html', name)
+        found = re.fullmatch(r'chapter(\d+)\.html|prologue\.html', name)
         if not found:
             continue
+        number = int(found.group(1)) - offset if found.group(1) else 0
         text = book.read(str(folder / name)).decode('utf-8')
         text = re.sub(r'.*<body[^>]*>', '', text, flags=re.S)
         text = re.sub(r'</p>|</h\d>|<br[^>]*>|</div>', '\n', text)
         text = re.sub(r'<em>|</em>', '*', text)
         text = html.unescape(re.sub(r'<[^>]+>', '', text))
         text = re.sub(r'\n\s*\n+', '\n', text).strip()
-        chapters[int(found.group(1)) - offset] = [''] + text.split('\n')
+        chapters.setdefault(number, [''] + text.split('\n'))
     return chapters
 
 

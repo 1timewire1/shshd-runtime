@@ -8,8 +8,10 @@ from the EPUB here (novel_patch.py's reader and house style), so neither this to
 
 BOOK.json: {"epub": PATH, "chapter_offset": N, "renames": {old: new}, "base": PROJECT.expproj, "title": ..., "pack_id": N,
 "episode_id": N, "version": N, "card": {"title": TEXT, "asset": ID}, "cast": {NAME: {"base": ID, "theme": 1-3}},
-"looks": {NAME: {"character": NAME, "files": [PNG x5]}}, "scenes": [SCENE.txt, ...]}. Paths are relative to BOOK.json.
-The scenes are added after the base project's last node, and the whole is cut into scene groups at its title cards.
+"looks": {NAME: {"character": NAME, "files": [PNG x5]}}, "opening": [SCENE.txt, ...], "scenes": [SCENE.txt, ...]}. Paths
+are relative to BOOK.json. The scenes are added after the base project's last node; the opening scenes, if any, play
+before its first title card in place of what it shows there (Book.opening). The whole is cut into scene groups at
+its title cards. A prologue in the EPUB is chapter 0 (@0.2...).
 
 A scene file, one step a line (blank lines and lines starting with # are skipped):
 
@@ -219,7 +221,8 @@ class Book:
         project.assets.sort(key=lambda asset: asset.id)
         self.end = next(node for node in project.nodes if node.kind == 'end')
         self.last = next(node for node in project.nodes if node.next == self.end.id)
-        self.added, self.titles = [], []
+        self.target, self.made = self.end.id, 0             # (where an added node leads; nodes made, for their ids)
+        self.added, self.titles, self.opened, self.first_title = [], [], [], None
         # An episode that hides its characters' relationship badges (linear_episode.hide_badges) hides the badges of the
         # characters the book adds, or the base defines but never showed, too.
         hidden = {node.character for node in project.nodes if node.kind == 'relationship' and node.params.get('hide')}
@@ -230,11 +233,37 @@ class Book:
                         'operation': 'add', 'value': 0, 'romantic': False, 'hide': True, 'result': 'relationship'})
 
     def add(self, kind, **fields):
-        node = self.Node(f's{len(self.added) + 1}', kind, **fields)
-        self.last.next, node.next = node.id, self.end.id
+        self.made += 1
+        node = self.Node(f's{self.made}', kind, **fields)
+        self.last.next, node.next = node.id, self.target
         self.last = node
         self.added.append(node)
         return node
+
+    def opening(self, steps):
+        """Play `steps` before the base episode's first title card, in place of what the base shows ahead of it (EA's
+        promotional lines before Chapter One); the base's speakers and badge set-up stay first."""
+        by_id = {node.id: node for node in self.project.nodes}
+        chain, node = [], self.project.nodes[0]
+        while node.kind != 'title':
+            chain.append(node)
+            node = by_id[node.next]
+        kept = 0
+        while kept < len(chain) and chain[kept].kind in ('speakers', 'relationship'):
+            kept += 1
+        if not kept:
+            raise SceneError('opening: the base has no set-up before its first title card')
+        dropped = {n.id for n in chain[kept:]}
+        self.project.nodes = [n for n in self.project.nodes if n.id not in dropped]
+        self.first_title = node
+        resume, start = (self.last, self.target), len(self.added)
+        self.last, self.target = chain[kept - 1], node.id
+        self.last.next = node.id
+        for step in steps:
+            self.step(step)
+        self.opened = self.added[start:]
+        del self.added[start:]
+        self.last, self.target = resume
 
     def step(self, step):
         if step.kind == 'title':
@@ -274,10 +303,14 @@ class Book:
         """The project with the added nodes in story order before its end, laid out, and cut into scene groups at the
         title cards (each cut before the staging that leads into its card, so a card's background and music load with it)."""
         nodes = [node for node in self.project.nodes if node is not self.end]
-        start = len(nodes)
+        if self.opened:                                     # (before the first card, in story order)
+            at = nodes.index(self.first_title)
+            nodes[at:at] = self.opened
         nodes += self.added + [self.end]
-        for i, node in enumerate(nodes[start:], start):
-            node.x, node.y = 40 + 280 * (i % 40), 80 + 160 * (i // 40)
+        laid = set(map(id, self.opened + self.added + [self.end]))
+        for i, node in enumerate(nodes):
+            if id(node) in laid:
+                node.x, node.y = 40 + 280 * (i % 40), 80 + 160 * (i // 40)
         self.project.nodes = nodes
         cuts = []
         for index, node in enumerate(nodes):
@@ -310,6 +343,12 @@ def build(config_path):
             for name, spec in config.get('cast', {}).items()}
     book = Book(project, card=config['card'], cast=cast, looks=looks, chapters=chapters,
                 renames=config.get('renames', {}))
+    if 'opening' in config:                             # (in place of the base's lines before its first card)
+        steps = []
+        for scene in config['opening']:
+            path = folder / scene
+            steps += parse(path.read_text(encoding='utf-8'), path.name)
+        book.opening(steps)
     for scene in config.get('scenes', []):
         path = folder / scene
         for step in parse(path.read_text(encoding='utf-8'), path.name):
