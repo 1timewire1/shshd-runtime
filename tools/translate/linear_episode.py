@@ -52,7 +52,12 @@ def trace(data, limit=LIMIT):
                                # (narration and a line with no art take no theme: engine.dialogue_presentation)
                                theme=engine.numbers.get(engine.number_key(character, 651), 0)
                                if details.get('presentation_mode') in (1, 2) else 0,
-                               base=engine.character_art_bases.get(character), name=engine.character_names.get(character)))
+                               base=engine.character_art_bases.get(character), name=engine.character_names.get(character),
+                               # (the line's relationship badge: -1 for a character whose badge is hidden, property 629,
+                               # and none for character 0, whom the game gives no badge: engine.prepare_relationship)
+                               badge=(details.get('relationship') or {}).get('asset_id'),
+                               hidden=character == 0 or character is not None and character > 0
+                               and engine.numbers.get(engine.number_key(character, 629), 0) == 1))
             if not engine.dialogue_animation.complete:
                 s.answer(); s.tick(2000)
             action = s.answer()
@@ -85,7 +90,7 @@ class Builder:
         self.Asset, self.Character, self.Node = Asset, Character, Node
         self.archive, self.prefix = archive, prefix
         self.nodes, self.characters, self.assets = [], {}, {}
-        self.player = None
+        self.player, self.hidden = None, set()
         self.background, self.music = None, None
 
     def asset(self, resource, name):
@@ -138,6 +143,8 @@ class Builder:
         key = self.character(line)
         if line['presentation'] == PLAYER and self.player is None:
             self.player = key
+        if line.get('hidden'):
+            self.hidden.add(key)
         # (a face past 4 shows as its remainder by 5: engine.dialogue_presentation; 13_3 uses 6 and 8)
         return self.add('dialogue', text=line['text'], character=key, expression=line['expression'] % EXPRESSIONS)
 
@@ -152,7 +159,8 @@ class Builder:
 
 
 def build(data, *, drop_messages=False, prefix='c'):
-    """(nodes, characters, assets, player key) for an episode: the nodes are linked in order, the last one's `next` empty."""
+    """(nodes, characters, assets, player key, keys of the characters whose relationship badge is hidden) for an episode:
+    the nodes are linked in order, the last one's `next` empty."""
     archive = ExpArchive(data)
     builder = Builder(archive, prefix)
     for item in trace(data):
@@ -162,15 +170,28 @@ def build(data, *, drop_messages=False, prefix='c'):
             builder.title(item)
         elif item['kind'] == 'message' and not drop_messages:
             builder.message(item)
-    return builder.nodes, list(builder.characters.values()), list(builder.assets.values()), builder.player
+    return (builder.nodes, list(builder.characters.values()), list(builder.assets.values()), builder.player,
+            sorted(builder.hidden))
+
+
+def hide_badges(keys, prefix='badge'):
+    """Relationship nodes that hide each character's badge (property 629, as an episode that shows none sets it), changing
+    no relationship (add 0)."""
+    from exp_runtime.creator import Node
+    return [Node(f'{prefix}{n + 1}', 'relationship', label='No badge', character=key,
+                 params={'operation': 'add', 'value': 0, 'romantic': False, 'hide': True, 'result': 'relationship'})
+            for n, key in enumerate(keys)]
 
 
 def project_of(data, *, title, pack, episode, version=None, drop_messages=False):
     from exp_runtime.creator import Node, Project
-    nodes, characters, assets, player = build(data, drop_messages=drop_messages)
+    nodes, characters, assets, player, hidden = build(data, drop_messages=drop_messages)
     head = [Node('start', 'speakers', label='Player', params={'player': player or '', 'narrator': ''})]
+    head += hide_badges(hidden)
+    for before, after in zip(head, head[1:]):
+        before.next = after.id
     tail = [Node('end', 'end', label='The end')]
-    head[0].next = nodes[0].id if nodes else 'end'
+    head[-1].next = nodes[0].id if nodes else 'end'
     if nodes:
         nodes[-1].next = 'end'
     for i, node in enumerate(head + nodes + tail):

@@ -205,6 +205,14 @@ class Book:
         self.end = next(node for node in project.nodes if node.kind == 'end')
         self.last = next(node for node in project.nodes if node.next == self.end.id)
         self.added, self.titles = [], []
+        # An episode that hides its characters' relationship badges (linear_episode.hide_badges) hides the badges of the
+        # characters the book adds, or the base defines but never showed, too.
+        hidden = {node.character for node in project.nodes if node.kind == 'relationship' and node.params.get('hide')}
+        if hidden:
+            for character in project.characters:
+                if character.id not in hidden:
+                    self.add('relationship', label='No badge', character=character.id, params={
+                        'operation': 'add', 'value': 0, 'romantic': False, 'hide': True, 'result': 'relationship'})
 
     def add(self, kind, **fields):
         node = self.Node(f's{len(self.added) + 1}', kind, **fields)

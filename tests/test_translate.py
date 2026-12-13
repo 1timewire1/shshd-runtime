@@ -2383,6 +2383,21 @@ class NovelScenesTests(unittest.TestCase):
         self.assertEqual(said[3].character, next(c.id for c in project.characters if c.name == 'Mrs. Lee'))
         self.assertEqual([a.id for a in project.assets if a.data is None], [1030, 2400, 2401, 2402, 2403, 2404])
 
+    def test_hidden_badges_stay_hidden_for_added_characters(self):
+        from linear_episode import hide_badges
+        from novel_scenes import Book
+        project = self.base()
+        start = project.nodes[0]
+        (badge,) = hide_badges(['char7'])
+        badge.next, start.next = start.next, badge.id
+        project.nodes.insert(1, badge)
+        Book(project, card={'title': 'The Novel'}, chapters=self.chapters, cast={'Mrs. Lee': {'base': 2400}}).finish()
+        hidden = [n.character for n in project.nodes if n.kind == 'relationship' and n.params['hide']]
+        self.assertEqual(sorted(hidden), ['cast1', 'char7'])
+        plain = self.base()
+        Book(plain, card={'title': 'The Novel'}, chapters=self.chapters, cast={'Mrs. Lee': {'base': 2400}}).finish()
+        self.assertFalse([n for n in plain.nodes if n.kind == 'relationship'])     # (an episode that shows its badges)
+
     def test_a_look_swaps_a_characters_art_and_back(self):
         from novel_scenes import LOOK_BASE
         files = [LinearEpisodeTests.png((200, n, 0)) for n in range(5)]
