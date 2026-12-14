@@ -150,6 +150,16 @@ class CountTests(unittest.TestCase):
             *host_call(13, story, 0), *host_call(65, 3, debug, 0), *host_call(13, robot, 0), 0x33, words=words)})
         self.assertEqual(count.lines, {line('The story.'), line('Error! Error! Initiating self-destruct!')})
 
+    def test_the_battle_and_line_number_checks_arent_counted_either(self):
+        # Surviving Pet Society's battle past its five rounds and Magic School: Book 3's line checks (2026-12-14); a
+        # shouted ERROR in the story itself stays
+        texts = ('ERROR! RESOLVE COMBAT!', 'Error! SMA5, LINE 2046', '`ERROR!!!` Check doActionSceneDeath1',
+                 'ATTENTION! DATA ERROR! CHECK THE FORMULA!', '`Error!`')
+        words, ids = text_words(*texts)
+        calls = [part for text in ids for part in host_call(13, text, 0)]
+        count = unread.count_programs({25001: program(*calls, 0x33, words=words)})
+        self.assertEqual(count.lines, {line('ATTENTION! DATA ERROR! CHECK THE FORMULA!'), line('`Error!`')})
+
     def test_a_script_that_never_clears_its_stack_keeps_only_its_top(self):
         # A story whose code never clears the stack (2026-12-12: 2,750 words at 3,100 jump targets) ran the count past
         # 5 GB; the pass keeps the top MAX_STACK words, where calls and services read

@@ -34,10 +34,10 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 7           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+COUNT_VERSION = 8           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
                             # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out; 7: the
-                            # writers' debug lines left out)
+                            # writers' debug lines left out; 8: more of them)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -376,8 +376,11 @@ def split_long(text):
 SURVEY_THANKS = 'Thanks for taking the survey!'
 # The writers' own error checks: a script that finds itself scheduled wrongly, or a variable unset, shows `Error! Error! ...
 # Investigate this bug or explode!` (The Graduation List, in Season 2 and the Mega Pack). No route of play reaches one, so
-# counted they held the episode at 99% (Story Corrections rule 8, owner 2026-12-12; found 2026-12-13).
-DEBUG_LINE = re.compile(r'Error! Error! .*Investigate this bug or explode!')
+# counted they held the episode at 99% (Story Corrections rule 8, owner 2026-12-12; found 2026-12-13). The same kind of
+# check, found 2026-12-14: Surviving Pet Society's battle (`ERROR! RESOLVE COMBAT!`, past its five rounds) and Magic
+# School: Book 3's (`Error! SMA5, LINE 2046`, `` `ERROR!!!` Check doActionSceneDeath1``).
+DEBUG_LINE = re.compile(r'Error! Error! .*Investigate this bug or explode!|ERROR! [A-Z ]+!|Error! [A-Z0-9]+, LINE \d+'
+                        r'|`ERROR!!!` Check \w+')
 
 
 def _promo_choice(labels, questions):
