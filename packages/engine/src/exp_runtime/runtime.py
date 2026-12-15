@@ -310,6 +310,9 @@ class Session:
     # of them is answered before it is ever pending. Not saved: read at each line. `promo_skipped` counts the lines passed.
     skip_promos = ()
     promo_skipped = 0
+    # shshd-runtime (Story Corrections, ROADMAP 3.61): whether the episode's fixes show (story_corrections.py; the engine
+    # keeps its table, EngineState.correction_table). Not saved: set at each start, and live from the next line.
+    _story_corrections = True
     promo_tables = None         # the list (promo_lines_data); a test's own in its place
     _promo_filter = None
     # shshd-runtime (ROADMAP 3.67): the episode was opened from the other half's link question (What Happened To Colt,
@@ -394,6 +397,7 @@ class Session:
         self.engine.name_keys = self.name_keys()
         self.engine.object_portraits = self.object_portraits()
         self.engine.narration_portrait = bool(presentation_feature(resources, 'narration_portrait'))
+        self._set_corrections()
         self.engine.app_version = getattr(resources.library, 'app_info', {}).get('CFBundleVersion')
         transition = transition_class(resources)
         if transition is not None:
@@ -609,6 +613,7 @@ class Session:
         engine.character_names = dict(live.character_names)
         engine.name_keys, engine.object_portraits = live.name_keys, live.object_portraits
         engine.narration_portrait = live.narration_portrait
+        engine.correction_table, engine.corrections_on = live.correction_table, live.corrections_on
         engine.strings[engine.name_key('$USR')] = live.strings.get(live.name_key('$USR'), '')
         engine.store = live.store                           # (the game store, as the names: kept)
         for property_id in self.WARP_KEPT_PROPERTIES:
@@ -1175,6 +1180,7 @@ class Session:
                 self.engine.name_keys = self.name_keys()
                 self.engine.object_portraits = self.object_portraits()
                 self.engine.narration_portrait = bool(presentation_feature(self.resources, 'narration_portrait'))
+                self._set_corrections()
                 prelude = self._split_prelude()
                 panel = (dict(vars(self.engine.panel)) if self.skip_promos or self.bonus_forced or prelude
                          or self.link_arrival else None)                                    # (a skipped line leaves it so)
@@ -1752,6 +1758,23 @@ class Session:
             promo.key = kinds
             self._promo_filter = promo
         return promo if promo else None
+
+    @property
+    def story_corrections(self):
+        """Story Corrections (ROADMAP 3.61): whether the episode's fixes show; set live, it applies from the next line."""
+        return self._story_corrections
+
+    @story_corrections.setter
+    def story_corrections(self, value):
+        self._story_corrections = bool(value)
+        self.engine.corrections_on = self._story_corrections
+
+    def _set_corrections(self):
+        """The episode's Story Corrections (story_corrections.table: by its game and original file name) to the engine."""
+        from .story_corrections import table
+        record = getattr(self.resources, 'record', None) or {}
+        self.engine.correction_table = table(game_id(self.resources), table_name(record)) if record else {}
+        self.engine.corrections_on = self._story_corrections
 
     def _promo_verdict(self, action):
         """'skip', ('swap', characters kept) or None for the action just dispatched (a promo line only skips while it's a
@@ -2736,6 +2759,7 @@ class Session:
             engine.game_key = game_id(resources)
             engine.name_keys = session.name_keys()
             engine.object_portraits = session.object_portraits()
+            session._set_corrections()
             engine.app_version = getattr(resources.library, 'app_info', {}).get('CFBundleVersion')
             if engine.music_serial < 0 or not 0 <= engine.music_stop_ms <= 32767:
                 raise SaveError('Invalid music request state')

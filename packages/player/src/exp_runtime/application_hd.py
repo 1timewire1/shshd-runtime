@@ -434,6 +434,7 @@ class HdShell:
         settings['skip_ahead'] = SKIP_AHEAD_NAMES[state.skip_ahead]                 # (a choice since F4)
         settings['undo'] = state.undo
         settings['show_read_lines'] = getattr(state, 'show_read_lines', False)       # (G2)
+        settings['story_corrections'] = getattr(state, 'story_corrections', True)   # (ROADMAP 3.61)
         settings['show_picked_choices'] = getattr(state, 'show_picked_choices', False)
         settings['show_unseen_counts'] = getattr(state, 'show_unseen_counts', False)     # (3.65 (2))
         from .desktop_pause_hd import SHOW_TROPHIES_NAMES
@@ -658,6 +659,8 @@ class HdShell:
             self.app.apply_skip_ahead()
         if which == 'show_read_lines':
             self.app.apply_show_read_lines()
+        if which == 'story_corrections':
+            self.app.apply_story_corrections()
         if which in ('show_picked_choices', 'show_unseen_counts'):
             self.app.apply_show_picked_choices()
         if which == 'undo':

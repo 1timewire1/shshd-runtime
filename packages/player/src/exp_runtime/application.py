@@ -2337,6 +2337,11 @@ class Application:
         if self.game:
             self.game.skip_ahead = self.state.skip_ahead
 
+    def apply_story_corrections(self):
+        """Story Corrections reaches a paused episode (from its next line)."""
+        if self.game:
+            self.game.story_corrections = getattr(self.state, 'story_corrections', True)
+
     def apply_show_read_lines(self):
         """G2: Show Read Lines reaches a paused episode."""
         if self.game:
@@ -4170,6 +4175,7 @@ class Application:
         self.game.skip_ahead = self.state.skip_ahead
         self.game.undo = self.state.undo
         self.game.show_read_lines = getattr(self.state, 'show_read_lines', False)      # (G2)
+        self.game.story_corrections = getattr(self.state, 'story_corrections', True)  # (ROADMAP 3.61)
         self.game.show_picked_choices = getattr(self.state, 'show_picked_choices', False)
         self.game.show_unseen_counts = getattr(self.state, 'show_unseen_counts', False)       # (3.65 (2))
         self.game.shs11_seen_this_run = self.__dict__.setdefault('shs11_seen_this_run', set())     # (for as long as the app runs)
@@ -4310,6 +4316,7 @@ class Application:
         self.state.skip_ahead = self.game.skip_ahead
         self.state.undo = self.game.undo
         self.state.show_read_lines = getattr(self.game, 'show_read_lines', False)
+        self.state.story_corrections = getattr(self.game, 'story_corrections', True)
         self.state.show_picked_choices = getattr(self.game, 'show_picked_choices', False)
         self.state.show_unseen_counts = getattr(self.game, 'show_unseen_counts', False)
         self.state.ch_portraits, self.state.ch_backdrop = self.game.ch_portraits, self.game.ch_backdrop
@@ -4729,7 +4736,7 @@ class Application:
                 key = command[1]
                 if key not in ('music', 'sound', 'vibration', 'device_vibration', 'choice_hints', 'skip_minigames',
                                'skip_ad_intros', 'autoplay', 'limited_animations', 'disable_choice_timer',
-                               'hires_portraits', 'ms3_characters', 'java_look', 'smartphone_music', 'word_grid_skin', 'grids_as_memory', 'skip_ahead', 'show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'undo', 'ch_portraits', 'sd_tints',
+                               'hires_portraits', 'ms3_characters', 'java_look', 'smartphone_music', 'word_grid_skin', 'grids_as_memory', 'skip_ahead', 'show_read_lines', 'story_corrections', 'show_picked_choices', 'show_unseen_counts', 'undo', 'ch_portraits', 'sd_tints',
                                'dim_backdrops', 'ch_43', 'cast_couples', 'date_salvage', 'arena_minigames', 'brew_08_backgrounds', 'hollywood_art', 'dsi_backgrounds',
                                'arena_skin', 'unlimited_hints'):
                     raise ValueError('Unknown preference')
@@ -4768,6 +4775,8 @@ class Application:
                     self.apply_limited_animations()
                 if key == 'show_read_lines':
                     self.apply_show_read_lines()
+                if key == 'story_corrections':
+                    self.apply_story_corrections()
                 if key in ('show_picked_choices', 'show_unseen_counts'):
                     self.apply_show_picked_choices()
                 if key == 'ch_portraits':

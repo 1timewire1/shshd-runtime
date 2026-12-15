@@ -582,6 +582,8 @@ class EngineState:
         DSiWare add-on has (a save keeps the line as shown, and the language can change before it's loaded)."""
         from .dsi import LANGUAGE_OFF, LANGUAGES
         forms = {self.substitute(text, display=False), self.substitute(text)}
+        if self.correction_table:       # (Story Corrections: a save made with it on loads with it off, and back)
+            forms.add(self.substitute(text, corrected=not self.corrections_on))
         if self.translation_source is not None:
             languages = getattr(self.translation_source, 'languages', LANGUAGES)
             forms |= {self.substitute(text, language=language, remember=False) for language in (LANGUAGE_OFF, *languages)}
@@ -594,6 +596,10 @@ class EngineState:
     # profile's TRANSLATED_OBJECT_PORTRAITS; Session sets it); a named line under that name shows it.
     object_portraits = {}
     narration_portrait = False      # shshd-runtime: narrator lines show the narrator's portrait (presentation narration_portrait)
+    # shshd-runtime (Story Corrections, ROADMAP 3.61; story_corrections.py): the episode's fixes, {line digest: edits}, and
+    # whether they're shown (Options -> Reading). Set by the session for its episode; not part of a save.
+    correction_table = {}
+    corrections_on = True
 
     def name_key(self, key: str) -> str:
         """The names table's key for a name the story calls `key` (name_keys), and that key's first value: the name the
@@ -605,15 +611,19 @@ class EngineState:
             self.strings[other] = self.strings[key]
         return other
 
-    def substitute(self, text: str, *, display=True, language=None, remember=True) -> str:
+    def substitute(self, text: str, *, display=True, language=None, remember=True, corrected=None) -> str:
         """FUN_00096c9c; retain cycle checks for unsupported replacement loops. Everything shown on screen passes
         through here (scripts compare and store raw text through `read_text`), so a game's DISPLAY_CHARACTERS apply
         last, and only to what is shown (`display=False` gives the native result). shshd-runtime: what's shown is first
         put in the language picked for the DSiWare add-on's stories (`translation`), its tokens kept; a default name
-        token takes that language's name."""
+        token takes that language's name. Story Corrections' fixes for the episode apply first, to a shown line in English
+        (`corrected`: whether they do, else as the switch says)."""
         translation = self.translation(language) if display else None
         if translation is not None:
             text = translation.line(text, remember=remember)
+        elif display and (self.corrections_on if corrected is None else corrected) and self.correction_table:
+            from .story_corrections import correct
+            text = correct(self.correction_table, text)
         aliases = self.name_keys
         for key, other in aliases.items():          # a name kept under another key (name_key): shown from that one
             if key in text:

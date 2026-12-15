@@ -407,6 +407,7 @@ class Desktop:
     # `minigame_played` is the game the player chose to play.
     _skip_minigames = False
     _skip_promos = ()
+    _story_corrections = True       # Story Corrections (ROADMAP 3.61): the writers' slips fixed where shown
     # Autoplay Dialogue (this player's option): dialogue, title cards and message panels take no taps; once their text
     # is out they wait AUTOPLAY_WAIT_MS (a title card AUTOPLAY_TITLE_WAIT_MS) and advance by themselves (owner's
     # choice, 2026-10-21: longer than the Continue pill's 250 ms expansion, to be safe).
@@ -426,6 +427,18 @@ class Desktop:
     @property
     def skip_ahead_on(self):
         return self._skip_ahead_mode != 'off'
+
+    @property
+    def story_corrections(self):
+        """Story Corrections (ROADMAP 3.61; story_corrections.py): the original episodes' slips fixed where shown; a
+        change reaches the story from its next line."""
+        return self._story_corrections
+
+    @story_corrections.setter
+    def story_corrections(self, value):
+        self._story_corrections = bool(value)
+        if self._session is not None:
+            self._session.story_corrections = self._story_corrections
 
     @property
     def show_read_lines(self):
@@ -582,6 +595,7 @@ class Desktop:
         session.shs11_seen_this_run = self._shs11_seen_this_run
         session.skip_arena = self._skip_minigames
         session.skip_promos = self._skip_promos
+        session.story_corrections = self._story_corrections
         session.cutscenes = True            # (this player draws them: desktop_cutscene)
         if self.read_lines is not None:
             session.read_lines = self.read_lines    # (F4: the record goes with a load, Undo or a warp)
@@ -4881,6 +4895,7 @@ class Desktop:
                     **({'skip_ahead_row': True} if skip_ahead_mode(self.skip_ahead) not in (None, 'off')
                        and can_skip(self.session) else {}),
                     show_read_lines=getattr(self, 'show_read_lines', False),
+                    story_corrections=getattr(self, 'story_corrections', True),
                     show_picked_choices=getattr(self, 'show_picked_choices', False),
                     show_unseen_counts=getattr(self, 'show_unseen_counts', False),
                     undo=self.undo, **({'undo_row': True} if self._undo_ready() else {}),
@@ -5332,6 +5347,8 @@ class Desktop:
                 self.skip_ahead = 'off' if self.skip_ahead_on else 'all'
             elif command[1] == 'show_read_lines':
                 self.show_read_lines = not self.show_read_lines
+            elif command[1] == 'story_corrections':
+                self.story_corrections = not self.story_corrections
             elif command[1] == 'show_picked_choices':
                 self.show_picked_choices = not self.show_picked_choices
             elif command[1] == 'show_unseen_counts':
