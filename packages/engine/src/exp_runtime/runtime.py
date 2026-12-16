@@ -614,6 +614,7 @@ class Session:
         engine.name_keys, engine.object_portraits = live.name_keys, live.object_portraits
         engine.narration_portrait = live.narration_portrait
         engine.correction_table, engine.corrections_on = live.correction_table, live.corrections_on
+        engine.player_calls, engine.player_lines = live.player_calls, live.player_lines
         engine.strings[engine.name_key('$USR')] = live.strings.get(live.name_key('$USR'), '')
         engine.store = live.store                           # (the game store, as the names: kept)
         for property_id in self.WARP_KEPT_PROPERTIES:
@@ -1185,6 +1186,7 @@ class Session:
                 panel = (dict(vars(self.engine.panel)) if self.skip_promos or self.bonus_forced or prelude
                          or self.link_arrival else None)                                    # (a skipped line leaves it so)
                 self.engine.faceplace_ads = self._faceplace_ads()
+                self.engine.script_scene = self.scene              # (Story Corrections' switch fixes, by script)
                 action = self.engine.dispatch(self.vm, resource_exists=self.resources.exists)
                 if action.name == 'cutscene':
                     try:
@@ -1771,9 +1773,11 @@ class Session:
 
     def _set_corrections(self):
         """The episode's Story Corrections (story_corrections.table: by its game and original file name) to the engine."""
-        from .story_corrections import table
+        from .story_corrections import switches, table
         record = getattr(self.resources, 'record', None) or {}
-        self.engine.correction_table = table(game_id(self.resources), table_name(record)) if record else {}
+        key = (game_id(self.resources), table_name(record)) if record else None
+        self.engine.correction_table = table(*key) if key else {}
+        self.engine.player_calls, self.engine.player_lines = switches(*key) if key else ({}, {})
         self.engine.corrections_on = self._story_corrections
 
     def _promo_verdict(self, action):

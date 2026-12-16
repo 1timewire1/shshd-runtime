@@ -12,6 +12,23 @@ from hashlib import sha256
 
 _tables = {}
 
+# Player switches (service 74) the owner ruled on, by episode: `calls` {(script, call pc): the player it makes instead, or
+# None to leave the player as it was}, `lines` {line digest: the player made as that line shows} (reference/corrections-
+# review: S1_trial_review.md P1, COD_VOLUMES_REVIEW.md). Only while Story Corrections is on.
+SWITCHES = {
+    # Best Party Ever: Spike walks in on the Truth or Dare in Hannah's branch, but both of that scene's choices are
+    # Brendan's, so Brendan stays the player until the scene changes (owner, 2026-12-11; Kat's announced switch stays).
+    ('shs', '12_Best_Party_Ever.exp'): {'calls': {(25002, 141): None}},
+    # Peacemaker, Part 2: the saloon is Jeremy's scene ("you" is Jeremy), so Blaise storming in doesn't make her the player.
+    ('cod', 'SS18_Peacemaker_2.exp'): {'calls': {(25001, 868): None}},
+    # Volume 8: the home invasion's player is "Capt. Maria Yeong" (43), as the scene speaks; one switch picked her other
+    # cast entry, "Captain Maria Yeong" (2), the one she speaks under when someone else is the player.
+    ('cod', 'Volume_8.exp'): {'calls': {(25013, 563): 43}},
+    # Life Lessons, Deadly Desires: Kai (3) is the player in his late-night cram scene, from "Late that night, much later than
+    # you thought you'd be up..." to the kiss; Mal (0) again at "You lie in your bed in your retreat quarters...".
+    ('cod', 'MTX_Life_Lessons_Deadly_Desires.exp'): {'lines': {'f0366827367ec244': 3, 'a26ce578a4c7d0e2': 0}},
+}
+
 
 def digest(text):
     """A line's key: its exact script text, hashed."""
@@ -62,3 +79,9 @@ def correct(lines, text):
         return text
     edits = lines.get(digest(text))
     return apply_edits(text, edits) if edits else text
+
+
+def switches(game, episode):
+    """An episode's player-switch fixes: (calls, lines) as SWITCHES keeps them, each empty if none."""
+    entry = SWITCHES.get((game, episode), {})
+    return dict(entry.get('calls', {})), dict(entry.get('lines', {}))

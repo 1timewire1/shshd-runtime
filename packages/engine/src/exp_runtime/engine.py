@@ -392,6 +392,11 @@ class EngineState:
                          settled_relationship=False, speaker: str | None = None, status_icons=None):
         """Keep script prefixes separate from panel modes and explicit speakers."""
         text = '(' + raw_text + ')' if mode == -2 else '`' + raw_text + '`' if mode == -3 else raw_text
+        if self.player_lines and self.corrections_on:
+            from .story_corrections import digest
+            player = self.player_lines.get(digest(text))
+            if player is not None:
+                self.ui_defaults[74] = player         # (Story Corrections: the player this line belongs to)
         text = self.substitute(text)
         old = self.dialogue_animation.portrait if self.dialogue_animation else None
         initial_expression = self.dialogue_history.expressions.get(character, 0) if (
@@ -600,6 +605,11 @@ class EngineState:
     # whether they're shown (Options -> Reading). Set by the session for its episode; not part of a save.
     correction_table = {}
     corrections_on = True
+    # ...and its player-switch fixes (story_corrections.SWITCHES): {(script, call pc): player or None}, {line digest:
+    # player}; `script_scene` is the script the session is running, for the first.
+    player_calls = {}
+    player_lines = {}
+    script_scene = -1
 
     def name_key(self, key: str) -> str:
         """The names table's key for a name the story calls `key` (name_keys), and that key's first value: the name the
@@ -997,8 +1007,13 @@ class EngineState:
             return complete('set_scene_value', value=args[0])
         if y in (74, 75):
             need(1)
-            self.ui_defaults[y] = args[0]
-            return complete('set_ui_default', slot=y, value=args[0])
+            value = args[0]
+            if y == 74 and self.corrections_on and (self.script_scene, request.pc) in self.player_calls:
+                value = self.player_calls[self.script_scene, request.pc]     # (Story Corrections' switch fix)
+                if value is None:
+                    return complete('set_ui_default', slot=y, value=self.ui_defaults.get(y, -1), skipped=True)
+            self.ui_defaults[y] = value
+            return complete('set_ui_default', slot=y, value=value)
         if y == 10:
             need(2)
             self.scheduled_scripts.append((args[0], args[1] != 0))

@@ -101,6 +101,61 @@ class ShownTest(unittest.TestCase):
         self.assertEqual(engine.substitute('Yes|No way|Mabye'), 'Yes|No way|Mabye')
 
 
+def switching(*, calls=None, lines=None, on=True):
+    """Lines 'One.', then a switch to player 1, then 'Two.' and 'Three.': the player at each line shown."""
+    corrections.SWITCHES[('shs', 'switching.exp')] = dict(calls=calls or {}, lines=lines or {})
+    words, (one, two, three) = text_words('One.', 'Two.', 'Three.')
+    resources = Resources(program(*host_call(74, 0), *host_call(13, one, 0), *host_call(74, 1), *host_call(13, two, 0),
+                                  *host_call(13, three, 0), 0x33, words=words))
+    resources.record['name'] = 'switching.exp'
+    played = Session(resources)
+    played.story_corrections = on
+    players = []
+    while True:
+        action = played.advance()
+        if action.name == 'finished':
+            return players
+        players.append(played.engine.ui_defaults.get(74))
+        answer_screen(played)
+
+
+class SwitchTest(unittest.TestCase):
+    SECOND = 6          # (the second switch's call: after one switch and one line, at its own pc)
+
+    def tearDown(self):
+        corrections.SWITCHES.pop(('shs', 'switching.exp'), None)
+
+    def test_the_call_position(self):
+        from exp_runtime.decode.bytecode import decode_program
+        words, refs = text_words('One.', 'Two.', 'Three.')
+        code = program(*host_call(74, 0), *host_call(13, refs[0], 0), *host_call(74, 1), 0x33, words=words)
+        calls = [i.pc for i in code.instructions if i.opcode == 0x1F and i.operand >> 8 == 74]
+        self.assertEqual(calls[1], self.SECOND)
+
+    def test_a_switch_is_skipped_or_redirected(self):
+        self.assertEqual(switching(), [0, 1, 1])
+        self.assertEqual(switching(calls={(25001, self.SECOND): None}), [0, 0, 0])
+        self.assertEqual(switching(calls={(25001, self.SECOND): 4}), [0, 4, 4])
+        self.assertEqual(switching(calls={(25002, self.SECOND): None}), [0, 1, 1])     # (another script's call)
+        self.assertEqual(switching(calls={(25001, self.SECOND): None}, on=False), [0, 1, 1])
+
+    def test_a_line_makes_its_player(self):
+        self.assertEqual(switching(lines={digest('Three.'): 7}), [0, 1, 7])
+        self.assertEqual(switching(lines={digest('Three.'): 7}, on=False), [0, 1, 1])
+
+    def test_the_shipped_switches_are_well_formed(self):
+        for (game, episode), entry in corrections.SWITCHES.items():
+            if episode == 'switching.exp':
+                continue
+            self.assertIn(game, ('shs', 'cod'))
+            self.assertTrue(set(entry) <= {'calls', 'lines'} and entry)
+            for (script, pc), player in entry.get('calls', {}).items():
+                self.assertTrue(25001 <= script <= 25099 and pc >= 0 and (player is None or player >= 0))
+            for line, player in entry.get('lines', {}).items():
+                self.assertRegex(line, r'^[0-9a-f]{16}$')
+                self.assertGreaterEqual(player, 0)
+
+
 class ShippedDataTest(unittest.TestCase):
     def test_every_fix_is_well_formed(self):
         episodes = story_corrections_data.EPISODES
