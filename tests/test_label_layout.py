@@ -108,6 +108,23 @@ class SpeakerPlacementTests(unittest.TestCase):
         self.assertEqual((result.content_size, result.scale), ((300, 95), .7))
         self.assertEqual(states['PajamaHip26'].gap, 8)
 
+    def test_native_spacing_only_in_the_bitmap_look(self):
+        """Android's respacing ("Judge Ti gh") is its bitmap title's: the name the panel keeps is respaced there only;
+        in HD's outline faces, a Story UI skin or the other game's look it stays as the story has it (owner, 2026-12-16)."""
+        def name(layout, speaker, mode):
+            return layout.prepare_name(dict(presentation_mode=mode, theme=1, emphasis_theme=1, speaker=speaker,
+                                            text='Silence!'), SpeakerNames())
+        bitmap = authored_dialogue()
+        self.assertEqual(name(bitmap, 'Judge Tigh', 2), 'Judge Ti gh')
+        self.assertEqual(name(bitmap, 'The Crowd', 3), 'Th e Crowd')
+        outline = authored_dialogue(outline=True)
+        skinned = authored_dialogue()
+        skinned.resources = SimpleNamespace(library=SimpleNamespace(game_id='shs'), dialogue_skin=lambda: {'tab': {}})
+        for layout in (outline, skinned):
+            with self.subTest(layout=layout):
+                self.assertEqual(name(layout, 'Judge Tigh', 2), 'Judge Tigh')
+                self.assertEqual(name(layout, 'The Crowd', 3), 'The Crowd')
+
     def test_all_modes_fit_long_and_multiline_names_after_spacing_changes(self):
         layout, names = authored_dialogue(), SpeakerNames()
         labels = ('A very long speaker name', 'Mr. Fernley', 'Miss Harper', 'Mrs. West',

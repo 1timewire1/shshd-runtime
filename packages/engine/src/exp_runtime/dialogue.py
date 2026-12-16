@@ -388,7 +388,25 @@ class DialogueLayout:
                               self.bank, self.font, names.fonts)
         if text_history is not None and details['presentation_mode'] != 4:
             text_history.update('dialogue_name', self.font(label.font), label.text, label.layout)
-        return label.text
+        return label.text if self.native_spacing(details) else details['speaker']
+
+    def native_spacing(self, details):
+        """Whether `details`' name is drawn with Android's bitmap title (speaker_label), whose display-only respacing
+        ("Judge Ti gh", "Th e Mayor", "Th e Crowd": libshs09.so's own, for its bitmap Pajama Hip) belongs to that look
+        alone. SHS HD's SHSUIDialog has none (the iPad binary holds none of those strings), nor do Story UI's skins or
+        the other game's look, so there the name stays as the story has it. The panel keeps what this gives (Session's
+        _prepare_dialogue), and a named line that reuses the panel's name (service 37) shows it, so HD's look kept
+        "Th e Whole Room" there for such a line (owner, 2026-12-16)."""
+        if self.skin():
+            return False
+        font = self.font(NAME_FONTS.get(details['theme'], DEFAULT_FONT))
+        if getattr(font, 'cap_height', None) is not None:
+            return False
+        try:
+            from .vector_text import cap_height
+        except ImportError:                         # (no desktop extra: only the bitmap faces)
+            return True
+        return cap_height(font) is None
 
     def page(self, details, start=0, *, names: SpeakerNames | None = None, text_history=None, duet=None,
              partner_name=None, narration_theme=None, extra_rows=0, dialogue_offset=(0, 0)):
