@@ -448,6 +448,38 @@ picture the add-on carries (`EpisodeResources._sd_tint`).
   (`BANK_PORTRAITS`); no bank portrait's pair is a redesign.
 - A portrait whose original the player has nowhere stays HD.
 
+### Story Corrections (this fork)
+
+**Story Corrections** (Options › Reading; On; ROADMAP 3.61) shows the original SHS and Cause of Death stories with
+their slips fixed: typos, punctuation, casing, names and story details, from a by-hand read of every story (the
+approved sets and their rules are kept outside the repository). The fixes ship as
+`story_corrections_data.py`, written by `tools/export_story_corrections.py`: for each corrected line, a digest of its
+exact script text and its edits, and the episodes (by original file name, `episode_split.table_name`) it belongs to.
+No story text is in the repository. The export checks every edit against both libraries and stops on any line no
+script has.
+
+- The fixes apply only to what is shown: `EngineState.substitute(display=True)` corrects a line before names go in,
+  so scripts, comparisons, the read marks and saves keep the native text. A thought or an emphasised line is matched
+  by its script text inside the brackets or backticks the engine adds (`story_corrections.correct`). A
+  line the script builds from listed parts (a format filled in by service 0 or 22, "...out of 100 Points...", or a
+  quiz question joined to its answer by service 25) keeps the script's text in the VM, and is remembered with its
+  corrected twin, which is what's shown (`EngineState._remember_made`, not saved); a listed line kept under a
+  name by service 46 and shown through its `$TOKEN` takes its fix when the token goes in (`EngineState._twin`). The texts shown as the script has
+  them, a word game's banner, prompt and word lists and service 33's message page, take their fixes too
+  (`EngineState.shown_raw`). Not while a DSiWare translation is shown.
+- A save keeps the line as shown; `shown_forms`, `raw_forms` and the title card's check accept the corrected and the
+  native form, so a save made either way loads either way. The switch takes effect from the next line.
+- Player switches (`SWITCHES`, same switch): service 74 calls skipped or redirected by episode, script and call
+  position, or a switch made when a given line shows, where a story made the wrong character the player.
+- **Restore SD Scenes** (Options › Reading; SHS only; On for now, owner 2026-12-16) draws a few HD episodes'
+  pictures as their standard release did (`SD_SCENES`, `EpisodeResources._sd_scene`): a standard picture by
+  fingerprint (its HD version where the twin store has one, else the original from the SD Portraits store, drawn at
+  twice its size), another of the episode's resources (The Floating Isle's night), or Magic School 2's two boys'
+  swapped portraits. Each entry checks the HD picture's fingerprint, so another build of the episode is left alone; a
+  picture the player has nowhere stays as HD drew it.
+- Translations (the add-on games) will take their fixes through the same layer, keyed by their own episodes, so the
+  switch can always show the original wording.
+
 ### Frame-time log (this fork)
 
 Set `SHSHD_FRAME_LOG` to a file path before launching to record one CSV line per application frame

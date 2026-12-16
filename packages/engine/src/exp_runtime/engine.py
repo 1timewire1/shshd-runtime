@@ -394,7 +394,7 @@ class EngineState:
         text = '(' + raw_text + ')' if mode == -2 else '`' + raw_text + '`' if mode == -3 else raw_text
         if self.player_lines and self.corrections_on:
             from .story_corrections import digest
-            player = self.player_lines.get(digest(text))
+            player = self.player_lines.get(digest(text), self.player_lines.get(digest(raw_text)))
             if player is not None:
                 self.ui_defaults[74] = player         # (Story Corrections: the player this line belongs to)
         text = self.substitute(text)
@@ -576,6 +576,55 @@ class EngineState:
         source = self.translation_source
         return None if source is None or self.hd_version is None else source(language)
 
+    def _made_fix(self, text):
+        """A line the script made from corrected parts (`made_fixes`) shown corrected, a thought's or an emphasised
+        line's inside the wrapping the engine adds (story_corrections.WRAPS); else `text`."""
+        from .story_corrections import WRAPS
+        fixes = self.made_fixes
+        if text in fixes:
+            return fixes[text]
+        if len(text) > 2 and (text[0], text[-1]) in WRAPS and text[1:-1] in fixes:
+            return text[0] + fixes[text[1:-1]] + text[-1]
+        return text
+
+    def _twin(self, text):
+        """Story Corrections: `text` as the layer has it, a listed line's fix or a made line's twin; else `text`."""
+        fixes = self.__dict__.get('made_fixes')
+        if fixes and text in fixes:
+            return fixes[text]
+        from .story_corrections import apply_edits, digest
+        edits = self.correction_table.get(digest(text))
+        return apply_edits(text, edits) if edits else text
+
+    def _remember_made(self, made, twin):
+        """Story Corrections (L5, 2026-12-16): a line the script builds (a format filled in, a question joined to its
+        answer) keeps the script's text, so the VM compares and stores it natively; one made from corrected parts is
+        remembered with its corrected twin, which substitute shows while the switch is on. Not saved: a save keeps the
+        line as shown, and a line made again after loading is remembered again."""
+        if twin != made:
+            fixes = self.__dict__.setdefault('made_fixes', {})
+            if len(fixes) > 256:
+                fixes.clear()
+            fixes[made] = twin
+
+    def shown_raw(self, text: str) -> str:
+        """shshd-runtime: a text the game shows as the script has it (no names put in): in the language picked
+        (translated_raw), else with Story Corrections' fix while the switch is on (a word game's banner and prompt,
+        service 33's message page)."""
+        if self.translation() is None and self.corrections_on and self.correction_table:
+            from .story_corrections import correct
+            return correct(self.correction_table, text)
+        return self.translated_raw(text)
+
+    def raw_forms(self, text: str) -> set:
+        """Every way `shown_raw` can have shown `text` (a save keeps it as shown; the switch and the language can
+        change before it's loaded)."""
+        forms = {text, self.translated_raw(text)}
+        if self.correction_table:
+            from .story_corrections import correct
+            forms.add(correct(self.correction_table, text))
+        return forms
+
     def translated_raw(self, text: str) -> str:
         """shshd-runtime: a script's raw text in the language picked, its tokens kept (a quiz's word lists, which its
         game reads unsubstituted)."""
@@ -629,11 +678,16 @@ class EngineState:
         token takes that language's name. Story Corrections' fixes for the episode apply first, to a shown line in English
         (`corrected`: whether they do, else as the switch says)."""
         translation = self.translation(language) if display else None
+        fixing = (translation is None and display and (self.corrections_on if corrected is None else corrected)
+                  and bool(self.correction_table))
         if translation is not None:
             text = translation.line(text, remember=remember)
-        elif display and (self.corrections_on if corrected is None else corrected) and self.correction_table:
+        elif fixing:
             from .story_corrections import correct
-            text = correct(self.correction_table, text)
+            fixed = correct(self.correction_table, text)
+            if fixed == text and self.__dict__.get('made_fixes'):
+                fixed = self._made_fix(text)
+            text = fixed
         aliases = self.name_keys
         for key, other in aliases.items():          # a name kept under another key (name_key): shown from that one
             if key in text:
@@ -652,6 +706,10 @@ class EngineState:
                 if key and key in text and key not in aliases:
                     if translation is not None:
                         value = translation.token(key, value)
+                    elif fixing:
+                        # (Story Corrections: a listed line the script keeps under a name and shows through its token,
+                        # This Friday Night's essay; L5, 2026-12-16)
+                        value = self._twin(value)
                     if key in value:
                         raise VMError(f'self-referencing text substitution {key!r}')
                     text = text.replace(key, value)
@@ -852,23 +910,37 @@ class EngineState:
             # shshd-runtime: the format and the texts it takes in the language picked, so the line it makes is too
             # (SHS '11's Italian: "%s has %d dollars!", a shop's "%s ($%d).")
             pattern = shown(pattern)
-            self.dynamic_strings[10] = ''
-            position, argument = 0, format_at + 1
-            while position < len(pattern):
-                char = pattern[position]
-                if char == '%' and position + 1 < len(pattern) and pattern[position + 1] in 'cds':
-                    at_least(argument + 1)
-                    spec, value = pattern[position + 1], args[argument]
-                    char = (shown(self.read_text(vm, value)) if spec == 's' else str(signed16(value))
-                            if spec == 'd' else chr(value & 0xff))
+
+            def formatted(pattern, live=False, fix=lambda text: text):
+                # (`live`: made in slot 10 as it goes, as natively: a `%s` of that slot reads what is made so far;
+                # `fix`: the texts it takes as Story Corrections has them, for the line's corrected twin)
+                out, position, argument = '', 0, format_at + 1
+                while position < len(pattern):
+                    char = pattern[position]
+                    if char == '%' and position + 1 < len(pattern) and pattern[position + 1] in 'cds':
+                        at_least(argument + 1)
+                        spec, value = pattern[position + 1], args[argument]
+                        char = (fix(shown(self.read_text(vm, value))) if spec == 's' else str(signed16(value))
+                                if spec == 'd' else chr(value & 0xff))
+                        position += 1
+                        argument += 1
+                    out += char
+                    if live:
+                        self.dynamic_strings[10] = out
                     position += 1
-                    argument += 1
-                self.dynamic_strings[10] += char
-                position += 1
-            if self.choose_articles:
-                # shshd-runtime: as service 22's, for an episode made in the Creator, whose `{placeholders}` format here
-                # (presentation `word_forms`; owner, 2026-11-09).
-                self.dynamic_strings[10] = choose_plurals(choose_articles(self.dynamic_strings[10]))
+                if self.choose_articles:
+                    # shshd-runtime: as service 22's, for an episode made in the Creator, whose `{placeholders}` format
+                    # here (presentation `word_forms`; owner, 2026-11-09).
+                    out = choose_plurals(choose_articles(out))
+                return out
+            self.dynamic_strings[10] = ''
+            made = formatted(pattern, live=True)
+            if translation is None and self.correction_table:
+                # shshd-runtime (Story Corrections): "...out of 100 Points..." shown corrected once filled in
+                # (_remember_made); the slot read live while it's made is read again here for the twin
+                self.dynamic_strings[10] = made
+                self._remember_made(made, formatted(self._twin(pattern), fix=self._twin))
+            self.dynamic_strings[10] = made
             self.dynamic_strings[slot] = self.dynamic_strings[10]
             return complete('format_string', 0x7ff5 + slot, slot=slot)
         if y in (50, 51):
@@ -1077,7 +1149,8 @@ class EngineState:
             if pattern:
                 # shshd-runtime: the format and its texts in the language picked, so the line it makes is too
                 pattern = shown(pattern)
-            if pattern:
+
+            def formatted(pattern, fix=lambda text: text):
                 out, argument, keep_last, index = '', 2, True, 0
                 while index < len(pattern) - 1:
                     char = pattern[index]
@@ -1086,7 +1159,7 @@ class EngineState:
                         keep_last = index != len(pattern) - 2
                         if following == 's':
                             at_least(argument + 1)
-                            out += shown(self.read_text(vm, args[argument]))
+                            out += fix(shown(self.read_text(vm, args[argument])))
                             argument += 1
                             index += 1
                         elif following == 'd':
@@ -1102,6 +1175,11 @@ class EngineState:
                     out += pattern[-1]
                 if self.choose_articles:
                     out = choose_plurals(choose_articles(out))
+                return out
+            if pattern:
+                out = formatted(pattern)
+                if translation is None and self.correction_table:      # (Story Corrections: _remember_made)
+                    self._remember_made(out, formatted(self._twin(pattern), fix=self._twin))
                 self.write_text(vm, args[0], out)
             return complete('format_into_memory', destination=args[0])
         if y == 26:
@@ -1275,8 +1353,8 @@ class EngineState:
             at_least(3)
             # 0009f420, not 0009f9fc: these two texts are NOT substituted. shshd-runtime: they are put in the language
             # picked (translated_raw, tokens kept), as a story's lines are: the '11 stories' closing page in Italian.
-            panel = MessagePanel(self.translated_raw(self.read_text(vm, args[0])),
-                                 self.translated_raw(self.read_text(vm, args[1])), args[2])
+            panel = MessagePanel(self.shown_raw(self.read_text(vm, args[0])),
+                                 self.shown_raw(self.read_text(vm, args[1])), args[2])
             panel.validate()
             self.message_panel = panel
             return EngineAction('message_panel', request, False)
@@ -1315,7 +1393,7 @@ class EngineState:
             return EngineAction('character_picker', request, False, dict(text=prompt))
         if y == 71:
             need(8)
-            good, bad = (pipe_list(self.translated_raw(self.read_text(vm, ref))) for ref in args[2:4])
+            good, bad = (pipe_list(self.shown_raw(self.read_text(vm, ref))) for ref in args[2:4])
             three = self.three_word_games and len(good) + len(bad) == 3 and bool(good) and bool(bad)   # shshd-runtime: BREW's menus of three
             if (len(good) < 2 or len(bad) < 2) and not three or args[4] <= 0:
                 return EngineAction('unhandled_yield', request, False, dict(
@@ -1334,7 +1412,7 @@ class EngineState:
             # already lays this out at the portrait-adjacent banner position in the decorative PajamaHip title
             # font for every choice type, title included; a word_game choice just never supplied one before.
             return EngineAction('word_game', request, False, dict(
-                title=self.translated_raw(self.read_text(vm, args[0])), text=self.translated_raw(self.read_text(vm, args[1])),
+                title=self.shown_raw(self.read_text(vm, args[0])), text=self.shown_raw(self.read_text(vm, args[1])),
                 character_id=args[5], portrait_mode=args[6]))
         if y in NR_ARENA_SERVICES:
             return self._nr_arena_service(vm, request, y, args, need, at_least, complete)
@@ -1480,7 +1558,11 @@ class EngineState:
             return complete('text_equal', int(self.read_text(vm, args[0]) == self.read_text(vm, args[1])))
         if y == 25:
             need(2)
-            text = self.read_text(vm, args[0]) + self.read_text(vm, args[1])
+            first, second = self.read_text(vm, args[0]), self.read_text(vm, args[1])
+            text = first + second
+            if self.correction_table and self.translation() is None:
+                # (Story Corrections: a quiz's question joined to its answer, "...by mass is" + "The Aspen tree.")
+                self._remember_made(text, self._twin(first) + self._twin(second))
             self.write_text(vm, args[0], text)
             return complete('append_text', destination=args[0])
         if y == 27:

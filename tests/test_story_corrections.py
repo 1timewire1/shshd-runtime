@@ -100,6 +100,120 @@ class ShownTest(unittest.TestCase):
         engine.corrections_on = False
         self.assertEqual(engine.substitute('Yes|No way|Mabye'), 'Yes|No way|Mabye')
 
+    def test_a_thought_keyed_by_its_script_text(self):
+        """The shipped data keys the script's text; the engine shows a thought in brackets and an emphasised line in
+        backticks (L5, 2026-12-16)."""
+        engine = EngineState()
+        engine.correction_table = {digest('I shoud go.'): ((6, 6, 'l'),)}
+        self.assertEqual(engine.present_dialogue(-1, 0, 'I shoud go.', -2)['text'], '(I should go.)')
+        self.assertEqual(engine.present_dialogue(-1, 0, 'I shoud go.', -3)['text'], '`I should go.`')
+        self.assertEqual(engine.present_dialogue(-1, 0, 'I shoud go.', 0)['text'], 'I should go.')
+        self.assertEqual(engine.substitute('(I shoud go!)'), '(I shoud go!)')         # (another line: as it is)
+        engine.corrections_on = False
+        self.assertEqual(engine.present_dialogue(-1, 0, 'I shoud go.', -2)['text'], '(I shoud go.)')
+
+
+SCORE = 'You have %d Points.'
+
+
+def screens(*calls_of, words, on=True):
+    """A session over `calls_of(refs)` in an episode whose table fixes SCORE ('Points' -> 'points') and SLIP."""
+    corrections._tables[('shs', 'authored.exp')] = {digest(SCORE): ((12, 13, 'p'),), digest(SLIP): EDITS}
+    resources = Resources(program(*calls_of, 0x33, words=words[0]))
+    resources.record['name'] = 'authored.exp'
+    played = Session(resources)
+    played.story_corrections = on
+    return played
+
+
+class OtherScreensTest(unittest.TestCase):
+    """L5 (2026-12-16): the screens besides dialogue and choices that show a script's text."""
+
+    def tearDown(self):
+        corrections._tables.pop(('shs', 'authored.exp'), None)
+
+    def test_a_formatted_line(self):
+        words = text_words(SCORE)
+        (pattern,) = words[1]
+        for on, expected in ((True, 'You have 7 points.'), (False, 'You have 7 Points.')):
+            with self.subTest(on=on):
+                played = screens(*host_call(0, pattern, 7), *host_call(13, 0x7ff5, 0), words=words, on=on)
+                action = played.advance()
+                self.assertEqual(action.details['text'], expected)
+                self.assertEqual(played.engine.dynamic_strings[0], 'You have 7 Points.')     # (as the script keeps it)
+
+    def test_a_message_page_and_a_word_game(self):
+        words = text_words(SLIP, SLIP)
+        title, text = words[1]
+        for on, expected in ((True, FIXED), (False, SLIP)):
+            with self.subTest(on=on):
+                played = screens(*host_call(33, title, text, 4000), words=words, on=on)
+                played.advance()
+                self.assertEqual((played.engine.message_panel.title, played.engine.message_panel.text), (expected, expected))
+                self.assertEqual(played.engine.shown_raw(SLIP), expected)
+
+    def test_lines_the_script_builds_from_listed_parts(self):
+        # A quiz's question joined to its answer (service 25) and a text formatted into memory (service 22): the VM keeps
+        # the script's text, the screen shows the corrected twin (L5: Best Party Ever's "The Aspen tree.", 2026-12-16).
+        buffer = ' ' * 90
+        words = text_words('Q: ', buffer, SLIP, 'He said: %s', buffer)
+        question, _, answer, pattern, into = words[1]
+        for on, expected in ((True, FIXED), (False, SLIP)):
+            with self.subTest(on=on):
+                played = screens(*host_call(25, question, answer), *host_call(13, question, 0),
+                                 *host_call(22, into, pattern, answer), *host_call(13, into, 0), words=words, on=on)
+                self.assertEqual(played.advance().details['text'], 'Q: ' + expected)
+                self.assertEqual(played.engine.read_text(played.vm, question), 'Q: ' + SLIP)
+                self.assertEqual(answer_screen(played).details['text'], 'He said: ' + expected)
+                self.assertEqual(played.engine.read_text(played.vm, into), 'He said: ' + SLIP)
+                for loaded_on in (True, False):         # (a save here loads, the switch either way)
+                    snapshot = json.loads(json.dumps(played.snapshot()))
+                    Session._story_corrections = loaded_on
+                    try:
+                        loaded = Session.from_snapshot(played.resources, snapshot)
+                    finally:
+                        Session._story_corrections = True
+                    self.assertEqual(loaded.pending.details['text'], 'He said: ' + expected)
+
+    def test_a_listed_line_kept_under_a_name(self):
+        words = text_words('$ESSAY', SLIP, 'She reads: $ESSAY')
+        key, value, line = words[1]
+        for on, expected in ((True, FIXED), (False, SLIP)):
+            with self.subTest(on=on):
+                played = screens(*host_call(46, key, value), *host_call(13, line, 0), words=words, on=on)
+                self.assertEqual(played.advance().details['text'], 'She reads: ' + expected)
+                self.assertEqual(played.engine.strings['$ESSAY'], SLIP)
+
+    def test_a_word_games_word_lists(self):
+        good, fixed = 'Bicycles!|Dirty Clothes!', 'Bicycles!|Dirty clothes!'
+        words = text_words('Make your choice!', 'What do rich people have?', good, 'Rocks!|Mud!')
+        title, text, listed, other = words[1]
+        corrections_table = {digest(good): ((16, 17, 'c'),)}
+        for on, expected in ((True, ['Bicycles!', 'Dirty clothes!']), (False, ['Bicycles!', 'Dirty Clothes!'])):
+            with self.subTest(on=on):
+                played = screens(*host_call(71, title, text, listed, other, 20000, -1, 1, 3000), words=words, on=on)
+                corrections._tables[('shs', 'authored.exp')] = corrections_table
+                played = Session(played.resources)
+                played.story_corrections = on
+                played.advance()
+                self.assertEqual(sorted(played.engine.word_game.good), expected)
+
+    def test_a_save_at_a_title_card_or_message_page_loads_either_way(self):
+        words = text_words(SLIP, SLIP)
+        title, text = words[1]
+        for calls in (host_call(8, title, text, -1, 0), host_call(33, title, text, 4000)):
+            for on in (True, False):
+                with self.subTest(service=calls, on=on):
+                    played = screens(*calls, words=words, on=on)
+                    played.advance()
+                    snapshot = json.loads(json.dumps(played.snapshot()))
+                    Session._story_corrections = not on
+                    try:
+                        loaded = Session.from_snapshot(played.resources, snapshot)
+                    finally:
+                        Session._story_corrections = True
+                    self.assertEqual(loaded.pending.name, played.pending.name)
+
 
 def switching(*, calls=None, lines=None, on=True):
     """Lines 'One.', then a switch to player 1, then 'Two.' and 'Three.': the player at each line shown."""

@@ -148,6 +148,19 @@ def _typed_value(value, annotation, *, state_types=None):
     return deepcopy(value)
 
 
+def _title_forms(engine, vm, args):
+    """A title card's details as shown, with Story Corrections either way (a save keeps the card as shown, and the
+    switch can change before it's loaded; 2026-12-16)."""
+    forms = [engine.title_details(vm, args)]
+    if engine.correction_table:
+        engine.corrections_on = not engine.corrections_on
+        try:
+            forms.append(engine.title_details(vm, args))
+        finally:
+            engine.corrections_on = not engine.corrections_on
+    return forms
+
+
 def _validate_choice(details):
     try:
         options, values, enabled = (details[k] for k in ('options', 'values', 'enabled'))
@@ -2968,8 +2981,8 @@ class Session:
                     if (panel is None or len(request.args) < 3 or set(details) - {'read_before'}
                             or type(details.get('read_before', False)) is not bool
                             or panel.argument != request.args[2]
-                            or panel.title != engine.read_text(session.vm, request.args[0])
-                            or panel.text != engine.read_text(session.vm, request.args[1])):
+                            or panel.title not in engine.raw_forms(engine.read_text(session.vm, request.args[0]))
+                            or panel.text not in engine.raw_forms(engine.read_text(session.vm, request.args[1]))):
                         raise SaveError('Message panel does not match its VM arguments')
                 elif name == 'character_picker':
                     _typed_value(details['text'], str)
@@ -3050,7 +3063,7 @@ class Session:
                         _typed_value(details[key], str)
                     for key in ('asset_id', 'flag'):
                         _typed_value(details[key], int)
-                    if len(request.args) != 4 or details != engine.title_details(session.vm, request.args):
+                    if len(request.args) != 4 or details not in _title_forms(engine, session.vm, request.args):
                         raise SaveError('Title screen does not match its VM arguments')
                     if state['version'] < 11:
                         engine.title_screen = TitleScreen.settled()
@@ -3167,7 +3180,9 @@ class Session:
                     if kind not in (None, 'vm_pause'):
                         raise SaveError('Scene transition is waiting on an already prepared UI')
                 elif kind not in ('dialogue', 'choice', 'presentation', 'message_panel',
-                                'text_input', 'character_picker', 'word_game', 'vm_pause'):
+                                'text_input', 'character_picker', 'word_game', 'vm_pause', 'loading'):
+                    # ('loading': a fade into a loading screen, The Prince Plot Part 1 in HD; a save there was set aside
+                    # as corrupt. Found by the Story Corrections walk, 2026-12-16)
                     raise SaveError('Scene transition has no pending UI')
                 if transition.phase == 4:
                     expected = {0}

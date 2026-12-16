@@ -685,7 +685,8 @@ About 573 MB. Story objects are resolved by name (decision G2): 630 of 646; the 
 ### `shssd`: SD Portraits
 
 Optional, for SHS's **SD Portraits** and **SD Background Tints** (Options › Look; the second is offered only with this
-add-on; [RUNTIME.md](RUNTIME.md#hd-art-for-standard-episodes-this-fork)). Revision 2. It holds the standard originals of
+add-on; [RUNTIME.md](RUNTIME.md#hd-art-for-standard-episodes-this-fork)), and the rain, storm and drive scenes of
+**Restore SD Scenes** (Options › Reading, [RUNTIME.md](RUNTIME.md#story-corrections-this-fork)). Revision 3. It holds the standard originals of
 the HD portraits an install shows that its own files lack, and (revision 2, 2026-11-25) the standard backgrounds the
 tinted scenes of `TINTS_OF_EPISODE` are fitted from, at 26000 on in no particular order: the app finds each by content
 (`hd_twins.build_from_map` gathers the originals into `sd_portraits/` and makes the tinted pictures in the twin store;
@@ -695,7 +696,8 @@ adding the add-on reads only the add-on, and removing or replacing it gathers th
 (`--source`: a library holding them, such as a reference library) for what INSTALL (a zip, a folder or an `.exp`, such as
 the tester bulk zip) shows: every HD portrait in INSTALL's files whose originals (the twin map's `SD_OF`, and an
 episode's own different look in `SD_OF_EPISODE`) are all absent from INSTALL. For the v1.1.0 bulk zip that is 471
-pictures (the tinted scenes' 22 backgrounds among them). Without it, SD Portraits still shows every original the library's standard episodes hold.
+pictures (the tinted scenes' 22 backgrounds among them). Revision 3 (2026-12-16) adds the 6 standard backgrounds
+Restore SD Scenes needs (`story_corrections.sd_scene_pictures`): 477 pictures. Without it, SD Portraits still shows every original the library's standard episodes hold, and Restore SD Scenes leaves those scenes as HD drew them.
 
 ### `split-art`: Split Packs Art
 

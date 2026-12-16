@@ -2,6 +2,18 @@
 
 ## Unreleased (shshd-runtime)
 
+### Added
+
+- **Story Corrections** (Options › Reading, on by default): the original SHS and Cause of Death stories shown with
+  their typos, punctuation, casing and story slips fixed, about 19,700 lines from a by-hand read of every story, and
+  a few scenes where the wrong character was the player (Best Party Ever, Peacemaker Part 2, Volume 8, Life Lessons).
+  Off shows every line as it shipped; a save made either way loads either way. Only digests of the lines and the
+  corrected pieces are in the repository.
+- **Restore SD Scenes** (Options › Reading, SHS): a few HD episodes' scenes drawn as their standard release drew them:
+  The Storm's rain and storm, The Break Up's and Spring Break's, Thanksgiving Surprise's dining room, Mordack's
+  fortress, The Floating Isle's night, and Brian's and Pietro's looks in Magic School 2. The SD Portraits add-on's
+  revision 3 carries the rain and storm pictures; without it those scenes stay as HD drew them.
+
 ### Changed
 
 - The SHS novel's whole first book, "Surviving High School: The Novel (Complete)", is filed, sorted and linked where
@@ -11,10 +23,15 @@
 
 ### Fixed
 
+- Android's own respacing of a few speaker names for its bitmap font ("Judge Ti gh", "Th e Mayor", "Th e Whole Room")
+  is kept to that look. SHS HD's look, Story UI skins and the other game's look show the name as the story writes it;
+  the respaced name could show there on a named line that reused the previous name.
 - The Wrong Side of Town (Season 1) could never be read past 99%: it carries a leftover test script, never played,
   whose one line ("Test2.") the read count included. Scripts no part of a story schedules are now left out of its
   count, when every script it schedules is known (a scan of every SHS and Cause of Death episode found only this one,
   and New Rules' copy of it). Every episode is counted again once.
+- A save made while a scene faded into a loading screen was set aside as unreadable. It loads now, and plays on
+  from the loading screen.
 - Counting a story's lines for the read marks could use several gigabytes of memory on a very long script whose code
   never clears its stack (a user's own test story), enough to close the app on a phone. The count now keeps only the
   top of the stack, where it reads; every other episode's count is unchanged, and counting the whole library is faster

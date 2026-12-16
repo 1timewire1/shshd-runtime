@@ -78,7 +78,18 @@ def correct(lines, text):
     if not lines or not text:
         return text
     edits = lines.get(digest(text))
-    return apply_edits(text, edits) if edits else text
+    if edits:
+        return apply_edits(text, edits)
+    if len(text) > 2 and (text[0], text[-1]) in WRAPS:
+        # A thought or an emphasised line: the engine wraps the script's text before it's shown (present_dialogue), and
+        # the table keys the script's text (L5: every thought in the corpus had gone uncorrected, 2026-12-16).
+        edits = lines.get(digest(text[1:-1]))
+        if edits:
+            return text[0] + apply_edits(text[1:-1], edits) + text[-1]
+    return text
+
+
+WRAPS = (('(', ')'), ('`', '`'))     # (EngineState.present_dialogue: mode -2 a thought, -3 emphasised)
 
 
 def switches(game, episode):
