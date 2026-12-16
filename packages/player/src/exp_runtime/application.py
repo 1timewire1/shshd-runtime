@@ -2338,7 +2338,9 @@ class Application:
             self.game.skip_ahead = self.state.skip_ahead
 
     def apply_story_corrections(self):
-        """Story Corrections reaches a paused episode (from its next line)."""
+        """Story Corrections reaches a paused episode (from its next line; its flipped portraits at once) and the library."""
+        if self.library is not None:
+            self.library.story_corrections = getattr(self.state, 'story_corrections', True)
         if self.game:
             self.game.story_corrections = getattr(self.state, 'story_corrections', True)
 
@@ -2879,6 +2881,7 @@ class Application:
         library.sd_portraits = getattr(state, 'sd_portraits', 'off')
         library.sd_tints = getattr(state, 'sd_tints', False)
         library.restore_sd_scenes = getattr(state, 'restore_sd_scenes', True)
+        library.story_corrections = getattr(state, 'story_corrections', True)    # (its flipped portraits)
         library.claire_powerups = getattr(state, 'claire_powerups', 'once')
         library.unlimited_hints = getattr(state, 'unlimited_hints', False)
         library.claire_round_style = getattr(state, 'claire_round_style', 'own')

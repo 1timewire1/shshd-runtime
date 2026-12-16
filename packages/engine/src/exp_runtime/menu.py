@@ -910,6 +910,7 @@ class MenuState:
         session.story_corrections = self.story_corrections
         if getattr(resources, 'library', None) is not None:
             resources.library.restore_sd_scenes = self.restore_sd_scenes   # (content.EpisodeResources._sd_scene)
+            resources.library.story_corrections = self.story_corrections   # (its flipped portraits: ._facing)
         # (ROADMAP 3.67: opened from the other half's link question, Session.link_arrival; this start only)
         session.link_arrival, self.arriving = self.arriving == resources.record['id'], None
         # (C4: a bundle's chapter menu marks the chapters with their trophy, as Extras' Show Trophies says)

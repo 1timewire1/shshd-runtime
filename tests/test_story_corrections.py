@@ -334,6 +334,83 @@ class SdSceneTest(unittest.TestCase):
         return {target for table in self.saved.values() for _, (kind, target) in table.values() if kind == 'sd'}
 
 
+def png(pixels, size=(3, 2)):
+    """A small PNG of `pixels` (RGBA tuples, row by row)."""
+    import io
+    from PIL import Image
+    image = Image.new('RGBA', size)
+    image.putdata(pixels)
+    out = io.BytesIO()
+    image.save(out, 'PNG')
+    return out.getvalue()
+
+
+class FlippedPortraitTest(unittest.TestCase):
+    """Story Corrections' flipped portraits (content.EpisodeResources._facing): a listed picture drawn mirrored, by its own
+    fingerprint or by the standard picture drawn at twice its size in its place; only SHS, only while the switch is on."""
+    RED, BLUE, GREEN = (255, 0, 0, 255), (0, 0, 255, 255), (0, 255, 0, 255)
+
+    def setUp(self):
+        from exp_runtime.hd_twins import fingerprint
+        self.listed = png([self.RED, self.GREEN, self.BLUE] * 2)
+        self.other = png([self.BLUE, self.BLUE, self.RED] * 2)
+        self.saved = corrections.FLIPPED_PORTRAITS
+        corrections.FLIPPED_PORTRAITS = frozenset({fingerprint(self.listed)})
+
+    def tearDown(self):
+        corrections.FLIPPED_PORTRAITS = self.saved
+
+    def resources(self, served, source=None, on=True, game='shs'):
+        from exp_runtime.content import EpisodeResources
+        resources = object.__new__(EpisodeResources)
+        resources.record = {'name': 'one.exp', 'variant': 'hd'}
+        resources.library = SimpleNamespace(story_corrections=on, game_id=game, restore_sd_scenes=False)
+
+        def read(resource_id):
+            resources._shown_from = source
+            return served
+        resources._read_asset = read
+        return resources
+
+    def pixels(self, data):
+        import io
+        from PIL import Image
+        return list(Image.open(io.BytesIO(data)).convert('RGBA').getdata())[:3]
+
+    def test_a_listed_picture_is_mirrored(self):
+        self.assertEqual(self.pixels(self.resources(self.listed).read_asset(26000)), [self.BLUE, self.GREEN, self.RED])
+        self.assertEqual(self.resources(self.other).read_asset(26000), self.other)
+
+    def test_only_with_the_switch_and_in_shs(self):
+        self.assertEqual(self.resources(self.listed, on=False).read_asset(26000), self.listed)
+        self.assertEqual(self.resources(self.listed, game='cod').read_asset(26000), self.listed)
+
+    def test_by_the_standard_picture_drawn_in_its_place(self):
+        # SD Portraits draws a listed standard picture at twice its size: mirrored; an unlisted one in a listed HD
+        # picture's place (Ben's standard pictures already face the centre): as it is
+        doubled = png([self.RED, self.RED, self.GREEN] * 2)
+        self.assertEqual(self.pixels(self.resources(doubled, source=self.listed).read_asset(26000)),
+                         [self.GREEN, self.RED, self.RED])
+        self.assertEqual(self.resources(doubled, source=self.other).read_asset(26000), doubled)
+        resources = self.resources(self.other, source=self.listed)
+        resources.read_asset(26000)
+        self.assertIsNone(resources._shown_from)          # (not carried to the next picture)
+
+    def test_backgrounds_are_left_alone(self):
+        from exp_runtime.hd_twins import fingerprint
+        wide = png([self.RED] * 300 + [self.BLUE] * 300, size=(300, 2))
+        corrections.FLIPPED_PORTRAITS = frozenset({fingerprint(wide)})
+        self.assertEqual(self.resources(wide).read_asset(1000), wide)
+
+    def test_the_shipped_table(self):
+        from exp_runtime.shs.hd_twin_map import TWINS
+        self.assertEqual(len(self.saved), 55)
+        for key in self.saved:
+            self.assertRegex(key, r'^[0-9a-f]{20}$')
+            if key in TWINS:            # (a standard picture is listed only with the HD version a twin store draws for it)
+                self.assertIn(TWINS[key][0], self.saved)
+
+
 class ShippedDataTest(unittest.TestCase):
     def test_every_fix_is_well_formed(self):
         episodes = story_corrections_data.EPISODES

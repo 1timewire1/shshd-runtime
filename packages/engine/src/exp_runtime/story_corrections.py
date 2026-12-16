@@ -131,6 +131,42 @@ SD_SCENES = {
 }
 
 
+# Flipped portraits (owner, 2026-12-16; reference/screenshots/verify/portrait_flips_verify.png): pictures drawn facing the
+# other way from the rest of the cast, so they face away from the centre where everyone else faces it. While Story
+# Corrections is on, each is drawn mirrored wherever it shows (EpisodeResources._facing), by the fingerprint of the
+# picture as stored (hd_twins.fingerprint): an HD picture, a standard one, or a shared-bank one. A standard picture is
+# listed only where it faces away too, and only with its HD version (a standard episode drawing that HD version from the
+# twin store is mirrored by either). Grey-bubble pictures are never mirrored by the player, so the Beast and the Gryphon
+# (hd 0390, 0392), which face the centre as drawn, are not listed; nor is the Cat Bat (hd 0074), which faces as its
+# standard picture does.
+FLIPPED_PORTRAITS = frozenset({
+    # Magic School 1 and 2: the Drakeling, Pig Bird and Eagle Badger (hd 0072, 0073, 0075; their standard pictures face the
+    # centre already)
+    '763640968e32ab9e9d4a', 'a1ccf33edaab3b22978a', '5f4e3ef7c59fcd6d7598',
+    # Ben in his light shirt (hd 0425-0429, as his other light-shirt set 0399-0403 faces; his standard pictures face the
+    # centre already)
+    'f3b00330eeedd36aa2af', 'b93bd8d85d6e04bb7274', '0780e35d7052e8571e4d', '20d9893dec97f9f3647c', 'e5aa43a06b622ad74494',
+    # Jeasyxs (hd 1085; sd 1287, 1486)
+    'efeafe8f677cb43d2f94', '8809cadc5fd468eea1da', '2ed1ef679cf05daa9acd',
+    # the Pig (hd 1493; sd 1748)
+    'e186737ae6418d0eb129', '2cd264a7fce9d5e85d71',
+    # Kenji (hd 1178-1182; sd 2387-2391)
+    'f6323efa0bb2cd49db4c', '9e5eaab57d2c162f1f2c', '120e576d3bf4cc6d4366', '1cdfc72e122903b9a2e6', 'ce0c600b32705f1b3027',
+    '77435f6a04d30686d3e3', 'cf041b0b94b75c6d76f4', 'efee70b3dd6801e63e8f', 'd1d50f877d813ec6f2c6', '7f0f3a5a8b01af7ec1de',
+    # The shared bank: Petunia the badger and the other badgers (2045: hd 0378, sd 0464), Kenji (2245-2249: hd 1183-1187,
+    # sd 1405-1409) and Lisa (2265-2269: hd 1279-1283, sd 1466-1470); HD then standard
+    'd860d72c23c30f7dc21a', 'acb3b6adcf39017819f9',
+    '997a4bae78830c7a5f56', '8d2c9e084c86db2106a1', '6080b1be66f5c1f2b06c', 'e313b2ae701ba78afc42', '5704b3429a8f9f2f016c',
+    '51f57839e03830d36be8', '126d9fa9fc60a1394549', 'fd2cb6338b4d81cdd581', 'b5eee84a7c12c5372f30', 'eae20c54de266c308bf8',
+    '40d1d7f74c61c300a631', '92a318a032d260acb3b1', 'ff3095d52f52d9a3dc66', '58fb787a65006419f998', '174d139c28c64b660077',
+    'ce70d9434d39a92c3a6b', '9d9c7c5bbd78e246e477', '9db54006c685c83f6f2a', '8b728439537b9d813f23', 'bced9cfad05df4dd8504',
+    # Standard pictures with no HD version: Captain Lisa (Halloween, sd 0685-0689) and Piratica (Battle of the Schools,
+    # sd 1753-1757)
+    '47c3e025ce644b86b523', 'f626f18fc67534b91470', 'cec27b9849c5e4d22741', '3b3e0a23cb6125469546', '7433144e56257a1f6ed6',
+    '7686a4cfe6d6584768cf', '5ba10edae11224b6beee', '120b2a193b7b0c95bf0f', 'd1480e88308b7e9eaa22', '197696cc717351af88e1',
+})
+
+
 def sd_scene(episode, resource_id):
     """Restore SD Scenes' entry for an HD episode's picture: (the HD picture's fingerprint, what to draw), or None."""
     return SD_SCENES.get(episode, {}).get(resource_id)

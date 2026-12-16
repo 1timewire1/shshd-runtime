@@ -126,6 +126,20 @@ def is_hd_size(size) -> bool:
     return width >= 700 or (width < 300 and height >= 256)
 
 
+def mirrored(data: bytes) -> bytes:
+    """The picture flipped left to right, as PNG; the original bytes when it cannot be read."""
+    try:
+        from PIL import Image
+        with Image.open(io.BytesIO(data)) as image:
+            image = image.convert('RGBA').transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            out = io.BytesIO()
+            image.save(out, 'PNG')
+            return out.getvalue()
+    except (ImportError, OSError, ValueError) as error:
+        logging.debug('Cannot mirror a picture: %s', error)
+        return data
+
+
 def upscale(data: bytes) -> bytes:
     """The picture at twice its size (Lanczos), as PNG; the original bytes when it cannot be read."""
     try:

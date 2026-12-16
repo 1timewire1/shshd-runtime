@@ -440,6 +440,10 @@ class Desktop:
         self._story_corrections = bool(value)
         if self._session is not None:
             self._session.story_corrections = self._story_corrections
+        library = getattr(getattr(self._session, 'resources', None), 'library', None)
+        if library is not None and getattr(library, 'story_corrections', None) != self._story_corrections:
+            library.story_corrections = self._story_corrections     # (its flipped portraits: content ._facing)
+            self._drop_portraits()
 
     @property
     def restore_sd_scenes(self):
@@ -619,6 +623,7 @@ class Desktop:
         library = getattr(getattr(session, 'resources', None), 'library', None)
         if library is not None:
             library.restore_sd_scenes = self._restore_sd_scenes
+            library.story_corrections = self._story_corrections
         session.cutscenes = True            # (this player draws them: desktop_cutscene)
         if self.read_lines is not None:
             session.read_lines = self.read_lines    # (F4: the record goes with a load, Undo or a warp)

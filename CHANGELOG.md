@@ -13,6 +13,9 @@
   The Storm's rain and storm, The Break Up's and Spring Break's, Thanksgiving Surprise's dining room, Mordack's
   fortress, The Floating Isle's night, and Brian's and Pietro's looks in Magic School 2. The SD Portraits add-on's
   revision 3 carries the rain and storm pictures; without it those scenes stay as HD drew them.
+- Story Corrections also turns SHS portraits that were drawn facing away from the centre to face it, as the rest of
+  the cast does: Magic School's Drakeling, Pig Bird and Eagle Badger, Ben's light-shirt set, Jeasyxs, the Pig, Kenji,
+  Lisa, Petunia and the other badgers, Captain Lisa and Piratica, in their HD and standard pictures where each faced away.
 
 ### Changed
 

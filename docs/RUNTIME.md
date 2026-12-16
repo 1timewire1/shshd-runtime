@@ -471,6 +471,12 @@ script has.
   native form, so a save made either way loads either way. The switch takes effect from the next line.
 - Player switches (`SWITCHES`, same switch): service 74 calls skipped or redirected by episode, script and call
   position, or a switch made when a given line shows, where a story made the wrong character the player.
+- Flipped portraits (`FLIPPED_PORTRAITS`, same switch; SHS): pictures drawn facing the other way from the rest of the
+  cast (Magic School's familiars, Ben's light-shirt set, Jeasyxs, the Pig, Kenji, Lisa, the shared badger, Captain Lisa,
+  Piratica) are drawn mirrored wherever they show, so they face the centre (`EpisodeResources._facing`). Each is known
+  by its fingerprint: the HD picture, the standard one, or the standard picture SD Portraits draws at twice its size in
+  an HD picture's place (`_shown_from`), so a standard picture that faces the centre already (Ben's, the familiars')
+  stays as drawn. Grey-bubble portraits are never mirrored by the player, so none is listed.
 - **Restore SD Scenes** (Options › Reading; SHS only; On for now, owner 2026-12-16) draws a few HD episodes'
   pictures as their standard release did (`SD_SCENES`, `EpisodeResources._sd_scene`): a standard picture by
   fingerprint (its HD version where the twin store has one, else the original from the SD Portraits store, drawn at

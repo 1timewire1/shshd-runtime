@@ -996,6 +996,7 @@ class ContentLibrary:
         self.sd_portraits = 'off'
         self.sd_tints = False           # SD Background Tints (Extras, with the SD add-on): EpisodeResources._sd_tint
         self.restore_sd_scenes = True   # Restore SD Scenes (Reading; story_corrections.SD_SCENES): EpisodeResources._sd_scene
+        self.story_corrections = True   # Story Corrections' flipped portraits (story_corrections.FLIPPED_PORTRAITS): ._facing
         self._portrait_addon_map = None, None
         self._twins = None
         self._sd_portraits = None
@@ -2611,10 +2612,31 @@ class EpisodeResources:
         return resource_id in self.library.base_members or resource_id in self.library.music_members
 
     def read_asset(self, resource_id: int) -> bytes:
+        self._shown_from = None
         restored = self._sd_scene(resource_id)
-        if restored is not None:
-            return restored
-        return self._read_asset(resource_id)
+        return self._facing(restored if restored is not None else self._read_asset(resource_id))
+
+    def _facing(self, data):
+        """shshd-runtime: Story Corrections' flipped portraits (SHS; story_corrections.FLIPPED_PORTRAITS): a listed
+        picture drawn mirrored, so it faces the centre as the rest of the cast does. Known by its own fingerprint, or by
+        the standard picture `_read_asset` drew at twice its size (`_shown_from`). Portrait-sized pictures only."""
+        source, self._shown_from = self._shown_from, None
+        if not getattr(self.library, 'story_corrections', True) or getattr(self.library, 'game_id', None) != 'shs':
+            return data
+        from .hd_twins import fingerprint, image_size, mirrored
+        size = image_size(data)
+        if not size or max(size) >= 300:
+            return data
+        from .story_corrections import FLIPPED_PORTRAITS
+        if fingerprint(data) not in FLIPPED_PORTRAITS and (source is None or fingerprint(source) not in FLIPPED_PORTRAITS):
+            return data
+        flipped = self.library.__dict__.setdefault('_flipped_pictures', {})
+        key = fingerprint(data)
+        if key not in flipped:
+            if len(flipped) > 64:
+                flipped.clear()
+            flipped[key] = mirrored(data)
+        return flipped[key]
 
     def _sd_scene(self, resource_id):
         """shshd-runtime: Restore SD Scenes (Reading, SHS; story_corrections.SD_SCENES): what an HD episode's picture is
@@ -2674,7 +2696,8 @@ class EpisodeResources:
             hd_data = self.library.hd_asset(resource_id)
             if hd_data is not None:
                 if self._sd_bank_portrait(resource_id):
-                    return self.library.sd_portraits_store().scaled(self.library.android_asset(resource_id))
+                    self._shown_from = self.library.android_asset(resource_id)
+                    return self.library.sd_portraits_store().scaled(self._shown_from)
                 return hd_data
             data = self.library.android_asset(resource_id)
         mode = self.library.hd_art_mode
@@ -2685,6 +2708,7 @@ class EpisodeResources:
         if tinted is not None:
             return tinted
         if mode != 'off' and self.record.get('variant') == 'standard':
+            self._shown_from = data             # (a 2x fill of it, or its HD twin: listed with it where flipped)
             if self._keeps_standard_portrait(data):
                 return self.library.twin_store().fill(data) if mode == 'fill' else data
             return self.library.twin_store().art(data, mode)      # the HD release's picture, or a 2x fill
@@ -2743,6 +2767,7 @@ class EpisodeResources:
         found = store.original(self.record.get('id'), fingerprint(data))
         if found is None or (mode == 'redesigns' and not found[1]):
             return None
+        self._shown_from = found[0]
         return store.scaled(found[0])
 
     def standard_portrait(self, resource_id):
