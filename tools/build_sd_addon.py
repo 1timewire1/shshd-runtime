@@ -11,7 +11,8 @@ episodes or in this add-on (`hd_twins.build_from_map`, the SD Portraits store).
 INSTALL is what a player installs: a zip (the tester bulk zip), a folder or an `.exp`. Every HD portrait its EXP
 files hold is looked up in the map; when none of that portrait's originals is in INSTALL either, the first is added,
 found in the SOURCE libraries (which must hold the standard episodes: a reference library). An HD episode whose story
-shows a different look of the original (SD_OF_EPISODE's strict entries) gets that one. The shared bank needs nothing:
+shows a different look of the original (SD_OF_EPISODE's strict entries) gets that one, and (revision 3) Restore SD
+Scenes' standard pictures (story_corrections.SD_SCENES) come where INSTALL lacks them. The shared bank needs nothing:
 the APK holds Android's portraits, drawn by id.
 
 Writes DIR/SD_Addon_SD_Portraits.exp; import it as any add-on (docs/ADDONS.md). No picture comes from the project.
@@ -27,7 +28,8 @@ from exp_runtime.exp import ExpArchive, Metadata, encode_exp
 from exp_runtime.hd_twins import LOCAL_ART, SD_ADDON, fingerprint
 
 TITLE = 'SD Portraits'
-REVISION = 2                # 2 (2026-11-25): the standard pictures SD Background Tints are fitted from
+REVISION = 3                # 2 (2026-11-25): the standard pictures SD Background Tints are fitted from; 3 (2026-12-16):
+                            # those Restore SD Scenes draws (story_corrections.SD_SCENES)
 PACK_ID = 32100             # its metadata's pack: it has no episodes (past Novel Extended's 32000)
 FIRST = 26000
 NAME = 'SD_Addon_SD_Portraits.exp'
@@ -78,6 +80,11 @@ def needed(twin_map, files):
         for _, standard in sorted(getattr(twin_map, 'TINTS_OF_EPISODE', {}).get(record, {}).items()):
             if standard not in held:
                 need.append(standard)
+    # Restore SD Scenes (revision 3): the standard pictures HD episodes' restored scenes draw (The Storm's rain, its
+    # fortress, Thanksgiving Surprise's dining room...), where the install's files lack them. Those with an HD version come
+    # too: the twin store has that only where the player holds the HD episode it is in.
+    from exp_runtime.story_corrections import sd_scene_pictures
+    need.extend(key for key in sorted(sd_scene_pictures()) if key not in held)
     return list(dict.fromkeys(need))
 
 

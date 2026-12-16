@@ -29,7 +29,7 @@ from .games import GAMES, PROFILES, SHS_ANDROID, SHS_IOS, game_id
 from .addons import IDENTIFIER as ADDON_IDENTIFIER, addon_record
 from .episode_languages import import_fields as language_fields
 from .episode_info import import_fields as info_fields
-from .episode_split import import_fields as split_fields, split_record
+from .episode_split import import_fields as split_fields, split_record, table_name
 from .episode_version import episode_revision
 from .presentation import EFFECTS, presentation_record
 from .addon_features import game_table
@@ -995,6 +995,7 @@ class ContentLibrary:
         # only the pairs the HD release redesigned (hd_twins.SdPortraits).
         self.sd_portraits = 'off'
         self.sd_tints = False           # SD Background Tints (Extras, with the SD add-on): EpisodeResources._sd_tint
+        self.restore_sd_scenes = True   # Restore SD Scenes (Reading; story_corrections.SD_SCENES): EpisodeResources._sd_scene
         self._portrait_addon_map = None, None
         self._twins = None
         self._sd_portraits = None
@@ -2610,6 +2611,48 @@ class EpisodeResources:
         return resource_id in self.library.base_members or resource_id in self.library.music_members
 
     def read_asset(self, resource_id: int) -> bytes:
+        restored = self._sd_scene(resource_id)
+        if restored is not None:
+            return restored
+        return self._read_asset(resource_id)
+
+    def _sd_scene(self, resource_id):
+        """shshd-runtime: Restore SD Scenes (Reading, SHS; story_corrections.SD_SCENES): what an HD episode's picture is
+        drawn as where its standard release drew that scene otherwise, or None (the picture as shipped): another of the
+        episode's resources, or a standard picture's HD version from the twin store, else the standard picture itself
+        (twice its size) from the SD Portraits store, which gathers it from the SD add-on or the player's standard
+        episodes. Saves name resources, never pictures, so the switch needs nothing of them."""
+        if (not getattr(self.library, 'restore_sd_scenes', False) or getattr(self.library, 'game_id', None) != 'shs'
+                or self.record.get('variant') != 'hd'):
+            return None
+        from .story_corrections import sd_scene
+        entry = sd_scene(table_name(self.record), resource_id)
+        if entry is None:
+            return None
+        expected, (kind, target) = entry
+        checked = self.__dict__.setdefault('_sd_scene_checked', {})
+        if resource_id not in checked:
+            from .hd_twins import fingerprint
+            try:
+                checked[resource_id] = fingerprint(self.raw_asset(resource_id)) == expected
+            except Exception:
+                checked[resource_id] = False
+        if not checked[resource_id]:
+            return None                                 # (another build of the episode: left as it is)
+        if kind == 'id':
+            return self._read_asset(target)
+        if hasattr(self.library, 'twin_store'):
+            twin = self.library.twin_store().twin_by_key(target)
+            if twin is not None:
+                return twin
+        if hasattr(self.library, 'sd_portraits_store'):
+            store = self.library.sd_portraits_store()
+            original = store.pictures.twin_by_key(target)
+            if original is not None:
+                return store.scaled(original)
+        return None
+
+    def _read_asset(self, resource_id: int) -> bytes:
         optional = self._optional_art(resource_id)
         if optional is not None:
             return optional

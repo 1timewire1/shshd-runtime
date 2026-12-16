@@ -408,6 +408,7 @@ class Desktop:
     _skip_minigames = False
     _skip_promos = ()
     _story_corrections = True       # Story Corrections (ROADMAP 3.61): the writers' slips fixed where shown
+    _restore_sd_scenes = True       # Restore SD Scenes (SHS HD episodes; story_corrections.SD_SCENES)
     # Autoplay Dialogue (this player's option): dialogue, title cards and message panels take no taps; once their text
     # is out they wait AUTOPLAY_WAIT_MS (a title card AUTOPLAY_TITLE_WAIT_MS) and advance by themselves (owner's
     # choice, 2026-10-21: longer than the Continue pill's 250 ms expansion, to be safe).
@@ -439,6 +440,25 @@ class Desktop:
         self._story_corrections = bool(value)
         if self._session is not None:
             self._session.story_corrections = self._story_corrections
+
+    @property
+    def restore_sd_scenes(self):
+        """Restore SD Scenes (Reading; story_corrections.SD_SCENES): an HD episode's scenes drawn as its standard release
+        drew them. The library reads it from the next picture drawn (content.EpisodeResources._sd_scene), and the cached
+        pictures are dropped so the scene on screen takes it at once."""
+        return self._restore_sd_scenes
+
+    @restore_sd_scenes.setter
+    def restore_sd_scenes(self, value):
+        self._restore_sd_scenes = bool(value)
+        library = getattr(getattr(self._session, 'resources', None), 'library', None)
+        if library is not None:
+            library.restore_sd_scenes = self._restore_sd_scenes
+            self._drop_portraits()
+
+    def restore_sd_scenes_switch(self):
+        """Whether Restore SD Scenes concerns this story: an SHS episode."""
+        return game_id(self.session.resources) == 'shs'
 
     @property
     def show_read_lines(self):
@@ -596,6 +616,9 @@ class Desktop:
         session.skip_arena = self._skip_minigames
         session.skip_promos = self._skip_promos
         session.story_corrections = self._story_corrections
+        library = getattr(getattr(session, 'resources', None), 'library', None)
+        if library is not None:
+            library.restore_sd_scenes = self._restore_sd_scenes
         session.cutscenes = True            # (this player draws them: desktop_cutscene)
         if self.read_lines is not None:
             session.read_lines = self.read_lines    # (F4: the record goes with a load, Undo or a warp)
@@ -4896,6 +4919,8 @@ class Desktop:
                        and can_skip(self.session) else {}),
                     show_read_lines=getattr(self, 'show_read_lines', False),
                     story_corrections=getattr(self, 'story_corrections', True),
+                    **({'restore_sd_scenes': self.restore_sd_scenes}
+                       if getattr(self, 'restore_sd_scenes_switch', None) and self.restore_sd_scenes_switch() else {}),
                     show_picked_choices=getattr(self, 'show_picked_choices', False),
                     show_unseen_counts=getattr(self, 'show_unseen_counts', False),
                     undo=self.undo, **({'undo_row': True} if self._undo_ready() else {}),
@@ -5349,6 +5374,8 @@ class Desktop:
                 self.show_read_lines = not self.show_read_lines
             elif command[1] == 'story_corrections':
                 self.story_corrections = not self.story_corrections
+            elif command[1] == 'restore_sd_scenes':
+                self.restore_sd_scenes = not self.restore_sd_scenes
             elif command[1] == 'show_picked_choices':
                 self.show_picked_choices = not self.show_picked_choices
             elif command[1] == 'show_unseen_counts':

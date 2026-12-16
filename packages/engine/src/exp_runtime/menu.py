@@ -140,7 +140,7 @@ AUTOPLAY_SPEEDS = ('slow', 'normal', 'fast')
 
 SHARED_PREFERENCES = dict(
     music=bool, sound=bool, vibration=bool, device_vibration=bool, logging_disabled=bool, choice_hints=bool,
-    skip_minigames=bool, skip_promos=list, story_corrections=bool, autoplay=bool, autoplay_speed=AUTOPLAY_SPEEDS, disable_choice_timer=bool,
+    skip_minigames=bool, skip_promos=list, story_corrections=bool, restore_sd_scenes=bool, autoplay=bool, autoplay_speed=AUTOPLAY_SPEEDS, disable_choice_timer=bool,
     side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, show_read_lines=bool, show_picked_choices=bool, show_unseen_counts=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, cast_couples=bool, date_salvage=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), unlimited_hints=bool, arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
     controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     show_trophies=('off', 'earned', 'all'), bonus_scenes=('off', 'ask', 'always'),
@@ -420,6 +420,8 @@ class MenuState:
                     self.undo = data['undo']
                 if type(data.get('story_corrections')) is bool:
                     self.story_corrections = data['story_corrections']
+                if type(data.get('restore_sd_scenes')) is bool:
+                    self.restore_sd_scenes = data['restore_sd_scenes']
                 if type(data.get('show_read_lines')) is bool:
                     self.show_read_lines = data['show_read_lines']
                 if type(data.get('show_picked_choices')) is bool:
@@ -579,6 +581,7 @@ class MenuState:
         self.skip_ahead = 'off'        # Skip Ahead in a story: 'off', 'all' or 'read' (skip_ahead.py; SKIP_AHEAD_MODES)
         self.undo = False              # Undo keeps its saves and is offered in a story (undo.py)
         self.story_corrections = True  # Story Corrections (ROADMAP 3.61): the writers' slips fixed where shown
+        self.restore_sd_scenes = True  # ...and Restore SD Scenes: HD episodes' scenes as their standard release drew them
         self.show_read_lines = False   # G2 (owner, 2026-11-29): a line read before drawn softer (Extras' Show Read Lines)
         self.show_picked_choices = False    # (owner, 2026-11-29): a tick on a story choice's answers picked before
         self.show_unseen_counts = False     # (ROADMAP 3.65 (2), owner 2026-12-09): under that tick, the lines unseen past it
@@ -812,6 +815,7 @@ class MenuState:
                     hd_art=self.hd_art,
                     preferred_language=self.preferred_language, choice_hints=self.choice_hints,
                     skip_minigames=self.skip_minigames, skip_promos=list(self.skip_promos), story_corrections=self.story_corrections,
+                    restore_sd_scenes=self.restore_sd_scenes,
                     autoplay=self.autoplay, autoplay_speed=self.autoplay_speed,
                     disable_choice_timer=self.disable_choice_timer,
                     side_panels=self.side_panels, hd_backdrop=self.hd_backdrop, hires_portraits=self.hires_portraits,
@@ -904,6 +908,8 @@ class MenuState:
         session.skip_arena = self.skip_minigames
         session.skip_promos = tuple(self.skip_promos)        # (the line-level skip: Session.advance)
         session.story_corrections = self.story_corrections
+        if getattr(resources, 'library', None) is not None:
+            resources.library.restore_sd_scenes = self.restore_sd_scenes   # (content.EpisodeResources._sd_scene)
         # (ROADMAP 3.67: opened from the other half's link question, Session.link_arrival; this start only)
         session.link_arrival, self.arriving = self.arriving == resources.record['id'], None
         # (C4: a bundle's chapter menu marks the chapters with their trophy, as Extras' Show Trophies says)

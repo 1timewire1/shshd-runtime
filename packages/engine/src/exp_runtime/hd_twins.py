@@ -386,6 +386,9 @@ class SdPortraits:
     def wanted(self):
         keys = {key for keys in self.tables['sd_of'].values() for key in keys}
         keys.update(key for episode in self.tables['sd_of_episode'].values() for key, _ in episode.values())
+        if keys:                                        # (SHS: Restore SD Scenes' standard pictures, story_corrections)
+            from .story_corrections import sd_scene_pictures
+            keys |= sd_scene_pictures()
         return keys
 
     def scaled(self, data):

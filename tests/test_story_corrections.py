@@ -156,6 +156,70 @@ class SwitchTest(unittest.TestCase):
                 self.assertGreaterEqual(player, 0)
 
 
+class SdSceneTest(unittest.TestCase):
+    """Restore SD Scenes (content.EpisodeResources._sd_scene): another resource, a standard picture's HD version, the
+    standard picture itself, else the HD picture as shipped; only in SHS HD episodes, only the expected HD picture."""
+
+    def resources(self, *, twins=None, originals=None, on=True, game='shs', variant='hd', name='MTX_The_Storm_Part_2.exp'):
+        from types import SimpleNamespace
+        from exp_runtime.content import EpisodeResources
+        from exp_runtime.hd_twins import fingerprint
+        store = lambda found: SimpleNamespace(twin_by_key=lambda key: (found or {}).get(key))
+        sd_store = SimpleNamespace(pictures=store(originals), scaled=lambda data: b'2x:' + data)
+        resources = object.__new__(EpisodeResources)
+        resources.record = {'name': name, 'variant': variant}
+        resources.library = SimpleNamespace(restore_sd_scenes=on, game_id=game, twin_store=lambda: store(twins),
+                                            sd_portraits_store=lambda: sd_store)
+        shipped = {26093: b'sunny drive', 26090: b'sunny cliff', 1061: b'night'}
+        resources.raw_asset = shipped.__getitem__
+        resources._read_asset = lambda resource_id: b'read:' + shipped[resource_id]
+        self.fingerprint = fingerprint
+        return resources
+
+    def setUp(self):
+        self.saved = dict(corrections.SD_SCENES)
+        from exp_runtime.hd_twins import fingerprint
+        corrections.SD_SCENES['MTX_The_Storm_Part_2.exp'] = {
+            26093: (fingerprint(b'sunny drive'), ('sd', 'rain')), 26090: (fingerprint(b'sunny cliff'), ('id', 1061))}
+
+    def tearDown(self):
+        corrections.SD_SCENES.clear(); corrections.SD_SCENES.update(self.saved)
+
+    def test_the_order(self):
+        self.assertEqual(self.resources(twins={'rain': b'hd rain'}, originals={'rain': b'rain'})._sd_scene(26093), b'hd rain')
+        self.assertEqual(self.resources(originals={'rain': b'rain'})._sd_scene(26093), b'2x:rain')
+        self.assertIsNone(self.resources()._sd_scene(26093))                        # (no copy: HD as shipped)
+        self.assertEqual(self.resources()._sd_scene(26090), b'read:night')
+
+    def test_only_where_it_applies(self):
+        self.assertIsNone(self.resources(on=False, originals={'rain': b'rain'})._sd_scene(26093))
+        self.assertIsNone(self.resources(variant='standard', originals={'rain': b'rain'})._sd_scene(26093))
+        self.assertIsNone(self.resources(game='cod', originals={'rain': b'rain'})._sd_scene(26093))
+        self.assertIsNone(self.resources(name='other.exp', originals={'rain': b'rain'})._sd_scene(26093))
+        self.assertIsNone(self.resources()._sd_scene(1061))
+        other = self.resources(originals={'rain': b'rain'})
+        other.raw_asset = lambda resource_id: b'another build'
+        self.assertIsNone(other._sd_scene(26093))
+
+    def test_the_shipped_table(self):
+        self.assertEqual(len(self.saved_pictures()), 6)          # (the rain, two beaches, Spring Break, fortress, dining room)
+        for episode, table in self.saved.items():
+            self.assertTrue(episode.endswith('.exp'))
+            for resource_id, (expected, (kind, target)) in table.items():
+                self.assertRegex(expected, r'^[0-9a-f]{20}$')
+                self.assertIn(kind, ('id', 'sd'))
+                if kind == 'sd':
+                    self.assertRegex(target, r'^[0-9a-f]{20}$')
+                else:
+                    self.assertNotEqual(target, resource_id)
+        swap = self.saved['1_2_Magic_School.exp']
+        for resource_id, (_, (_, target)) in swap.items():
+            self.assertEqual(swap[target][1][1], resource_id)          # (Brian and Pietro: each the other's)
+
+    def saved_pictures(self):
+        return {target for table in self.saved.values() for _, (kind, target) in table.values() if kind == 'sd'}
+
+
 class ShippedDataTest(unittest.TestCase):
     def test_every_fix_is_well_formed(self):
         episodes = story_corrections_data.EPISODES

@@ -85,3 +85,46 @@ def switches(game, episode):
     """An episode's player-switch fixes: (calls, lines) as SWITCHES keeps them, each empty if none."""
     entry = SWITCHES.get((game, episode), {})
     return dict(entry.get('calls', {})), dict(entry.get('lines', {}))
+
+
+# Restore SD Scenes (owner, 2026-12-15/16; reference/corrections-review/HD_SD_REVIEW.md, its own switch on Options > Reading):
+# an HD episode's picture drawn as the episode's standard release drew that scene. By the episode's original file name and
+# the picture's resource: (the HD picture's fingerprint, what to draw): ('id', n) another resource of the episode (a bank
+# picture, or the other boy's portrait), or ('sd', key) a standard picture by fingerprint -- its HD version where the twin
+# store has one, else the standard picture itself from the SD Portraits store (the SD add-on from revision 3, or the
+# player's own standard episodes), else nothing: the HD picture shows as shipped. The fingerprint check leaves any other
+# build of an episode alone.
+_RAINY_DRIVE, _STORMY_BEACH = '6cc7b2e59d13a76c383d', '4f75f2c427b7fa89eb7a'
+_SUNNY_DRIVE, _SUNNY_BEACH = '70972857b6160a0cc54a', '0e230b5b4c4d816345f3'
+# Magic School 2: HD drew each boy with the other's look (its Brian is a redraw of the standard Pietro, its Pietro of the
+# standard Brian), expression for expression: Brian 26113-26117, Pietro 26118-26122.
+_BRIAN = ('de11ecd7a2d4177a3460', 'ec25a96e907ff52ed87e', '0c90af560ed1a1e382a8', '81f793c19c33a7bb074b', '02a7a1715a07e2501522')
+_PIETRO = ('d82a13fa2240b2dd9b38', '247d069f4c9f2d3f3bc0', '7dcf531d0b006d5be6cd', '7067f41de91685149e01', 'ab42704ce3ab19c24513')
+SD_SCENES = {
+    # A1-A2: The Storm's and The Break Up's rain, which HD made sunny (no HD rain picture exists: the standard ones show).
+    'MTX_The_Storm_Part_1.exp': {26024: (_SUNNY_DRIVE, ('sd', _RAINY_DRIVE)), 26025: (_SUNNY_BEACH, ('sd', _STORMY_BEACH))},
+    'MTX_The_Storm_Part_2.exp': {26093: (_SUNNY_DRIVE, ('sd', _RAINY_DRIVE)),
+                                 # B2: Mordack's dark fortress, which HD drew as a sunny cliff
+                                 26090: ('5d035a910b21a70f0c17', ('sd', '5c94324446c673ba18e3'))},
+    '33_The_Break_Up.exp': {26000: (_SUNNY_DRIVE, ('sd', _RAINY_DRIVE)), 26001: (_SUNNY_BEACH, ('sd', _STORMY_BEACH)),
+                            26002: (_SUNNY_BEACH, ('sd', 'f5f6d840e1fb7c0dccfe'))},
+    # A3: Spring Break's overcast drive
+    '68_spring_Break.exp': {26116: (_SUNNY_DRIVE, ('sd', '207224a6bd419e2bd681'))},
+    # B1: Thanksgiving Surprise's dining room with the set table ("Jessica ushers Denni into the dining room"), not the kitchen
+    '8_5_Thanksgiving_Surprise.exp': {1049: ('0267fdc1f284c5abbc8c', ('sd', '194ba6891a5c2cb61b7f'))},
+    # A5: The Floating Isle's explosion at night (the shared bank's 1061, as the standard script sets it), not the meadow
+    'MTX_SNG_The_Floating_Isle.exp': {1060: ('73905793e5ad59e50fc6', ('id', 1061))},
+    # C1: Brian and Pietro back in their own looks
+    '1_2_Magic_School.exp': {**{26113 + k: (key, ('id', 26118 + k)) for k, key in enumerate(_BRIAN)},
+                             **{26118 + k: (key, ('id', 26113 + k)) for k, key in enumerate(_PIETRO)}},
+}
+
+
+def sd_scene(episode, resource_id):
+    """Restore SD Scenes' entry for an HD episode's picture: (the HD picture's fingerprint, what to draw), or None."""
+    return SD_SCENES.get(episode, {}).get(resource_id)
+
+
+def sd_scene_pictures():
+    """The standard pictures Restore SD Scenes can draw (the SD Portraits store gathers them)."""
+    return {target for table in SD_SCENES.values() for _, (kind, target) in table.values() if kind == 'sd'}
