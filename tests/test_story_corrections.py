@@ -184,6 +184,21 @@ class OtherScreensTest(unittest.TestCase):
                 self.assertEqual(played.advance().details['text'], 'She reads: ' + expected)
                 self.assertEqual(played.engine.strings['$ESSAY'], SLIP)
 
+    def test_a_word_list_the_script_joins_from_listed_words(self):
+        # BREW '07 builds a word game's lists word by word (service 25): each word's fix shows in the game, the VM
+        # keeps the script's text (Trick or Treat's "Moth ball", 2026-12-17).
+        buffer = ' ' * 40
+        words = text_words('Treats!', 'Pick the candy!', 'Lemon|', buffer, 'Moth ball', 'Rocks!|Mud!')
+        title, text, listed, _, moth, other = words[1]        # (the list's room runs on into the spare buffer)
+        for on, expected in ((True, ['Lemon', 'Moth Ball']), (False, ['Lemon', 'Moth ball'])):
+            with self.subTest(on=on):
+                played = screens(*host_call(25, listed, moth),
+                                 *host_call(71, title, text, listed, other, 20000, -1, 1, 3000), words=words, on=on)
+                corrections._tables[('shs', 'authored.exp')] = {digest('Moth ball'): ((5, 6, 'B'),)}
+                played.advance()
+                self.assertEqual(sorted(played.engine.word_game.good), expected)
+                self.assertEqual(played.engine.read_text(played.vm, listed), 'Lemon|Moth ball')
+
     def test_a_word_games_word_lists(self):
         good, fixed = 'Bicycles!|Dirty Clothes!', 'Bicycles!|Dirty clothes!'
         words = text_words('Make your choice!', 'What do rich people have?', good, 'Rocks!|Mud!')

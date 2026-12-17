@@ -18,9 +18,9 @@
   the cast does: Magic School's Drakeling, Pig Bird and Eagle Badger, Ben's light-shirt set, Jeasyxs, the Pig, Kenji,
   Lisa, Petunia and the other badgers, Captain Lisa and Piratica, in their HD and standard pictures where each faced away;
   and draws Brian and Pietro in their own looks in Magic School 2 (HD gave each the other's).
-- Story Corrections now covers Football Star, Battle of the Schools (Girl and Guy), New Rules, SHS '11, the Xbox 360
-  stories and Surviving Hollywood too: about 1,300 lines of their own, plus every line they share with a corrected
-  smartphone story. The translations themselves are unchanged, so turning it off shows them as before.
+- Story Corrections now covers Football Star, Battle of the Schools (Girl and Guy), SHS '07, New Rules, SHS '11, the
+  Xbox 360 stories and Surviving Hollywood too: about 2,600 lines of their own, plus every line they share with a
+  corrected smartphone story. The translations themselves are unchanged, so turning it off shows them as before.
 
 ### Changed
 
@@ -32,6 +32,7 @@
 ### Fixed
 
 - Football Star's coach tips on the football screen now follow Story Corrections, as its other text does.
+- A word game whose lists the story puts together word by word (SHS '07's) now shows each word's Story Corrections fix.
 - Android's own respacing of a few speaker names for its bitmap font ("Judge Ti gh", "Th e Mayor", "Th e Whole Room")
   is kept to that look. SHS HD's look, Story UI skins and the other game's look show the name as the story writes it;
   the respaced name could show there on a named line that reused the previous name.

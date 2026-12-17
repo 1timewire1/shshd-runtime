@@ -35,10 +35,10 @@ SHS_PACKS = frozenset({5, 7, 10, 100, 101, 201, 301, 401, 501, 601, 701, 801, 90
                        11000, 12000, 23345})
 COD_PACKS = frozenset({7, 101, 1001, 1201, 1301, 1501, 20000})
 # The add-on games read so far (CORRECTIONS_PLAN.md, "Add-on games"), and the bundled originals the first read missed:
-# Football Star (0), Battle of the Schools (300), New Rules (31300), Xbox 360 (31400), SHS '11 (31600), Surviving
-# Hollywood (31700). Their own fixes are in addon_changes.json; a line exactly the same as a reviewed original's takes
-# that original's fix here too (owner, 2026-12-16).
-SHS_ADDON_PACKS = frozenset({0, 300, 31300, 31400, 31600, 31700})
+# Football Star (0), Battle of the Schools (300), SHS '07 (BREW: 31100, 31200), New Rules (31300), Xbox 360 (31400),
+# SHS '11 (31600), Surviving Hollywood (31700). Their own fixes are in addon_changes.json; a line exactly the same as
+# a reviewed original's takes that original's fix here too (owner, 2026-12-16).
+SHS_ADDON_PACKS = frozenset({0, 300, 31100, 31200, 31300, 31400, 31600, 31700})
 SOURCES = (('shs', ('all_changes.json', 'addon_changes.json'), SHS_PACKS | SHS_ADDON_PACKS),
            ('cod', ('cod_changes.json',), COD_PACKS))
 

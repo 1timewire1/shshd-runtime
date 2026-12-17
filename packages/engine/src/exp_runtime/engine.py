@@ -612,6 +612,9 @@ class EngineState:
         (translated_raw), else with Story Corrections' fix while the switch is on (a word game's banner and prompt,
         service 33's message page)."""
         if self.translation() is None and self.corrections_on and self.correction_table:
+            fixes = self.__dict__.get('made_fixes')
+            if fixes and text in fixes:     # (a list the script joined from corrected words: BREW's word games, 2026-12-17)
+                return fixes[text]
             from .story_corrections import correct
             return correct(self.correction_table, text)
         return self.translated_raw(text)
