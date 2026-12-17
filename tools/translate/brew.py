@@ -321,6 +321,7 @@ CATCH_GENERIC_TITLE = b'Instructions'
 # 9.2's two games won by dodging everything (`Don't hit the pows! Get the lowest score you can!`): the word game in their place
 # turns its lists and its result around, and loses the sentence.
 CATCH_LOW = re.compile(rb'\s*Get the lowest score you can!', re.I)
+CATCH_REVERSE = re.compile(rb'\s*\$\[Tap\] to reverse directions\.')     # (INPUT_EDITS': the catch game's, not the word game's)
 CATCH_MODES = {19: ORBIT, 20: ANGLED, 21: SIDEWAYS}
 CATCH_LIST_WORDS = 192                  # a word game's lists in its place: up to 14 kinds of item, two words each
 CATCH_FIELD_COLOUR, CATCH_PANEL_COLOUR = (0x44, 0x44, 0xFF), (0xFF, 0xEB, 0xD3)
@@ -2961,6 +2962,40 @@ def tidy(text):
     return changed
 
 
+# Fall '06's tutorial and its catch pages told a phone's keys (OK, CLR/Back, the arrows): in this player's words instead, the input
+# token filled as each line shows (addon_help.story; ROADMAP 3.72 stage 4, owner's decision 1: always, not a Story Corrections
+# fix). Each edit makes its line no longer, so it's changed in place (rewrite_strings).
+INPUT_EDITS = (
+    (b'At anytime you can fast forward text by hitting the OK key. (Press OK to continue.)',
+     b'$[Tap the screen|Click|Press A] to fast forward text. ($[Tap] to continue.)'),
+    (b'Pressing the OK key again, will advance dialogue to the next page. (Press OK to continue.)',
+     b'$[Tapping] again will advance dialogue to the next page. ($[Tap] to continue.)'),
+    (b"You can pause the game by hitting the CLR/Back key. Pressing CLR/Back again, or selecting the 'Resume' option will bring you "
+     b"back into the game.",
+     b"To pause the game, $[tap the gear at the lower left|press Escape|press Start]. Choose 'Resume' to go back to the game."),
+    (b'Use the UP and DOWN arrow keys to move the selector, and use the OK key to select an answer before the time expires.',
+     b'$[Tap an answer|Click an answer|Move the selector with the D-pad and press A] to select it before the time expires.'),
+    (b'In some menus, the selector will skip randomly. Press OK when the selector falls on the correct choice.',
+     b'In some menus, the answers go by quickly. $[Tap|Click|Pick] the right ones before the time runs out.'),
+    (b'Press OK to reverse directions.', b'$[Tap] to reverse directions.'),
+)
+INPUT_VERSION = 7                       # Fall '06 (a season: SEASON_VERSION 6 before) with INPUT_EDITS, 2026-12-17
+
+
+def input_words(program):
+    """A program with its phone-key instructions in this player's words (INPUT_EDITS)."""
+    def change(text):
+        edited = text
+        for old, new in INPUT_EDITS:
+            edited = edited.replace(old, new)
+        return edited if edited != text else None
+    return rewrite_strings(program, change)
+
+
+def has_input_words(program):
+    return any(new in text for _, text, _ in data_strings(program) for _, new in INPUT_EDITS)
+
+
 def strip_quotes(program):
     """Every string as the translation shows it (tidy)."""
     return rewrite_strings(program, tidy)
@@ -3360,10 +3395,11 @@ def script_context(rewriter, script, looks, player, program, catch_sizes=None, l
         for address, text, _ in data_strings(program):
             if text == CATCH_GENERIC_TITLE:
                 plain.append((address, rewriter.text(CATCH_TITLE)))
-            elif CATCH_POINTS.search(text) or CATCH_LOW.search(text):
+            elif CATCH_POINTS.search(text) or CATCH_LOW.search(text) or CATCH_REVERSE.search(text):
                 if CATCH_LOW.search(text):
                     low.append(address)
-                plain.append((address, rewriter.text(CATCH_LOW.sub(b'', CATCH_POINTS.sub(b'', text)).decode('latin-1'))))
+                plain.append((address, rewriter.text(CATCH_REVERSE.sub(b'', CATCH_LOW.sub(b'', CATCH_POINTS.sub(b'', text)))
+                                                     .decode('latin-1'))))
         catch = dict(catch_good=rewriter.words([0] * CATCH_LIST_WORDS), catch_bad=rewriter.words([0] * CATCH_LIST_WORDS),
                      catch_plain=plain, catch_low=low,
                      catch_words=rewriter.words([value for picture, pair in words for value in (picture, rewriter.text(pair[0]), rewriter.text(pair[1]))]),
@@ -3571,8 +3607,10 @@ def _translate(archive_resources, name, spec, pack, episode, suffix, card, calen
         raise StoryError(f'{name}: scripts {extra} need the calendar driver or a script map')
     own_missing = missing_own_pictures(archive_resources)
     resources = {}
+    input_edited = False
     for script in scripts:
-        program = strip_quotes(strip_round_counts(strip_name_marks(decode_program(upgrade(archive_resources[script])))))
+        program = strip_quotes(strip_round_counts(strip_name_marks(input_words(decode_program(upgrade(archive_resources[script]))))))
+        input_edited = input_edited or has_input_words(program)
         grows = []
         if name == 'monkey.exp' and script == story_script:
             program, grows = funky_monkey_lines(program)
@@ -3673,6 +3711,8 @@ def _translate(archive_resources, name, spec, pack, episode, suffix, card, calen
         resources[VERSION_RECORD] = version_bytes(NAME_KEYS_VERSION)
     if calendar == 'season':
         resources[VERSION_RECORD] = version_bytes(SEASON_VERSION)
+    if input_edited:                    # (its instructions in this player's words: Fall '06, a season, was SEASON_VERSION)
+        resources[VERSION_RECORD] = version_bytes(INPUT_VERSION)
     resources[1] = Metadata(pack, episode, (title + suffix,) * 5).to_bytes()
     return encode_exp(resources)
 

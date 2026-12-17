@@ -62,10 +62,11 @@ from exp_runtime.exp import Metadata, encode_exp  # noqa: E402
 from exp_runtime.vm import KiwiVM, StopKind  # noqa: E402
 from kiwi_rewrite import Rewriter  # noqa: E402
 
-PACK, EPISODE, VERSION = 31700, 1, 5    # episode 1: the lite moves to 2 (owner, 2026-11-14); 2: the owner's g54 notes (2026-11-17);
+PACK, EPISODE, VERSION = 31700, 1, 6    # episode 1: the lite moves to 2 (owner, 2026-11-14); 2: the owner's g54 notes (2026-11-17);
                                         # 3: the cards on SHS HD's sunset city (CARD_PICTURE, 2026-11-19); 4: the job board's fifth
                                         # call no longer stops the story (`outside`, 2026-12-09); 5: the first rehearsal's keypad
-                                        # line is the word grid's page (`keypad_page`, a player's report, 2026-12-17)
+                                        # line is the word grid's page (`keypad_page`, a player's report, 2026-12-17); 6: the
+                                        # mini-games' pages in this player's words (INPUT_EDITS, 2026-12-17)
 TITLE, SUFFIX = 'The Bright Lights', ' (SHW)'
 ADDON_REQUIRED = 8                      # shshw: the sun as the daytime badge's icon (5), the silhouettes (6), turned (8)
 DRIVER = 25001
@@ -367,8 +368,26 @@ def _phrase(text, match, written):
     return form
 
 
+# The demo's mini-game pages told the phone's keys ("Use the D-pad to choose...", "Use the OK button to change direction.", "Use ok to
+# choose..."): in this player's words, the input token filled as each shows (addon_help.story; ROADMAP 3.72 stage 4, the owner's
+# decision 1). Each edit is shorter, so it's made in place, after the casing.
+INPUT_EDITS = ((b'Use the D-pad to choose ', b'$[Pick] '), (b'Use the OK button to change direction. ', b'$[Tap] to change direction. '),
+               (b'Use ok to choose ', b'$[Pick] '), (b'Use ok to select ', b'$[Pick] '))
+CHANGE_DIRECTION = b'$[Tap] to change direction. '      # (the catch game's, which its word game leaves out)
+
+
+def input_words(program):
+    """A program with its phone-key instructions in this player's words (INPUT_EDITS)."""
+    def change(text):
+        edited = text
+        for old, new in INPUT_EDITS:
+            edited = edited.replace(old, new)
+        return edited if edited != text else None
+    return brew.rewrite_strings(program, change)
+
+
 def program_of(raw, title_addresses=(), unknown=None, rid=None):
-    return recase(brew.rewrite_strings(decode_program(brew.upgrade(raw)), tidy), title_addresses, unknown, rid)
+    return input_words(recase(brew.rewrite_strings(decode_program(brew.upgrade(raw)), tidy), title_addresses, unknown, rid))
 
 
 # -- the setup's constants ---------------------------------------------------------------------------------------------------
@@ -1087,6 +1106,18 @@ class Script:
                     pages[call.pc] = (before.pc, address)
         return pages
 
+    def word_page(self, s, page, default):
+        """Push a catch game's page for the word game played in its place: the page without its catch-only first sentence
+        (CHANGE_DIRECTION), or `default` without a page."""
+        if not page:
+            s.text(default)
+            return
+        text = string_at(self.words, page[1])
+        if text.startswith(CHANGE_DIRECTION):
+            s.text(text[len(CHANGE_DIRECTION):].decode('cp1252'))
+        else:
+            s.push(page[1])
+
     def absorbed(self, pc, argc):
         """An Instructions line the minigame after it shows instead."""
         self.r.redirect(pc, 'absorbed', lambda s: (clear_badge(s), s.result(0)))
@@ -1182,7 +1213,7 @@ class Script:
                 s.label(following)
             self.each(s, 0, lambda: (s.arg(list_arg), s.emit(0x3f)), add)
             s.emit(0x41, 1); s.jump_if_zero(dodge)
-            s.text(CATCH_TITLE); (s.push(page[1]) if page else s.text(CATCH_TEXT)); s.push(good); s.push(bad)
+            s.text(CATCH_TITLE); self.word_page(s, page, CATCH_TEXT); s.push(good); s.push(bad)
             s.push(brew.WORD_GAME_MS); s.push(PLAYER); s.push(1); s.push(brew.WORD_GAME_REFRESH_MS); s.call(71, 8)
             s.push_result()                                     # local 2: the result
             s.emit(0x41, 2); s.push(brew.WORD_GAME_PASS); s.emit(0x0d); s.jump_if_nonzero(passed)

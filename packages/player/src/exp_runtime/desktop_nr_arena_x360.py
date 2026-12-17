@@ -40,7 +40,7 @@ EMPHASIS = (255, 214, 64)               # backticked text, as SHS's emphasis
 COMBO_RED = (220, 24, 16)               # Diss Practice's "x13" on the record's label
 TUTORIAL_CARDS = {20: 'tutorial_1', 17: 'tutorial_1', 19: 'tutorial_1', 18: 'tutorial_2', 28: 'tutorial_3'}
 COUNTDOWN = ((3, 500), (2, 750), (1, 1000))     # Diss Practice's 3-2-1 (ms each, scaling up and back; silent)
-START_PROMPT = 'press ok to start'
+START_PROMPTS = ('press ok to start', 'tap to start', 'click to start', 'press a to start')   # (the story's, as filled)
 MUSIC_FADE_MS = 1000
 HIT_TRACKS = {'good': 13, 'bad': 1}     # the New Rules track each hit effect's moment plays in the game
 BUBBLE_TEXT_WIDTH = 430                 # a bubble's or the info box's lines at most, native pixels (balanced: wrapped)
@@ -630,7 +630,7 @@ class X360ArenaRenderer(X360Deck, NRArenaRenderer):
         for bubble in arena.bubbles:
             if bubble is not None and bubble[0]:
                 # The 3-2-1 is before the game itself: "press ok to start", not "...start practice." (tutorial)
-                prompt = prompt or bubble[0].strip().casefold().rstrip('.!') == START_PROMPT
+                prompt = prompt or bubble[0].strip().casefold().rstrip('.!') in START_PROMPTS
                 self._bubble_x360(surface, arena, ring, bubble[0], bubble[2], bubble[1], now)
         self._countdown(surface, arena, ring, now, prompt)
 

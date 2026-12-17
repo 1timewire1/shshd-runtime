@@ -34,7 +34,8 @@ import shs11
 
 # The stories' version (episode_version.py): a newer one replaces an older copy on import, and a rebuild at the same
 # version replaces it too. Raise it when a build must never be replaced by an earlier one.
-STORY_VERSION = 2                       # 2: '11's own Italian inside (resource 6, shs11_italian.py; owner, 2026-11-17)
+STORY_VERSION = 3                       # 2: '11's own Italian inside (resource 6, shs11_italian.py; owner, 2026-11-17);
+                                        # 3: the network-fees prompt gone (NETWORK_PROMPT, 2026-12-17)
 FIRST_SCRIPT = 25001                    # where SHS starts an episode
 TITLE_SUFFIX = ' (SHS11)'
 NARRATOR = 199                          # '11 narrates with no speaker; SHS needs a character (as newrules.NARRATOR)
@@ -705,6 +706,25 @@ RENAME = {55: 0,                         # format: -k means slot k + 1 in both
           54: 27}                         # a random number below its bound; 0 or less gives 0 in both
 
 
+# The polls' warning, "This poll requires network usage. Network fees may be applied. Are you sure you want to use the
+# network?": its polls are never offered here (44 at 0) and no line shows it, but it's stale text, so it goes (ROADMAP 3.72,
+# the owner's decision 9): its bytes are NULs.
+NETWORK_PROMPT = b'This poll requires network usage.'
+
+
+def without_network_prompt(program):
+    from dataclasses import replace
+    import struct
+    words = program.main_words
+    data = bytearray(struct.pack(f'>{len(words)}H', *words))
+    start = data.find(NETWORK_PROMPT)
+    if start < 0:
+        return program
+    end = data.index(0, start)
+    data[start:end] = bytes(end - start)
+    return replace(program, main_words=struct.unpack(f'>{len(words)}H', bytes(data)))
+
+
 @dataclass
 class Twin:
     program: object
@@ -942,7 +962,7 @@ def translate(res, story, twin_archive, italian=None):
     resources = {}
     for script in story.scripts:
         data = res[script][1]
-        program = decode_program(data)
+        program = without_network_prompt(decode_program(data))
         rewriter = Rewriter(program)
         context = dict(rid=script, first=story.scripts[0], cast=cast, last_line=rewriter.words([-1]), scene_music=between,
                        second_lighting=rewriter.words(second), fallbacks=story.fallbacks,

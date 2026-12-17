@@ -7,8 +7,9 @@ and the low-end 1.0.4 build (88K) retells it in silhouettes. The studies are `re
 and `SURVIVING_HOLLYWOOD_ENGINE.md`. This fork translates both into `.exp` episodes on the SHS presentation, with the demo's own art,
 frame, music and minigames.
 
-**State: final** (owner, 2026-11-17). *The Bright Lights* is at version 4 (3: the sunset city cards; 4: the job board fix
-below), and *The Bright Lights (Lite)* at version 2 (its sunset city card).
+**State: final** (owner, 2026-11-17). *The Bright Lights* is at version 6 (3: the sunset city cards; 4: the job board fix
+below; 5: the first rehearsal's keypad page; 6: the mini-games' pages in this player's words, `INPUT_EDITS`), and *The
+Bright Lights (Lite)* at version 3 (2: its sunset city card; 3: its catch page in this player's words).
 
 None of the demo's code runs here, and no file of it ships with the runtime: `tools/translate` reads the player's own jars.
 

@@ -610,14 +610,15 @@ class EngineState:
     def shown_raw(self, text: str) -> str:
         """shshd-runtime: a text the game shows as the script has it (no names put in): in the language picked
         (translated_raw), else with Story Corrections' fix while the switch is on (a word game's banner and prompt,
-        service 33's message page)."""
+        service 33's message page). An add-on story's input token is filled, as `substitute` fills it."""
+        from .addon_help import story
         if self.translation() is None and self.corrections_on and self.correction_table:
             fixes = self.__dict__.get('made_fixes')
             if fixes and text in fixes:     # (a list the script joined from corrected words: BREW's word games, 2026-12-17)
-                return fixes[text]
+                return story(fixes[text])
             from .story_corrections import correct
-            return correct(self.correction_table, text)
-        return self.translated_raw(text)
+            return story(correct(self.correction_table, text))
+        return story(self.translated_raw(text))
 
     def raw_forms(self, text: str) -> set:
         """Every way `shown_raw` can have shown `text` (a save keeps it as shown; the switch and the language can
@@ -679,7 +680,8 @@ class EngineState:
         last, and only to what is shown (`display=False` gives the native result). shshd-runtime: what's shown is first
         put in the language picked for the DSiWare add-on's stories (`translation`), its tokens kept; a default name
         token takes that language's name. Story Corrections' fixes for the episode apply first, to a shown line in English
-        (`corrected`: whether they do, else as the switch says)."""
+        (`corrected`: whether they do, else as the switch says). An add-on story's input token, `$[Tap|Click|Press A]`, is
+        filled for the input in use (addon_help.story) in what's shown only."""
         translation = self.translation(language) if display else None
         fixing = (translation is None and display and (self.corrections_on if corrected is None else corrected)
                   and bool(self.correction_table))
@@ -719,6 +721,9 @@ class EngineState:
                     changed = True
             if not changed:
                 if display:
+                    if '$[' in text:                # (an add-on story's input words, addon_help.story; ROADMAP 3.72)
+                        from .addon_help import story
+                        text = story(text)
                     for character, shown in getattr(GAMES[self.game_key], 'DISPLAY_CHARACTERS', {}).items():
                         text = text.replace(character, shown)
                 return text

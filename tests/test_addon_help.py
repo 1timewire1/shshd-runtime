@@ -67,6 +67,41 @@ class InputTokenTests(unittest.TestCase):
             self.assertEqual(graphics.input_kind(), CONTROLLER)
 
 
+class StoryTokenTests(unittest.TestCase):
+    """Stage 4: a translated story's instruction lines carry `$[...]`, filled as each shows (braces are a story font's
+    button pictures, so they stay)."""
+    def test_the_token_by_input_and_named_words(self):
+        line = '$[Tap] to reverse directions. Keep $USR and {braces}.'
+        self.assertEqual(addon_help.story(line, TOUCH), 'Tap to reverse directions. Keep $USR and {braces}.')
+        self.assertEqual(addon_help.story(line, MOUSE), 'Click to reverse directions. Keep $USR and {braces}.')
+        self.assertEqual(addon_help.story(line, CONTROLLER), 'Press A to reverse directions. Keep $USR and {braces}.')
+        self.assertEqual(addon_help.story('$[Tap|Click|Press A] to start', CONTROLLER), 'Press A to start')
+        self.assertEqual(addon_help.story('$[Pick] an option', MOUSE), 'Click an option')
+        self.assertEqual(addon_help.story('$[Pick] an option', CONTROLLER), 'Pick an option')
+        self.assertEqual(addon_help.story('No token here.', TOUCH), 'No token here.')
+
+    def test_the_input_source_and_its_fallback(self):
+        with patch.object(addon_help, 'input_source', lambda: TOUCH):
+            self.assertEqual(addon_help.story('$[Tap] to go on'), 'Tap to go on')
+        def broken():
+            raise RuntimeError('no display')
+        with patch.object(addon_help, 'input_source', broken):
+            self.assertEqual(addon_help.story('$[Tap] to go on'), 'Click to go on')      # (the mouse's words)
+
+    def test_the_engine_fills_it_on_show_and_keeps_it_for_keys(self):
+        from exp_runtime.engine import EngineState
+        engine = EngineState()
+        with patch.object(addon_help, 'input_source', lambda: CONTROLLER):
+            self.assertEqual(engine.substitute('$[Tap] to continue.'), 'Press A to continue.')
+            self.assertEqual(engine.shown_raw('$[Pick] the right name'), 'Pick the right name')
+            self.assertEqual(engine.substitute('$[Tap] to continue.', display=False), '$[Tap] to continue.')
+
+    def test_the_x360_arena_knows_its_start_bubble_in_every_input(self):
+        from exp_runtime.desktop_nr_arena_x360 import START_PROMPTS
+        for kind in addon_help.INPUTS:
+            self.assertIn(addon_help.story('$[Tap] to start', kind).casefold(), START_PROMPTS)
+
+
 class HelpRecordTests(unittest.TestCase):
     def test_parse(self):
         pages = parse(record({'nr': [{'title': 'Instructions', 'body': 'Read.'}, {'title': 'Controls', 'body': '{Tap}.'}]}))

@@ -37,6 +37,8 @@ WORDS = {
     'Tapping': ('Tapping', 'Clicking', 'Pressing A'),
     'taps': ('taps', 'clicks', 'presses'),
     'touch': ('touch', 'click', 'choose'),
+    'pick': ('tap', 'click', 'pick'),
+    'Pick': ('Tap', 'Click', 'Pick'),
     'Touch': ('Touch', 'Click', 'Choose'),
     'pause': ('tap the gear icon in the lower left corner of the screen',
               'press Escape or click the gear icon in the lower left corner',
@@ -58,6 +60,29 @@ PROMPTS = {
     'Press OK to start': '{Tap|Click|Press A} to start',
     'Press OK to continue': '{Tap|Click|Press A} to continue',
 }
+
+
+# Story text's token (stage 4): a translator writes a story's instruction lines with `$[Tap|Click|Press A]` or `$[tap]`, which
+# the engine fills as the line is shown (`story`, from Engine.substitute). Not `{...}`: a story's own braces are its font's
+# button pictures. `input_source` gives the input in use: the player sets it to graphics.input_kind; a tool or test without
+# one reads as the mouse.
+_STORY_TOKEN = re.compile(r'\$\[([^\[\]]*)\]')
+input_source = None
+
+
+def current_input():
+    """The input in use (TOUCH, MOUSE or CONTROLLER), by `input_source`."""
+    try:
+        return input_source() if input_source is not None else MOUSE
+    except Exception:                                       # (no display yet: the mouse's words)
+        return MOUSE
+
+
+def story(text, kind=None):
+    """A story line with its `$[...]` tokens filled for input `kind` (by default the one in use), as `fill` fills braces."""
+    if not text or '$[' not in text:
+        return text
+    return _STORY_TOKEN.sub(lambda match: fill('{' + match.group(1) + '}', kind or current_input()), text)
 
 
 class HelpError(ValueError):

@@ -922,6 +922,13 @@ themselves are the original games' text, so they're written outside the project 
 `tools/translate/addon_help_pages.py` (each add-on builder includes them when they're on hand). They ride in shsbrew
 (`brew07`, `brew08`), shsnr, shs11, shsx360, shshw, and in Claire Hart's rounds add-ons (`chc`, `ch2`).
 
+A translated story's own instructions take the same three forms as `$[...]` (`$[Tap] to reverse directions.`,
+`$[Tap|Click|Press A] to start`; `$[Pick]` gives tap, click, pick), which the engine fills as the line shows
+(`addon_help.story`, from `substitute` and `shown_raw`); a story keeps its braces, which its font draws as button pictures.
+The translators write it where an original told a phone's keys: Fall '06's tutorial and catch pages (`brew.INPUT_EDITS`),
+The Bright Lights' mini-game pages (`shw_full.INPUT_EDITS`), New Rules' "Press OK to start", Sequences and name entry
+(`newrules.INPUT_EDITS`). Read-line keys keep the token, so a line counts as read whatever the input.
+
 ### Rounds
 
 An addon's rounds are in Secret in the Shadows' spec format (`ch2rounds`: scenes, sprite packs, objects as `[name, kind,

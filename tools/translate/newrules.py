@@ -26,6 +26,7 @@ import nr_art
 # The stories' version (episode_version.py): a newer one replaces an older copy on import, and a rebuild at the same
 # version replaces it too. Raise it when a build must never be replaced by an earlier one.
 STORY_VERSION = 4                       # 3: the owner's casing read (2026-12-11, casing.owner_fixes); 4: twin player switches (4.16)
+INPUT_VERSION = 5                       # a story with INPUT_EDITS' lines (above STORY_VERSION and NAMED_VERSION, 2026-12-17)
 NAMED_VERSION = 3                       # 2: named lines without a portrait as the owner set them (2026-11-18): off-stage
                                         # portraits, things gray, crowds yellow, voices by speaker, no all-capital names;
                                         # 3: the casing read, as STORY_VERSION
@@ -446,6 +447,7 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
         keys = casing.unify_keys(episode.scripts, episode.text_addresses)
         episode = replace(episode, scripts={rid: replace(program, main_words=keys[rid])
                                             for rid, program in episode.scripts.items()})
+    episode = replace(episode, scripts={rid: input_words(program) for rid, program in episode.scripts.items()})
     episode = replace(episode, scripts={rid: plain_options(program) for rid, program in episode.scripts.items()})
     episode = replace(episode, scripts={rid: tail_call_loops(program, episode.download_id, rid)
                                         for rid, program in episode.scripts.items()})
@@ -590,10 +592,44 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
     if addon is not None:
         resources[ADDON_RECORD] = requires_bytes([(ADDON_ID, STORIES_NEED)])
     looped = any(number == episode.download_id for number, *_ in TAIL_CALL_LOOPS)
-    resources[VERSION_RECORD] = version_bytes(NAMED_VERSION if report.owner_named or looped else STORY_VERSION)
+    edited = any(new.encode('latin-1') in struct.pack(f'>{len(program.main_words)}H', *program.main_words)
+                 for program in episode.scripts.values() for _, new in INPUT_EDITS)
+    resources[VERSION_RECORD] = version_bytes(INPUT_VERSION if edited else NAMED_VERSION if report.owner_named or looped
+                                              else STORY_VERSION)
     # The tag tells the importer this is a New Rules story, which the picker never hides as its smartphone version.
     resources[1] = Metadata(PACK_ID, episode.download_id, (shown_title(episode.title) + TITLE_SUFFIX,) * 5).to_bytes()
     return encode_exp(resources), report
+
+
+# Lines that told the phone's keys, in this player's words: the input token, filled as each shows (addon_help.story; ROADMAP
+# 3.72 stage 4, the owner's decision 1: always, not a Story Corrections fix). The arena's "Press OK to start" bubble; Sequences'
+# keys 1 to 6 (the line the translator's phone type shows: an item on the ring is tapped, clicked or picked with the D-pad,
+# and a keyboard's 1-6 still work); Hector's Guide's name entry (the typed-answer field). Each is no longer than the line it
+# replaces, so it's written in place. The other phone types' Sequences lines are never shown, and the vault keypad in The
+# Prince Plot is the story's.
+INPUT_EDITS = (
+    ('Press OK to start', '$[Tap] to start'),
+    ('Use the number keys 1 to 6 to select the items in the sequences shown up top.',
+     '$[Tap|Click|Pick] the items on the ring to match the sequences up top.'),
+    ('Use the number pad to type out a name. Press the back key to erase letters.', 'Type out a name.'),
+)
+
+
+def input_words(program):
+    """A program with INPUT_EDITS made in place (a string's edit padded with NULs to its length)."""
+    import casing
+    words = list(program.main_words)
+    data = bytearray(struct.pack(f'>{len(words)}H', *words))
+    changed = False
+    for address, text in casing.strings(program):
+        edited = text
+        for old, new in INPUT_EDITS:
+            edited = edited.replace(old, new)
+        if edited != text:
+            raw = edited.encode('latin-1')
+            data[address * 2:address * 2 + len(text)] = raw + b'\0' * (len(text) - len(raw))
+            changed = True
+    return replace(program, main_words=struct.unpack(f'>{len(words)}H', bytes(data))) if changed else program
 
 
 def build_addon(art, music=None, library=None, arena_source=None, title_look=None):

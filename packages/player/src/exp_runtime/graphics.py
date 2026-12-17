@@ -54,6 +54,14 @@ def input_kind():
     return 'touch' if touch_screen else 'mouse'
 
 
+def _story_input():
+    return input_kind()
+
+
+from . import addon_help as _addon_help                     # (stories' input words follow it: addon_help.story)
+_addon_help.input_source = _story_input
+
+
 def vibration_source():
     """What General's Vibration would vibrate: 'device' (a phone's vibrator), 'controller' (only a connected
     controller: Options shows the switch on its Controller page), or None."""

@@ -48,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import brew  # noqa: E402
 import newrules  # noqa: E402
 import shw  # noqa: E402
+import shw_full  # noqa: E402
 from brew import get_global, set_global, set_word  # noqa: E402
 from exp_runtime.addons import RESOURCE as ADDON_RECORD, requires_bytes  # noqa: E402
 from exp_runtime.brew_services import BREW_CATCH, BREW_MINIGAMES_QUERY, ORBIT  # noqa: E402
@@ -56,8 +57,9 @@ from exp_runtime.episode_version import RESOURCE as VERSION_RECORD, version_byte
 from exp_runtime.exp import ExpArchive, Metadata, encode_exp  # noqa: E402
 from kiwi_rewrite import Rewriter  # noqa: E402
 
-PACK, EPISODE, VERSION = 31700, 2, 2      # episode 2: the full chapter (shw_full.py) is 1 (owner, 2026-11-14); 2: the card on
-                                          # SHS HD's sunset city (2026-11-19)
+PACK, EPISODE, VERSION = 31700, 2, 3      # episode 2: the full chapter (shw_full.py) is 1 (owner, 2026-11-14); 2: the card on
+                                          # SHS HD's sunset city (2026-11-19); 3: its catch page in this player's words
+                                          # (shw_full.INPUT_EDITS, 2026-12-17)
 TITLE, SUFFIX = 'The Bright Lights (Lite)', ' (SHW)'
 ADDON_REQUIRED = 4                      # shshw: the catch star by number and the map star badge
 SCRIPT, STORY = 10002, 25001
@@ -126,7 +128,7 @@ def set_result(s, value):
 class Lite:
     def __init__(self, raw, shw_spec):
         self.spec = shw_spec
-        self.program = brew.rewrite_strings(decode_program(brew.upgrade(raw)), tidy)
+        self.program = shw_full.input_words(brew.rewrite_strings(decode_program(brew.upgrade(raw)), tidy))
         self.r = Rewriter(self.program, zero_gap=True)
         self.page_line, self.page_text = self.catch_page()
 
