@@ -92,6 +92,7 @@ class HdFootballRenderer:
         self.cosmetic = random.Random(0)
         self.stars = []
         self.star_key = self.star_start = None
+        self.shown = str
 
     # -- assets ---------------------------------------------------------
     # General's Aspect Ratio (owner, 2026-11-11: the native games fit the screen). In a frame of another shape the canvas
@@ -535,7 +536,7 @@ class HdFootballRenderer:
         if alpha > 0 and scale > 0:
             # The same picture until the side, the instruction or the legend changes: kept, not drawn again each frame
             # (about 10 ms of a g54 frame under the profiler, its paragraph a glyph at a time, 2026-12-10).
-            key = (game.defense, game.instruction, tuple(legend_codes(game)), strings[77 if game.defense else 76],
+            key = (game.defense, self.shown(game.instruction), tuple(legend_codes(game)), strings[77 if game.defense else 76],
                    strings[166], strings[165])
             kept = self.__dict__.get('_help_kept')
             if kept is None or kept[0] != key:
@@ -570,7 +571,7 @@ class HdFootballRenderer:
             self.text('white', strings[166], mx + 36, my + 360)
             best = strings[165]
             self.text('white', best, mx + 578 - self.font('white').width(best), my + 360)
-            self.paragraph(game.instruction, mx + 50, my + 50, 512)
+            self.paragraph(self.shown(game.instruction), mx + 50, my + 50, 512)
             codes = legend_codes(game)
             step = 434 // (len(codes) - 1) if len(codes) > 1 else 0
             for i, code in enumerate(codes):
@@ -598,6 +599,9 @@ class HdFootballRenderer:
     # -- frame ----------------------------------------------------------
     def draw(self, target, session):
         game = session.engine.football
+        # (Story Corrections: the coach's instruction is the script's text as the game reads it; shown as the game shows
+        # a word game's banner, engine.shown_raw, so the switch applies to it and to a save made mid-game; 2026-12-16)
+        self.shown = getattr(session.engine, 'shown_raw', str)
         size = self.canvas_size()
         if self.canvas.get_size() != size:
             self.canvas = pygame.Surface(size).convert()

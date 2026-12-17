@@ -21,6 +21,7 @@ from ..ui_assets import ImagePack, Raster, read_ui
 class FootballRenderer:
     def __init__(self, resources, text, art):
         self.resources, self.text, self.art = resources, text, art
+        self.shown = str
         self.canvas = pygame.Surface((320, 480)).convert(32)
 
     @lru_cache(maxsize=1)
@@ -269,7 +270,7 @@ class FootballRenderer:
             # BM labels follow the moving panel, but do not inherit its scale.
             self.label(strings[77 if game.defense else 76], m.x + 97, m.y - 6,
                        width=166, style=TITLE_STYLE, center=True)
-            self.label(game.instruction, m.x + 25, m.y + 26, width=256, style=HELP_STYLE)
+            self.label(self.shown(game.instruction), m.x + 25, m.y + 26, width=256, style=HELP_STYLE)
             self.label(strings[166], m.x + 18, m.y + 183)
             best = self.text.layout(FONT, strings[165], 320, LABEL_STYLE)
             self.label(strings[165], m.x + 289 - best.width, m.y + 183)
@@ -300,6 +301,9 @@ class FootballRenderer:
 
     def draw(self, target, session):
         game = session.engine.football
+        # (Story Corrections: the coach's instruction is the script's text as the game reads it; shown as the game shows
+        # a word game's banner, engine.shown_raw, so the switch applies to it and to a save made mid-game; 2026-12-16)
+        self.shown = getattr(session.engine, 'shown_raw', str)
         self.canvas.fill((0, 0, 0))
         self.field(game)
         self.targets(game)

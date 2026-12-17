@@ -45,6 +45,48 @@ class FootballLayoutTests(unittest.TestCase):
         self.assertEqual([score_strip(w, 0) for w in (0, 9, 10, 31, 32)],
                          [(-40, 51), (-40, 51), (-39, 62), (-39, 62), (-38, 73)])
 
+    def test_the_coach_instruction_is_shown_as_the_engine_shows_it(self):
+        # Story Corrections (2026-12-16): Football Star's coach tips are script text the help panel draws; both
+        # renderers show them through engine.shown_raw, so the switch (and a save made mid-game) applies to them.
+        from exp_runtime.shs.desktop_football import FootballRenderer
+        g = game_session().engine.football
+        g.instructions[g.plan_index] = 'Ok kid, no more warm up.'
+        renderer = FootballRenderer.__new__(FootballRenderer)
+        renderer.shown = lambda text: text.replace('Ok kid', 'Ok, kid')
+        labels = []
+        renderer.strings = lambda: {i: '' for i in range(60, 170)}
+        renderer.frame = lambda index: SimpleNamespace(get_width=lambda: 92, get_height=lambda: 100)
+        renderer.node = renderer.blit = lambda *args, **kwargs: None
+        renderer.label = lambda text, *args, **kwargs: labels.append(text)
+        renderer.text = SimpleNamespace(layout=lambda *args: SimpleNamespace(width=0))
+        renderer.atlas = lambda: SimpleNamespace(literals=lambda frame: ((0, 0, 0),))
+        from unittest import mock
+        motion = SimpleNamespace(x=0, y=0, scale=1., alpha=1., coach_x=0, coach_alpha=1.)
+        with mock.patch('exp_runtime.shs.desktop_football.help_motion', lambda *args, **kwargs: motion):
+            renderer.help(g)
+        self.assertIn('Ok, kid, no more warm up.', labels)
+        self.assertNotIn('Ok kid, no more warm up.', labels)
+        self.assertEqual(FootballRenderer(None, None, None).shown('x'), 'x')     # (no session yet: as the script has it)
+
+    @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+    def test_hd_help_panel_shows_the_instruction_as_the_engine_shows_it(self):
+        os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
+        import pygame
+        pygame.display.init(); pygame.display.set_mode((1, 1))
+        from exp_runtime.desktop_football_hd import HdFootballRenderer
+        g = game_session().engine.football
+        g.instructions[g.plan_index] = 'Ok kid, no more warm up.'
+        renderer = HdFootballRenderer.__new__(HdFootballRenderer)
+        renderer.shown = lambda text: text.replace('Ok kid', 'Ok, kid')
+        drawn = []
+        renderer.atlas = lambda name: SimpleNamespace(draw=lambda *args, **kwargs: None)
+        renderer.text = lambda *args, **kwargs: None
+        renderer.font = lambda name: SimpleNamespace(width=lambda text: 0)
+        renderer.paragraph = lambda text, *args: drawn.append(text)
+        renderer.canvas = None
+        renderer.help_group(g, {i: '' for i in range(60, 170)})
+        self.assertEqual(drawn, ['Ok, kid, no more warm up.'])
+
     def test_team_and_help_content_follow_all_six_script_plans(self):
         g = game_session().engine.football
         strings = {i: f'Label {i}' for i in range(42, 180)}

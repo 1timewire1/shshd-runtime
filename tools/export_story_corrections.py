@@ -1,6 +1,6 @@
 """Export Story Corrections' text fixes (packages/engine/src/exp_runtime/story_corrections_data.py) from the approved
-proofreading sets (reference/corrections-review/data: all_changes.json for SHS, cod_changes.json for Cause of Death;
-reference/CORRECTIONS_PLAN.md).
+proofreading sets (reference/corrections-review/data: all_changes.json and addon_changes.json for SHS and its add-on
+games, cod_changes.json for Cause of Death; reference/CORRECTIONS_PLAN.md).
 
     python tools/export_story_corrections.py --reference DIR --shs-library SHS --cod-library COD
 
@@ -34,7 +34,13 @@ SHS_PACKS = frozenset({5, 7, 10, 100, 101, 201, 301, 401, 501, 601, 701, 801, 90
                        1501, 1601, 1701, 1801, 1901, 2000, 2001, 2002, 2101, 2301, 2401, 3000, 4000, 5000, 9000, 10000,
                        11000, 12000, 23345})
 COD_PACKS = frozenset({7, 101, 1001, 1201, 1301, 1501, 20000})
-SOURCES = (('shs', 'all_changes.json', SHS_PACKS), ('cod', 'cod_changes.json', COD_PACKS))
+# The add-on games read so far (CORRECTIONS_PLAN.md, "Add-on games"), and the bundled originals the first read missed:
+# Football Star (0), Battle of the Schools (300), New Rules (31300), Xbox 360 (31400), SHS '11 (31600), Surviving
+# Hollywood (31700). Their own fixes are in addon_changes.json; a line exactly the same as a reviewed original's takes
+# that original's fix here too (owner, 2026-12-16).
+SHS_ADDON_PACKS = frozenset({0, 300, 31300, 31400, 31600, 31700})
+SOURCES = (('shs', ('all_changes.json', 'addon_changes.json'), SHS_PACKS | SHS_ADDON_PACKS),
+           ('cod', ('cod_changes.json',), COD_PACKS))
 
 
 def strings(program):
@@ -90,9 +96,10 @@ def main():
     args = parser.parse_args()
     names, lines, problems = {}, {}, []
     counts = {}
-    for game, source, packs in SOURCES:
+    for game, sources, packs in SOURCES:
         where = library_lines(args.shs_library if game == 'shs' else args.cod_library, packs)
-        changes = json.loads((args.reference / 'data' / source).read_text(encoding='utf-8'))
+        changes = [change for source in sources
+                   for change in json.loads((args.reference / 'data' / source).read_text(encoding='utf-8'))]
         counts[game] = 0
         for change in changes:
             old, new = (change['line'].replace('\\n', '\n'), change['fixed'].replace('\\n', '\n'))
