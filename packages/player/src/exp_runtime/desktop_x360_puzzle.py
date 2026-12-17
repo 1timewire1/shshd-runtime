@@ -9,6 +9,7 @@ import math
 import random
 
 from . import graphics as pygame
+from .addon_help import prompt
 from . import motion as ui_motion
 from .desktop_x360_slot import FRAME, X360SlotRenderer
 from .x360_games import CLOSING, OPENING, OPENING_MS, READY, TIME_UP
@@ -148,11 +149,11 @@ class X360PuzzleRenderer(X360SlotRenderer):
         self._numbers(surface, specs, game)
         words = specs['slot']
         if game.phase == READY:
-            self._lines(surface, words, ((HINT_TEXT, 330, 40), (START_TEXT, 410, 56)))
+            self._lines(surface, words, ((HINT_TEXT, 330, 40), (prompt(START_TEXT, pygame.input_kind()), 410, 56)))
         elif game.phase == TIME_UP:
             self._lines(surface, words, ((TIME_UP_TEXT, 380, 80),), veil=False)     # (the board is still clearing)
         elif game.phase == SHOWING_SCORE or game.phase == CLOSING:
-            self._lines(surface, words, ((f'Your score: {game.score}', 340, 64), (CONTINUE_TEXT, 430, 44)))
+            self._lines(surface, words, ((f'Your score: {game.score}', 340, 64), (prompt(CONTINUE_TEXT, pygame.input_kind()), 430, 44)))
 
     @staticmethod
     def _cell_centre(i, j):

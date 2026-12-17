@@ -898,6 +898,23 @@ Keys are lower case letters, digits and `_`, and not one of the settings' own va
 `cod`: `addon_features.RESERVED_KEYS`). A choice's `name` is what the settings show. A broken manifest is refused at import,
 with the reason.
 
+### Help pages
+
+`help.json` (resource 26947), version 1: the Help pages of the add-on games the addon belongs to, which the pause menu's and
+the main menu's Help & About show for that game in place of Surviving High School's or Cause of Death's
+(`addon_help.py`). Each game key (the chooser's: `nr`, `shw`, `chc`...) lists its pages in order, each a title and a body:
+
+    {"version": 1,
+     "games": {"nr": [{"title": "Instructions", "body": "..."},
+                      {"title": "Controls", "body": "{Tap} a choice to pick it. {Pause} to pause."}]}}
+
+A body breaks into paragraphs at blank lines, as the other Help pages do. A phrase in braces names the player's input in
+three forms, touch screen, mouse and controller, `{Touch the screen|Click|Press A}`; a few have names: `{tap}` / `{Tap}`
+(tap, click, press A), `{tapping}`, `{taps}`, `{touch}` / `{Touch}` (touch, click, choose) and `{pause}` / `{Pause}` (how
+to open the pause menu). The player's own "In This Player" page follows the game's pages. A game whose addon has none shows
+that page and a short About instead. The first addon in the library with pages for a game wins; a record that can't be read
+is skipped, with a warning in the log.
+
 ### Rounds
 
 An addon's rounds are in Secret in the Shadows' spec format (`ch2rounds`: scenes, sprite packs, objects as `[name, kind,

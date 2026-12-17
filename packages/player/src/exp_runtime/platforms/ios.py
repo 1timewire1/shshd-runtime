@@ -111,6 +111,7 @@ class Host:
         desktop_episode_picker.BACKGROUND_PREVIEWS = True
         graphics.native_controls = []               # the options' switches and sliders are UIKit's (controls)
         graphics.device_name = device_name          # Sync Devices' name for this device (not the socket's "localhost")
+        graphics.touch_screen = True                # (Help says "tap": addon_help.fill)
         self.directory = Path(directory)
         # Backups (Back Up Progress, a sync's "before sync" one) and exported episodes in the app's Documents, which
         # the Files app shows: the default (home's Downloads, else home) is the app's container on iOS, where the app

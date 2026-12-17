@@ -13,6 +13,7 @@ extends: the same deck, arm, digits, countdown and fade).
 Josh doesn't dance here: he's battling. Nothing here decides anything in the game.
 """
 from . import graphics as pygame
+from .addon_help import prompt
 from .desktop_x360_diss import (FRAME, START_FONT, START_HEIGHT, START_TEXT, START_Y, TUTORIAL_PROMPT_MS,
                                 TUTORIAL_PROMPT_Y, X360DissRenderer)
 from .x360_battle import NO_WORD, SECONDS
@@ -84,7 +85,7 @@ class X360BattleRenderer(X360DissRenderer):
         self._tier(surface, game, now)
         self._taunt(surface, game, now)
         if game.phase == READY:
-            words = self._text(START_TEXT, START_HEIGHT, font=START_FONT)
+            words = self._text(prompt(START_TEXT, pygame.input_kind()), START_HEIGHT, font=START_FONT)
             surface.blit(words, words.get_rect(center=(FRAME[0] // 2, round(START_Y * self.k))))
         if game.phase == COUNTDOWN:
             self._countdown_digit(surface, game)
@@ -248,6 +249,6 @@ class X360BattleRenderer(X360DissRenderer):
             self.blit(surface, image, x, top, anchor='midtop')
             top += h
         if t >= TUTORIAL_PROMPT_MS:
-            words = self._text(START_TEXT, START_HEIGHT, font=START_FONT)
+            words = self._text(prompt(START_TEXT, pygame.input_kind()), START_HEIGHT, font=START_FONT)
             surface.blit(words, words.get_rect(center=(FRAME[0] // 2, TUTORIAL_PROMPT_Y)))
 

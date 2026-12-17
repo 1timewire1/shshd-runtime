@@ -1,0 +1,186 @@
+"""Each game's own Help, and Help in the words of the input in use (addon_help.py; ADDON_HELP_PLAN.md, owner 2026-12-17)."""
+import importlib.util
+import json
+import os
+import re
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from exp_runtime import addon_help
+from exp_runtime.addon_help import CONTROLLER, MOUSE, TOUCH, HelpError, fill, game_pages, parse, prompt
+
+
+class FakeLibrary:
+    def __init__(self, resources):
+        self.addons = [dict(addon=name) for name in resources]
+        self.resources = resources
+        self.reads = 0
+
+    def addon_resource(self, addon, resource_id):
+        self.reads += 1
+        return self.resources[addon].get(resource_id)
+
+
+def record(games):
+    return json.dumps({'version': 1, 'games': games}).encode()
+
+
+class InputTokenTests(unittest.TestCase):
+    def test_named_phrases_and_three_forms(self):
+        text = '{Tap} a choice, or {pause}. {Touch the screen|Click|Press A} to continue.'
+        self.assertEqual(fill(text, TOUCH),
+                         'Tap a choice, or tap the gear icon in the lower left corner of the screen. Touch the screen to continue.')
+        self.assertEqual(fill(text, MOUSE), 'Click a choice, or press Escape or click the gear icon in the lower left corner. '
+                                            'Click to continue.')
+        self.assertEqual(fill(text, CONTROLLER), 'Press A a choice, or press Start. Press A to continue.')
+
+    def test_other_braces_and_plain_text_pass_through(self):
+        self.assertEqual(fill('{a|b} and {unknown}', TOUCH), '{a|b} and {unknown}')
+        self.assertEqual(fill('No tokens here.', CONTROLLER), 'No tokens here.')
+        self.assertEqual(fill('', TOUCH), '')
+        self.assertEqual(fill('{tap}', 'something else'), 'click')       # (an unknown input reads as the mouse)
+
+    def test_the_apps_own_prompts(self):
+        self.assertEqual(prompt('Touch the screen to continue', TOUCH), 'Touch the screen to continue')
+        self.assertEqual(prompt('Touch the screen to continue', MOUSE), 'Click to continue')
+        self.assertEqual(prompt('Touch the screen to continue', CONTROLLER), 'Press A to continue')
+        self.assertEqual(prompt('Touch choice before time runs out', CONTROLLER), 'Choose before time runs out')
+        self.assertEqual(prompt('Press OK to start', TOUCH), 'Tap to start')
+        self.assertEqual(prompt('Press OK to continue', MOUSE), 'Click to continue')
+        self.assertEqual(prompt('Anything else', CONTROLLER), 'Anything else')
+        self.assertIsNone(prompt(None, TOUCH))
+
+    def test_every_prompt_and_phrase_has_three_forms_and_no_braces_left(self):
+        for text in list(addon_help.PROMPTS.values()) + ['{%s}' % key for key in addon_help.WORDS]:
+            for kind in addon_help.INPUTS:
+                self.assertNotIn('{', fill(text, kind), (text, kind))
+
+    def test_the_input_in_use(self):
+        from exp_runtime import graphics
+        with patch.object(graphics, 'controller_connected', return_value=False), patch.object(graphics, 'touch_screen', False):
+            self.assertEqual(graphics.input_kind(), MOUSE)
+        with patch.object(graphics, 'controller_connected', return_value=False), patch.object(graphics, 'touch_screen', True):
+            self.assertEqual(graphics.input_kind(), TOUCH)
+        with patch.object(graphics, 'controller_connected', return_value=True), patch.object(graphics, 'touch_screen', True):
+            self.assertEqual(graphics.input_kind(), CONTROLLER)
+
+
+class HelpRecordTests(unittest.TestCase):
+    def test_parse(self):
+        pages = parse(record({'nr': [{'title': 'Instructions', 'body': 'Read.'}, {'title': 'Controls', 'body': '{Tap}.'}]}))
+        self.assertEqual(pages, {'nr': (('Instructions', 'Read.'), ('Controls', '{Tap}.'))})
+        for bad in (b'not json', json.dumps({'version': 2, 'games': {}}).encode(), record({}), record({'nr': []}),
+                    record({'nr': [{'title': '', 'body': 'x'}]}), record({'nr': [{'title': 'T'}]}), json.dumps([1]).encode()):
+            with self.assertRaises(HelpError):
+                parse(bad)
+
+    def test_the_first_add_on_with_a_games_pages_wins_and_a_broken_one_is_skipped(self):
+        library = FakeLibrary({'broken': {addon_help.HELP: b'{'},
+                               'none': {},
+                               'a': {addon_help.HELP: record({'nr': [{'title': 'A', 'body': ''}]})},
+                               'b': {addon_help.HELP: record({'nr': [{'title': 'B', 'body': ''}],
+                                                              'shw': [{'title': 'S', 'body': ''}]})}})
+        with self.assertLogs(level='WARNING'):
+            self.assertEqual(game_pages(library, 'nr'), (('A', ''),))
+        self.assertEqual(game_pages(library, 'shw'), (('S', ''),))
+        self.assertIsNone(game_pages(library, 'x360'))
+        reads = library.reads
+        game_pages(library, 'nr')                        # (kept until the add-on list changes)
+        self.assertEqual(library.reads, reads)
+        library.addons = [dict(addon='b')]
+        self.assertEqual(game_pages(library, 'nr'), (('B', ''),))
+        self.assertIsNone(game_pages(None, 'nr'))
+        self.assertIsNone(game_pages(library, None))
+
+
+class SmartphoneHelpTests(unittest.TestCase):
+    # The apps' own Controls text (the string banks') is not in the project; these are its touch sentences.
+    SHS = ('BASICS\n\nTouch the screen to fast forward text. \n\nTouch the screen again to continue. \n\nOccasionally... '
+           'Touch the appropriate menu option to make a selection. \nTouch the desired menu option to select it.\n'
+           'For portrait selection, touch your desired portrait and then touch the confirmation checkmark.\n'
+           'Touch the gear icon in the lower left corner of the screen to pause the game\n'
+           'Find target words by dragging your finger across the appropriate letters in the grid.\nSelect icons by touching them. ')
+
+    def test_the_controls_pages_name_each_input(self):
+        from exp_runtime.help_text_overrides import controls_text
+        body = controls_text(self.SHS)
+        self.assertEqual(fill(body, TOUCH), self.SHS)              # (a touch screen reads the app's own words)
+        mouse, pad = fill(body, MOUSE), fill(body, CONTROLLER)
+        for text in (mouse, pad):
+            self.assertNotRegex(text, r'(?i)\btouch|\{')
+        self.assertIn('Click to fast forward text.', mouse)
+        self.assertIn('Press A to fast forward text.', pad)
+        self.assertIn('Press Start to pause the game', pad)
+        self.assertIn('Press Escape, or click the gear icon', mouse)
+        self.assertIn('Select icons by clicking them.', mouse)
+
+    def test_the_add_on_pages_fill_for_each_input(self):
+        from exp_runtime.help_text_overrides import ADDON_GAME_HELP
+        for _, body in ADDON_GAME_HELP.values():
+            for kind in addon_help.INPUTS:
+                self.assertIsNone(re.search(r'\{[^{}]*\}', fill(body, kind)), (body[:40], kind))
+
+
+@unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+class PauseHelpTests(unittest.TestCase):
+    def setUp(self):
+        os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
+        from exp_runtime import desktop_pause_hd as module
+        self.module = module
+        self.menu = module.HdPauseMenu.__new__(module.HdPauseMenu)
+        self.menu.state = module.PauseState()
+        self.menu.main_menu = False
+        self.library = FakeLibrary({'shsnr': {addon_help.HELP: record({'nr': [
+            {'title': 'Instructions', 'body': 'Play ~game~.'}, {'title': 'Controls', 'body': '{Tap} a key.'}]})}})
+        self.menu.resources = SimpleNamespace(library=self.library)
+        strings = [''] * 273
+        strings[133], strings[134], strings[16] = 'Introduction', 'Controls', 'About'
+        self.strings = strings
+        from exp_runtime import graphics
+        for item in (patch.object(graphics, 'controller_connected', return_value=False),
+                     patch.object(graphics, 'touch_screen', False)):
+            item.start()
+            self.addCleanup(item.stop)
+
+    def test_shs_and_cod_leave_out_network_and_push(self):
+        self.assertEqual(self.menu.help_order(), ('intro', 'controls', 'airing', 'demand', 'about'))
+        self.menu.main_menu = True
+        self.assertEqual(self.menu.help_order(), ('intro', 'controls', 'airing', 'demand', 'about', 'privacy'))
+
+    def test_an_add_on_games_own_pages_then_this_players(self):
+        self.menu.help_game, self.menu.help_game_title = 'nr', 'New Rules'
+        self.assertEqual(self.menu.help_order(), ('help:0', 'help:1', 'player'))
+        self.assertEqual(self.menu.text_lines('help:0'), ('Instructions', 'Play New Rules.'))
+        self.assertEqual(self.menu.text_lines('help:1'), ('Controls', 'Click a key.'))
+        self.assertEqual(self.menu.help_label('help:1', self.strings), 'Controls')
+        title, body = self.menu.text_lines('player')
+        self.assertEqual(title, 'In This Player')
+        self.assertTrue(body.startswith('New Rules plays here in SHSHD Runtime'))
+        self.assertIsNone(self.menu.help_page('help:9'))
+        self.assertEqual(self.menu.help_label('intro', self.strings), 'Introduction')
+
+    def test_a_game_without_its_own_has_this_players_page_and_an_about(self):
+        self.menu.help_game, self.menu.help_game_title = 'x360', 'Xbox 360'
+        self.assertEqual(self.menu.help_order(), ('player', 'help:about'))
+        title, body = self.menu.text_lines('help:about')
+        self.assertEqual(title, 'About')
+        self.assertTrue(body.startswith(f'Xbox 360 is played in SHSHD Runtime {self.module.VERSION}'))
+
+    def test_layout_reads_the_game_from_its_settings(self):
+        with patch.object(self.module.HdPauseMenu, 'screen_layout', lambda *a, **k: (None, [])):
+            self.menu.slide = None
+            self.menu.layout(dict(help_game='nr', help_game_title='New Rules'))
+            self.assertEqual((self.menu.help_game, self.menu.help_game_title), ('nr', 'New Rules'))
+            self.menu.layout({})
+            self.assertIsNone(self.menu.help_game)
+
+    def test_a_game_page_steps_back_to_help(self):
+        self.menu.help_game = 'nr'
+        self.menu.state.screen = 'help:1'
+        self.assertFalse(self.menu.back())
+        self.assertEqual(self.menu.state.screen, 'help')
+
+
+if __name__ == '__main__':
+    unittest.main()

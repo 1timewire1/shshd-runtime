@@ -28,7 +28,7 @@ Airdates are approximate in a few cases. See the 'Now Airing' section for more i
 
 Play My Episodes
 
-'Play/Resume' opens the tile grid selector instead, grouped the same way, with a preview thumbnail for each episode. Either screen works the same way: tap an episode to start or continue it."""),
+'Play/Resume' opens the tile grid selector instead, grouped the same way, with a preview thumbnail for each episode. Either screen works the same way: {tap} an episode to start or continue it."""),
     'about': ('About', """By purchasing and/or using this application, you agree to the terms of the End User License Agreement and EA's Privacy Policy and Terms of Service.
 
 Cause of Death © 2011-2014 Electronic Arts Inc.
@@ -88,7 +88,7 @@ An episode marked 'SD' comes from the Standard (non-HD) release. Its art is auto
 
 Play My Episodes
 
-'Play/Resume' opens the HD exclusive tile grid selector instead, grouped the same way, with a preview thumbnail for each episode. Either screen works the same way: tap an episode to start or continue it."""),
+'Play/Resume' opens the HD exclusive tile grid selector instead, grouped the same way, with a preview thumbnail for each episode. Either screen works the same way: {tap} an episode to start or continue it."""),
     'about': ('About', """Surviving High School © 2011-2014 Electronic Arts Inc. All Rights Reserved. Electronic Arts, EA and the EA logo are trademarks or registered trademarks of Electronic Arts Inc. in the United States and/or other countries. EA™ is an Electronic Arts™ brand.
 
 This is an unofficial fan preservation project, not affiliated with or endorsed by Electronic Arts or Centerscore Inc.
@@ -168,3 +168,60 @@ Join the Surviving High School Discord: https://discord.gg/reJT83aAeD
 
 Open-source components and their licences are listed in THIRD_PARTY_NOTICES.txt, which comes with the app."""),
 }
+
+
+# shshd-runtime: the Help of an add-on game (ADDON_HELP_PLAN.md B; owner, 2026-12-17). Its own pages ride in its add-on
+# (addon_help.HELP); this player's page follows them, and a game whose add-on has none shows this page and a short About
+# ('about', with ~game~ for its title). Bodies take the input token (addon_help.fill).
+ADDON_GAME_HELP = {
+    'player': ('In This Player', """~game~ plays here in SHSHD Runtime, an independent player that brings it to today's phones, tablets and computers. Its stories are translated from the original, and anything the original did with a phone's keys is done here as on the rest of the app.
+
+Reading
+{Tap the screen|Click|Press A} to show a line at once, and again to continue.
+
+Choices
+{Tap an option to choose it|Click an option to choose it|Highlight an option with the D-pad and press A to choose it}. Timed choices must be made before the timer runs out.
+
+Mini-games
+Where the original asked for its keys, {tap|click|press A} instead: on the game's pieces, or anywhere on the screen to do what its OK key did. Options can ask before each mini-game whether to play it or skip it (Ask to Skip Mini-Games).
+
+Pausing and saving
+{Pause} to pause the game. Your progress is saved as you play, and the pause menu can also Save Progress and Load Progress. With Skip Ahead on in Options, it can skip ahead to the next choice and Undo back to an earlier one.
+
+Other devices
+Options' Data Management can send your progress to another of your devices on the same network (Sync Devices)."""),
+    'about': ('About', """~game~ is played in SHSHD Runtime ~version~, an independent player. Its stories are translated from the original game, which you supply; the original's own Help comes with this game's add-on, so update the add-on to see it."""),
+}
+
+
+# shshd-runtime: the input's words in the apps' own Controls pages (owner, 2026-12-17; ADDON_HELP_PLAN.md decision 2).
+# Each touch phrase of SHS HD's and Cause of Death's own text (their string banks, 137) is shown in the input token's
+# three forms (addon_help.fill: touch screen, mouse, controller); the rest of the page is the app's own, as it was.
+CONTROLS_WORDS = (
+    ('Touch the screen to fast forward', '{Touch the screen|Click|Press A} to fast forward'),
+    ('Touch the screen again', '{Touch the screen|Click|Press A} again'),
+    ('Touch the appropriate menu option', '{Touch the appropriate menu option|Click the appropriate menu option|Highlight the '
+                                          'appropriate menu option with the D-pad and press A}'),
+    ('Touch the desired menu option to select it',
+     '{Touch the desired menu option|Click the desired menu option|Highlight the desired menu option and press A} to select it'),
+    ('touch your desired portrait and then touch the confirmation checkmark',
+     '{touch your desired portrait and then touch the confirmation checkmark|click your desired portrait and then click the '
+     'confirmation checkmark|bring your desired portrait to the front with the D-pad and press A}'),
+    ('Touch the gear icon in the lower left corner of the screen',
+     '{Touch the gear icon in the lower left corner of the screen|Press Escape, or click the gear icon in the lower left '
+     'corner of the screen,|Press Start}'),
+    ('dragging your finger across the appropriate letters in the grid',
+     '{dragging your finger across the appropriate letters in the grid|dragging across the appropriate letters in the '
+     'grid|holding A on the first letter and moving across the rest with the D-pad (Options\' Controller page has another '
+     'way)}'),
+    ('Select icons by touching them',
+     'Select icons by {touching them|clicking them|pressing the button in their place on the field: the face buttons for the '
+     'middle of each edge, the bumpers and triggers for the corners, the right stick for the center}'),
+)
+
+
+def controls_text(body):
+    """An app's own Controls page (its bank text) with CONTROLS_WORDS' tokens in place of its touch phrases."""
+    for phrase, token in CONTROLS_WORDS:
+        body = body.replace(phrase, token)
+    return body

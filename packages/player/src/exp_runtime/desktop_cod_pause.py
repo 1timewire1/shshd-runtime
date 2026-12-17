@@ -32,6 +32,8 @@ from . import graphics as pygame
 from .content import ContentError
 from .desktop_cod_menu import draw_cod_card
 from .desktop_pause_skin import StorySkinPause
+from . import addon_help
+from .help_text_overrides import controls_text
 from .desktop_pause_hd import (COD_JOURNAL_LABEL, BORDER, FOOT, HEADER, PANEL_W, PANEL_X, PAGES, S, SWITCH_LABELS, UPSTREAM_VERSION, VERSION,
                                HdPauseMenu)
 from .menu import MenuStrings
@@ -96,6 +98,9 @@ class CodPauseMenu(StorySkinPause, HdPauseMenu):
         from .help_text_overrides import COD_HELP_TEXT_OVERRIDES
         if page in self.text_pages:                     # one the host wrote (show_text)
             return self.text_pages[page][:2]
+        found = self.help_page(page)                    # (an add-on game's: Claire Hart's)
+        if found is not None:
+            return found
         override = COD_HELP_TEXT_OVERRIDES.get(page)
         if override is not None:
             title, body = override
@@ -103,7 +108,10 @@ class CodPauseMenu(StorySkinPause, HdPauseMenu):
             title_id, body_id = self.PAGES[page]
             strings = self.strings()
             title, body = strings[title_id], strings[body_id].replace('\x02', '™')
-        return title, body.replace('~259~', VERSION).replace('~276~', VERSION).replace('~upstream~', UPSTREAM_VERSION)
+        body = body.replace('~259~', VERSION).replace('~276~', VERSION).replace('~upstream~', UPSTREAM_VERSION)
+        if page == 'controls':                          # (its own text, with the input's words: owner, 2026-12-17)
+            body = controls_text(body)
+        return title, addon_help.fill(body, pygame.input_kind()) if override is not None or page == 'controls' else body
 
     @lru_cache(maxsize=1)
     def hd_pieces(self):

@@ -651,8 +651,9 @@ class CodPauseTests(unittest.TestCase):
 
     def test_help_lists_cods_pages_and_back_steps_out(self):
         self.menu.state.screen = 'help'
-        self.assertEqual([c for _, c in self.buttons()][:6],
-                         [('pause_open', page) for page in ('intro', 'controls', 'airing', 'demand', 'network', 'about')])
+        # (Network is hidden: owner, 2026-12-17, ADDON_HELP_PLAN.md decision 7)
+        self.assertEqual([c for _, c in self.buttons()][:5],
+                         [('pause_open', page) for page in ('intro', 'controls', 'airing', 'demand', 'about')])
         self.menu.state.screen = 'intro'
         self.assertIn(('pause_back',), [c for _, c in self.buttons()])
         self.assertEqual(self.menu.text_lines('intro'), ('Introduction', 'Welcome.'))

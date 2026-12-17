@@ -77,12 +77,13 @@ GRID_TEXT = dict(
 # Creator its own pictures (OWN_ICON and up; owner, 2026-11-17), which a player without '11's addon draws in the HD word game's look.
 SHEET_ICONS = 14
 OWN_ICON = 26000
+# (its taps take the input token, addon_help.fill: tap, click or press A)
 REFLEX_TEXT = dict(
-    goal='Tap the right icons as quickly as you can.',
+    goal='{Tap} the right icons as quickly as you can.',
     gauge='The gauge shows two icons: the right one at its right end, the wrong one at its left.',
-    select='Tap right icons on the grid below to fill the gauge.',
+    select='{Tap} right icons on the grid below to fill the gauge.',
     bars='An icon shows one, two or three bars. The more bars a right icon has, the more it fills the gauge.',
-    penalty='A wrong icon with more bars costs you more, so tap with care.',
+    penalty='A wrong icon with more bars costs you more, so {tap} with care.',
     skull='Avoid the skull: it costs you the most.',
     ready='Ready to try the real thing? Good luck!')
 

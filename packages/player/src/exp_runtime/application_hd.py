@@ -470,6 +470,9 @@ class HdShell:
         for key in ADDON_ROWS - allowed:
             settings.pop(key, None)
         settings['addon_game'] = self.app.game_view is not None
+        if self.app.game_view is not None:              # (its Help & About: ADDON_HELP_PLAN.md B2)
+            settings['help_game'] = self.app.game_view['sub']
+            settings['help_game_title'] = self.app.game_view['title']
         # Data Management's rows (main menu only).
         if self.app.library.listed_addons:
             settings['manage_addons'] = True

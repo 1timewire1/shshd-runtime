@@ -17,6 +17,7 @@ import io
 import threading
 
 from . import graphics as pygame
+from .addon_help import prompt
 from . import motion as ui_motion
 from .desktop_nr_arena_x360 import animation_source
 from .desktop_x360_slot import FRAME, X360SlotRenderer
@@ -293,7 +294,7 @@ class X360LeashRenderer(X360SlotRenderer):
         stick = self.cell(spec['stick'][name], 0 if ui_motion.reduced() else game.anim_ms // FLIP_MS % 4)
         surface.blit(stick, stick.get_rect(center=ICON_CENTRE))
         if game.phase == READY:
-            for text, y, height in ((HINT_TEXT, HINT_Y, HINT_HEIGHT), (START_TEXT, START_Y, START_HEIGHT)):
+            for text, y, height in ((HINT_TEXT, HINT_Y, HINT_HEIGHT), (prompt(START_TEXT, pygame.input_kind()), START_Y, START_HEIGHT)):
                 line = self.text(words, text, height)
                 surface.blit(line, line.get_rect(center=(FRAME[0] // 2, y)))
         if surface is not canvas:

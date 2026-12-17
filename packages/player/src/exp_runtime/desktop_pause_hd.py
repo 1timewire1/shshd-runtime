@@ -20,7 +20,8 @@ from . import motion as ui_motion
 from PIL import Image
 
 from .desktop_pause import ease_in_out
-from .help_text_overrides import HELP_TEXT_OVERRIDES
+from .help_text_overrides import ADDON_GAME_HELP, HELP_TEXT_OVERRIDES, controls_text
+from . import addon_help
 from .menu import MenuStrings
 from .pointer import step_focus
 from .promo_lines import KINDS as PROMO_KINDS, chosen as promo_chosen, summary as promo_summary
@@ -425,6 +426,9 @@ HELP_ORDER = ('intro', 'controls', 'airing', 'demand', 'network', 'about')
 # The main menu's Help & About (menu 15 of the menu engine) also lists Push Notifications and, last, the legal page
 # (Privacy Policy / EULA / Terms & Conditions), which the main menu draws itself.
 MAIN_HELP_ORDER = ('intro', 'controls', 'airing', 'demand', 'network', 'push', 'about', 'privacy')
+# shshd-runtime: pages left out of both lists (owner, 2026-12-17, ADDON_HELP_PLAN.md decision 7): Network's online
+# features and fees and Push Notifications' badges are none of this player's.
+HIDDEN_HELP = frozenset(('network', 'push'))
 # A page that is not the pause card itself (menu-engine entrance other than 20) slides: `SHSEngine::notifyNewMenu`
 # (SHS HD 00027f1a) starts the new menu one width to the right and moves it, and the old one a width to the left, in a
 # 0.4 s UIKit ease-in-out (curve 0) with no delay (0.4 s only under a loading screen).
@@ -670,15 +674,58 @@ class HdPauseMenu:
     def text_lines(self, page):
         if page in self.text_pages:
             return self.text_pages[page][:2]
+        found = self.help_page(page)
+        if found is not None:
+            return found
         override = HELP_TEXT_OVERRIDES.get(page)
         if override is not None:
             title, body = override
-            return title, body.replace('~276~', VERSION).replace('~upstream~', UPSTREAM_VERSION)
+            return title, addon_help.fill(body.replace('~276~', VERSION).replace('~upstream~', UPSTREAM_VERSION),
+                                          pygame.input_kind())
         title_id, body_id = self.PAGES[page]
         strings = self.strings()
         # HD's string bank stores the trademark sign as control byte 2 (EA, Arts).
         body = strings[body_id].replace('~276~', VERSION).replace('', '™')
+        if page == 'controls':                      # (tap, click or press A: owner, 2026-12-17)
+            body = addon_help.fill(controls_text(body), pygame.input_kind())
         return strings[title_id], body
+
+    # -- Help & About by game (ADDON_HELP_PLAN.md B2; owner, 2026-12-17) ---------------------------------------------
+    help_game = None                # the add-on game whose Help shows (settings['help_game']), None for SHS's or CoD's
+    help_game_title = ''            # its title, for this player's pages (settings['help_game_title'])
+
+    def help_order(self):
+        """Help & About's pages: an add-on game's own (its add-on's, `help:<n>`) and this player's page; without its own,
+        this player's page and a short About. SHS's and CoD's leave out HIDDEN_HELP."""
+        if self.help_game:
+            pages = self.game_help_pages()
+            return (tuple(f'help:{i}' for i in range(len(pages))) + ('player',)) if pages else ('player', 'help:about')
+        return tuple(page for page in (MAIN_HELP_ORDER if self.main_menu else HELP_ORDER) if page not in HIDDEN_HELP)
+
+    def game_help_pages(self):
+        return addon_help.game_pages(getattr(self.resources, 'library', None), self.help_game) or ()
+
+    def help_page(self, page):
+        """(title, body) of an add-on game's Help page (`help:<n>`, 'help:about', 'player'), filled for the input in
+        use; None for any other page."""
+        if page in ('player', 'help:about'):
+            title, body = ADDON_GAME_HELP['player' if page == 'player' else 'about']
+        elif isinstance(page, str) and page.startswith('help:') and page[5:].isdigit():
+            pages = self.game_help_pages()
+            if int(page[5:]) >= len(pages):
+                return None
+            title, body = pages[int(page[5:])]
+        else:
+            return None
+        body = body.replace('~game~', self.help_game_title or 'This game').replace('~version~', VERSION)
+        return title, addon_help.fill(body, pygame.input_kind())
+
+    def help_label(self, page, strings):
+        """A Help & About row's label."""
+        if page == 'privacy':
+            return strings[170]
+        found = self.help_page(page)
+        return found[0] if found is not None else strings[self.PAGES[page][0]]
 
     # -- state ----------------------------------------------------------
     text_pages = {}                 # screen -> (title, body, parent) of the host's own text pages (show_text)
@@ -713,7 +760,7 @@ class HdPauseMenu:
                          or CHOICE_PARENTS.get(state.screen[7:], 'options'))
                         if state.screen.startswith('choice:')
                         else PAGE_PARENTS[state.screen] if state.screen in PAGE_PARENTS
-                        else 'help' if state.screen in PAGES else host[2]
+                        else 'help' if state.screen in PAGES or self.help_page(state.screen) is not None else host[2]
                         if host is not None else 'options:data' if state.screen in DATA_TITLES
                         else 'options' if state.screen.startswith('options:') else 'pause')
         if self.main_menu and state.screen == 'pause':
@@ -1023,6 +1070,7 @@ class HdPauseMenu:
         ('pause_open', 'options:<category>'), each a page of its switches and sliders. While a page slides in
         (`open` / `back`) the layer holds both cards and there are no buttons."""
         glide_scroll(self.state)                    # (a flicked page gliding on: scroll_fling)
+        self.help_game, self.help_game_title = settings.get('help_game'), settings.get('help_game_title') or ''
         layer, buttons = self.screen_layout(settings, host_rows, message=message)
         self.shown, self.drawn = layer, ((settings, host_rows), {'message': message})
         self.shown_controls = self.screen_controls
@@ -1233,13 +1281,13 @@ class HdPauseMenu:
                 buttons.append((self.footer_action(layer, bottom, action[1],
                                                    lit=focus == command or self.pressed == command), command))
         elif state.screen == 'help':
-            order = MAIN_HELP_ORDER if self.main_menu else HELP_ORDER
+            order = self.help_order()
             height = HEADER + ROW * len(order) + FOOT
             top = (self.frame_height - height) / 2
             body = self.panel(layer, top, top + height, strings[120])
             for i, page in enumerate(order):
                 y = body + i * ROW
-                self.row(layer, y, strings[170 if page == 'privacy' else self.PAGES[page][0]], background=self.row_color(i),
+                self.row(layer, y, self.help_label(page, strings), background=self.row_color(i),
                          lit=focus == ('pause_open', page))
                 buttons.append((pygame.Rect(PANEL_X, y, PANEL_W, ROW), ('pause_open', page)))
             bottom_rule = top + height - FOOT

@@ -25,6 +25,7 @@ from .desktop_word_hd import (ATLAS, EFFECT_SLOTS, FRAME, HEADING_LINES, HEADING
 from .graphics import opaque
 from .hd_gl import to_pil
 from .shs.grid_layout import clamp, ease
+from .addon_help import fill
 from .shs11_games import (GRID_TEXT, OWN_ICON, REFLEX_TEXT, SHEET_ICONS, AGE, BAD, BARS, BARS_SHOWN, BONUS_SHOWN_MS, CUE, CUE_MS, DEAL, DELAY, ENTER, ENTER_MS, FLASH_MS_WORD, GAUGE, GOAL, HIDDEN,
                           LOOK, PENALTY, PICTURE, PLAY, READY, RIGHT, RIGHT_PICTURE, SELECT, SHOWN, SHUT_MS, SHUTTING, SKULL, SKULL_PICTURE, TIME_UP, TIME_UP_MS,
                           WRONG, WRONG_PICTURE)
@@ -440,8 +441,8 @@ class Shs11HdRenderer(HdWordRenderer):
         if reflex:
             key = REFLEX_BOXES.get(game.phase) if game.tutorial and game.wait_ms <= 0 else None
             if key is not None:
-                self.box(POPUP_TITLES[name], (translated_text(self.resources, 'reflex', spec['reflex']['text'])
-                                              if spec is not None else REFLEX_TEXT)[key])
+                self.box(POPUP_TITLES[name], fill((translated_text(self.resources, 'reflex', spec['reflex']['text'])
+                                                   if spec is not None else REFLEX_TEXT)[key], pygame.input_kind()))
         else:
             key = MEMORY_BOXES.get(game.phase) if game.tutorial or game.phase == GOAL else None
             if game.tutorial and game.phase == DEAL:

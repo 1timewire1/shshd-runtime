@@ -123,6 +123,7 @@ class Host:
         # Sync Devices (sync_flow.py): the phone's name, and Wi-Fi taking broadcasts while it looks for receivers.
         self.autoclass, self.multicast = autoclass, None
         graphics.device_name, graphics.hold_multicast = self.device_name, self.hold_multicast
+        graphics.touch_screen = True                # (Help says "tap": addon_help.fill)
         # Backups (a sync's "before sync" one) where a player can reach them over USB: the app's external files
         # folder (Android/data/<package>/files), which needs no permission.
         external = self.activity.getExternalFilesDir(None)

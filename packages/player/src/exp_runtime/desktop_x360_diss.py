@@ -10,6 +10,7 @@ import io
 import math
 
 from . import graphics as pygame
+from .addon_help import prompt
 from . import motion as ui_motion
 from .desktop_nr_arena_x360 import BMFont, addon_skin, animation_source
 from .desktop_x360_deck import FX, SCORE_BOX, X360Deck
@@ -144,7 +145,7 @@ class X360DissRenderer(X360Deck):
             self._digits(surface, game, now)
         self._combo(surface, game, now)
         if game.phase == READY:
-            words = self._text(START_TEXT, START_HEIGHT, font=START_FONT)
+            words = self._text(prompt(START_TEXT, pygame.input_kind()), START_HEIGHT, font=START_FONT)
             surface.blit(words, words.get_rect(center=(FRAME[0] // 2, round(START_Y * self.k))))
         if game.phase == COUNTDOWN:
             self._countdown_digit(surface, game)
@@ -266,7 +267,7 @@ class X360DissRenderer(X360Deck):
                 card.set_alpha(round(255 * fade))
             surface.blit(card, card.get_rect(center=(round(FRAME[0] * (.5 + x)), round(FRAME[1] * (.5 + y)))))
         if t >= TUTORIAL_PROMPT_MS:
-            words = self._text(START_TEXT, START_HEIGHT, font=START_FONT)
+            words = self._text(prompt(START_TEXT, pygame.input_kind()), START_HEIGHT, font=START_FONT)
             grow = 1 + .1 * (1 - abs(1 - (t % 1000) / 500))     # B2Scale2ToAndBackLoop, (1,1) to (1.1,1.1) over 1 s
             size = (round(words.get_width() * grow), round(words.get_height() * grow))
             surface.blit(pygame.transform.smoothscale(words, size),

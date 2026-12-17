@@ -3,6 +3,7 @@ from functools import lru_cache
 
 from .graphics import faded
 from . import graphics as pygame
+from .addon_help import prompt
 from . import motion as ui_motion
 from .desktop_pause import draw_pause_gear
 
@@ -66,7 +67,7 @@ class TitleRenderer:
         # 0007cbbc / 0007d4c8: font registry 11, zero content size,
         # center/center alignment, GL position (180,25), white text.
         font = self.text.font('ArialMT14')
-        return layout_label(font, strings[36], 0, 0, TextStyle(14, 8), 0x0a)
+        return layout_label(font, prompt(strings[36], pygame.input_kind()), 0, 0, TextStyle(14, 8), 0x0a)
 
     def draw(self, target, session):
         details, motion = session.pending.details, session.engine.title_screen

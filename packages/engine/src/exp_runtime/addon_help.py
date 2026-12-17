@@ -1,0 +1,138 @@
+"""shshd-runtime: each game's own Help pages, and Help text that names the player's input (ADDON_HELP_PLAN.md, ROADMAP 3.72;
+owner, 2026-12-17).
+
+**The input token.** Help text and the app's own prompts say "tap" on a touch screen, "click" with a mouse and "press A"
+with a controller (decision 2). A phrase in braces holds the three forms in that order, `{Touch the screen|Click|Press A}`,
+and `fill` keeps the one for the input in use. A few phrases come up often enough to have names, `{tap}`, `{Tap}`, `{pause}`
+and so on (WORDS). Text without braces passes through unchanged, so a string with none is already input-neutral. "A" is the
+confirm button's label by position: the bottom face button (an Xbox pad's A), or the right one with Options' Confirm Button
+on Right (a Nintendo pad's A).
+
+**The Help record.** An add-on may carry one resource, HELP, a JSON document of the Help pages of the games it belongs to:
+
+    {"version": 1,
+     "games": {"nr": [{"title": "Instructions", "body": "..."}, {"title": "Controls", "body": "... {tap} ..."}],
+               "brew07": [...]}}
+
+A game key is an add-on game's (game_chooser.game_of: brew07, brew08, nr, x360, shs11, shw, chc, ch2...). Bodies take the
+input token and the pause menu's paragraph breaks (blank lines). The pages are the original game's help, adapted and filled
+out to the smartphone Help's coverage (decision 6); they're the game's own content, so they ride in its add-on, built from
+the player's files, never in this project. A game whose add-on has none shows this player's own page and a short About
+instead (`help_text_overrides.ADDON_GAME_HELP`).
+"""
+import json
+import logging
+import re
+
+HELP = 26947                         # the Help record's resource in an add-on (beside the manifest, FEATURES 26948)
+VERSION = 1
+
+TOUCH, MOUSE, CONTROLLER = 'touch', 'mouse', 'controller'
+INPUTS = (TOUCH, MOUSE, CONTROLLER)
+# Named phrases: touch, mouse, controller.
+WORDS = {
+    'tap': ('tap', 'click', 'press A'),
+    'Tap': ('Tap', 'Click', 'Press A'),
+    'tapping': ('tapping', 'clicking', 'pressing A'),
+    'Tapping': ('Tapping', 'Clicking', 'Pressing A'),
+    'taps': ('taps', 'clicks', 'presses'),
+    'touch': ('touch', 'click', 'choose'),
+    'Touch': ('Touch', 'Click', 'Choose'),
+    'pause': ('tap the gear icon in the lower left corner of the screen',
+              'press Escape or click the gear icon in the lower left corner',
+              'press Start'),
+    'Pause': ('Tap the gear icon in the lower left corner of the screen',
+              'Press Escape or click the gear icon in the lower left corner',
+              'Press Start'),
+}
+_TOKEN = re.compile(r'\{([^{}]*)\}')
+# The app's own touch-only prompts (the smartphone apps' string banks, and this player's mini-game screens), as the input
+# token has them: `prompt` shows each in the input's words, and any other text as it is.
+PROMPTS = {
+    'Touch the screen to continue': '{Touch the screen|Click|Press A} to continue',
+    'Touch screen to continue': '{Touch the screen|Click|Press A} to continue',
+    'Touch the best choice': '{Touch|Click|Choose} the best choice',
+    'Touch choice before time runs out': '{Touch choice|Click a choice|Choose} before time runs out',
+    'Touch icons that maximize yardage': '{Touch|Click|Pick} icons that maximize yardage',
+    'Touch icons that minimize yards lost': '{Touch|Click|Pick} icons that minimize yards lost',
+    'Press OK to start': '{Tap|Click|Press A} to start',
+    'Press OK to continue': '{Tap|Click|Press A} to continue',
+}
+
+
+class HelpError(ValueError):
+    """A Help record that can't be used: it's skipped with a warning."""
+
+
+def fill(text, kind=MOUSE):
+    """`text` with each `{...}` replaced by its form for `kind` (TOUCH, MOUSE or CONTROLLER). A brace pair that is neither
+    a named phrase nor three forms is left as written."""
+    if not text or '{' not in text:
+        return text
+    index = INPUTS.index(kind) if kind in INPUTS else 1
+
+    def form(match):
+        inner = match.group(1)
+        if inner in WORDS:
+            return WORDS[inner][index]
+        parts = inner.split('|')
+        return parts[index] if len(parts) == 3 else match.group(0)
+    return _TOKEN.sub(form, text)
+
+
+def prompt(text, kind=MOUSE):
+    """One of the app's own prompts (PROMPTS) in the words of input `kind`; other text unchanged."""
+    return fill(PROMPTS.get(text, text), kind) if isinstance(text, str) else text
+
+
+def parse(data):
+    """{game key: ((title, body), ...)} from a Help record's bytes; HelpError when it can't be used."""
+    try:
+        record = json.loads(data)
+    except (ValueError, UnicodeDecodeError) as error:
+        raise HelpError(f'not JSON: {error}') from None
+    if not isinstance(record, dict) or record.get('version') != VERSION:
+        raise HelpError('not a version 1 Help record')
+    games = record.get('games')
+    if not isinstance(games, dict) or not games:
+        raise HelpError('no games')
+    out = {}
+    for key, pages in games.items():
+        if not isinstance(key, str) or not isinstance(pages, list) or not pages:
+            raise HelpError(f'game {key!r}: no pages')
+        found = []
+        for page in pages:
+            title, body = (page.get('title'), page.get('body')) if isinstance(page, dict) else (None, None)
+            if not isinstance(title, str) or not title.strip() or not isinstance(body, str):
+                raise HelpError(f'game {key!r}: a page needs a title and a body')
+            found.append((title, body))
+        out[key] = tuple(found)
+    return out
+
+
+def game_pages(library, game):
+    """The Help pages ((title, body), ...) an add-on in `library` carries for add-on game `game`, or None. The first add-on
+    (in the library's order) that has them wins; a broken record is skipped with a warning. Kept until the library's
+    add-on list changes."""
+    if library is None or not game:
+        return None
+    addons = getattr(library, 'addons', None) or ()
+    kept = library.__dict__.get('_addon_help') if hasattr(library, '__dict__') else None
+    if kept is None or kept[0] is not addons:
+        tables = []
+        for record in addons:
+            try:
+                data = library.addon_resource(record['addon'], HELP)
+            except Exception as error:                              # (the content checks' business)
+                logging.warning('Add-on %s: its Help could not be read: %s', record.get('addon'), error)
+                continue
+            if not data:
+                continue
+            try:
+                tables.append(parse(data))
+            except HelpError as error:
+                logging.warning('Add-on %s: its Help is not used: %s', record.get('addon'), error)
+        kept = (addons, tables)
+        if hasattr(library, '__dict__'):
+            library.__dict__['_addon_help'] = kept
+    return next((table[game] for table in kept[1] if game in table), None)

@@ -5,6 +5,7 @@ The places come from the prototype's own group (bubbles/minigames/slot_machine) 
 larger and moved to fit the 3:4 frame: the five slots along the panel, the one in focus larger over its window, the clock
 over the panel's right end, and the title above. Nothing here decides anything in the game."""
 from . import graphics as pygame
+from .addon_help import prompt
 from . import motion as ui_motion
 from .desktop_nr_arena_x360 import BMFont, addon_skin, clock_face
 from .x360_games import (BULB, CLOSING, CROSS, DURATION_MS, FLASH_MS, OFF, OPENING, OPENING_MS, QUESTION, READY, SLOTS,
@@ -125,7 +126,7 @@ class X360SlotRenderer:
         title = self.text(spec, TITLE, TITLE_HEIGHT)
         surface.blit(title, title.get_rect(center=(FRAME[0] // 2, TITLE_Y + rise)))
         if game.phase == READY:
-            start = self.text(spec, START_TEXT, START_HEIGHT)
+            start = self.text(spec, prompt(START_TEXT, pygame.input_kind()), START_HEIGHT)
             surface.blit(start, start.get_rect(center=(FRAME[0] // 2, START_Y)))
         if game.phase == TIME_UP:
             into = .5 if ui_motion.reduced() else (3000 - game.phase_ms) % TIME_UP_PULSE_MS / TIME_UP_PULSE_MS

@@ -318,6 +318,19 @@ ADDON_ROWS = frozenset({key for rows in (*BASE_ROWS.values(), *GAME_ROWS.values(
                        | {'arena_minigames', 'dim_backdrops', 'ch_43', 'ch_dialogue', 'title_look', 'cast_couples', 'date_salvage', 'unlimited_hints'})
 
 
+def game_title(library, sub):
+    """Add-on game `sub`'s title as the chooser names it, or '' (kept until the library's add-on list changes)."""
+    if library is None or not sub:
+        return ''
+    addons = getattr(library, 'addons', None)
+    kept = library.__dict__.get('_game_titles') if hasattr(library, '__dict__') else None
+    if kept is None or kept[0] is not addons:
+        kept = (addons, {game['sub']: game['title'] for game in library_games(library)})
+        if hasattr(library, '__dict__'):
+            library.__dict__['_game_titles'] = kept
+    return kept[1].get(sub, '')
+
+
 def game_packs(game, sub):
     """An add-on game's packs, by its key (TITLE_LOOK_PACKS)."""
     return frozenset(pack for pack, key in (game_table(game, 'TITLE_LOOK_PACKS', {}) or {}).items() if key == sub)

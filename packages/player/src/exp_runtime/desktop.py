@@ -4913,6 +4913,10 @@ class Desktop:
         for key in ADDON_ROWS - allowed:
             settings.pop(key, None)
         settings['addon_game'] = sub is not None
+        if sub is not None:                             # (Help & About shows that game's pages: ADDON_HELP_PLAN.md B2)
+            from .game_chooser import game_title
+            settings['help_game'] = sub
+            settings['help_game_title'] = game_title(getattr(resources, 'library', None), sub)
         return settings
 
     def _story_settings(self):

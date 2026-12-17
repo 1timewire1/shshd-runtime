@@ -21,6 +21,7 @@ import math
 import random
 
 from . import graphics as pygame
+from .addon_help import prompt
 from . import motion as ui_motion
 
 from .graphics import faded, opaque
@@ -249,7 +250,7 @@ class HdFootballRenderer:
         strings = self.strings()
         main.draw(self.canvas, HUD_STRIP, 20, 26)
         main.draw(self.canvas, PLAQUE[game.defense], 38, 7)
-        self.text('white', strings[heading_id(game)], 220, 11, center=True)
+        self.text('white', prompt(strings[heading_id(game)], pygame.input_kind()), 220, 11, center=True)
         main.draw(self.canvas, DOWN_FRAMES[min(game.down, 4)], 176, 56)
         distance = int(100 - game.hud_position if game.defense else game.hud_position)
         distance = max(0, min(100, distance))
@@ -536,7 +537,7 @@ class HdFootballRenderer:
         if alpha > 0 and scale > 0:
             # The same picture until the side, the instruction or the legend changes: kept, not drawn again each frame
             # (about 10 ms of a g54 frame under the profiler, its paragraph a glyph at a time, 2026-12-10).
-            key = (game.defense, self.shown(game.instruction), tuple(legend_codes(game)), strings[77 if game.defense else 76],
+            key = (game.defense, self.shown(game.instruction), tuple(legend_codes(game)), prompt(strings[77 if game.defense else 76], pygame.input_kind()),
                    strings[166], strings[165])
             kept = self.__dict__.get('_help_kept')
             if kept is None or kept[0] != key:
@@ -567,7 +568,7 @@ class HdFootballRenderer:
             mx, my = -self.HELP_MARGIN[0], -self.HELP_MARGIN[1]
             main.draw(surface, PANEL, mx, my)
             main.draw(surface, PLAQUE[game.defense], mx + 12, my - 18)
-            self.text('white', strings[77 if game.defense else 76], mx + 12 + 182, my - 14, center=True)
+            self.text('white', prompt(strings[77 if game.defense else 76], pygame.input_kind()), mx + 12 + 182, my - 14, center=True)
             self.text('white', strings[166], mx + 36, my + 360)
             best = strings[165]
             self.text('white', best, mx + 578 - self.font('white').width(best), my + 360)

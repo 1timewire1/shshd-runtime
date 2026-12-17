@@ -91,14 +91,17 @@ class ChannelScreenTests(unittest.TestCase):
 
     # -- pages and lists -------------------------------------------------------------------------------------------------
     def test_help_lists_its_pages_and_a_text_page_reads_with_its_links(self):
-        from exp_runtime.desktop_pause_hd import HELP_ORDER, HdPauseMenu
+        from exp_runtime.desktop_pause_hd import HELP_ORDER, HIDDEN_HELP, HdPauseMenu
         strings = {i: f's{i}' for i in range(400)}
         pause = SimpleNamespace(state=SimpleNamespace(screen='help'), row_pages={}, main_menu=False, PAGES=HdPauseMenu.PAGES,
-                                strings=lambda: strings, text_pages={},
+                                strings=lambda: strings, text_pages={}, help_game=None, help_game_title='',
                                 text_lines=lambda page: ('About', 'By [someone](https://example.com/a).\nPlain.'))
+        pause.help_order = lambda: HdPauseMenu.help_order(pause)
+        pause.help_page = lambda page: HdPauseMenu.help_page(pause, page)
+        pause.help_label = lambda page, bank: HdPauseMenu.help_label(pause, page, bank)
         game = SimpleNamespace(menu_open=True, pause_hd=pause, command=None, _pause_settings=lambda: {})
         channel = self.channel(screen='game', game=game)
-        self.assertEqual([r['key'] for r in channel.do_rows('')['rows']], list(HELP_ORDER))
+        self.assertEqual([r['key'] for r in channel.do_rows('')['rows']], [p for p in HELP_ORDER if p not in HIDDEN_HELP])
         pause.state.screen = 'about'
         reply = channel.do_rows('')
         self.assertEqual((reply['title'], reply['rows']),

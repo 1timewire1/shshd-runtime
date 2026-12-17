@@ -5,6 +5,7 @@ from io import BytesIO
 import math
 
 from .. import graphics as pygame
+from ..addon_help import prompt
 from ..desktop_pause import draw_pause_gear
 from .desktop_minigame import draw_exit
 
@@ -196,7 +197,7 @@ class FootballRenderer:
         self.node(153 if game.defense else 152, 19, 4)
         # BM labels draw downward from local zero; center alignment adds
         # half the measured line height (14), unlike ordinary sprite anchors.
-        self.label(strings[heading_id(game)], 109, 7, center=True)
+        self.label(prompt(strings[heading_id(game)], pygame.input_kind()), 109, 7, center=True)
         self.blit(self.image(701 + min(game.down, 3)), 99, 33, center=True)
         distance = int(100 - game.hud_position if game.defense else game.hud_position)
         self.hud_digits(str(max(0, min(100, distance))), 186, 37, 20)
@@ -268,7 +269,7 @@ class FootballRenderer:
             self.node(153 if game.defense else 152, m.x + 6, m.y - 9,
                       scale=m.scale, alpha=m.alpha)
             # BM labels follow the moving panel, but do not inherit its scale.
-            self.label(strings[77 if game.defense else 76], m.x + 97, m.y - 6,
+            self.label(prompt(strings[77 if game.defense else 76], pygame.input_kind()), m.x + 97, m.y - 6,
                        width=166, style=TITLE_STYLE, center=True)
             self.label(self.shown(game.instruction), m.x + 25, m.y + 26, width=256, style=HELP_STYLE)
             self.label(strings[166], m.x + 18, m.y + 183)

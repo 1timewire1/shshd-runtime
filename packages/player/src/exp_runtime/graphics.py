@@ -11,6 +11,8 @@ _vibrator = None
 # the host empties before each frame, receives where each is this frame (desktop_pause_hd.place_controls) instead.
 native_controls = None
 _gamepads = None        # the desktop's connected controllers (gamepad.py): they rumble as the device's vibrator
+# A touch screen is the input (the Android and iOS hosts set it): Help says "tap" there (addon_help.fill).
+touch_screen = False
 
 
 def set_vibrator(vibrator):
@@ -42,6 +44,14 @@ def gamepads():
 
 def controller_connected():
     return bool(_gamepads and _gamepads.connected)
+
+
+def input_kind():
+    """The input Help and prompts name (addon_help: 'touch', 'mouse' or 'controller'; owner, 2026-12-17): a connected
+    controller, else a touch screen's taps, else the mouse."""
+    if controller_connected():
+        return 'controller'
+    return 'touch' if touch_screen else 'mouse'
 
 
 def vibration_source():

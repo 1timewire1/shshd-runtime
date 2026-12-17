@@ -1139,7 +1139,7 @@ class Commands:
         its Options; in a story, the pause menu's (it opens first; Data Management is the main menu's only)."""
         page = rest.strip().lower()
         from .desktop_pause_hd import PAGES
-        if page and page not in self.PAGE_NAMES and page not in PAGES and page not in ('options', 'pause', 'help') \
+        if page and page not in self.PAGE_NAMES and page not in PAGES and page not in ('options', 'pause', 'help', 'player') \
                 and ':' not in page:
             # (iPad, 2026-12-11: `options back` opened a page named "back", and drawing it stopped the app)
             return dict(ok=False, error=f'no page {page!r}: {", ".join(self.PAGE_NAMES)} or a screen name')
@@ -1186,9 +1186,8 @@ class Commands:
             return [dict(label=str(label), kind='action', key=command[-1], command=command) for label, command in entries]
         if screen == 'help':
             # Help & About's list (the main menu's has Push Notifications and the legal page too).
-            from .desktop_pause_hd import HELP_ORDER, MAIN_HELP_ORDER
-            for page in (MAIN_HELP_ORDER if pause.main_menu else HELP_ORDER):
-                label = strings[170 if page == 'privacy' else pause.PAGES[page][0]]
+            for page in pause.help_order():
+                label = pause.help_label(page, strings)
                 rows.append(dict(label=str(label), kind='page', key=page, command=('pause_open', page)))
             return rows
         text = self._page_text(pause, screen)

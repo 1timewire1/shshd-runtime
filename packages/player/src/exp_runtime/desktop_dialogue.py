@@ -805,11 +805,13 @@ class DialogueRenderer:
         English `fallback` when the bank is unavailable. Indices are SHS's
         roles; MenuStrings.load maps them to Cause of Death's bank, which
         lacks three of SHS's strings and so sits three lower here."""
+        from .addon_help import prompt
         strings = self.menu_strings()
         try:
-            return strings[index]
+            text = strings[index]
         except (TypeError, ValueError, ContentError):
-            return fallback
+            text = fallback
+        return prompt(text, pygame.input_kind())        # (tap, click or press A: owner, 2026-12-17)
 
     # HD's bottom bar and gear anchor to the edges of its 384x512-unit frame,
     # 32 layout units wider on each side than the 320-unit UI column.

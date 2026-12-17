@@ -690,7 +690,12 @@ class DesktopTests(unittest.TestCase):
         pygame.display.init()
         pygame.display.set_mode((1, 1))
         renderer = DialogueRenderer(None, None, None)
-        self.assertEqual(renderer.footer_hint(36, 'Touch the screen to continue'), 'Touch the screen to continue')
+        # (worded for the input in use: owner, 2026-12-17, addon_help.prompt)
+        from exp_runtime import graphics
+        for kind, text in (('touch', 'Touch the screen to continue'), ('mouse', 'Click to continue'),
+                           ('controller', 'Press A to continue')):
+            with patch.object(graphics, 'input_kind', return_value=kind):
+                self.assertEqual(renderer.footer_hint(36, 'Touch the screen to continue'), text)
         renderer.menu_strings = lambda: MenuStrings(('a',) * 36 + ('Localized',))
         self.assertEqual(renderer.footer_hint(36, 'x'), 'Localized')
         self.assertEqual(renderer.footer_hint(300, 'fallback'), 'fallback')
