@@ -461,8 +461,11 @@ class Desktop:
             self._drop_portraits()
 
     def restore_sd_scenes_switch(self):
-        """Whether Restore SD Scenes concerns this story: an SHS episode."""
-        return game_id(self.session.resources) == 'shs'
+        """Whether Restore SD Scenes concerns this story: an SHS episode, with the SD Portraits add-on at the revision
+        that carries every scene (story_corrections.SD_SCENES_REVISION)."""
+        from .story_corrections import sd_scenes_ready
+        library = getattr(self.session.resources, 'library', None)
+        return game_id(self.session.resources) == 'shs' and library is not None and sd_scenes_ready(library)
 
     @property
     def show_read_lines(self):

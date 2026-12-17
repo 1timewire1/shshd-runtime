@@ -2346,8 +2346,10 @@ class Application:
 
     @library_answer
     def restore_sd_scenes_offered(self):
-        """Whether Restore SD Scenes concerns this library: SHS."""
-        return self.library is not None and self.library.game_id == 'shs'
+        """Whether Restore SD Scenes concerns this library: SHS with the SD Portraits add-on at the revision that carries
+        every scene (story_corrections.SD_SCENES_REVISION; owner, 2026-12-16)."""
+        from .story_corrections import sd_scenes_ready
+        return self.library is not None and self.library.game_id == 'shs' and sd_scenes_ready(self.library)
 
     def apply_restore_sd_scenes(self):
         """Restore SD Scenes reaches the library (content.EpisodeResources._sd_scene) and a paused episode, which draws

@@ -2745,9 +2745,14 @@ class Session:
                 raise SaveError('Invalid saved scene ID')
             session = cls(resources, start_script=state['scene'])
             session._split_given = len(session.split['answers']) if session.split is not None else 0
-            if state['script_sha256'] != digest(session.vm.program.to_bytes()):
-                raise SaveError('Saved script does not match the loaded script')
-            session.vm = KiwiVM.from_snapshot(session.vm.program, state['vm'], linked=session.vm.linked)
+            program = session.vm.program
+            if state['script_sha256'] != digest(program.to_bytes()):
+                # (Restore SD Scenes' cut scenes: a save keeps the script it was made with, whichever way the switch is)
+                saved = getattr(resources, 'script_as_saved', None)
+                program = saved(state['scene'], state['script_sha256']) if saved else None
+                if program is None:
+                    raise SaveError('Saved script does not match the loaded script')
+            session.vm = KiwiVM.from_snapshot(program, state['vm'], linked=session.vm.linked)
             # Version 39: the scripts waiting for a nested one to end (service 223); an older save has none.
             nested = state.get('nested', []) if state['version'] >= 39 else []
             if not isinstance(nested, list) or len(nested) > NESTED_SCRIPT_DEPTH:
@@ -2757,7 +2762,10 @@ class Session:
                     raise SaveError('Invalid nested script in save')
                 program = resources.program(entry['scene'])
                 if entry.get('script_sha256') != digest(program.to_bytes()):
-                    raise SaveError('Saved nested script does not match the loaded script')
+                    saved = getattr(resources, 'script_as_saved', None)
+                    program = saved(entry['scene'], entry.get('script_sha256')) if saved else None
+                    if program is None:
+                        raise SaveError('Saved nested script does not match the loaded script')
                 session.nest_stack.append((entry['scene'], KiwiVM.from_snapshot(program, entry['vm'])))
             library_view = session.engine.dt_view          # the library's own tree, read when the session was made
             engine_state = dict(state['engine'])

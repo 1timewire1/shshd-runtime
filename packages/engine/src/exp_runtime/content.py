@@ -2608,13 +2608,41 @@ class EpisodeResources:
     def exists(self, resource_id: int) -> bool:
         # FUN_00082bc0 selects the episode bank at 26000 for art resources.
         if resource_id >= 26000:
-            return self._bank_archive(resource_id) is not None
+            return self._bank_archive(resource_id) is not None or self._cut_scene_resource(resource_id) is not None
         return resource_id in self.library.base_members or resource_id in self.library.music_members
 
     def read_asset(self, resource_id: int) -> bytes:
         self._shown_from = None
+        carried = self._cut_scene_resource(resource_id)
+        if carried is not None:
+            return carried
         restored = self._sd_scene(resource_id)
+        if restored is None:
+            restored = self._swapped(resource_id)
         return self._facing(restored if restored is not None else self._read_asset(resource_id))
+
+    def _shipped_as(self, resource_id, expected):
+        """Whether the episode's own picture is the one an entry was made for (another build is left alone)."""
+        checked = self.__dict__.setdefault('_sd_scene_checked', {})
+        if resource_id not in checked:
+            from .hd_twins import fingerprint
+            try:
+                checked[resource_id] = fingerprint(self.raw_asset(resource_id)) == expected
+            except Exception:
+                checked[resource_id] = False
+        return checked[resource_id]
+
+    def _swapped(self, resource_id):
+        """shshd-runtime: Story Corrections' swapped portraits (SHS HD; story_corrections.PORTRAIT_SWAPS): another of the
+        episode's resources drawn in this one's place, where HD gave two characters each other's looks; else None."""
+        if (not getattr(self.library, 'story_corrections', True) or getattr(self.library, 'game_id', None) != 'shs'
+                or self.record.get('variant') != 'hd'):
+            return None
+        from .story_corrections import portrait_swap
+        entry = portrait_swap(table_name(self.record), resource_id)
+        if entry is None or not self._shipped_as(resource_id, entry[0]):
+            return None
+        return self._read_asset(entry[1])
 
     def _facing(self, data):
         """shshd-runtime: Story Corrections' flipped portraits (SHS; story_corrections.FLIPPED_PORTRAITS): a listed
@@ -2643,23 +2671,18 @@ class EpisodeResources:
         drawn as where its standard release drew that scene otherwise, or None (the picture as shipped): another of the
         episode's resources, or a standard picture's HD version from the twin store, else the standard picture itself
         (twice its size) from the SD Portraits store, which gathers it from the SD add-on or the player's standard
-        episodes. Saves name resources, never pictures, so the switch needs nothing of them."""
+        episodes. Only with the SD add-on from story_corrections.SD_SCENES_REVISION on (owner, 2026-12-16: the switch is
+        offered with it, so no scene is half restored). Saves name resources, never pictures, so the switch needs
+        nothing of them."""
         if (not getattr(self.library, 'restore_sd_scenes', False) or getattr(self.library, 'game_id', None) != 'shs'
                 or self.record.get('variant') != 'hd'):
             return None
-        from .story_corrections import sd_scene
+        from .story_corrections import sd_scene, sd_scenes_ready
         entry = sd_scene(table_name(self.record), resource_id)
-        if entry is None:
+        if entry is None or not sd_scenes_ready(self.library):
             return None
         expected, (kind, target) = entry
-        checked = self.__dict__.setdefault('_sd_scene_checked', {})
-        if resource_id not in checked:
-            from .hd_twins import fingerprint
-            try:
-                checked[resource_id] = fingerprint(self.raw_asset(resource_id)) == expected
-            except Exception:
-                checked[resource_id] = False
-        if not checked[resource_id]:
+        if not self._shipped_as(resource_id, expected):
             return None                                 # (another build of the episode: left as it is)
         if kind == 'id':
             return self._read_asset(target)
@@ -2955,7 +2978,90 @@ class EpisodeResources:
     def android_asset(self, resource_id: int) -> bytes:
         return self.library.android_asset(resource_id)
 
+    # -- Restore SD Scenes' cut scenes (story_corrections.CUT_SCENES)
+
+    def _cut_scenes_on(self):
+        if (not getattr(self.library, 'restore_sd_scenes', False) or getattr(self.library, 'game_id', None) != 'shs'
+                or self.record.get('variant') != 'hd'):
+            return False
+        from .story_corrections import sd_scenes_ready
+        return sd_scenes_ready(self.library)
+
+    def _cut_scene_index(self):
+        """(add-on archive, {fingerprint: resource}) of the SD add-on's cut-scene resources, found once per add-on file
+        from its last resource down (the build puts them there); (None, {}) without the add-on."""
+        from .hd_twins import SD_ADDON
+        found = self.library.addon(SD_ADDON) if hasattr(self.library, 'addon') else None
+        if found is None:
+            return None, {}
+        record, archive = found
+        indexes = self.library.__dict__.setdefault('_cut_scene_indexes', {})
+        if record['id'] not in indexes:
+            from .hd_twins import fingerprint
+            from .story_corrections import CUT_SCENE_RESOURCES, CUT_SCENES
+            wanted = {entry['restored'] for scripts in CUT_SCENES.values() for entry in scripts.values()}
+            wanted |= {key for numbers in CUT_SCENE_RESOURCES.values() for key in numbers.values()}
+            index = {}
+            for resource_id in sorted(archive.entries, reverse=True):
+                if resource_id < 26000 or len(index) == len(wanted):
+                    break
+                try:
+                    key = fingerprint(archive.read(resource_id))
+                except Exception:
+                    continue
+                if key in wanted:
+                    index[key] = resource_id
+            indexes[record['id']] = index
+        return archive, indexes[record['id']]
+
+    def _cut_scene_resource(self, resource_id):
+        """A restored scene's sound or picture the HD episode lacks (story_corrections.CUT_SCENE_RESOURCES), from the SD
+        add-on, while Restore SD Scenes is on; else None."""
+        if resource_id < 26000:
+            return None
+        from .story_corrections import cut_scene_resource
+        key = cut_scene_resource(table_name(self.record), resource_id)
+        if key is None or resource_id in self.archive.entries or not self._cut_scenes_on():
+            return None
+        archive, index = self._cut_scene_index()
+        return archive.read(index[key]) if key in index else None
+
+    def _restored_program(self, resource_id):
+        """The HD script rebuilt with a scene HD cut, from the SD add-on (whether or not the switch is on: a save made
+        in it loads either way), or None: no entry, another build of the episode, or no add-on holding it."""
+        if getattr(self.library, 'game_id', None) != 'shs' or self.record.get('variant') != 'hd':
+            return None
+        from .story_corrections import cut_scene
+        entry = cut_scene(table_name(self.record), resource_id)
+        if entry is None or resource_id not in self.archive.entries:
+            return None
+        kept = self.__dict__.setdefault('_restored_programs', {})
+        if resource_id not in kept:
+            from .hd_twins import fingerprint
+            program = None
+            if fingerprint(self.archive.read(resource_id)) == entry['hd']:
+                archive, index = self._cut_scene_index()
+                if entry['restored'] in index:
+                    try:
+                        program = decode_program(archive.read(index[entry['restored']]))
+                    except ValueError:
+                        program = None
+            kept[resource_id] = program
+        return kept[resource_id]
+
+    def script_as_saved(self, resource_id, script_sha256):
+        """The script a save was made with, where it is the shipped one or Restore SD Scenes' rebuilt one (a save keeps
+        its script whichever way the switch is now); else None."""
+        for program in (self.program(resource_id), self.programs.get(resource_id), self._restored_program(resource_id)):
+            if program is not None and digest(program.to_bytes()) == script_sha256:
+                return program
+        return None
+
     def program(self, resource_id: int):
+        if self._cut_scenes_on():
+            restored = self._restored_program(resource_id)
+            if restored is not None:
+                return restored
         if resource_id not in self.programs:
             # Engine script loading and image-bank selection are different
             # paths: episode scripts in the 25000 range take precedence here.

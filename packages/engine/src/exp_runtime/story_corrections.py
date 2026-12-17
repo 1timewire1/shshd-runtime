@@ -98,7 +98,8 @@ def switches(game, episode):
     return dict(entry.get('calls', {})), dict(entry.get('lines', {}))
 
 
-# Restore SD Scenes (owner, 2026-12-15/16; reference/corrections-review/HD_SD_REVIEW.md, its own switch on Options > Reading):
+# Restore SD Scenes (owner, 2026-12-15/16; reference/corrections-review/HD_SD_REVIEW.md, its own switch on Options > Reading,
+# offered with the SD add-on from SD_SCENES_REVISION on, owner 2026-12-16, so no scene is half restored):
 # an HD episode's picture drawn as the episode's standard release drew that scene. By the episode's original file name and
 # the picture's resource: (the HD picture's fingerprint, what to draw): ('id', n) another resource of the episode (a bank
 # picture, or the other boy's portrait), or ('sd', key) a standard picture by fingerprint -- its HD version where the twin
@@ -107,8 +108,7 @@ def switches(game, episode):
 # build of an episode alone.
 _RAINY_DRIVE, _STORMY_BEACH = '6cc7b2e59d13a76c383d', '4f75f2c427b7fa89eb7a'
 _SUNNY_DRIVE, _SUNNY_BEACH = '70972857b6160a0cc54a', '0e230b5b4c4d816345f3'
-# Magic School 2: HD drew each boy with the other's look (its Brian is a redraw of the standard Pietro, its Pietro of the
-# standard Brian), expression for expression: Brian 26113-26117, Pietro 26118-26122.
+SD_SCENES_REVISION = 4
 _BRIAN = ('de11ecd7a2d4177a3460', 'ec25a96e907ff52ed87e', '0c90af560ed1a1e382a8', '81f793c19c33a7bb074b', '02a7a1715a07e2501522')
 _PIETRO = ('d82a13fa2240b2dd9b38', '247d069f4c9f2d3f3bc0', '7dcf531d0b006d5be6cd', '7067f41de91685149e01', 'ab42704ce3ab19c24513')
 SD_SCENES = {
@@ -125,9 +125,15 @@ SD_SCENES = {
     '8_5_Thanksgiving_Surprise.exp': {1049: ('0267fdc1f284c5abbc8c', ('sd', '194ba6891a5c2cb61b7f'))},
     # A5: The Floating Isle's explosion at night (the shared bank's 1061, as the standard script sets it), not the meadow
     'MTX_SNG_The_Floating_Isle.exp': {1060: ('73905793e5ad59e50fc6', ('id', 1061))},
-    # C1: Brian and Pietro back in their own looks
-    '1_2_Magic_School.exp': {**{26113 + k: (key, ('id', 26118 + k)) for k, key in enumerate(_BRIAN)},
-                             **{26118 + k: (key, ('id', 26113 + k)) for k, key in enumerate(_PIETRO)}},
+}
+
+# Swapped portraits (Story Corrections, owner 2026-12-16; HD_SD_REVIEW.md C1): an HD episode's portrait drawn as another of
+# its own resources, by episode and resource: (the HD picture's fingerprint, the resource to draw). Magic School 2: HD drew
+# each boy with the other's look (its Brian is a redraw of the standard Pietro, its Pietro of the standard Brian),
+# expression for expression: Brian 26113-26117, Pietro 26118-26122.
+PORTRAIT_SWAPS = {
+    '1_2_Magic_School.exp': {**{26113 + k: (key, 26118 + k) for k, key in enumerate(_BRIAN)},
+                             **{26118 + k: (key, 26113 + k) for k, key in enumerate(_PIETRO)}},
 }
 
 
@@ -167,9 +173,58 @@ FLIPPED_PORTRAITS = frozenset({
 })
 
 
+# Restored scenes (Restore SD Scenes, owner 2026-12-15/16; HD_SD_REVIEW.md group A1/A3): scenes the HD release cut, played
+# from an HD episode's script rebuilt with the standard release's lines, which the SD add-on carries from
+# SD_SCENES_REVISION on (tools/build_sd_addon.py makes them; no story text is in the project). By episode and script:
+# 'hd', the shipped HD script's fingerprint (another build is left alone); 'sd', the standard script's, which the build
+# reads; 'restored', the rebuilt script's, which the app finds in the add-on; and how the build makes it: 'from' N, the
+# standard script whole, its pictures and sounds renumbered to the HD episode's (its first N instructions are the HD
+# script's own); or 'insert' (HD pc, SD start, SD end), the standard instructions [start, end) played just before the HD
+# one at that pc, from the script's end, so no other instruction moves; and 'text' (HD pc, SD pc), the line pushed there
+# in its standard wording. A sound or picture the HD episode lacks is the add-on's, by fingerprint, under the number in
+# CUT_SCENE_RESOURCES. A save keeps the script it was made with (EpisodeResources.pin_script): the switch reaches a
+# script from the episode's next start.
+CUT_SCENES = {
+    # The Storm, Part 1: the crash (the car through the guardrail, "And all is still.") and, with a grade of A or higher,
+    # the memory scene with Nick, where HD has one line.
+    'MTX_The_Storm_Part_1.exp': {25002: {'hd': 'dddcdc3edc0081355500', 'sd': '46085f1ef6e4b0099eb4',
+                                         'restored': '8cd7cf33523103d7f8c8', 'from': 852}},
+    # The New Girl: Sam's "Uh no thanks... Hey there... You." and Mom's reply, after Mom's "Come over here and hug your
+    # cousin." (HD: "say hi to your cousin..."), which leads to them.
+    'The_New_Girl.exp': {25002: {'hd': 'c84c43407f466115f2fa', 'sd': '16855b9b697ad50e2bf2', 'restored': '47c5a1427d142167872d',
+                                 'insert': (206, 206, 212), 'text': (203, 203)}},
+}
+CUT_SCENE_RESOURCES = {
+    'MTX_The_Storm_Part_1.exp': {26100: 'e8f6b56f4df7e8484457'},       # the crash's sound (the standard episode's 26020)
+}
+
+
+def cut_scene(episode, resource_id):
+    """Restore SD Scenes' entry for an HD episode's script, or None."""
+    return CUT_SCENES.get(episode, {}).get(resource_id)
+
+
+def cut_scene_resource(episode, resource_id):
+    """The fingerprint of the add-on's sound or picture a restored scene draws under this number, or None."""
+    return CUT_SCENE_RESOURCES.get(episode, {}).get(resource_id)
+
+
 def sd_scene(episode, resource_id):
     """Restore SD Scenes' entry for an HD episode's picture: (the HD picture's fingerprint, what to draw), or None."""
     return SD_SCENES.get(episode, {}).get(resource_id)
+
+
+def portrait_swap(episode, resource_id):
+    """Story Corrections' swapped portrait for an HD episode's picture: (the HD picture's fingerprint, the resource to
+    draw), or None."""
+    return PORTRAIT_SWAPS.get(episode, {}).get(resource_id)
+
+
+def sd_scenes_ready(library):
+    """Whether Restore SD Scenes can draw every scene: the library holds the SD add-on at SD_SCENES_REVISION or later."""
+    from .hd_twins import sd_addon_revision
+    revision = sd_addon_revision(library)
+    return isinstance(revision, int) and revision >= SD_SCENES_REVISION
 
 
 def sd_scene_pictures():

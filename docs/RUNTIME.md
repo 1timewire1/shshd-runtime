@@ -477,12 +477,24 @@ script has.
   by its fingerprint: the HD picture, the standard one, or the standard picture SD Portraits draws at twice its size in
   an HD picture's place (`_shown_from`), so a standard picture that faces the centre already (Ben's, the familiars')
   stays as drawn. Grey-bubble portraits are never mirrored by the player, so none is listed.
-- **Restore SD Scenes** (Options › Reading; SHS only; On for now, owner 2026-12-16) draws a few HD episodes'
-  pictures as their standard release did (`SD_SCENES`, `EpisodeResources._sd_scene`): a standard picture by
-  fingerprint (its HD version where the twin store has one, else the original from the SD Portraits store, drawn at
-  twice its size), another of the episode's resources (The Floating Isle's night), or Magic School 2's two boys'
-  swapped portraits. Each entry checks the HD picture's fingerprint, so another build of the episode is left alone; a
-  picture the player has nowhere stays as HD drew it.
+- Swapped portraits (`PORTRAIT_SWAPS`, same switch; SHS HD): Magic School 2's Brian and Pietro, whom HD drew in each
+  other's looks, are drawn in their own (`EpisodeResources._swapped`; owner 2026-12-16: a fix, so no add-on is needed).
+- **Restore SD Scenes** (Options › Reading; SHS only; On for now, owner 2026-12-16) brings back what the HD release
+  changed in a few episodes. It is offered only with the SD Portraits add-on at `SD_SCENES_REVISION` (4) or later
+  (`sd_scenes_ready`), so no episode is half restored:
+  - pictures (`SD_SCENES`, `EpisodeResources._sd_scene`): a standard picture by fingerprint (its HD version where the
+    twin store has one, else the original from the SD Portraits store, drawn at twice its size) or another of the
+    episode's resources (The Floating Isle's night). Each entry checks the HD picture's fingerprint, so another build of
+    the episode is left alone.
+  - cut scenes (`CUT_SCENES`): The Storm, Part 1's crash and its grade-A memory scene with Nick, and The New Girl's two
+    lines on meeting $ZOE. `EpisodeResources.program` plays the HD script rebuilt with the standard release's lines,
+    which the add-on carries (built by `tools/build_sd_addon.py`; the project holds only fingerprints), and
+    `_cut_scene_resource` reads the sound the crash plays from it (`CUT_SCENE_RESOURCES`). The Storm's is the standard
+    script whole, its pictures and sounds renumbered to the HD episode's (the build checks it is the HD script up to the
+    cut); The New Girl's is the HD script with the standard lines played from its end, so nothing else moves. A save
+    keeps the script it was made with (`script_as_saved`): the switch reaches a script from its next start. The
+    static passes (read counts, the tree) see the shipped scripts, so the restored lines are read without counting.
+    April Fools' free Easter story is not restored: it is the standard Easter Egg Hunt episode.
 - Translations (the add-on games) will take their fixes through the same layer, keyed by their own episodes, so the
   switch can always show the original wording.
 

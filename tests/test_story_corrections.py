@@ -270,11 +270,85 @@ class SwitchTest(unittest.TestCase):
                 self.assertGreaterEqual(player, 0)
 
 
+class CutSceneTest(unittest.TestCase):
+    """Restore SD Scenes' cut scenes (content.EpisodeResources: program, _cut_scene_resource, script_as_saved): an HD
+    script played as the SD add-on's rebuilt one, and its sound read from the add-on, while the switch is on; a save keeps
+    the script it was made with either way."""
+
+    @staticmethod
+    def script(*opcodes):
+        from exp_runtime.decode.bytecode import BytecodeInstruction, KiwiProgram
+        return KiwiProgram(2, 0, None, None, 0, (), 0, (), tuple(
+            BytecodeInstruction(pc, 0, opcode, None) for pc, opcode in enumerate(opcodes))).to_bytes()
+
+    def setUp(self):
+        from types import SimpleNamespace
+        from exp_runtime.content import EpisodeResources
+        from exp_runtime.hd_twins import fingerprint
+        self.shipped, self.restored = self.script(0x33), self.script(0x5A, 0x33)
+        if not hasattr(self, "saved"):
+            self.saved = dict(corrections.CUT_SCENES), dict(corrections.CUT_SCENE_RESOURCES)
+        corrections.CUT_SCENES.clear(); corrections.CUT_SCENE_RESOURCES.clear()
+        corrections.CUT_SCENES['ep.exp'] = {25002: {'hd': fingerprint(self.shipped), 'sd': 'x',
+                                                    'restored': fingerprint(self.restored), 'from': 1}}
+        corrections.CUT_SCENE_RESOURCES['ep.exp'] = {26100: fingerprint(b'RIFF crash')}
+        addon = SimpleNamespace(entries={25999: 1, 26000: 1, 26001: 1, 26002: 1},
+                                read={26000: b'picture', 26001: self.restored, 26002: b'RIFF crash'}.__getitem__)
+        own = SimpleNamespace(entries={25002: 1, 26000: 1}, read={25002: self.shipped, 26000: b'own'}.__getitem__)
+        self.library = SimpleNamespace(restore_sd_scenes=True, game_id='shs',
+                                       addon=lambda id: ({'id': 'r4', 'revision': 4}, addon))
+        resources = object.__new__(EpisodeResources)
+        resources.library, resources.record, resources.archive = self.library, {'name': 'ep.exp', 'variant': 'hd'}, own
+        resources.programs = own_programs = {}
+        from exp_runtime.decode.bytecode import decode_program
+        own_programs[25002] = decode_program(self.shipped)
+        self.resources = resources
+
+    def tearDown(self):
+        corrections.CUT_SCENES.clear(); corrections.CUT_SCENES.update(self.saved[0])
+        corrections.CUT_SCENE_RESOURCES.clear(); corrections.CUT_SCENE_RESOURCES.update(self.saved[1])
+
+    def test_played_from_the_add_on_while_on(self):
+        self.assertEqual(self.resources.program(25002).to_bytes(), self.restored)
+        self.assertEqual(self.resources._cut_scene_resource(26100), b'RIFF crash')
+        self.library.restore_sd_scenes = False
+        self.assertEqual(self.resources.program(25002).to_bytes(), self.shipped)
+        self.assertIsNone(self.resources._cut_scene_resource(26100))
+
+    def test_only_where_it_applies(self):
+        for revision in (None, 3):
+            self.library.addon = (lambda id: None) if revision is None else (lambda id: ({'id': 'r3', 'revision': 3}, None))
+            self.assertEqual(self.resources.program(25002).to_bytes(), self.shipped)
+        self.setUp()
+        self.resources.record = {'name': 'ep.exp', 'variant': 'standard'}
+        self.assertEqual(self.resources.program(25002).to_bytes(), self.shipped)
+        self.setUp()
+        self.resources.archive.read = lambda resource_id: self.script(0x5B, 0x33)     # (another build: left alone)
+        self.assertEqual(self.resources.program(25002).to_bytes(), self.shipped)
+
+    def test_a_save_keeps_its_script(self):
+        from exp_runtime.content import digest
+        for on in (True, False):
+            self.library.restore_sd_scenes = on
+            self.assertEqual(self.resources.script_as_saved(25002, digest(self.restored)).to_bytes(), self.restored)
+            self.assertEqual(self.resources.script_as_saved(25002, digest(self.shipped)).to_bytes(), self.shipped)
+            self.assertIsNone(self.resources.script_as_saved(25002, digest(b'other')))
+
+    def test_the_shipped_table(self):
+        self.assertEqual(sorted(self.saved[0]), ['MTX_The_Storm_Part_1.exp', 'The_New_Girl.exp'])
+        for scripts in self.saved[0].values():
+            for entry in scripts.values():
+                for key in ('hd', 'sd', 'restored'):
+                    self.assertRegex(entry[key], r'^[0-9a-f]{20}$')
+                self.assertTrue(('from' in entry) != ('insert' in entry))
+
+
 class SdSceneTest(unittest.TestCase):
     """Restore SD Scenes (content.EpisodeResources._sd_scene): another resource, a standard picture's HD version, the
     standard picture itself, else the HD picture as shipped; only in SHS HD episodes, only the expected HD picture."""
 
-    def resources(self, *, twins=None, originals=None, on=True, game='shs', variant='hd', name='MTX_The_Storm_Part_2.exp'):
+    def resources(self, *, twins=None, originals=None, on=True, game='shs', variant='hd', name='MTX_The_Storm_Part_2.exp',
+                  revision=4):
         from types import SimpleNamespace
         from exp_runtime.content import EpisodeResources
         from exp_runtime.hd_twins import fingerprint
@@ -283,7 +357,8 @@ class SdSceneTest(unittest.TestCase):
         resources = object.__new__(EpisodeResources)
         resources.record = {'name': name, 'variant': variant}
         resources.library = SimpleNamespace(restore_sd_scenes=on, game_id=game, twin_store=lambda: store(twins),
-                                            sd_portraits_store=lambda: sd_store)
+                                            sd_portraits_store=lambda: sd_store,
+                                            addon=lambda id: None if revision is None else ({'revision': revision}, None))
         shipped = {26093: b'sunny drive', 26090: b'sunny cliff', 1061: b'night'}
         resources.raw_asset = shipped.__getitem__
         resources._read_asset = lambda resource_id: b'read:' + shipped[resource_id]
@@ -315,6 +390,14 @@ class SdSceneTest(unittest.TestCase):
         other.raw_asset = lambda resource_id: b'another build'
         self.assertIsNone(other._sd_scene(26093))
 
+    def test_only_with_the_sd_add_on_that_carries_every_scene(self):
+        # (owner, 2026-12-16: offered with revision 4 on, so no scene is half restored; the fortress's HD version would
+        # be there without it, the rain would not)
+        for revision in (None, 3):
+            self.assertIsNone(self.resources(revision=revision, twins={'rain': b'hd rain'})._sd_scene(26093))
+            self.assertIsNone(self.resources(revision=revision)._sd_scene(26090))
+        self.assertEqual(self.resources(revision=5)._sd_scene(26090), b'read:night')
+
     def test_the_shipped_table(self):
         self.assertEqual(len(self.saved_pictures()), 6)          # (the rain, two beaches, Spring Break, fortress, dining room)
         for episode, table in self.saved.items():
@@ -326,9 +409,30 @@ class SdSceneTest(unittest.TestCase):
                     self.assertRegex(target, r'^[0-9a-f]{20}$')
                 else:
                     self.assertNotEqual(target, resource_id)
-        swap = self.saved['1_2_Magic_School.exp']
-        for resource_id, (_, (_, target)) in swap.items():
-            self.assertEqual(swap[target][1][1], resource_id)          # (Brian and Pietro: each the other's)
+        self.assertNotIn('1_2_Magic_School.exp', self.saved)              # (Brian and Pietro: Story Corrections now)
+
+    def test_brian_and_pietro_with_story_corrections(self):
+        from exp_runtime.content import EpisodeResources
+        swaps = corrections.PORTRAIT_SWAPS['1_2_Magic_School.exp']
+        self.assertEqual(len(swaps), 10)
+        for resource_id, (expected, target) in swaps.items():
+            self.assertRegex(expected, r'^[0-9a-f]{20}$')
+            self.assertEqual(swaps[target][1], resource_id)                # (each the other's)
+        brian = swaps[26113][0]
+
+        def resources(on=True, variant='hd', shipped=None):
+            resources = object.__new__(EpisodeResources)
+            resources.record = {'name': '1_2_Magic_School.exp', 'variant': variant}
+            resources.library = SimpleNamespace(story_corrections=on, game_id='shs')
+            resources.raw_asset = lambda resource_id: shipped
+            resources._read_asset = lambda resource_id: f'read {resource_id}'
+            return resources
+        from unittest import mock
+        with mock.patch('exp_runtime.hd_twins.fingerprint', lambda data: data):
+            self.assertEqual(resources(shipped=brian)._swapped(26113), 'read 26118')
+            self.assertIsNone(resources(shipped=brian, on=False)._swapped(26113))
+            self.assertIsNone(resources(shipped=brian, variant='standard')._swapped(26113))
+            self.assertIsNone(resources(shipped='another build')._swapped(26113))
 
     def saved_pictures(self):
         return {target for table in self.saved.values() for _, (kind, target) in table.values() if kind == 'sd'}
