@@ -33,11 +33,10 @@ class EditsTests(unittest.TestCase):
         for old, new in edits:
             old, new = (x.encode('latin-1') if isinstance(x, str) else x for x in (old, new))
             self.assertLessEqual(len(new), len(old), new)          # (written in place)
-            self.assertIn(b'$[', new)
             for kind in addon_help.INPUTS:
                 shown = addon_help.story(new.decode('latin-1'), kind)
                 self.assertNotIn('$[', shown)
-                self.assertNotRegex(shown.lower(), r'\bok\b|d-pad to choose|number keys|number pad')
+                self.assertNotRegex(shown.lower(), r'\bok\b|d-pad to choose|number keys|number pad|selector was')
 
     @unittest.skipUnless(HAS_PIL, 'brew.py needs Pillow')
     def test_brew(self):

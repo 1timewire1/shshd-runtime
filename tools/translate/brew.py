@@ -2978,8 +2978,17 @@ INPUT_EDITS = (
     (b'In some menus, the selector will skip randomly. Press OK when the selector falls on the correct choice.',
      b'In some menus, the answers go by quickly. $[Tap|Click|Pick] the right ones before the time runs out.'),
     (b'Press OK to reverse directions.', b'$[Tap] to reverse directions.'),
+    # (the timed menu's try-out; here a menu that runs out takes its set answer, not one a selector points at)
+    (b"Let's try this out! After pressing OK, select 'Happy' before the timer expires.",
+     b"Let's try this out! Select 'Happy' before the timer expires."),
+    (b"Let's try again. Remember, if the time runs out, the menu automatically selects the answer your selector was "
+     b"pointing to.",
+     b"Let's try again. Remember, if the time runs out, the menu picks an answer for you."),
+    (b'Timed menus expire regardless of where you move the selector, so you will need to decide quickly.',
+     b'Timed menus expire on their own, so you will need to decide quickly.'),
 )
-INPUT_VERSION = 7                       # Fall '06 (a season: SEASON_VERSION 6 before) with INPUT_EDITS, 2026-12-17
+INPUT_VERSION = 8                       # Fall '06 (a season: SEASON_VERSION 6 before) with INPUT_EDITS, 2026-12-17;
+                                        # 8: the timed menu's try-out lines too
 
 
 def input_words(program):
