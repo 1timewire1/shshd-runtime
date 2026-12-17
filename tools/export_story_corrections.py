@@ -39,8 +39,8 @@ COD_PACKS = frozenset({7, 101, 1001, 1201, 1301, 1501, 20000})
 # (31300), Xbox 360 (31400), SHS '11 (31600), Surviving Hollywood (31700). Their own fixes are in addon_changes.json;
 # a line exactly the same as a reviewed original's takes that original's fix here too (owner, 2026-12-16).
 SHS_ADDON_PACKS = frozenset({0, 300, 31000, 31100, 31200, 31300, 31400, 31600, 31700})
-# CoD's: Claire Hart (31500), fixes in addon_cod_changes.json.
-COD_ADDON_PACKS = frozenset({31500})
+# CoD's: Claire Hart (31500) and Secret in the Shadows (31900), fixes in addon_cod_changes.json.
+COD_ADDON_PACKS = frozenset({31500, 31900})
 SOURCES = (('shs', ('all_changes.json', 'addon_changes.json'), SHS_PACKS | SHS_ADDON_PACKS),
            ('cod', ('cod_changes.json', 'addon_cod_changes.json'), COD_PACKS | COD_ADDON_PACKS))
 

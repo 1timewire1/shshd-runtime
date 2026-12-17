@@ -20,8 +20,8 @@
   and draws Brian and Pietro in their own looks in Magic School 2 (HD gave each the other's).
 - Story Corrections now covers Football Star, Battle of the Schools (Girl and Guy), SHS '07, SHS '08, New Rules,
   SHS '11, the Xbox 360 stories and Surviving Hollywood too: about 3,900 lines of their own, plus every line they
-  share with a corrected smartphone story. Claire Hart Classic is covered too (about 1,200 lines), with its
-  cut-offs written "--" and its search lines' common names in lowercase. The translations themselves are
+  share with a corrected smartphone story. Both Claire Hart games are covered too (about 2,900 lines), with their
+  cut-offs written "--" and their search lines' common names in lowercase. The translations themselves are
   unchanged, so turning it off shows them as before.
 
 ### Changed
@@ -36,6 +36,8 @@
 - Football Star's coach tips on the football screen now follow Story Corrections, as its other text does.
 - A word game whose lists the story puts together word by word (SHS '07's) now shows each word's Story Corrections fix.
 - A save made on a line spoken by a pictured thing in SHS '07 and '08 (the Phone, the TV) now loads; it was refused.
+- The pause menu's journal (Secret in the Shadows' case notes, Surviving Hollywood's quests) shows Story
+  Corrections' fixes.
 - Android's own respacing of a few speaker names for its bitmap font ("Judge Ti gh", "Th e Mayor", "Th e Whole Room")
   is kept to that look. SHS HD's look, Story UI skins and the other game's look show the name as the story writes it;
   the respaced name could show there on a named line that reused the previous name.

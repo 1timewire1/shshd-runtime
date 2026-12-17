@@ -32,8 +32,15 @@ def quests(session):
         if not title:
             continue
         lines = engine.strings.get(lines_form % n, '')
-        out.append((engine.substitute(title), engine.substitute(lines)))
+        out.append((engine.substitute(_corrected(engine, title)), engine.substitute(_corrected(engine, lines))))
     return out
+
+
+def _corrected(engine, text):
+    """Story Corrections (2026-12-17): a journal text with its fix while the switch is on, and each of its paragraphs
+    with theirs (Secret in the Shadows' page joins its notes; a note is listed on its own). The stored text stays raw."""
+    text = engine.shown_raw(text)
+    return '\n\n'.join(engine.shown_raw(part) for part in text.split('\n\n')) if '\n\n' in text else text
 
 
 def stats(session):

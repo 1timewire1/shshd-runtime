@@ -125,9 +125,10 @@ class PresentationRecordTests(unittest.TestCase):
 class QuestJournalTests(unittest.TestCase):
     """shshd-runtime: the pause menu's Quest Journal reads a translated pack's journal (profile TRANSLATED_JOURNALS)."""
 
-    def session(self, pack_id, count, texts):
+    def session(self, pack_id, count, texts, fixes=None):
         engine = SimpleNamespace(numbers={(0, 31728): count}, number_key=lambda owner, key: (owner, key), strings=texts,
-                                 substitute=lambda text: text.replace('$USR', 'Kate'))
+                                 substitute=lambda text: text.replace('$USR', 'Kate'),
+                                 shown_raw=lambda text: (fixes or {}).get(text, text))
         resources = SimpleNamespace(record=dict(pack_id=pack_id), library=SimpleNamespace(game_id='shs'), presentation={})
         return SimpleNamespace(resources=resources, engine=engine)
 
@@ -138,6 +139,18 @@ class QuestJournalTests(unittest.TestCase):
         self.assertEqual(quest_journal.quests(self.session(31700, 2, texts)),
                          [('Find an agent', 'Day 2 of 29\nGo to All-Star Agents, Kate.'), ('Headshots', '')])
         self.assertEqual(quest_journal.quests(self.session(31700, 1, texts)), [('Find an agent', texts['$SHWQL0'].replace('$USR', 'Kate'))])
+
+    def test_story_corrections_fix_the_journal_and_each_of_its_paragraphs(self):
+        # (2026-12-17: Secret in the Shadows' case notes; the page joins notes listed on their own, the stored text stays)
+        from exp_runtime import quest_journal
+        texts = {'$SHWQT0': 'Find an agnet', '$SHWQL0': 'Alright, $USR.\n\nLater.\n\nmom called.'}
+        fixes = {'Find an agnet': 'Find an agent', 'Alright, $USR.': 'All right, $USR.', 'mom called.': 'Mom called.'}
+        self.assertEqual(quest_journal.quests(self.session(31700, 1, texts, fixes)),
+                         [('Find an agent', 'All right, Kate.\n\nLater.\n\nMom called.')])
+        self.assertEqual(texts['$SHWQL0'], 'Alright, $USR.\n\nLater.\n\nmom called.')
+        whole = dict(fixes, **{texts['$SHWQL0']: 'Alright, $USR.\n\nLater!\n\nmom called.'})
+        self.assertEqual(quest_journal.quests(self.session(31700, 1, texts, whole))[0][1],
+                         'All right, Kate.\n\nLater!\n\nMom called.')
 
     def test_the_journal_shows_the_stats_as_they_stand(self):
         from exp_runtime import quest_journal
