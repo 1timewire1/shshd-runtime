@@ -298,6 +298,23 @@ class GameServiceTests(unittest.TestCase):
                 bad = copy.deepcopy(s.snapshot()); bad['pending']['details']['speaker'] = 'Wrong'
                 with self.assertRaises(SaveError): Session.from_snapshot(r, bad)
 
+    def test_a_named_thing_with_a_picture_survives_save_restore(self):
+        # BREW's Phone and TV speak as a character of their own beside their picture (object_portraits); a save on such
+        # a line was refused as not matching its VM arguments (SHS '08's 6.7 Flood! Part 2, 2026-12-17).
+        words, refs = text_words('Phone', "Leave a message after the 'KEY-YAH'!")
+        r = Resources(program(*host_call(76, *refs), 0x21, (0x1f, 0xfe01), words=words))
+        r.dialogue_layout = authored_dialogue
+        with patch.object(Session, 'object_portraits', lambda self: {'Phone': 7, 'TV': 8}):
+            s = Session(r)
+            action = s.advance()
+            self.assertEqual((action.details['speaker'], action.details['visible_character_id'],
+                              action.details['presentation_mode']), ('Phone', 180, 2))
+            s.tick(600)
+            restored = Session.from_snapshot(r, s.snapshot())
+            self.assertEqual(restored.snapshot(), s.snapshot())
+            bad = copy.deepcopy(s.snapshot()); bad['pending']['details']['visible_character_id'] = 181
+            with self.assertRaises(SaveError): Session.from_snapshot(r, bad)
+
     def test_music_routing_and_unverified_services_use_selected_game(self):
         self.assertEqual((music_cue(8202).asset_id, music_cue(8202).start_ms), (8201, 2800))
         self.assertEqual((music_cue(8202, game='cod').asset_id, music_cue(8202, game='cod').start_ms), (8202, 0))

@@ -3058,13 +3058,23 @@ class Session:
                         if request.yield_id == 15 and game_id(resources) == 'shs' and engine.hd_version is None:
                             from .shs.services import named_dialogue_refs
                             refs = named_dialogue_refs(request)
+                        speaker = engine.read_text(session.vm, refs[0]) if len(refs) >= 2 else ''
+                        if speaker in engine.object_portraits:
+                            # (a named thing with a picture, BREW's Phone and TV, speaks as a character of its own on
+                            # the right: engine.present_dialogue; such a save could not be loaded before, 2026-12-17)
+                            from .engine import OBJECT_CHARACTERS
+                            own = OBJECT_CHARACTERS + sorted(engine.object_portraits).index(speaker)
+                            presented = (details['character_id'], details['visible_character_id'],
+                                         details['mode'], details['presentation_mode']) == (own, own, 0, 2)
+                        else:
+                            presented = (details['character_id'], details['visible_character_id'],
+                                         details['expression'], details['mode'], details['presentation_mode'],
+                                         details['theme'], details['relationship']) == (-1, -1, 0, 0, 3, -1, None)
                         if (len(refs) < 2
-                                or details['speaker'] not in engine.shown_forms(engine.read_text(session.vm, refs[0]))
+                                or details['speaker'] not in engine.shown_forms(speaker)
                                 or details['raw_text'] != engine.read_text(session.vm, refs[1])
                                 or details['text'] not in engine.shown_forms(details['raw_text'])
-                                or (details['character_id'], details['visible_character_id'],
-                                    details['expression'], details['mode'], details['presentation_mode'],
-                                    details['theme'], details['relationship']) != (-1, -1, 0, 0, 3, -1, None)):
+                                or not presented):
                             raise SaveError('Named dialogue does not match its VM arguments')
                 elif name == 'presentation':
                     for key in ('title', 'subtitle'):
