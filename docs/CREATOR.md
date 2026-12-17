@@ -316,6 +316,22 @@ language the episode carries. Nothing is written when nothing is set. Art taken 
 as each character's `speaker_type` and the project's `speaker_names`. In MCP: `character_edit`'s `speaker_type` and
 `project_update`'s `speaker_names`.
 
+## Story corrections
+
+**Story corrections…** fixes lines already written without changing them: each line is listed as written, and
+whatever you type in its **Corrected** column is what players see while Story Corrections is on (Options → Reading);
+off, they see the line as written. The episode keeps the written text, so saves made either way load either way, and
+an update that only adds corrections carries players' saves over. A line's `{placeholders}` stay as written (the
+correction changes the words around them), and two lines with the same text take the same correction.
+
+A correction belongs to the text it was written against: if the line is changed afterwards, the correction is kept but
+not exported, and **Validate** says so (`stale_correction`; `unused_correction` for a line removed). Corrections apply
+to the export language's text; a translated line shows its translation.
+
+The export writes them as the episode's corrections record (resource 11, [SCHEMA.md](SCHEMA.md#episode-corrections-extension-shshd-runtime)),
+nothing when there are none. The `.expproj` keeps them as `corrections`, `{field key: [as written, corrected]}` by the
+Translations' field keys; renaming a node renames its keys. In MCP: `project_update`'s `corrections`.
+
 ## Episode version
 
 **Version**, beside Pack and Episode, is the episode's version (None, or 1–65535; [SCHEMA.md](SCHEMA.md#episode-version-extension-shshd-runtime)). With one, importing a newer export replaces an older copy of the episode in a player's library instead of sitting beside it; an episode with a game in progress is asked about first. The `.expproj` keeps it as `episode_version` (projects saved before it have none), importing an export brings it back, and MCP's `project` edit takes it.

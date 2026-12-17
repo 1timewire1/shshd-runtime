@@ -2305,6 +2305,7 @@ class EpisodeResources:
         self.library, self.record, self.archive = library, record, archive
         self.programs = archive.programs()
         self._presentation = False
+        self._corrections = False
         self._addon_archives = None
         self._required_addons = None
         self._addon_pictures = {}
@@ -2575,6 +2576,19 @@ class EpisodeResources:
                 logging.warning('%s: %s', self.record.get('name', 'episode'), error)
                 self._presentation = {}
         return self._presentation
+
+    @property
+    def corrections(self):
+        """shshd-runtime: the episode's own Story Corrections (resource 11, episode_corrections; owner, 2026-12-17), {line
+        digest: edits}, {} for none. A malformed record is set aside with a warning: the episode shows as written."""
+        if self._corrections is False:
+            from .episode_corrections import episode_corrections
+            try:
+                self._corrections = episode_corrections(self.archive) or {}
+            except ContentError as error:
+                logging.warning('%s: %s', self.record.get('name', 'episode'), error)
+                self._corrections = {}
+        return self._corrections
 
     @property
     def identity(self):

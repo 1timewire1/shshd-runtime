@@ -22,6 +22,7 @@ from exp_runtime.addons import RESOURCE as ADDON_RESOURCE, requires_bytes
 from exp_runtime.episode_version import RESOURCE as VERSION_RESOURCE, version_bytes
 from exp_runtime.episode_info import RESOURCE as INFO_RESOURCE, info_bytes
 from exp_runtime.episode_languages import RESOURCE as LANGUAGES_RESOURCE, languages_bytes
+from exp_runtime.episode_corrections import RESOURCE as CORRECTIONS_RESOURCE, corrections_bytes
 from exp_runtime.episode_speakers import RESOURCE as SPEAKERS_RESOURCE, speakers_bytes
 from exp_runtime.presentation import RESOURCE as PRESENTATION_RESOURCE, presentation_bytes
 # An answer's Hint as Choice Hints' silent mark, service 79's resource (the engine's choice_hints.HINT_MARK_NAMES; the core
@@ -197,6 +198,55 @@ def placeholders(value, numeric):
         if (names or expressions.has_calls(tree)) and names <= numeric:
             spans.append((match, tree, signed))
     return spans
+
+
+def format_pattern(value, spans):
+    """(the pattern a text with `{expression}` placeholders keeps in the script, the values it formats): each placeholder
+    a %d (after a %s for a signed one's sign), a literal percent sign %c."""
+    pattern, values, position = [], [], 0
+    def literal(part):
+        for piece in re.split('(%)', part):
+            if piece == '%':        # A literal percent sign would start a format: print it with %c.
+                pattern.append('%c'); values.append(ord('%'))
+            else:
+                pattern.append(piece)
+    for match, tree, signed in spans:
+        literal(value[position:match.start()])
+        if signed:                  # `+` before a rise, nothing otherwise (a fall has its own minus)
+            pattern.append('%s'); values.append(('sign', tree))
+        pattern.append('%d'); values.append(tree)
+        position = match.end()
+    literal(value[position:])
+    return ''.join(pattern), values
+
+
+def script_text(value, numeric):
+    """The text a field's value keeps in the script: itself, or the pattern of one with `{expression}` placeholders."""
+    spans = placeholders(value, numeric)
+    return format_pattern(value, spans)[0] if spans else value
+
+
+def corrections_record(project, numeric, written):
+    """The episode's own Story Corrections (resource 11, episode_corrections; owner, 2026-12-17): {line digest: edits},
+    each fix in `project.corrections` whose text as written is the field's text in the export language and is in the
+    script (`written`, every text the scripts keep); {} for none. A line's placeholders stay as written: the fix changes
+    the words around them. Two fixes of one line that disagree are refused."""
+    from exp_runtime.episode_corrections import digest, edits_between
+    from .features import text_fields
+    fields, out, by = text_fields(project), {}, {}
+    for key, (original, corrected) in project.corrections.items():
+        if key not in fields or fields[key] != original or translated(project, key, original) != original:
+            continue                                        # (stale or another language's: diagnostics say which)
+        before, after = script_text(original, numeric), script_text(corrected, numeric)
+        if before not in written:
+            continue
+        if [m.group(0) for m, _, _ in placeholders(original, numeric)] != \
+                [m.group(0) for m, _, _ in placeholders(corrected, numeric)]:
+            raise ProjectError(f'{key}: a correction keeps the line\'s {{placeholders}} as written')
+        if by.setdefault(before, (key, after))[1] != after:
+            raise ProjectError(f'{key}: corrected differently from {by[before][0]}, which has the same text')
+        out[digest(before)] = edits_between(before, after)
+    return out
 
 
 def catch_library_sizes(project):
@@ -888,6 +938,7 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
         return Compilation(compile_native(project), locations, {}, False, {})
     variables = {name: i for i, name in enumerate(variable_names(project))}
     numeric = set(variables)
+    written = set()                 # every text the scripts keep (Story Corrections: corrections_record)
     from itertools import count as _count
     sign_labels = _count()
     quest_count = 1 + max((parameters(n)['number'] for n in project.nodes if n.kind == 'quest'), default=-1)
@@ -986,21 +1037,9 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
             spans = placeholders(value, numeric)
             if not spans:
                 return asm.text(value)
-            slot, pattern, values, position = next(slots), [], [], 0
-            def literal(part):
-                for piece in re.split('(%)', part):
-                    if piece == '%':        # A literal percent sign would start a format: print it with %c.
-                        pattern.append('%c'); values.append(ord('%'))
-                    else:
-                        pattern.append(piece)
-            for match, tree, signed in spans:
-                literal(value[position:match.start()])
-                if signed:                  # `+` before a rise, nothing otherwise (a fall has its own minus)
-                    pattern.append('%s'); values.append(('sign', tree))
-                pattern.append('%d'); values.append(tree)
-                position = match.end()
-            literal(value[position:])
-            asm.emit(0x1a, 1 - slot); asm.emit(0x1a, asm.text(''.join(pattern)))
+            slot = next(slots)
+            pattern, values = format_pattern(value, spans)
+            asm.emit(0x1a, 1 - slot); asm.emit(0x1a, asm.text(pattern))
             for item in values:
                 if isinstance(item, int): asm.emit(0x1a, item)
                 elif isinstance(item, tuple) and item and item[0] == 'sign':
@@ -1300,6 +1339,7 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
                 route(asm, scene, node.next)
         if linked_library and (len(asm.code) >= LIBRARY_CODE or len(asm.words) // 2 >= LIBRARY_DATA):
             raise ProjectError('A scene is too large to run beside New Rules\' minigame library: split it into scene groups')
+        written.update(asm.strings)
         resources[script_id] = asm.finish()
     if project.calendars:
         # The calendar's own script, after the scenes' (CREATOR_CALENDAR_DESIGN.md "How it plays").
@@ -1310,6 +1350,7 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
         calendar_context.expression = lambda _asm, value: expressions.emit(
             asm, expressions.parse(value)[0], driver_variable, characters.__getitem__, calendar_hook(asm))
         driver(asm, calendar_context)
+        written.update(asm.strings)
         resources[calendar_context.driver_script] = asm.finish()
         locations[calendar_context.driver_script] = {}
     titles = tuple(project.locales.get(language, {}).get('title', project.title) for language in ('en', 'fr', 'it', 'de', 'es'))
@@ -1346,6 +1387,11 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
     speakers = speaker_record(project, characters)
     if speakers is not None:
         resources[SPEAKERS_RESOURCE] = speakers_bytes(characters=speakers[0], names=speakers[1])
+    # Its own Story Corrections: the lines' fixes, which the player shows while the switch is on (owner, 2026-12-17).
+    resources.pop(CORRECTIONS_RESOURCE, None)              # (an imported episode's own, which the project now holds)
+    fixes = corrections_record(project, numeric, written)
+    if fixes:
+        resources[CORRECTIONS_RESOURCE] = corrections_bytes(fixes)
     return Compilation(encode_exp(resources), locations, variables, shared,
                        {key: value for key, value in characters.items() if isinstance(key, str)})
 

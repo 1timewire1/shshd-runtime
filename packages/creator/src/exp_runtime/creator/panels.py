@@ -448,6 +448,49 @@ class TranslationsDialog(QDialog):
         self.store(); super().accept()
 
 
+class CorrectionsDialog(QDialog):
+    """Story Corrections the episode carries (owner, 2026-12-17): a fix for each line already written, which the player
+    shows while Story Corrections is on; the episode keeps the line as written. A fix kept for a line changed since is
+    listed by itself, its corrected text shown for rewriting (it isn't exported)."""
+    def __init__(self, project, parent=None):
+        from PySide6.QtCore import Qt
+        from .features import text_fields
+        super().__init__(parent)
+        self.setWindowTitle('Story Corrections'); self.resize(1000, 600)
+        self.fields = {key: value for key, value in text_fields(project).items() if key not in ('title', 'description')
+                       and value}
+        self.kept = {key: pair for key, pair in project.corrections.items()
+                     if key not in self.fields or self.fields[key] != pair[0]}
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel('Write a line as it should read. The episode keeps the line as written; players see the '
+                                'correction while Story Corrections is on (Options > Reading). Leave it empty for none.'))
+        self.table = QTableWidget(len(self.fields), 3)
+        self.table.setHorizontalHeaderLabels(['Field', 'As written', 'Corrected'])
+        for row, (key, value) in enumerate(self.fields.items()):
+            pair = project.corrections.get(key)
+            for column, text in enumerate((key, value, pair[1] if pair and pair[0] == value else '')):
+                item = QTableWidgetItem(text)
+                if column < 2: item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                self.table.setItem(row, column, item)
+        self.table.resizeColumnsToContents()
+        layout.addWidget(self.table)
+        if self.kept:
+            layout.addWidget(QLabel(f'{len(self.kept)} correction(s) for lines changed or removed since are kept but not '
+                                    'exported: ' + ', '.join(sorted(self.kept))[:400]))
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept); buttons.rejected.connect(self.reject); layout.addWidget(buttons)
+        self.corrections = dict(project.corrections)
+
+    def accept(self):
+        out = dict(self.kept)
+        for row, (key, value) in enumerate(self.fields.items()):
+            corrected = self.table.item(row, 2).text()
+            if corrected and corrected != value:
+                out[key] = [value, corrected]
+        self.corrections = out
+        super().accept()
+
+
 class DebugDialog(QDialog):
     def __init__(self, project, parent=None, select=None, start=None):
         from .debugger import DebugSession

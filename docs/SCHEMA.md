@@ -615,3 +615,22 @@ writes it for a Cause of Death project's characters. A malformed record is set
 aside with a warning (its speakers stay gray). Resource 10 was free in every
 Cause of Death and SHS episode (checked 2026-12-10). Native players and
 upstream exp-runtime never read resource 10.
+
+## Episode corrections extension (shshd-runtime)
+
+An episode may contain resource **11** beginning with `SHSHD-CORRECTIONS` and
+a NUL byte, followed by UTF-8 JSON with `format: "shshd-corrections"`,
+`version: 1` and `lines`: `{"0123456789abcdef": [[4, 9, "there"]]}`, each key
+a line's digest (the first 16 hex digits of the SHA-256 of the line's exact
+script text, before names are put in; a format pattern by the pattern the
+script holds) and its edits `[start, end, replacement]` on that text, in order
+and not overlapping (`episode_corrections.py`; owner, 2026-12-17). They are
+the episode's own Story Corrections: the script keeps every line as written,
+and the player shows the fixes while Story Corrections is on (Options ->
+Reading), merged over the app's own table for that episode
+(`story_corrections.py`). Saves keep the script's text,
+so they load with the switch either way. The Creator writes it from a
+project's `corrections`. A malformed record is set aside with a warning (the
+episode shows as written). Resource 11 was free in every Cause of Death and
+SHS episode (914, checked 2026-12-17). Native players and upstream exp-runtime
+never read resource 11.

@@ -1785,11 +1785,13 @@ class Session:
         self.engine.corrections_on = self._story_corrections
 
     def _set_corrections(self):
-        """The episode's Story Corrections (story_corrections.table: by its game and original file name) to the engine."""
+        """The episode's Story Corrections (story_corrections.table: by its game and original file name) to the engine, with
+        the ones the episode carries itself (resource 11, an episode made in the Creator; owner, 2026-12-17)."""
         from .story_corrections import switches, table
         record = getattr(self.resources, 'record', None) or {}
         key = (game_id(self.resources), table_name(record)) if record else None
-        self.engine.correction_table = table(*key) if key else {}
+        own = getattr(self.resources, 'corrections', None) or {}
+        self.engine.correction_table = {**table(*key), **own} if key and own else table(*key) if key else dict(own)
         self.engine.player_calls, self.engine.player_lines = switches(*key) if key else ({}, {})
         self.engine.corrections_on = self._story_corrections
 

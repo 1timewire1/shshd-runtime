@@ -73,6 +73,21 @@ def diagnose(project):
                 for key in translations.keys() - texts.keys():
                     issue('unused_translation', f'{language}: unknown translation key', field=key, severity='warning',
                           suggestion='Remove or rename this translation to match a current field key.')
+            for key, (original, corrected) in project.corrections.items():
+                # Story Corrections the episode carries (resource 11): each fixes its field's text as written.
+                node_id = next((n.id for n in project.nodes if key.startswith(f'node.{n.id}.')), None)
+                if key not in texts:
+                    issue('unused_correction', 'A correction for a field the story no longer has', node=node_id,
+                          field=key, severity='warning', suggestion='Remove it, or rename it to the field it fixes.')
+                elif texts[key] != original:
+                    issue('stale_correction', 'The line was changed after its correction was written: the correction '
+                          'is not exported', node=node_id, field=key, severity='warning',
+                          suggestion='Write the correction again against the line as it is now, or remove it.')
+                else:
+                    try: corrected.encode('latin-1')
+                    except UnicodeError:
+                        issue('text_encoding', 'Corrected text cannot be encoded in native Latin-1', node=node_id,
+                              field=key, suggestion='Use Latin-1 characters in the correction.')
         except (KeyError, TypeError, ValueError):
             pass  # Invalid structured tables already have a node diagnostic.
     if project.game == 'cod' and not project.native and (project.speaker_names

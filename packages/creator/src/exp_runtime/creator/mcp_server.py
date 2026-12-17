@@ -81,7 +81,8 @@ def create_server(root):
         {"own picture": add-on picture}}: a DSi location by its left screen)/calendars (see calendar_preview and the
         Calendar notes in schema_get)/description (the episode info card's text, up to 2000 characters, '' for none;
         other languages in locales[code].description)/price (the card's price line, up to 40 characters, '' for none)/
-        speaker_names (CoD: {line's speaker name: blue/pink/gray/person}, non-characters' types for the SHS look).
+        speaker_names (CoD: {line's speaker name: blue/pink/gray/person}, non-characters' types for the SHS look)/
+        corrections ({field key: [as written, corrected]}, Story Corrections).
         Use project_get's revision."""
         return workspace.update(path, revision, changes)
 

@@ -117,6 +117,7 @@ class Asset:
     addon: str = ''
 
 
+MAX_CORRECTIONS = 50000   # (Project.corrections)
 SPEAKER_TYPES = ('blue', 'pink', 'gray')   # (Character.speaker_type; speaker_names adds 'person')
 
 
@@ -176,6 +177,11 @@ class Project:
     # shshd-runtime: the types of speakers who aren't characters, by the name a line shows ('blue', 'pink', 'gray', or
     # 'person' for SHS's yellow box): a radio, an announcer, a one-off portrait speaker (GENDER_KEY_PLAN.md G4).
     speaker_names: dict = field(default_factory=dict)
+    # shshd-runtime: fixes to lines already written, {field key: [the text as written, the text as corrected]}, by the
+    # Translations' keys (features.text_fields): the episode keeps the written text and carries the fixes (resource 11,
+    # episode_corrections), which the player shows while Story Corrections is on (owner, 2026-12-17). A fix whose text
+    # as written no longer matches the field is kept but not exported (diagnostics: stale_correction).
+    corrections: dict = field(default_factory=dict)
 
     def node(self, node_id):
         return next(node for node in self.nodes if node.id == node_id)
@@ -292,6 +298,15 @@ def _validate_addons(project):
 def validate_structure(project: Project):
     _validate_addons(project)
     """Check data types and sizes, while allowing unfinished stories to save."""
+    if not isinstance(project.corrections, dict) or len(project.corrections) > MAX_CORRECTIONS:
+        raise ProjectError(f'A project holds at most {MAX_CORRECTIONS} corrections')
+    for key, pair in project.corrections.items():
+        _string(key, 'correction key', 300)
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise ProjectError(f'{key}: a correction is [the text as written, the text as corrected]')
+        _string(pair[0], 'corrected line'); _string(pair[1], 'corrected line')
+        if pair[0] == pair[1]:
+            raise ProjectError(f'{key}: a correction changes the text')
     if not isinstance(project.speaker_names, dict) or len(project.speaker_names) > 500:
         raise ProjectError('Speaker names are at most 500 names, each with its type')
     for name, kind in project.speaker_names.items():
@@ -540,6 +555,7 @@ def project_from_record(data):
         data.setdefault('optional_art', {})
         data.setdefault('calendars', [])
         data.setdefault('speaker_names', {})
+        data.setdefault('corrections', {})
         for character in data.get('characters') or ():
             if isinstance(character, dict):
                 character.setdefault('speaker_type', None)

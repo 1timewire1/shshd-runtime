@@ -27,7 +27,8 @@ from .model import (Choice, EMOTICONS, KINDS, OPERATORS, Node, Project, ProjectE
                     project_from_bytes, save_project, Character, is_audio, is_image, validate_structure)
 from .features import NAMES, parameters
 from .editing import Recovery, auto_layout, copy_nodes, paste_nodes
-from .panels import CutsceneDialog, DebugDialog, ListDialog, RecordDialog, SpeakerNamesDialog, TranslationsDialog
+from .panels import (CorrectionsDialog, CutsceneDialog, DebugDialog, ListDialog, RecordDialog, SpeakerNamesDialog,
+                     TranslationsDialog)
 from .live import LiveEditor
 from .sharing import SharingError, digest, guard, session_info
 
@@ -377,6 +378,7 @@ class Editor(QMainWindow):
         toolbox.addWidget(button)
         for label, callback in (('Characters…', self.characters), ('Speaker names…', self.speaker_names),
                                 ('Translations…', self.translations),
+                                ('Story corrections…', self.story_corrections),
                                 ('Emoticon images…', self.emoticon_images), ('Quest journal…', self.quest_journal),
                                 ('Optional art…', self.optional_art), ('Calendars…', self.calendars_panel),
                                 ('Add-ons and settings…', self.addon_settings),
@@ -1571,6 +1573,11 @@ class Editor(QMainWindow):
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.remember(); self.project.locales = dialog.locales
             self.project.language = dialog.current; self.refresh()
+
+    def story_corrections(self):
+        dialog = CorrectionsDialog(self.project, self)
+        if dialog.exec() == QDialog.DialogCode.Accepted and dialog.corrections != self.project.corrections:
+            self.remember(); self.project.corrections = dialog.corrections; self.refresh()
 
     def node_settings(self):
         node = self.project.node(self.selected)

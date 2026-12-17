@@ -177,7 +177,7 @@ Batch operations share the following vocabulary:
 
 | `op` | Fields and behavior |
 | --- | --- |
-| `project` | Patch `changes`: title/game/IDs/start/language/locales/library/emoticons (six image IDs or null), `episode_version`, `description`, `price`, `options`, `journal`, `optional_art`, `calendars`, `speaker_names` (Cause of Death: `{name: "blue"/"pink"/"gray"/"person"}` for speakers who aren't characters). |
+| `project` | Patch `changes`: title/game/IDs/start/language/locales/library/emoticons (six image IDs or null), `episode_version`, `description`, `price`, `options`, `journal`, `optional_art`, `calendars`, `speaker_names` (Cause of Death: `{name: "blue"/"pink"/"gray"/"person"}` for speakers who aren't characters), `corrections` (`{field key: [as written, corrected]}`: Story Corrections the episode carries). |
 | `node`, `character` | Supply `id` and `changes`, or `remove: true`. |
 | `connect` | Set `source`, `target`, and `field`: `next`, `otherwise` or `options.N.target`. |
 | `rename_node` | Set `id` and `new_id`; update edges, start and translation keys. |

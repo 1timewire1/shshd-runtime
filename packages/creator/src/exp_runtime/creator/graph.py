@@ -116,6 +116,8 @@ def rename_node(project, old, new):
     for language, translations in project.locales.items():
         project.locales[language] = {(f'node.{new}.' + key[len(prefix):] if key.startswith(prefix) else key): value
                                     for key, value in translations.items()}
+    project.corrections = {(f'node.{new}.' + key[len(prefix):] if key.startswith(prefix) else key): value
+                           for key, value in project.corrections.items()}
 
 
 def connect(project, source, target, field='next'):

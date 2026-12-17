@@ -14,6 +14,10 @@
   fortress and The Floating Isle's night; and two scenes HD cut, The Storm, Part 1's crash (and, with a grade of A,
   its memory scene with Nick) and Sam's and Aunt Cathy's lines on meeting $ZOE in The New Girl. It needs the SD
   Portraits add-on's revision 4, which carries the pictures, lines and sound these use, and is offered only with it.
+- **Creator: Story corrections…** fixes lines already written without changing them: the episode keeps each line as
+  written and carries its correction (a new episode record), which players see while Story Corrections is on; off,
+  they see the line as written, and saves load either way. Corrections written against a line changed since aren't
+  exported, and Validate says which. The `.expproj` keeps them as `corrections`; MCP's `project_update` takes them.
 - Story Corrections also turns SHS portraits that were drawn facing away from the centre to face it, as the rest of
   the cast does: Magic School's Drakeling, Pig Bird and Eagle Badger, Ben's light-shirt set, Jeasyxs, the Pig, Kenji,
   Lisa, Petunia and the other badgers, Captain Lisa and Piratica, in their HD and standard pictures where each faced away;

@@ -294,6 +294,28 @@ class CreatorExpandedUITests(unittest.TestCase):
         finally:
             editor.dirty = False; editor.close()
 
+    def test_story_corrections_dialog_keeps_the_line_as_written_beside_its_fix(self):
+        # (owner, 2026-12-17: an episode's own Story Corrections, resource 11)
+        from exp_runtime.creator.ui import Editor
+        from exp_runtime.creator.panels import CorrectionsDialog
+        editor = Editor(discover_library=False)
+        try:
+            editor.set_node('text', 'Hello their.')
+            key = f'node.{editor.selected}.text'
+            editor.project.corrections = {'node.gone.text': ['Old.', 'New.']}
+            dialog = CorrectionsDialog(editor.project, editor)
+            row = list(dialog.fields).index(key)
+            self.assertEqual(dialog.table.item(row, 1).text(), 'Hello their.')
+            dialog.table.item(row, 2).setText('Hello there.')
+            dialog.accept()
+            self.assertEqual(dialog.corrections, {'node.gone.text': ['Old.', 'New.'], key: ['Hello their.', 'Hello there.']})
+            editor.project.corrections = dialog.corrections
+            again = CorrectionsDialog(editor.project, editor)
+            self.assertEqual(again.table.item(row, 2).text(), 'Hello there.')
+            again.reject()
+        finally:
+            editor.dirty = False; editor.close()
+
     def test_autosave_copy_paste_layout_and_search_preserve_work(self):
         from exp_runtime.creator.ui import Editor
         from exp_runtime.creator.editing import Recovery
