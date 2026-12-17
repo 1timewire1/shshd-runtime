@@ -228,6 +228,22 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(set(ui.skip_promos), {'store', 'social'})
         self.assertEqual((ui.session.skip_arena, ui.session.nr_arena, ui.session.grids_as_memory), (True, False, True))
 
+    def test_the_library_keeps_its_story_corrections_switches(self):
+        """Story Corrections and Restore SD Scenes as the app set them on the library: a new player hands them back
+        unchanged, so a script read before the app sets its switches (The New Girl's second) sees the player's setting,
+        not this class's defaults (g54, 2026-12-16: the restored scene played with the switch off)."""
+        os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
+        from exp_runtime.desktop import Desktop
+        from test_football import resources as football_resources
+        import pygame
+
+        self.addCleanup(pygame.quit)
+        resources = football_resources(100)
+        resources.library.restore_sd_scenes = resources.library.story_corrections = False
+        ui = Desktop(Session(resources), audio=False)
+        self.assertEqual((resources.library.restore_sd_scenes, resources.library.story_corrections), (False, False))
+        self.assertEqual((ui.restore_sd_scenes, ui.story_corrections), (False, False))
+
     def test_rendering_one_action_never_probes_the_others_availability(self):
         # render()'s renderer-selection used to be one dict literal built from every action's own value --
         # Python evaluates a dict literal's values eagerly, so selecting 'football' by key still ran

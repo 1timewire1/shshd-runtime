@@ -849,6 +849,12 @@ class Desktop:
         self._skip_minigames = bool(getattr(session, 'skip_arena', self._skip_minigames))
         self._arena_minigames = bool(getattr(session, 'nr_arena', self._arena_minigames))
         self._grids_as_memory = bool(getattr(session, 'grids_as_memory', self._grids_as_memory))
+        # Story Corrections and Restore SD Scenes as the library has them (the app set them at its open, from the
+        # player's settings): the session setter hands them back to the library, and a script read before the app sets
+        # this window's switches (The New Girl's second, read while the first starts) must not see this class's defaults.
+        library = getattr(session.resources, 'library', None)
+        self._restore_sd_scenes = bool(getattr(library, 'restore_sd_scenes', self._restore_sd_scenes))
+        self._story_corrections = bool(getattr(library, 'story_corrections', self._story_corrections))
         self.session = session
         # Story UI's other game's look (game_look.py; owner, 2026-12-09): the screens' renderers read their interface
         # (layout bank, packs, faces) from the other game's library, the minigames and content stay this game's. It
