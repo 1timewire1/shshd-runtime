@@ -22,8 +22,9 @@ import struct
 import subprocess
 import tempfile
 
-ROUNDS_ID, ROUNDS_TITLE, ROUNDS_REVISION = 'chcrounds', 'Claire Hart Classic: Rounds', 3   # (2: bases from chc, share_bases;
-#                                                                                          3: How To Play, add_tutorial)
+ROUNDS_ID, ROUNDS_TITLE, ROUNDS_REVISION = 'chcrounds', 'Claire Hart Classic: Rounds', 4   # (2: bases from chc, share_bases;
+#                                                                                          3: How To Play, add_tutorial;
+#                                     4: How To Play's input words and skill bonus line, and the game's Help pages, 2026-12-17)
 PACK_ID = 31500
 SPEC = 26000
 BASE_FIRST = 26001                      # the scenes' bases, in the scene folders' sorted order (chc's own order)
@@ -43,14 +44,14 @@ SPEC_VERSION = 1
 # ring, chc's narrator box), over the round screen with the parts it tells of lit (desktop_claire_round.tutorial_lit's
 # names). The art is chc's, so the pages are all the spec needs.
 TUTORIAL_PAGES = (
-    (('list', 'count'), "Find the objects. The list at the bottom names what to find, six at a time. Tap an object in "
-                        "the scene to find it; find all 12 to clear the scene."),
+    (('list', 'count'), "Find the objects. The list at the bottom names what to find, six at a time. {Tap|Click|Pick} an "
+                        "object in the scene to find it; find all 12 to clear the scene."),
     (('combo', 'score'), "Keep the combo going. Each find scores 100 points times your combo. Find objects quickly to "
                          "raise it, up to x5, before the meter runs out."),
-    (('scene',), "Tap with care. A tap on nothing costs 100 points, and six wrong taps in six seconds lock tapping for five "
-                 "seconds."),
-    (('scene',), "Look around. Zoom in up to 2x and drag to move around the scene; arrows at the edges show there's more "
-                 "to see."),
+    (('scene',), "Search with care. A {tap|click|pick} on nothing costs 100 points of your skill bonus, and six wrong "
+                 "{taps|clicks|picks} in six seconds lock the scene for five seconds."),
+    (('scene',), "Look around. {Pinch to zoom in up to 2x and drag|Zoom in up to 2x with the wheel and drag|Use the "
+                 "shoulder buttons} to move around the scene; arrows at the edges show there's more to see."),
     (('hint',), "The hint. Stuck? The hint shows where one of the listed objects is. It recharges after a short wait."),
     (('focus', 'locator'), "Power-ups. Focus darkens the scene except around one listed object. The Psychic Locator lets "
                            "you pick a name and points to its object."),
@@ -410,6 +411,9 @@ def build(mirror, out, *, only=None, workers=3, progress=print):
         for resource, data in tutorial:
             put(resource, data)
         put(SPEC, json.dumps(spec, separators=(',', ':')).encode('utf-8'))
+        from addon_help_pages import help_resources_here
+        for resource, data in help_resources_here(['chc']).items():
+            put(resource, data)
         put(ADDON_RECORD, provides_bytes(ROUNDS_ID, ROUNDS_TITLE, ROUNDS_REVISION))
         put(1, Metadata(PACK_ID, 0, (ROUNDS_TITLE + ' (addon)',) * 5).to_bytes())
         write_exp(out, parts)

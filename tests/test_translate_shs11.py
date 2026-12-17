@@ -364,7 +364,7 @@ class AddonTests(unittest.TestCase):
     def test_the_addon_holds_everything_and_says_where(self):
         data, spec = self.build()
         archive = ExpArchive(data)
-        self.assertEqual(addon_record(archive), ('provides', dict(id='shs11', title="Surviving High School '11", revision=4)))
+        self.assertEqual(addon_record(archive), ('provides', dict(id='shs11', title="Surviving High School '11", revision=5)))
         self.assertEqual(json.loads(archive.read(shs11.SPEC)), spec)
         self.assertEqual(len(spec['backgrounds']), shs11.LOCATIONS)
         self.assertEqual(spec['backgrounds']['0'], [26000, 26001])

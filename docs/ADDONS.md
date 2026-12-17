@@ -915,6 +915,13 @@ to open the pause menu). The player's own "In This Player" page follows the game
 that page and a short About instead. The first addon in the library with pages for a game wins; a record that can't be read
 is skipped, with a warning in the log.
 
+A page titled About gets this project's blocks, as Surviving High School's and Cause of Death's own About pages have them:
+the unofficial-project notice, the runtime links and the parent game's special thanks after its first paragraph (or in
+place of a paragraph `~ours~`), and this player's version, the upstream runtime's and the licence line at the end. The pages
+themselves are the original games' text, so they're written outside the project and packed by
+`tools/translate/addon_help_pages.py` (each add-on builder includes them when they're on hand). They ride in shsbrew
+(`brew07`, `brew08`), shsnr, shs11, shsx360, shshw, and in Claire Hart's rounds add-ons (`chc`, `ch2`).
+
 ### Rounds
 
 An addon's rounds are in Secret in the Shadows' spec format (`ch2rounds`: scenes, sprite packs, objects as `[name, kind,

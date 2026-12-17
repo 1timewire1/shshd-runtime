@@ -168,7 +168,7 @@ class ShareBasesTests(unittest.TestCase):
             self.assertEqual(tutorial['pages'][4]['lit'], ['hint'])
             self.assertEqual(out.read(27001), b'pack 1' * 1000)
             self.assertEqual(sorted(out.entries), sorted([26000, 27001, ADDON_RECORD]))
-            self.assertEqual(addon_record(out)[1]['revision'], 3)
+            self.assertEqual(addon_record(out)[1]['revision'], ra.ROUNDS_REVISION)
 
 
 if __name__ == '__main__':

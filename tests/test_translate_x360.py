@@ -1035,7 +1035,7 @@ QuitGame()
         # the game chooser's icon (addon_icons.py); 24 only cuts dissdown to loop cleanly.
         self.assertEqual(max(story.addon_revision for story in x360.STORIES.values()), 18)
         self.assertEqual(x360.MONDAY_PLANNER.addon_revision, 18)
-        self.assertEqual(x360.ADDON_REVISION, 24)
+        self.assertEqual(x360.ADDON_REVISION, 25)
         self.assertEqual(set(x360.MONDAY_PLANNER.event_scenes.values()) - set(x360.SCENES), set())
 
     def test_the_practice_rounds_backgrounds_are_the_ones_the_player_knows(self):
@@ -1133,7 +1133,8 @@ class X360AddonTests(unittest.TestCase):
         second = self.story()
         addon = ExpArchive(x360.build_addon([first, second], {26300: b'{}'}))
         self.assertEqual(addon_record(addon)[0], 'provides')
-        self.assertEqual(sorted(i for i in addon.entries if i >= 26000), [26100, 26200, 26300, 26990])
+        self.assertEqual(sorted(i for i in addon.entries if i >= 26000 and i != 26947),    # (26947: the Help pages,
+                         [26100, 26200, 26300, 26990])                             # where they're on hand)
         stripped, left_out = x360.strip_addon(first, addon)
         self.assertEqual(left_out, [26100, 26200, 26990])
         archive = ExpArchive(stripped)

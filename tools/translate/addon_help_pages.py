@@ -19,6 +19,7 @@ Builders call `help_resources(games)` to put the same record in a fresh build.
 import argparse
 import json
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -62,13 +63,24 @@ def help_resources(games, folder=PAGES):
     return {HELP_ID: help_record(games, folder)}
 
 
-def patch(source, target, games, folder=PAGES):
-    """Write `source` (a built add-on) to `target` with the Help record of `games` and its revision raised by one.
-    Returns (addon id, old revision, new revision)."""
+def help_resources_here(games, folder=PAGES):
+    """A builder's Help record for `games` ({resource: bytes}), or {} where the owner's reference folder isn't here (a build
+    elsewhere then lacks the pages, and says so)."""
+    missing = [game for game in games if not (Path(folder) / f'{game}.md').exists()]
+    if missing:
+        print(f'Help pages: {", ".join(missing)} not found in {folder}, so this build has none')
+        return {}
+    return help_resources(games, folder)
+
+
+def patch(source, target, games, folder=PAGES, *, replace=None):
+    """Write `source` (a built add-on) to `target` with the Help record of `games` and its revision raised by one, the
+    other records copied as they are, a record at a time (an add-on can be 800 MB). `replace`: {resource: bytes} other
+    records to replace or add as well. Returns (addon id, old revision, new revision)."""
     sys.path[:0] = [str(Path(__file__).resolve().parents[2] / 'packages' / sub / 'src') for sub in ('formats', 'engine')]
     from exp_runtime.addons import RESOURCE as ADDON_RECORD, addon_record, provides_bytes
     from exp_runtime.addon_help import parse
-    from exp_runtime.exp import LazyExpArchive, encode_exp
+    from exp_runtime.exp import LazyExpArchive
     archive = LazyExpArchive(source)
     record = addon_record(archive)
     if record is None or record[0] != 'provides':
@@ -76,12 +88,42 @@ def patch(source, target, games, folder=PAGES):
     provides = record[1]
     data = help_record(games, folder)
     parse(data)                                             # (the runtime's own check)
-    resources = {resource: archive.read(resource) for resource in archive.entries}
-    resources[HELP_ID] = data
     revision = provides['revision'] + 1
-    resources[ADDON_RECORD] = provides_bytes(provides['id'], provides['title'], revision,
-                                             list(provides.get('supersedes', ())))
-    Path(target).write_bytes(encode_exp(resources))
+    new = dict(replace or {})
+    new[HELP_ID] = data
+    new[ADDON_RECORD] = provides_bytes(provides['id'], provides['title'], revision, list(provides.get('supersedes', ())))
+    ids = sorted(set(archive.entries) | set(new))
+    with open(source, 'rb') as stream:
+        sizes = {}                                          # (each kept record's whole length: its header and bytes)
+        for resource in ids:
+            if resource not in new:
+                stream.seek(archive.entries[resource])
+                sizes[resource] = 12 + struct.unpack('>I', stream.read(4))[0]
+        offset = 9 + 6 * len(ids)
+        index = bytearray()
+        for resource in ids:
+            index += struct.pack('>HI', resource, offset)
+            offset += 12 + len(new[resource]) if resource in new else sizes[resource]
+        if offset > 0xffffffff:
+            raise ValueError('EXP exceeds the native 32-bit archive size')
+        with open(target, 'wb') as out:
+            out.write(b'CSPUD' + struct.pack('>I', len(ids)) + index)
+            for resource in ids:
+                if resource in new:
+                    out.write(struct.pack('>III', len(new[resource]), len(new[resource]), 0) + new[resource])
+                    continue
+                stream.seek(archive.entries[resource])
+                left = sizes[resource]
+                while left:
+                    chunk = stream.read(min(left, 1 << 20))
+                    if not chunk:
+                        raise ValueError(f'{source}: resource {resource} is cut short')
+                    out.write(chunk)
+                    left -= len(chunk)
+    check = LazyExpArchive(target)                          # (the copy reads back: every record, its Help and revision)
+    for resource in ids:
+        if resource in new and check.read(resource) != new[resource]:
+            raise ValueError(f'{target}: resource {resource} did not read back')
     return provides['id'], provides['revision'], revision
 
 

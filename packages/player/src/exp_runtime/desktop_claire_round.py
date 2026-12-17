@@ -16,6 +16,7 @@ import math
 
 from . import graphics as pygame
 from . import motion as ui_motion
+from . import addon_help
 from . import claire_rounds as cr
 from .claire_round_style import display_name
 from .addon_features import rounds_spec
@@ -1182,15 +1183,21 @@ class ClaireRoundRenderer:
             self.tutorial = dict(page=0, start=self.clock)
             self.sounds.append(SOUND_BUTTON)
 
+    @staticmethod
+    def tutorial_text(page):
+        """A How To Play page's text in the words of the input in use (addon_help's token: tap / click / pick; chcrounds
+        revision 4 on, ROADMAP 3.72)."""
+        return addon_help.fill(page['text'], pygame.input_kind())
+
     def tutorial_tap(self):
         """A tap on How To Play: it finishes the line, else turns the page; after the last, it closes."""
         if self.tutorial is None:
             return
         pages = self.own_part('tutorial')[1]['pages']
-        page = pages[self.tutorial['page']]
+        text = self.tutorial_text(pages[self.tutorial['page']])
         typed = 10 ** 6 if ui_motion.reduced() else (self.clock - self.tutorial['start']) * TYPE_RATE / 1000
-        if typed < len(page['text']):
-            self.tutorial['start'] = self.clock - len(page['text']) * 1000 / TYPE_RATE - 1
+        if typed < len(text):
+            self.tutorial['start'] = self.clock - len(text) * 1000 / TYPE_RATE - 1
             return
         if self.tutorial['page'] + 1 >= len(pages):
             self.tutorial = None
@@ -1281,7 +1288,7 @@ class ClaireRoundRenderer:
         c = self.story_unit()
         t = NARRATION_TEXT
         font, lift = self.tutorial_font(c)
-        lines, insets = self.ring_wrapped(page['text'], font, c)
+        lines, insets = self.ring_wrapped(self.tutorial_text(page), font, c)
         box_height = t['top'] + (len(lines) - 1) * t['line'] + t['cap'] + t['bottom']
         box = pygame.Rect(0, 0, round(NARRATION_BOX * c), round(box_height * c))
         box.midbottom = (width // 2, round(self.bar_top() - 10 * self.kb - PILL_SIZE[1] / 2 * c))

@@ -1,4 +1,5 @@
 """Each game's own Help, and Help in the words of the input in use (addon_help.py; ADDON_HELP_PLAN.md, owner 2026-12-17)."""
+from pathlib import Path
 import importlib.util
 import json
 import os
@@ -204,3 +205,36 @@ class PauseHelpTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PagesPackerTests(unittest.TestCase):
+    """tools/translate/addon_help_pages.py: pages read from Markdown, packed into an add-on's next revision a record at a
+    time (ROADMAP 3.72 stage 3)."""
+
+    def setUp(self):
+        import sys, tempfile
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'translate'))
+        self.addCleanup(sys.path.remove, sys.path[0])
+        import addon_help_pages
+        self.tool = addon_help_pages
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(__import__('shutil').rmtree, self.dir, True)
+        (self.dir / 'nr.md').write_text('<!-- a note -->\nignored\n\n## Instructions\n\n<!-- original -->\nPlay it.\n\n\n'
+                                        '{Tap} on.\n\n## About\n\n\u00a9 EA.\n', encoding='utf-8')
+
+    def test_reads_pages_without_notes(self):
+        self.assertEqual(self.tool.read_pages(self.dir / 'nr.md'),
+                         [('Instructions', 'Play it.\n\n{Tap} on.'), ('About', '\u00a9 EA.')])
+
+    def test_patch_adds_the_record_raises_the_revision_and_keeps_the_rest(self):
+        from exp_runtime.addons import RESOURCE as ADDON_RECORD, addon_record, provides_bytes
+        from exp_runtime.exp import LazyExpArchive, encode_exp
+        source, target = self.dir / 'in.exp', self.dir / 'out.exp'
+        source.write_bytes(encode_exp({ADDON_RECORD: provides_bytes('shsnr', 'New Rules', 6, [('old', 2)]),
+                                       100: b'kept', 26000: b'spec'}))
+        self.assertEqual(self.tool.patch(source, target, ['nr'], self.dir, replace={26000: b'new spec'}), ('shsnr', 6, 7))
+        out = LazyExpArchive(target)
+        self.assertEqual(addon_record(out)[1]['revision'], 7)
+        self.assertEqual(addon_record(out)[1]['supersedes'], addon_record(LazyExpArchive(source))[1]['supersedes'])
+        self.assertEqual((out.read(100), out.read(26000)), (b'kept', b'new spec'))
+        self.assertEqual(addon_help.parse(out.read(addon_help.HELP))['nr'][0][0], 'Instructions')

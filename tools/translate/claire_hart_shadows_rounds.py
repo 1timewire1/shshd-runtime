@@ -29,7 +29,8 @@ import tempfile
 
 import claire_rounds_addon as cra
 
-ROUNDS_ID, ROUNDS_TITLE, ROUNDS_REVISION = 'ch2rounds', 'Claire Hart: Secret in the Shadows: Rounds', 2
+ROUNDS_ID, ROUNDS_TITLE, ROUNDS_REVISION = 'ch2rounds', 'Claire Hart: Secret in the Shadows: Rounds', 3   # 3: the game's
+#   Help pages (addon_help_pages.py), 2026-12-17
 PACK_ID = 31900
 SPEC, SPEC_VERSION = 26000, 1
 BASE_FIRST = 26001                      # the scenes' bases, in the layouts' sorted order
@@ -474,6 +475,9 @@ def build(mirror, out, *, only=None, workers=3, progress=print):
             put(resource, data)
         report['hud pieces'] = len(hud)
         put(SPEC, json.dumps(spec, separators=(',', ':')).encode('utf-8'))
+        from addon_help_pages import help_resources_here
+        for resource, data in help_resources_here(['ch2']).items():
+            put(resource, data)
         put(ADDON_RECORD, provides_bytes(ROUNDS_ID, ROUNDS_TITLE, ROUNDS_REVISION))
         put(1, Metadata(PACK_ID, 0, (ROUNDS_TITLE + ' (addon)',) * 5).to_bytes())
         cra.write_exp(out, parts)

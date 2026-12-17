@@ -6,6 +6,7 @@ import json
 import os
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 import pygame
@@ -387,6 +388,16 @@ class HowToPlayTests(unittest.TestCase):
         r.draw_game(game, 5000)
         r.tutorial_tap()                                                     # (typed by now) closes after the last
         self.assertIsNone(r.tutorial)
+
+    def test_a_pages_words_follow_the_input(self):
+        from exp_runtime import graphics
+        from exp_runtime.desktop_claire_round import ClaireRoundRenderer
+        page = {'text': '{Tap|Click|Pick} an object; {pause} to stop.'}
+        for touch, controller, words in ((True, False, 'Tap an object; tap the gear'), (False, False, 'Click an object; press'),
+                                         (False, True, 'Pick an object; press Start')):
+            with patch.object(graphics, 'touch_screen', touch), \
+                    patch.object(graphics, 'controller_connected', return_value=controller):
+                self.assertTrue(ClaireRoundRenderer.tutorial_text(page).startswith(words), words)
 
     def test_every_part_a_page_may_light_has_a_place_on_screen(self):
         r, game = self.renderer()
