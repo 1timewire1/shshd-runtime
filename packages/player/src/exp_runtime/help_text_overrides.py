@@ -186,7 +186,7 @@ Mini-games
 Where the original asked for its keys, {tap|click|press A} instead: on the game's pieces, or anywhere on the screen to do what its OK key did. Options can ask before each mini-game whether to play it or skip it (Ask to Skip Mini-Games).
 
 Pausing and saving
-{Pause} to pause the game. Your progress is saved as you play, and the pause menu can also Save Progress and Load Progress. With Skip Ahead on in Options, it can skip ahead to the next choice and Undo back to an earlier one.
+{Pause} to pause the game. Your progress is saved as you play, and the pause menu can also Save Progress and Load Progress. Turn on Allow Skip Ahead in Options to skip ahead to the next choice or mini-game, and Allow Undo to go back to an earlier one.
 
 Other devices
 Options' Data Management can send your progress to another of your devices on the same network (Sync Devices)."""),
