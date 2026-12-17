@@ -4203,10 +4203,12 @@ class Desktop:
             if change is not None and change['from'] is not None:
                 placement = tuple(a + (b - a) * change['p'] for a, b in zip(change['from'], placement))
             self._blit_art(background, placement, target_size, viewport, self.pending_background_alpha)
-        if change is not None and change['old'] is not None and change['p'] < 1:
-            # The outgoing picture, in the same (animated) layer, fading out over the incoming one.
+        old_at = placement or change['from'] or change.get('at') if change is not None else None
+        if change is not None and change['old'] is not None and change['p'] < 1 and old_at is not None:
+            # The outgoing picture, in the same (animated) layer, fading out over the incoming one; where the new one
+            # went away mid-fade (the pause menu over a scene change, g54 2026-12-17), where it was.
             alpha = (self.pending_background_alpha if placement is not None else 255) * (1 - change['p'])
-            self._blit_art(change['old'], placement or change['from'], target_size, viewport, alpha, cache=False)
+            self._blit_art(change['old'], old_at, target_size, viewport, alpha, cache=False)
 
     def _frame_backdrop(self, size):
         """The playing episode's picture for the whole frame, scaled to `size`, or None for black: the resource its
@@ -4295,7 +4297,7 @@ class Desktop:
 
     def _location_change(self, background, placement):
         """The location layer's implicit animation this frame: None, or {'p': eased progress, 'old': the outgoing
-        picture or None, 'from': the outgoing placement to glide from, or None}."""
+        picture or None, 'from': the outgoing placement to glide from, or None, 'at': where the outgoing picture was}."""
         action = self.session.pending
         card = action is not None and action.name == 'presentation'
         previous, now = self.location_shown, pygame.time.get_ticks()
@@ -4307,7 +4309,7 @@ class Desktop:
             # CoD's message panel stands on black: the owner's recording (60 fps) shows the scene picture fading out
             # in about 0.2 s as the panel appears, read here as the same implicit animation clearing the layer.
             # Whether a picture after the panel fades back in is unrecorded; it cuts in.
-            self.location_changing = dict(since=now, old=previous[0], start=previous[1])
+            self.location_changing = dict(since=now, old=previous[0], start=previous[1], at=previous[1])
             self.location_shown = None
             return self._location_progress(now)
         if background is None or previous is None or not animated or card:
@@ -4317,7 +4319,7 @@ class Desktop:
         old, old_placement, old_card = previous
         if old_card or old is not background:
             self.location_changing = dict(since=now, old=None if old is background else old,
-                                          start=old_placement if old_card else None)
+                                          start=old_placement if old_card else None, at=old_placement)
         return self._location_progress(now)
 
     # CoD's message panel replaces a dialogue panel at once, while the dialogue's name, text, portrait and button fade
@@ -4356,7 +4358,7 @@ class Desktop:
         if t >= 1 or ui_motion.reduced():          # (Limited Animations: the new picture at once)
             self.location_changing = None
             return None
-        return dict(p=default_ease(max(0., t)), old=change['old'], **{'from': change['start']})
+        return dict(p=default_ease(max(0., t)), old=change['old'], at=change.get('at'), **{'from': change['start']})
 
     def _leash_scene(self, renderer, action, engine):
         """For the leash game's cast (B1): its background, and where that whole picture lies this frame in the game's

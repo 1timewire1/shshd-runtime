@@ -1474,6 +1474,25 @@ class DesktopTests(unittest.TestCase):
             clock[0] = 2000
             self.assertEqual(draw(dark, (160, 180)), (0, 0, 0))                  # the same picture: no change
 
+    def test_a_crossfade_whose_new_picture_goes_away_still_fades_the_old_one_where_it_was(self):
+        # g54, 2026-12-17: pausing within a quarter second of a CoD scene change (Secret in the Shadows, resumed) left
+        # the fade with an outgoing picture but no placement to draw it at, and the app closed (TypeError in _blit_art).
+        import pygame
+        from exp_runtime.location_pan import default_ease
+        with tempfile.TemporaryDirectory() as temporary:
+            ui, clock, draw = self._location_ui(temporary)
+            cabin, dark = pygame.Surface((480, 720)), pygame.Surface((480, 720))
+            cabin.fill((200, 200, 200))
+            dark.fill((0, 0, 0))
+            draw(cabin, (160, 180))
+            clock[0] = 1000
+            draw(dark, (160, 180))                                              # the crossfade starts
+            clock[0] = 1125
+            self.assertAlmostEqual(draw(None, (160, 180))[0], 200 * (1 - default_ease(.5)), delta=3)
+            clock[0] = 1250
+            self.assertEqual(draw(None, (160, 180)), (0, 0, 0))
+            self.assertIsNone(ui.location_changing)
+
     def test_cod_message_panel_fades_the_picture_to_black_and_the_dialogue_out_over_itself(self):
         import pygame
         from exp_runtime.location_pan import default_ease

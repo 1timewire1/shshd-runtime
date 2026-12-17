@@ -38,6 +38,8 @@
 - A save made on a line spoken by a pictured thing in SHS '07 and '08 (the Phone, the TV) now loads; it was refused.
 - The pause menu's journal (Secret in the Shadows' case notes, Surviving Hollywood's quests) shows Story
   Corrections' fixes.
+- Pausing within a quarter second of a scene change in a Cause of Death story (Claire Hart's too) no longer closes
+  the app; the old picture finishes fading where it was.
 - Android's own respacing of a few speaker names for its bitmap font ("Judge Ti gh", "Th e Mayor", "Th e Whole Room")
   is kept to that look. SHS HD's look, Story UI skins and the other game's look show the name as the story writes it;
   the respaced name could show there on a named line that reused the previous name.
