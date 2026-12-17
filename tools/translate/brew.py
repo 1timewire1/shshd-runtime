@@ -2986,9 +2986,17 @@ INPUT_EDITS = (
      b"Let's try again. Remember, if the time runs out, the menu picks an answer for you."),
     (b'Timed menus expire regardless of where you move the selector, so you will need to decide quickly.',
      b'Timed menus expire on their own, so you will need to decide quickly.'),
+    # (what the phone's screen showed: here a timed menu has a timer, drawn where the look puts it, and the speaker's
+    # portrait sits beside the dialog; found on the g54, stage 5)
+    (b'A timed menu behaves like a normal menu, except it displays a number in the upper left corner.',
+     b'A timed menu behaves like a normal menu, except it shows a timer.'),
+    (b'When the number reaches 0, the menu automatically selects the current entry.',
+     b'When the timer runs out, the menu picks an answer on its own.'),
+    (b'a portrait of the person you are talking to will be displayed in the photo in the upper left of the screen.',
+     b'a portrait of the person you are talking to will be displayed beside what they say.'),
 )
-INPUT_VERSION = 8                       # Fall '06 (a season: SEASON_VERSION 6 before) with INPUT_EDITS, 2026-12-17;
-                                        # 8: the timed menu's try-out lines too
+INPUT_VERSION = 9                       # Fall '06 (a season: SEASON_VERSION 6 before) with INPUT_EDITS, 2026-12-17;
+                                        # 8: the timed menu's try-out lines too; 9: its timer and the portrait
 
 
 def input_words(program):
