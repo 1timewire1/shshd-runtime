@@ -293,6 +293,11 @@ def pack_resources(about_data, files, manifest_data=None, speakers_data=None):
                     raise PackError(f'the picker icon spec names resource {game["icon"]}, which the folder lacks')
         except ValueError as error:
             raise PackError(f'{files[ICON_SPEC][0]}: {error}') from error
+    from .addon_help import HELP, problems as help_problems
+    if HELP in resources:                                   # (its Help pages: addon_help, ADDON_HELP_PLAN.md stage 6)
+        wrong = help_problems(resources[HELP])
+        if wrong:
+            raise PackError(f'{files[HELP][0] if HELP in files else HELP}: {wrong[0]}')
     pack_id = about.get('pack', (manifest or {}).get('pack', DEFAULT_PACK))
     resources[1] = Metadata(pack_id, 0, (f'{about["title"]} (addon)',) * 5).to_bytes()
     resources[ADDON_RECORD] = record

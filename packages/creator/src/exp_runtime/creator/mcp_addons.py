@@ -24,7 +24,8 @@ def summary(folder, *, problems=True):
                       for n, look in enumerate(folder.looks)],
                speakers=folder.speakers,
                slices={str(k): v for k, v in sorted(folder.slices.items())}, title_look=folder.title_look, icon=folder.icon,
-               skin=bool(folder.skin), rounds=round_summary(folder))
+               skin=bool(folder.skin), rounds=round_summary(folder),
+               help=dict(game=folder.game_key, pages=[page['title'] for page in folder.help]))
     if problems:
         out['problems'] = folder.check()
     return out
@@ -271,6 +272,39 @@ def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
                 folder.set_font_prefix(prefix)
             else:
                 folder.set_skin(None)
+        return change(addon, apply)
+
+    @write_tool(name='addon_help')
+    def addon_help(addon: str, action: Literal['get', 'starter', 'add', 'set', 'move', 'remove', 'preview'],
+                   index: int | None = None, title: str | None = None, body: str | None = None, to: int | None = None,
+                   input: Literal['touch', 'mouse', 'controller'] = 'touch') -> dict:
+        """The add-on game's Help pages, shown in its Help & About before this player's own page (docs/ADDONS.md "Help").
+        Bodies are plain text, blank lines between paragraphs; `~game~` is the game's title; what the player does goes in
+        braces so it reads right on each input: {tap}, {Tap}, {pick}, {Pick}, {touch}, {pause}, {Pause} (tap / click /
+        press A...), or three forms {Touch the screen|Click|Press A}. A page titled About gets this player's notice and
+        versions after it. get returns the pages (`result`); starter adds the usual drafts (How to Play, Rounds when it
+        has rounds, Controls, About) to edit; add (title, body?, index?: where); set (index, title? body?); move (index,
+        to); remove (index); preview (index, input) returns the page as that input reads it. Help shows only in an add-on
+        game of its own (a picker icon and a Title Screen Look)."""
+        def apply(folder):
+            if action == 'get':
+                return folder.help
+            if action == 'starter':
+                return folder.starter_help()
+            if action == 'add':
+                return folder.add_help_page(title or 'New page', body or '', index)
+            if action == 'set':
+                folder.set_help_page(index, title=title, body=body)
+            elif action == 'move':
+                folder.move_help_page(index, to if to is not None else 0)
+            elif action == 'remove':
+                folder.remove_help_page(index)
+            else:
+                from exp_runtime import addon_help as help_text
+                page = folder.help[folder._help_index(index)]
+                game = folder.about.get('title') or 'This game'
+                return dict(title=page['title'], body=help_text.fill(page['body'].replace('~game~', game), input),
+                            not_read=help_text.unknown_tokens(page['body']))
         return change(addon, apply)
 
     @read_tool(name='addon_preview_file')

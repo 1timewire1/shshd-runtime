@@ -910,8 +910,12 @@ the main menu's Help & About show for that game in place of Surviving High Schoo
 
 A body breaks into paragraphs at blank lines, as the other Help pages do. A phrase in braces names the player's input in
 three forms, touch screen, mouse and controller, `{Touch the screen|Click|Press A}`; a few have names: `{tap}` / `{Tap}`
-(tap, click, press A), `{tapping}`, `{taps}`, `{touch}` / `{Touch}` (touch, click, choose) and `{pause}` / `{Pause}` (how
-to open the pause menu). The player's own "In This Player" page follows the game's pages. A game whose addon has none shows
+(tap, click, press A), `{tapping}`, `{taps}`, `{touch}` / `{Touch}` (touch, click, choose), `{pick}` / `{Pick}` (tap,
+click, pick) and `{pause}` / `{Pause}` (how to open the pause menu); `~game~` is the game's title. Braces that are neither
+stop the packer (`addon_help.problems`), since the player would show them as written. The player's own "In This Player"
+page follows the game's pages; `"phone_original": false` beside `games` marks a game that isn't translated from a phone
+game (one made in the Creator, which writes it, or User Test's PC case), and that page then says nothing about a phone
+original's keys or its stories being translated. A game whose addon has none shows
 that page and a short About instead. The first addon in the library with pages for a game wins; a record that can't be read
 is skipped, with a warning in the log.
 
@@ -920,7 +924,10 @@ the unofficial-project notice, the runtime links and the parent game's special t
 place of a paragraph `~ours~`), and this player's version, the upstream runtime's and the licence line at the end. The pages
 themselves are the original games' text, so they're written outside the project and packed by
 `tools/translate/addon_help_pages.py` (each add-on builder includes them when they're on hand). They ride in shsbrew
-(`brew07`, `brew08`), shsnr, shs11, shsx360, shshw, and in Claire Hart's rounds add-ons (`chc`, `ch2`).
+(`brew07`, `brew08`), shsnr, shs11, shsx360, shshw, and in Claire Hart's rounds add-ons (`chc`, `ch2`). In the Creator,
+an add-on's **Help** page writes its own game's (under its game key: the Title Screen Look's, which the add-on window
+makes the add-on's id), with drafts to start from ([CREATOR.md](CREATOR.md#making-an-add-on)). They show only for an
+add-on game, one with a picker icon and a Title Screen Look.
 
 A translated story's own instructions take the same three forms as `$[...]` (`$[Tap] to reverse directions.`,
 `$[Tap|Click|Press A] to start`; `$[Pick]` gives tap, click, pick), which the engine fills as the line shows

@@ -118,6 +118,53 @@ class AddonFolderTests(unittest.TestCase):
         f.remove(n['logo'])
         self.assertEqual(f.icon, {})
 
+    def test_help_pages_are_written_checked_and_packed(self):
+        """Its game's Help pages (ADDON_HELP_PLAN.md stage 6): starter drafts, edits, a token the player can't read."""
+        from exp_runtime.addon_help import HELP, TOUCH, fill, parse
+        f, n = self.folder, self.filled()
+        self.assertEqual(f.starter_help(), [0, 1, 2])                      # (no rounds: no Rounds page)
+        self.assertEqual([page['title'] for page in f.help], ['How to Play', 'Controls', 'About'])
+        self.assertIn('its Help pages show only in an add-on game', ' '.join(f.check()))
+        f.set_icon(n['logo'])
+        f.set_title_look(n['felt'], n['logo'])
+        self.assertEqual(f.check(), [])
+        f.add_help_page('Secrets', 'Find the {Tap|Click|Press A} star.', at=1)
+        f.move_help_page(1, 0)
+        f.set_help_page(0, title='Stars')
+        again = AddonFolder.open(self.root / 'made')
+        self.assertEqual([page['title'] for page in again.help], ['Stars', 'How to Play', 'Controls', 'About'])
+        data, _, _ = again.pack()
+        pages = parse(ExpArchive(data).read(HELP))['made']
+        self.assertIs(json.loads(ExpArchive(data).read(HELP))['phone_original'], False)  # (made here)
+        self.assertEqual(fill(pages[0][1], TOUCH), 'Find the Tap star.')
+        self.assertIn('tap the gear icon', fill(pages[2][1], TOUCH))
+        again.set_help_page(0, body='Find the {glow} star.')
+        self.assertIn("{glow} is neither a named phrase", ' '.join(again.check()))
+        with self.assertRaises(PackError):
+            again.pack()
+        again.remove_help_page(0)
+        self.assertEqual(again.check(), [])
+        with self.assertRaises(AddonFolderError):
+            again.set_help_page(9, body='')
+        with self.assertRaises(AddonFolderError):
+            again.add_help_page('  ')
+
+    def test_help_filed_under_a_script_folder_s_own_game_key(self):
+        """A folder a script made may name its game otherwise (User Test's `usertest` in add-on `ust`): its pages are that
+        game's, and pages for other games are kept."""
+        (self.root / 'made/features.json').write_text(json.dumps(
+            {'version': 1, 'game': 'cod', 'title_look': {'key': 'other', 'name': 'Other', 'spec': TITLE_SPEC}}))
+        (self.root / 'made/26947 help.json').write_text(json.dumps(
+            {'version': 1, 'games': {'other': [{'title': 'A', 'body': 'a'}], 'nr': [{'title': 'N', 'body': 'n'}]}}))
+        f = AddonFolder.open(self.root / 'made')
+        self.assertEqual(f.game_key, 'other')
+        self.assertEqual(f.help, [{'title': 'A', 'body': 'a'}])
+        f.add_help_page('B', 'b')
+        record = json.loads((self.root / 'made/26947 help.json').read_text())
+        self.assertNotIn('phone_original', record)                     # (a script's phone translation stays one)
+        self.assertEqual(record['games'], {'nr': [{'title': 'N', 'body': 'n'}],
+                                           'other': [{'title': 'A', 'body': 'a'}, {'title': 'B', 'body': 'b'}]})
+
     def test_a_skin_starts_checks_and_packs(self):
         f = self.folder
         numbers = f.new_skin()

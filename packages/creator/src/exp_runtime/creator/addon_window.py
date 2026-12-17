@@ -17,8 +17,8 @@ from .addon_folder import FACES, KINDS, LOOK_BASE, AddonFolder, AddonFolderError
 PAGES = (('backdrop', 'Backdrops'), ('portrait', 'Portraits'), ('looks', 'Looks'), ('music', 'Music'),
          ('sound', 'Sounds'), ('picture', 'Pictures'), ('font', 'Fonts'), ('file', 'Other files'),
          ('round', 'Round pictures'), ('rounds', 'Rounds'), ('skin', 'Skin'), ('speakers', 'Speakers'),
-         ('settings', 'Settings'))
-WHOLE_PAGES = ('settings', 'skin', 'rounds', 'speakers')    # (one page, no list of items)
+         ('help', 'Help'), ('settings', 'Settings'))
+WHOLE_PAGES = ('settings', 'skin', 'rounds', 'speakers', 'help')    # (one page, no list of items)
 SPEAKER_CHOICES = (('Not set (gray)', None), ('Blue', 'blue'), ('Pink', 'pink'), ('Gray', 'gray'))
 NAME_CHOICES = (('Person (yellow box)', 'person'), ('Blue', 'blue'), ('Pink', 'pink'), ('Gray (a thing)', 'gray'))
 SPEAKERS_NOTE = ("Story UI's Surviving High School look colours each speaker in a Cause of Death story blue, pink or "
@@ -273,6 +273,9 @@ class AddonWindow(QMainWindow):
             self.set_detail(self.skin_page())
         elif page == 'speakers':
             self.set_detail(self.speakers_page())
+        elif page == 'help':
+            from .addon_help_page import HelpPage
+            self.set_detail(HelpPage(self))
         elif page == 'rounds':
             from .addon_rounds_page import RoundsPage
             self.rounds_page = RoundsPage(self)
@@ -921,7 +924,13 @@ class AddonWindow(QMainWindow):
         return widget
 
     # -- check, pack, install --------------------------------------------------------------------------------------------
+    def save_typing(self):
+        page = self.detail_area.widget()
+        if hasattr(page, 'save_body'):              # (the Help page's text being typed)
+            page.save_body()
+
     def closeEvent(self, event):
+        self.save_typing()
         self.check_timer.stop()
         super().closeEvent(event)
 
@@ -944,6 +953,7 @@ class AddonWindow(QMainWindow):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.folder.path)))
 
     def pack(self):
+        self.save_typing()
         path, _ = QFileDialog.getSaveFileName(self, 'Pack add-on', str(self.folder.path.parent / f'{self.folder.addon_id}.exp'),
                                               'Add-on (*.exp)')
         if path:
@@ -951,6 +961,7 @@ class AddonWindow(QMainWindow):
                 self.status.setText(f'Packed: {path}')
 
     def install(self):
+        self.save_typing()
         library = self.library or QFileDialog.getExistingDirectory(self, 'The player library to install it in')
         if not library:
             return

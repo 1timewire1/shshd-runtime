@@ -202,7 +202,8 @@ makes an add-on the episode's primary (`edition` `'08` or `'07` for `shsbrew`),
 and `asset_save_cutscene` embeds a storyboard cutscene's spec for a cutscene node.
 
 Add-ons have their own tools (`addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file`,
-`addon_set`, `addon_look`, `addon_speaker`, `addon_round`, `addon_skin`, `addon_preview_file`, `addon_pack`, `addon_install`) and
+`addon_set`, `addon_look`, `addon_speaker`, `addon_round`, `addon_skin`, `addon_help`, `addon_preview_file`, `addon_pack`,
+`addon_install`) and
 `project_move_to_addon`; see [CREATOR.md](CREATOR.md).
 
 `checkpoint_create`, `checkpoint_list` and `checkpoint_restore` support named

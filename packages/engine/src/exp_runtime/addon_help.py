@@ -12,7 +12,10 @@ on Right (a Nintendo pad's A).
 
     {"version": 1,
      "games": {"nr": [{"title": "Instructions", "body": "..."}, {"title": "Controls", "body": "... {tap} ..."}],
-               "brew07": [...]}}
+               "brew07": [...]},
+     "phone_original": false}            optional: a game not translated from a phone game (one made in the Creator,
+                                         User Test); this player's own page then leaves out what it says about a phone
+                                         original's keys and translated stories (stage 6)
 
 A game key is an add-on game's (game_chooser.game_of: brew07, brew08, nr, x360, shs11, shw, chc, ch2...). Bodies take the
 input token and the pause menu's paragraph breaks (blank lines). The pages are the original game's help, adapted and filled
@@ -105,6 +108,28 @@ def fill(text, kind=MOUSE):
     return _TOKEN.sub(form, text)
 
 
+def unknown_tokens(text):
+    """The `{...}` phrases in `text` that `fill` can't read (neither a named phrase nor three forms), in order: a Help
+    body's mistakes, which would show as written (the Creator and the packer report them; ADDON_HELP_PLAN.md stage 6)."""
+    return [match.group(0) for match in _TOKEN.finditer(text or '')
+            if match.group(1) not in WORDS and len(match.group(1).split('|')) != 3]
+
+
+def problems(data):
+    """What's wrong with a Help record's bytes, as messages ([] when it can be used)."""
+    try:
+        games = parse(data)
+    except HelpError as error:
+        return [str(error)]
+    out = []
+    for game, pages in games.items():
+        for number, (title, body) in enumerate(pages, 1):
+            for token in dict.fromkeys(unknown_tokens(title) + unknown_tokens(body)):
+                out.append(f'game {game!r}, page {number} ({title}): {token} is neither a named phrase '
+                           f'({", ".join("{" + w + "}" for w in WORDS)}) nor three forms {{touch|mouse|controller}}')
+    return out
+
+
 def prompt(text, kind=MOUSE):
     """One of the app's own prompts (PROMPTS) in the words of input `kind`; other text unchanged."""
     return fill(PROMPTS.get(text, text), kind) if isinstance(text, str) else text
@@ -135,6 +160,15 @@ def parse(data):
     return out
 
 
+def phone_original(data):
+    """Whether a Help record's games are translated from a phone game (its `phone_original`, true unless it says
+    false)."""
+    try:
+        return json.loads(data).get('phone_original', True) is not False
+    except (ValueError, UnicodeDecodeError, AttributeError):
+        return True
+
+
 def game_pages(library, game):
     """The Help pages ((title, body), ...) an add-on in `library` carries for add-on game `game`, or None. The first add-on
     (in the library's order) that has them wins; a broken record is skipped with a warning. Kept until the library's
@@ -154,10 +188,19 @@ def game_pages(library, game):
             if not data:
                 continue
             try:
-                tables.append(parse(data))
+                tables.append((parse(data), phone_original(data)))
             except HelpError as error:
                 logging.warning('Add-on %s: its Help is not used: %s', record.get('addon'), error)
         kept = (addons, tables)
         if hasattr(library, '__dict__'):
             library.__dict__['_addon_help'] = kept
-    return next((table[game] for table in kept[1] if game in table), None)
+    return next((table[game] for table, _ in kept[1] if game in table), None)
+
+
+def from_phone(library, game):
+    """Whether add-on game `game` is translated from a phone game: true unless the add-on carrying its pages says
+    otherwise (a game made in the Creator, User Test); true when there are none."""
+    if game_pages(library, game) is None:
+        return True
+    kept = library.__dict__.get('_addon_help') if hasattr(library, '__dict__') else None
+    return next((flag for table, flag in (kept[1] if kept else ()) if game in table), True)

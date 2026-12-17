@@ -165,6 +165,32 @@ class AddonWindowTests(unittest.TestCase):
         self.assertEqual(w.check(), [])
         self.assertIn('Hall\'s Cup', w.uses(self.folder.rounds['scenes']['Hall']['objects'][0]['picture']))
 
+    def test_the_help_page(self):
+        """Help pages (ADDON_HELP_PLAN.md stage 6): starter drafts, typing kept on switching pages, the input preview."""
+        from PySide6.QtWidgets import QPushButton
+        from exp_runtime.creator.addon_help_page import HelpPage
+        w = self.window
+        self.go('help')
+        page = w.detail_area.widget()
+        self.assertIsInstance(page, HelpPage)
+        next(b for b in page.findChildren(QPushButton) if b.text() == 'Start with the usual pages').click()
+        self.assertEqual(page.list.count(), 3)
+        page.body.setPlainText('{Tap} the ~game~ logo, then {glow}.')
+        page.input.setCurrentIndex(2)                                       # (a controller)
+        self.assertTrue(page.shown.text().startswith('Press A the A Made Game logo, then {glow}.'))
+        self.assertIn('Not read: {glow}', page.shown.text())
+        page.list.setCurrentRow(1)                                          # (the text typed on page 0 is kept)
+        self.assertEqual(self.folder.help[0]['body'], '{Tap} the ~game~ logo, then {glow}.')
+        page.title.setText('Buttons')
+        page.title.editingFinished.emit()
+        self.assertEqual(self.folder.help[1]['title'], 'Buttons')
+        self.assertEqual(page.list.item(1).text(), 'Buttons')
+        next(b for b in page.findChildren(QPushButton) if b.text() == 'Up').click()
+        self.assertEqual([p['title'] for p in self.folder.help], ['Buttons', 'How to Play', 'About'])
+        page.body.setPlainText('Typed before packing.')
+        w.save_typing()
+        self.assertEqual(self.folder.help[0]['body'], 'Typed before packing.')
+
     def test_removing_asks_and_says_what_goes(self):
         w = self.window
         self.go('backdrop')

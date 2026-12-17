@@ -196,6 +196,24 @@ Pausing and saving
 
 Other devices
 Options' Data Management can send your progress to another of your devices on the same network (Sync Devices)."""),
+    # (a game not from a phone, its Help record's `phone_original` false: made in the Creator, or User Test; what the page says
+    # about a phone original left out)
+    'made_player': ('In This Player', """~game~ plays here in SHSHD Runtime, an independent player for today's phones, tablets and computers.
+
+Reading
+{Tap the screen|Click|Press A} to show a line at once, and again to continue.
+
+Choices
+{Tap an option to choose it|Click an option to choose it|Highlight an option with the D-pad and press A to choose it}. Timed choices must be made before the timer runs out.
+
+Mini-games
+Options can ask before each mini-game whether to play it or skip it (Ask to Skip Mini-Games).
+
+Pausing and saving
+{Pause} to pause the game. Your progress is saved as you play, and the pause menu can also Save Progress and Load Progress. Turn on Allow Skip Ahead in Options to skip ahead to the next choice or mini-game, and Allow Undo to go back to an earlier one.
+
+Other devices
+Options' Data Management can send your progress to another of your devices on the same network (Sync Devices)."""),
     'about': ('About', """~game~'s stories are translated from the original game, which you supply. The original's own Help comes with this game's add-on, so update the add-on to see it."""),
 }
 

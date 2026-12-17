@@ -275,6 +275,13 @@ change to it as you go: there's no Save.
   and Trebuchet faces at 11, 14, 15, 16, 20, 22, 28 or 30, or the skin's own after its font prefix) and Continue's label;
   **Edit as JSON…** reaches the rest (`ui`: CoD's other screens). **Try in player…** installs the add-on and plays a short
   episode in the skin.
+- **Help:** the pages its game's Help & About shows before this player's own (owner, 2026-12-17; ADDON_HELP_PLAN.md
+  stage 6). Each page is a title and a body; what the player does goes in braces so it reads right with a touch screen,
+  a mouse or a controller (`{tap}`, `{pick}`, `{pause}`, or three forms `{Touch the screen|Click|Press A}`), and
+  `~game~` is the game's title. **Reads as** shows the page with each input, and names braces the player can't read.
+  **Start with the usual pages** adds drafts to edit: How to Play, Rounds (when it has rounds), Controls and About (a
+  page titled About gets this player's notice and versions after it). They show only in an add-on game of its own, so the
+  check asks for a picker icon and a Title Screen Look ([ADDONS.md](ADDONS.md#help-pages)).
 - **Settings:** its pack (the number its settings are kept under), whether Creator episodes can take it as their
   **primary**, the **tag** on its episodes' titles (with the list badge, colour and category), the **frame backdrop** and
   a **Backdrop** choice, **Title Screen Music** and **Look** (a background, a logo and where it sits), the **picker icon**,
@@ -293,7 +300,7 @@ report says what stayed and why. Undo puts the files back in the episode (they s
 In MCP: `addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file` (rename, replace, remove,
 mirror), `addon_set` (identity, tag, flag, frame and side backdrops, title music and look, ambience, slice, icon),
 `addon_look`, `addon_speaker` (a look's, a picture's or a name's speaker type), `addon_skin` (start, get, set, font prefix, remove), `addon_round` (scenes, objects, groups, rounds,
-rules), `addon_preview_file`, `addon_pack`, `addon_install`
+rules), `addon_help` (get, starter, add, set, move, remove, preview with an input), `addon_preview_file`, `addon_pack`, `addon_install`
 and `project_move_to_addon`. The packer itself is
 `exp_runtime.addon_pack`.
 

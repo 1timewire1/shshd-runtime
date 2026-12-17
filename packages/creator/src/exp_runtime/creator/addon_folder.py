@@ -5,6 +5,7 @@ own"). The add-on project is the packer's own folder:
 - `features.json`: the manifest (addon_features), which this module keeps from what the folder holds and the maker sets;
 - numbered files, each a resource: `26000 Beach.jpg`;
 - `_creator.json`: the maker's names and kinds for the files (the packer leaves `_` files out).
+- `26947 help.json`: its game's Help pages (addon_help; ADDON_HELP_PLAN.md stage 6), written from the folder.
 
 Files go in by kind, each kind with its own numbers (KINDS), so the maker never picks a number. Two specs are written
 from the folder rather than edited: 26998 (the portraits' looks and the backdrops' 4:3 slices, in the format User Test's
@@ -30,6 +31,7 @@ LOOKS_SPEC = 26998                   # looks and 4:3 slices (look_banks / backdr
 TITLE_SPEC = 26960                   # the Title Screen Look's spec, written from the folder
 ICON_SPEC = 26950                    # the picker icon spec (tools/translate/addon_icons.py), written from the folder
 SKIN_SPEC = 29100                    # the Story UI skin's spec (addon_skin.py), written from the folder
+HELP_SPEC = 26947                    # the Help record (addon_help.HELP), written from the folder
 LOOK_BASE = 30000                    # a look's number: LOOK_BASE + 5 n (assets.addon_looks)
 PICTURES = ('.png', '.jpg', '.jpeg')
 AUDIO = ('.mp3', '.wav', '.ogg')
@@ -45,7 +47,7 @@ KINDS = {
     'round': (((27100, 27999),), PICTURES, 'Round pictures'),        # (scenes and their objects: addon_rounds.py)
 }
 ROUND_NUMBERS = range(27000, 27100)  # the round spec and its scenes' sprite packs, written when packing (addon_rounds.py)
-GENERATED = {FEATURES, LOOKS_SPEC, TITLE_SPEC, ICON_SPEC, SKIN_SPEC}
+GENERATED = {FEATURES, LOOKS_SPEC, TITLE_SPEC, ICON_SPEC, SKIN_SPEC, HELP_SPEC}
 NUMBERED = re.compile(r'(\d+)(?:[ ._-](.*))?')
 ID = re.compile(r'[a-z][a-z0-9_]{1,23}')
 FACES = ('Normal', 'Angry', 'Happy', 'Sad', 'Surprised')   # a look's five faces, CoD's expressions in order
@@ -98,6 +100,9 @@ class AddonFolder:
     skin: dict = field(default_factory=dict)           # its Story UI skin's spec (29100, addon_skin.py), {} for none
     rounds: dict = field(default_factory=dict)         # its rounds as made here (_rounds.json, addon_rounds.py), {} for none
     speakers: dict = field(default_factory=dict)       # who its people are (speaker_types.json): {looks, pictures, names}
+    help: list = field(default_factory=list)           # its game's Help pages, [{title, body}] (26947, addon_help)
+    other_help: dict = field(default_factory=dict)     # pages a script wrote for other game keys, kept as they are
+    help_phone: bool = False                           # its Help record's `phone_original`: made here, not from a phone
 
     # -- making and opening --------------------------------------------------------------------------------------------
     @classmethod
@@ -192,6 +197,15 @@ class AddonFolder:
             game = spec['games'][0]
             if isinstance(game, dict) and type(game.get('icon')) is int:
                 self.icon = {'picture': game['icon'], 'smooth': game.get('smooth', True) is not False}
+        spec = self._read_json(HELP_SPEC)
+        if isinstance(spec, dict) and isinstance(spec.get('games'), dict):
+            self.help_phone = spec.get('phone_original', True) is not False
+            for key, pages in spec['games'].items():
+                if key == self.game_key and isinstance(pages, list):
+                    self.help = [{'title': str(page.get('title', '')), 'body': str(page.get('body', ''))}
+                                 for page in pages if isinstance(page, dict)]
+                else:
+                    self.other_help[key] = pages
         spec = self._read_json(TITLE_SPEC)
         if isinstance(spec, dict):
             try:
@@ -213,6 +227,17 @@ class AddonFolder:
     @property
     def addon_id(self):
         return self.about.get('id')
+
+    @property
+    def game_key(self):
+        """Its add-on game's key, which its Help is filed under: its Title Screen Look's (the add-on id for one made here;
+        a script's may differ, User Test's `usertest`), else its picker icon's, else the add-on id."""
+        key = (self.manifest.get('title_look') or {}).get('key')
+        if not key:
+            spec = self._read_json(ICON_SPEC)
+            games = spec.get('games') if isinstance(spec, dict) else None
+            key = games[0].get('key') if isinstance(games, list) and games and isinstance(games[0], dict) else None
+        return key or self.addon_id
 
     @property
     def game(self):
@@ -719,6 +744,51 @@ class AddonFolder:
     def _tidy_speakers(self):
         self.speakers = {part: table for part, table in self.speakers.items() if table}
 
+    # -- Help pages (ADDON_HELP_PLAN.md stage 6) -------------------------------------------------------------------------
+    def _help_index(self, index):
+        if type(index) is not int or not 0 <= index < len(self.help):
+            raise AddonFolderError(f'there is no Help page {index} (pages are 0 to {len(self.help) - 1})')
+        return index
+
+    def add_help_page(self, title='New page', body='', at=None):
+        """A Help page, at the end or at `at`; its index."""
+        if not isinstance(title, str) or not title.strip():
+            raise AddonFolderError('a Help page needs a title')
+        at = len(self.help) if at is None else max(0, min(int(at), len(self.help)))
+        self.help.insert(at, {'title': title.strip(), 'body': body or ''})
+        self.save()
+        return at
+
+    def set_help_page(self, index, *, title=None, body=None):
+        index = self._help_index(index)
+        if title is not None:
+            if not title.strip():
+                raise AddonFolderError('a Help page needs a title')
+            self.help[index]['title'] = title.strip()
+        if body is not None:
+            self.help[index]['body'] = body
+        self.save()
+
+    def move_help_page(self, index, to):
+        index = self._help_index(index)
+        page = self.help.pop(index)
+        self.help.insert(max(0, min(int(to), len(self.help))), page)
+        self.save()
+
+    def remove_help_page(self, index):
+        self.help.pop(self._help_index(index))
+        self.save()
+
+    def starter_help(self):
+        """Adds the usual pages, as drafts to edit (owner, 2026-12-17): How to Play, Rounds when it has rounds, Controls
+        and About. Their indexes."""
+        from .addon_help_starter import starter_pages
+        first = len(self.help)
+        rules = (self.rounds or {}).get('rules') or {}
+        self.help.extend(starter_pages(self.game, bool((self.rounds or {}).get('rounds')), rules.get('powerups') == 'hint'))
+        self.save()
+        return list(range(first, len(self.help)))
+
     # -- writing -------------------------------------------------------------------------------------------------------
     def specs(self):
         """{resource: bytes} of the specs written from the folder (26998, 26960), and the manifest's parts they back."""
@@ -738,6 +808,14 @@ class AddonFolder:
             out[ICON_SPEC] = json.dumps({'version': 1, 'games': [{'key': self.addon_id, 'title': self.about.get('title', ''),
                                                                    'icon': self.icon['picture'],
                                                                    'smooth': self.icon['smooth']}]}).encode('utf-8')
+        if self.help or self.other_help:
+            games = dict(self.other_help)
+            if self.help:
+                games[self.game_key] = [dict(page) for page in self.help]
+            record = {'version': 1, 'games': games}
+            if not self.help_phone:
+                record['phone_original'] = False        # (made here: this player's page says nothing of a phone original)
+            out[HELP_SPEC] = json.dumps(record, ensure_ascii=False, indent=1).encode('utf-8')
         if self.title_look:
             spec = {'version': 1, 'background': {'cover': {'id': self.title_look['background'], 'scale': 1}}}
             if self.title_look.get('logo') is not None:
@@ -799,7 +877,7 @@ class AddonFolder:
                                                          indent=1) + '\n', encoding='utf-8')
         specs = self.specs()
         for number, name in ((LOOKS_SPEC, 'looks.json'), (TITLE_SPEC, 'title.json'), (ICON_SPEC, 'icons.json'),
-                             (SKIN_SPEC, 'skin.json')):
+                             (SKIN_SPEC, 'skin.json'), (HELP_SPEC, 'help.json')):
             for old in self.path.glob(f'{number}*'):
                 if NUMBERED.fullmatch(old.name) and int(NUMBERED.fullmatch(old.name).group(1)) == number:
                     old.unlink()
@@ -850,6 +928,9 @@ class AddonFolder:
             unset = [look['name'] for look in self.looks if look['name'] not in typed]
             if unset:
                 problems.append(f'no speaker type for {", ".join(unset)}: gray in SHS HD\'s look')
+        if self.help and not (self.icon and (self.title_look or self.manifest.get('title_look'))):
+            problems.append('its Help pages show only in an add-on game of its own: give it a picker icon and a Title '
+                            'Screen Look (Settings)')
         for backdrop, centre in sorted(self.slices.items()):
             size = self.picture_size(backdrop)
             if size and not 0 <= centre <= size[0]:

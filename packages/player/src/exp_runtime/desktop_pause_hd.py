@@ -710,7 +710,11 @@ class HdPauseMenu:
         """(title, body) of an add-on game's Help page (`help:<n>`, 'help:about', 'player'), filled for the input in
         use; None for any other page."""
         if page in ('player', 'help:about'):
-            title, body = ADDON_GAME_HELP['player' if page == 'player' else 'about']
+            if page == 'player':
+                phone = addon_help.from_phone(getattr(self.resources, 'library', None), self.help_game)
+                title, body = ADDON_GAME_HELP['player' if phone else 'made_player']
+            else:
+                title, body = ADDON_GAME_HELP['about']
         elif isinstance(page, str) and page.startswith('help:') and page[5:].isdigit():
             pages = self.game_help_pages()
             if int(page[5:]) >= len(pages):

@@ -9,7 +9,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from exp_runtime import addon_help
-from exp_runtime.addon_help import CONTROLLER, MOUSE, TOUCH, HelpError, fill, game_pages, parse, prompt
+from exp_runtime.addon_help import (CONTROLLER, MOUSE, TOUCH, HelpError, fill, game_pages, parse, problems, prompt,
+                                    unknown_tokens)
 
 
 class FakeLibrary:
@@ -103,6 +104,15 @@ class StoryTokenTests(unittest.TestCase):
 
 
 class HelpRecordTests(unittest.TestCase):
+    def test_tokens_the_player_cannot_read_are_reported(self):
+        self.assertEqual(unknown_tokens('{tap} {glow} {a|b|c} {a|b} {Pause}'), ['{glow}', '{a|b}'])
+        good = json.dumps({'version': 1, 'games': {'x': [{'title': 'T', 'body': '{Tap} it.'}]}}).encode()
+        self.assertEqual(problems(good), [])
+        bad = json.dumps({'version': 1, 'games': {'x': [{'title': 'T', 'body': '{glow}{glow}'}]}}).encode()
+        self.assertEqual(len(problems(bad)), 1)
+        self.assertIn("page 1 (T): {glow}", problems(bad)[0])
+        self.assertEqual(problems(b'nope')[0][:8], 'not JSON')
+
     def test_parse(self):
         pages = parse(record({'nr': [{'title': 'Instructions', 'body': 'Read.'}, {'title': 'Controls', 'body': '{Tap}.'}]}))
         self.assertEqual(pages, {'nr': (('Instructions', 'Read.'), ('Controls', '{Tap}.'))})
@@ -128,6 +138,14 @@ class HelpRecordTests(unittest.TestCase):
         self.assertEqual(game_pages(library, 'nr'), (('B', ''),))
         self.assertIsNone(game_pages(None, 'nr'))
         self.assertIsNone(game_pages(library, None))
+
+    def test_a_game_not_from_a_phone_says_so(self):
+        made = json.dumps({'version': 1, 'games': {'made': [{'title': 'A', 'body': ''}]}, 'phone_original': False}).encode()
+        library = FakeLibrary({'a': {addon_help.HELP: made},
+                               'b': {addon_help.HELP: record({'nr': [{'title': 'N', 'body': ''}]})}})
+        self.assertFalse(addon_help.from_phone(library, 'made'))
+        self.assertTrue(addon_help.from_phone(library, 'nr'))
+        self.assertTrue(addon_help.from_phone(library, 'x360'))             # (no pages: this player's usual page)
 
 
 class SmartphoneHelpTests(unittest.TestCase):

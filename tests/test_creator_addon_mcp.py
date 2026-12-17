@@ -99,6 +99,11 @@ class AddonMCPTests(unittest.IsolatedAsyncioTestCase):
                     spec['font_names']['name'] = 'ArialRoundedMTBold18'
                     checked = await call('addon_skin', addon='made', action='set', spec=spec)
                     self.assertIn("name face 'ArialRoundedMTBold18'", ' '.join(checked['problems']))
+                    drafts = await call('addon_help', addon='made', action='starter')      # (stage 6, 2026-12-17)
+                    self.assertEqual(drafts['help']['pages'], ['How to Play', 'Rounds', 'Controls', 'About'])
+                    await call('addon_help', addon='made', action='set', index=2, body='{Tap} here, then {pause}.')
+                    shown = (await call('addon_help', addon='made', action='preview', index=2, input='controller'))['result']
+                    self.assertEqual(shown['body'], 'Press A here, then press Start.')
 
 
 if __name__ == '__main__':
