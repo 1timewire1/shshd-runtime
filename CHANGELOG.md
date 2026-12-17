@@ -37,6 +37,12 @@
 
 ### Fixed
 
+- SD Portraits no longer squeezes a standard portrait wider than 128 pixels (Ben in Season 1: A New Start was drawn
+  too big and narrow, his hair over the ring); each standard picture is now sized in its own proportions.
+- *The Bright Lights* (Surviving Hollywood): the rehearsals' first spelling game opened with the demo's help, "Spell
+  out the target word using your keypad... press 2, 2, 2", so on a touch screen players tapped the letters one at a
+  time. It now shows the word grid's own help (trace the word's letters in order), as the later rehearsals did. The
+  episode is rebuilt as version 5 (an import replaces the old copy, asking first where it has a saved game).
 - Football Star's coach tips on the football screen now follow Story Corrections, as its other text does.
 - A word game whose lists the story puts together word by word (SHS '07's) now shows each word's Story Corrections fix.
 - A save made on a line spoken by a pictured thing in SHS '07 and '08 (the Phone, the TV) now loads; it was refused.

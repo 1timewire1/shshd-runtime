@@ -197,6 +197,27 @@ class FullChapterTests(unittest.TestCase):
         self.assertEqual(addon_record(archive), ('requires', (('shshw', shw_full.ADDON_REQUIRED),)))
         self.assertIn(shw_full.DRIVER, archive.entries)
 
+    def test_the_keypad_spelling_help_is_the_word_grids_page(self):
+        # A player's report (2026-12-17): the first rehearsal opened with the demo's `Spell out the target word using your
+        # keypad... press 2, 2, 2` (a routine of its own, not right before the game), so on a touch screen they tapped the
+        # grid's letters one by one. Those four lines (two of them sprintf'd with the example) are the grid's page now.
+        import shw
+        import shw_full
+        found = shw.jar_resources(JAR)
+        story = shw_full.Story(found, self.spec)
+        caught = []
+        for rid in shw_full.SCRIPTS:
+            if rid not in found:
+                continue
+            script = shw_full.Script(rid, found[rid], story)
+            page_lines = {line for line, _ in script.game_pages().values()}
+            for i in script.program.instructions:
+                if i.opcode == 0x1f and i.operand >> 8 == 16 and i.pc not in page_lines:
+                    speaker, address = script.constant(i.pc, 2)
+                    if speaker in (shw_full.INSTRUCTIONS, None) and script.keypad_help(i.pc, address):
+                        caught.append((rid, i.pc))
+        self.assertEqual(caught, [(11006, 90), (11006, 98), (11007, 111), (11007, 119)])
+
     def test_a_month_plays_to_its_end(self):
         import playthrough
         from exp_runtime import quest_journal

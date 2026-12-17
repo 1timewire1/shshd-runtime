@@ -295,6 +295,11 @@ class DialogueRenderer:
         if standard is not None:
             standard_size = self._episode_portrait_size(Raster(*_decoded_size(standard), b''))
             return image, (width * standard_size[1] / height, standard_size[1])
+        # shshd-runtime: a standard picture drawn at twice its size (SD Portraits, HD art fills) is 2x art whatever its
+        # size: a 134-wide original's 268 would otherwise fall back to the mask's 128x150 and be squeezed (Ben in
+        # Season 1: A New Start, a player's report 2026-12-17).
+        if getattr(self.resources, 'shown_doubled', lambda _: False)(asset_id):
+            return image, (width / 2, height / 2)
         try:
             android_size = _decoded_size(self.resources.android_asset(asset_id))
             hd_art = width > android_size[0] or height > android_size[1]

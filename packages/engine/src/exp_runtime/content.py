@@ -2633,7 +2633,16 @@ class EpisodeResources:
         restored = self._sd_scene(resource_id)
         if restored is None:
             restored = self._swapped(resource_id)
-        return self._facing(restored if restored is not None else self._read_asset(resource_id))
+        picture = restored if restored is not None else self._read_asset(resource_id)
+        self.__dict__.setdefault('_doubled', {})[resource_id] = (self._shown_from is not None
+                                                                  and picture != self._shown_from)  # (not drawn as itself)
+        return self._facing(picture)
+
+    def shown_doubled(self, resource_id) -> bool:
+        """shshd-runtime: whether `read_asset` last drew this picture as a standard one at twice its size (`_shown_from`:
+        SD Portraits' originals, a standard episode's HD art fill), so the player sizes it as 2x art in its own
+        proportions. Its pixel size alone can't tell: a standard portrait wider than 128 doubles past HD's 256."""
+        return bool(self.__dict__.get('_doubled', {}).get(resource_id))
 
     def _shipped_as(self, resource_id, expected):
         """Whether the episode's own picture is the one an entry was made for (another build is left alone)."""

@@ -106,6 +106,36 @@ class SdPortraitsTests(unittest.TestCase):
         own = resources(library, 'hd_12_7', 'hd', {26000: self.hd_viv})
         self.assertIsNotNone(own._sd_original(self.hd_viv))                   # Viv's is a redesign
 
+    def test_an_original_drawn_at_twice_its_size_is_known_as_doubled(self):
+        library = self.library()
+        build_from_map(library, self.map)
+        episode = resources(library, 'hd_party_fowl', 'hd', {26000: self.hd_viv})
+        episode.read_asset(26000)
+        self.assertFalse(episode.shown_doubled(26000))                        # Off: HD's own picture
+        library.sd_portraits = 'all'
+        episode.read_asset(26000)
+        self.assertTrue(episode.shown_doubled(26000))
+        standard = resources(library, 'standard_party_fowl', 'standard', {26000: self.sd_patchouli})
+        library.hd_art_mode = 'twin'
+        standard.read_asset(26000)                                            # its own picture, drawn as itself
+        self.assertFalse(standard.shown_doubled(26000))
+
+    def test_a_doubled_portrait_keeps_its_proportions_however_wide(self):
+        """A player's report (2026-12-17): Ben's 134x134 original doubled to 268x268 passed HD's 256 and was squeezed
+        into the mask's 128x150."""
+        import pygame
+        from exp_runtime.desktop_dialogue import DialogueRenderer
+        from exp_runtime.exp import ContentError
+
+        def missing(_):
+            raise ContentError('not in the base package')
+        renderer = SimpleNamespace(image=lambda asset: pygame.Surface((268, 268)),
+                                   resources=SimpleNamespace(shown_doubled=lambda asset: True, android_asset=missing),
+                                   _episode_portrait_size=DialogueRenderer._episode_portrait_size)
+        self.assertEqual(DialogueRenderer.portrait_source(renderer, 26000)[1], (134, 134))
+        renderer.resources.shown_doubled = lambda asset: False
+        self.assertEqual(DialogueRenderer.portrait_source(renderer, 26000)[1], (128, 150))     # (the old fallback)
+
     def test_a_standard_episode_keeps_its_own_portrait_instead_of_the_twin(self):
         library = self.library()
         build_from_map(library, self.map)

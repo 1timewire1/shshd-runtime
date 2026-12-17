@@ -62,9 +62,10 @@ from exp_runtime.exp import Metadata, encode_exp  # noqa: E402
 from exp_runtime.vm import KiwiVM, StopKind  # noqa: E402
 from kiwi_rewrite import Rewriter  # noqa: E402
 
-PACK, EPISODE, VERSION = 31700, 1, 4    # episode 1: the lite moves to 2 (owner, 2026-11-14); 2: the owner's g54 notes (2026-11-17);
+PACK, EPISODE, VERSION = 31700, 1, 5    # episode 1: the lite moves to 2 (owner, 2026-11-14); 2: the owner's g54 notes (2026-11-17);
                                         # 3: the cards on SHS HD's sunset city (CARD_PICTURE, 2026-11-19); 4: the job board's fifth
-                                        # call no longer stops the story (`outside`, 2026-12-09)
+                                        # call no longer stops the story (`outside`, 2026-12-09); 5: the first rehearsal's keypad
+                                        # line is the word grid's page (`keypad_page`, a player's report, 2026-12-17)
 TITLE, SUFFIX = 'The Bright Lights', ' (SHW)'
 ADDON_REQUIRED = 8                      # shshw: the sun as the daytime badge's icon (5), the silhouettes (6), turned (8)
 DRIVER = 25001
@@ -215,6 +216,7 @@ DODGE_GOOD, DODGE_BAD = 'Dodge|Duck|Spin|Twirl', 'Catch|Grab|Taste|Snack'
 GRID_FILLER = 'wb'
 GRID_SUCCESS, GRID_FAILURE = 'Bravo!', "Time's up!"
 GRID_PAGE = 'Find the missing word in the grid before time runs out: trace its letters in order.'
+KEYPAD = (b'using your keypad', b'press 2, 2, 2')   # the demo's spelling help and its example, which the grid's page replaces
 GRID_MIN_SECONDS = 15
 GRID_PART_SCORE = 224
 THEATRE = 1522
@@ -817,6 +819,8 @@ class Script:
         if pc in self.page_lines:
             return self.absorbed(pc, argc)
         speaker, address = self.constant(pc, 2)
+        if speaker in (INSTRUCTIONS, None) and self.keypad_help(pc, address):     # (sprintf's: pushed before it, so unknown here)
+            return self.keypad_page(pc)
         if (self.rid, pc) in LINE_SILHOUETTES:
             return self.other_silhouette(pc, speaker, LINE_SILHOUETTES[self.rid, pc])
         text = string_at(self.words, address) if address is not None else None
@@ -865,6 +869,31 @@ class Script:
                 clear_badge(s); s.result(0)
             key = 'line'
         self.r.redirect(pc, key, build)
+
+    def keypad_help(self, pc, address):
+        """Whether the line at `pc` is the demo's keypad spelling help: its text, or (a text made by sprintf just before it,
+        `%s %s` of the help and its example) a `%s` value of that call."""
+        if address is not None:
+            return any(mark in string_at(self.words, address) for mark in KEYPAD)
+        hosts = [i for i in self.program.instructions if i.opcode == 0x1f and i.pc < pc]
+        if not hosts or hosts[-1].operand >> 8 != 1:
+            return False
+        _, fmt, *values = self.constant(hosts[-1].pc, hosts[-1].operand & 0xff)
+        if fmt is None or b'%s' not in string_at(self.words, fmt):
+            return False
+        return any(isinstance(v, int) and 0 < v < len(self.words) and mark in string_at(self.words, v)
+                   for v in values for mark in KEYPAD)
+
+    def keypad_page(self, pc):
+        """An Instructions line about spelling on the phone's keypad that no game follows straight after (the first rehearsal's,
+        11006 pc 90 and 98, 11007 pc 111 and 119, a routine before the rehearsal's branches; `game_pages` pairs only a line
+        right before its game): the word grid's
+        page instead, as `spelling` shows for the others. Left as it was, a touch player read it as the way to play and tapped
+        the letters one at a time, which the grid takes as a new word each time (a player's report, 2026-12-17)."""
+        def build(s):
+            s.text(PAGE_TITLE); s.text(GRID_PAGE); s.push(0); s.call(33, 3)
+            clear_badge(s); s.result(0)
+        self.r.redirect(pc, 'keypad_page', build)
 
     def other_silhouette(self, pc, speaker, sprite):
         """A line (LINE_SILHOUETTES) whose speaker wears silhouette `sprite` for it: their face (72) changed for the line and back."""
