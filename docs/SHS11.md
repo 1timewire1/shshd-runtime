@@ -23,7 +23,7 @@ python tools/translate/translate.py shs11 --art IT_480X800_JAR --english N73_JAR
 python tools/translate/translate.py shs11 --english N73_JAR --story "The New Girl" --twin THE_NEW_GIRL_EXP --italian IT_480X800_JAR --out OUT_DIR
 ```
 
-The first writes the addon (`shs11.py`). All the big builds hold the same art at different sizes and the images hold no text, so the sharpest build serves every language, here the Italian 480 × 800 one. Its English text comes from the N73 build and its sounds from the KG800 build. The second writes a story (`shs11_story.py`), and needs the smartphone twin for the fallbacks below; with `--italian`, it carries '11's Italian too ([below](#italian)). Stories are at version 3 (version 1 had no Italian; version 3 drops the polls' network-fees warning, which no line showed).
+The first writes the addon (`shs11.py`). All the big builds hold the same art at different sizes and the images hold no text, so the sharpest build serves every language, here the Italian 480 × 800 one. Its English text comes from the N73 build and its sounds from the KG800 build. The second writes a story (`shs11_story.py`), and needs the smartphone twin for the fallbacks below (the standard smartphone episode, as in `SHS Standard Episodes`: an SHS HD copy's scripts differ, and the fallbacks are read at fixed places in the twin's); with `--italian`, it carries '11's Italian too ([below](#italian)). Stories are at version 3 (version 1 had no Italian; version 3 drops the polls' network-fees warning, which no line showed).
 
 ## How a story is translated
 
