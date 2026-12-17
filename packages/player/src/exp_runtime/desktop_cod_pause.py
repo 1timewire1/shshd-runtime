@@ -51,6 +51,7 @@ class CodPauseMenu(StorySkinPause, HdPauseMenu):
     # CoD's Push Notifications page is its menu 6: "Push Notifications" (235) and its own text (237), IMG_0522. SHS
     # HD's ids 238 / 240 are CoD's iOS permission prompt ("Would Like to Send You Push Notifications").
     PAGES = {**PAGES, 'push': (235, 237)}
+    ABOUT_BASE = 'cod'                              # (an add-on game's About takes CoD's thanks: Claire Hart's)
     CYCLE_FRAMES = ((13, 14, 15), (13, 14, 15))      # CoD's blue button: no orange one, no pressed art mapped
     # Choice hints also show faint answers in CoD's typed puzzles (exp-runtime v0.6.0, input_hints.py); only CoD has
     # them, so only CoD's label says so (owner's choice, 2026-10-20).

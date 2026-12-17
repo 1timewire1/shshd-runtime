@@ -165,7 +165,27 @@ class PauseHelpTests(unittest.TestCase):
         self.assertEqual(self.menu.help_order(), ('player', 'help:about'))
         title, body = self.menu.text_lines('help:about')
         self.assertEqual(title, 'About')
-        self.assertTrue(body.startswith(f'Xbox 360 is played in SHSHD Runtime {self.module.VERSION}'))
+        self.assertTrue(body.startswith("Xbox 360's stories are translated"))
+        self.assertTrue(body.endswith(f'Version: {self.module.VERSION}\nUpstream EXP Runtime: {self.module.UPSTREAM_VERSION}\n\n'
+                                      + 'Open-source components and their licences are listed in THIRD_PARTY_NOTICES.txt, '
+                                      'which comes with the app.'))
+
+    def test_a_games_about_takes_this_projects_blocks_after_its_copyright(self):
+        from exp_runtime.help_text_overrides import COD_THANKS, LINKS, NOTICE, SHS_THANKS
+        self.library.resources['shsnr'][addon_help.HELP] = record({'nr': [
+            {'title': 'About', 'body': '© EA.\n\nCredits\nSomeone'}],
+            'x360': [{'title': 'About', 'body': 'A prototype.\n\n© EA.\n\n~ours~'}]})
+        self.library.addons = list(self.library.addons)                 # (a new add-on list: read again)
+        self.menu.help_game = 'nr'
+        body = self.menu.text_lines('help:0')[1].split('\n\n')
+        self.assertEqual(body[:5], ['© EA.', NOTICE, LINKS, SHS_THANKS, 'Credits\nSomeone'])
+        self.assertTrue(body[5].startswith(f'Version: {self.module.VERSION}'))
+        self.menu.help_game = 'x360'
+        body = self.menu.text_lines('help:0')[1].split('\n\n')
+        self.assertEqual(body[:5], ['A prototype.', '© EA.', NOTICE, LINKS, SHS_THANKS])
+        self.menu.ABOUT_BASE = 'cod'
+        self.assertIn(COD_THANKS, self.menu.text_lines('help:0')[1])
+        self.assertNotIn('~', self.menu.text_lines('help:0')[1])
 
     def test_layout_reads_the_game_from_its_settings(self):
         with patch.object(self.module.HdPauseMenu, 'screen_layout', lambda *a, **k: (None, [])):

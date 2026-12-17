@@ -11,6 +11,14 @@ same way as the original text; write a literal `™` where the native text uses 
 since that substitution only applies to the original string bank's own encoding.
 """
 
+# shshd-runtime: the About pages' own blocks (this project's notice, links and thanks), shared with the add-on games' About
+# pages, which take their parent game's (owner, 2026-12-17; `addon_about`).
+NOTICE = 'This is an unofficial fan preservation project, not affiliated with or endorsed by Electronic Arts or Centerscore Inc.'
+LINKS = '[shshd-runtime](https://github.com/1timewire1/shshd-runtime) by 1timewire1\nBased on the original [exp-runtime](https://github.com/joshrmcdaniel/exp-runtime) by Josh Mcdaniel'
+NOTICES = 'Open-source components and their licences are listed in THIRD_PARTY_NOTICES.txt, which comes with the app.'
+SHS_THANKS = "Special thanks to Alejandro for preserving Surviving High School HD, zazatree for their code contributions, andymenard for the Android groundwork we built on, jtenzer for [Tardy Slip](https://github.com/jtenzer/Tardy-Slip), the BREW games' player our BREW translations are checked against, and the [Surviving High School Community Discord](https://discord.gg/reJT83aAeD) in general for keeping the game alive! This project wouldn't have been possible without their contributions."
+COD_THANKS = "Special thanks to zazatree for their code contributions, andymenard for the Android groundwork we built on, and the [Cause of Death Discord](https://discord.gg/NdCru4Vz3q) (especially racheletc) for keeping the game preserved & alive! This project wouldn't have been possible without their contributions."
+
 # Cause of Death's (desktop_cod_pause.CodPauseMenu): the same pages adapted to CoD's library and airdate research
 # (docs/COD_RELEASE_DATES.md) and the owner's About page (CoD's credits with this project's). CoD's own version token is
 # ~259~ (SHS HD's ~276~); both are substituted.
@@ -33,12 +41,11 @@ Play My Episodes
 
 Cause of Death © 2011-2014 Electronic Arts Inc.
 
-This is an unofficial fan preservation project, not affiliated with or endorsed by Electronic Arts or Centerscore Inc.
+""" + NOTICE + """
 
-[shshd-runtime](https://github.com/1timewire1/shshd-runtime) by 1timewire1
-Based on the original [exp-runtime](https://github.com/joshrmcdaniel/exp-runtime) by Josh Mcdaniel
+""" + LINKS + """
 
-Special thanks to zazatree for their code contributions, andymenard for the Android groundwork we built on, and the [Cause of Death Discord](https://discord.gg/NdCru4Vz3q) (especially racheletc) for keeping the game preserved & alive! This project wouldn't have been possible without their contributions.
+""" + COD_THANKS + """
 
 MUSIC
 Chromosone Why,  No Hanging Fruit and Euphoric Neurosis  
@@ -69,7 +76,7 @@ Upstream EXP Runtime: ~upstream~
 
 Join the Cause of Death Discord: https://discord.gg/NdCru4Vz3q
 
-Open-source components and their licences are listed in THIRD_PARTY_NOTICES.txt, which comes with the app."""),
+""" + NOTICES + """"""),
 }
 
 HELP_TEXT_OVERRIDES = {
@@ -91,12 +98,11 @@ Play My Episodes
 'Play/Resume' opens the HD exclusive tile grid selector instead, grouped the same way, with a preview thumbnail for each episode. Either screen works the same way: {tap} an episode to start or continue it."""),
     'about': ('About', """Surviving High School © 2011-2014 Electronic Arts Inc. All Rights Reserved. Electronic Arts, EA and the EA logo are trademarks or registered trademarks of Electronic Arts Inc. in the United States and/or other countries. EA™ is an Electronic Arts™ brand.
 
-This is an unofficial fan preservation project, not affiliated with or endorsed by Electronic Arts or Centerscore Inc.
+""" + NOTICE + """
 
-[shshd-runtime](https://github.com/1timewire1/shshd-runtime) by 1timewire1
-Based on the original [exp-runtime](https://github.com/joshrmcdaniel/exp-runtime) by Josh Mcdaniel
+""" + LINKS + """
 
-Special thanks to Alejandro for preserving Surviving High School HD, zazatree for their code contributions, andymenard for the Android groundwork we built on, jtenzer for [Tardy Slip](https://github.com/jtenzer/Tardy-Slip), the BREW games' player our BREW translations are checked against, and the [Surviving High School Community Discord](https://discord.gg/reJT83aAeD) in general for keeping the game alive! This project wouldn't have been possible without their contributions.
+""" + SHS_THANKS + """
 
 Credits:
 Andrew Shvarts
@@ -166,7 +172,7 @@ Upstream EXP Runtime: ~upstream~
 
 Join the Surviving High School Discord: https://discord.gg/reJT83aAeD
 
-Open-source components and their licences are listed in THIRD_PARTY_NOTICES.txt, which comes with the app."""),
+""" + NOTICES + """"""),
 }
 
 
@@ -190,7 +196,7 @@ Pausing and saving
 
 Other devices
 Options' Data Management can send your progress to another of your devices on the same network (Sync Devices)."""),
-    'about': ('About', """~game~ is played in SHSHD Runtime ~version~, an independent player. Its stories are translated from the original game, which you supply; the original's own Help comes with this game's add-on, so update the add-on to see it."""),
+    'about': ('About', """~game~'s stories are translated from the original game, which you supply. The original's own Help comes with this game's add-on, so update the add-on to see it."""),
 }
 
 
@@ -225,3 +231,16 @@ def controls_text(body):
     for phrase, token in CONTROLS_WORDS:
         body = body.replace(phrase, token)
     return body
+
+
+def addon_about(body, base='shs'):
+    """An add-on game's About page (`body`, its original's About without a version) with this project's blocks where SHS's
+    and CoD's own About pages have them (owner, 2026-12-17): the notice, the links and the parent game's thanks (`base`:
+    'shs' or 'cod') after its first paragraph, or in place of a paragraph `~ours~`; this player's version, the upstream
+    runtime's and the licence line at the end. `~version~` and `~upstream~` are filled by the pause menu."""
+    paragraphs = body.strip('\n').split('\n\n')
+    thanks = COD_THANKS if base == 'cod' else SHS_THANKS
+    at = paragraphs.index('~ours~') if '~ours~' in paragraphs else 1     # (a page may place them: a line `~ours~`)
+    paragraphs[at:at + (paragraphs[at:at + 1] == ['~ours~'])] = [NOTICE, LINKS, thanks]
+    paragraphs += ['Version: ~version~\nUpstream EXP Runtime: ~upstream~', NOTICES]
+    return '\n\n'.join(paragraphs)

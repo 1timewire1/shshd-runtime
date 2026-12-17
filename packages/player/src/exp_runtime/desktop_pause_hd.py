@@ -20,7 +20,7 @@ from . import motion as ui_motion
 from PIL import Image
 
 from .desktop_pause import ease_in_out
-from .help_text_overrides import ADDON_GAME_HELP, HELP_TEXT_OVERRIDES, controls_text
+from .help_text_overrides import ADDON_GAME_HELP, HELP_TEXT_OVERRIDES, addon_about, controls_text
 from . import addon_help
 from .menu import MenuStrings
 from .pointer import step_focus
@@ -693,6 +693,7 @@ class HdPauseMenu:
     # -- Help & About by game (ADDON_HELP_PLAN.md B2; owner, 2026-12-17) ---------------------------------------------
     help_game = None                # the add-on game whose Help shows (settings['help_game']), None for SHS's or CoD's
     help_game_title = ''            # its title, for this player's pages (settings['help_game_title'])
+    ABOUT_BASE = 'shs'              # whose About blocks an add-on game's About takes (addon_about; CoD's: 'cod')
 
     def help_order(self):
         """Help & About's pages: an add-on game's own (its add-on's, `help:<n>`) and this player's page; without its own,
@@ -717,7 +718,10 @@ class HdPauseMenu:
             title, body = pages[int(page[5:])]
         else:
             return None
-        body = body.replace('~game~', self.help_game_title or 'This game').replace('~version~', VERSION)
+        if page == 'help:about' or title == 'About':        # (this project's notice, links, thanks and versions)
+            body = addon_about(body, self.ABOUT_BASE)
+        body = body.replace('~game~', self.help_game_title or 'This game').replace('~version~', VERSION) \
+                   .replace('~upstream~', UPSTREAM_VERSION)
         return title, addon_help.fill(body, pygame.input_kind())
 
     def help_label(self, page, strings):
