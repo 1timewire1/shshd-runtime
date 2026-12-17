@@ -2426,6 +2426,18 @@ class NovelScenesTests(unittest.TestCase):
         self.assertEqual(sorted(made.entries), sorted(r for r in plain.entries if r != RESOURCE))
         self.assertEqual(made.read(1), plain.read(1))
 
+    def test_the_books_corrections_travel_in_the_episode(self):
+        # (owner, 2026-12-17: BOOK.json's "corrections", {text as written: corrected}, as the episode's own Story Corrections)
+        from exp_runtime.creator.features import correct_texts
+        from exp_runtime.episode_corrections import RESOURCE, episode_corrections
+        from exp_runtime.exp import ExpArchive
+        from novel_scenes import episode_bytes
+        project, _book = self.book('> Ali walkd over.\n')
+        self.assertEqual(correct_texts(project, {'Ali walkd over.': 'Ali walked over.'}), set())
+        made = ExpArchive(episode_bytes(project))
+        self.assertIn(RESOURCE, made.entries)
+        self.assertEqual(len(episode_corrections(made)), 1)
+
     def test_a_cast_member_can_bring_faces_of_their_own(self):
         from novel_scenes import Book, LOOK_BASE
         project = self.base()

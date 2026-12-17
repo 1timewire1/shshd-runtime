@@ -187,6 +187,19 @@ def translated(project, key, fallback):
     return project.locales.get(project.language, {}).get(key, fallback)
 
 
+def correct_texts(project, fixes):
+    """Story Corrections by text (owner, 2026-12-17): for each field whose text as written is a key of `fixes` ({text as
+    written: corrected}), a correction to `project.corrections`, kept with any it has. A tool that rebuilds a project
+    (a converter, novel_scenes.py) keeps its fixes this way across rebuilds that renumber the nodes. The keys none of the
+    fields has, to report."""
+    fields, used = text_fields(project), set()
+    for key, text in fields.items():
+        if text in fixes and fixes[text] != text:
+            project.corrections[key] = [text, fixes[text]]
+            used.add(text)
+    return set(fixes) - used
+
+
 def description_record(project):
     """The episode's description for the info card (resource 8, exp_runtime.episode_info; owner, 2026-11-29): (its text
     in the export language, {code: text} in the Translations' other languages, its price or None), or None without a

@@ -171,6 +171,16 @@ class CreatorTests(unittest.TestCase):
         rename_node(p, 'a', 'opening')
         self.assertEqual(p.corrections, {'node.opening.text': ['Hello their, freind.', 'Hello there, friend.']})
 
+    def test_fixes_by_text_reach_every_field_with_that_text(self):
+        from exp_runtime.creator.features import correct_texts
+        p = project()
+        p.nodes.append(Node('c', text='Hello their, freind.', next='end'))
+        missing = correct_texts(p, {'Hello their, freind.': 'Hello there, friend.', 'Stay': 'Stay', 'Gone.': 'Went.'})
+        self.assertEqual(missing, {'Stay', 'Gone.'})
+        self.assertEqual(p.corrections, {'node.a.text': ['Hello their, freind.', 'Hello there, friend.'],
+                                         'node.c.text': ['Hello their, freind.', 'Hello there, friend.']})
+        self.assertIn(RESOURCE, ExpArchive(compile_project(p)).entries)
+
     def test_a_correction_must_change_the_text(self):
         p = project(**{'node.a.text': ['Hello their, freind.', 'Hello their, freind.']})
         with self.assertRaises(ProjectError):

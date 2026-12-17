@@ -8,8 +8,10 @@ from the EPUB here (novel_patch.py's reader and house style), so neither this to
 
 BOOK.json: {"epub": PATH, "chapter_offset": N, "renames": {old: new}, "base": PROJECT.expproj, "title": ..., "pack_id": N,
 "episode_id": N, "version": N, "card": {"title": TEXT, "asset": ID}, "cast": {NAME: {"base": ID, "theme": 1-3}},
-"looks": {NAME: {"character": NAME, "files": [PNG x5]}}, "opening": [SCENE.txt, ...], "scenes": [SCENE.txt, ...]}. Paths
-are relative to BOOK.json. The scenes are added after the base project's last node; the opening scenes, if any, play
+"looks": {NAME: {"character": NAME, "files": [PNG x5]}}, "opening": [SCENE.txt, ...], "scenes": [SCENE.txt, ...],
+"corrections": FIXES.json}. Paths are relative to BOOK.json. FIXES.json, {text as written: corrected}, is the book's
+Story Corrections: the episode keeps each line as written and carries its fix (resource 11), shown while the player's
+Story Corrections switch is on (owner, 2026-12-17). The scenes are added after the base project's last node; the opening scenes, if any, play
 before its first title card in place of what it shows there (Book.opening). The whole is cut into scene groups at
 its title cards. A prologue in the EPUB is chapter 0 (@0.2...).
 
@@ -354,6 +356,12 @@ def build(config_path):
         for step in parse(path.read_text(encoding='utf-8'), path.name):
             book.step(step)
     groups = book.finish()
+    if 'corrections' in config:
+        from exp_runtime.creator.features import correct_texts
+        fixes = json.loads((folder / config['corrections']).read_text(encoding='utf-8'))
+        unused = correct_texts(project, fixes)
+        if unused:
+            print(f'{len(unused)} of {len(fixes)} corrections match no line', file=sys.stderr)
     return project, groups
 
 
