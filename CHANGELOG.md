@@ -20,8 +20,9 @@
   and draws Brian and Pietro in their own looks in Magic School 2 (HD gave each the other's).
 - Story Corrections now covers Football Star, Battle of the Schools (Girl and Guy), SHS '07, SHS '08, New Rules,
   SHS '11, the Xbox 360 stories and Surviving Hollywood too: about 3,900 lines of their own, plus every line they
-  share with a corrected smartphone story. The translations themselves are unchanged, so turning it off shows them
-  as before.
+  share with a corrected smartphone story. Claire Hart Classic is covered too (about 1,200 lines), with its
+  cut-offs written "--" and its search lines' common names in lowercase. The translations themselves are
+  unchanged, so turning it off shows them as before.
 
 ### Changed
 
