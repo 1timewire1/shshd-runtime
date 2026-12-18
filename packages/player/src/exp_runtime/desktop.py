@@ -2004,6 +2004,7 @@ class Desktop:
             return True
         x, y = self._claire_point(event.pos)
         touch = bool(getattr(event, 'touch', False))
+        self.round_cursor_shown = False                 # (the mouse or a finger again: the controller's cursor goes)
         if sequel:
             renderer.last_touch = touch
             if not touch and event.type == pygame.MOUSEMOTION:
@@ -2037,9 +2038,15 @@ class Desktop:
             if sequel and touch and game.sensor_on:
                 renderer.move_ring(x, y)                # (a drag moves the ring on touch)
             return True                                 # (a pan, not a tap)
+        self._claire_act(renderer, game, x, y, touch, drag)
+        return True
+
+    def _claire_act(self, renderer, game, x, y, touch=False, drag=None):
+        """A tap at canvas (x, y) on a round: a finger's, the mouse's, or the controller's cursor (touch False)."""
+        sequel = renderer is self.shadows_round_renderer
         meaning = renderer.hit(game, x, y)
         if not meaning:
-            return True
+            return
         kind = meaning[0]
         if sequel and kind == 'scene' and touch and (game.sensor_on or game.spotlight):
             # The touch rule (plan S1): with the sensor or a spotlight on, a tap counts only near its ring or light; a tap
@@ -2049,7 +2056,7 @@ class Desktop:
             if game.sensor_on:
                 renderer.move_ring(x, y)
             if not counts:
-                return True
+                return
         if kind == 'scene':
             self._attempt(lambda: self.session.claire_tap(meaning[1]))
         elif kind == 'tutorial':
@@ -2076,7 +2083,6 @@ class Desktop:
         elif kind == 'menu':
             renderer.sounds.append(SHADOWS_BUTTON if sequel else CLAIRE_BUTTON)
             self.command(('menu',))
-        return True
 
     def claire_pinch_start(self, centre):
         """Two fingers landing on a Claire Hart round (the Android host's pinch): (its zoom then, the scene point between
@@ -2106,6 +2112,9 @@ class Desktop:
         if not self._claire_ready():
             return False
         renderer, game = self.claire_round_renderer, self.session.engine.claire_round
+        pad = getattr(event, 'controller', None)
+        if pad is not None and self._round_pad_key(renderer, game, event):
+            return True
         if event.key in self.CLAIRE_LEFT:
             renderer.held = -1
             return True
@@ -2121,6 +2130,116 @@ class Desktop:
                 self._attempt(self.session.claire_continue)
             return True
         return False
+
+    # The controller's cursor on a round (ROADMAP 3.74 stage 3, CONTROLLER_PLAN.md G2; owner 2026-12-17): the D-pad or
+    # the left stick moves it (ROUND_CURSOR_SPEED of the canvas's width a second, up to ROUND_CURSOR_FAST once held
+    # ROUND_CURSOR_RAMP_MS), pushing on the canvas's edge pans, LB / RB pan, the triggers zoom about it, confirm taps
+    # what is under it, Y is the Hint, X takes the cursor to the next power-up's button (confirm then uses it: one
+    # press away, none spent by mistake), B closes an open close-up.
+    ROUND_CURSOR_SPEED, ROUND_CURSOR_FAST, ROUND_CURSOR_RAMP_MS = .35, 1.0, 700
+    ROUND_ZOOM_SPEED = 1.0                  # zoom a second with a trigger held (the wheel's notch is .05)
+    round_cursor = None                     # the cursor's canvas point, or None before a round's first frame
+    round_cursor_shown = False              # (shown from a controller's first move; a mouse or a finger hides it)
+    round_cursor_held_ms = 0
+    round_pad_pan = False                   # (LB / RB set the renderer's held pan: let go, it stops)
+    round_zoom_due = 0.                     # trigger zoom not yet a whole hundredth
+
+    def _round_pad_key(self, renderer, game, event):
+        """A controller's button on a round; True where it was the cursor's."""
+        if getattr(renderer, 'tutorial', None) is not None or game is None or game.over:
+            return False                        # (How To Play's pages and the summary take confirm as before)
+        self._round_cursor_start(renderer)
+        key = event.key
+        if key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN, pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+            return True                         # (the cursor and the pan follow the held buttons: _round_cursor_frame)
+        if key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+            self._claire_act(renderer, game, *self.round_cursor)
+            return True
+        if key == pygame.K_i:
+            if renderer is self.shadows_round_renderer:
+                renderer.sounds.append(SHADOWS_BUTTON)      # (the sequel's Hint is a button: its tap's sound)
+            self._attempt(lambda: self.session.claire_use('hint'))
+            return True
+        if key == pygame.K_BACKSPACE:
+            self._round_next_powerup(renderer, game)
+            return True
+        if key == pygame.K_ESCAPE and getattr(game, 'pip_open', False):
+            self._attempt(lambda: self.session.claire_use('close_pip'))
+            return True
+        return False
+
+    def _round_cursor_start(self, renderer):
+        """Shows the cursor, at the canvas's middle for a round that has none yet."""
+        size = renderer.canvas.get_size() if renderer.canvas is not None else None
+        if size is not None and (self.round_cursor is None or not (0 <= self.round_cursor[0] <= size[0]
+                                                                   and 0 <= self.round_cursor[1] <= size[1])):
+            self.round_cursor = (size[0] / 2, size[1] / 2)
+        self.round_cursor_shown = self.round_cursor is not None
+
+    def _round_next_powerup(self, renderer, game):
+        """The cursor onto the next power-up button after the one it is on (the first from elsewhere)."""
+        rects = [rect for rect in renderer.powerup_rects(game)
+                 if (renderer.hit(game, *rect.center) or ('',))[0] in ('powerup', 'sensor')]
+        if not rects:
+            return
+        at = next((i for i, rect in enumerate(rects) if rect.collidepoint(*self.round_cursor)), -1)
+        self.round_cursor = tuple(map(float, rects[(at + 1) % len(rects)].center))
+
+    def _round_cursor_frame(self, elapsed_ms):
+        """Each frame of a round with a controller: the cursor follows the D-pad or the stick, the shoulders pan, the
+        triggers zoom; the sequel's ring and light follow the cursor as they follow a mouse."""
+        pads = pygame.gamepads()
+        if pads is None or not pads.connected or not self._claire_ready():
+            return
+        renderer, game = self.claire_round_renderer, self.session.engine.claire_round
+        if renderer.canvas is None or game is None or game.over or getattr(renderer, 'tutorial', None) is not None:
+            return
+        held = {button for _, button in pads.down}
+        triggers = {trigger for _, trigger in pads.triggers}
+        dx, dy = pads.steering()
+        if not (dx or dy or held & {'lb', 'rb'} or triggers):
+            self.round_cursor_held_ms = 0
+            if self.round_pad_pan:
+                renderer.held, self.round_pad_pan = 0, False
+            return
+        self._round_cursor_start(renderer)
+        view, (width, height) = renderer.view, renderer.canvas.get_size()
+        seconds = elapsed_ms / 1000
+        if dx or dy:
+            self.round_cursor_held_ms += elapsed_ms
+            ramp = min(1, self.round_cursor_held_ms / self.ROUND_CURSOR_RAMP_MS)
+            speed = width * (self.ROUND_CURSOR_SPEED + (self.ROUND_CURSOR_FAST - self.ROUND_CURSOR_SPEED) * ramp)
+            step = speed * seconds / (math.sqrt(2) if dx and dy else 1)
+            x, y = self.round_cursor[0] + dx * step, self.round_cursor[1] + dy * step
+            # (past the edge: the scene pans instead, as an edge arrow does)
+            view.pan(-(x - min(width - 1, max(0, x))), -(y - min(height - 1, max(0, y))))
+            self.round_cursor = (min(width - 1, max(0, x)), min(height - 1, max(0, y)))
+        else:
+            self.round_cursor_held_ms = 0
+        side = -1 if 'lb' in held else 1 if 'rb' in held else 0
+        if side or self.round_pad_pan:
+            renderer.held, self.round_pad_pan = side, bool(side)
+        locked = renderer is self.shadows_round_renderer and getattr(renderer, 'zoom_locked', False)
+        if triggers and not locked and ('lt' in triggers) != ('rt' in triggers):
+            # (in whole hundredths, as RoundView.zoom_at keeps it: short frames add up until they make one)
+            self.round_zoom_due += (1 if 'rt' in triggers else -1) * self.ROUND_ZOOM_SPEED * seconds
+            step = int(self.round_zoom_due * 100) / 100
+            if step:
+                self.round_zoom_due -= step
+                view.zoom_at(step, *self.round_cursor)
+        if renderer is self.shadows_round_renderer:
+            renderer.pointer, renderer.last_touch = self.round_cursor, False
+
+    def _draw_round_cursor(self, renderer):
+        """The cursor over the round's canvas: a white ring with a dark edge and a dot, its size by the canvas's width."""
+        if not (self.round_cursor_shown and self.round_cursor is not None and pygame.controller_connected()):
+            return
+        canvas = renderer.canvas
+        r = max(6, round(canvas.get_width() * .022))
+        at = tuple(round(v) for v in self.round_cursor)
+        pygame.draw.circle(canvas, (20, 20, 20), at, r + 2, max(2, r // 3 + 2))
+        pygame.draw.circle(canvas, (255, 255, 255), at, r, max(2, r // 3))
+        pygame.draw.circle(canvas, (255, 214, 102), at, max(2, r // 4))
 
     def _claire_key_up(self, event):
         for renderer in (getattr(self, 'classic_round_renderer', None), getattr(self, 'shadows_round_renderer', None)):
@@ -2973,6 +3092,8 @@ class Desktop:
                 if action.name == 'hss_bubbles':
                     self.session.hss_bubbles_fit(renderer.world_height())     # (before its first bubble: the frame's height)
                 renderer.draw(self.session)
+                if action.name == 'claire_round':
+                    self._draw_round_cursor(renderer)
                 self.story_layer = renderer.canvas
                 self.story_fills_frame = getattr(renderer, 'fills_frame', False)     # ('11's game in the Word Grid skin)
                 self.story_below = getattr(renderer, 'extended_below', False)           # (the X360's: desktop_x360_slot)
@@ -7207,6 +7328,7 @@ class Desktop:
             self._coast_panels()
             self._coast_choice()
             self._grid_hold(elapsed_ms)
+            self._round_cursor_frame(elapsed_ms)
             self._leash_stick()
             self._puzzle_frame(elapsed_ms)
             self._bubbles_frame()

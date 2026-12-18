@@ -345,6 +345,10 @@ class ShadowsRoundRenderer(ClaireRoundRenderer):
         size = SENSOR_SIZE * SMALL * self.kt
         return self.button_rect(self.top(*STOPWATCH), (size, size))
 
+    def powerup_rects(self, game):
+        """The sensor and the power-ups' buttons, in the order a controller's X steps through them (the Hint is Y's)."""
+        return [] if game.hint_only else [self.sensor_rect(), self.small_rect(EYE_AT), self.stopwatch_rect()]
+
     def help_rect(self):
         return self.button_rect(self.top(*HELP_AT), (ROUND_BUTTON[0] * self.kt, ROUND_BUTTON[1] * self.kt))
 

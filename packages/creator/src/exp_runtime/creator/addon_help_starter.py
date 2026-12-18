@@ -17,15 +17,18 @@ ROUNDS = (
     "In a hidden-object round, the list shows what to find. {Tap an object to find it|Click an object to find it|Move "
     "the cursor onto an object with the D-pad or a stick and press A to find it}.\n\n"
     "{Pinch to zoom in and drag to move around the scene|Zoom in with the mouse wheel and drag to move around the scene|"
-    "Move the cursor to an edge, or use the shoulder buttons, to move around the scene}; arrows at the edges show "
+    "Move the cursor to an edge, or use the shoulder buttons, to move around the scene, and hold the right trigger to zoom "
+    "in (the left zooms out)}; arrows at the edges show "
     "there's more to see.")
 
-HINT = "\n\nStuck? The Hint shows where one of the listed objects is. It recharges after a short wait."
+HINT = ("\n\nStuck? The Hint shows where one of the listed objects is. It recharges after a short wait.{|| Press Y for "
+        "it.}")
 
 CONTROLS = (
     "Move the story along: {tap the screen|click|press A}.\n\n"
     "Choose an answer: {tap it|click it|highlight it and press A}.\n\n"
-    "Type an answer: {type it with the keyboard that appears|type it|type it with the keyboard that appears}.\n\n"
+    "Type an answer: {type it with the keyboard that appears|type it|type it with the keyboard under the box: move "
+    "with the D-pad, press A on each letter, then choose Done}.\n\n"
     "Pause the game: {pause}.")
 
 ABOUT = ("~game~ by (your name).\n\n"

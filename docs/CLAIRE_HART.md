@@ -52,6 +52,12 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
   either edge. The hint is free. The four power-ups (Focus, Psychic Locator, Clairvoyance, Time Warp) follow **Power-Ups**:
   once each a round, unlimited (Clairvoyance still once), or off. The HUD is Classic's, its text in Classic's Romic at
   Classic's sizes; on tall phones its bars grow and its top bar keeps below the status bar. A save mid-round resumes it exactly.
+  With a controller (every round: Classic's, the sequel's, User Test's and the Creator's; ROADMAP 3.74 stage 3) a cursor
+  stands in for the finger: the D-pad or the left stick moves it (faster when held), pushing past the canvas's edge pans,
+  LB / RB pan, the right trigger zooms in about it and the left out, confirm taps what is under it, Y is the hint, X takes
+  it to the next power-up's button (the sequel's Psychic Sensor first; confirm then uses it, so none is spent by
+  mistake), and B closes an open close-up. The sequel's ring and spotlight follow it as they follow a mouse. A mouse
+  or a finger hides it (`Desktop._round_cursor_frame`, `_round_pad_key`).
   **How To Play** (`chcrounds` revision 3): the "?" at the top bar's right end shows eight pages as a case's narration
   looks (Claire's small ring on the narrator box, the text upright), over the round screen dimmed but for the part each
   page explains; a tap finishes the line, then turns the page, and the round's clock waits meanwhile.

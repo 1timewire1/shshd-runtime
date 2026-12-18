@@ -526,6 +526,10 @@ class ClaireRoundRenderer:
             out[powerup] = pygame.Rect(round(px), round(py), round(w), round(h))
         return out
 
+    def powerup_rects(self, game):
+        """The power-ups' buttons, in the order a controller's X steps through them (Desktop._round_next_powerup)."""
+        return list(self.segment_rects().values())
+
     def label_point(self, slot):
         dx, dy = LABELS[slot]
         return self.design(LIST_CENTRE[0] + dx, LIST_CENTRE[1] - dy, bottom=True)
