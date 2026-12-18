@@ -2234,12 +2234,7 @@ class Desktop:
         """The cursor over the round's canvas: a white ring with a dark edge and a dot, its size by the canvas's width."""
         if not (self.round_cursor_shown and self.round_cursor is not None and pygame.controller_connected()):
             return
-        canvas = renderer.canvas
-        r = max(6, round(canvas.get_width() * .022))
-        at = tuple(round(v) for v in self.round_cursor)
-        pygame.draw.circle(canvas, (20, 20, 20), at, r + 2, max(2, r // 3 + 2))
-        pygame.draw.circle(canvas, (255, 255, 255), at, r, max(2, r // 3))
-        pygame.draw.circle(canvas, (255, 214, 102), at, max(2, r // 4))
+        self._draw_pad_cursor(renderer.canvas, self.round_cursor)
 
     def _claire_key_up(self, event):
         for renderer in (getattr(self, 'classic_round_renderer', None), getattr(self, 'shadows_round_renderer', None)):
@@ -3094,6 +3089,8 @@ class Desktop:
                 renderer.draw(self.session)
                 if action.name == 'claire_round':
                     self._draw_round_cursor(renderer)
+                elif action.name == 'hss_bubbles':
+                    self._draw_bubbles_pad(renderer)
                 self.story_layer = renderer.canvas
                 self.story_fills_frame = getattr(renderer, 'fills_frame', False)     # ('11's game in the Word Grid skin)
                 self.story_below = getattr(renderer, 'extended_below', False)           # (the X360's: desktop_x360_slot)
@@ -5864,7 +5861,7 @@ class Desktop:
         if event.type == pygame.KEYUP:
             self._puzzle_key_up(event)
             self._claire_key_up(event)
-        if event.type == pygame.KEYDOWN and (self._claire_key(event) or self._arena_key(event) or self._slot_key(event) or self._memory_key(event) or self._leash_key(event) or self._puzzle_key(event) or self._football_key(event) or self._grid_key(event)):
+        if event.type == pygame.KEYDOWN and (self._claire_key(event) or self._bubbles_key(event) or self._arena_key(event) or self._slot_key(event) or self._memory_key(event) or self._leash_key(event) or self._puzzle_key(event) or self._football_key(event) or self._grid_key(event)):
             return True
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             if self.menu_open:
@@ -6706,6 +6703,7 @@ class Desktop:
         game, renderer = self.session.engine.hss_bubbles, self.hss_bubbles_renderer
         x, y = self._bubbles_point(event.pos)
         height = renderer.canvas_size()[1]
+        self.round_cursor_shown = self.bubble_pad       # (the mouse or a finger: the controller's cursor goes)
         now = pygame.time.get_ticks()
         if event.type == pygame.MOUSEBUTTONUP:
             self._bubble_let_go(x, y, now)
@@ -6755,12 +6753,146 @@ class Desktop:
         vx, vy = (x - first[1]) / BUBBLE_K / seconds, (first[2] - y) / BUBBLE_K / seconds
         self._attempt(lambda: self.session.hss_bubbles_move('release', bubble, vx, vy))
 
-    def _bubbles_frame(self):
+    def _bubbles_frame(self, elapsed_ms=0):
         """A held bubble is let go when the round stops taking the finger (the pause menu, a prompt, the round over)."""
         action = self.session.pending
         if self.bubble_hold is not None and (action is None or action.name != 'hss_bubbles' or self.menu_open
                                              or self.error or self.host_prompt is not None):
             self._bubble_let_go(None, None, 0)
+            self.bubble_pad = False
+        self._bubbles_pad_frame(elapsed_ms)
+
+    # A controller in the bubble game (ROADMAP 3.74 stage 4, CONTROLLER_PLAN.md G3): its asks take the D-pad and confirm
+    # (nothing highlighted: confirm shows the first), its slides and goals confirm; in play the rounds' cursor
+    # (_round_cursor_frame) moves with the D-pad or the stick, holding confirm on a bubble grabs it, moving carries it,
+    # and letting go throws it at the cursor's speed of its last tenth of a second, as a finger's.
+    BUBBLE_CURSOR_SPEED, BUBBLE_CURSOR_FAST = .5, 1.4     # the canvas's width a second, as ROUND_CURSOR_*
+    bubble_focus = None             # the highlighted button of an ask (its index among the renderer's buttons)
+    bubble_cursor = None            # the cursor's canvas point in play
+    bubble_cursor_held_ms = 0
+    bubble_pad = False              # (the held bubble is the controller's: let go when confirm is)
+
+    def _bubbles_ready(self):
+        action = self.session.pending
+        return (action is not None and action.name == 'hss_bubbles' and not self.menu_open and not self.error
+                and self.host_prompt is None and self.session.engine.hss_bubbles is not None)
+
+    def _bubbles_key(self, event):
+        """A key in the bubble game; True where it was the game's."""
+        if not self._bubbles_ready():
+            return False
+        game, renderer = self.session.engine.hss_bubbles, self.hss_bubbles_renderer
+        key, pad = event.key, getattr(event, 'controller', None) is not None
+        confirm = key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
+        if game.phase in ('ask', 'ready'):
+            answers = [i for i, (_, move) in enumerate(getattr(renderer, 'buttons', ())) if move in (True, False)]
+            if not answers:
+                return False
+            step = focus_step(key)
+            if step:
+                at = answers.index(self.bubble_focus) if self.bubble_focus in answers else None
+                self.bubble_focus = answers[(0 if step > 0 else -1) if at is None
+                                            else min(len(answers) - 1, max(0, at + step))]
+                return True
+            if confirm:
+                if self.bubble_focus not in answers:
+                    self.bubble_focus = answers[0]          # (nothing highlighted: confirm shows the first)
+                    return True
+                move = renderer.buttons[self.bubble_focus][1]
+                self.bubble_focus = None
+                self._attempt(lambda: self.session.hss_bubbles_move('answer', move))
+                return True
+            return False
+        if game.phase in ('goals', 'slide') and confirm:
+            self._attempt(lambda: self.session.hss_bubbles_move('tap'))
+            return True
+        if game.phase == 'play' and pad:
+            if key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
+                self._bubble_cursor_start()
+                return True                                  # (the cursor follows the held D-pad: _bubbles_pad_frame)
+            if confirm:
+                self._bubble_cursor_start()
+                x, y = self.bubble_cursor
+                bubble = game.bubble_at(*renderer.to_points(game, x, y))
+                if bubble is not None and self.bubble_hold is None:
+                    self._attempt(lambda: self.session.hss_bubbles_move('grab', bubble))
+                    self.bubble_hold, self.bubble_pad = (bubble, [(pygame.time.get_ticks(), x, y)]), True
+                return True
+        return False
+
+    def _bubble_cursor_start(self):
+        width, height = self.hss_bubbles_renderer.canvas_size()
+        if self.bubble_cursor is None or not (0 <= self.bubble_cursor[0] <= width and 0 <= self.bubble_cursor[1] <= height):
+            self.bubble_cursor = (width / 2, height / 2)
+        self.round_cursor_shown = True
+
+    def _bubbles_pad_frame(self, elapsed_ms):
+        """Each frame of play with a controller: the cursor follows the D-pad or the stick, carrying a held bubble; letting
+        go of confirm throws it."""
+        pads = pygame.gamepads()
+        if pads is None or not pads.connected or not self._bubbles_ready():
+            return
+        game, renderer = self.session.engine.hss_bubbles, self.hss_bubbles_renderer
+        now = pygame.time.get_ticks()
+        if self.bubble_pad and self.bubble_hold is not None and not pads.holding('confirm'):
+            self.bubble_pad = False
+            self._bubble_let_go(*self.bubble_cursor, now)
+            return
+        if game.phase != 'play':
+            return
+        dx, dy = pads.steering()
+        if not (dx or dy):
+            self.bubble_cursor_held_ms = 0
+            if self.bubble_pad and self.bubble_hold is not None:       # (held still: the trail ages, a throw slows)
+                bubble, trail = self.bubble_hold
+                x, y = self.bubble_cursor
+                self.bubble_hold = (bubble, [p for p in trail if now - p[0] <= 100] + [(now, x, y)])
+            return
+        self._bubble_cursor_start()
+        width, height = renderer.canvas_size()
+        self.bubble_cursor_held_ms += elapsed_ms
+        ramp = min(1, self.bubble_cursor_held_ms / self.ROUND_CURSOR_RAMP_MS)
+        speed = width * (self.BUBBLE_CURSOR_SPEED + (self.BUBBLE_CURSOR_FAST - self.BUBBLE_CURSOR_SPEED) * ramp)
+        step = speed * elapsed_ms / 1000 / (math.sqrt(2) if dx and dy else 1)
+        last = self.bubble_cursor
+        x = min(width - 1, max(0, last[0] + dx * step))
+        y = min(height - 1, max(0, last[1] + dy * step))
+        self.bubble_cursor = (x, y)
+        if self.bubble_pad and self.bubble_hold is not None:
+            bubble, trail = self.bubble_hold
+            self._attempt(lambda: self.session.hss_bubbles_move('drag', bubble, (x - last[0]) / BUBBLE_K,
+                                                                 (last[1] - y) / BUBBLE_K))
+            self.bubble_hold = (bubble, [p for p in trail if now - p[0] <= 100] + [(now, x, y)])
+
+    def _draw_pad_cursor(self, canvas, point, width=None):
+        """The controller's cursor on a game's canvas (`width` wide, if not the canvas): a white ring with a dark edge
+        and a gold dot."""
+        r = max(6, round((width or canvas.get_width()) * .022))
+        at = tuple(round(v) for v in point)
+        pygame.draw.circle(canvas, (20, 20, 20), at, r + 2, max(2, r // 3 + 2))
+        pygame.draw.circle(canvas, (255, 255, 255), at, r, max(2, r // 3))
+        pygame.draw.circle(canvas, (255, 214, 102), at, max(2, r // 4))
+
+    def _draw_bubbles_pad(self, renderer):
+        """The ask's highlighted button, and the cursor in play, over the bubble game's canvas."""
+        game = self.session.engine.hss_bubbles
+        if game is None:
+            return
+        buttons = getattr(renderer, 'buttons', ())
+        if game.phase in ('ask', 'ready') and self.bubble_focus is not None and self.bubble_focus < len(buttons):
+            pygame.draw.rect(renderer.canvas, (255, 214, 102), buttons[self.bubble_focus][0].inflate(14, 14), 5,
+                             border_radius=20)
+        elif game.phase != 'ask' and game.phase not in ('ready',):
+            self.bubble_focus = None
+        if (game.phase == 'play' and self.round_cursor_shown and self.bubble_cursor is not None
+                and pygame.controller_connected() and not (self.bubble_pad and self.bubble_hold is not None)):
+            # (see-through, so a bubble's word under it still reads; hidden while it carries one: the bubble shows where)
+            canvas = renderer.canvas
+            r = max(6, round(canvas.get_width() * .022)) + 4
+            mark = pygame.Surface((r * 2 + 2, r * 2 + 2), pygame.SRCALPHA)
+            self._draw_pad_cursor(mark, (r + 1, r + 1), canvas.get_width())
+            mark.set_alpha(150)
+            canvas.blit(mark, (round(self.bubble_cursor[0]) - r - 1, round(self.bubble_cursor[1]) - r - 1))
 
     def _puzzle_pointer(self, event):
         """The jewel puzzle's mouse and touch: a press on a jewel holds it and a drag takes its row or column along; off
@@ -7331,7 +7463,7 @@ class Desktop:
             self._round_cursor_frame(elapsed_ms)
             self._leash_stick()
             self._puzzle_frame(elapsed_ms)
-            self._bubbles_frame()
+            self._bubbles_frame(elapsed_ms)
             self._x360_tutorial_sounds()
         self.tree_zoom.advance(elapsed_ms)
         if self.hint_discount_ms:
