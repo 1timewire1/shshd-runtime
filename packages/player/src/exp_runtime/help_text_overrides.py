@@ -14,6 +14,8 @@ since that substitution only applies to the original string bank's own encoding.
 # shshd-runtime: the About pages' own blocks (this project's notice, links and thanks), shared with the add-on games' About
 # pages, which take their parent game's (owner, 2026-12-17; `addon_about`).
 NOTICE = 'This is an unofficial fan preservation project, not affiliated with or endorsed by Electronic Arts or Centerscore Inc.'
+# An add-on game made by someone else as well names them in its About page's notice (owner, 2026-12-17: High School Story)
+NOTICE_MAKERS = {'hss': 'Pixelberry Studios'}
 LINKS = '[shshd-runtime](https://github.com/1timewire1/shshd-runtime) by 1timewire1\nBased on the original [exp-runtime](https://github.com/joshrmcdaniel/exp-runtime) by Josh Mcdaniel'
 NOTICES = 'Open-source components and their licences are listed in THIRD_PARTY_NOTICES.txt, which comes with the app.'
 SHS_THANKS = "Special thanks to Alejandro for preserving Surviving High School HD, zazatree for their code contributions, andymenard for the Android groundwork we built on, jtenzer for [Tardy Slip](https://github.com/jtenzer/Tardy-Slip), the BREW games' player our BREW translations are checked against, and the [Surviving High School Community Discord](https://discord.gg/reJT83aAeD) in general for keeping the game alive! This project wouldn't have been possible without their contributions."
@@ -251,14 +253,18 @@ def controls_text(body):
     return body
 
 
-def addon_about(body, base='shs'):
+def addon_about(body, base='shs', game=None):
     """An add-on game's About page (`body`, its original's About without a version) with this project's blocks where SHS's
     and CoD's own About pages have them (owner, 2026-12-17): the notice, the links and the parent game's thanks (`base`:
     'shs' or 'cod') after its first paragraph, or in place of a paragraph `~ours~`; this player's version, the upstream
-    runtime's and the licence line at the end. `~version~` and `~upstream~` are filled by the pause menu."""
+    runtime's and the licence line at the end. `~version~` and `~upstream~` are filled by the pause menu. `game`: the
+    add-on game's key, whose maker (NOTICE_MAKERS) the notice names too."""
     paragraphs = body.strip('\n').split('\n\n')
     thanks = COD_THANKS if base == 'cod' else SHS_THANKS
+    notice = NOTICE
+    if game in NOTICE_MAKERS:
+        notice = NOTICE.replace('Electronic Arts or Centerscore Inc.', f'Electronic Arts, Centerscore Inc. or {NOTICE_MAKERS[game]}.')
     at = paragraphs.index('~ours~') if '~ours~' in paragraphs else 1     # (a page may place them: a line `~ours~`)
-    paragraphs[at:at + (paragraphs[at:at + 1] == ['~ours~'])] = [NOTICE, LINKS, thanks]
+    paragraphs[at:at + (paragraphs[at:at + 1] == ['~ours~'])] = [notice, LINKS, thanks]
     paragraphs += ['Version: ~version~\nUpstream EXP Runtime: ~upstream~', NOTICES]
     return '\n\n'.join(paragraphs)

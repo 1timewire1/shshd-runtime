@@ -723,7 +723,7 @@ class HdPauseMenu:
         else:
             return None
         if page == 'help:about' or title == 'About':        # (this project's notice, links, thanks and versions)
-            body = addon_about(body, self.ABOUT_BASE)
+            body = addon_about(body, self.ABOUT_BASE, self.help_game)
         body = body.replace('~game~', self.help_game_title or 'This game').replace('~version~', VERSION) \
                    .replace('~upstream~', UPSTREAM_VERSION)
         return title, addon_help.fill(body, pygame.input_kind())

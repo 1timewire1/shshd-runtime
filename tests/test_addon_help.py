@@ -241,6 +241,17 @@ class PauseHelpTests(unittest.TestCase):
         self.assertIn(COD_THANKS, self.menu.text_lines('help:0')[1])
         self.assertNotIn('~', self.menu.text_lines('help:0')[1])
 
+    def test_a_game_by_another_maker_names_them_in_the_notice(self):
+        from exp_runtime.help_text_overrides import NOTICE
+        self.library.resources['shsnr'][addon_help.HELP] = record({'hss': [
+            {'title': 'About', 'body': '© Pixelberry Studios.\n\n~ours~'}]})
+        self.library.addons = list(self.library.addons)
+        self.menu.help_game = 'hss'
+        body = self.menu.text_lines('help:0')[1].split('\n\n')
+        self.assertEqual(body[1], 'This is an unofficial fan preservation project, not affiliated with or endorsed by '
+                                  'Electronic Arts, Centerscore Inc. or Pixelberry Studios.')
+        self.assertNotIn(NOTICE, body)
+
     def test_layout_reads_the_game_from_its_settings(self):
         with patch.object(self.module.HdPauseMenu, 'screen_layout', lambda *a, **k: (None, [])):
             self.menu.slide = None
