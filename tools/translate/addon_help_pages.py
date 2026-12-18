@@ -14,6 +14,7 @@ Usage:
     addon_help_pages.py check [--pages FOLDER]                       parse every game's pages and report them
     addon_help_pages.py patch IN.exp OUT.exp GAME... [--pages FOLDER] add the pages of GAME (keys) to a built add-on and
                                                                      raise its revision by one (every other record kept)
+                                                    [--same-revision] (or keep its revision: one never given to players)
 Builders call `help_resources(games)` to put the same record in a fresh build.
 """
 import argparse
@@ -73,10 +74,12 @@ def help_resources_here(games, folder=PAGES):
     return help_resources(games, folder)
 
 
-def patch(source, target, games, folder=PAGES, *, replace=None):
+def patch(source, target, games, folder=PAGES, *, replace=None, same_revision=False):
     """Write `source` (a built add-on) to `target` with the Help record of `games` and its revision raised by one, the
     other records copied as they are, a record at a time (an add-on can be 800 MB). `replace`: {resource: bytes} other
-    records to replace or add as well. Returns (addon id, old revision, new revision)."""
+    records to replace or add as well. `same_revision`: keep the revision (a revision never given to players, rebuilt:
+    an import replaces a held add-on of the same revision whose file differs). Returns (addon id, old revision, new
+    revision)."""
     sys.path[:0] = [str(Path(__file__).resolve().parents[2] / 'packages' / sub / 'src') for sub in ('formats', 'engine')]
     from exp_runtime.addons import RESOURCE as ADDON_RECORD, addon_record, provides_bytes
     from exp_runtime.addon_help import parse
@@ -88,7 +91,7 @@ def patch(source, target, games, folder=PAGES, *, replace=None):
     provides = record[1]
     data = help_record(games, folder)
     parse(data)                                             # (the runtime's own check)
-    revision = provides['revision'] + 1
+    revision = provides['revision'] + (0 if same_revision else 1)
     new = dict(replace or {})
     new[HELP_ID] = data
     new[ADDON_RECORD] = provides_bytes(provides['id'], provides['title'], revision, list(provides.get('supersedes', ())))
@@ -137,6 +140,8 @@ def main(argv=None):
     patching.add_argument('target', type=Path)
     patching.add_argument('games', nargs='+')
     patching.add_argument('--pages', type=Path, default=PAGES)
+    patching.add_argument('--same-revision', action='store_true',
+                          help='keep the revision (one never given to players, rebuilt)')
     args = parser.parse_args(argv)
     if args.command == 'check':
         for path in sorted(args.pages.glob('*.md')):
@@ -145,7 +150,7 @@ def main(argv=None):
             pages = read_pages(path)
             print(f'{path.stem}: ' + ', '.join(f'{title} ({len(body.split())} words)' for title, body in pages))
     else:
-        addon, old, new = patch(args.source, args.target, args.games, args.pages)
+        addon, old, new = patch(args.source, args.target, args.games, args.pages, same_revision=args.same_revision)
         print(f'{addon}: revision {old} -> {new}, Help pages of {", ".join(args.games)} added: {args.target}')
 
 

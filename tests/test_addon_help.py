@@ -291,3 +291,6 @@ class PagesPackerTests(unittest.TestCase):
         self.assertEqual(addon_record(out)[1]['supersedes'], addon_record(LazyExpArchive(source))[1]['supersedes'])
         self.assertEqual((out.read(100), out.read(26000)), (b'kept', b'new spec'))
         self.assertEqual(addon_help.parse(out.read(addon_help.HELP))['nr'][0][0], 'Instructions')
+        again = self.dir / 'again.exp'                      # (a revision never given out, rebuilt: kept)
+        self.assertEqual(self.tool.patch(target, again, ['nr'], self.dir, same_revision=True), ('shsnr', 7, 7))
+        self.assertEqual(addon_record(LazyExpArchive(again))[1]['revision'], 7)
