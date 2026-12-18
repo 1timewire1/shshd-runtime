@@ -4009,7 +4009,7 @@ class Application:
         self.screen = screen
         self.scroll = self.episode_scroll if screen == 'episodes' else 0
         self.focus_index = 0
-        self.focus = None
+        self.focus = self.focus_command = None
         self.cancel_pointer()
         pygame.key.stop_text_input()
         self.transition_age = 0
@@ -4531,8 +4531,12 @@ class Application:
                          and p.is_dir() and (p / 'library.json').is_file())
         self.files = sorted(files, key=lambda p: (not p.is_dir(), p.name.casefold()))
         self.folder, self.path_text, self.scroll = folder, str(folder), 0
+        keys = self.focus == 'buttons'
         self.focus = None
         pygame.key.stop_text_input()
+        if keys:                        # (a folder opened with the keys or a controller: the highlight on its first row)
+            self.focus = 'buttons'
+            self.focus_command = ('file', self.files[0]) if self.files else ('up',)
 
     import_target = None            # a game whose library Add Content imports into from the chooser (a missing game's list)
     SORT_CONTENT = 'sort'           # ...or the chooser's Data Management Add Content: each file to its game (sort_content)
@@ -4899,7 +4903,7 @@ class Application:
         self.update_prompt = None
         self.updates.dismiss()
         self.cancel_pointer()
-        self.focus, self.focus_index = None, 0
+        self.focus, self.focus_index, self.focus_command = None, 0, None
         self.buttons = []
 
     @frame_work
@@ -4985,7 +4989,7 @@ class Application:
                     and self.screen in ('games', 'setup', 'bulk', 'main') and self.shell_idle()):
                 self.update_prompt = available
                 self.cancel_pointer()
-                self.focus, self.focus_index = None, 0
+                self.focus, self.focus_index, self.focus_command = None, 0, None
                 self.buttons = []
                 pygame.key.stop_text_input()
         if not self.active or self.busy or self.message or self.update_prompt is not None:
@@ -5127,6 +5131,7 @@ class Application:
                 canvas = self.transition_from.copy()
                 canvas.blit(layer, (0, 0))
         self.buttons = self.renderer.buttons if self.ready or self.message or self.update_prompt else []
+        self.keep_focus(self.buttons)
         if self.buttons and self.focus == 'buttons':
             rect, _ = self.buttons[self.focus_index % len(self.buttons)]
             pygame.draw.rect(canvas, (255, 255, 255), rect.inflate(4, 4), 1, border_radius=4)
@@ -5178,6 +5183,56 @@ class Application:
                 canvas.blit(outgoing, (-offset, 0))
                 canvas.blit(incoming, (320 * self.transition_direction - offset, 0))
         return canvas
+
+    # The highlight keeps to what it is on (a file's row, a button), not to its place in the list of buttons, which the
+    # next frame builds again from what shows: scrolling or paging no longer moves it onto another row. In the file
+    # browser it walks the whole folder, scrolling the list to keep its row in view (ROADMAP 3.74 stage 6, G9).
+    focus_command = None
+
+    def keep_focus(self, buttons):
+        """After a frame laid out `buttons`: the highlight back on its command, or (a file row scrolled away) on the
+        file row nearest it."""
+        if self.focus != 'buttons' or not buttons or self.focus_command is None:
+            return
+        found = next((i for i, (_, command) in enumerate(buttons) if command == self.focus_command), None)
+        if found is None and self.focus_command[0] == 'file':
+            files = list(self.files)
+            rows = [(i, files.index(c[1])) for i, (_, c) in enumerate(buttons) if c[0] == 'file' and c[1] in files]
+            if rows and self.focus_command[1] in files:
+                at = files.index(self.focus_command[1])
+                found = min(rows, key=lambda row: abs(row[1] - at))[0]
+                self.focus_command = buttons[found][1]
+        if found is not None:
+            self.focus_index = found
+
+    def _focus_step(self, step):
+        """Up / Down (Tab): the next button, or in the file browser the next file of the folder, scrolled into view."""
+        buttons = self.buttons
+        if not buttons:
+            return
+        current = buttons[self.focus_index % len(buttons)][1]
+        files = list(self.files) if self.screen == 'browser' else []
+        if current[0] == 'file' and current[1] in files:
+            at = files.index(current[1]) + step
+            if 0 <= at < len(files):
+                self.focus_command = ('file', files[at])
+                self._reveal_file(at)           # (the next frame lays out its row and puts the highlight on it)
+                return
+            # (past the folder's last file or above its first: on to the button after or before the rows)
+            rows = [i for i, (_, c) in enumerate(buttons) if c[0] == 'file']
+            self.focus_index = (rows[-1] if step > 0 else rows[0]) if rows else self.focus_index
+        self.focus_index = (self.focus_index + step) % len(buttons)
+        self.focus_command = buttons[self.focus_index][1]
+        if self.focus_command[0] == 'file' and self.focus_command[1] in files:
+            self._reveal_file(files.index(self.focus_command[1]))
+
+    def _reveal_file(self, index):
+        """The file browser's list scrolled so row `index` shows whole."""
+        if self.buttons_in_frame and self.app_screens is not None:
+            self.app_screens.reveal_browser_row(index)
+            return
+        top, height = index * 35, 210                   # (the SD screen's rows)
+        self.scroll = min(self.scroll, top) if top < self.scroll else max(self.scroll, top + 35 - height)
 
     def _scroll(self, delta):
         self.press.cancel()
@@ -5289,7 +5344,16 @@ class Application:
             else:
                 self.path_text = (self.path_text + value)[:4096]
         elif event.type == pygame.KEYDOWN:
-            if self.focus in ('search', 'path'):
+            if self.focus == 'path' and event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_TAB, pygame.K_ESCAPE):
+                # The arrows (and Escape) leave a path being typed, as it was: a controller that pressed confirm on the
+                # path row isn't stuck in it (ROADMAP 3.74 stage 6, CONTROLLER_PLAN.md G9).
+                self.focus, self.path_text = 'buttons', str(self.folder)
+                pygame.key.stop_text_input()
+                self.focus_index = next((i for i, (_, c) in enumerate(self.buttons) if c == ('path',)), 0)
+                self.focus_command = ('path',)
+                if event.key != pygame.K_ESCAPE:
+                    self._focus_step(1 if event.key != pygame.K_UP else -1)
+            elif self.focus in ('search', 'path'):
                 if event.key == pygame.K_BACKSPACE:
                     if self.focus == 'search':
                         self.query = self.query[:-1]
@@ -5304,10 +5368,15 @@ class Application:
                         pygame.key.stop_text_input()
             elif event.key in (pygame.K_TAB, pygame.K_UP, pygame.K_DOWN):
                 if self.focus == 'buttons':
-                    self.focus_index += -1 if event.key == pygame.K_UP else 1
-                self.focus = 'buttons'
+                    self._focus_step(-1 if event.key == pygame.K_UP else 1)
+                else:
+                    self.focus = 'buttons'
+                    self.focus_command = self.buttons[self.focus_index % len(self.buttons)][1] if self.buttons else None
             elif event.key in (pygame.K_RETURN, pygame.K_SPACE) and self.buttons:
-                self.command(self.buttons[self.focus_index % len(self.buttons)][1])
+                command = self.buttons[self.focus_index % len(self.buttons)][1]
+                if command == ('path',) and getattr(event, 'controller', None) is not None:
+                    return True                 # (a controller can't type a path: confirm there does nothing)
+                self.command(command)
             elif event.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN) and self.screen in ('browser', 'episodes'):
                 self._scroll(-210 if event.key == pygame.K_PAGEUP else 210)
         elif event.type == pygame.MOUSEWHEEL and self.screen in ('browser', 'episodes'):

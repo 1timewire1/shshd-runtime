@@ -80,12 +80,12 @@ class BubblesControllerTests(unittest.TestCase):
 
     def test_confirm_held_grabs_carries_and_throws(self):
         self.game.phase = 'play'
-        self.press(pygame.K_RETURN)                             # (the cursor starts in the middle, on the bubble)
-        self.assertEqual(self.moves, [('grab', 7)])
-        self.pads.down = {(0, self.ui_confirm())}
-        self.pads.direction = (1, 0)
-        clock = iter(range(1000, 2000, 16))
+        clock = iter(range(1000, 2000, 16))                     # (the whole throw on one clock: the grab's time too)
         with mock.patch.object(pygame.time, 'get_ticks', lambda: next(clock)):
+            self.press(pygame.K_RETURN)                         # (the cursor starts in the middle, on the bubble)
+            self.assertEqual(self.moves, [('grab', 7)])
+            self.pads.down = {(0, self.ui_confirm())}
+            self.pads.direction = (1, 0)
             for _ in range(6):
                 self.ui._bubbles_frame(16)
             drags = [m for m in self.moves if m[0] == 'drag']

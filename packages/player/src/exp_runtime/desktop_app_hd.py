@@ -1359,6 +1359,8 @@ class AppScreens:
                 black.set_alpha(round(255 * (1 - ease_in_out(max(0., progress)))))
                 canvas.blit(black, (0, 0))
         if getattr(app, 'focus', None) == 'buttons' and self.buttons:
+            if hasattr(app, 'keep_focus'):
+                app.keep_focus(self.buttons)
             rect = self.buttons[app.focus_index % len(self.buttons)][0]
             self.card.rect(canvas, FOCUS, rect.inflate(8, 8), 12, 3)
         return canvas
@@ -1690,6 +1692,18 @@ class AppScreens:
             self.browser_scroll = max(0., min(self.browser_max, self.browser_scroll + delta))
 
     browser_max = 0.
+
+    def reveal_browser_row(self, index):
+        """The file list scrolled so row `index` shows whole (the highlight walking it: a controller's D-pad)."""
+        area = self.browser_area
+        if area is None:
+            return
+        top = index * BROWSER_ROW
+        if top < self.browser_scroll:
+            self.browser_scroll = float(top)
+        elif top + BROWSER_ROW > self.browser_scroll + area.height:
+            self.browser_scroll = float(top + BROWSER_ROW - area.height)
+        self.browser_scroll = max(0., min(self.browser_max, self.browser_scroll))
 
     def draw_browser(self, app, layer):
         """A tall card in the game's dress (else the app's): the folder's path (a tap types one), Up (and Default for
