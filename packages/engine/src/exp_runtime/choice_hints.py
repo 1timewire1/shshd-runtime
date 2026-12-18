@@ -39,6 +39,7 @@ PREVIEW_STOPS = DECISIONS | frozenset(('claire_round', 'arena_skip', 'arena_entr
 # plays no sound for them, engine.HINT_MARK_SOUNDS), read here as right / wrong / better / worse. Free in both games' banks.
 HINT_MARKS = {7990: 1, 7991: -1, 7992: 1, 7993: -1}
 HINT_MARK_NAMES = {'right': 7990, 'wrong': 7991, 'better': 7992, 'worse': 7993}
+AUTHORED_KINDS = {'right': 'gain', 'better': 'gain', 'wrong': 'loss', 'worse': 'loss'}
 TRACK = 'track'                         # an effects key's first part: a notice that only says something changed
 
 
@@ -267,6 +268,11 @@ def preview_choices(session, *, max_steps=None, max_panels=48, max_options=16,
     if min(max_steps, max_panels, max_options, max_decisions, max_branches) < 1:
         raise ValueError('Preview budgets must be positive')
     details = session.pending.details
+    authored = authored_marks(session, details)
+    enabled_options = [index for index, on in enumerate(details.get('enabled') or ()) if on]
+    if authored and enabled_options and all(index in authored for index in enabled_options):
+        # (every answer authored: no preview needed)
+        return tuple(ChoiceHint(authored.get(index, 'unknown')) for index in range(len(details.get('options') or ())))
     deadline = session.vm.steps_executed + max_steps
     branches = 0
 
@@ -351,6 +357,8 @@ def preview_choices(session, *, max_steps=None, max_panels=48, max_options=16,
         found = retry_loop_hints(session, nodes, max_steps=max_steps, max_panels=max_panels, pause=pause)
         if found is not None:
             hints = [ChoiceHint(kind) for kind in found]
+    if authored:
+        hints = [ChoiceHint(authored[index]) if index in authored else hint for index, hint in enumerate(hints)]
     return tuple(hints)
 
 
@@ -456,6 +464,38 @@ LOOP_BRANCHES = 150             # branches one question's loop search may play
 # Numbered values a line's portrait rewrites as it shows (the relationship badge's caches) or a choice sets every time
 # (the box colour, the badge's hiding): not the game's state.
 _UI_KEYS = frozenset((3000, 3001, 629, 651))
+
+
+def _plain(text):
+    return ' '.join(str(text or '').split())
+
+
+def authored_marks(session, details=None):
+    """shshd-runtime (ROADMAP 3.44, AUTHORED_MARKS_PLAN.md): the pending question's authored marks from its add-on
+    (manifest `choice_marks`, TRANSLATED_CHOICE_MARKS), as {option index: hint kind}, or {}. A question is matched by its
+    options with spaces trimmed, and by the entry's title and text where it gives them."""
+    from .content import pack_setting
+    resources = getattr(session, 'resources', None)
+    if resources is None:
+        return {}
+    try:
+        table = pack_setting(resources, 'TRANSLATED_CHOICE_MARKS', {}) or {}
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {}
+    entries = table.get((getattr(resources, 'record', None) or {}).get('episode_id')) if table else None
+    if not entries:
+        return {}
+    details = details if details is not None else session.pending.details
+    options = [_plain(option) for option in details.get('options') or ()]
+    for entry in entries:
+        if [_plain(option) for option in entry['options']] != options:
+            continue
+        if 'title' in entry and _plain(entry['title']) != _plain(details.get('title')):
+            continue
+        if 'text' in entry and _plain(entry['text']) != _plain(details.get('text')):
+            continue
+        return {int(index): AUTHORED_KINDS[mark] for index, mark in entry['marks'].items()}
+    return {}
 
 
 def retry_loops_wanted(session):

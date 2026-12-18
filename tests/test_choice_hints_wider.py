@@ -441,5 +441,48 @@ class ManifestTests(unittest.TestCase):
                 parse(json.dumps({'version': 1, 'game': 'cod', 'pack': 31950, **bad}).encode())
 
 
+class AuthoredMarksTests(unittest.TestCase):
+    """ROADMAP 3.44 (AUTHORED_MARKS_PLAN.md): an add-on's `choice_marks` name a question's right and wrong answers."""
+
+    def test_a_manifest_declares_marks_by_episode(self):
+        from exp_runtime.addon_features import ManifestError, contributions, parse
+        marks = {'12': [{'title': 'Pop Quiz', 'options': ['A', 'B'], 'marks': {'0': 'right', '1': 'wrong'}}]}
+        manifest = parse(json.dumps({'version': 1, 'game': 'shs', 'pack': 31100, 'choice_marks': marks}).encode())
+        self.assertEqual(contributions('shsbrew', manifest)['TRANSLATED_CHOICE_MARKS'], {31100: {12: tuple(marks['12'])}})
+        for bad in ({}, {'x': []}, {'12': []}, {'12': [{'options': ['A'], 'marks': {'1': 'right'}}]},
+                    {'12': [{'options': ['A'], 'marks': {'0': 'good'}}]}, {'12': [{'options': 'A', 'marks': {'0': 'right'}}]}):
+            with self.subTest(bad=bad), self.assertRaises(ManifestError):
+                parse(json.dumps({'version': 1, 'game': 'shs', 'pack': 31100, 'choice_marks': bad}).encode())
+
+    def marked(self, entries):
+        from unittest import mock
+        session = session_for(Project(title='Marks', start='ask', nodes=[
+            Node('ask', 'choice', text='Which?',
+                 options=[Choice(' Play it humble. ', 'end'), Choice('Heck yes!', 'end'), Choice('Shrug', 'end')]),
+            Node('end', 'end')]))
+        to_choice(session)
+        session.resources.record['episode_id'] = 5
+        real = __import__('exp_runtime.content', fromlist=['pack_setting']).pack_setting
+
+        def setting(resources, table, default=None):
+            return {5: entries} if table == 'TRANSLATED_CHOICE_MARKS' else real(resources, table, default)
+        with mock.patch('exp_runtime.content.pack_setting', setting):
+            return kinds(session)
+
+    def test_authored_marks_show_over_the_preview_for_the_answers_they_name(self):
+        self.assertEqual(self.marked([{'options': ['Play it humble.', 'Heck yes!', 'Shrug'], 'marks': {'0': 'better', '1': 'worse'}}]),
+                         ['gain', 'loss', 'unknown'])
+        self.assertEqual(self.marked([{'options': ['Play it humble.', 'Heck yes!', 'Shrug'],
+                                       'marks': {'0': 'wrong', '1': 'right', '2': 'wrong'}}]), ['loss', 'gain', 'loss'])
+
+    def test_a_question_matches_by_its_options_and_any_title_or_text_given(self):
+        options = ['Play it humble.', 'Heck yes!', 'Shrug']
+        self.assertEqual(self.marked([{'options': options, 'text': 'Which?',
+                                       'marks': {'0': 'right'}}])[0], 'gain')
+        for entry in ({'options': options[:2]}, {'options': options, 'title': 'Pop Quiz'}, {'options': options, 'text': 'What?'}):
+            with self.subTest(entry=entry):
+                self.assertEqual(self.marked([dict(entry, marks={'0': 'right'})]), ['unknown'] * 3)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -39,6 +39,12 @@ The manifest (version 1; every part but `version` and `game` optional):
      "stat_hints": {"32000": 0.2, "32003": -1},         TRANSLATED_STAT_HINTS: owner-0 stats, a change times its weight
                                                         better (+) or worse (-)
      "choice_loops": true,                              CHOICE_LOOP_PACKS: a loop back to the question is a wrong answer
+     "choice_marks": {"12": [{"options": ["Yes!", "No."], "marks": {"0": "right", "1": "wrong"}}]}
+                                                        TRANSLATED_CHOICE_MARKS (ROADMAP 3.44, AUTHORED_MARKS_PLAN.md):
+                                                        authored right/wrong (better/worse) answers, by episode id: a
+                                                        question is matched by its options (spaces trimmed), and by its
+                                                        "title" and "text" where the entry gives them; Choice Hints shows
+                                                        the marks over its preview's, for the answers they name
      "relationship_key": 30407,                         TRANSLATED_RELATIONSHIP_KEYS: the relationship property Choice Hints
                                                         read in place of 407
      "episode_groups": {"labels": ["Main Story", "Dates"], "story_order": "Story Order",
@@ -119,7 +125,7 @@ def parse(data, game=None):
     per_pack = ('tag', 'primary', 'narration_portraits', 'backdrop_dim', 'story_photo', 'case_titles', 'look_banks',
                 'backdrop_slices', 'frame_backdrop', 'frame_backdrop_fills', 'title_look', 'title_music', 'skin',
                 'ambience', 'feedback_cues', 'stat_hints', 'choice_loops', 'relationship_key', 'minigames', 'hint_setting',
-                'episode_groups')
+                'episode_groups', 'choice_marks')
     if any(key in manifest for key in per_pack) or 'pack' in manifest:
         _int(manifest.get('pack'), 'pack', 1, 65535)
     tag = manifest.get('tag')
@@ -181,6 +187,8 @@ def parse(data, game=None):
         _int(rounds.get('key_count'), 'rounds.key_count', 1, KEY_END - base)
     if 'episode_groups' in manifest:
         _episode_groups(manifest['episode_groups'])
+    if 'choice_marks' in manifest:
+        _choice_marks(manifest['choice_marks'])
     return manifest
 
 
@@ -212,6 +220,33 @@ def _episode_groups(groups):
 
 
 WEIGHTS_MAX = 256                    # sounds or stats one table may name
+
+
+MARKED_EPISODES_MAX = 4096          # episodes an add-on may give marks
+MARKS_PER_EPISODE_MAX = 512          # questions per episode
+MARK_NAMES = ('right', 'wrong', 'better', 'worse')
+
+
+def _choice_marks(table):
+    """{"episode id": [{"options": [texts], "marks": {"index": mark}, "title"?: text, "text"?: text}]} (3.44)."""
+    if not isinstance(table, dict) or not 0 < len(table) <= MARKED_EPISODES_MAX:
+        raise ManifestError(f'choice_marks must give 1-{MARKED_EPISODES_MAX} episodes their marks')
+    for episode, entries in table.items():
+        if not episode.isdigit() or not 0 <= int(episode) <= 65535:
+            raise ManifestError(f'choice_marks: {episode!r} is not an episode id (0-65535)')
+        if not isinstance(entries, list) or not 0 < len(entries) <= MARKS_PER_EPISODE_MAX:
+            raise ManifestError(f'choice_marks.{episode} must list 1-{MARKS_PER_EPISODE_MAX} questions')
+        for entry in entries:
+            options = entry.get('options') if isinstance(entry, dict) else None
+            if not (isinstance(options, list) and 0 < len(options) <= 16 and all(isinstance(o, str) for o in options)):
+                raise ManifestError(f'choice_marks.{episode}: each question needs its options (1-16 texts)')
+            marks = entry.get('marks')
+            if not (isinstance(marks, dict) and marks and all(k.isdigit() and int(k) < len(options) and v in MARK_NAMES
+                                                              for k, v in marks.items())):
+                raise ManifestError(f"choice_marks.{episode}: marks must map option indexes to {', '.join(MARK_NAMES)}")
+            for key in ('title', 'text'):
+                if key in entry and not isinstance(entry[key], str):
+                    raise ManifestError(f'choice_marks.{episode}: {key} must be a text')
 
 
 def _weights(table, name, low, high):
@@ -305,6 +340,8 @@ def contributions(addon_id, manifest):
         out['CHOICE_LOOP_PACKS'] = (pack,)
     if 'relationship_key' in manifest:
         out['TRANSLATED_RELATIONSHIP_KEYS'] = {pack: manifest['relationship_key']}
+    if 'choice_marks' in manifest:
+        out['TRANSLATED_CHOICE_MARKS'] = {pack: {int(episode): tuple(entries) for episode, entries in manifest['choice_marks'].items()}}
     if 'episode_groups' in manifest:
         groups = manifest['episode_groups']
         out['EPISODE_GROUPS'] = {pack: dict(labels=tuple(groups['labels']), story_order=groups.get('story_order'),
