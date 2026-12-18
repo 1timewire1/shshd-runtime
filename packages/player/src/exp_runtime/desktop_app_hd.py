@@ -22,7 +22,7 @@ from .app_icon import game_icon_surface, icon_surface
 from .desktop_pause import ease_in_out
 from .desktop_pause_hd import (BACK, BLUE, BORDER, CYCLE_POINTS, FOOT, HEADER, LABEL_BLUE, PANEL_W, PANEL_X, ROW,
                                ROW_BACKGROUND, SEPARATOR, HdPauseMenu, LANGUAGE_NAMES, drag_scroll, scroll_press,
-                               scroll_release)
+                               focus_step, scroll_release)
 from .games import GAMES
 from .hd_scale import S
 
@@ -229,6 +229,7 @@ class AppOptions:
         self.pressed = self.drag = None
         self.buttons = []
         self.ask = None                 # (title, text, labels, actions): a window over the page
+        self.ask_focus = (None, None)   # (the window, the index of its button the arrows highlighted)
         self.next_screen = None         # the page to open on entering (a folder chosen from Data Management)
         self.next_ask = None            # and the window to show there
         self.clock = None
@@ -601,7 +602,7 @@ class AppOptions:
         return ' and '.join(GAMES[game].TITLE for game in self.app.games_with_libraries())
 
     def back_up(self):
-        """Back Up Progress: one file for both games (the default: Enter takes it), or a file for each."""
+        """Back Up Progress: one file for both games (the first button), or a file for each."""
         self.ask = ('Back Up Progress', f'The saved games, Decision Trees and names of {self.titles()}: in one file, '
                     'or a file for each game?', ('Combined', 'Separate'),
                     (lambda: self.start_back_up(True), lambda: self.start_back_up(False)))
@@ -797,9 +798,10 @@ class AppOptions:
                                           f'{"their" if len(games) > 1 else "its"} files again.', 'Delete', delete))
 
     def step_back(self):
-        """Escape / Back: close the window, else go up a page; False once past the list (Options is left)."""
+        """Escape / Back: close the window (pressing its first button when that one only declines: "Which Game?"'s Skip
+        still adds the rest), else go up a page; False once past the list (Options is left)."""
         if self.ask is not None:
-            self.ask = None
+            self.ask_escape()
             return True
         return not self.menu.back()
 
@@ -851,13 +853,43 @@ class AppOptions:
                 self.activate(command)
         return True
 
-    def ask_event(self, event, point):
-        """The window's buttons; Enter takes the first (No, or OK), Escape closes it."""
+    # A window's first button when it only declines: what Escape (a controller's B) presses.
+    DECLINES = ('No', 'OK', 'Skip', 'Cancel')
+
+    def ask_escape(self):
+        """Escape on a window: closed, its first button pressed when that one only declines."""
         title, text, labels, actions = self.ask
-        chosen = None
-        if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE,
-                                                          pygame.K_ESCAPE):
-            chosen = 0
+        self.ask = None
+        if labels and labels[0] in self.DECLINES and actions[0] is not None:
+            self.app._click_sound()
+            actions[0]()
+
+    def ask_focused(self):
+        """The window button the arrow keys have highlighted (an index), or None."""
+        ask, index = self.ask_focus
+        return index if ask is self.ask and self.ask is not None else None
+
+    def ask_event(self, event, point):
+        """The window's buttons. The arrows (a controller's D-pad) move a highlight between them and Enter (confirm)
+        presses it; with nothing highlighted Enter highlights the first, or presses a window's only button
+        (ROADMAP 3.74: Enter pressed the first, so a key could never press the second; 2026-12-17). Escape closes it
+        and presses the first only when that one just declines (No, OK, Skip)."""
+        title, text, labels, actions = self.ask
+        chosen, focus = None, self.ask_focused()
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+            if focus is not None:
+                chosen = focus
+            elif len(labels) == 1:
+                chosen = 0
+            else:
+                self.ask_focus = (self.ask, 0)
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            self.ask_escape()
+            return True
+        elif event.type == pygame.KEYDOWN and focus_step(event.key) is not None and labels:
+            step = focus_step(event.key)
+            self.ask_focus = (self.ask, (0 if step > 0 else len(labels) - 1) if focus is None
+                              else max(0, min(len(labels) - 1, focus + step)))
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             self.pressed = next((command for rect, command in self.buttons if rect.collidepoint(point)), None)
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
@@ -1119,7 +1151,8 @@ class AppScreens:
             self.leave_choice()
         elif command is not None and self.choice.kind == 'all':
             self.all_episodes_command(command)
-        elif command is not None and command[0] == 'locked':
+        elif command is not None and command[0] in ('locked', 'tile') and picker.locked and command[1] in picker.locked:
+            # (Enter on a locked row, a controller's confirm, says what it needs as a tap does: ROADMAP 3.74)
             app._click_sound()
             app.message = picker.locked.get(command[1], '')
         elif command == ('act',) and self.choice.missing is not None:
@@ -1769,6 +1802,9 @@ class AppScreens:
             title, text, labels, _ = options.ask
             self.card.pressed = options.pressed
             self.window(layer, title, text, labels, [('ask', index) for index in range(len(labels))])
+            focus = options.ask_focused()
+            if focus is not None and focus < len(self.buttons):
+                self.card.rect(layer, FOCUS, self.buttons[focus][0].inflate(8, 8), 12, 3)
             options.buttons, self.buttons = self.buttons, []
 
     # -- cards over a screen -----------------------------------------------------------------------------------

@@ -333,9 +333,12 @@ class HdEpisodeList(HdEpisodePicker):
             return None
         if key in (pygame.K_RETURN, pygame.K_SPACE):
             return ('sort', menu.sorts[menu.focus])
-        return ('dismiss',) if key == pygame.K_ESCAPE else None
+        return ('dismiss',) if key in (pygame.K_ESCAPE, self.SORT_KEY, self.SORT_BUTTON) else None
 
     SORT_KEY = pygame.K_s           # opens the sort menu from the keyboard
+    # ... and from a controller: its left face button, Backspace (gamepad.py), which the lists don't otherwise use
+    # (owner, 2026-12-17; ROADMAP 3.74)
+    SORT_BUTTON = pygame.K_BACKSPACE
 
     def key(self, key):
         if isinstance(self.alert, SortMenu):
@@ -346,16 +349,17 @@ class HdEpisodeList(HdEpisodePicker):
             return self.popup_key(key)
         if key == self.INFO_KEY and self.choosing is None:
             return self.info_key()
-        if key == self.SORT_KEY and self.sortable():
+        if key in (self.SORT_KEY, self.SORT_BUTTON) and self.sortable():
             return SORT_MENU
         if key not in (pygame.K_UP, pygame.K_DOWN, pygame.K_RETURN, pygame.K_SPACE):
             return None
         episodes = [record for row in self.model.rows if row.key in self.expanded or not row.title
                     for record in self.row_episodes(row)]
-        if self.choosing is not None and self.act_focus:
-            # On the verb button: Enter presses it (once something is ticked), Up goes back to the last row.
+        if (self.choosing is not None or self.locked is not None) and self.act_focus:
+            # On the verb button: Enter presses it (a tick list's once something is ticked; a locked game's Add
+            # Content always), Up goes back to the last row.
             if key in (pygame.K_RETURN, pygame.K_SPACE):
-                return CHOICE_ACT if self.choosing.can_act() else None
+                return CHOICE_ACT if self.choosing is None or self.choosing.can_act() else None
             if key == pygame.K_UP:
                 self.act_focus = False
             return None
@@ -374,8 +378,8 @@ class HdEpisodeList(HdEpisodePicker):
                 return None
             return ('tile', self.selected)
         index = next(i for i, record in enumerate(episodes) if record['id'] == self.selected)
-        if self.choosing is not None and key == pygame.K_DOWN and index == len(episodes) - 1:
-            self.act_focus = True                       # past the last row: the verb button
+        if (self.choosing is not None or self.locked is not None) and key == pygame.K_DOWN and index == len(episodes) - 1:
+            self.act_focus = True                       # past the last row: the verb button (Add Content: ROADMAP 3.74)
             return None
         index = max(0, min(len(episodes) - 1, index + (1 if key == pygame.K_DOWN else -1)))
         self.selected = episodes[index]['id']
@@ -733,7 +737,7 @@ class HdEpisodeList(HdEpisodePicker):
             self.draw_choice_footer(layer, back, restore)
         elif self.locked is not None:
             self.draw_button(layer, restore.x, restore.y, orange=True, label=self.LOCKED_VERB,
-                             pressed=self.pressed == CHOICE_ACT)
+                             pressed=self.pressed == CHOICE_ACT or self.act_focus)
             if not dim:
                 self.hits.append((restore, CHOICE_ACT))
         elif self.show_restore:

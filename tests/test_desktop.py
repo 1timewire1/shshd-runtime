@@ -1911,6 +1911,27 @@ class DesktopTests(unittest.TestCase):
             ui.render()
             self.assertIsNone(ui.choice_focus)
 
+    def test_enter_with_nothing_highlighted_shows_the_first_choice(self):
+        # (ROADMAP 3.74, 2026-12-17: a controller's confirm did nothing on a choice until the D-pad moved)
+        os.environ['SDL_VIDEODRIVER'] = 'dummy'
+        os.environ['SDL_AUDIODRIVER'] = 'dummy'
+        from exp_runtime.desktop import Desktop
+        import pygame
+
+        self.addCleanup(pygame.quit)
+        with tempfile.TemporaryDirectory() as temporary:
+            resources = Resources(branching_program())
+            resources.library.directory = Path(temporary)
+            ui = Desktop(Session(resources), audio=False)
+            ui.render()
+            ui.tick(250)
+            key = lambda code: ui.handle_event(pygame.event.Event(pygame.KEYDOWN, key=code))
+            key(pygame.K_RETURN)
+            self.assertEqual(ui.choice_focus, 0)                # shown, not picked
+            self.assertNotEqual(ui.session.pending.details.get('text'), 'Went left.')
+            key(pygame.K_RETURN)
+            self.assertEqual(ui.session.pending.details['text'], 'Went left.')
+
     @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user library is not present')
     def test_original_dialogue_fonts_on_opening_and_saved_choice_branches(self):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'

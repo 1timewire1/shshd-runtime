@@ -5872,6 +5872,8 @@ class Desktop:
                     self.menu_focus = step_focus(targets, focus, focus_step(event.key))
                 elif event.key in KEYS_ACTIVATE and focus is not None:
                     self.command(focus)
+                elif event.key in KEYS_ACTIVATE and targets:
+                    self.menu_focus = targets[0]    # nothing highlighted: Enter shows where it is (ROADMAP 3.74)
             return True
         if self.menu_open and event.type in (pygame.MOUSEWHEEL, pygame.TEXTINPUT):
             return True
@@ -5917,6 +5919,10 @@ class Desktop:
             elif (event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
                     and any(row.index == self.choice_focus for row in rows)):
                 self.command(('choose', self.choice_focus))
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and rows:
+                # Nothing highlighted on a choice: Enter (a controller's confirm) shows where the first one is, as the
+                # pause menu and windows do (ROADMAP 3.74, 2026-12-17: it did nothing until the D-pad moved)
+                self._move_choice_focus(rows, 1)
             elif event.key == pygame.K_RETURN or (event.key == pygame.K_SPACE and action and action.name != 'text_input'):
                 self.command(('continue',))
             elif action and action.name == 'character_picker' and event.key in (pygame.K_LEFT, pygame.K_RIGHT):

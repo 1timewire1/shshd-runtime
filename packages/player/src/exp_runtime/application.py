@@ -414,6 +414,7 @@ class Application:
             self.updates.start()
 
     shell_prompt = ()
+    prompt_focus = None             # the update prompt's button the arrows highlighted (its command)
 
     # -- Data Management (owner, 2026-10-29) ------------------------------------------------------------------------
 
@@ -3955,6 +3956,13 @@ class Application:
                 HdShell.frame_area(canvas), UPDATE_TITLE, update_message(self.update_prompt.version, can_quit=self.can_quit),
                 ('No', 'Yes') if self.can_quit else ('OK',))
             self.shell_prompt = list(zip(rects, commands))
+            focused = next((rect for rect, command in self.shell_prompt if command == self.prompt_focus), None)
+            if focused is not None:
+                # (the keys' highlight, as the chooser's windows draw it)
+                area = HdShell.frame_area(canvas)
+                ring = pygame.Rect(focused).inflate(8, 8)
+                pygame.draw.rect(area, (255, 214, 102), (ring.x * S, ring.y * S, ring.w * S, ring.h * S), 3 * S,
+                                 border_radius=12 * S)
         self.present_frame(canvas)
         with frame_log.section('flip'):
             flip_frame()
@@ -4022,6 +4030,12 @@ class Application:
             self.leave_choice()
         elif self.app_options_open() and self.app_screens.options.step_back():
             pass                                        # a page, or a window, of the chooser's Options
+        elif (self.screen == 'choice' and self.app_screens is not None and self.app_screens.choice is not None
+                and (self.app_screens.choice.picker.alert is not None or self.app_screens.choice.picker.popup)):
+            # An info card or the sort menu over the list: Escape (a controller's B) closes it first, as Enter does
+            # (ROADMAP 3.74, 2026-12-17: B left the whole list)
+            picker = self.app_screens.choice.picker
+            picker.alert = picker.popup = picker.pressed = None
         elif self.screen == 'choice' and self.app_screens is not None and self.app_screens.choice is not None:
             self.app_screens.leave_choice()
         elif self.screen == 'browser' and self.browser_return is not None:
@@ -5193,10 +5207,20 @@ class Application:
             return self.game.handle_event(event)
         if self.update_prompt is not None:
             if self.screen == 'main' and self.shell is not None:
-                # The HD menus' prompt (render_shell): its two buttons, in frame points. Keys mean No, as the SD
-                # prompt's Escape and initial Enter do (docs/MAIN_MENU.md); only a click on Yes opens the page.
-                if event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
+                # The HD menus' prompt (render_shell): its two buttons, in frame points. Escape means No; the arrows (a
+                # controller's D-pad) highlight a button and Enter presses it, with nothing highlighted Enter means No,
+                # as the SD prompt's initial Enter does (docs/MAIN_MENU.md; ROADMAP 3.74, 2026-12-17: keys could
+                # never say Yes).
+                commands = [command for _, command in self.shell_prompt]
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                     self.command(('update_no',))
+                elif event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+                    self.command(self.prompt_focus if self.prompt_focus in commands else ('update_no',))
+                elif event.type == pygame.KEYDOWN and event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP,
+                                                                    pygame.K_DOWN, pygame.K_TAB) and commands:
+                    from .pointer import step_focus
+                    self.prompt_focus = step_focus(commands, self.prompt_focus,
+                                                   -1 if event.key in (pygame.K_LEFT, pygame.K_UP) else 1)
                 elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                     point = self.picker_point(event.pos)
                     hit = next((command for rect, command in self.shell_prompt if rect.collidepoint(point)), None)

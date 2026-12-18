@@ -1325,7 +1325,9 @@ class HdPauseMenu:
                 not self.scroll_rows or key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN)):
             state.scroll = min(state.max_scroll, max(0., state.scroll + PAGE_KEYS[key]))
             return None
-        targets = [command for command in commands if command[0] not in ('pause_scroll', 'pause_link')]
+        # (a text page's links too, those in view: Up and Down scroll the page, Left / Right / Tab reach them; ROADMAP
+        # 3.74, 2026-12-17: only a tap opened one)
+        targets = [command for command in commands if command[0] != 'pause_scroll']
         focus = state.focus if state.focus in targets else None
         if focus is not None and focus[0] == 'pause_slider' and key in (pygame.K_LEFT, pygame.K_RIGHT):
             return 'pause_volume', focus[1], VOLUME_STEP if key == pygame.K_RIGHT else -VOLUME_STEP
@@ -1528,6 +1530,8 @@ class HdPauseMenu:
         self.scroll_area = area
         for rect, url in links:
             buttons.append((rect.clip(area), ('pause_link', url)))
+            if state.focus == ('pause_link', url) and rect.clip(area).height:
+                self.rect(layer, (255, 214, 102), rect.clip(area).inflate(6, 4), 4, 2)
 
     # -- dimming ----------------------------------------------------------
     @staticmethod

@@ -107,7 +107,8 @@ import setup or main menu. A result arriving during play, an import, a transitio
 or another alert waits until a menu is ready. **No** dismisses the offer for this
 launch; **Yes** opens that release's page on the configured project in the system
 browser. Nothing is downloaded or installed by the runtime. Keyboard Escape and
-the initial Enter selection mean No. Pointer presses cannot pass through the
+the initial Enter selection mean No; the arrows (a controller's D-pad) highlight
+either button, and Enter then presses it. Pointer presses cannot pass through the
 modal or carry over from a covered button.
 
 With game assets loaded, the prompt uses the original two-button menu skin:
