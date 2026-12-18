@@ -316,10 +316,13 @@ def build(apk, keys=None, progress=None, background_folder=BACKGROUNDS, sd_folde
     tracks = music(music_folder, ipa)
     resources.update(tracks)
     resources.update(bubble_art(game))                  # (revision 38: the bubble game's)
+    from addon_help_pages import HELP_ID, help_resources_here
+    resources.update(help_resources_here(['hss']))      # (revision 41: the game's Help pages)
     suffix = {hss_dialogue_skin.SPEC: '.json', LOOK: '.json', ICON_SPEC: '.json', SLICES: '.json',
               hss_dialogue_skin.NAME_FACE: '.ttf',
               TITLE_MUSIC: '.mp3', STORY_MUSIC: '.mp3', **{n: '.jpg' for n in pictures}, **{n: '.mp3' for n in tracks},
-              **{BUBBLE_BACKGROUND + n: '.jpg' for n in range(3)}, **{n: '.mp3' for n in BUBBLE_SOUNDS.values()}}
+              **{BUBBLE_BACKGROUND + n: '.jpg' for n in range(3)}, **{n: '.mp3' for n in BUBBLE_SOUNDS.values()},
+              HELP_ID: '.json'}
     files = {n: (f'{n}{suffix.get(n, ".png")}', data) for n, data in resources.items()}
     about = {'id': hss.ADDON_ID, 'title': hss.ADDON_TITLE, 'revision': hss.ADDON_REVISION, 'pack': hss.PACK_ID}
     data, _, _ = pack_resources(json.dumps(about).encode(), files, json.dumps(manifest(game), separators=(',', ':')).encode())
