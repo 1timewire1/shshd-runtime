@@ -46,7 +46,7 @@ from kiwi_rewrite import Rewriter  # noqa: E402
 import newrules  # noqa: E402
 import nr_art  # noqa: E402
 
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shsbrew', 'Surviving High School (BREW)', 16   # 16: the games' Help pages (addon_help_pages.py); 15: the yawning face as Chips Ahoy!'s 26505 too (OWN_CATCH_PICTURES); 14: the picker icons, '07's and '08's (addon_icons.py); 13: BREW's heart, badger and lizard as badge icons (EXTRA_EVENT_ICONS); 12: the Title Screen Looks ('07, '08); 11: the theme park card picture (CARD_PICTURES); 10: badge icons the smartphone's size (EVENT_ICON_SIZE); 9: the Kid lowered (LOWERED_BODIES); 8: the TV faces in (MIRRORED_BODIES); 2: the event icons; 3: the Java '08 look;
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shsbrew', 'Surviving High School (BREW)', 17   # 17: the apple, a catch picture (CATCH_LATE); 16: the games' Help pages (addon_help_pages.py); 15: the yawning face as Chips Ahoy!'s 26505 too (OWN_CATCH_PICTURES); 14: the picker icons, '07's and '08's (addon_icons.py); 13: BREW's heart, badger and lizard as badge icons (EXTRA_EVENT_ICONS); 12: the Title Screen Looks ('07, '08); 11: the theme park card picture (CARD_PICTURES); 10: badge icons the smartphone's size (EVENT_ICON_SIZE); 9: the Kid lowered (LOWERED_BODIES); 8: the TV faces in (MIRRORED_BODIES); 2: the event icons; 3: the Java '08 look;
 # 4: Classic stories' own backgrounds; 5: '08's redraws of them; 6: the stories' own catch picture (OWN_CATCH_PICTURES); 7: that
 # picture as an event icon too (OWN_ICON_BASE), and King of the Road's Michael centred (CENTRE_OWN_BODY)
 ADDON_REQUIRED = 7                      # what a story needs: rev 8 only redraws the TV, so the stories built for 7 stay as they are
@@ -297,7 +297,14 @@ CATCH_WORDS = {80: ('Heart', 'Love'), 82: ('Smiley', 'Grin'), 102: ('Paintbrush'
                145: ('Pow!', 'Wham!'), 146: ('Fist', 'Punch'), 148: ('Red helmet', 'Red team'), 149: ('Runner', 'Sprint'), 150: ('Salad', 'Side dish'),
                151: ('Scared', 'Nervous'), 152: ('Happy', 'Smile'), 154: ('Test tube', 'Chemistry'), 155: ('Shakespeare', 'Bust'), 156: ('Zzz', 'Sleep'),
                157: ('Steak', 'Meat'), 158: ('Suit', 'Tuxedo'), 160: ('Taco', 'Snack'), 162: ('Ticket', 'Coupon'), 163: ('Toilet', 'Flush'),
-               164: ('TV', 'Channel'), 165: ('Zombie', 'Brains'), 166: ('House', 'Home'), 279: ('Snake', 'Slither')}
+               164: ('TV', 'Channel'), 165: ('Zombie', 'Brains'), 166: ('House', 'Home'), 279: ('Snake', 'Slither'),
+               101: ('Apple', 'Fruit')}
+# Catch pictures added after the first set, drawn after the stories' own so every earlier picture keeps its resource. 3.4
+# Valentine's Day dodges apples after "No." to "Todd and Wendy are coming, too", and its catch game stopped ("a picture with no
+# size", found by the 3.44 follow-up's replays, 2026-12-18; a scan of every story's item lists finds no other): rev 17.
+CATCH_LATE = (101,)
+CATCH_LATE_REVISION = 17
+CATCH_LATE_VERSION = 3                  # the stories that catch one (Valentine's Day): rebuilt, replacing their earlier copy
 CATCH_GOOD_WORDS, CATCH_BAD_WORDS = ('Catch it!', 'Grab it!'), ('Dodge it!', 'Avoid it!')   # where a story's own pictures have no words
 # A story's own pictures that its catch game shows: {picture: the SHA-1 of its BMP}. Invisible Man, Skating Dating and CS Idol (as an
 # event's icon) each carry the same yawning face as 26501, in their 26500 bundle; other stories' 26501 is something else, so a story
@@ -3711,9 +3718,14 @@ def _translate(archive_resources, name, spec, pack, episode, suffix, card, calen
     face_26505 = OWN_FACE_26505 not in own_missing      # (Chips Ahoy!: its catch game's face, the add-on's revision 15)
     if face_26505:
         needs = max(needs, OWN_FACE_26505_REVISION)
+    catch_late = catches_late(resources)                # (Valentine's Day: the apple, revision 17)
+    if catch_late:
+        needs = max(needs, CATCH_LATE_REVISION)
     resources[ADDON_RECORD] = requires_bytes([(ADDON_ID, needs)])
     resources[VERSION_RECORD] = version_bytes(OWN_FACE_26505_VERSION if face_26505 else
                                               FIXED_ICONS_VERSION if story_title in EVENT_ICON_FIXES else STORY_VERSION)
+    if catch_late:
+        resources[VERSION_RECORD] = version_bytes(CATCH_LATE_VERSION)
     if name == 'monkey.exp':
         resources[VERSION_RECORD] = version_bytes(FUNKY_MONKEY_VERSION)
     if name == 'clsc_073_Hollywood.exp':
@@ -4191,6 +4203,21 @@ def badge_pictures(art):
     return found
 
 
+def catches_late(resources):
+    """Whether a built story's catch games list one of CATCH_LATE among their items (a count, then value, picture, count each)."""
+    for raw in resources.values():
+        if not isinstance(raw, bytes) or raw[:4] != b'kiwi':
+            continue
+        words = decode_program(raw).main_words
+        for i, n in enumerate(words):
+            if 1 <= n <= 6 and i + 1 + 3 * n <= len(words):
+                pictures = [words[i + 2 + 3 * k] for k in range(n)]
+                if (any(p in CATCH_LATE for p in pictures) and all(p in CATCH_WORDS for p in pictures)
+                        and all(1 <= words[i + 3 + 3 * k] <= 99 for k in range(n))):
+                    return True
+    return False
+
+
 def catch_pictures(art, pack, own_art=None):
     """({resource: PNG}, spec) of the catch game: BREW's frame (FUN_00005b94, as Tardy-Slip's CatchScreen draws it), its ring, digits and
     captions, and every item and player picture, at 3 times with no smoothing; then the stories' own (`own_art`: picture -> an Art
@@ -4221,7 +4248,8 @@ def catch_pictures(art, pack, own_art=None):
     for k, caption in enumerate(captions):
         resources[CATCH_BASE + 12 + k] = up(brew_art.font_text(pack, caption))
     pictures = {}
-    shown = [(picture, art) for picture in sorted(CATCH_WORDS)] + sorted((own_art or {}).items())
+    shown = ([(picture, art) for picture in sorted(CATCH_WORDS) if picture not in CATCH_LATE] + sorted((own_art or {}).items())
+             + [(picture, art) for picture in CATCH_LATE])
     for n, (picture, art) in enumerate(shown):
         left, top, right, bottom = art.bounds(picture)
         canvas = Image.new('RGBA', (right - left, bottom - top), (0, 0, 0, 0))

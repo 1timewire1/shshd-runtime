@@ -118,6 +118,55 @@ class RewriterTests(unittest.TestCase):
         self.assertEqual(yields(Rewriter(source, zero_gap=True).finish()), [(9, (0,))])
 
 
+@unittest.skipUnless(HAS_PIL, "tools/translate/shs11.py needs Pillow")
+class RetryLoopTests(unittest.TestCase):
+    """SHS '11's The New Girl: a caller who doesn't answer calls the menu again (3.44 follow-up, 2026-12-18)."""
+    MENU, CALLER, SETTER = 13, 22, 5
+
+    def source(self):
+        # main calls the menu, then reports N (data word 0). The menu asks (60) and calls the caller last thing; the
+        # caller reads N into local0, asks (50) and, unanswered, calls the menu back; then N = local0 + 1, as '11 unwinds.
+        return program(
+            0x42, (0x29, self.MENU), (0x40, 0), call(91, 1), 0x33,
+            0x48, 0x4A, (0x41, -4), (0x41, -3), 0x3E, 0x15, 0x22, 0x43,                          # 5: N = value
+            0x48, 0x4A, call(60, 0), 0x21, (0x2B, 3), 0x42, (0x29, self.CALLER), 0x22, 0x43,     # 13: the menu
+            0x48, 0x4A, (0x1B, 0), 0x5F, (0x40, 0), 0x3E, 0x15, 0x5F, 0x3F, call(50, 1), 0x21,   # 22: a caller
+            (0x2B, 3), 0x42, (0x29, self.MENU),
+            (0x1A, 0), 0x5F, 0x3F, 0x5B, 0x50, 0x42, (0x29, self.SETTER), 0x16, 0x22, 0x43,
+            words=[0])
+
+    def play(self, prog, retries):
+        answers = [1, 1] * retries + [1, 0, 0]          # call, no answer (x retries); call, answered; alone
+        vm, out, deepest = KiwiVM(prog), [], 0
+        while True:
+            stop = vm.run()
+            if stop.kind == StopKind.HALT:
+                return out, deepest
+            deepest = max(deepest, vm.sp)
+            out.append((stop.yield_id, stop.args))
+            vm.resume(answers.pop(0) if answers else 0)
+
+    def test_unanswered_calls_loop_without_growing_the_stack_and_play_the_same(self):
+        import shs11_story
+        rewriter = Rewriter(self.source())
+        self.assertEqual(shs11_story.retry_loops(rewriter), 1)
+        looped = rewriter.finish()
+        before, before_depth = self.play(self.source(), 20)
+        after, after_depth = self.play(looped, 20)
+        self.assertEqual(after, before)
+        self.assertEqual(after[-1], (91, (1,)))           # N set once the chain is over
+        self.assertLess(after_depth, 16)
+        self.assertGreater(before_depth, 100)
+        with self.assertRaises(Exception):
+            self.play(self.source(), 300)                 # the original overflows the 0x400-word stack
+        self.assertEqual(self.play(looped, 300)[0][-1], (91, (1,)))
+
+    def test_a_script_without_the_pattern_is_left_alone(self):
+        import shs11_story
+        rewriter = Rewriter(program((0x1A, 2), call(30, 1), 0x33))
+        self.assertEqual(shs11_story.retry_loops(rewriter), 0)
+
+
 @unittest.skipUnless(HAS_PIL, 'tools/translate/nr_art.py needs Pillow')
 class NewRulesShimTests(unittest.TestCase):
     def setUp(self):

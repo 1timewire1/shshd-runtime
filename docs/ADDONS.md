@@ -218,12 +218,13 @@ python tools/translate/translate.py shs11 --art IT_480X800_JAR --english N73_JAR
 Required by every translated [BREW](BREW.md) story (126: the '08 Campaign, the Classic stories, the M.A.S.H. packs and Fall
 '06), under either game's badge. It holds all their art and music, and the stories hold only their scripts. Revision 15 (2026-12-01, shipped with the fixed Chips Ahoy!),
 about 19.3 MB; the stories ask for revision 7 (Theme Park's card 11), since the later ones only redraw pictures or add the
-main menu's art and (14) the [picker icons](#picker-icons), '07's and '08's.
+main menu's art and (14) the [picker icons](#picker-icons), '07's and '08's. Revision 16 adds the games' Help pages, and
+revision 17 (2026-12-18) the apple Valentine's Day dodges (26366), which that story asks for ([BREW.md](BREW.md)).
 
 | Resources | What |
 | --- | --- |
 | 26000-26206 | Locations, three skies each: '08's, then '07's, then a sky alone (`brew.BACKGROUND_BASE`) |
-| 26300-26364 | The catch game: frame, ring, digits, captions, then each item and player picture (`brew.CATCH_BASE`) |
+| 26300-26366 | The catch game: frame, ring, digits, captions, then each item and player picture (`brew.CATCH_BASE`; the apple, 26366, last: `brew.CATCH_LATE`) |
 | 26400 + picture | Time badge icons, BREW's small pictures 101-166 at the smartphone's size, 92 pixels (`EVENT_ICON_BASE`), and from revision 13 its heart (80), badger (276) and lizard (279) |
 | 26600 | A story's own icon: CS Idol's yawning face (`OWN_ICON_BASE`) |
 | 26900-26914 | Music, tracks 8000-8014 |

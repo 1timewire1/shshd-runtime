@@ -229,6 +229,16 @@ class Rewriter:
         build(shim)
         self.befores[pc] = shim
 
+    def divert(self, pc, build):
+        """Jump from the instruction at address `pc` into `build`'s code (no arguments, no frame), which never comes back
+        there: it must end in a jump of its own, such as a tail call."""
+        pc -= self.code_base
+        if not 0 <= pc < self.original or pc in self.sites:
+            raise RewriteError(f'nothing can be diverted at {pc + self.code_base}')
+        shim = Shim(self, 0)
+        build(shim)
+        self.sites[pc] = ('divert', shim)
+
     def prologue(self, build):
         """Code that runs once before the program's first instruction (built like a shim body, without arguments)."""
         self.start = Shim(self, 0)
@@ -240,7 +250,7 @@ class Rewriter:
             raise RewriteError('a linked segment takes no prologue')
         code = list(self.code)
         base = self.code_base                   # jumps are addresses; a linked segment's start at its code boundary
-        placing = self.shims or any(site[0] in ('shim', 'insert') for site in self.sites.values())
+        placing = self.shims or any(site[0] in ('shim', 'insert', 'divert') for site in self.sites.values())
         for start, end in self.room if placing else ():
             if not base <= start <= end <= base + self.original:
                 raise RewriteError(f'the room {start}-{end} is not in the code')
@@ -276,6 +286,8 @@ class Rewriter:
                                       _assemble(shim, start, frame=False) + [displaced, (0x29, base + pc + 1)]))
             elif site[0] == 'function':
                 code[pc] = (0x29, starts[site[1]])
+            elif site[0] == 'divert':
+                code[pc] = (0x29, put(lambda start, shim=site[1]: _assemble(shim, start, frame=False)))
         if self.start is not None:
             # Instruction 0 moves to the end of the prologue block and becomes a jump to it. A relative jump there
             # becomes an absolute one, and a SAVE_RETURN pushes the address it saved at 0 (Dancing Queen's 25106

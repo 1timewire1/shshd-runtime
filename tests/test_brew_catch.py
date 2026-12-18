@@ -316,6 +316,15 @@ class CatchCallTests(unittest.TestCase):
         self.assertTrue(all(len(pair) == 2 and all(pair) for pair in brew.CATCH_WORDS.values()))
         self.assertEqual(set(SIZES) - set(brew.CATCH_WORDS), set())
 
+    def test_a_story_catching_a_late_picture_is_found(self):
+        # 3.4 Valentine's Day dodges apples (101), added in the add-on's revision 17 (2026-12-18)
+        import brew
+        self.assertTrue(set(brew.CATCH_LATE) <= set(brew.CATCH_WORDS))
+        late = [2, 4, 133, 20, -2 & 0xffff, 101, 30]
+        plain = [2, 4, 133, 20, -2 & 0xffff, 151, 30]
+        self.assertTrue(brew.catches_late({25002: program(0x33, words=late).to_bytes()}))
+        self.assertFalse(brew.catches_late({25002: program(0x33, words=plain).to_bytes(), 3: b'not a script'}))
+
 
 if __name__ == '__main__':
     unittest.main()

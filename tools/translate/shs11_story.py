@@ -36,6 +36,7 @@ import shs11
 # version replaces it too. Raise it when a build must never be replaced by an earlier one.
 STORY_VERSION = 3                       # 2: '11's own Italian inside (resource 6, shs11_italian.py; owner, 2026-11-17);
                                         # 3: the network-fees prompt gone (NETWORK_PROMPT, 2026-12-17)
+LOOPS_VERSION = 4                       # a story whose retries became loops (retry_loops): The New Girl, 2026-12-18
 FIRST_SCRIPT = 25001                    # where SHS starts an episode
 TITLE_SUFFIX = ' (SHS11)'
 NARRATOR = 199                          # '11 narrates with no speaker; SHS needs a character (as newrules.NARRATOR)
@@ -944,6 +945,71 @@ def fallback_texts(story, twin):
     return found
 
 
+# A caller's unwind after it re-asks the menu: `number N = local0 + 1` through the script's own setter, then return.
+UNWIND = (0x1a, 0x5f, 0x3f, 0x5b, 0x50, 0x42, 0x29, 0x16, 0x22, 0x43)
+
+
+def _through_jumps(code, pc):
+    """Where execution from `pc` goes once past any unconditional relative jumps."""
+    seen = set()
+    while code[pc][0] == 0x28 and pc not in seen:
+        seen.add(pc)
+        pc += code[pc][1] - (0x10000 if code[pc][1] > 0x7fff else 0)
+    return pc
+
+
+def retry_loops(rewriter):
+    """The New Girl's "call someone" menu as a loop (3.44 follow-up, 2026-12-18): a caller who doesn't answer calls the
+    menu's function again, which calls the next caller's, and so on, so each unanswered call kept 8 words on the stack
+    and about 126 in a row overflowed it. Wherever a menu function M calls a function C last thing (only a return after),
+    and C calls M back with nothing after but its unwind (UNWIND: `number N = local0 + 1`, return), C's call becomes a
+    tail call: both frames go and M starts again in the outer one's place. The unwinds the chain would have run on its
+    way out wait in a word for each N until M's outermost call returns, where they run, so nothing reads N changed sooner
+    than before. Returns how many calls were changed."""
+    code = rewriter.code[:rewriter.original]
+    starts = [pc - 1 for pc in range(1, len(code)) if code[pc][0] == 0x4a and code[pc - 1][0] == 0x48]
+
+    def function(pc):
+        return max((start for start in starts if start <= pc), default=None)
+
+    def returns_after(pc):
+        end = _through_jumps(code, pc)
+        return code[end][0] == 0x22 and code[end + 1][0] == 0x43
+    calls = [(pc, code[pc + 1][1]) for pc in range(len(code) - 1) if code[pc][0] == 0x42 and code[pc + 1][0] == 0x29]
+    retries = []
+    for pc, menu in calls:
+        caller = function(pc)
+        end = _through_jumps(code, pc + 2)
+        if tuple(op for op, _ in code[end:end + len(UNWIND)]) != UNWIND:
+            continue
+        if not any(function(site) == menu and target == caller and returns_after(site + 2) for site, target in calls):
+            continue
+        retries.append((pc, menu, code[end][1], code[end + 6][1]))
+    if not retries:
+        return 0
+    menus = {menu for _, menu, _, _ in retries}
+    setters = {number: setter for _, _, number, setter in retries}
+    pending = {number: rewriter.words([0]) for number in sorted(setters)}
+    for pc, menu, number, _ in retries:
+        def jump(s, menu=menu, slot=pending[number]):
+            s.push(slot); s.emit(0x5f); s.emit(0x3f); s.emit(0x5b); s.emit(0x50); s.emit(0x3e); s.emit(0x15)
+            s.emit(0x22); s.emit(0x22); s.jump(menu)
+        rewriter.divert(pc, jump)
+
+    def flush(s):
+        for number, slot in pending.items():
+            skip = s.label()
+            s.emit(0x40, slot); s.jump_if_zero(skip)
+            s.push(number); s.emit(0x40, slot); s.emit(0x42); s.jump(setters[number]); s.emit(0x16)
+            s.push(slot); s.emit(0x5a); s.emit(0x3e); s.emit(0x15)
+            s.label(skip)
+    inner = {function(pc) for pc, _, _, _ in retries} | menus
+    for pc, menu in calls:
+        if menu in menus and function(pc) not in inner:
+            rewriter.insert(pc + 2, flush)
+    return len(retries)
+
+
 def translate(res, story, twin_archive, italian=None):
     """The story's SHS `.exp` bytes, from the English jar's resources and the smartphone twin's archive, for its games.
     `italian`: (an Italian build's resources, its gamelib entries, the English build's gamelib entries), for the record
@@ -959,11 +1025,12 @@ def translate(res, story, twin_archive, italian=None):
     music = smartphone_music(res, story, twin_archive)[0] if twin_archive is not None else {}
     between = scene_music(twin_archive) if twin_archive is not None else []
     second = [1 if shs11.lightings(res[i][1]) == 2 else 0 for i in range(shs11.LOCATIONS)]
-    resources = {}
+    resources, loops = {}, 0
     for script in story.scripts:
         data = res[script][1]
         program = without_network_prompt(decode_program(data))
         rewriter = Rewriter(program)
+        loops += retry_loops(rewriter)
         context = dict(rid=script, first=story.scripts[0], cast=cast, last_line=rewriter.words([-1]), scene_music=between,
                        second_lighting=rewriter.words(second), fallbacks=story.fallbacks,
                        memory=shs11.script_memory(data), twin=twin)
@@ -984,7 +1051,7 @@ def translate(res, story, twin_archive, italian=None):
                                          s.push(NARRATOR), s.push(-1), s.call(72, 2)))
         resources[FIRST_SCRIPT + script - story.scripts[0]] = rewriter.finish().to_bytes()
     resources[ADDON_RECORD] = requires_bytes([(shs11.ADDON_ID, shs11.STORIES_NEED)])
-    resources[VERSION_RECORD] = version_bytes(STORY_VERSION)
+    resources[VERSION_RECORD] = version_bytes(LOOPS_VERSION if loops else STORY_VERSION)
     if italian is not None:
         import shs11_italian
         italian_res, italian_gamelib, english_gamelib = italian
