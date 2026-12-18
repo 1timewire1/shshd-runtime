@@ -4126,6 +4126,7 @@ class Desktop:
             try:
                 with frame_log.section('panels'):
                     self._draw_panels_overlay()
+                    self._draw_panel_focus()
             except (ContentError, pygame.error, OSError, ValueError) as error:
                 self.error = str(error)
                 logging.error('Side panel rendering stopped: %s', error)
@@ -4139,6 +4140,10 @@ class Desktop:
                     if self.side_panels.available():
                         self.side_panels.warp_locked = not self.warp_unlocked
                         self.side_panels.draw(self.window, self.session, self.panels_progress, left_margin, right_margin)
+                        if self.panel_keys:
+                            if self.panel_focus is None:        # (after a warp: on the new current scene)
+                                self._panel_focus_first(self._panel_targets())
+                            self._draw_panel_focus()
                     else:
                         self.dtview_renderer.draw(self.window, self.session, self.panels_progress, left_margin)
                         self.faceplace_panel_renderer.draw(self.window, self.session, self.panels_progress,
@@ -5861,6 +5866,8 @@ class Desktop:
         if event.type == pygame.KEYUP:
             self._puzzle_key_up(event)
             self._claire_key_up(event)
+        if self._panels_beside_event(event):
+            return True
         if event.type == pygame.KEYDOWN and (self._claire_key(event) or self._bubbles_key(event) or self._arena_key(event) or self._slot_key(event) or self._memory_key(event) or self._leash_key(event) or self._puzzle_key(event) or self._football_key(event) or self._grid_key(event)):
             return True
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
@@ -6249,6 +6256,144 @@ class Desktop:
         if values is not None:
             self.scroll = min(self.max_scroll, max(0, values[0]))
             fling.settled(self.scroll)
+
+    # -- the panels with a controller or the keyboard (ROADMAP 3.74 stage 5, reference/CONTROLLER_PLAN.md G6) --------
+    # A highlight on what the panels show that a tap reaches: the tree's scenes, Rewind and Fast Forward, and the wall's
+    # linked posts. The D-pad (or the arrows) moves it to the nearest one that way, or scrolls the panel when there is
+    # none; confirm warps or opens; LB / RB (Page Up / Down) scroll the panel it is on; the triggers zoom the tree. Over
+    # the screen the panels take the keys while they are up; beside the game a controller's Back moves the highlight
+    # onto them, and Back or B gives the keys back to the story (the keyboard's Tab still closes them there).
+    panel_focus = None          # (what it is: ('tree', command) | ('wall', url), its last centre in the window)
+    panel_keys = False          # the panels beside the game have the keys
+    PANEL_KEY_SCROLL = 60       # points a D-pad press scrolls a panel with nothing further that way
+
+    def _panels_beside_ready(self):
+        return (self.panels_open and self.panels_progress >= 1 and not self.panels_overlay and not self.menu_open
+                and not self.error and self.side_panels.available())
+
+    def _panels_beside_event(self, event):
+        """Keys for the panels beside the game: a controller's Back hands them the keys, and while they have them every
+        key is theirs but Start (pause). True when the event was used up."""
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            self.panel_keys, self.panel_focus = False, None
+            return False
+        if event.type != pygame.KEYDOWN:
+            return False
+        pad = getattr(event, 'controller', None)
+        if not self._panels_beside_ready():
+            self.panel_keys = False
+            return False
+        if not self.panel_keys:
+            if pad == 'back' and event.key == pygame.K_TAB:
+                self.panel_keys, self.panel_focus = True, None
+                self._panel_focus_first(self._panel_targets())
+                self._menu_sound()
+                return True
+            return False
+        if pad == 'start':
+            self.panel_keys = False
+            return False                                    # (Start pauses, as anywhere)
+        if event.key in (pygame.K_ESCAPE, pygame.K_TAB):
+            self.panel_keys, self.panel_focus = False, None
+            self._menu_sound()
+            return True
+        self._panel_key(event)
+        return True
+
+    def _panel_targets(self):
+        panels = self.side_panels
+        tree = [(rect, ('tree', command)) for rect, command in panels.tree_targets] if panels.tree_rect is not None else []
+        wall = [(rect, ('wall', url)) for rect, url in panels.wall_targets] if panels.wall_rect is not None else []
+        return tree + wall
+
+    def _panel_focused(self, targets):
+        """The highlighted (rect, what) among `targets`, or None when it is off the panels now."""
+        if self.panel_focus is None:
+            return None
+        what, (fx, fy) = self.panel_focus
+        found = [t for t in targets if t[1] == what]
+        if not found:
+            return None
+        rect, _ = min(found, key=lambda t: abs(t[0].centerx - fx) + abs(t[0].centery - fy))
+        self.panel_focus = (what, rect.center)
+        return rect, what
+
+    def _panel_focus_first(self, targets):
+        """The highlight's first place: by where it last was, else on the current scene, else the first target."""
+        if not targets:
+            self.panel_focus = None
+            return
+        if self.panel_focus is not None:
+            fx, fy = self.panel_focus[1]
+            rect, what = min(targets, key=lambda t: abs(t[0].centerx - fx) + abs(t[0].centery - fy))
+        else:
+            current = self.session.engine.dt_view.current
+            rect, what = next((t for t in targets if t[1][0] == 'tree' and t[1][1][0] == 'node'
+                               and t[1][1][1] is current), targets[0])
+        self.panel_focus = (what, rect.center)
+
+    def _panel_key(self, event):
+        """A key on the panels; True when it was theirs."""
+        key, pad = event.key, getattr(event, 'controller', None)
+        panels = self.side_panels
+        targets = self._panel_targets()
+        focus = self._panel_focused(targets)
+        step = {pygame.K_LEFT: (-1, 0), pygame.K_RIGHT: (1, 0), pygame.K_UP: (0, -1), pygame.K_DOWN: (0, 1)}.get(key)
+        if step is not None:
+            if focus is None:
+                self._panel_focus_first(targets)
+                return True
+            (fx, fy), (dx, dy) = focus[0].center, step
+
+            def reach(rect):
+                """(how far that way, how far off to the side) to `rect`: the side measured to its nearest edge, so a
+                wide bar (Rewind, Fast Forward) is straight up or down from any scene under it."""
+                along = (rect.centerx - fx) * dx + (rect.centery - fy) * dy
+                if dx:
+                    side = max(rect.top - fy, fy - rect.bottom, 0)
+                else:
+                    side = max(rect.left - fx, fx - rect.right, 0)
+                return along, side
+            ahead = [(reach(t[0]), t) for t in targets if t[1] != focus[1]]
+            ahead = [(a, side, t) for (a, side), t in ahead if a > 4 and side <= a]     # (within 45 degrees)
+            if ahead:
+                _, _, (rect, what) = min(ahead, key=lambda c: c[0] + 2 * c[1])
+                self.panel_focus = (what, rect.center)
+            elif focus[1][0] == 'tree':
+                panels.scroll_tree(dy * self.PANEL_KEY_SCROLL, dx * self.PANEL_KEY_SCROLL)
+            elif dy:
+                panels.scroll_wall(dy * self.PANEL_KEY_SCROLL)
+            return True
+        if key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+            if focus is None:
+                self._panel_focus_first(targets)
+            elif focus[1][0] == 'tree':
+                self._tree_target(focus[1][1])
+            else:
+                self._wall_link(focus[1][1])
+            return True
+        if key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+            which = focus[1][0] if focus is not None else ('tree' if panels.tree_rect is not None else 'wall')
+            rect = panels.tree_rect if which == 'tree' else panels.wall_rect
+            if rect is not None:
+                scale = (panels.tree_scale if which == 'tree' else panels.wall_scale) or 1.0
+                page = (-1 if key == pygame.K_PAGEUP else 1) * rect.height * .6 / scale
+                if which == 'tree':
+                    panels.scroll_tree(page)
+                else:
+                    panels.scroll_wall(page)
+            return True
+        if pad in ('lt', 'rt'):
+            if panels.tree_rect is not None:
+                at = focus[0].center if focus is not None and focus[1][0] == 'tree' else panels.tree_rect.center
+                panels.zoom_tree(1 if pad == 'rt' else -1, at)
+            return True
+        return False
+
+    def _draw_panel_focus(self):
+        focus = self._panel_focused(self._panel_targets())
+        if focus is not None:
+            pygame.draw.rect(self.window, (255, 214, 102), focus[0].inflate(8, 8), 3, border_radius=6)
 
     tree_drag = None            # [pointer, scroll (y, x) at the start, moved] while a finger is down on the tree
 
@@ -7366,6 +7511,7 @@ class Desktop:
         side panels stay open and the tree scrolls to the scene."""
         self.tree_zoom.close()          # `warpToNode:` -> `closeDTZ`
         self.panels_overlay = False     # (owner, 2026-11-12: a warp closes the panels over the screen; the story goes on)
+        self.panel_focus = None         # (the highlight comes back on the new current scene at the next key)
         try:
             restored = self.session.warp(node)
         except (SaveError, VMError, OSError, ValueError) as error:
@@ -7585,6 +7731,7 @@ class Desktop:
 
     def close_panels_overlay(self):
         """The close strip, Tab or Escape (or a warp): the panels slide back up and the story goes on."""
+        self.panel_focus = None
         if self.panels_overlay:
             self.panels_overlay = False
             self._panels_whoosh()                      # (the music comes back once they're up: _panels_hold_music)
@@ -7593,6 +7740,7 @@ class Desktop:
         """The panels over the screen gone at once, without the slide or its whoosh: a linked Faceplace post asks
         "Exit Game?" first, and that window must be in front with nothing over it (owner, 2026-11-12: the panels stayed
         up, the window behind them, and its No did nothing once they were closed)."""
+        self.panel_focus, self.panel_keys = None, False
         if self.panels_overlay or self.overlay_progress > 0:
             self.panels_overlay = False
             self.overlay_progress = 0.0
@@ -7730,6 +7878,10 @@ class Desktop:
             if event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_TAB):
                 self.close_panels_overlay()
                 return True
+            if event.type == pygame.KEYDOWN and self.overlay_progress >= 1 and not self.error and self._panel_key(event):
+                return True
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                self.panel_focus = None                 # (the mouse or a finger: the highlight goes)
             strip = self.__dict__.get('_overlay_strip')
             if up and strip is not None and strip.collidepoint(event.pos):
                 self.close_panels_overlay()
