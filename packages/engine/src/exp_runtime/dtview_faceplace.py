@@ -93,6 +93,30 @@ class DTNode:
     # tree file, a separate concern from the per-episode save) walk the
     # tree explicitly for the same reason.
 
+    def __deepcopy__(self, memo):
+        """This node's whole branch, copied a node at a time. Copying the game (Choice Hints, Skip Ahead, the mini-game skip
+        prompt) copies the tree, and the default copy recurses several Python frames per scene, so a long story's tree (one
+        node per scene: Football Star reaches Lisa's car about 185 scenes deep) ran past Python's default recursion limit
+        wherever dt_layout (which raises it) isn't loaded: the Creator's playtest, headless tools (ORIGINAL_MARKS_PLAN.md,
+        2026-12-18)."""
+        from copy import deepcopy
+        order, stack = [], [self]
+        while stack:
+            node = stack.pop()
+            if id(node) in memo:
+                continue
+            memo[id(node)] = node.__class__.__new__(node.__class__)
+            order.append(node)
+            stack.extend(node.children.values())
+        for node in order:
+            copy = memo[id(node)]
+            for key, value in node.__dict__.items():
+                if key == 'children':
+                    copy.children = {slot: memo[id(child)] for slot, child in value.items()}
+                else:
+                    copy.__dict__[key] = deepcopy(value, memo)
+        return memo[id(self)]
+
     def to_dict(self) -> dict:
         return dict(node_type=self.node_type, lower_label=self.lower_label, exw=self.exw,
                     result_index=self.result_index, exit_label=self.exit_label, condition=self.condition, uid=self.uid, script=self.script, primary=self.primary, serial=self.serial,

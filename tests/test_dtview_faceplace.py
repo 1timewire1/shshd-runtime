@@ -27,6 +27,36 @@ class DTViewFaceplaceTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.addCleanup(os.chdir, previous)
 
+    def test_a_long_storys_tree_copies_under_the_default_recursion_limit(self):
+        # Copying the game copies the tree; a node per scene once ran past Python's default limit about 185 scenes deep
+        # (Football Star at Lisa's car, in a process without dt_layout's raised limit).
+        import copy
+        import sys
+        root = node = DTNode(0x4b0, 'start', 0)
+        for index in range(3000):
+            child = DTNode(0x4b0, f'scene {index}', 0, deltas=[(index, 1)])
+            node.children[index % 2] = child
+            node = child
+        view = DTView(root=root, current=node, enabled=True)
+        limit = sys.getrecursionlimit()
+        sys.setrecursionlimit(1000)
+        try:
+            copied = copy.deepcopy({'view': view, 'current': node})
+        finally:
+            sys.setrecursionlimit(limit)
+        twin = copied['view']
+        self.assertIs(copied['current'], twin.current)
+        self.assertIsNot(twin.current, node)
+        walked, original, depth = twin.root, root, 0
+        while original.children:
+            slot = next(iter(original.children))
+            self.assertIsNot(walked, original)
+            walked, original, depth = walked.children[slot], original.children[slot], depth + 1
+            self.assertEqual((walked.lower_label, walked.deltas), (original.lower_label, original.deltas))
+            self.assertIsNot(walked.deltas, original.deltas)
+        self.assertEqual(depth, 3000)
+        self.assertIs(walked, twin.current)
+
     def test_yield_102_add_node_hardcodes_exw_zero(self):
         vm = KiwiVM(program((0x1A, 1203), (0x1A, -1), (0x1F, 0x6602)))
         engine = EngineState()
