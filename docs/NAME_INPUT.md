@@ -149,6 +149,18 @@ for labels, not image resource IDs. The normal screen does not use resource
 common lower-left gear. The keyboard's Return is the verified confirmation
 path; input-panel touch methods `000d3278/000d327c` are empty.
 
+### On-screen keyboard (controllers)
+
+With a controller connected, the entry shows a keyboard under its box (`onscreen_keyboard.py`, drawn by
+`InputRenderer.draw_keyboard`; ROADMAP 3.74 stage 2, owner 2026-12-17): digits, QWERTY letters, Shift, Erase and Done,
+plus Space only for a field that takes spaces (none in this fork). It offers only what the field accepts: every key is
+tried with `accept_name_character` and the game's `name_input_metrics`, so letters show in the case they would go in
+(Android's rule offers Shift for the first letter only; SHS HD's and CoD's capitalize the first letter and offer Shift
+after it), and a full field dims its letters. Shift starts on for an empty field and lasts one letter. The D-pad moves
+the highlight (wrapping across a row), confirm presses its key, Y is Shift and the left face button (Backspace) erases;
+a tap or click on a key presses it too. The keyboard's own typing and Enter work as before. It hides under the pause
+menu and the rejected-input alert, and where the host shows its own controls.
+
 ## Rejected-input alert
 
 `000d339c` hides the input widgets and keyboard and unregisters keyboard

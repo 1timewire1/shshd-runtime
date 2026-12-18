@@ -279,7 +279,69 @@ class InputRenderer:
             self.text.draw_layout(self.canvas, 'PajamaHip24', cursor, entry.x + entered.width, entry.y)
         return [(pygame.Rect(entry.x, entry.y, entry.width, entry.height), ('input_focus',))]
 
-    def draw(self, target, session, *, error=None, cursor_visible=True, choice_hints=False, prefilled=False):
+    def draw(self, target, session, *, keyboard=None, **options):
+        """The look's name entry; with `keyboard` (an onscreen_keyboard.Keyboard: a controller in use) its keys under the
+        box, which take taps and clicks too. Not over the refused-name alert."""
+        if keyboard is None or options.get('error'):
+            return self._draw_look(target, session, **options)
+        buttons = self._draw_look(None, session, **options)
+        draft = session.pending.details.get('draft', session.pending.details['default'])
+        buttons = [*buttons, *self.draw_keyboard(keyboard, draft)]
+        if target is not None:
+            target.blit(pygame.transform.smoothscale(self.canvas, target.get_size()), (0, 0))
+        return buttons
+
+    # The keyboard's colours in each look: (panel, its edge, key, key edge, label, dimmed label). SHS's box is white with a
+    # blue edge and blue text; CoD's is light grey with black text; the Claire Hart skin's panel is dark with off-white.
+    KEYBOARD_LOOKS = {
+        'shs': ((240, 240, 240), BLUE, (255, 255, 255), (170, 180, 200), BLUE, (175, 190, 220)),
+        'cod': ((236, 236, 236), (90, 90, 90), (252, 252, 252), (150, 150, 150), (0, 0, 0), (165, 165, 165)),
+        'skin': ((28, 44, 52), (196, 160, 82), (44, 66, 76), (120, 150, 150), (240, 236, 226), (110, 125, 125)),
+    }
+    FOCUS = (255, 214, 102)
+
+    def keyboard_look(self):
+        if self.cod_available() or self.hd_available():
+            try:
+                if self.ch_ui() is not None:
+                    return 'skin'
+            except (ContentError, OSError, ValueError):
+                pass
+        try:
+            return 'cod' if self.art.game_id() == 'cod' else 'shs'
+        except AttributeError:
+            return 'shs'
+
+    def draw_keyboard(self, keyboard, draft):
+        """The keys (onscreen_keyboard.geometry) on this canvas in column units; [(rect, ('osk', index))]."""
+        from .onscreen_keyboard import BOTTOM, LEFT, TOP, WIDTH
+        k = self.scale
+        panel, edge, face, face_edge, ink, dim = self.KEYBOARD_LOOKS[self.keyboard_look()]
+        box = lambda x, y, w, h: pygame.Rect(round(x * k), round(y * k), round(w * k), round(h * k))
+        pygame.draw.rect(self.canvas, panel, box(LEFT, TOP, WIDTH, BOTTOM - TOP), border_radius=round(10 * k))
+        pygame.draw.rect(self.canvas, edge, box(LEFT, TOP, WIDTH, BOTTOM - TOP), max(1, round(2 * k)),
+                         border_radius=round(10 * k))
+        font = HD_PROMPT_FONT
+        line = self.text.font(font).line_height
+        buttons = []
+        for index, ((key, (x, y, w, h)), (text, enabled)) in enumerate(zip(keyboard.keys, keyboard.labels(draft))):
+            rect = box(x, y, w, h)
+            pygame.draw.rect(self.canvas, face, rect, border_radius=round(5 * k))
+            pygame.draw.rect(self.canvas, face_edge, rect, max(1, round(k)), border_radius=round(5 * k))
+            if key == 'shift' and keyboard.shift and enabled:
+                pygame.draw.rect(self.canvas, ink, rect.inflate(-round(6 * k), -round(6 * k)), max(1, round(k)),
+                                 border_radius=round(4 * k))        # (Shift on: an inner ring)
+            size = 1.25 if len(text) == 1 else 0.9
+            layout = self.text.layout(font, text, 2**31, TextStyle(line, 0, ink if enabled else dim))
+            self.text.draw_layout(self.canvas, font, layout, (x + (w - layout.width * size) / 2) * k,
+                                  (y + (h - line * size) / 2) * k, scale=size * k)
+            if index == keyboard.focus:
+                pygame.draw.rect(self.canvas, self.FOCUS, rect.inflate(round(4 * k), round(4 * k)), max(2, round(2 * k)),
+                                 border_radius=round(7 * k))
+            buttons.append((pygame.Rect(round(x), round(y), round(w), round(h)), ('osk', index)))
+        return buttons
+
+    def _draw_look(self, target, session, *, error=None, cursor_visible=True, choice_hints=False, prefilled=False):
         k = self.scale
         self.answer = None if error else self.answer_hint(session, choice_hints, prefilled)
         details = session.pending.details

@@ -973,6 +973,7 @@ class Desktop:
         self.input_action = None
         self.input_error = None
         self.input_typed = False        # (typed or erased in this prompt: a hinted field keeps its script text until then)
+        self.osk = self.osk_action = None   # the on-screen keyboard and the prompt it is for (_keyboard)
         self.input_keyboard = False
         self.text_input_started = None  # Force the first sync to set SDL's state.
         self.picker_pointer_down = False
@@ -2515,6 +2516,74 @@ class Desktop:
             strings, (title, message, button) = self.input_renderer.strings(), (258, 260, 164)
         return dict(title=strings[title], message=strings[message], button=strings[button])
 
+    def _keyboard(self, action):
+        """The on-screen keyboard for a typed answer or a name while a controller is connected (ROADMAP 3.74 stage 2,
+        owner 2026-12-17: CONTROLLER_PLAN.md G1/G8), else None: not under the pause menu or the refused-name alert, and
+        not where the host shows its own controls. One per prompt, so its highlight stays put while the prompt lasts."""
+        if (action is None or action.name != 'text_input' or self.menu_open or self.input_error
+                or pygame.native_controls is not None or not pygame.controller_connected()):
+            return None
+        if self.osk_action is not action:
+            from .onscreen_keyboard import Keyboard
+            self.osk = Keyboard(self.session.name_input_metrics(), action.details.get('draft', action.details['default']))
+            self.osk_action = action
+        return self.osk
+
+    def _type_text(self, action, text):
+        """Typed characters into the field by its game's rules (text_input.accept_name_character); a refused one stops
+        the rest and shows the alert, as a paste does."""
+        self.input_typed = True
+        if self.input_error:
+            return
+        metrics = self.session.name_input_metrics()
+        for char in text:
+            draft, error = accept_name_character(action.details.get('draft', action.details['default']), char, **metrics)
+            action.details['draft'] = draft
+            if error:
+                self.input_error, self.input_keyboard = error, False
+                break  # A modal alert also stops the rest of a paste.
+            self.input_keyboard = True
+
+    def _erase_input(self, action):
+        action.details['draft'] = action.details.get('draft', action.details['default'])[:-1]
+        self.input_error, self.input_keyboard, self.input_typed = None, True, True
+
+    def _press_key(self, action, index):
+        """A key of the on-screen keyboard, by the highlight, a tap or a click."""
+        keyboard = self._keyboard(action)
+        if keyboard is None or not 0 <= index < len(keyboard.keys):
+            return
+        keyboard.focus = index
+        result = keyboard.press(index, action.details.get('draft', action.details['default']))
+        self._ui_sound('CLICK_SOUND')
+        if result is None:
+            return
+        if result[0] == 'type':
+            self._type_text(action, result[1])
+        elif result[0] == 'erase':
+            self._erase_input(action)
+        else:
+            self._submit_input(action)
+
+    def _keyboard_key(self, action, event):
+        """A key while the on-screen keyboard shows: True where it was the keyboard's. The D-pad moves the highlight and
+        the controller's confirm presses it; Y (I) is Shift; the left button (Backspace) erases as it always did. The
+        keyboard's own Enter still sends the answer, and its letters still type (TEXTINPUT)."""
+        keyboard = self._keyboard(action)
+        if keyboard is None:
+            return False
+        steps = {pygame.K_LEFT: (-1, 0), pygame.K_RIGHT: (1, 0), pygame.K_UP: (0, -1), pygame.K_DOWN: (0, 1)}
+        from_pad = getattr(event, 'controller', None) is not None
+        if event.key in steps:
+            keyboard.move(*steps[event.key])
+        elif from_pad and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+            self._press_key(action, keyboard.focus)
+        elif from_pad and event.key == pygame.K_i:
+            self._press_key(action, next(i for i, (key, _) in enumerate(keyboard.keys) if key == 'shift'))
+        else:
+            return False
+        return True
+
     def _submit_input(self, action):
         if self.input_error:
             self.input_error, self.input_keyboard = None, True
@@ -2725,7 +2794,8 @@ class Desktop:
                 # (where the host presents the alert itself, input_alert, the entry stays drawn under it)
                 options = (dict(error=self.input_error if pygame.native_controls is None else None,
                                 cursor_visible=self.text_input_started and pygame.time.get_ticks() % 1000 < 500,
-                                choice_hints=self.choice_hints, prefilled=not self.input_typed)
+                                choice_hints=self.choice_hints, prefilled=not self.input_typed,
+                                keyboard=self._keyboard(action))
                            if action.name == 'text_input' else {})
                 # The name-entry screen draws at story density (see STORY_SCALE)
                 # and is composited by _present(), like dialogue and choices.
@@ -5527,6 +5597,8 @@ class Desktop:
                         pygame.key.start_text_input()
                 elif kind == 'continue':
                     self._submit_input(action)
+                elif kind == 'osk':
+                    self._press_key(action, command[1])
             if action and action.name == 'character_picker' and kind in ('choose', 'continue'):
                 self._attempt(lambda: self.session.answer(command[1] if kind == 'choose' else None))
             ask = self.host_prompt if self.host_prompt and self.host_prompt['action'] is action else None
@@ -5901,6 +5973,8 @@ class Desktop:
             self.press.cancel()
             # The letter shortcuts are letters while a name is typed (owner, 2026-11-07: a name with a `u` undid the game).
             typing = action is not None and action.name == 'text_input'
+            if typing and self._keyboard_key(action, event):
+                return True
             if event.key == pygame.K_n and not typing and self.skip_ahead_on and self._skip_ahead_ready():
                 self._skip_ahead()
             if event.key == pygame.K_u and not typing and self._undo_ready():
@@ -5948,22 +6022,12 @@ class Desktop:
                         and index < len(action.details['options']) and action.details['enabled'][index]):
                     self.command(('choose', index))
             elif action and action.name == 'text_input' and event.key == pygame.K_BACKSPACE:
-                action.details['draft'] = action.details.get('draft', '')[:-1]
-                self.input_error, self.input_keyboard, self.input_typed = None, True, True
+                self._erase_input(action)
             elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_PAGEUP, pygame.K_PAGEDOWN):
                 delta = -60 if event.key in (pygame.K_UP, pygame.K_PAGEUP) else 60
                 self.scroll = min(self.max_scroll, max(0, self.scroll + delta))
         elif event.type == pygame.TEXTINPUT and action and action.name == 'text_input':
-            self.input_typed = True
-            if not self.input_error:
-                metrics = self.session.name_input_metrics()
-                for char in event.text:
-                    draft, error = accept_name_character(action.details['draft'], char, **metrics)
-                    action.details['draft'] = draft
-                    if error:
-                        self.input_error, self.input_keyboard = error, False
-                        break  # A modal alert also stops the rest of a paste.
-                    self.input_keyboard = True
+            self._type_text(action, event.text)
         elif event.type == pygame.MOUSEWHEEL:
             self.press.cancel()
             self.scroll = min(self.max_scroll, max(0, self.scroll - event.y * 40))
