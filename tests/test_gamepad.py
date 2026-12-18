@@ -296,5 +296,34 @@ class ControllerScreenTests(unittest.TestCase):
         self.assertTrue(graphics.controller_connected())
 
 
+@unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+class ControllerModuleTests(unittest.TestCase):
+    def test_an_apks_pygame_falls_back_to_controller_old(self):
+        import builtins
+        from exp_runtime import gamepad
+        real_import = builtins.__import__
+
+        def without_controller(name, globals=None, locals=None, fromlist=(), level=0):
+            if name == 'pygame._sdl2' and fromlist and 'controller' in fromlist:
+                raise ImportError("cannot import name 'controller'")
+            return real_import(name, globals, locals, fromlist, level)
+        with patch('builtins.__import__', without_controller):
+            module = gamepad.controller_module()
+        self.assertEqual(module.__name__, 'pygame._sdl2.controller_old')
+        for name in ('init', 'Controller', 'get_count', 'is_controller'):
+            self.assertTrue(hasattr(module, name), name)
+
+    def test_presses_handed_on_are_noted_for_the_test_channel(self):
+        os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
+        import pygame
+        from exp_runtime import gamepad
+        pads = gamepad.Gamepads(Mock())
+        events = [pygame.event.Event(pygame.CONTROLLERBUTTONDOWN, button=pygame.CONTROLLER_BUTTON_B, instance_id=1),
+                  pygame.event.Event(pygame.KEYDOWN, key=pygame.K_a)]
+        with patch('pygame.event.get', return_value=events):
+            pads.events(0)
+        self.assertEqual(list(pads.recent), [('escape', 'east'), ('a', None)])
+
+
 if __name__ == '__main__':
     unittest.main()

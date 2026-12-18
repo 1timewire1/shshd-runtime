@@ -538,7 +538,7 @@ number, SHS/CoD's score being key 2000, or a script data word, '07/'08's counter
 it), `delete ID|TITLE` and `delete-addon NAME|ID` (Data
 Management's own Delete for one episode, with its saves, screenshots, previews and Decision Tree, or one add-on; an id
 prefix of 6 or more, an exact title, or the one title that contains the text; a story on screen is refused, one kept for
-Resume is let go first), `memory` (the process's resident memory and its peak by the platform's own count: Windows'
+Resume is let go first), `controllers` (what SDL sees, each joystick and whether it is a game controller, and the app's controllers: connected pads, the confirm button, buttons held, and the last key presses handed on, each with its controller button), `memory` (the process's resident memory and its peak by the platform's own count: Windows'
 working set, Linux's and Android's VmRSS/VmHWM, iOS's phys_footprint, the figure Jetsam ends an app by; `memory
 holders` adds the app's attributes holding the most pictures and bytes, and on Linux and Android resident memory by
 kind and the largest mappings), `gc` (live Python objects by type after a full collection, with the story's big

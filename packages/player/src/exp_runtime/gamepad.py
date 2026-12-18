@@ -13,6 +13,7 @@ A connected controller is also the desktop's vibrator: `graphics.supports_vibrat
 Vibration switch is offered and service 82 rumbles it, as on a phone; Sound's Simulated Vibration Sound stays a
 separate switch.
 """
+import collections
 import logging
 import math
 import os
@@ -97,6 +98,17 @@ def stick_direction(x, y, held):
     return 'down' if y > 0 else 'up'
 
 
+def controller_module():
+    """pygame-ce's SDL game controller module: `controller` (C, built by its Meson build: the desktop's wheels), else
+    the older Cython `controller_old`, all an APK's pygame has (python-for-android builds it through setup.py, which
+    leaves the C one out; ROADMAP 3.74 stage 7, 2026-12-17). Both have what Gamepads uses."""
+    try:
+        from pygame._sdl2 import controller
+    except ImportError:
+        from pygame._sdl2 import controller_old as controller
+    return controller
+
+
 class Gamepads:
     """The connected controllers. `events` replaces `pygame.event.get()` in a desktop run loop."""
 
@@ -112,6 +124,9 @@ class Gamepads:
         self.triggers = set()           # (SDL instance id, 'lt' / 'rt') held past STICK_PRESS
         self.down = set()               # (SDL instance id, button) of the buttons held now (pressed, not yet let go)
         self.held = None                # (direction, next repeat in ms) of the direction last pressed and still held
+        # The last key presses handed on, each (key name, the controller button or None): the test channel's
+        # `controllers` shows them (did a pad's press arrive once, as itself, and not also as the phone's Back key?).
+        self.recent = collections.deque(maxlen=16)
 
     @classmethod
     def start(cls):
@@ -119,7 +134,7 @@ class Gamepads:
         # Buttons by position, not by the labels printed on them (a Switch Pro's A is its right button).
         os.environ.setdefault('SDL_GAMECONTROLLER_USE_BUTTON_LABELS', '0')
         try:
-            from pygame._sdl2 import controller
+            controller = controller_module()
             controller.init()
         except (ImportError, pygame.error) as error:
             logging.info('Game controllers are unavailable: %s', error)
@@ -192,6 +207,9 @@ class Gamepads:
         if self.held is not None and now >= self.held[1]:
             self.held = self.held[0], now + REPEAT_MS
             result.append(key_event(menu_key(self.held[0], self.confirm), self.held[0]))
+        for event in result:
+            if event.type == pygame.KEYDOWN:
+                self.recent.append((pygame.key.name(event.key) or str(event.key), getattr(event, 'controller', None)))
         return result
 
     def _press(self, button, now):

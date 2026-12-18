@@ -121,6 +121,20 @@ class DesktopKeyboardTests(unittest.TestCase):
         ui.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))     # (no controller: Enter sends)
         self.assertEqual(ui.session.engine.last_input, 'Zed')
 
+    def test_a_phone_with_a_controller_keeps_its_own_keyboard_closed(self):
+        from exp_runtime import graphics
+        ui = self.desktop()
+        with patch.object(graphics, 'touch_screen', False):                       # (another test may leave a phone's)
+            ui.render()
+        self.assertTrue(ui.text_input_started)                                       # (a computer: its keyboard types too)
+        with patch.object(graphics, 'touch_screen', True):
+            ui.render()
+            self.assertFalse(ui.text_input_started)                                  # (SDL's text input = Android's keyboard)
+            self.assertTrue(any(command[0] == 'osk' for _, command in ui.buttons))
+            with patch.object(graphics, 'controller_connected', lambda: False):
+                ui.render()
+                self.assertTrue(ui.text_input_started)                               # (unplugged: the phone's keyboard again)
+
     def test_no_keyboard_without_a_controller_or_over_the_alert(self):
         import pygame
         from exp_runtime import graphics

@@ -1513,7 +1513,11 @@ class Desktop:
             if action is not None:
                 action.details.setdefault('draft', action.details['default'])
         enabled = bool(action and self.input_keyboard and self.active and not self.menu_open
-                       and not self.input_error and not self.error)
+                       and not self.input_error and not self.error
+                       # A phone with a controller types on the on-screen keyboard (_keyboard): its own keyboard, which
+                       # SDL's text input brings up, would cover the prompt (ROADMAP 3.74 stage 7). A computer's keyboard
+                       # still types beside a controller.
+                       and not (pygame.touch_screen and pygame.controller_connected()))
         if enabled != self.text_input_started:
             (pygame.key.start_text_input if enabled else pygame.key.stop_text_input)()
             self.text_input_started = enabled

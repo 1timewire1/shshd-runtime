@@ -537,8 +537,13 @@ class Host:
     def run(self):
         import pygame
         from .. import frame_log
+        from ..gamepad import Gamepads
         clock = pygame.time.Clock()
         running = True
+        # Controllers (ROADMAP 3.74 stage 7): their buttons and sticks read as key presses, as on the desktop
+        # (Application.run); SDL reports a pad already paired as a CONTROLLERDEVICEADDED event.
+        gamepads = Gamepads.start()
+        self.app.sync_controller()
         # Development only: SHSHD_PROFILE names a file that gets Python's profile of the loop every 300 frames (where a
         # phone's frames go, which a desktop's timings do not tell).
         profile_path, profiler, frames = os.environ.get('SHSHD_PROFILE'), None, 0
@@ -565,7 +570,7 @@ class Host:
                     # window and app events: rotating sends focus lost then gained together, and dropping the second
                     # left the app inactive (no frames) after turning the phone.
                     input_closed = False
-                    for event in pygame.event.get():
+                    for event in gamepads.events() if gamepads else pygame.event.get():
                         if event.type not in self.LIFECYCLE and event.type not in self.TOUCH:
                             if input_closed:
                                 continue
@@ -592,6 +597,8 @@ class Host:
                 if frame_log.LOG is not None:
                     frame_log.LOG.frame(elapsed, *self.app._frame_log_place())
         finally:
+            if gamepads is not None:
+                gamepads.stop()
             if frame_log.LOG is not None:
                 frame_log.LOG.close()
             self.closed = True

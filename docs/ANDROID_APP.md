@@ -108,7 +108,16 @@ Devices sends them to another device. No broad storage permission is requested. 
 access supports the existing optional update check.
 
 Touch uses SDL's primary-finger mouse mapping, including drags and scrolling.
-Android Back follows the existing Escape/menu behavior. Backgrounding pauses
+Android Back follows the existing Escape/menu behavior.
+
+A game controller (Bluetooth or USB) works as on a computer: the host starts the same controller layer
+(`gamepad.Gamepads`), so its buttons and left stick read as the keys every screen already answers. The APK's pygame
+has only the older `pygame._sdl2.controller_old` (python-for-android builds pygame-ce through setup.py, which leaves
+the Meson-built `controller` out); `gamepad.controller_module` falls back to it, and both offer what the layer uses.
+While a controller is connected, typed answers and names use the on-screen keyboard and the phone's own keyboard
+stays closed; unplugged, the phone's keyboard comes back. Checked on the g54 with a virtual pad made by Android's
+`uinput` shell tool (an Xbox 360 pad's ids): the scratch `vpad.py` registers one and injects presses over adb, and the
+test channel's `controllers` reports what SDL and the app see. Backgrounding pauses
 the story and audio and checkpoints progress; the first resumed frame excludes
 the time spent asleep.
 

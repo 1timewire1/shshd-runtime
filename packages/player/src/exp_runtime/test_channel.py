@@ -127,6 +127,8 @@ it's done, so real clocks (fades, timers) run as in play.
                                 previews and Decision Tree too); an id prefix (6+) or a title only one matches
     delete-addon NAME|ID        Delete for one add-on, as Data Management's Add-Ons page does
     memory                      the app process's memory in MB: resident now and its peak (iOS: Jetsam's footprint)
+    controllers                 what SDL sees (each joystick, whether a game controller) and the app's controllers:
+                                connected pads, confirm button, buttons held, the last key presses handed on
     profile on|off              profile the app's thread (cProfile) between the two; `off` replies with the costliest
                                 calls by their own time and by their total (`profile off WORD`: only those whose
                                 file or function name contains WORD; `profile off callers NAME`: the callers
@@ -2875,6 +2877,32 @@ class Commands:
         part.write_bytes(payload)
         part.replace(path)
         return dict(ok=True, path=str(path), size=len(payload))
+
+    def do_controllers(self, _):
+        """`controllers`: what SDL sees (each joystick, and whether it is a game controller), the app's controllers
+        (gamepad.Gamepads: connected pads, the confirm button, buttons held) and the last key presses it handed on."""
+        from . import graphics
+        pads = graphics.gamepads()
+        sdl = dict(ok=False)
+        try:
+            import pygame as real
+            from .gamepad import controller_module
+            controller = controller_module()
+            real.joystick.init()
+            count = real.joystick.get_count()
+            sdl = dict(ok=True, module=controller.__name__.rsplit('.', 1)[-1],
+                       joysticks=[dict(index=i, name=real.joystick.Joystick(i).get_name(),
+                                       controller=bool(controller.is_controller(i))) for i in range(count)])
+        except Exception as error:                  # (no SDL controller support in this build)
+            sdl = dict(ok=False, error=repr(error))
+        mine = None
+        if pads is not None:
+            mine = dict(connected=pads.connected, confirm=pads.confirm,
+                        pads=[pad.name for pad in pads.pads.values()],
+                        down=sorted(button for _, button in pads.down), steering=pads.steering(),
+                        triggers=sorted(trigger for _, trigger in pads.triggers),
+                        recent=[list(press) for press in pads.recent])
+        return dict(ok=True, sdl=sdl, gamepads=mine, input_kind=graphics.input_kind())
 
     def do_quit(self, _):
         self.app.quit_requested = True
