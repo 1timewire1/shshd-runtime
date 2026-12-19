@@ -498,6 +498,19 @@ script has.
 - Translations (the add-on games) will take their fixes through the same layer, keyed by their own episodes, so the
   switch can always show the original wording.
 
+### Authored answer marks (this fork)
+
+**Choice Hints** shows authored right/wrong (better/worse) marks over its preview's guess for the answers they name, and
+runs no preview when every enabled answer is named (`choice_hints.authored_marks`). A translated game's add-on carries
+its own in its manifest's `choice_marks` (ROADMAP 3.44; [ADDONS.md](ADDONS.md)). The original SHS and Cause of Death
+episodes' (ROADMAP 3.77) ship as `choice_marks_data.py`, written by `tools/export_choice_marks.py` from the approved
+marks kept outside the repository: a question is found by the episode's original file name (`episode_split.table_name`;
+HD and SD copies apart), the script and the pc asking it, and each answer by a digest of its own words
+(`choice_marks.digest`: emphasis marks, the games' quote characters, case and spaces folded), the script's
+(`native_options`) or as shown. So shuffled timed answers and menus whose answers come and go keep their marks, a
+question asked again elsewhere with another right answer has its own, and the marks hold with Story Corrections off and
+in a DSiWare language (where a correction changed an answer, the data has both forms). No story text: digests only.
+
 ### Frame-time log (this fork)
 
 Set `SHSHD_FRAME_LOG` to a file path before launching to record one CSV line per application frame

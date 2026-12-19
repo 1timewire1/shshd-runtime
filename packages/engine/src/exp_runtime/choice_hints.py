@@ -482,10 +482,10 @@ def authored_marks(session, details=None):
         table = pack_setting(resources, 'TRANSLATED_CHOICE_MARKS', {}) or {}
     except (AttributeError, KeyError, TypeError, ValueError):
         return {}
+    details = details if details is not None else session.pending.details
     entries = table.get((getattr(resources, 'record', None) or {}).get('episode_id')) if table else None
     if not entries:
-        return {}
-    details = details if details is not None else session.pending.details
+        return original_marks(session, details)
     options = [_plain(option) for option in details.get('options') or ()]
     for entry in entries:
         if [_plain(option) for option in entry['options']] != options:
@@ -496,6 +496,21 @@ def authored_marks(session, details=None):
             continue
         return {int(index): AUTHORED_KINDS[mark] for index, mark in entry['marks'].items()}
     return {}
+
+
+def original_marks(session, details):
+    """ROADMAP 3.77 (ORIGINAL_MARKS_PLAN.md): the pending question's marks in an original SHS or Cause of Death episode
+    (choice_marks: by the episode, the script and pc asking it, and each answer's words), as {option index: hint kind}."""
+    from .choice_marks import marks
+    from .games import game_id
+    resources = session.resources
+    request = getattr(getattr(session, 'pending', None), 'request', None)
+    try:
+        found = marks(game_id(resources), getattr(resources, 'record', None), getattr(session, 'scene', None),
+                      getattr(request, 'pc', None), details.get('options') or (), details.get('native_options'))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {}
+    return {index: AUTHORED_KINDS[mark] for index, mark in found.items()}
 
 
 def retry_loops_wanted(session):
