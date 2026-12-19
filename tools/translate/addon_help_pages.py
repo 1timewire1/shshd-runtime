@@ -89,11 +89,12 @@ def patch(source, target, games, folder=PAGES, *, replace=None, same_revision=Fa
     if record is None or record[0] != 'provides':
         raise ValueError(f'{source} is not an add-on')
     provides = record[1]
-    data = help_record(games, folder)
-    parse(data)                                             # (the runtime's own check)
     revision = provides['revision'] + (0 if same_revision else 1)
     new = dict(replace or {})
-    new[HELP_ID] = data
+    if games:                                               # (none: only `replace`'s records change; addon_choice_marks)
+        data = help_record(games, folder)
+        parse(data)                                         # (the runtime's own check)
+        new[HELP_ID] = data
     new[ADDON_RECORD] = provides_bytes(provides['id'], provides['title'], revision, list(provides.get('supersedes', ())))
     ids = sorted(set(archive.entries) | set(new))
     with open(source, 'rb') as stream:

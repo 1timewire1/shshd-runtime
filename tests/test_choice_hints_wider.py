@@ -449,7 +449,11 @@ class AuthoredMarksTests(unittest.TestCase):
         marks = {'12': [{'title': 'Pop Quiz', 'options': ['A', 'B'], 'marks': {'0': 'right', '1': 'wrong'}}]}
         manifest = parse(json.dumps({'version': 1, 'game': 'shs', 'pack': 31100, 'choice_marks': marks}).encode())
         self.assertEqual(contributions('shsbrew', manifest)['TRANSLATED_CHOICE_MARKS'], {31100: {12: tuple(marks['12'])}})
-        for bad in ({}, {'x': []}, {'12': []}, {'12': [{'options': ['A'], 'marks': {'1': 'right'}}]},
+        both = dict(marks, **{'31000:7': marks['12']})            # (one add-on serving several packs)
+        manifest = parse(json.dumps({'version': 1, 'game': 'shs', 'pack': 31100, 'choice_marks': both}).encode())
+        self.assertEqual(contributions('shsbrew', manifest)['TRANSLATED_CHOICE_MARKS'],
+                         {31100: {12: tuple(marks['12'])}, 31000: {7: tuple(marks['12'])}})
+        for bad in ({}, {'x': []}, {'12': []}, {'x:12': marks['12']}, {'0:12': marks['12']}, {'31000:': marks['12']}, {'12': [{'options': ['A'], 'marks': {'1': 'right'}}]},
                     {'12': [{'options': ['A'], 'marks': {'0': 'good'}}]}, {'12': [{'options': 'A', 'marks': {'0': 'right'}}]}):
             with self.subTest(bad=bad), self.assertRaises(ManifestError):
                 parse(json.dumps({'version': 1, 'game': 'shs', 'pack': 31100, 'choice_marks': bad}).encode())

@@ -4132,6 +4132,8 @@ def build_addon(casts, games, render_music=None, java_jar=None, shs_hd_episodes=
     resources[SPEC] = json.dumps(spec, separators=(',', ':')).encode()
     from addon_help_pages import help_resources_here
     resources.update(help_resources_here(['brew07', 'brew08']))
+    from addon_choice_marks import marks_resources_here        # (ROADMAP 3.44: the answer marks)
+    resources.update(marks_resources_here('shsbrew'))
     resources[ADDON_RECORD] = provides_bytes(ADDON_ID, ADDON_TITLE, ADDON_REVISION)
     resources[1] = Metadata(PACK_CAMPAIGN, ADDON_EPISODE, (ADDON_TITLE + ' (addon)',) * 5).to_bytes()
     return encode_exp(resources), spec

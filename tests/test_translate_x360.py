@@ -1133,8 +1133,8 @@ class X360AddonTests(unittest.TestCase):
         second = self.story()
         addon = ExpArchive(x360.build_addon([first, second], {26300: b'{}'}))
         self.assertEqual(addon_record(addon)[0], 'provides')
-        self.assertEqual(sorted(i for i in addon.entries if i >= 26000 and i != 26947),    # (26947: the Help pages,
-                         [26100, 26200, 26300, 26990])                             # where they're on hand)
+        self.assertEqual(sorted(i for i in addon.entries if i >= 26000 and i not in (26947, 26948)),
+                         [26100, 26200, 26300, 26990])      # (26947 the Help pages, 26948 the answer marks: where on hand)
         stripped, left_out = x360.strip_addon(first, addon)
         self.assertEqual(left_out, [26100, 26200, 26990])
         archive = ExpArchive(stripped)

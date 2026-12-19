@@ -932,6 +932,8 @@ def build_addon(art, english, sounds, render=rendered_music):
     resources_out[SPEC] = json.dumps(spec, separators=(',', ':')).encode()
     from addon_help_pages import help_resources_here
     resources_out.update(help_resources_here(['shs11']))
+    from addon_choice_marks import marks_resources_here        # (ROADMAP 3.44: the answer marks)
+    resources_out.update(marks_resources_here('shs11'))
     resources_out[ADDON_RECORD] = provides_bytes(ADDON_ID, ADDON_TITLE, ADDON_REVISION)
     resources_out[1] = Metadata(PACK_ID, ADDON_EPISODE, (ADDON_TITLE + ' (addon)',) * 5).to_bytes()
     return encode_exp(resources_out), spec

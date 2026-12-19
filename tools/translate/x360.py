@@ -1595,6 +1595,8 @@ def build_addon(stories, skin=None):
     addon_icons.add_icons(resources, ADDON_ID)              # rev 23: the game chooser's icon
     from addon_help_pages import help_resources_here
     resources.update(help_resources_here(['x360']))
+    from addon_choice_marks import marks_resources_here        # (ROADMAP 3.44: the answer marks)
+    resources.update(marks_resources_here('shsx360'))
     resources[ADDON_RECORD] = provides_bytes(ADDON_ID, ADDON_TITLE, ADDON_REVISION)
     resources[1] = Metadata(PACK_ID, ADDON_EPISODE, (ADDON_TITLE + ' (addon)',) * 5).to_bytes()
     return encode_exp(resources)

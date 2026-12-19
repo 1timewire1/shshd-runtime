@@ -41,7 +41,8 @@ The manifest (version 1; every part but `version` and `game` optional):
      "choice_loops": true,                              CHOICE_LOOP_PACKS: a loop back to the question is a wrong answer
      "choice_marks": {"12": [{"options": ["Yes!", "No."], "marks": {"0": "right", "1": "wrong"}}]}
                                                         TRANSLATED_CHOICE_MARKS (ROADMAP 3.44, AUTHORED_MARKS_PLAN.md):
-                                                        authored right/wrong (better/worse) answers, by episode id: a
+                                                        authored right/wrong (better/worse) answers, by episode id (or
+                                                        "pack:id" for another pack the add-on serves): a
                                                         question is matched by its options (spaces trimmed), and by its
                                                         "title" and "text" where the entry gives them; Choice Hints shows
                                                         the marks over its preview's, for the answers they name
@@ -232,8 +233,9 @@ def _choice_marks(table):
     if not isinstance(table, dict) or not 0 < len(table) <= MARKED_EPISODES_MAX:
         raise ManifestError(f'choice_marks must give 1-{MARKED_EPISODES_MAX} episodes their marks')
     for episode, entries in table.items():
-        if not episode.isdigit() or not 0 <= int(episode) <= 65535:
-            raise ManifestError(f'choice_marks: {episode!r} is not an episode id (0-65535)')
+        pack, _, number = episode.rpartition(':')
+        if pack and not (pack.isdigit() and 1 <= int(pack) <= 65535) or not number.isdigit() or not 0 <= int(number) <= 65535:
+            raise ManifestError(f'choice_marks: {episode!r} is not an episode id (0-65535, or pack:id)')
         if not isinstance(entries, list) or not 0 < len(entries) <= MARKS_PER_EPISODE_MAX:
             raise ManifestError(f'choice_marks.{episode} must list 1-{MARKS_PER_EPISODE_MAX} questions')
         for entry in entries:
@@ -341,7 +343,11 @@ def contributions(addon_id, manifest):
     if 'relationship_key' in manifest:
         out['TRANSLATED_RELATIONSHIP_KEYS'] = {pack: manifest['relationship_key']}
     if 'choice_marks' in manifest:
-        out['TRANSLATED_CHOICE_MARKS'] = {pack: {int(episode): tuple(entries) for episode, entries in manifest['choice_marks'].items()}}
+        marks = {}                          # (a key "31000:12" names another pack's episode: one add-on, several packs)
+        for episode, entries in manifest['choice_marks'].items():
+            other, _, number = episode.rpartition(':')
+            marks.setdefault(int(other) if other else pack, {})[int(number)] = tuple(entries)
+        out['TRANSLATED_CHOICE_MARKS'] = marks
     if 'episode_groups' in manifest:
         groups = manifest['episode_groups']
         out['EPISODE_GROUPS'] = {pack: dict(labels=tuple(groups['labels']), story_order=groups.get('story_order'),
