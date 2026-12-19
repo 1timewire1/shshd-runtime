@@ -236,6 +236,22 @@ class SingleEpisodeTests(unittest.TestCase):
         app.game_view = None                                    # (CoD itself: never)
         self.assertIsNone(app.single_episode())
 
+    def test_data_managements_tick_lists_list_the_one_episode(self):
+        """Mark as Finished and the other tick lists show the list even in a one-episode game, not its New Game /
+        Continue popup (v1.2.2 stress test)."""
+        from exp_runtime.application import Application
+        app = self.app({31950}, (1, 31950))
+        calls = []
+        app.play_single = lambda record: calls.append(('single', record['id']))
+        app.refresh_saves = lambda: None
+        app.picker = SimpleNamespace(enter=lambda *_: calls.append(('list',)))
+        app.ensure_picker = lambda *a: app.picker
+        app.show = lambda screen: None
+        app.state, app.shell, app.screen = SimpleNamespace(selected=None), None, 'main'
+        Application.open_picker(app, restore=False, style='list', sorted_list=False, single=False)
+        Application.open_picker(app)
+        self.assertEqual(calls, [('list',), ('single', 'e1')])
+
     def test_08_airs_by_year_not_by_chapter(self):
         from exp_runtime.episode_index import PickerRow
         from exp_runtime.game_chooser import air_dates, airing_rows

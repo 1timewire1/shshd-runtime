@@ -1209,7 +1209,7 @@ class Application:
         title, verb = EPISODE_CHOICES[kind][:2]
         self.shell.pause_open = False
         self.picker = None
-        self.open_picker(restore=False, style='list', sorted_list=False)    # (by category: no sort button)
+        self.open_picker(restore=False, style='list', sorted_list=False, single=False)    # (by category: no sort button)
         if kind == 'mark_read':
             self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=self.finished_ids() & allowed,
                                                  act_when_empty=True)
@@ -3798,8 +3798,11 @@ class Application:
         self.picker_zoom = 0 if zoom else PAUSE_OPEN_MS
         self.picker_back_ms, self.picker_back_layer, self.picker_under_window = PAUSE_OPEN_MS, None, False
 
-    def open_picker(self, *, restore=True, style='tile', sorted_list=True):
-        single = self.single_episode()
+    def open_picker(self, *, restore=True, style='tile', sorted_list=True, single=True):
+        """The episode picker. `single`: a one-episode game's Play/Resume opens that episode alone (play_single); Data
+        Management's tick lists pass False, as they list the episode to tick (v1.2.2 stress test: a one-episode game's Mark as Finished
+        opened its New Game / Continue popup, and without a save would have started it)."""
+        single = self.single_episode() if single else None
         if single is not None:
             self.play_single(single)                    # (a one-episode game has no lists)
             return
