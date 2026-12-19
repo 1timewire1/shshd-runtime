@@ -228,9 +228,9 @@ class LibraryActionTests(unittest.TestCase):
         app = self.episode_app()
         app.library.episodes += [dict(id='s', sha256='s', titles=['Set 10'], name='Set_10.exp', file='content/s.exp'),
                                  dict(id='d', sha256='d', titles=['Dog Days'], name='1_2_Dog_Days.exp', file='content/d.exp')]
-        self.assertEqual(app.choice_allowed('mark_trophies'), {'s', 'd'})
+        self.assertEqual(app.choice_allowed('mark_trophies'), {'s', 'd', 'f'})   # (Football Star: a 3.52 trophy)
         app.state.trophies = {'a'}                                         # (one with a trophy it can't earn today)
-        self.assertEqual(app.choice_allowed('mark_trophies'), {'s', 'd', 'a'})
+        self.assertEqual(app.choice_allowed('mark_trophies'), {'s', 'd', 'f', 'a'})
         title, text = app.mark_trophies(app.library, {'s', 'd'})
         from exp_runtime.score_lines_data import CHAPTERS
         self.assertEqual((title, text), ('Trophies Marked', '2 episodes have a trophy.'))
