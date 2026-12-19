@@ -73,6 +73,28 @@ class SortTests(unittest.TestCase):
                          {'shs': ['nr.exp'], 'cod': ['case.exp'], None: ['mine.exp']})
         self.assertTrue(all(p.is_file() for paths in found.values() for p in paths))
 
+    def test_an_episode_goes_with_an_add_on_of_the_same_import(self):
+        """A new add-on game's zip (its add-on and the episodes that require it) on a device whose libraries don't hold
+        the add-on yet: the episodes follow the add-on, before or after it in the zip (v1.2.2 stress test)."""
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        with ZipFile(root / 'game.zip', 'w') as package:
+            package.writestr('game/01.exp', episode(requires=(('newgame', 1),)))
+            package.writestr('game/addon.exp', addon('newgame', features=dict(version=1, game='cod')))
+            package.writestr('game/02.exp', episode(requires=(('newgame', 1),)))
+            package.writestr('game/mine.exp', episode(requires=(('other', 1),)))
+        (root / 'stage').mkdir()
+        found = sort_content([root / 'game.zip'], root / 'stage')
+        self.assertEqual({game: sorted(p.name for p in paths) for game, paths in found.items()},
+                         {'cod': ['01.exp', '02.exp', 'addon.exp'], None: ['mine.exp']})
+        (root / 'stage2').mkdir()
+        with ZipFile(root / 'only.zip', 'w') as package:
+            package.writestr('game/01.exp', episode(requires=(('newgame', 1),)))
+            package.writestr('game/addon.exp', addon('newgame', features=dict(version=1, game='cod')))
+        found = sort_content([root / 'only.zip'], root / 'stage2')
+        self.assertNotIn(None, found)                               # (none left to ask about)
+        self.assertEqual(archive_game(ExpArchive(addon('shshss'))), 'shs')
+
     def test_the_libraries_held_add_ons_are_read_from_their_manifests(self):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
         library = Path(folder.name) / 'cod'

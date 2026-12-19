@@ -16,7 +16,8 @@ from .games import GAMES
 
 # The built-in add-ons by game: the translations' (SHS) and Claire Hart's (CoD), with their rounds' add-ons.
 ADDON_GAMES = {'shsnr': 'shs', 'shsbrew': 'shs', 'shsx360': 'shs', 'shsx360anim': 'shs', 'shs11': 'shs', 'shshw': 'shs',
-               'shsdsi': 'shs', 'chslim': 'cod', 'chc': 'cod', 'chcrounds': 'cod', 'ch2': 'cod', 'ch2rounds': 'cod'}
+               'shsdsi': 'shs', 'shshss': 'shs', 'chslim': 'cod', 'chc': 'cod', 'chcrounds': 'cod', 'ch2': 'cod',
+               'ch2rounds': 'cod'}
 # The profile tables whose keys are a translated game's packs.
 PACK_TABLES = ('TITLE_LOOK_PACKS', 'TITLE_MUSIC_PACKS', 'TRANSLATED_AIR_DATES')
 
@@ -90,10 +91,14 @@ def archive_game(archive, held=None):
 
 def sort_content(paths, stage, held=None, progress=None):
     """Each .exp among `paths` (files, folders, ZIPs and RARs) copied into `stage`/<game> ('shs', 'cod') or
-    `stage`/unknown by archive_game. Returns {game or None: [staged paths]}. Raises ContentError with no .exp."""
+    `stage`/unknown by archive_game. Returns {game or None: [staged paths]}. Raises ContentError with no .exp.
+
+    An episode that requires an add-on of the same import goes where that add-on goes (v1.2.2 stress test: a fresh
+    device's library holds no High School Story add-on yet, and its 428 episodes were asked about)."""
     from .content import _episode_inputs, _input_open, _input_size
     stage = Path(stage)
     found = {}
+    batch, waiting = {}, []                             # {add-on id: game} of this import; [(staged path, required ids)]
     with _episode_inputs(paths, game=next(iter(GAMES))) as (candidates, _catalog):
         candidates = list(candidates)
         if not candidates:
@@ -110,7 +115,19 @@ def sort_content(paths, stage, held=None, progress=None):
                 archive = (LazyExpArchive(target) if _input_size(item) > MAX_PAYLOAD
                            else ExpArchive(target.read_bytes()))
                 game = archive_game(archive, held)
+                record = addon_record(archive)
             except ContentError as error:
                 raise ContentError(f'{name}: {error}') from error
+            if record is not None and record[0] == 'provides' and game is not None:
+                batch[record[1]['id']] = game
+            if game is None and record is not None and record[0] == 'requires':
+                waiting.append((target, [addon_id for addon_id, _revision in record[1]]))
             found.setdefault(game, []).append(target)
+    for target, required in waiting:
+        game = next((batch[addon_id] for addon_id in required if addon_id in batch), None)
+        if game is not None:
+            found[None].remove(target)
+            found.setdefault(game, []).append(target)
+    if not found.get(None, True):
+        del found[None]
     return found
