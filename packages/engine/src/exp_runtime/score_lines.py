@@ -20,12 +20,38 @@ def _tables(tables=None):
 
 
 def trophy_chapter(name, scene, text, tables=None):
-    """The chapter a shown line earns in episode `name` (its script `scene` for a bundle, WHOLE otherwise), or None."""
+    """The chapter a shown line earns in episode `name` (its script `scene` for a bundle, WHOLE otherwise), or None. An
+    episode in ALL_LINES earns nothing from one line alone (note_all_line)."""
     tables = _tables(tables)
     lines = tables.TROPHY.get(name)
-    if not lines or digest(text) not in lines:
+    if not lines or digest(text) not in lines or name in getattr(tables, 'ALL_LINES', {}):
         return None
     return scene if name in tables.CHAPTERS else WHOLE
+
+
+# --- ROADMAP 3.52 (owner, 2026-12-19; reference/TROPHIES_352_REVIEW.md): a trophy that needs several lines in one play ---
+# ALL_LINES {episode: ((digest, times), ...)}: Fun with Science's first place with Lucas's verdict, a story's chapter
+# score line shown once per chapter. Each line's showings are counted in the engine's numbers under LINE_COUNTS_OWNER
+# (key: the line's place in the tuple), so saves, Undo and Skip Ahead carry them with no new save field. The episode's
+# lines are also in TROPHY (Show Trophies and Data Management read eligibility there).
+LINE_COUNTS_OWNER = -30003
+
+
+def note_all_line(engine, name, text, tables=None):
+    """A shown line of an ALL_LINES episode counted; returns whether every line has now been shown its times."""
+    wanted = getattr(_tables(tables), 'ALL_LINES', {}).get(name)
+    if not wanted:
+        return False
+    key = digest(text)
+    for index, (line, _times) in enumerate(wanted):
+        if line == key:
+            number = engine.number_key(LINE_COUNTS_OWNER, index)
+            engine.numbers[number] = engine.numbers.get(number, 0) + 1
+            break
+    else:
+        return False
+    return all(engine.numbers.get(engine.number_key(LINE_COUNTS_OWNER, index), 0) >= times
+               for index, (_line, times) in enumerate(wanted))
 
 
 def complete(name, chapters, tables=None):

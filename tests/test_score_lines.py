@@ -92,6 +92,42 @@ class EarningTests(unittest.TestCase):
         played.bonus_forced = True
         self.assertEqual(play(played).trophies, set())
 
+    def test_352_lists_lines_in_trophy_and_counts_only_for_its_own_episodes(self):
+        self.assertTrue(data.ALL_LINES)
+        for name, lines in data.ALL_LINES.items():
+            self.assertIn(name, data.TROPHY)
+            for line, times in lines:
+                self.assertIn(line, data.TROPHY[name])
+                self.assertTrue(DIGEST.fullmatch(line) and isinstance(times, int) and times >= 1, name)
+
+    def test_352_every_listed_line_its_times_in_one_play_earns_it(self):
+        from exp_runtime.promo_lines import digest
+        from exp_runtime.score_lines import WHOLE
+        first, verdict = 'You placed authored first!', 'An authored sweet verdict.'
+
+        def both(*texts, times=1):
+            played = session(*texts)
+            played.trophy_tables = SimpleNamespace(
+                TROPHY={'scored.exp': frozenset((digest(first), digest(verdict)))}, CHAPTERS={},
+                ALL_LINES={'scored.exp': ((digest(first), times), (digest(verdict), 1))})
+            return play(played).trophies
+        self.assertEqual(both(STORY, first, STORY, verdict), {WHOLE})
+        self.assertEqual(both(verdict, first), {WHOLE})                          # (in any order)
+        self.assertEqual(both(first, STORY), set())                              # (one line alone earns nothing)
+        self.assertEqual(both(first, verdict, times=2), set())                   # (a line wanted twice, shown once)
+        self.assertEqual(both(first, verdict, first, times=2), {WHOLE})
+
+    def test_352_counts_ride_in_the_engines_numbers(self):
+        from exp_runtime.promo_lines import digest
+        from exp_runtime.score_lines import LINE_COUNTS_OWNER, note_all_line
+        engine = SimpleNamespace(numbers={}, number_key=lambda owner, key: (owner, key))
+        listed = SimpleNamespace(ALL_LINES={'scored.exp': ((digest('A.'), 2),)})
+        self.assertFalse(note_all_line(engine, 'scored.exp', 'A.', listed))
+        self.assertFalse(note_all_line(engine, 'scored.exp', 'B.', listed))     # (not listed: not counted)
+        self.assertTrue(note_all_line(engine, 'scored.exp', 'A.', listed))
+        self.assertEqual(engine.numbers, {(LINE_COUNTS_OWNER, 0): 2})
+        self.assertFalse(note_all_line(engine, 'other.exp', 'A.', listed))
+
     def test_merge_keeps_episodes_and_a_bundle_once_all_its_chapters_are_in(self):
         from exp_runtime.score_lines import WHOLE, merge
         trophies, chapters = set(), {}

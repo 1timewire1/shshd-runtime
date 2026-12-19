@@ -1753,9 +1753,17 @@ class Session:
         """shshd-runtime (C4): a trophy line shown marks its chapter earned (score_lines.trophy_chapter)."""
         if self.bonus_forced:
             return
-        from .score_lines import WHOLE, trophy_chapter
+        from .score_lines import WHOLE, _tables, note_all_line, trophy_chapter
         name = table_name(getattr(self.resources, 'record', None) or {})
-        from .promo_lines import forms
+        from .promo_lines import digest, forms
+        all_lines = getattr(_tables(self.trophy_tables), 'ALL_LINES', {}).get(name)
+        if all_lines:
+            # (3.52: one form per shown line counted, the one in the list)
+            listed = {line for line, _ in all_lines}
+            text = next((text for text, _ in forms(action.details) if digest(text) in listed), None)
+            if text is not None and note_all_line(self.engine, name, text, self.trophy_tables):
+                self.trophies.add(WHOLE)
+            return
         key = next((key for text, _ in forms(action.details)
                     for key in (trophy_chapter(name, self.scene, text, self.trophy_tables),) if key is not None), None)
         if key is not None:

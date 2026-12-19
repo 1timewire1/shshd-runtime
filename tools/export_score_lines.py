@@ -1,5 +1,6 @@
 """Export the best-score trophy's and the bonus setting's lists (packages/engine/src/exp_runtime/score_lines_data.py)
-from the owner's review (reference/C4_REVIEW_BATCHES.md) and the audit (reference/C4_SCORE_AUDIT.csv).
+from the owner's review (reference/C4_REVIEW_BATCHES.md), the audit (reference/C4_SCORE_AUDIT.csv) and the 3.52 list
+(reference/TROPHIES_352_LINES.tsv).
 
     python tools/export_score_lines.py --reference DIR --shs-library SHS --cod-library COD
 
@@ -13,6 +14,11 @@ from the owner's review (reference/C4_REVIEW_BATCHES.md) and the audit (referenc
   False where the bonus is the test's false side (64: The Kim-Provised First Date tests `!= 12`).
 - **VERDICTS** {episode: {digest: start}}: Batch C's lines in the episodes with a gate. Skip is -1; Show only keeps the
   line from character `start` (a line in parentheses keeps its opening one).
+- ROADMAP 3.52 (owner, 2026-12-19; `TROPHIES_352_REVIEW.md`): `TROPHIES_352_LINES.tsv`'s rows (file, kind, count, check,
+  text) add trophy lines for episodes without a perfect line. Kind `any`: one of the episode's lines earns it (TROPHY);
+  `all`: every `all` line shown `count` times in one play (ALL_LINES, its lines also in TROPHY). Check `script`: the text
+  must be one of the file's script strings; `play`: a line the game puts together (a score with its number), checked
+  by a play instead.
 
 Digests only (promo_lines.digest), no story text. A row whose line no script has stops the export.
 """
@@ -107,6 +113,20 @@ def tables(text, heading):
         yield dict(zip(header, cells))
 
 
+BREW_EPISODE = re.compile(r'_SHS0[78]\.exp$')     # the '07/'08 phone stories (tools/translate/brew.py)
+
+
+def shown_last(name, text):
+    """The screen a line ends on: the '07/'08 translations show a long line as several (brew.py's shown_parts and
+    split_long, as unread.py repeats them), so its trophy is earned when its last piece shows. Others show it whole."""
+    if not BREW_EPISODE.search(name):
+        return text
+    from exp_runtime.unread import shown_parts, split_long
+    bare = text[1:-1] if text.startswith('(') and text.endswith(')') else text
+    pieces = [piece for part in shown_parts(bare) for piece in split_long(part)]
+    return pieces[-1] if len(pieces) > 1 else text
+
+
 def export(reference, libraries):
     programs = scan(libraries)
     lines = {name: {pid: strings(p) for pid, p in progs.items()} for name, progs in programs.items()}
@@ -135,7 +155,7 @@ def export(reference, libraries):
         if text not in where:
             problems.append(f'A: not in any script: {text[:70]!r}')
         for name, pid in where.get(text, ()):
-            trophy[name].add(digest(text))
+            trophy[name].add(digest(shown_last(name, text)))
             if BUNDLE.match(name):
                 chapters[name].add(pid)
     for row in tables(sheet, '## Batch B'):
@@ -151,7 +171,7 @@ def export(reference, libraries):
         elif count > 1:
             problems.append(f'B: shown more than once in {name} ({count}): {text[:70]!r}')
         else:
-            trophy[name].add(digest(text))
+            trophy[name].add(digest(shown_last(name, text)))
     appendix = sheet.split('## Appendix', 1)[1]
     for row in tables('## Appendix' + appendix, '## Appendix'):
         if not row.get('Script'):
@@ -185,16 +205,31 @@ def export(reference, libraries):
             problems.append(f'C: in no episode with a gate: {text[:70]!r}')
         for name in hits:
             verdicts[name][digest(text)] = start
+    all_lines = defaultdict(list)
+    extra = reference / 'TROPHIES_352_LINES.tsv'
+    for row in csv.DictReader(extra.open(encoding='utf-8'), delimiter='\t') if extra.exists() else ():
+        name, text = row['file'], row['text']
+        if name not in lines:
+            problems.append(f'3.52: no episode {name}')
+            continue
+        if row['check'] == 'script' and not any(text in texts for texts in lines[name].values()):
+            problems.append(f'3.52: not in {name}: {text[:70]!r}')
+            continue
+        shown = shown_last(name, text)
+        trophy[name].add(digest(shown))
+        if row['kind'] == 'all':
+            all_lines[name].append((digest(shown), int(row['count'])))
     if problems:
         sys.exit('\n'.join(problems))
-    write(trophy, chapters, gates, verdicts)
+    write(trophy, chapters, gates, verdicts, all_lines)
     print(len(trophy), 'episodes with trophy lines,', len(chapters), 'bundles,', len(gates), 'with bonus tests,',
           sum(map(len, verdicts.values())), 'verdict entries')
 
 
-def write(trophy, chapters, gates, verdicts):
+def write(trophy, chapters, gates, verdicts, all_lines=None):
     out = ['"""The best-score trophy\'s and the bonus setting\'s lists, exported by tools/export_score_lines.py from the',
-           "owner's review (reference/C4_REVIEW_BATCHES.md, 2026-11-28). Digests only (promo_lines.digest), no story text.",
+           "owner's reviews (reference/C4_REVIEW_BATCHES.md, 2026-11-28; TROPHIES_352_LINES.tsv, 2026-12-19). Digests only",
+           '(promo_lines.digest), no story text.',
            'Re-export after a review change."""', '',
            '# The lines that say an episode (or a bundle chapter) reached its best.',
            'TROPHY = {']
@@ -210,6 +245,10 @@ def write(trophy, chapters, gates, verdicts):
             'VERDICTS = {']
     for name in sorted(verdicts):
         out.append(f'    {name!r}: {dict(sorted(verdicts[name].items()))!r},')
+    out += ['}', '', '# 3.52: a trophy that needs every listed line shown its times in one play: ((digest, times), ...).',
+            'ALL_LINES = {']
+    for name in sorted(all_lines or {}):
+        out.append(f'    {name!r}: {tuple(all_lines[name])!r},')
     out += ['}', '']
     OUTPUT.write_text('\n'.join(out), encoding='utf-8', newline='\n')
 
