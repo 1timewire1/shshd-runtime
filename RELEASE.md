@@ -1,93 +1,83 @@
-# SHSHD Runtime v1.2.1
+# SHSHD Runtime v1.2.2
 
-**This release sorts the episode lists your way, shows how much of each episode you've read, lists every game's
-episodes together in All Episodes, and splits multi-story packs into their stories. Options are now short pages, Data
-Management works on the game that's open, and menus run much faster on phones.** Your libraries and saves from v1.2.0
-carry over: no re-import needed.
+**This release fixes the stories' typos and slips (and lets you turn the fixes off), brings back a few scenes the HD
+release cut, gives every story a trophy, marks the answers whose effect only shows later, and lets a game controller
+reach everything. Each translated game and both Claire Hart games now have their own Help.** Your libraries and saves
+from v1.2.1 carry over: no re-import needed.
 
 ## What's new
 
-### Episode lists
+### Story Corrections
 
-- **Sort Episodes:** in Episodes On Demand, the button beside Back sorts the list by **Categories** (as before),
-  **A-Z**, **Recently Played**, **Reading Order** (the community's recommended order, with a header per storyline
-  season; Cause of Death's by Volume), **Trophies** or **Unread**. Each game keeps its own sort, and the add-on games
-  have the sorts that suit them.
-- **How much you've read:** a started episode shows the share of its lines and answers you've seen, such as "17%",
-  beside the trophy, and its info card says **Lines seen**. The translated games ('07, '08, New Rules, '11, Fall '06
-  and Surviving Hollywood) count too. Lines read before 2026-11-29 were never recorded.
-- **All Episodes** on the game chooser: every game's episodes in one list, by Reading Order (SHS and Cause of Death
-  read together), Release Date, By Game or A-Z. A tap opens the episode in its own game.
-- **Split Packs** (Data Management → Episodes, in SHS and Cause of Death): Troublemakers 2 and 3, A New Start 2 and 3,
-  Cause of Death's Volumes and story collections and other packs become one episode per story, each with its own title,
-  description and release date. A pack's saved game moves to the story it was in, and the packs' art is kept once, so
-  the split takes less space than the packs did. It's offered once when a library from an earlier version opens.
-
-### Options and Data Management
-
-- **Options in short pages:** General, Display, Reading, Sound, Play Aids, Marks and Look replace the long General and
-  Extras pages. Your settings keep their values; only their pages moved.
-- **Data Management acts on the game that's open:** inside a game, its saves, names, marks, episode lists, backups and
-  Sync Devices touch that game alone. Reset Settings asks whether to reset the game's own settings, the shared ones or
-  both. An add-on game can be deleted on its own with **Delete <Game>**. The game chooser's Data Management still works
-  on whole libraries. Every add-on game now keeps its own names, starting from a copy of SHS's or Cause of Death's.
-- **Autoplay Speed** (Reading, and the story's pause menu): Slow, Normal or Fast, how long a line stays before
-  Autoplay Dialogue moves on.
+- **Story Corrections** (Options → Reading, on by default): the original SHS and Cause of Death stories with their
+  typos, punctuation, casing and story slips fixed, about 19,700 lines from a by-hand read of every story, and a few
+  scenes where the wrong character was the player. It also covers Football Star, Battle of the Schools, SHS '07 and
+  '08, New Rules, SHS '11, the Xbox 360 stories, Surviving Hollywood and both Claire Hart games, turns the portraits
+  drawn facing away from the centre to face it, and draws Brian and Pietro in their own looks in Magic School 2. Off
+  shows every line as it shipped, and a save made either way loads either way.
+- **Restore SD Scenes** (Options → Reading, SHS): a few HD episodes' scenes drawn as the standard release drew them
+  (The Storm's rain, The Break Up's and Spring Break's beaches, Thanksgiving Surprise's dining room, Mordack's fortress,
+  The Floating Isle's night), and two scenes HD cut: The Storm, Part 1's crash and its memory scene with Nick, and
+  Sam's and Aunt Cathy's lines in The New Girl. It needs the SD Portraits add-on's revision 4 and shows only with it.
+- **The episode creator** can write corrections too (**Story corrections…**): the episode keeps each line as written
+  and carries its fix, which players see while Story Corrections is on.
 
 ### Playing
 
-- **Show Unseen Counts** (Marks, off by default): under the tick of an answer you picked before, how many lines past it
-  you haven't read yet.
-- **Skip Promos** has two more kinds: **Surveys & Link Questions** answers the survey offer and the questions plugging
-  another game or the novel for you (it takes over Ad Intros), and **Faceplace Ads** keeps the game ads off Football
-  Star's wall.
-- **Links to the other games open them here:** a story's or Faceplace's link to a game set up in the app asks "Open
-  <game>?", saves your place and opens it. What Happened To Colt's two halves open each other.
-- **Story UI across games:** each game's Story UI also lists the other game's skins. SHS's stories can play in Cause of
-  Death's look, and Cause of Death's in SHS HD's (with SHS HD set up), each speaker in SHS's blue or pink.
-- **Choice Hints** on SHS HD's rows keep the row's own colour under a soft wash with a coloured bar. A typed answer's
-  faint hint now shows in SHS HD, and a hinted field the story fills opens empty.
+- **A trophy for every story:** stories without a perfect-score line now earn theirs at their best ending, their top
+  score or, with one ending, their finish. Football Star and Battle of the Schools reward the best grades, The Bright
+  Lights an agent's yes, and Fall '06 a 7-0 season.
+- **Choice Hints mark the answers whose effect shows later:** a quiz's right answer, or a choice that wins, loses or
+  leads to a better or worse ending, is marked right/wrong or better/worse, in the SHS and Cause of Death stories and
+  in the translated games. Each was worked out from the script and checked in play.
+- **Each add-on game's own Help:** Help & About shows the game's own instructions ('07, '08, New Rules, '11, the Xbox 360
+  prototype, Surviving Hollywood and both Claire Hart games), then this player's notes. Help pages, prompts and the
+  stories' own instructions say tap, click or press A, by what you're playing with.
 
-### Faster on phones
+### Game controllers
 
-Measured on a Moto g54: Options pages from about 38 to 58 frames a second, the pause menu from 23 to 51, All Episodes
-scrolling at 55, SHS's football from 27 to 55 and the word grid from 28 to 46. Resume no longer freezes while the music
-finds its place. On the iPad the episode grid scrolls at 55-60 frames a second instead of 16-30.
+- Every window's buttons take the D-pad and confirm, and typed answers and names show an **on-screen keyboard** with
+  just the keys the field takes.
+- In an episode list, X opens Sort, Y an episode's info card, and B closes either.
+- Claire Hart's hidden-object rounds (and the Creator's) have a **cursor**: confirm taps, it pans past the edge, the
+  triggers zoom, Y uses the Hint and X the next power-up.
+- The Decision Tree, the Faceplace wall and the file browser have a highlight that follows the D-pad.
+- **Android** takes controllers too, and keeps the phone's keyboard closed while one is connected. iPhone and iPad
+  don't take controllers yet.
 
 ### The episode creator
 
-- Cause of Death projects and add-ons say who their people are: a **Speaker type** on each character, a **Speaker
-  names…** table, and a **Speakers** page in the add-on window (and the MCP tool `addon_speaker`), so SHS HD's look
-  shows them in the right colours.
-- The SHS colour menu names its colours correctly (Gold, Blue, Pink, Gray); saved projects compile as before.
+- The add-on window has a **Help** page for the add-on game's own pages, with **Start with the usual pages** and a
+  preview of how each reads; MCP's `addon_help` does the same.
+- A new add-on's id now uses `-` instead of `_` (an id with `_` could never be packed).
 
 ## Fixes
 
-- **A game saved at a message screen** (a story's closing card) was refused as corrupt. It loads now, and a save set
-  aside that way can be put back.
-- **Undo went back past a mini-game only by restarting it**, so nothing before it could be reached. It now goes back one
-  until the game has had a move.
-- **Undo jumped back chapters** after Allow Undo was switched off and on again.
-- **A newer episode version lost your progress:** its finished mark, trophy, last played time and lines read now carry
-  over to the new copy.
-- **Surviving Hollywood stopped at the job board's fifth call.** The Bright Lights is rebuilt as version 4.
-- **New Rules stories** now make the player who their smartphone versions do, and their casing is corrected from a read
-  of every line. The updated stories replace the old copies when imported; a story in progress has to start again.
-- **An answer picked in another language** counts toward the episode's read percentage and shows its picked mark.
-- **Episodes that ask for your look before their title card** (Lauren's Story, Matteo's Date, Peter's Story and
-  Sierra's Challenge) now get a preview on the grid.
-- **Long words and italic narration broke out of their boxes:** a word too long for a line now splits after a hyphen,
-  and HD narration with italic emphasis measures its box in the italic face.
+- **SD Portraits squeezed some portraits:** a standard picture wider than 128 pixels (Ben in Season 1: A New Start) was
+  drawn too big and narrow. Each is now sized in its own proportions.
+- **The Bright Lights' first spelling game** showed the phone demo's keypad help, so players tapped letters one at a
+  time. It now shows the word grid's own help. The episode is rebuilt as version 5.
+- **SHS '08's Valentine's Day stopped at the catch game** after "No.", and **SHS '11's The New Girl stopped** after many
+  unanswered calls in a row. Both play through now (the '08 fix needs the BREW add-on's revision 17).
+- **Saves that were refused:** one made on a line spoken by the Phone or the TV in SHS '07 and '08, and one made while a
+  scene faded into a loading screen, now load.
+- **Pausing just as a Cause of Death scene changed** (Claire Hart's too) could close the app.
+- **Read counts:** The Wrong Side of Town, The Graduation List, Surviving Pet Society and Magic School: Book 3 can now
+  reach 100%, and counting very long episodes no longer uses enough memory to close the app on a phone or iPad.
+- **Add Content from the game chooser** no longer asks "Which Game?" for each episode of a new add-on game's zip.
+- **Data Management's lists** (Mark as Finished, Mark Trophies, Delete and Export Episodes) list a one-episode add-on
+  game's episode instead of opening it.
+- **SHS '07's stories told through one character** (Out of this World Fashions, Revenge of the Geeks, Science Camp, The
+  Tea Leaf) make their lead the player, and Rock Band, Part 2 makes Spud the player.
 
 ## Upgrading
 
-- **Saves:** v1.2.1 saves are a newer format. Saves from v1.2.0 and earlier load as they are. v1.2.0 keeps a v1.2.1
-  save rather than deleting it, but can't load it, so Back Up Progress first if you might go back.
-- **Sync Devices:** both devices need v1.2.1.
-- **Read counts:** after updating, every episode is counted once in the background.
-- **Add-ons:** a newer version of an episode replaces the older copy when imported and keeps your marks; a game in
-  progress in the old copy can't move to it. Claire Hart's speakers show in SHS HD's look in their colours with the
-  newer add-ons (Classic revision 4, Secret in the Shadows revision 6); the earlier ones show them gray.
+- **Saves:** v1.2.2 saves are the same format as v1.2.1's, so they load in either version.
+- **Sync Devices:** v1.2.2 can sync with v1.2.1, but update both devices to see the same stories and fixes.
+- **Read counts:** after updating, every episode is counted once more in the background.
+- **Add-ons:** the newer add-on revisions carry the Help pages, answer marks and the fixes above; Restore SD Scenes
+  needs SD Portraits revision 4. A newer version of an episode replaces the older copy when imported and keeps your
+  marks; a game in progress in the old copy can't move to it.
 
 ## Downloads
 
@@ -97,7 +87,7 @@ finds its place. On the iPad the episode grid scrolls at 55-60 frames a second i
 - **Episode Creator:** `shshd-runtime-creator-<version>-<platform>` archives, for the platforms whose build passed.
   Its first launch is the same as the player's.
 - **Android:** `shshd-runtime-<version>-android.apk`, for Android 7.0 or newer. Sideload it; it isn't on the Play
-  Store. It installs over v1.2.0 and keeps your data.
+  Store. It installs over v1.2.1 and keeps your data.
 - **iOS:** `shshd-runtime-<version>-ios-arm64-unsigned.ipa`. It's unsigned: sign it with your own Apple ID
   or a signing tool before installing.
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (shshd-runtime)
+## 1.2.2 (shshd-runtime)
 
 ### Added
 
