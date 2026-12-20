@@ -121,8 +121,8 @@ uv run --locked --extra desktop exp-tool play --library /path/to/my-shs-library 
 
 For an SHS IPA, replace `--apk /path/to/game.apk` with `--ipa /path/to/game.ipa`.
 Optionally add `--music-apk /path/to/game.apk` to supply its missing original
-music. For an existing IPA library, use **Options → Content Library → Add APK
-Music** or `exp-tool add-music --apk /path/to/game.apk --library /path/to/library`.
+music. For an existing IPA library, drop the APK onto the window (the classic menu also has
+**Options → Content Library → Add APK Music**) or use `exp-tool add-music --apk /path/to/game.apk --library /path/to/library`.
 The IPA remains the base package; its assets and installed original fonts take
 precedence. See [optional APK music](IPA.md#optional-apk-music) for the exact scope.
 
@@ -156,12 +156,14 @@ uv run --locked exp-tool play --library /path/to/my-shs-library --episode "The_N
 `--no-audio` disables playback. These are runtime JSON saves; original game
 saves are not supported.
 
-**Options → Episode title language** selects English, French, Italian, German
+**Options → General → Preferred Language** (it was Episode Titles) selects English, French, Italian, German
 or Spanish titles where supplied, with English/filename fallback for empty
 slots. `exp-tool list` follows the saved preference; `--title-language en|fr|it|de|es`
 overrides it without writing preferences. Search accepts all supplied titles.
-The inspected game files contain English story text; selecting a title slot
-does not translate dialogue or menus. Saves and live progress stay compatible.
+The inspected game files contain English story text; a title slot does not
+translate SHS or CoD dialogue or menus (the same choice does pick the story language of
+add-ons that carry translations: DSiWare, SHS '11 and Creator episodes; `languages.language_settings`).
+Saves and live progress stay compatible.
 See [the localization evidence](MAIN_MENU.md#episode-title-languages).
 
 | Input | Action |
@@ -426,15 +428,6 @@ School's red-haired player or Madame Fortuna). Backgrounds are never affected.
 An original is drawn at twice its size, as `fill` draws a standard picture,
 so the ring and layout stay the same.
 
-**SD Background Tints** (Options › Look; SHS, offered only with the
-`shssd` add-on; owner, 2026-11-25) shows an HD episode's scenes tinted as its
-story's standard release showed them: 34_Andy_Cannelloni_PI's noir scenes and
-green hallway, 38_The_Prince_Plot_Part_2's noir. The map's
-`TINTS_OF_EPISODE` lists them per HD episode and resource, matched to the
-standard release scene by scene, so the same HD picture in another story
-(The Break Up, Big Man On Campus...) stays as it is. The tinted picture is
-the twin store's recreated one (`hd_effects`), fitted from the standard
-picture the add-on carries (`EpisodeResources._sd_tint`).
 - A standard episode keeps its own portrait instead of the HD twin.
 - An HD episode needs the original from elsewhere. The map's `SD_OF` names
   it for each HD portrait, and `SD_OF_EPISODE` an episode's own where its
@@ -448,6 +441,16 @@ picture the add-on carries (`EpisodeResources._sd_tint`).
   (`BANK_PORTRAITS`); no bank portrait's pair is a redesign.
 - A portrait whose original the player has nowhere stays HD.
 
+**SD Background Tints** (Options › Look; SHS, offered only with the
+`shssd` add-on; owner, 2026-11-25) shows an HD episode's scenes tinted as its
+story's standard release showed them: 34_Andy_Cannelloni_PI's noir scenes and
+green hallway, 38_The_Prince_Plot_Part_2's noir. The map's
+`TINTS_OF_EPISODE` lists them per HD episode and resource, matched to the
+standard release scene by scene, so the same HD picture in another story
+(The Break Up, Big Man On Campus...) stays as it is. The tinted picture is
+the twin store's recreated one (`hd_effects`), fitted from the standard
+picture the add-on carries (`EpisodeResources._sd_tint`).
+
 ### Story Corrections (this fork)
 
 **Story Corrections** (Options › Reading; On; ROADMAP 3.61) shows the original SHS and Cause of Death stories with
@@ -456,7 +459,11 @@ approved sets and their rules are kept outside the repository). The fixes ship a
 `story_corrections_data.py`, written by `tools/export_story_corrections.py`: for each corrected line, a digest of its
 exact script text and its edits, and the episodes (by original file name, `episode_split.table_name`) it belongs to.
 No story text is in the repository. The export checks every edit against both libraries and stops on any line no
-script has.
+script has. The add-on games read so far ('07, '08, New Rules, X360, '11, Surviving Hollywood and both Claire
+Hart games), and Football Star and Battle of the Schools, which the first read missed, are covered the same way, by
+their packs' episodes (the export's `SHS_ADDON_PACKS`, `COD_ADDON_PACKS`); a line exactly the same as a corrected original's takes that fix
+there too. An episode made in the Creator can carry its own fixes (resource 11, `episode_corrections`; [SCHEMA.md](SCHEMA.md)),
+joined to the table at each start (`Session._set_corrections`).
 
 - The fixes apply only to what is shown: `EngineState.substitute(display=True)` corrects a line before names go in,
   so scripts, comparisons, the read marks and saves keep the native text. A thought or an emphasised line is matched
@@ -495,8 +502,8 @@ script has.
     keeps the script it was made with (`script_as_saved`): the switch reaches a script from its next start. The
     static passes (read counts, the tree) see the shipped scripts, so the restored lines are read without counting.
     April Fools' free Easter story is not restored: it is the standard Easter Egg Hunt episode.
-- Translations (the add-on games) will take their fixes through the same layer, keyed by their own episodes, so the
-  switch can always show the original wording.
+- Translations (the add-on games) take their fixes through the same layer, keyed by their own episodes, and their
+  episodes are left as built, so the switch can always show the original wording.
 
 ### Authored answer marks (this fork)
 
@@ -733,7 +740,7 @@ the animation's `expression_committed`, the portraits' `from_asset_id`); the
 animation keeps this fork's uncapped `age_ms` for HD's emotion effects. An HD build's saved notice clock may also run past Android's
 lifetime, to the HD letters' start plus their own lifetime. Version 26 adds
 `engine.notice_mode`, the portrait side (1 or 2) those letters started on, which they keep on later lines; older
-saves load with 0, following the current portrait. Version 27 adds exp-runtime v0.6.x's fields (upstream's own versions 22-26, described below in their terms): music and effect playheads (`music_serial`, `music_stop_ms`, `music_playback`, `sound_playback`), the scene-transition state and its random stream, bitmap/widget text history, the choice entrance clock, expression layers and the minigame effects; older saves take their defaults without inventing missing history, and an IPA library's older save reflows its typography. This fork's player does not fill the audio playheads yet (its music is `music_stream.py`'s). The scene transition is the session's: Android SHS's tick boundary, or with an HD bundle (and in CoD) `fade_transition.FadeTransition`, whose fields (`selector`, `phase`, `elapsed_ms`, `result`, `random_state`) are saved; the player only draws it. Version 28 adds each dialogue line's expression request time (`dialogue_animation.expression_ms`: 1 ms in SHS HD and CoD, whose dialog requests the expression on its first tick, issue #2; 1000 ms on Android); older saves take 1000 ms, the time they were made with. Version 29 adds an open portrait picker's slot positions (`character_picker.positions`), which a translated pack may set its own way (the SHS profile's `TRANSLATED_PICKER_LAYOUTS`); older saves take the native slots. Version 30 adds New Rules' minigame arena while it is open (`engine.nr_arena`, `nr_arena.py`) and, for a story running beside a linked segment (New Rules' minigame library), that segment's data (`vm.linked_data`); older saves never had an arena open. Version 31 adds the X360 translations' slot machine (`engine.x360_slot`), 32 the leash game (`x360_leash`), 33 the jewel puzzle (`x360_puzzle`), 34 Diss Practice (`x360_diss`) and 35 a storyboard cutscene (`cutscene`). Version 36 adds SHS '11's Memory and Reflex (`shs11_memory`, `shs11_reflex` and their tutorial flags), and version 37 Memory's `grid`, for one that stands in for a word grid. Version 38 adds the BREW games' catch game (`brew_catch`), 39 the scripts waiting for a nested one to end (the top-level `nested`, service 223), 40 the Monday Planner's Diss Battle (`x360_battle`) and 41 the word grid's part score (`grid_part_score`, `word_grid.part_score`, service 224). An older save never had any of them open. Version 42 gives the leash game its swings and its cast's animation (`x360_leash`: `level_max`, `level_min`, `last_script`, `cast_anim`, `cast_ms`, `cast_from`, `cast_from_ms`, `cast`); an open one in an older save takes its level as both, no script run, the cast idling and not drawn. Version 43 adds story-object pictures (`story_objects_due`, `story_objects`, `story_objects_speaker`, service 225); an older save showed none. Version 51 adds the History page (`history`, below); version 52 the game store (`engine.store`, [the game store](#the-game-store-this-fork)), empty in an older save; version 53 High School Story's bubble game (`engine.hss_bubbles`, [ENGINE_ABI.md](ENGINE_ABI.md)), never open in an older save. The fork keeps the `shs-runtime-save` marker; upstream's
+saves load with 0, following the current portrait. Version 27 adds exp-runtime v0.6.x's fields (upstream's own versions 22-26, described below in their terms): music and effect playheads (`music_serial`, `music_stop_ms`, `music_playback`, `sound_playback`), the scene-transition state and its random stream, bitmap/widget text history, the choice entrance clock, expression layers and the minigame effects; older saves take their defaults without inventing missing history, and an IPA library's older save reflows its typography. This fork's player does not fill the audio playheads yet (its music is `music_stream.py`'s). The scene transition is the session's: Android SHS's tick boundary, or with an HD bundle (and in CoD) `fade_transition.FadeTransition`, whose fields (`selector`, `phase`, `elapsed_ms`, `result`, `random_state`) are saved; the player only draws it. Version 28 adds each dialogue line's expression request time (`dialogue_animation.expression_ms`: 1 ms in SHS HD and CoD, whose dialog requests the expression on its first tick, issue #2; 1000 ms on Android); older saves take 1000 ms, the time they were made with. Version 29 adds an open portrait picker's slot positions (`character_picker.positions`), which a translated pack may set its own way (the SHS profile's `TRANSLATED_PICKER_LAYOUTS`); older saves take the native slots. Version 30 adds New Rules' minigame arena while it is open (`engine.nr_arena`, `nr_arena.py`) and, for a story running beside a linked segment (New Rules' minigame library), that segment's data (`vm.linked_data`); older saves never had an arena open. Version 31 adds the X360 translations' slot machine (`engine.x360_slot`), 32 the leash game (`x360_leash`), 33 the jewel puzzle (`x360_puzzle`), 34 Diss Practice (`x360_diss`) and 35 a storyboard cutscene (`cutscene`). Version 36 adds SHS '11's Memory and Reflex (`shs11_memory`, `shs11_reflex` and their tutorial flags), and version 37 Memory's `grid`, for one that stands in for a word grid. Version 38 adds the BREW games' catch game (`brew_catch`), 39 the scripts waiting for a nested one to end (the top-level `nested`, service 223), 40 the Monday Planner's Diss Battle (`x360_battle`) and 41 the word grid's part score (`grid_part_score`, `word_grid.part_score`, service 224). An older save never had any of them open. Version 42 gives the leash game its swings and its cast's animation (`x360_leash`: `level_max`, `level_min`, `last_script`, `cast_anim`, `cast_ms`, `cast_from`, `cast_from_ms`, `cast`); an open one in an older save takes its level as both, no script run, the cast idling and not drawn. Version 43 adds story-object pictures (`story_objects_due`, `story_objects`, `story_objects_speaker`, service 225); an older save showed none. Version 44 adds Claire Hart's hidden-object round (`claire_round`), 45 a dialogue page's Text Animation (`dialogue_animation`'s `text_mode`, `wipe_lines`, `wipe_ms`; an older save's page types letter by letter), 47 Secret in the Shadows' story photo (`story_photo_due`, `story_photo`, `story_photo_lines`), and 48-50 that round's source, an add-on's generic options and its refilling Hint ([ENGINE_ABI.md](ENGINE_ABI.md)). Version 51 adds the History page (`history`, below); version 52 the game store (`engine.store`, [the game store](#the-game-store-this-fork)), empty in an older save; version 53 High School Story's bubble game (`engine.hss_bubbles`, [ENGINE_ABI.md](ENGINE_ABI.md)), never open in an older save. The fork keeps the `shs-runtime-save` marker; upstream's
 `exp-runtime-save` saves are not accepted, because the same version numbers
 describe different fields there. Version-number references below that concern
 IPA libraries and survey receipts are upstream's numbering. JSON fields are:
@@ -1346,7 +1353,7 @@ character's name and portrait; thought prefixes add parentheses. Ordinary
 choices use the supplied screenshot layout and APK artwork. Episode/week title
 screens now use their original glyph fonts, layout and entrance animations.
 Name-entry screens use native APK layouts, bitmap fonts, and error artwork,
-with SDL keyboard input. Dialogue portraits scale in/out and
+with SDL keyboard input (a controller gets an on-screen keyboard, `onscreen_keyboard.py`). Dialogue portraits scale in/out and
 names fade while text reveals; backgrounds pan to the native speaker-side
 alignment over 250 ms, with script-controlled fixed alignment and saved motion.
 Basic music/SFX playback is supported. NPC relationship icons use original assets, cache writes, sounds,

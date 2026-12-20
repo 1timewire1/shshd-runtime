@@ -166,7 +166,8 @@ Let `steps = floor(elapsed_ms * 30 / 1000)`. Width must be
 must be open; an open gate requires at least one step and width greater than
 245. Fast reveal can leave width 320 with a closed gate until the next update.
 The saved strings and numeric fields must match the retained service-8 frame
-and current host substitutions.
+and current host substitutions; with this fork's Story Corrections either the
+corrected or the native form matches (`_title_forms`, [RUNTIME.md](RUNTIME.md)).
 
 Versions 1–10 have no entrance history. A pending title migrates to
 `{elapsed_ms:4000, reveal_width:320, ready:true}`, preserving its previous

@@ -89,6 +89,9 @@ separate low dash; no scene-specific positioning is used.
 The title plaque is at `(13,117)`, with title string 76 or 77. The paragraph
 origin is `(32,152)` in a 256-pixel column; its native node is four nominal
 lines high. The renderer preserves the supplied paragraph and color markers.
+Both renderers (this fork) draw the paragraph through `engine.shown_raw`, so
+Story Corrections applies to it, and word the header's and title's touch
+prompts for the input in use (`addon_help.prompt`: Touch, Click or Pick).
 The legend reads the current play table in its supplied order, including
 zero-weight rows, excluding codes -6, -5, 5, 6 and 7. It spaces the remaining
 icons across 217 pixels, starting from local X 45. Its labels are strings

@@ -112,7 +112,7 @@ Bytes outside `0x00`–`0x62` are stored without an operand by the inspected loa
 
 ### 2.3 Linked segments
 
-`previous_*` names reflect the existing decoder API; the native fields act as **split boundaries**. `previous_code_count` is the boundary between primary and secondary instruction arrays; `previous_data_count` is the analogous data-word boundary. The lossless decoder labels the newly read instructions starting at `previous_code_count`.
+`previous_*` names reflect the existing decoder API; the native fields act as **split boundaries**. `previous_code_count` (the decoder's `previous_instruction_count`) is the boundary between primary and secondary instruction arrays; `previous_data_count` is the analogous data-word boundary. The lossless decoder labels the newly read instructions starting at `previous_code_count`.
 
 When `previous_flag` is nonzero, the native loader records these boundaries and moves the newly read arrays into secondary slots. It clears the primary pointers after moving them; earlier primary arrays have already been freed in this routine. The flag alone therefore does **not** preserve the previously loaded script. A separate loading/attachment sequence must supply the primary segment. That sequence and its entry PC have not been verified.
 

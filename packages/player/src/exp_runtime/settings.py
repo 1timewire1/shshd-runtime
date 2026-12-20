@@ -50,7 +50,7 @@ class AppSettings:
         # Hidden (2026-11-27, for timing on the g54): how Choice Hints' worker shares the frames (desktop_choice.WORKER_MODES):
         # "touch" (the default) or "frames" (frames first all the time, the worker running only between them).
         self.hint_worker = None
-        # The chooser's All Episodes list's sort (ROADMAP 3.68; episode_sorting.ALL_EPISODES_SORTS), None for Reading Order
+        # The chooser's All Episodes list's sort (ROADMAP 3.68; episode_sorting.ALL_EPISODES_SORTS), None for By Game (0462cfc4)
         self.all_episodes_sort = None
         try:
             data = json.loads(self.path.read_text(encoding='utf-8'))

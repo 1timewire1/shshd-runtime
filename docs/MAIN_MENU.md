@@ -32,7 +32,7 @@ yield IDs and must never be fed into the engine-service dispatcher.
 | 10003 | OnDemand | 91 | All local episodes |
 | 10005 | MoreGames | 252 or 253, depending on ad state | Switch Game; checkpoint progress and open the game chooser (owner, 2026-11-28) |
 | 1006 | Options | Gear artwork | General, Display, Reading, Sound, Controller, Play Aids, Marks, Look, Add-Ons and Data Management (HD; General and Extras until ROADMAP 3.70), or the Android menus' Music/Sound, update checks, episode title language and library controls |
-| 10007 | Help/About | Info artwork | Player controls, runtime version and GitHub project link |
+| 10007 | Help/About | Info artwork | Player controls, runtime version and GitHub project link; in an add-on game, its add-on's own Help pages (ROADMAP 3.72) |
 | 10008 | DisableAds | 300 | Omitted; no advertising or purchase system |
 
 `0008cfe4` checks native save availability; `0008ce68` distinguishes the New
@@ -294,8 +294,8 @@ copying run on a worker; the render/event loop continues at 60 Hz.
 
 An initial drop containing one IPA and one APK uses the IPA as the base game
 and the APK only for its verified missing music. An existing IPA library also
-accepts a single dropped APK or the **Add APK Music** file picker, which filters
-for `.apk` files. The library panel shows the missing track count and offers
+accepts a single dropped APK or, in the classic menu, the **Add APK Music** file picker, which
+filters for `.apk` files (the HD menus have no row for it: drop the APK). The library panel shows the missing track count and offers
 the action only while tracks are absent. Music import preserves the live story,
 checkpoints and loaded audio; Resume retries a cue whose earlier load failed.
 See [IPA.md](IPA.md#optional-apk-music) for asset precedence and manifest version 3.
@@ -332,7 +332,7 @@ and reports the write error. See the [exit contract](STORY_SERVICES.md#episode-e
 | --- | --- |
 | `player.json` | `{version:1, selected:SHA256, music:bool, sound:bool, order:"episode"\|"title", preferred_language:"en"\|"fr"\|"it"\|"de"\|"es"}`; old files default to episode order and English, or (from before Preferred Language, 2026-11-18) take the first of `title_language`, `dsi_language`, `shs11_language` and `story_language` that isn't English (`languages.preferred_from`). `names` (object of `$KEY` to string, at most 4096) is the name table every episode shares ([RUNTIME.md](RUNTIME.md#names-shared-across-episodes)); since ROADMAP 3.69 each add-on game keeps its own table ([RUNTIME.md](RUNTIME.md#one-table-per-game-this-fork)). `finished` (sorted list of episode ids, this fork's, 2026-11-19): the episodes played to their end once, whose play / pause icon in Now Airing and Episodes On Demand is green (a newer copy takes the mark of the copies it replaced, its `carries`); filled in from saves left at a story's end, carried by Back Up / Restore Progress and Sync Devices (added to the receiver's), cleared by Delete All Saves |
 | `saves/<episode-sha>.shs-save.json` | Existing manual F5/F9 slot, [runtime save schema](RUNTIME.md#runtime-save-schema) |
-| `settings.json` (the app's data folder, not a library) | `{version:1, check_for_updates:bool, preferences:{...}, start_in:"auto"\|"games"\|"shs"\|"cod" (default "auto"), last_game:"shs"\|"cod"\|null}`. `preferences` holds the Options both games share (`menu.SHARED_PREFERENCES`), which override `player.json`'s copies; an older file with only `check_for_updates` still reads. Also `aspect_ratio` ("3:4"\|"2:3"\|"9:16"\|"fit"\|null: Display's Aspect Ratio, this device's own), `all_episodes_sort` (the chooser's All Episodes sort), `backup_folder` and `export_folder` (Data Management's folders, null for the default) and the hidden `test_channel` port |
+| `settings.json` (the app's data folder, not a library) | `{version:1, check_for_updates:bool, preferences:{...}, start_in:"auto"\|"games"\|"shs"\|"cod" (default "auto"), last_game:"shs"\|"cod"\|null}`; `start_in` and `last_game` also take an add-on game's chooser key (`shs/nr`). `preferences` holds the Options both games share (`menu.SHARED_PREFERENCES`), which override `player.json`'s copies; `per_game` (chooser key to its own values of `menu.PER_GAME_PREFERENCES`) the settings each game keeps for itself; `played` (chooser key to when an episode of it was last started) the chooser's order. An older file with only `check_for_updates` still reads. Also `aspect_ratio` ("3:4"\|"2:3"\|"9:16"\|"fit"\|null: Display's Aspect Ratio, this device's own), `all_episodes_sort` (the chooser's All Episodes sort), `backup_folder` and `export_folder` (Data Management's folders, null for the default), the hidden `test_channel` port and the hidden `hint_worker` ("touch"\|"frames", how Choice Hints' worker shares the frames) |
 | `saves/<episode-sha>.shs-auto.json` | Automatic checkpoint on menu return and application exit, same schema |
 
 Preferences and saves use temporary files plus atomic replacement. Resume after
@@ -637,7 +637,10 @@ add-on that asks for it), mark an answer wrong when it only brings the player ba
 changed, and the others right, a quick run of picks counting as one puzzle. Typed answers (below) are hinted in every game. It applies to ordinary
 choices, including their actual randomized/custom return values. Service 71
 word quizzes use the current deal's explicit good/bad weights, including bad
-answers at score zero and duplicate words with different weights.
+answers at score zero and duplicate words with different weights. Authored
+marks (an add-on's `choice_marks`, and `choice_marks_data.py` for the original
+SHS and CoD episodes; ROADMAP 3.44, 3.77) take the place of the preview's guess
+for the answers they name ([RUNTIME.md](RUNTIME.md#authored-answer-marks-this-fork)).
 
 **Options → Cheats → Ask to skip mini-games** (HD Options: "Ask to Skip
 Mini-Games") is another authored, opt-in preference, off by default:
@@ -974,7 +977,8 @@ The file browser is drawn here too (`draw_browser`), for all seven kinds: Choose
 Add Content, Add APK Music, and the Backups and Exports folders. It is a tall card with:
 - the folder's path at the top (a tap lets you type one, and Enter opens it);
 - a strip with Up, and Default for the two folder settings;
-- the folder's entries as rows, with shape icons, scrolled by the wheel and Page Up / Down;
+- the folder's entries as rows, with shape icons, scrolled by the wheel and Page Up / Down; the arrow keys' (a
+  controller's D-pad's) highlight walks every row, scrolling it into view, and stays on its row when a page turns;
 - Back and, where a folder is what you choose, Use This Folder.
 
 Opened from an HD library, it wears that game's own card (`shell.pause`, SHS's or CoD's art and colours) over its main

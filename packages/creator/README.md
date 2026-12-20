@@ -3,7 +3,7 @@
 Optional visual desktop editor for new SHS and CoD episodes, from exp-runtime v0.6.0 (Josh Mcdaniel's EXP Runtime
 Creator), packaged under this fork's names. Author dialogue, choices, branches, characters, audio, minigames and
 translations, save portable projects and export native CSPUD/KiWi EXP files for SHSHD Runtime and the original
-games. Its add-on window makes SHSHD Runtime add-ons (shared pictures, sounds, looks, skins and rounds). Original-slot export preserves an existing episode's catalog IDs. Native KiWi loader/VM checks pass for SHS
+games. Its add-on window makes SHSHD Runtime add-ons (shared pictures, sounds, looks, skins, rounds and Help pages). Original-slot export preserves an existing episode's catalog IDs. Native KiWi loader/VM checks pass for SHS
 Android, SHS iOS and CoD iOS; full original-app playback remains unverified.
 
 Install the desktop editor from a source checkout, then launch it:

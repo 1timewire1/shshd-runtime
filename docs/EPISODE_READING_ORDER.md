@@ -32,7 +32,7 @@ matched by hand:
 | Premium Content: Holiday Tales | its five stories (the library's episodes released 2012-01-12), in pack order |
 | The Floating Isle | The Super New Girl 2 |
 | Getting Over Howard | Special: Getting Over Howard |
-| SHS Novel + Bonus Chapter | Surviving High School: The Novel, the novel's Extended adaptation, Special Novel Chapter |
+| SHS Novel + Bonus Chapter | Surviving High School: The Novel, the novel's Extended adaptation (or the Complete book that replaced it), Special Novel Chapter |
 | A New Start Season 1 | Season 1: A New Start (the season's only copy) |
 | A Fallon Christmas | 7: A Fallon Family Christmas |
 | The Debutante Dance, Part 1 / 2 | 7: Debutante Dance, Part 1 / 8: Debutante Dance, Part 2 |
@@ -44,7 +44,8 @@ matched by hand:
 | Battle of the Schools: Sierra's Challenge / Lauren's Story / Peter's Challenge / Matteo's Date | Sierra's Challenge / Lauren's Story / Peter's Story / Matteo's Date |
 | SHS Novel 2 | none: the second novel is not an episode |
 
-That gives 273 library titles in order.
+That gives 273 library titles in order (the table below; its row 188 holds Extended and Complete, both in
+`READING_ORDER`, since a library may still hold Extended).
 
 **Split Packs** (owner, 2026-12-05; `pack_split.py`) added the episodes split out of packs, which the table below
 doesn't list. They follow their pack: 6: Christmas Stories just before Troublemakers 2, Troublemakers 3's eight

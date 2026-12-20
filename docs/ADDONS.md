@@ -115,8 +115,8 @@ Hart ones on 2026-11-25). The DSi add-on has none yet.
 
 ### `shsnr`: New Rules
 
-Required by every [New Rules](NEW_RULES.md) translation. Revision 6, about 45 MB; the stories ask for revision 3, since 4
-adds only the main menu's art, 6 only its [picker icon](#picker-icons) and 5 only the arena's own info box (layout 23 and its hourglass in the skin;
+Required by every [New Rules](NEW_RULES.md) translation. Revision 7, about 45 MB; the stories ask for revision 3, since 4
+adds only the main menu's art, 6 only its [picker icon](#picker-icons), 7 only its [Help pages](#help-pages) and 5 only the arena's own info box (layout 23 and its hourglass in the skin;
 [NEW_RULES.md](NEW_RULES.md)), which an older revision draws as a bubble.
 
 | Resources | What |
@@ -139,7 +139,7 @@ python tools/translate/translate.py newrules addon --pud RES_LARGE_PUD --x1i X1I
 
 ### `shsx360`: the cancelled Xbox 360 game
 
-Required by the four [X360](X360.md) stories, and read optionally for New Rules' X360 Arena Skin. Revision 24, about 48 MB (24 recuts the Diss Battle's music to loop cleanly; 23 added only its [picker icon](#picker-icons)).
+Required by the four [X360](X360.md) stories, and read optionally for New Rules' X360 Arena Skin. Revision 25, about 48 MB (25 adds only its [Help pages](#help-pages); 24 recuts the Diss Battle's music to loop cleanly; 23 added only its [picker icon](#picker-icons)).
 Revision 22 moves Josh's dance and the leash game's cast into their own add-on, [`shsx360anim`](#shsx360anim-the-x360-animations)
 (owner, 2026-11-18), so this one is about half the size; no story needs them. Revision 21 added the leash game's cast (89 MB
 with it), revision 20 the dance under each room's own lights ([X360.md](X360.md#joshs-dance)).
@@ -195,8 +195,8 @@ for; it must match `LEASH_CAST_PLACES`.
 
 ### `shs11`: Surviving High School '11
 
-Required by the five [SHS '11](SHS11.md) stories, and read optionally for its Memory in place of letter grids. Revision 4, about 9 MB;
-the stories ask for revision 2, since 3 adds only the main menu's art and 4 its [picker icon](#picker-icons). Its pack is 31600.
+Required by the five [SHS '11](SHS11.md) stories, and read optionally for its Memory in place of letter grids. Revision 5, about 9 MB;
+the stories ask for revision 2, since 3 adds only the main menu's art, 4 its [picker icon](#picker-icons) and 5 its [Help pages](#help-pages). Its pack is 31600.
 
 | Resources | What |
 | --- | --- |
@@ -215,9 +215,9 @@ python tools/translate/translate.py shs11 --art IT_480X800_JAR --english N73_JAR
 
 ### `shsbrew`: the BREW games
 
-Required by every translated [BREW](BREW.md) story (126: the '08 Campaign, the Classic stories, the M.A.S.H. packs and Fall
-'06), under either game's badge. It holds all their art and music, and the stories hold only their scripts. Revision 15 (2026-12-01, shipped with the fixed Chips Ahoy!),
-about 19.3 MB; the stories ask for revision 7 (Theme Park's card 11), since the later ones only redraw pictures or add the
+Required by every translated [BREW](BREW.md) story (125: the '08 Campaign, the Classic stories, the M.A.S.H. packs and Fall
+'06), under either game's badge. It holds all their art and music, and the stories hold only their scripts. Revision 17
+(15, 2026-12-01, shipped with the fixed Chips Ahoy!), about 19.3 MB; the stories ask for revision 7 (Theme Park's card 11), since the later ones only redraw pictures or add the
 main menu's art and (14) the [picker icons](#picker-icons), '07's and '08's. Revision 16 adds the games' Help pages, and
 revision 17 (2026-12-18) the apple Valentine's Day dodges (26366), which that story asks for ([BREW.md](BREW.md)).
 
@@ -250,7 +250,7 @@ python tools/translate/translate.py brew --base-08 GAME_08_FOLDER --base-07 MODU
 ### `shshw`: Surviving Hollywood
 
 Optional for the BREW Classic *Surviving Hollywood Preview* (31100, 73), and required by Surviving Hollywood's own chapters
-(pack 31700, [HOLLYWOOD.md](HOLLYWOOD.md): the Lite revision 4, *The Bright Lights* revision 8). Revision 9, about 4.2 MB (9 adds only its [picker icon](#picker-icons)).
+(pack 31700, [HOLLYWOOD.md](HOLLYWOOD.md): the Lite revision 4, *The Bright Lights* revision 8). Revision 10, about 4.2 MB (9 adds only its [picker icon](#picker-icons), 10 only its [Help pages](#help-pages)).
 Built from the Surviving Hollywood demo's 240 × 320 jar (1.0.2): its painted portraits, its backgrounds, its dialogue panel as
 the frame, its music, its catch game's look, its status bar's moon and sun (revision 5: the full chapter's daytime badges) and
 its soft key's phone (revision 8: the journal's badge); and from the low-end 1.0.4 (88K) demo's jar, its eight silhouettes
@@ -597,8 +597,8 @@ Optional, for the translated cases (pack 31500): Classic's hidden-object rounds 
 (Other Games/docs/CLAIRE_HART_ROUNDS_PLAN.md). Without it, or with Use Translated Mini-Games off, a round is the case's
 narrated stand-in line. `tools/translate/claire_rounds_addon.py` writes it (via `claire_hart.py rounds`), streaming the archive
 to disk as it goes (`write_exp`); `tools/translate/claire_rounds_check.py` redraws every scene from it and compares each with
-Classic's own `template.png`. Revision 3 (2026-12-02) adds How To Play's pages (`claire_hart.py rounds --patch`); it is the
-rounds tester zip's.
+Classic's own `template.png`. Revision 3 (2026-12-02) adds How To Play's pages (`claire_hart.py rounds --patch`); revision 4
+(2026-12-17) words How To Play by input, adds its skill bonus line and the game's [Help pages](#help-pages).
 
 ```sh
 python tools/translate/claire_hart.py rounds --mirror CLAIRE_HART_DIR --out OUT_DIR [--scenes A,B] [--workers 3]   # FFmpeg on PATH
@@ -663,7 +663,7 @@ Optional, for the sequel's translated cases (pack 31900): its hidden-object roun
 (Other Games/docs/CLAIRE_HART_SHADOWS_ROUNDS_PLAN.md), on the sequel's own round screen (`desktop_shadows_round.py`), its HUD
 placed from build 232's round scene. `tools/translate/claire_hart_shadows_rounds.py` writes it (`claire_hart_shadows.py
 rounds`; `--story` takes the scenes' bases from `ch2`, `--patch` gives a revision 1 build How To Play, its rounds' new keys and
-its HUD cut again without the hour-long build). Revision 2.
+its HUD cut again without the hour-long build). Revision 3 (2026-12-17: only the game's [Help pages](#help-pages) added).
 
 ```sh
 python tools/translate/claire_hart_shadows.py rounds --mirror CH2_DIR --out OUT_DIR --story OUT_DIR/CH_Shadows.exp   # FFmpeg on PATH
@@ -926,7 +926,7 @@ the unofficial-project notice, the runtime links and the parent game's special t
 place of a paragraph `~ours~`), and this player's version, the upstream runtime's and the licence line at the end. The pages
 themselves are the original games' text, so they're written outside the project and packed by
 `tools/translate/addon_help_pages.py` (each add-on builder includes them when they're on hand). They ride in shsbrew
-(`brew07`, `brew08`), shsnr, shs11, shsx360, shshw, and in Claire Hart's rounds add-ons (`chc`, `ch2`). In the Creator,
+(`brew07`, `brew08`), shsnr, shs11, shsx360, shshw, shshss (`hss`, revision 41), and in Claire Hart's rounds add-ons (`chc`, `ch2`). In the Creator,
 an add-on's **Help** page writes its own game's (under its game key: the Title Screen Look's, which the add-on window
 makes the add-on's id), with drafts to start from ([CREATOR.md](CREATOR.md#making-an-add-on)). They show only for an
 add-on game, one with a picker icon and a Title Screen Look.

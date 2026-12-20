@@ -134,7 +134,9 @@ Initial and subsequent imports already deduplicate identical EXP bytes by
 SHA-256 in both games. Alternate filenames are now retained as lookup aliases
 so renamed copies can match a catalog's original filename. Different EXP hashes
 remain distinct editions, even when their numeric IDs and titles are identical.
-They never replace an edition with existing progress.
+They never replace an edition with existing progress, except a copy carrying this
+fork's episode version (resource 5), which replaces older copies and asks first
+about one with a game in progress ([SCHEMA.md](SCHEMA.md#episode-version-extension-shshd-runtime)).
 
 The supplied 103 external CoD files contain 80 unique EXP hashes. The supplied
 catalog has 80 distinct records and names 79 of those 80 external episodes.
@@ -629,7 +631,8 @@ backgrounds never ran past the art in a 20-episode sample (0 of 2,974 frames).
   picture fades in.
 - **Not in the binaries: the curve.** zazatree's lighttouch recordings of Volume One (2026-10-23) fit
   kCAMediaTimingFunctionDefault best (rms .02-.04 against linear's .07-.10). `Desktop._location_change` uses it,
-  with the frame's placements (`'cover'` to the panned window) standing in for the iPhone's.
+  with the frame's placements (`'cover'` to the panned window) standing in for the iPhone's. If the new picture goes
+  away mid-fade (the pause menu over a scene change), the outgoing one finishes fading where it was placed.
 - **The card's black layer ("revealLocation")** is opacity (1, 1, 0) at keyTimes (0, .6, 1) over 3.0 s in both
   games. lighttouch shows the picture starting at 1.84 s. The runtime used 2.125 s before 2026-10-23.
 - **Not modelled: the Prologue's opening.** The recording shows its first narration ("You wake up somewhere cold
@@ -911,7 +914,8 @@ CoD's colours (`cod/hd_art.positional_frames`).
     Animations and Text Animation.
   - **Reading:** Autoplay Dialogue, Autoplay Speed, Skip Promos (both games, 2026-11-28: its page checks the kinds of
     promo to skip; CoD's leaves Faceplace Ads out), Allow Skip Ahead (Off / All Lines / Read Lines Only) and Allow
-    Undo (docs/MAIN_MENU.md). In CoD, Skip Promos passes the bundle, Facebook, Claire Hart, store and farewell
+    Undo (docs/MAIN_MENU.md), then Story Corrections (both games, 2026-12-16; docs/RUNTIME.md) and, in SHS with
+    the SD Portraits add-on, Restore SD Scenes. In CoD, Skip Promos passes the bundle, Facebook, Claire Hart, store and farewell
     lines wherever they come, each reviewed line by line (`promo_lines.py`; it replaced Skip Upsell Intros, which
     passed the 38 openings only).
   - **Sound:** Game Music and Sound FX, with their sliders, Simulated Vibration Sound and Vibration (on a device that

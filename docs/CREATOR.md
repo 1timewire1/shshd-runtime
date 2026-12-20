@@ -240,7 +240,7 @@ before them have neither. In MCP: `project_set_primary_addon` (library, addon or
 
 ### Making an add-on
 
-**New add-on…** on the toolbar makes one: its title, id (lower case letters, digits and `_`), game and a new folder.
+**New add-on…** on the toolbar makes one: its title, id (lower case letters, digits and `-`), game and a new folder.
 **Open add-on…** opens one again, or any folder `tools/addon_pack.py` takes. An add-on is that folder (`addon.json`,
 `features.json` and numbered files, as [ADDONS.md](ADDONS.md#writing-your-own) describes), and its window writes every
 change to it as you go: there's no Save.

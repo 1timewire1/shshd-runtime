@@ -48,7 +48,7 @@ class AddonFolderTests(unittest.TestCase):
         self.assertTrue(32300 <= default_pack('made') < 32700)
         with self.assertRaises(AddonFolderError):
             AddonFolder.create(self.root / 'made', 'made', 'Again', 'cod')       # (not empty)
-        for bad in (('Made', 'x', 'cod'), ('made', '', 'cod'), ('made', 'x', 'gba')):
+        for bad in (('Made', 'x', 'cod'), ('made', '', 'cod'), ('made', 'x', 'gba'), ('my_made', 'x', 'cod')):  # (_: the packer's ids have none)
             with self.subTest(bad=bad), self.assertRaises(AddonFolderError):
                 AddonFolder.create(self.root / 'other', *bad)
 

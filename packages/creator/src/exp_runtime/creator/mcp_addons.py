@@ -68,7 +68,7 @@ def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
     @write_tool(name='addon_create')
     def addon_create(addon: str, id: str, title: str, game: Literal['cod', 'shs']) -> dict:
         """Make a new add-on folder at `addon` (workspace-relative, new or empty): its id (2-24 lower case letters, digits,
-        _), title and game. An add-on is a folder of numbered files, addon.json and features.json (docs/ADDONS.md
+        -), title and game. An add-on is a folder of numbered files, addon.json and features.json (docs/ADDONS.md
         "Writing your own"); the addon_* tools fill it, check it and pack it."""
         with workspace.lock:
             try:

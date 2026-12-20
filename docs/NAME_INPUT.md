@@ -193,7 +193,8 @@ opens the desktop pause/save/load menu. Input stops while paused, unfocused,
 or displaying the alert. The cursor blinks on the desktop clock and the
 screen redraws each frame; neither affects the VM or saved clocks.
 
-Save version 12 is retained. An optional `pending.details.draft` must be a
+Saves have carried the draft since version 12 (the format is now version 53).
+An optional `pending.details.draft` must be a
 string on load. Old prototype drafts remain editable, but confirmation must
 pass the new rules. Drafts do not update `last_input` or dynamic strings until
 submission. Alert, keyboard visibility, and cursor phase are transient desktop
@@ -214,7 +215,8 @@ actual layouts, image packs, fonts, and menu strings. Local rendering checks
 are not a pixel comparison against a running original build.
 
 The mobile system keyboard is supplied through native host interfaces and
-is not reproduced as a drawn desktop keyboard. Android bitmap history now
+is not reproduced as a drawn desktop keyboard; the drawn on-screen keyboard
+above is only for controllers. Android bitmap history now
 follows `000d4f34/000d4658` (empty footer, title, prompt, name) and `000d3ae8`
 (name reassigned every active tick). The ordinary BMFont title-anchor rebuild
 does not update the custom global byte. The cursor's application-startup seed,

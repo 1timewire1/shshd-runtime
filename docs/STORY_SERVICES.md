@@ -500,7 +500,9 @@ and `%d` are formats, another `%x` keeps x without the percent sign, and the
 result is written to VM memory at a1. shshd-runtime: while an episode is shown
 in another language (Preferred Language: the DSi's, '11's), both services translate the
 format and the texts its `%s` takes before filling them in, so the line they
-make is in that language; message pages (service 33) are translated likewise.
+make is in that language; message pages (service 33) are translated likewise. With Story Corrections on, a line
+made by service 0, 22 or 25 keeps the script's text in the VM and is shown with its fix
+([RUNTIME.md](RUNTIME.md#story-corrections-this-fork)).
 
 Service 24 compares two raw texts and returns 1 for equality, otherwise 0.
 Service 25 copies both raw texts, concatenates them, and writes to the first

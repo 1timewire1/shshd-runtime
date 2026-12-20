@@ -60,13 +60,18 @@ carry them: the cases with `chc` inside, and the rounds add-on on its own. Large
   or a finger hides it (`Desktop._round_cursor_frame`, `_round_pad_key`).
   **How To Play** (`chcrounds` revision 3): the "?" at the top bar's right end shows eight pages as a case's narration
   looks (Claire's small ring on the narrator box, the text upright), over the round screen dimmed but for the part each
-  page explains; a tap finishes the line, then turns the page, and the round's clock waits meanwhile.
+  page explains; a tap finishes the line, then turns the page, and the round's clock waits meanwhile. From revision 4
+  its words follow the input (tap, click or pick).
   Without `chcrounds`, or with **Use Translated Mini-Games** off, a round is a narrated line: "Claire searches the Driveway and
   finds the Bracelet."
 - **Ask to Skip Mini-Games** offers each round with its prompt in Claire Hart's dress.
 - **A case's trophy** (both games, with their rounds add-on; owner, 2026-12-02): finish a case in one play with its rounds
   averaging four stars or more (a skipped round counts 0). The half-stars are each Level Summary's, kept in the engine's
   numbers under owner -30002 (`score_lines.note_round`), so a save carries them; the trophy shows wherever C4's do.
+- **Help & About** shows each game's own Help pages, which ride in its rounds add-on (`chcrounds` revision 4,
+  `ch2rounds` revision 3; [ADDONS.md](ADDONS.md#help-pages)); without it, the player's "In This Player" page and a short About.
+- **Story Corrections** (Options › Reading) covers both games' cases, the sequel's Case Journal included
+  ([RUNTIME.md](RUNTIME.md#story-corrections-this-fork)).
 
 ## Settings
 

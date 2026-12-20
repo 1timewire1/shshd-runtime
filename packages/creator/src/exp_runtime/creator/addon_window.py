@@ -47,7 +47,7 @@ class NewAddonDialog(QDialog):
         self.title = QLineEdit()
         self.title.setPlaceholderText('What players see: "Mystery Manor"')
         self.addon_id = QLineEdit()
-        self.addon_id.setPlaceholderText('2-24 lower case letters, digits and _: "manor"')
+        self.addon_id.setPlaceholderText('2-24 lower case letters, digits and -: "manor"')
         self.title.textEdited.connect(self.suggest_id)
         self.game = QComboBox()
         for key, name in GAME_NAMES.items():
@@ -73,7 +73,7 @@ class NewAddonDialog(QDialog):
     def suggest_id(self, title):
         import re
         if not self.addon_id.isModified():
-            self.addon_id.setText(re.sub(r'[^a-z0-9_]+', '', title.lower().replace(' ', '_'))[:24])
+            self.addon_id.setText(re.sub(r'[^a-z0-9-]+', '', title.lower().replace(' ', '-')).strip('-')[:24])
 
     def choose(self):
         path = QFileDialog.getExistingDirectory(self, 'Where the add-on goes')

@@ -367,6 +367,10 @@ The native routine also rewrites spacing within the panel's retained string:
 These are verified literal comparisons in the binary, not new episode-specific
 overrides. Character metadata and pending source text remain intact. Mode 3
 can retain the preceding panel string, including its spacing rewrite.
+This player keeps the rewrite to Android's bitmap name font
+(`DialogueLayout.native_spacing`): SHS HD's dialog has none of these strings,
+so with an outline face, a Story UI skin or the other game's look the panel
+keeps the name as the story has it.
 
 `fonts.layout_label` implements the relevant `FUN_0004dc20` flags: low bits
 1/2/3 mean left/center/right; `0x08` means vertical center, `0x0c` bottom;
@@ -729,6 +733,10 @@ Both heights are halved separately; using a strict bottom-edge anchor instead
 placed odd-height artwork one pixel too high in pygame. The shared
 `portrait_rect()` now applies the native center calculation to dialogue,
 choices and the picker. Mode 2 flips the character except for theme 3.
+(This fork: with Story Corrections on, a few SHS pictures drawn facing away
+from the centre come from the content layer already mirrored,
+`EpisodeResources._facing`; the mode-2 rule then applies as usual. See
+[RUNTIME.md](RUNTIME.md).)
 The original 128 × 150 portrait mask is applied
 before drawing; the portraits are no longer resized to an arbitrary 160 × 180
 desktop rectangle.
@@ -797,7 +805,10 @@ twice the 128 × 150 mask (`_scaled_mask`) -- what a real HD mask (resource 311)
 is -- so the cutout matches native halved-then-masked geometry while keeping
 the extra pixels for density. Previously such art fell back to the fixed mask
 size and any 1x consumer drew 226 × 256 portraits at 128 × 145 instead of
-113 × 128. The upstream paragraph follows.
+113 × 128. A standard picture the content layer drew at twice its size (SD
+Portraits, HD art's `fill`) is always 2x art (`shown_doubled`, read by
+`DialogueRenderer.portrait_source`), so a wide original is not squeezed into
+the mask's size. The upstream paragraph follows.
 
 The imported New Girl's 256 × 256 and 226 × 256 portrait variants use a
 documented compatibility conversion to half size before masking and horizontal

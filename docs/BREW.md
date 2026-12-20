@@ -2,7 +2,7 @@
 
 *Surviving High School* '07 and '08 ran on Qualcomm BREW phones, built by Centerscore. They share one engine and are a calendar simulation: a story schedules events on dates and times, and a day planner runs them. This fork is translating their stories into ordinary episodes.
 
-**State: complete** (2026-11-09). All 125 stories play: the whole '08 Campaign (63 stories, pack 31000), the 55 Classic stories and six M.A.S.H. packs as '07 (31100), and Fall '06 Football Season (31200), with the `shsbrew` addon (revision 15 now). Every story's scripted runs match the Tardy-Slip reference player's lines, speakers and menus on its tested answer paths. A story that met something new stopped on it instead of guessing; none does now. Episodes made in the Creator can take BREW as their primary add-on ([CREATOR.md](CREATOR.md#the-primary-add-on-and-extras)).
+**State: complete** (2026-11-09). All 125 stories play: the whole '08 Campaign (63 stories, pack 31000), the 55 Classic stories and six M.A.S.H. packs as '07 (31100), and Fall '06 Football Season (31200), with the `shsbrew` addon (revision 17 now). Every story's scripted runs match the Tardy-Slip reference player's lines, speakers and menus on its tested answer paths. A story that met something new stopped on it instead of guessing; none does now. Episodes made in the Creator can take BREW as their primary add-on ([CREATOR.md](CREATOR.md#the-primary-add-on-and-extras)).
 
 None of the games' code runs here, and no file of them ships with the runtime: `tools/translate` reads the player's own copies.
 
@@ -73,7 +73,7 @@ March %d` filled in with today's date (CS Idol), is said in BREW; here it's that
 
 ## Art and music
 
-**The Surviving Hollywood Preview** (Classic 73) can draw the Surviving Hollywood demo's own portraits, backgrounds, frame, music, catch game look and moon badge icon instead, from the optional `shshw` add-on, with the **Hollywood Art** switch (owner, 2026-11-13; [ADDONS.md](ADDONS.md#shshw-surviving-hollywood)). Its presentation record names them (`shw.preview_art`). Its welcome and dream scenes have a location of their own, and its music calls numbers of their own by role (`fix_hollywood_preview`), so the dream can be the red carpet while the club is the club floor, and BREW's one `action` cue can be three of the demo's. Version 5 (5: badges for one line only); version 4's lines are the same as version 1's on 85 answer paths (13,579 lines, choices and cards), only the dream's picture and the music numbers different.
+**The Surviving Hollywood Preview** (Classic 73) can draw the Surviving Hollywood demo's own portraits, backgrounds, frame, music, catch game look and moon badge icon instead, from the optional `shshw` add-on, with the **Use SHW Art in Preview** switch (Hollywood Art until 2026-11-19; owner, 2026-11-13; [ADDONS.md](ADDONS.md#shshw-surviving-hollywood)). Its presentation record names them (`shw.preview_art`). Its welcome and dream scenes have a location of their own, and its music calls numbers of their own by role (`fix_hollywood_preview`), so the dream can be the red carpet while the club is the club floor, and BREW's one `action` cue can be three of the demo's. Version 5 (5: badges for one line only); version 4's lines are the same as version 1's on 85 answer paths (13,579 lines, choices and cards), only the dream's picture and the music numbers different.
 
 All of it is in the addon, and stories hold only their scripts ([ADDONS.md](ADDONS.md#shsbrew-the-brew-games)).
 

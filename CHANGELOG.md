@@ -27,6 +27,30 @@
   share with a corrected smartphone story. Both Claire Hart games are covered too (about 2,900 lines), with their
   cut-offs written "--" and their search lines' common names in lowercase. The translations themselves are
   unchanged, so turning it off shows them as before.
+- **Game controllers everywhere they were missing** (ROADMAP 3.74): every window's buttons take the D-pad and confirm;
+  typed answers and names show an **on-screen keyboard** with only the keys the field takes (X erases, Y is Shift);
+  in an episode list X opens Sort, Y an info card and B closes either; hidden-object rounds (Claire Hart, Creator
+  rounds) have a **cursor** that taps, pans past the edge, zooms on the triggers, with Y for the Hint and X for the next
+  power-up; High School Story's bubble game grabs and throws with a held confirm; the Decision Tree and Faceplace wall
+  have a highlight (the Back button reaches them beside the game); and the file browser scrolls with its highlight.
+  **Android** now takes controllers too, and keeps the phone's keyboard closed while one is connected.
+- **Each add-on game's own Help** (ROADMAP 3.72): the pause and main menus' Help & About show the open add-on game's
+  pages (the original game's instructions, then "In This Player"), packed in its add-on (`help.json`, resource
+  26947): '07 and '08, New Rules, '11, the Xbox 360 prototype, Surviving Hollywood and both Claire Hart games. Their
+  About pages carry this project's notice, links and versions. Pages, prompts and the translated stories' own
+  instructions say tap, click or press A by the input in use (`addon_help.py`; a story's `$[...]` token), and SHS's and
+  Cause of Death's Help leave out Network and Push Notifications.
+- The Creator's add-on window has a **Help** page: the add-on game's pages with input braces, a Reads as preview, and
+  Start with the usual pages (How to Play, Rounds, Controls, About); MCP's `addon_help` does the same.
+- **Authored answer marks for Choice Hints** (ROADMAP 3.44, 3.77): answers whose effect only shows later (a quiz's
+  right answer, a choice that wins, loses or leads to a better or worse ending) are marked right/wrong or
+  better/worse, in the original SHS and Cause of Death stories (`choice_marks_data.py`, digests only) and in the
+  translated games (each add-on's `choice_marks`). Each was worked out from the script and checked in play.
+- **A trophy for every story** (ROADMAP 3.52): stories without a perfect-score line earn theirs on their best
+  ending's own line (either of two where two endings are equally best, both where it takes two), their top score,
+  or for a one-ending story its finish; Football Star and Battle of the Schools on their GPA payoffs, The Bright
+  Lights on an agent's yes, Fall '06's season on 7-0. Long '07/'08 lines now match on their last screen, which also
+  makes four earlier trophies earnable.
 
 ### Changed
 
@@ -34,6 +58,11 @@
   the Extended adaptation it replaces was (The New Girl's Premium Content, Story Order and the joint order, the novel
   links), and is no longer listed under User-Created Episodes. Extended keeps its places for libraries that still
   hold it.
+- SHS '07's stories told through one character (Out of this World Fashions, Revenge of the Geeks, Science Camp, The
+  Tea Leaf) make their lead the player, and Rock Band, Part 2 makes Spud the player, with MoonDog and Raven asking
+  their own menus.
+- Add Content from the game chooser sends an episode with the add-on it came with, so a new add-on game's zip no longer
+  asks "Which Game?" for each episode.
 
 ### Fixed
 
@@ -63,6 +92,17 @@
   never clears its stack (a user's own test story), enough to close the app on a phone. The count now keeps only the
   top of the stack, where it reads; every other episode's count is unchanged, and counting the whole library is faster
   and uses less memory.
+- Counting the read marks of two High School Story Extras took over 1.5 GB, enough for iOS to close the app after an
+  Unread sort; each merged value is now kept once per script (79 MB at most). Opening many episodes in Claire Hart's or
+  High School Story's look no longer keeps a copy of the skin's pieces per episode (iOS memory).
+- Read counts leave out the writers' debug checks no play reaches (The Graduation List, Surviving Pet Society's battle,
+  Magic School: Book 3), so those episodes can reach 100%.
+- SHS '08's Valentine's Day no longer stops at the catch game after "No." (the BREW add-on's revision 17 carries the
+  apple), and SHS '11's The New Girl no longer stops after about 126 unanswered calls in a row.
+- Copying the game for Choice Hints, Skip Ahead or the mini-game prompt no longer recurses through the Decision Tree
+  (a long tree could pass Python's recursion limit in the Creator's playtest).
+- Mark as Finished, Mark Trophies, Delete and Export Episodes list a one-episode add-on game's episode instead of
+  opening it.
 
 ## 1.2.1 (shshd-runtime)
 

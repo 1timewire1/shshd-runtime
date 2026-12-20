@@ -225,7 +225,8 @@ that is deleted afterwards (`content._episode_rar_inputs`). The library remains 
 or the library is relocated. Duplicate paths, absolute/traversing paths,
 links, encrypted/unreadable members and invalid EXPs/catalogs reject the batch
 without changing the library. ZIP limits are 10,000 entries, 64 MiB per EXP,
-4 MiB per catalog and 2 GiB of selected uncompressed data per archive.
+4 MiB per catalog and 2 GiB of selected uncompressed data per archive. Only an add-on may pass 64 MiB (up to 8 GiB,
+`content.MAX_ADDON_BYTES`): it streams to the library's staging folder and does not count toward the 2 GiB.
 
 Only normalized catalog metadata is retained in the library. The native
 options file, user strings, flags, and native progress are not copied or

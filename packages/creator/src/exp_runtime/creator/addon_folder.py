@@ -49,7 +49,7 @@ KINDS = {
 ROUND_NUMBERS = range(27000, 27100)  # the round spec and its scenes' sprite packs, written when packing (addon_rounds.py)
 GENERATED = {FEATURES, LOOKS_SPEC, TITLE_SPEC, ICON_SPEC, SKIN_SPEC, HELP_SPEC}
 NUMBERED = re.compile(r'(\d+)(?:[ ._-](.*))?')
-ID = re.compile(r'[a-z][a-z0-9_]{1,23}')
+ID = re.compile(r'[a-z][a-z0-9-]{1,23}')          # (within the packer's addons.IDENTIFIER: no _)
 FACES = ('Normal', 'Angry', 'Happy', 'Sad', 'Surprised')   # a look's five faces, CoD's expressions in order
 GAMES = ('cod', 'shs')
 
@@ -110,7 +110,7 @@ class AddonFolder:
         """A new, empty add-on folder at `path` (made; it must be empty or new)."""
         path = Path(path)
         if not ID.fullmatch(addon_id or ''):
-            raise AddonFolderError('an add-on id is 2-24 lower case letters, digits and _, starting with a letter')
+            raise AddonFolderError('an add-on id is 2-24 lower case letters, digits and -, starting with a letter')
         if game not in GAMES:
             raise AddonFolderError(f'the game is one of {", ".join(GAMES)}')
         if not isinstance(title, str) or not title.strip():

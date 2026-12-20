@@ -161,7 +161,7 @@ With the SHS HD IPA (and for Cause of Death), Options lists short pages, each
 shown where it has rows: **General** (Preferred Language, Start In, Check for
 Updates), **Display** (Aspect Ratio, Side Panels, Backdrop, Limited Animations,
 Text Animation), **Reading** (Autoplay Dialogue, Autoplay Speed, Skip Promos,
-Allow Skip Ahead, Allow Undo), **Sound**, **Controller** (with a controller),
+Allow Skip Ahead, Allow Undo, Story Corrections, Restore SD Scenes), **Sound**, **Controller** (with a controller),
 **Play Aids** (Disable Choice Timer, Choice Hints, Ask to Skip Mini-Games, Use
 '11's Memory for Word Grid, Use Translated Mini-Games), **Marks** (Show Read
 Lines, Show Picked Choices, Show Unseen Counts, Show Trophies, Bonus Scenes),
@@ -177,8 +177,10 @@ the eight kinds).
   gains or correct quiz answers green, losses/wrong answers or no-gain
   alternatives red, and mixed effects amber (also any other notice, which says
   only that something changed). Creator stories' authored Right/Wrong answers
-  and puzzles that ask again on a wrong answer are marked too. Unknown or later
-  consequences stay unmarked. It is off by default.
+  and puzzles that ask again on a wrong answer are marked too, and so are the
+  answers marked by hand for the original SHS and Cause of Death stories and in
+  the translated games' add-ons, including ones whose effect only shows later.
+  Other unknown or later consequences stay unmarked. It is off by default.
 - **Ask to skip mini-games** shows a choice before each football game, word
   grid and word quiz: Win, Lose or Play. Win and Lose finish the game at once
   with that result: football ends at least a touchdown up or down, a quiz with
@@ -207,6 +209,12 @@ the eight kinds).
   game ads off Football Star's wall. Congratulations, bonus-scene markers,
   cliffhangers, recaps and other choices always stay. All off by default; it
   replaced Skip Ad Intros and Skip Upsell Intros, whose settings carry over.
+- **Story Corrections** (Options → Reading, on by default) shows the original
+  SHS and Cause of Death stories, and the translated games, with their typos
+  and other slips fixed; off shows every line as it shipped, and saves load
+  either way. **Restore SD Scenes** (SHS, offered with the SD Portraits
+  add-on's revision 4 or later) brings back a few scenes the HD release
+  redrew or cut. See [RUNTIME.md](docs/RUNTIME.md#story-corrections-this-fork).
 - **Links to the other games:** a story's or Faceplace's link to a game the
   runtime plays (SHS, Cause of Death, High School Story, Claire Hart Classic
   for Pogo Games, the novel's episode) asks "Open <game>?" and opens it here,
@@ -215,7 +223,9 @@ the eight kinds).
   opened from Part 1's question starts straight into its story). Games not set up here, and games the runtime doesn't play, keep
   their store page.
 - **Trophies:** an episode earns one when it shows its own best-result
-  verdict ("You got the perfect score!"), a bundle when every chapter has.
+  verdict ("You got the perfect score!") or, in a story without one, when it
+  reaches its best ending, its top score or (with one ending) its finish; a
+  bundle earns one when every chapter has.
   **Show Trophies** (Options → Marks) shows the earned ones beside the play
   button, on the tiles and on a bundle's chapter menu (Show Earned, the
   default), every one that can be earned with the rest greyed (Show All), or
