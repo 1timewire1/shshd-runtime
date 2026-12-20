@@ -17,7 +17,7 @@ class BrowserKeysTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
+        self.root = Path(folder.name).resolve()          # (macOS: /var is /private/var, as the browser shows it)
         self.files = self.root / 'files'
         self.files.mkdir()
         for i in range(30):

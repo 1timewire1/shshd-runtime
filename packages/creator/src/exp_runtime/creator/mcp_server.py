@@ -74,16 +74,15 @@ def create_server(root):
 
     @edit_tool(name='project_update')
     def update_project(path: str, revision: str, changes: dict) -> dict:
-        """Change title/game/IDs/start/language/locales/library/emoticons (six image asset IDs or null, the
-        dialogue params.emoticon images)/options (SHSHD Runtime settings that need no add-on, {name: true or false}:
-        SHS's word_forms, date_first, three_word_games, big_pickers; CoD's narration_portrait)/journal (the quest journal's stats, at most eight
+        """Change title/game/IDs/start/language/locales/library/emoticons (six image asset IDs or null: the
+        dialogue params.emoticon images)/options (settings needing no add-on, {name: bool}: SHS's word_forms,
+        date_first, three_word_games, big_pickers; CoD's narration_portrait)/journal (quest journal stats, at most eight
         {label, key, prefix}: owner-0 properties; quests are Set quest nodes)/optional_art ({"shshw" or "shsdsi":
-        {"own picture": add-on picture}}: a DSi location by its left screen)/calendars (see calendar_preview and the
-        Calendar notes in schema_get)/description (the episode info card's text, up to 2000 characters, '' for none;
-        other languages in locales[code].description)/price (the card's price line, up to 40 characters, '' for none)/
-        speaker_names (CoD: {line's speaker name: blue/pink/gray/person}, non-characters' types for the SHS look)/
-        corrections ({field key: [as written, corrected]}, Story Corrections).
-        Use project_get's revision."""
+        {"own picture": add-on picture}}: a DSi location by its left screen)/calendars (see calendar_preview and
+        schema_get's Calendar notes)/description (info card text, up to 2000 characters, '' for none; other
+        languages in locales[code].description)/price (the card's price line, up to 40 characters, '' for none)/
+        speaker_names (CoD: {speaker name: blue/pink/gray/person}, for the SHS look)/corrections ({field key: [as
+        written, corrected]}, Story Corrections). Use project_get's revision."""
         return workspace.update(path, revision, changes)
 
     @edit_tool(name='graph_edit_node')
