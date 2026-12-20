@@ -384,6 +384,18 @@ class BonusSceneTests(unittest.TestCase):
         self.assertEqual(played.trophies, {0})
         self.assertEqual(lines(gated(False, mode='always', bracketed=True)), [STORY, 'Enjoy your bonus scene!', BONUS, AFTER])
 
+    def test_a_corrected_line_is_still_cut(self):
+        # (5.16, 2026-12-20: Trapped in the Classroom's "... That you were perfect!" shown as "that" kept all its praise)
+        played = gated(False, mode='always')
+        native = played.engine.substitute
+        played.engine.substitute = lambda text, **kw: (native(text, **kw) if kw.get('corrected') is False
+                                                       else native(text, **kw).replace('In fact', 'in fact'))
+        self.assertEqual(lines(played), [STORY, 'Enjoy your bonus scene!', BONUS, AFTER])
+        played = gated(False, mode='always', bracketed=True)
+        native2 = played.engine.substitute
+        played.engine.substitute = lambda text, **kw: native2(text, **kw).replace('Enjoy your', 'enjoy your')
+        self.assertEqual(lines(played), [STORY, 'enjoy your bonus scene!', BONUS, AFTER])
+
     def test_ask_asks_and_the_answer_decides(self):
         self.assertEqual(lines(gated(False, mode='ask'), [True]), [STORY, 'prompt', 'Enjoy your bonus scene!', BONUS, AFTER])
         self.assertEqual(lines(gated(False, mode='ask'), [False]), [STORY, 'prompt', AFTER])

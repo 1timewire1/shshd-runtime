@@ -1687,13 +1687,33 @@ class Session:
         """C4: a verdict line shown from character `start` (its bonus part); one in parentheses keeps its opening one."""
         raw = action.details.get('raw_text', '')
         text = action.details.get('text', '')
-        if not raw or raw not in text:
+        if not raw:
             return
         kept = raw[start:]
         if raw.startswith('(') and not kept.startswith('('):
             kept = '(' + kept
-        action.details['text'] = self.engine.panel.text = text.replace(raw, kept, 1)
+        if raw in text:
+            shown = text.replace(raw, kept, 1)
+        else:
+            # (5.16) names put in, or Story Corrections' fixes ("... That you were perfect!" shown as "... that"): the
+            # kept part found in the line as shown, with the line's opening parenthesis or backquote
+            j = self._shown_tail(text, raw[start:])
+            if j is None:
+                return
+            lead = text[:1] if text[:1] in '(`' and (text[:1] == '(' or action.details.get('mode') == -3) else ''
+            shown = (lead if not text[j:].startswith(lead) else '') + text[j:]
+        action.details['text'] = self.engine.panel.text = shown
         action.details['raw_text'] = kept
+
+    def _shown_tail(self, text, tail):
+        """Where `tail`, the end of a line's script text, starts in the line as shown (names put in, Story Corrections'
+        casing; a fix that rewords it isn't found): its index, or None."""
+        lower = text.lower()
+        for part in dict.fromkeys((tail.strip(), self.engine.substitute(tail, corrected=False).strip())):
+            j = lower.rfind(part.lower()) if part else -1
+            if j >= 0 and text[j + len(part):].strip() in ('', ')', '`'):
+                return j
+        return None
 
     def line_key(self, action):
         """F4: a line's key in the read-lines record: its script, then the pc of the call that shows it and a checksum of
@@ -1979,6 +1999,15 @@ class Session:
         if raw and raw in text:
             action.details['text'] = self.engine.panel.text = text.replace(raw, shown, 1)
             action.details['raw_text'] = shown
+        elif raw and shown and isinstance(keep, int):
+            # (5.16) names put in, or Story Corrections' casing: the kept start found in the line as shown
+            off = 1 if text[:1] in '(`' and not raw.startswith(text[:1]) else 0
+            for part in dict.fromkeys((shown, self.engine.substitute(shown, corrected=False))):
+                if text[off:].lower().startswith(part.lower()):
+                    cut = text[:off + len(part)] + (text[-1] if off and text[-1] in ')`' else '')
+                    action.details['text'] = self.engine.panel.text = cut
+                    action.details['raw_text'] = shown
+                    break
 
     def _queue_transition(self, result):
         transition = self.engine.scene_transition
