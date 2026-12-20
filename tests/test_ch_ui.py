@@ -2,6 +2,7 @@
 pieces (desktop_ch_ui.ChUi: Classic's panel with its title tab, rows, pills, the timer bar, the popup), only with chc revision
 2's `ui` (revision 1 keeps CoD's look), and the message panel drawn in them."""
 import io
+from copy import deepcopy
 import json
 import os
 from types import SimpleNamespace
@@ -63,6 +64,34 @@ class ChUiTests(unittest.TestCase):
         found = ChUi.of(resources)
         self.assertIsNot(found, stale)
         self.assertIs(ChUi.of(resources), found)
+
+    def test_episodes_reading_their_own_copy_of_the_spec_share_one_set_of_pieces(self):
+        # (2026-12-20: each episode's copy made another ChUi on the library, never freed)
+        from exp_runtime.desktop_ch_ui import ChUi
+        resources, spec = a_chc()
+        first = ChUi.of(resources)
+        for _ in range(5):
+            copy = deepcopy(spec)
+            self.assertIs(ChUi.of(SimpleNamespace(library=resources.library, dialogue_skin=lambda c=copy: c)), first)
+        self.assertEqual(len(resources.library._ch_ui), 1)
+        changed = dict(deepcopy(spec), fonts={'body': 28005, 'bold': 28005})
+        other = ChUi.of(SimpleNamespace(library=resources.library, dialogue_skin=lambda: changed))
+        self.assertIsNot(other, first)                                       # (a changed spec: made again)
+        self.assertEqual(len(resources.library._ch_ui), 1)
+
+    def test_pieces_of_many_sizes_stay_within_the_budget_and_the_last_drawn_are_kept(self):
+        # (2026-12-20: every panel height High School Story's choices drew was kept, and the iPad ran out of memory)
+        from exp_runtime.desktop_ch_ui import ChUi, Made
+        ui = ChUi.of(a_chc()[0])
+        ui._made = Made(budget=4_000_000)
+        for height in range(300, 900, 10):
+            ui.panel((1000, height), 1.0)
+        self.assertLessEqual(ui._made.pixels, 4_000_000)
+        self.assertEqual(ui._made.pixels, sum(v.get_width() * v.get_height() for v in ui._made.values()))
+        last = ui.panel((1000, 890), 1.0)
+        self.assertIs(ui.panel((1000, 890), 1.0), last)                     # (the latest still kept: the same picture)
+        first = ui.panel((1000, 300), 1.0)
+        self.assertEqual(first.get_size(), (1000, 300))                      # (an old one dropped is made again)
 
     def test_the_panel_keeps_its_header_and_its_tab_grows_with_a_long_title(self):
         from exp_runtime.desktop_ch_ui import ChUi

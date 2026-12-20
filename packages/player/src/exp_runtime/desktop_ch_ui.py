@@ -5,12 +5,48 @@ tools/translate/ch_dialogue_skin.py), and the spec's `ui` says where each piece 
 `ui`, so `ChUi.of` gives None and the screens keep CoD's own look.
 
 Pieces are drawn at an art scale `s` (canvas pixels a piece's own pixel): their caps keep that scale, their middles stretch.
-Everything made is kept by its size (a screen draws the same panel every frame)."""
+Everything made is kept by its size (a screen draws the same panel every frame), the least recently drawn let go past a
+budget (Made)."""
+from collections import OrderedDict
 from io import BytesIO
 
 from . import graphics as pygame
 
 ADDON = 'chc'
+
+
+class Made(OrderedDict):
+    """ChUi's pieces by size, the least recently used dropped once they hold more than `budget` pixels. A ChUi lives as
+    long as its library, and each size of panel, row, pill or timer bar it draws is a new piece: unbounded, High School
+    Story's choices (a panel a height) took the iPad past its 1.85 GB limit in about an hour of play (2026-12-20)."""
+    BUDGET = 16_000_000                     # about 64 MB of RGBA: a screen's pieces many times over
+
+    def __init__(self, budget=BUDGET):
+        super().__init__()
+        self.budget, self.pixels = budget, 0
+
+    @staticmethod
+    def _size(value):
+        try:
+            return value.get_width() * value.get_height()
+        except AttributeError:
+            return 0
+
+    def get(self, key, default=None):
+        if key not in self:
+            return default
+        self.move_to_end(key)
+        return super().__getitem__(key)
+
+    def __setitem__(self, key, value):
+        if key in self:
+            self.pixels -= self._size(super().__getitem__(key))
+        super().__setitem__(key, value)
+        self.move_to_end(key)
+        self.pixels += self._size(value)
+        while self.pixels > self.budget and len(self) > 1:
+            _key, old = self.popitem(last=False)
+            self.pixels -= self._size(old)
 
 
 class ChUi:
@@ -24,7 +60,7 @@ class ChUi:
         self.source = skin_source(library, spec.get('game'))
         # (a tab whose ends hold something a title mustn't cover, User Test's bolts: the art pixels from each end it keeps clear)
         self.tab_clear = self.ui.get('panel', {}).get('tab_clear', self.TAB_CLEAR)
-        self._pictures, self._made, self._fonts = {}, {}, {}
+        self._pictures, self._made, self._fonts = {}, Made(), {}
         colours = self.ui.get('colours', {})
         self.TITLE = tuple(colours.get('title', (125, 66, 14)))
         self.TEXT = tuple(colours.get('text', (239, 235, 226)))
@@ -61,13 +97,17 @@ class ChUi:
             return None
         if not spec or 'ui' not in spec:
             return None
-        # (kept with its spec: a skin switched in Story UI frees the other's spec, and a new dict may take its id; owner,
-        # 2026-11-27, Shadows -> Classic)
-        key = (spec.get('addon'), id(spec))
+        # One per skin (its add-on and game), kept with the spec it was made for: each episode reads its own copy of the
+        # spec (EpisodeResources.dialogue_skin), and keyed by that copy every episode opened left another ChUi, its art
+        # and pieces, on the library (the iPad past its memory limit, 2026-12-20). An equal spec shares it; a skin
+        # switched in Story UI or a changed spec makes it again (owner, 2026-11-27, Shadows -> Classic).
+        key = (spec.get('addon'), spec.get('game'))
         cache = library.__dict__.setdefault('_ch_ui', {}) if library is not None and hasattr(library, '__dict__') else {}
         found = cache.get(key)
-        if found is None or found[0] is not spec:
+        if found is None or (found[0] is not spec and found[0] != spec):
             found = cache[key] = spec, cls(library, spec)
+        elif found[0] is not spec:
+            found = cache[key] = spec, found[1]             # (the same skin: the newest copy kept, the older let go)
         return found[1]
 
     # -- art -------------------------------------------------------------------------------------------------------------
