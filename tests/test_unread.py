@@ -108,6 +108,15 @@ class CountTests(unittest.TestCase):
                                                       words=words)})
         self.assertEqual(count.answers, {answer('Nobody')})
 
+    def test_merged_words_share_one_copy_of_each_value(self):
+        """iPad, 2026-12-20: HSS's Matchmaker 1 held 1.12 million copies of 9,685 merged words while counted (1.6 GB)."""
+        shared = {}
+        first = unread._merged([[('c', 1), ('c', 2)], [('c', 1), ('c', 3)]], shared)
+        second = unread._merged([[('c', 4), ('c', 2)], [('c', 5), ('c', 3)]], shared)
+        self.assertEqual(first[1], ('any', frozenset({('c', 2), ('c', 3)})))
+        self.assertIs(first[1], second[1])
+        self.assertEqual(unread._merged([[('c', 1), ('c', 2)], [('c', 1), ('c', 3)]]), first)    # (no `shared`: same words)
+
     def test_a_split_episode_counts_neither_its_pack_menus_nor_a_script_it_never_plays(self):
         # A tester's report (2026-12-11): Volume 8 Preview, split out of the Valentine's pack, stuck at 90% for the pack's
         # welcome and story menu, which the split answers for the player (runtime._split_choice)

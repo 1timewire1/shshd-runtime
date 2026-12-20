@@ -100,12 +100,15 @@ def _s16(value):
     return value - 0x10000 if value & 0x8000 else value
 
 
-def _merged(stacks):
+def _merged(stacks, shared=None):
     """The stack code reached by several jumps (or a jump and the code above it) starts with, matched from the top (a call
     takes its arguments from there) as deep as the shallowest that isn't empty (an empty one is a path the pass lost track
     of): their word where they all agree, else ('any', {words}), any of them. New Rules' say call is reached from one
     branch per style word, each carrying the same text; '11's lines go through a shim many call sites jump to, each with
-    its own text (ROADMAP 3.66). (Not as deep as the deepest: a loop's stack would grow with every pass.)"""
+    its own text (ROADMAP 3.66). (Not as deep as the deepest: a loop's stack would grow with every pass.)
+    `shared`: one copy of each ('any', {words}) value for a script's pass, so the stacks kept at every jump target hold
+    that copy (iPad, 2026-12-20: HSS's Matchmaker 1 kept 12,234 stacks holding 1.12 million copies of 9,685 values, about
+    1.6 GB while it was counted, and iOS closed the app)."""
     stacks = [stack for stack in stacks if stack] or stacks
     depth = min(len(stack) for stack in stacks)
     tops = [stack[len(stack) - depth:] for stack in stacks]
@@ -121,7 +124,11 @@ def _merged(stacks):
             if len(words) > MAX_ANY:
                 break
         words.discard(None)
-        merged.append(('any', frozenset(words)) if words and len(words) <= MAX_ANY else None)
+        if words and len(words) <= MAX_ANY:
+            value = ('any', frozenset(words))
+            merged.append(value if shared is None else shared.setdefault(value, value))
+        else:
+            merged.append(None)
     return merged
 
 
@@ -140,6 +147,7 @@ class _Script:
         self.yields = []                # (pc, service, args, or None when the count of them isn't known)
         self.routines = sorted(i.pc for i in program.instructions if i.opcode == 0x48)
         self.memo = {}
+        self.shared = {}                # _merged's one copy of each ('any', ...) value
         self._data = None
 
     def text(self, address):
@@ -190,7 +198,7 @@ class _Script:
             if len(stack) > 2 * MAX_STACK:
                 del stack[:-MAX_STACK]
             if pc in self.entries:
-                stack = _merged([list(carried) for carried in self.entries[pc]] + ([] if stopped else [stack]))
+                stack = _merged([list(carried) for carried in self.entries[pc]] + ([] if stopped else [stack]), self.shared)
             elif stopped:
                 stack = []
             stopped = False
