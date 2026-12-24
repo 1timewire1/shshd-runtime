@@ -38,6 +38,16 @@ class ListTests(unittest.TestCase):
                 sides.add(on_true)
         self.assertEqual(sides, {True, False})          # (64: The Kim-Provised First Date's bonus is on its false side)
 
+    def test_an_arena_games_combo_and_a_mid_story_branch_are_not_bonus_tests(self):
+        # ROADMAP 5.16: the scan had taken 41 for one, so Ask put its prompt in the middle of a mini-game or a quiz
+        for name, gates in data.GATES.items():
+            for script, jump, test, _on_true in gates:
+                self.assertNotRegex(test, r'^ldg:\d+ push:2 / push:9 ==$', (name, script, jump))
+        self.assertNotIn('NR_26_24__Road_Rules.exp', {n for n, g in data.GATES.items() if any('ldg:5544' in t for *_, t, _ in g)})
+        for name, script, jump in (('52_Quiz-aster.exp', 25002, 1078), ('40_The_Graduation_List.exp', 25003, 480),
+                                   ('3_10_President_Brian_SHS08.exp', 25002, 213)):
+            self.assertNotIn((script, jump), [gate[:2] for gate in data.GATES.get(name, ())])
+
     def test_verdicts_skip_or_keep_from_a_character_only_where_a_gate_is(self):
         for name, lines in data.VERDICTS.items():
             self.assertIn(name, data.GATES)

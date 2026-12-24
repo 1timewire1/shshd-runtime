@@ -516,7 +516,9 @@ HD and SD copies apart), the script and the pc asking it, and each answer by a d
 (`choice_marks.digest`: emphasis marks, the games' quote characters, case and spaces folded), the script's
 (`native_options`) or as shown. So shuffled timed answers and menus whose answers come and go keep their marks, a
 question asked again elsewhere with another right answer has its own, and the marks hold with Story Corrections off and
-in a DSiWare language (where a correction changed an answer, the data has both forms). No story text: digests only.
+in a DSiWare language (where a correction changed an answer, the data has both forms). A `none` mark leaves an answer
+uncoloured, over the preview and an add-on's own marks, where the right answer depends on earlier picks (Spud the Stud's
+activities, both versions). No story text: digests only.
 
 ### Frame-time log (this fork)
 

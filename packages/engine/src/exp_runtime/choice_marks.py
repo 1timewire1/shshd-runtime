@@ -9,12 +9,13 @@ several questions (a shared quiz routine), so the place is the key and each answ
 shuffled answers (timed prompts) and menus whose answers come and go (The New Girl's classes) keep their marks. The
 words are the story's own (`native_options`) or as shown; the data keeps the shown form after Story Corrections and,
 where a correction changed an answer, the script's too, so the marks hold with the switch either way and in a picked
-language. No story text: digests only (choice_marks_data.py, exported by tools/export_choice_marks.py).
+language. A `none` answer shows no colour, over the preview and an add-on's own marks: the right one depends on what was
+picked before, so any colour misleads (Spud the Stud's activities, ROADMAP 5.16). No story text: digests only (choice_marks_data.py, exported by tools/export_choice_marks.py).
 """
 import json
 from hashlib import sha256
 
-KINDS = {'r': 'right', 'w': 'wrong', 'b': 'better', 'x': 'worse'}
+KINDS = {'r': 'right', 'w': 'wrong', 'b': 'better', 'x': 'worse', 'n': 'none'}
 _CHARACTERS = str.maketrans({'`': None, '\x18': "'", '\x19': "'"})
 
 

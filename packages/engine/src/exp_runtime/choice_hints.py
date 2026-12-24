@@ -39,7 +39,7 @@ PREVIEW_STOPS = DECISIONS | frozenset(('claire_round', 'arena_skip', 'arena_entr
 # plays no sound for them, engine.HINT_MARK_SOUNDS), read here as right / wrong / better / worse. Free in both games' banks.
 HINT_MARKS = {7990: 1, 7991: -1, 7992: 1, 7993: -1}
 HINT_MARK_NAMES = {'right': 7990, 'wrong': 7991, 'better': 7992, 'worse': 7993}
-AUTHORED_KINDS = {'right': 'gain', 'better': 'gain', 'wrong': 'loss', 'worse': 'loss'}
+AUTHORED_KINDS = {'right': 'gain', 'better': 'gain', 'wrong': 'loss', 'worse': 'loss', 'none': 'unknown'}
 TRACK = 'track'                         # an effects key's first part: a notice that only says something changed
 
 
@@ -473,7 +473,8 @@ def _plain(text):
 def authored_marks(session, details=None):
     """shshd-runtime (ROADMAP 3.44, AUTHORED_MARKS_PLAN.md): the pending question's authored marks from its add-on
     (manifest `choice_marks`, TRANSLATED_CHOICE_MARKS), as {option index: hint kind}, or {}. A question is matched by its
-    options with spaces trimmed, and by the entry's title and text where it gives them."""
+    options with spaces trimmed, and by the entry's title and text where it gives them. An original_marks question whose
+    answers take no colour goes first, so a translated episode's can be cleared without a new add-on."""
     from .content import pack_setting
     resources = getattr(session, 'resources', None)
     if resources is None:
@@ -484,8 +485,9 @@ def authored_marks(session, details=None):
         return {}
     details = details if details is not None else session.pending.details
     entries = table.get((getattr(resources, 'record', None) or {}).get('episode_id')) if table else None
-    if not entries:
-        return original_marks(session, details)
+    original = original_marks(session, details)
+    if not entries or 'unknown' in original.values():
+        return original
     options = [_plain(option) for option in details.get('options') or ()]
     for entry in entries:
         if [_plain(option) for option in entry['options']] != options:

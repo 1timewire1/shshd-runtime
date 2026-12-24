@@ -11,7 +11,8 @@ from the owner's review (reference/C4_REVIEW_BATCHES.md), the audit (reference/C
   all of them.
 - **GATES** {episode: ((script, jump pc, test, bonus when true), ...)}: the bonus tests from the appendix. Each is
   checked against the script: a conditional jump at that pc after that test, or the export stops. The last field is
-  False where the bonus is the test's false side (64: The Kim-Provised First Date tests `!= 12`).
+  False where the bonus is the test's false side (64: The Kim-Provised First Date tests `!= 12`). Rows marked "not a
+  bonus test" (ROADMAP 5.16: arena combos and mid-story branches the scan had taken for one) are left out.
 - **VERDICTS** {episode: {digest: start}}: Batch C's lines in the episodes with a gate. Skip is -1; Show only keeps the
   line from character `start` (a line in parentheses keeps its opening one).
 - ROADMAP 3.52 (owner, 2026-12-19; `TROPHIES_352_REVIEW.md`): `TROPHIES_352_LINES.tsv`'s rows (file, kind, count, check,
@@ -177,7 +178,7 @@ def export(reference, libraries):
         if not row.get('Script'):
             continue
         name = episode_of(f"{row['Episode']} ({row['Game']})")
-        if name is None:
+        if name is None or row.get('Bonus when') == 'not a bonus test':
             continue
         script, jump, test = int(row['Script']), int(row['Jump']), row['Test'].strip('`')
         program = programs[name].get(script)

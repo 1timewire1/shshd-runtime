@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (shshd-runtime)
+
+### Fixed
+
+- **Bonus Scenes** (ROADMAP 5.16): Ask no longer offers the bonus scene in the middle of a New Rules arena mini-game, a
+  quiz or another mid-story branch (41 places the script scan had taken for a bonus test), and Always no longer forces
+  them. A bonus it opens drops another 30 lines that say the game was perfect, and drops such a line too where Story
+  Corrections or a name changed its wording.
+- **Choice Hints** no longer colours Spud the Stud's "What to work on?" answers (SHS and New Rules): the good ending needs
+  all three in turn, so any fixed colour led away from it.
+
 ## 1.2.2 (shshd-runtime)
 
 ### Added

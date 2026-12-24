@@ -78,6 +78,30 @@ class ChoiceMarksTests(unittest.TestCase):
         with mock.patch.object(choice_marks, 'table', lambda data=None: moved):
             self.assertNotIn('gain', kinds(session)[1:2])
 
+    def test_a_no_colour_mark_clears_the_preview_and_an_add_ons_marks(self):
+        # ROADMAP 5.16 (Spud the Stud's activities): the right answer depends on what was picked before
+        session = session_for(Project(title='Marks', start='ask', nodes=[
+            Node('ask', 'choice', text='Which?', options=[Choice('Looks.', 'end'), Choice('Game.', 'end')]),
+            Node('end', 'end')]))
+        to_choice(session)
+        session.resources.record.update(name='Test.exp', episode_id=18)
+        key = ('shs', 'Test.exp', False, session.scene, session.pending.request.pc)
+        addon = {18: ({'options': ['Looks.', 'Game.'], 'marks': {'0': 'wrong', '1': 'right'}},)}
+        with mock.patch('exp_runtime.content.pack_setting',
+                        lambda resources, name, default=None: addon if name == 'TRANSLATED_CHOICE_MARKS' else default):
+            with mock.patch.object(choice_marks, 'table', lambda data=None: {}):
+                self.assertEqual(kinds(session), ['loss', 'gain'])
+            none = {key: {digest('Looks.'): 'none', digest('Game.'): 'none'}}
+            with mock.patch.object(choice_marks, 'table', lambda data=None: none):
+                self.assertEqual(kinds(session), ['unknown', 'unknown'])
+
+    def test_spuds_activities_are_unmarked_in_both_versions(self):
+        table = choice_marks.table()
+        for episode, hd, places in (('14_Spud_The_Stud.exp', True, ((25001, 384), (25005, 18))),
+                                    ('NR_18_17__Spud_the_Stud.exp', False, ((25001, 1223), (25005, 366)))):
+            for place in places:
+                self.assertEqual(set(table[('shs', episode, hd) + place].values()), {'none'})
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -26,7 +26,7 @@ HEADER = '''"""The original episodes' authored answer marks (ROADMAP 3.77), expo
 marks (reference/original-marks). Digests only, no story text. Re-export after a review change.
 
 MARKS: JSON, a list of [game, episode file name, HD (0/1), script, pc, [[answer digest, mark letter], ...]], the letters
-r right, w wrong, b better, x worse (choice_marks.KINDS)."""
+r right, w wrong, b better, x worse, n no colour (choice_marks.KINDS)."""
 
 MARKS = '''
 
