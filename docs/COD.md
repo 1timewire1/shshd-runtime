@@ -454,7 +454,8 @@ verified map. With it:
 
 Since ported from CoD's own code (sections below): the choice geometry,
 choice-panel colours and title placement, the chapter card and the score
-banner. Still open: the highlight's face change (colour only so far).
+banner. So is the face of highlighted (backticked) words, `cod/profile.py`'s
+`EMPHASIS_FONTS`: Trebuchet italic with its 0.5-point edge.
 
 ## Dialogue geometry
 
