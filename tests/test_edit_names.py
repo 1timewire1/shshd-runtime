@@ -1,0 +1,175 @@
+"""Data Management's Edit Names (ROADMAP 3.86): its rows, its field, and the names a story shows before any was stored."""
+import os
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
+
+import pygame
+
+from exp_runtime.engine import EngineState
+
+
+class DefaultNameTests(unittest.TestCase):
+    def engine(self):
+        engine = EngineState()
+        engine.game_key = 'shs'
+        return engine
+
+    def test_a_name_no_episode_stored_shows_the_games_own(self):
+        engine = self.engine()
+        self.assertEqual(engine.substitute('Hi, $ZOE and $USR! $ALLISON?'), 'Hi, Zoe and John! Allison?')
+        engine.strings['$ZOE'] = 'Ann'
+        self.assertEqual(engine.substitute('$ZOE'), 'Ann')                      # a stored name wins
+        self.assertEqual(engine.substitute('$ZOE_2 $NOBODY $5'), 'Ann_2 $NOBODY $5')
+
+    def test_only_what_is_shown_and_only_with_story_corrections(self):
+        engine = self.engine()
+        self.assertEqual(engine.substitute('$ZOE', display=False), '$ZOE')      # what scripts and saves compare
+        self.assertEqual(engine.substitute('$USR_M'), '$USR_M')                 # (another key, not $USR)
+        engine.corrections_on = False
+        self.assertEqual(engine.substitute('$ZOE'), '$ZOE')
+        engine.corrections_on, engine.game_key = True, 'cod'
+        self.assertEqual(engine.substitute('$ZOE'), '$ZOE')                     # (CoD keeps no such names)
+
+
+class EditNamesTests(unittest.TestCase):
+    PACKS = {None: None, 'new_rules': 31300, 'brew07': 31100, 'hss': 31650}
+
+    def setUp(self):
+        from exp_runtime.data_scope import game_scope
+        from exp_runtime.desktop_app_hd import AppOptionsMenu
+        from exp_runtime.desktop_names import NamePages
+        pygame.init()
+        pygame.display.set_mode((8, 8))
+        self.saved = 0
+        library = SimpleNamespace(game_id='shs', hd_asset=lambda _id: None,
+                                  episodes=[dict(id=str(pack), pack_id=pack) for pack in self.PACKS.values()])
+        state = SimpleNamespace(names={'$ZOE': 'Ann', '$Scott': 'Scott'}, name_sets={'new_rules': {'$Emily': 'Em'}},
+                                library=library, persist=self.persist,
+                                name_set=lambda record: {pack: key for key, pack in self.PACKS.items()}[record['pack_id']])
+        self.view = None
+        app = SimpleNamespace(library=library, state=state, screen='main', _attempt=lambda work: work(),
+                              data_scope=lambda _action: game_scope(library, self.view))
+        shell = SimpleNamespace(pause=AppOptionsMenu(), pause_open=True, stack=SimpleNamespace(stack=[]))
+        app.shell = shell
+        self.pages, self.state, self.pause, self.shell = NamePages(app, shell), state, shell.pause, shell
+        metrics = patch.object(NamePages, 'metrics', lambda _self: dict(font=None, cursor_width=0, hd=False, allow_space=False))
+        metrics.start()
+        self.addCleanup(metrics.stop)
+
+    def persist(self):
+        self.saved += 1
+
+    def open(self, set_key, pack, key):
+        self.view = None if pack is None else dict(key='shs/x', title='X', packs=frozenset({pack}))
+        self.pages.open()
+        self.pages.command(f'name:{set_key or ""}:{key}')
+        return self.pages.entry
+
+    def key(self, key, controller=None):
+        extra = {} if controller is None else dict(controller=controller)
+        return self.pages.event(SimpleNamespace(type=pygame.KEYDOWN, key=key, **extra))
+
+    def type(self, text):
+        return self.pages.event(SimpleNamespace(type=pygame.TEXTINPUT, text=text))
+
+    def test_each_game_lists_its_own_names_as_they_are_now(self):
+        self.pages.open()
+        rows = {key: (label, value) for key, label, _kind, value in self.pause.row_pages['data:names'][1]}
+        self.assertEqual(rows['name::$ZOE'], ('The New Girl', 'Ann'))
+        self.assertEqual(rows['name::$USR'], ('Football Star', 'John'))         # (none stored: the game's own)
+        self.assertNotIn('name::$Scott', rows)                                  # (the game's, never asked for)
+        self.view = dict(key='shs/nr', title='New Rules', packs=frozenset({31300}))
+        self.assertEqual(self.pages.rows(), [('name:new_rules:$Emily', 'Dancing Queen', 'named', 'Em')])
+        self.view = dict(key='shs/brew07', title="SHS '07", packs=frozenset({31100}))
+        self.assertEqual([row[3] for row in self.pages.rows()], ['Not named yet'] * 2)
+
+    def test_a_typed_name_goes_into_the_table_the_stories_share(self):
+        table = self.state.names                                                # (a story kept for Resume has this one)
+        entry = self.open(None, None, '$ZOE')
+        self.assertEqual((entry.title, entry.draft), ('The New Girl', 'Ann'))
+        for _ in 'Ann':
+            self.key(pygame.K_BACKSPACE)
+        self.type('BeLLa')
+        self.assertEqual(entry.draft, 'Bella')                                  # (Android's case rule, as name entry's)
+        self.key(pygame.K_RETURN)
+        self.assertEqual((table['$ZOE'], table['$Scott'], self.saved), ('Bella', 'Scott', 1))
+        self.assertIs(self.state.names, table)
+        self.assertEqual(self.pause.state.screen, 'data:names')
+        self.assertIn(('name::$ZOE', 'The New Girl', 'named', 'Bella'), self.pause.row_pages['data:names'][1])
+        self.assertIsNone(self.pages.entry)
+
+    def test_an_add_on_games_name_leaves_the_librarys_alone(self):
+        self.open('new_rules', 31300, '$Emily')
+        self.type('my')
+        self.key(pygame.K_RETURN)
+        self.assertEqual((self.state.name_sets['new_rules'], '$Emily' in self.state.names), ({'$Emily': 'Emmy'}, False))
+
+    def test_an_empty_name_is_the_games_own_or_refused(self):
+        entry = self.open(None, None, '$ZOE')
+        entry.draft = ''
+        self.key(pygame.K_RETURN)
+        self.assertEqual(self.state.names['$ZOE'], 'Zoe')           # (stored, never cleared: a script adds to an empty one)
+        entry = self.open('hss', 31650, '$HSS_YOU')
+        self.key(pygame.K_RETURN)
+        self.assertEqual((entry.error, self.pause.state.screen, self.state.name_sets.get('hss')),
+                         ('Type a name first.', 'data:name', None))
+
+    def test_a_refused_character_says_why_and_the_next_clears_it(self):
+        entry = self.open(None, None, '$ZOE')
+        self.type(' ')
+        self.assertIn('A-Z', entry.error)
+        self.type('a')
+        self.assertEqual((entry.draft, entry.error), ('Anna', ''))
+        self.type('b' * 20)
+        self.assertEqual((len(entry.draft), entry.error), (16, 'That\'s as long as this name can be.'))
+
+    def test_text_input_follows_the_page_and_a_controller_brings_its_keys(self):
+        from exp_runtime import graphics
+        with patch('pygame.key.start_text_input') as start, patch('pygame.key.stop_text_input') as stop:
+            entry = self.open(None, None, '$ZOE')
+            with patch.object(graphics, 'controller_connected', lambda: False):
+                self.pages.tick()
+                self.pages.tick()
+            self.assertEqual((start.call_count, entry.keyboard), (1, None))
+            with patch.object(graphics, 'controller_connected', lambda: True):
+                self.pages.tick()
+                self.assertIsNotNone(entry.keyboard)
+                self.assertEqual(stop.call_count, 0)                            # (a computer's keyboard still types)
+                with patch.object(graphics, 'touch_screen', True):
+                    self.pages.tick()
+                self.assertEqual(stop.call_count, 1)                            # (a phone's would cover the drawn keys)
+            self.key(pygame.K_RETURN, controller=0)                             # q, the first highlighted
+            self.assertEqual(entry.draft, 'Annq')
+            done = next(i for i, (key, _) in enumerate(entry.keyboard.keys) if key == 'done')
+            self.pages.press(done)
+            self.assertEqual(self.state.names['$ZOE'], 'Annq')
+
+    def test_the_field_takes_nothing_under_a_window_or_off_the_menu(self):
+        self.open(None, None, '$ZOE')
+        self.shell.stack.stack = [1]
+        self.assertFalse(self.type('x'))
+        self.shell.stack.stack, self.shell.pause_open = [], False
+        self.assertFalse(self.key(pygame.K_RETURN))
+
+    def test_the_page_draws_its_field_save_and_keys(self):
+        from exp_runtime.onscreen_keyboard import Keyboard
+        entry = self.open(None, None, '$ZOE')
+        self.pause.slide = None
+        _layer, buttons = self.pause.layout({})
+        commands = [command for _, command in buttons]
+        self.assertEqual(commands, [('name_field',), ('pause_back',), ('pause_action', 'name_save')])
+        entry.keyboard = Keyboard(entry.metrics, entry.draft)
+        _layer, buttons = self.pause.layout({})
+        keys = [rect for rect, command in buttons if command[0] == 'name_key']
+        self.assertEqual(len(keys), len(entry.keyboard.keys))
+        card = next(rect for rect, command in buttons if command == ('pause_back',))
+        self.assertTrue(all(rect.top > card.bottom and rect.bottom < 1024 for rect in keys))
+        self.assertFalse(self.pause.back())
+        self.assertEqual(self.pause.state.screen, 'data:names')
+
+
+if __name__ == '__main__':
+    unittest.main()

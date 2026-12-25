@@ -1222,6 +1222,8 @@ class Commands:
                 else:
                     ticked = label == chosen
                 row.update(value=ticked, command=('pause_cycle', option, value))
+            elif kind == 'named':
+                row.update(value=next(r[3] for r in pause.row_pages[category][1] if r[0] == key), command=('pause_action', key))
             elif kind == 'folder':
                 row.update(value=settings.get(key), command=('pause_cycle', key))
             elif kind == 'choice':

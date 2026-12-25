@@ -721,6 +721,11 @@ class EngineState:
                     changed = True
             if not changed:
                 if display:
+                    if '$' in text and translation is None and (self.corrections_on if corrected is None else corrected):
+                        # shshd-runtime (Story Corrections; ROADMAP 3.86): a name shown before any episode stored it
+                        for key, name in getattr(GAMES[self.game_key], 'NAME_DEFAULTS', {}).items():
+                            if key in text:
+                                text = re.sub(re.escape(key) + r'(?![A-Za-z0-9_])', name, text)
                     if '$[' in text:                # (an add-on story's input words, addon_help.story; ROADMAP 3.72)
                         from .addon_help import story
                         text = story(text)

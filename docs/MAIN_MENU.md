@@ -925,7 +925,11 @@ game's episodes, or SHS's or CoD's own (not their add-on games'); `data_scope.ga
 - **Episodes:** Mark as Finished, Mark Trophies, Delete, Export and Reset Decision Tree list the game's episodes.
   Split Packs is SHS's or CoD's own (not in an add-on game).
 - **Progress:** Delete All Saves deletes the game's saves, Decision Trees, finished marks, trophies, played times and
-  lines read; Reset Names & Choices empties its names tables and stores. **Back Up Progress** writes the game's own
+  lines read; Reset Names & Choices empties its names tables and stores. **Edit Names** (ROADMAP 3.86, owner 2026-12-25;
+  `desktop_names.py`) lists the names the player types that the game's other episodes show too (the profile's
+  `PLAYER_NAMES`, mapped from every script), each with the story that asks and the name now; a row opens a page with one
+  field at the frame's top, typed by name entry's rules (RUNTIME.md, "Edit Names"). A game with none (CoD, Claire Hart, the
+  X360's) has no row, nor has the game chooser. **Back Up Progress** writes the game's own
   backup (named after it; a version 2 bundle whose manifest names the game: `progress_bundle.GAME_VERSION`, which an
   older app refuses) and **Restore Progress** lists the game's backups and the library's whole ones ("whole library"),
   restoring only the game's part of either (`progress_bundle.restore_part`, `Application.restore_player_part`).

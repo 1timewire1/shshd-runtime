@@ -363,7 +363,8 @@ DATA_PAGES = (('data:library', 'Library', (('library_info', 'Library Info'), ('s
                                              ('export_episodes', 'Export Episodes'), ('export_folder', 'Exports Folder'),
                                              ('reset_trees', 'Reset Decision Tree'))),
               ('data:progress', 'Progress', (('back_up', 'Back Up Progress'), ('restore', 'Restore Progress'),
-                                             ('backup_folder', 'Backups Folder'), ('reset_names', 'Reset Names & Choices'),
+                                             ('backup_folder', 'Backups Folder'), ('edit_names', 'Edit Names'),
+                                             ('reset_names', 'Reset Names & Choices'),
                                              ('delete_saves', 'Delete All Saves'))),
               ('data:sync', 'Sync Devices', (('sync_send', 'Send to Another Device'),
                                              ('sync_receive', 'Receive from Another Device'))))
@@ -519,6 +520,7 @@ def place_controls(renderer, centre, scale, *, space='window', alpha=1.0):
             if edge in control:
                 placed[edge] = cx + (control[edge] - FRAME[0] / 2) * scale
         pygame.native_controls.append(placed)
+NAME_PAGE = 'data:name'                 # Edit Names' page for one name (desktop_names.py; HdPauseMenu.name_page)
 DATA_TITLES = {screen: title for screen, title, _ in DATA_PAGES}
 
 
@@ -1157,6 +1159,8 @@ class HdPauseMenu:
                 buttons.append((pygame.Rect(PANEL_X, y, PANEL_W, ROW), command))
             bottom_rule = top + height - FOOT
             buttons.append((self.back_button(layer, top + height, lit=focus == ('pause_back',)), ('pause_back',)))
+        elif state.screen == NAME_PAGE and self.entry is not None:
+            self.name_page(layer, buttons)
         elif (state.screen.startswith(('options:', 'choice:')) or state.screen in DATA_TITLES
               or state.screen in self.row_pages):
             # Sound: the app's own Music / Sound switches and sliders. General: in a story, the side panels (a native
@@ -1264,6 +1268,14 @@ class HdPauseMenu:
                 if kind == 'choice':
                     self.row(layer, y, label, background=self.row_color(index), lit=focus == command,
                              tint=legacy_tag(LABEL_TINTS.get(key)), value=settings[key])
+                    self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + ROW / 2)
+                    add((PANEL_X, y, PANEL_W, ROW), command)
+                    y += ROW
+                    continue
+                if kind == 'named':
+                    # A host page's row with its value under the label (Edit Names: the name now), opening another page.
+                    value = next(row[3] for row in self.row_pages[category][1] if row[0] == key)
+                    self.row(layer, y, label, background=self.row_color(index), lit=focus == command, value=value)
                     self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + ROW / 2)
                     add((PANEL_X, y, PANEL_W, ROW), command)
                     y += ROW
@@ -1546,6 +1558,80 @@ class HdPauseMenu:
             buttons.append((rect.clip(area), ('pause_link', url)))
             if state.focus == ('pause_link', url) and rect.clip(area).height:
                 self.rect(layer, (255, 214, 102), rect.clip(area).inflate(6, 4), 4, 2)
+
+    entry = None                    # Edit Names' field (desktop_names.NameEntry) for its page, NAME_PAGE
+    ENTRY_LEFT, ENTRY_H, ENTRY_PX = 31, 74, 40
+    ENTRY_BODY = 176                # the page's body: the field, and a line under it
+    KEYS_GAP = 14                   # from the card to the on-screen keyboard under it
+
+    def name_page(self, layer, buttons):
+        """Edit Names' page for one name: a card at the frame's top, clear of a phone's keyboard, with the field, a line under
+        it, Back and Save; and with a controller the on-screen keyboard under the card (onscreen_keyboard.py's keys)."""
+        entry, state = self.entry, self.state
+        top = self.page_bounds()[0]
+        bottom = top + HEADER + self.ENTRY_BODY + FOOT
+        body = self.panel(layer, top, bottom, entry.title, opaque=True)
+        self.rect(layer, self.PAGE_BACKGROUND, (PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, self.ENTRY_BODY))
+        self.rect(layer, self.SEPARATOR_COLOR, (PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, 1))
+        field = pygame.Rect(PANEL_X + self.ENTRY_LEFT, body + 26, PANEL_W - 2 * self.ENTRY_LEFT, self.ENTRY_H)
+        self.rows_field(layer, field)
+        font = self.font(self.ENTRY_PX)
+        shown = entry.draft or entry.default
+        x, middle = field.x + 18, field.y + field.height / 2
+        if shown:
+            surface = font.render(shown, True, self.entry_ink())
+            if not entry.draft:
+                surface.set_alpha(110)                  # (empty: the game's own name, faint, which Save goes back to)
+            layer.blit(surface, (round(x * S), round((middle - self.cap_offset(self.ENTRY_PX)) * S)))
+        caret = x + (font.size(entry.draft)[0] / S + 3 if entry.draft else -4)
+        self.rect(layer, self.TITLE_COLOR, (caret, field.y + 15, 3, field.height - 30))
+        note = entry.error or (f'Leave it empty to go back to {entry.default}.'
+                               if entry.default and entry.draft != entry.default else '')
+        if note:
+            self.text(layer, note, field.x, field.bottom + 14, TEXT_PX, self.TEXT_COLOR)
+        buttons.append((field, ('name_field',)))
+        self.rect(layer, self.SEPARATOR_COLOR, (PANEL_X + BORDER, bottom - FOOT, PANEL_W - 2 * BORDER, 1))
+        buttons.append((self.back_button(layer, bottom, lit=state.focus == ('pause_back',)), ('pause_back',)))
+        save = ('pause_action', 'name_save')
+        buttons.append((self.footer_action(layer, bottom, 'Save', lit=save in (state.focus, self.pressed)), save))
+        if entry.keyboard is not None:
+            self.name_keys(layer, buttons, bottom + self.KEYS_GAP)
+
+    def entry_ink(self):
+        color = self.TEXT_COLOR
+        return dark_mode.text_tone(color) if getattr(self, 'ui', None) is None else color
+
+    def rows_field(self, layer, box):
+        """A field to type in: a row's fill inside a rule."""
+        self.rect(layer, self.SEPARATOR_COLOR, box, 10)
+        inner = pygame.Rect(box.x + 2, box.y + 2, box.width - 4, box.height - 4)
+        self.rect(layer, self.PAGE_BACKGROUND, inner, 8)
+
+    def name_keys(self, layer, buttons, top):
+        """The on-screen keyboard under the name page's card, as wide as the card, its keys in their own places."""
+        from .onscreen_keyboard import BOTTOM, LEFT, TOP, WIDTH
+        keyboard, k = self.entry.keyboard, PANEL_W / WIDTH
+        place = lambda x, y, w, h: pygame.Rect(PANEL_X + (x - LEFT) * k, top + (y - TOP) * k, w * k, h * k)
+        self.rect(layer, BLUE if getattr(self, 'ui', None) is None else self.SEPARATOR_COLOR,
+                  place(LEFT, TOP, WIDTH, BOTTOM - TOP), RADIUS)
+        panel = place(LEFT, TOP, WIDTH, BOTTOM - TOP)
+        self.rect(layer, self.PAGE_BACKGROUND, (panel.x + BORDER, panel.y + BORDER, panel.width - 2 * BORDER,
+                                                panel.height - 2 * BORDER), RADIUS - 4)
+        ink = self.entry_ink()
+        for index, ((key, box), (label, enabled)) in enumerate(zip(keyboard.keys, keyboard.labels(self.entry.draft))):
+            box = place(*box)
+            if index == keyboard.focus:
+                self.rect(layer, (255, 214, 102), box.inflate(8, 8), 11)
+            self.rows_field(layer, box)
+            if key == 'shift' and keyboard.shift and enabled:
+                self.rect(layer, self.TITLE_COLOR, box.inflate(-10, -10), 6, 2)     # (Shift on: an inner ring)
+            points = 30 if len(label) == 1 else 22
+            surface = self.font(points).render(label, True, ink)
+            if not enabled:
+                surface.set_alpha(90)
+            layer.blit(surface, (round(box.centerx * S - surface.get_width() / 2),
+                                 round((box.centery - self.cap_offset(points)) * S)))
+            buttons.append((box, ('name_key', index)))
 
     # -- dimming ----------------------------------------------------------
     @staticmethod

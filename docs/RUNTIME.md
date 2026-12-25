@@ -1252,6 +1252,20 @@ tables alone; the game chooser's empties every table in the library. A game's
 backup and sync carry its own tables alone, and Delete <Game> can remove them
 (MAIN_MENU.md, "Data Management in a game").
 
+**Edit Names** (owner, 2026-12-25; `desktop_names.py`), beside it inside a
+game, writes one name into its table in place, so a story kept for Resume shows
+it from its next line (the line on screen keeps the text it was shown with).
+The names it offers are the profile's `PLAYER_NAMES`: those the player types
+which more than one episode shows. It never clears one: emptied, a name is
+stored as the game's own, since a script may add to what it finds (Halloween
+Dance Part 2 would make " Mask" of an empty `$ZOE`). An episode that asks for the name
+replaces it, as before.
+
+A name shown before any episode stored it takes the profile's `NAME_DEFAULTS`
+(`EngineState.substitute`), in what is shown only and with Story Corrections on:
+Series Finale and Queen of Hearts show `$ZOE`, `$ALLISON` and `$USR` without
+setting them, so natively a fresh install shows the keys themselves.
+
 ### The game store (this fork)
 
 Names are text. A translated game also needs numbers that outlive an episode:

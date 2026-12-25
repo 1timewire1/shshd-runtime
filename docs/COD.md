@@ -960,7 +960,8 @@ CoD's colours (`cod/hd_art.positional_frames`).
       - **Add Content** (on Data Management's own page, first, since 2026-11-21): episodes, add-ons and fonts.
       - **Episodes:** Mark as Finished, Mark Trophies, Delete Episodes, Split Packs (SHS and CoD, while a pack is
         there; see "The episode screens"), Export Episodes, Exports Folder, Reset Decision Tree.
-      - **Progress:** Back Up Progress, Restore Progress, Backups Folder, Reset Names & Choices, Delete All Saves.
+      - **Progress:** Back Up Progress, Restore Progress, Backups Folder, Edit Names (a game with
+        names to edit: none of CoD's), Reset Names & Choices, Delete All Saves.
       - **Sync Devices:** Send to Another Device, Receive from Another Device.
       - **Add-Ons** (with any in the library; [ADDONS.md](ADDONS.md#data-management)).
 

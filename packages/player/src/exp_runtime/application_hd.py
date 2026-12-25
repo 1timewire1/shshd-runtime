@@ -482,6 +482,8 @@ class HdShell:
         for key in ('add_episodes', 'open_library', 'library_info', 'storage', 'verify_library', 'reset_names',
                     'delete_saves', 'reset_settings', 'back_up', 'restore', 'sync_send', 'sync_receive') + EPISODE_LISTS:
             settings[key] = True
+        if self.name_pages().names():
+            settings['edit_names'] = True               # (a game with names the player typed for its other episodes)
         if self.app.game_view is not None:
             settings['delete_game'] = True
             settings['delete_game_label'] = f'Delete {self.app.game_view["title"]}'
@@ -822,6 +824,15 @@ class HdShell:
             place_controls(self.pause, (FRAME[0] / 2, FRAME[1] / 2), scale, space='frame',
                            alpha=1 - self.fade_level())
 
+    _name_pages = None
+
+    def name_pages(self):
+        """Edit Names' pages (desktop_names.py)."""
+        if self._name_pages is None:
+            from .desktop_names import NamePages
+            self._name_pages = NamePages(self.app, self)
+        return self._name_pages
+
     _options_page = None            # (options_page_key, the page laid out, its buttons): the last page, while nothing changes
 
     def options_page(self, settings):
@@ -833,7 +844,8 @@ class HdShell:
         key = None if pause.animating() or getattr(fling, 'moving', False) else (
             repr(sorted(settings.items())), dark_mode.on(), state.screen, state.scroll, state.drag, state.focus, pause.pressed,
             pause.frame_height, getattr(pause, 'top_pad', 0), getattr(pause, 'bottom_pad', 0), id(getattr(pause, 'ui', None)),
-            repr(pause.row_pages), repr(pause.text_pages))
+            repr(pause.row_pages), repr(pause.text_pages),
+            pause.entry.look() if getattr(pause, 'entry', None) is not None else None)
         kept = self._options_page
         if key is not None and kept is not None and kept[0] == key:
             return kept[1], list(kept[2])
@@ -1079,6 +1091,14 @@ class HdShell:
             self.confirm(f'Delete {title}?', f'{title} will be deleted'
                          + (', with its names and own settings.' if names else '; its names and own settings stay.')
                          + ' This cannot be undone.', 'Delete', lambda: self.app.delete_game(names))
+        elif kind == 'pause_action' and command[1] == 'edit_names':
+            self.name_pages().open()
+        elif kind == 'pause_action' and str(command[1]).startswith(('name:', 'name_save')):
+            self.name_pages().command(command[1])
+        elif kind == 'name_key':
+            self.name_pages().press(command[1])
+        elif kind == 'name_field':
+            self.name_pages().tapped()
         elif kind == 'pause_action' and command[1] in EPISODE_LISTS:
             self.app.open_choice(command[1])
         elif kind == 'pause_action' and command[1] == 'manage_addons':

@@ -122,7 +122,7 @@ EPISODE_CHOICES = {
 SCOPED_ACTIONS = frozenset({'delete_saves', 'reset_names', 'mark_read', 'mark_trophies', 'delete_episodes',
                             'export_episodes', 'reset_trees', 'reset_settings', 'back_up', 'restore',
                             'sync_send', 'sync_receive', 'library_info', 'storage', 'verify_library',
-                            'rebuild_previews', 'manage_addons', 'delete_game'})
+                            'rebuild_previews', 'manage_addons', 'delete_game', 'edit_names'})
 RESTORE_ROWS = 8                # Restore Progress lists this many of the newest backups
 # Backups / Exports Folder (a computer's, owner 2026-10-30): settings key -> (the file browser's kind, its Data page).
 FOLDER_ROWS = {'backup_folder': ('backups', 'data:progress'), 'export_folder': ('exports', 'data:episodes')}
@@ -3983,10 +3983,17 @@ class Application:
         with frame_log.section('flip'):
             flip_frame()
 
+    def open_name_pages(self):
+        """Edit Names' pages (desktop_names.NamePages) once this game's menu has opened them, else None."""
+        return getattr(getattr(self, 'shell', None), '__dict__', {}).get('_name_pages')
+
     def shell_event(self, event):
         shell = self.shell
         if event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
             shell.focus = shell.pause.state.focus = None         # the pointer takes over from the arrow keys
+        pages = self.open_name_pages()
+        if pages is not None and pages.event(event):
+            return True                                          # (Edit Names' field)
         if event.type == pygame.KEYDOWN:
             command = shell.key(event.key)
             if command is not None and command[0] != 'pause_toggle':      # as a tap's (below)
@@ -4930,6 +4937,9 @@ class Application:
             self.show_warp_notice()
         if getattr(self, 'sync', None) is not None:
             self.sync.tick()                # in a game's menus or the chooser's Options
+        pages = Application.open_name_pages(self)
+        if pages is not None:
+            pages.tick()                    # Edit Names' field: text input on while it takes it
         if self.job and self.job.done():
             job, kind = self.job, self.job_kind
             self.job = self.job_kind = None

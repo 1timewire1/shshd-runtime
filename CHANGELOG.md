@@ -9,6 +9,10 @@
   messages, look picker, Decision Tree and Faceplace. Buttons, borders, portraits, scenes and title screens keep their
   colours, and so do add-on looks (Story UI). One switch for every game, kept on its device by Sync. Off draws every
   screen as before.
+- **Edit Names** (Options › Data Management › Progress): the names you've typed that a game's other episodes use, such as
+  The New Girl's or High School Story's player, listed with what each is now. Change one there instead of replaying the
+  episode that asks; a paused story uses it from its next line. Each game has its own list, and a controller types with the
+  on-screen keyboard. Leaving a name empty goes back to the game's own.
 - **Josh dances behind the deck** in New Rules' musical arena games with Use X360 Arena Skin on, as in the X360's Diss
   Practice: Rhythm, DJ Fever and the stories' own music games. It needs the X360 animations add-on.
 
@@ -33,6 +37,9 @@
   and The Break Up. The exporter stops if a chapter's test is missing. A split episode's pause menu has the setting too.
 - **Choice Hints** no longer colours Spud the Stud's "What to work on?" answers (SHS and New Rules): the good ending needs
   all three in turn, so any fixed colour led away from it.
+- **Series Finale** and **Queen of Hearts** played before the episodes that ask for their names showed the names' codes
+  (`$ZOE`, `$ALLISON`, `$USR`) in their lines. They show the game's own names now, with Story Corrections on, as does a line
+  in Battle of the Schools: Girl that spelled its code differently.
 - The **corner button** that opens the Decision Tree and Faceplace no longer covers the end of the name entry's title, or a
   tall choice such as Football Star's four-answer quiz questions, where it also took taps meant for the box. It is a
   little smaller, and on a phone it and the Faceplace alert sit higher, just below the status bar.

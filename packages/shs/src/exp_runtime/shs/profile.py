@@ -353,6 +353,24 @@ TITLE_LOOK_PACKS = {31000: 'brew08', 31100: 'brew07', 31200: 'brew07', 31300: 'n
 # The names table every episode made in the Creator shares (presentation `creator`; player.json `name_sets`), apart from the
 # smartphone stories' and each translation's (owner, 2026-11-09).
 CREATOR_NAME_SET = 'creator'
+# shshd-runtime (ROADMAP 3.86): the names the player types that other episodes show too, by names table (None: the library's
+# own; reference/NAMES_MAP.md): (key, the game's own name or '' for none, the row's label: the story that asks for it). Data
+# Management's Edit Names lists them (desktop_names.py). A name only its own episode uses isn't here: that episode asks again.
+PLAYER_NAMES = {
+    None: (('$ZOE', 'Zoe', 'The New Girl'), ('$USR', 'John', 'Football Star'), ('$ALLISON', 'Allison', 'Troublemakers'),
+           ('$CADY', 'Cady', 'Magic School'), ('$NAMEOFFAMILIAR', 'Snerdle', 'Magic School: Familiar'),
+           ('$SUPERZOE', 'Zoe', 'Super New Girl'), ('$Kelly', 'Kelly', 'Battle of the Schools: Girl'),
+           ('$Michael', 'Michael', 'Battle of the Schools: Guy'), ('$Emily', 'Emily', 'Dancing Queen')),
+    'brew': (('$USR', 'Jenny', 'Main Character'), ('$ANNA', 'Anna', 'A New Year')),
+    'brew07': (('$USR_M', '', 'Male Lead'), ('$USR_F', '', 'Female Lead')),
+    'new_rules': (('$Emily', 'Emily', 'Dancing Queen'),),
+    'shs11': (('$ZOE', 'Zoe', 'The New Girl'), ('$Scott', 'Scott', 'Best Party Ever')),
+    'shw': (('$USR', 'Kate', 'Main Character'),),
+    'hss': (('$HSS_YOU', '', 'Your Character'),),
+}
+# What a line shows for a name no episode has stored yet (EngineState.substitute): Series Finale and Queen of Hearts show
+# $ZOE, $ALLISON and $USR without setting them, so played first they showed the keys themselves.
+NAME_DEFAULTS = {**{key: name for key, name, _label in PLAYER_NAMES[None]}, '$Scott': 'Scott', '$Travis': 'Travis'}
 # shshd-runtime: episodes translated from other SHS games, recognised on import by their title's tag (content.py
 # legacy_fields: "Lovers' Lane (SHSNR)" imports as "Lovers' Lane"): tag -> the picker's badge, its colour in the list
 # view (the game's own: New Rules' was blue) and the category the episode is filed under (owner, 2026-10-25). `order`

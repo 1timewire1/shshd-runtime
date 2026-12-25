@@ -309,6 +309,9 @@ class Host:
         as SHS HD's UITextView did with `enablesReturnKeyAutomatically`), else None."""
         game = self.app.game if self.app.screen == 'game' else None
         action = game.session.pending if game is not None else None
+        pages = getattr(getattr(self.app, 'shell', None), '__dict__', {}).get('_name_pages')
+        if game is None and pages is not None and pages.entry is not None:
+            return pages.entry.draft                    # (Edit Names' field, in the menus)
         if action is None or action.name != 'text_input':
             return None
         return action.details.get('draft', action.details.get('default', ''))
