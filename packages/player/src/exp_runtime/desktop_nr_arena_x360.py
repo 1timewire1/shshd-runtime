@@ -53,6 +53,7 @@ PANEL_FLOURISH = 170                    # the slot panel's ends, kept whole: its
 # so the deck hides his feet rather than having him stand on its edge.
 JOSH_SHIFT = (0, 16)
 DANCE_K = 1024 / 652
+SHAKE_STEP = 0.02                       # the deck's sizes in a shake, of its own (_look_x360)
 JOSH_FADE_MS = 300                      # his fade in, where his frames are ready only once the deck is up
 TITLE_X = 1.0                           # the 3:4 frame's place across the title's 16:9 screen (0 left, 1 right)
 # Sequences on the slot machine's panel (owner, 2026-11-03): native pixels. The items keep the arena's places.
@@ -566,7 +567,13 @@ class X360ArenaRenderer(X360Dancer, X360Deck, NRArenaRenderer):
         surface = whole
         self.targets = []
         skin = self.skin()
-        if skin.frame is not None:
+        moving = arena is not None and (arena.entering or arena.leaving)
+        ms = (0 if arena is None else (ENTRANCE_MS - arena.exit_ms) if arena.leaving
+              else arena.entrance_ms if arena.entering else ENTRANCE_MS)
+        shown = min(1, ms / 600) if moving and not ui_motion.reduced() else 1
+        if arena is not None and shown == 1 and self.x360()[0].get('title') is not None:
+            pass                            # the title's backdrop covers all of it: nothing under it to draw (g54)
+        elif skin.frame is not None:
             if self._frame_scaled is None or self._frame_scaled[0] != whole_size:
                 # Scaled as an opaque copy when the picture is (New Rules' is), else blended each frame: see
                 # NRArenaRenderer.draw (g54, 2026-11-19).
@@ -575,12 +582,9 @@ class X360ArenaRenderer(X360Dancer, X360Deck, NRArenaRenderer):
             surface.blit(self._frame_scaled[1], (0, 0))
         else:
             surface.fill((0, 0, 0))
-        moving = arena is not None and (arena.entering or arena.leaving)
         if arena is None:
             return []                       # the panel closed: the bare frame, which fades out over the next screen
-        ms = (ENTRANCE_MS - arena.exit_ms) if arena.leaving else arena.entrance_ms if arena.entering else ENTRANCE_MS
-        self._backdrop(whole, min(1, ms / 600) if moving and not ui_motion.reduced() else 1,
-                       0 if ui_motion.reduced() else now)       # (Limited Animations: clouds and rays hold still)
+        self._backdrop(whole, shown, 0 if ui_motion.reduced() else now)     # (Limited Animations: clouds and rays hold still)
         drop = 0 if ms >= 800 else (1 - ms / 800) ** 2          # the HUD drops in over the first 800 ms
         rise = 0 if ms >= 1600 else 1 if ms <= 400 else (1 - (ms - 400) / 1200) ** 2   # the deck rises 400-1600 ms
         self._paint_x360(surface, arena, session, now, drop * -200, rise * 420, moving)
@@ -605,18 +609,31 @@ class X360ArenaRenderer(X360Dancer, X360Deck, NRArenaRenderer):
             target = self._title_surface
         else:
             target = surface
-        target.blit(layers['sky'], (0, 0))
+        # Only where each layer has something: blended over the whole of a phone's frame, mostly with nothing, the clouds
+        # and the city were a third of the arena's drawing (g54, 2026-12-25). Below the clouds (`under`), sky and city are
+        # one picture (`flat`), copied.
+        sky, flat, under = layers['sky'], layers['flat'], layers['under']
+        target.blit(sky, (0, 0), None if flat is None else (0, 0, width, under))
         clouds, title_w, left = layers['clouds'], layers['width'], layers['left']
         # The shader's UV shift: the texture slides left, wrapping, `speed` of its width a second.
         x = -left - round(now / 1000 * title['clouds']['speed'] * title_w) % title_w
         while x < width:
-            target.blit(clouds, (x, 0))
+            target.blit(clouds, (x, layers['clouds_top']), layers['clouds_in'])
             x += title_w
         rays = title['rays']
         k = (now % rays['every']) // rays['ms']
-        if k < len(rays['frames']):
-            target.blit(self._title_ray(title, size, k), (0, 0))
-        target.blit(layers['front'], (0, 0))
+        ray, at = self._title_ray(title, size, k) if k < len(rays['frames']) else (None, None)
+        if ray is not None:
+            target.blit(ray, at)
+        target.blit(layers['front'], layers['front_at'], layers['front_in'])
+        if flat is not None:
+            target.blit(flat, (0, under))
+        if flat is not None and ray is not None:
+            lit = ray.get_rect(topleft=at).clip((0, under, width, height - under))
+            if lit.height > 0:                  # a glint that reaches below the clouds is between the sky and the city there
+                target.blit(sky, lit.topleft, lit)
+                target.blit(ray, lit.topleft, lit.move(-at[0], -at[1]))
+                target.blit(layers['front'], lit.topleft, lit)
         if target is not surface:
             target.set_alpha(round(255 * alpha))
             surface.blit(target, (0, 0))
@@ -636,12 +653,25 @@ class X360ArenaRenderer(X360Dancer, X360Deck, NRArenaRenderer):
                     (left, 0, width, height)).copy()
             clouds = pygame.transform.smoothscale(self.image(title['clouds']['id']), (title_w, height))
             clouds.fill((255, 255, 255, round(255 * title['clouds']['opacity'])), special_flags=pygame.BLEND_RGBA_MULT)
-            found = self._title = dict(size=size, width=title_w, left=left, sky=cut(self.image(title['sky'])).convert(),
-                                       clouds=clouds, front=cut(self.image(title['front'])), rays={})
+            sky, front = cut(self.image(title['sky'])).convert(), cut(self.image(title['front']))
+            # A native host's GPU lays whole pictures, and there a part of the sky wouldn't count as covering the canvas:
+            # every frame's drawing would stay under the next one's.
+            under, flat, clouds_in, front_in = height, None, None, None
+            if not pygame.native():
+                clouds_in = clouds.get_bounding_rect(min_alpha=1)
+                clouds_in = pygame.Rect(0, clouds_in.y, title_w, clouds_in.height)
+                under = clouds_in.bottom
+                front_in = front.subsurface((0, 0, width, under)).get_bounding_rect(min_alpha=1)
+                below = (0, under, width, height - under)
+                flat = sky.subsurface(below).copy()
+                flat.blit(front, (0, 0), below)
+            found = self._title = dict(size=size, width=title_w, left=left, sky=sky, flat=flat, clouds=clouds, front=front,
+                                       under=under, clouds_in=clouds_in, clouds_top=clouds_in.y if clouds_in else 0,
+                                       front_in=front_in, front_at=front_in.topleft if front_in else (0, 0), rays={})
         return found
 
     def _title_ray(self, title, size, k):
-        """Ray glint `k` cut to the frame (made the first time it shows)."""
+        """(Ray glint `k` cut to what shows of it in the frame, its place), made the first time it shows."""
         layers = self._title_layers(title, size)
         found = layers['rays'].get(k)
         if found is None:
@@ -651,8 +681,15 @@ class X360ArenaRenderer(X360Dancer, X360Deck, NRArenaRenderer):
             title_w, height = layers['width'], size[1]
             glint = pygame.transform.smoothscale(atlas.subsurface(frame['rect']),
                                                  (max(1, round((x1 - x0) * title_w)), max(1, round((y1 - y0) * height))))
-            found = pygame.Surface(size, pygame.SRCALPHA)
-            found.blit(glint, (round(x0 * title_w) - layers['left'], round(y0 * height)))
+            place = glint.get_rect(topleft=(round(x0 * title_w) - layers['left'], round(y0 * height)))
+            inside = place.clip((0, 0, *size)).move(-place.x, -place.y)
+            if inside.width and inside.height and not pygame.native():
+                lit = glint.subsurface(inside).get_bounding_rect(min_alpha=1)
+                inside = lit.move(inside.topleft)
+            if inside.width and inside.height:
+                found = glint.subsurface(inside).copy(), inside.move(place.topleft).topleft
+            else:
+                found = None, None              # none of it in the frame
             layers['rays'][k] = found
         return found
 
@@ -794,7 +831,8 @@ class X360ArenaRenderer(X360Dancer, X360Deck, NRArenaRenderer):
         # turns within 0.6 s) moves the deck.
         steps = [b - a for (_, a), (t, b) in zip(self._sizes, self._sizes[1:]) if a != b and now - t < 600]
         turns = sum(1 for d, e in zip(steps, steps[1:]) if (d > 0) != (e > 0))
-        size = min(1.15, max(0.85, arena.ring_size / rest)) if turns >= 2 else 1
+        # In steps: a shake throws the deck a new size nearly every frame, and each is its pictures scaled over again.
+        size = round(min(1.15, max(0.85, arena.ring_size / rest)) / SHAKE_STEP) * SHAKE_STEP if turns >= 2 else 1
         if 'parts' in booth:
             self._deck_parts(surface, arena, booth['parts'], size, dy, now)
         else:

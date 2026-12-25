@@ -404,6 +404,12 @@ class X360ArenaTests(unittest.TestCase):
             arena.ring_size = size
             renderer._paint_x360(renderer.canvas, arena, session, 2000 + now * 33, 0, 0, False)
         self.assertGreater(len(set(round(w, 3) for w in drawn)), 1)
+        # Its sizes go by steps, so a shake's pictures are kept for the next rather than scaled again each frame.
+        drawn.clear()
+        for now in range(300):
+            arena.ring_size = 100 + (1 if now % 2 else -1) * (now * 7 % 15)
+            renderer._paint_x360(renderer.canvas, arena, session, 5000 + now * 33, 0, 0, False)
+        self.assertLessEqual(len(set(round(w, 3) for w in drawn)), 17)
 
     def split_deck(self):
         resources = self.resources()
@@ -662,6 +668,113 @@ class X360ArenaTests(unittest.TestCase):
         surface.fill((0, 0, 0))
         renderer._backdrop(surface, 0.5, 200)
         self.assertEqual(surface.get_at((5, 5))[:3], (100, 0, 0))
+
+    def test_the_backdrop_drawn_by_its_parts_is_its_whole_layers(self):
+        # Clouds in the upper part only, a glint down past them, a see-through front: drawn only where each has something
+        # (a phone's frame blended four times over, 2026-12-25), it's the picture of the four laid whole.
+        pygame = self.pygame
+        skin = x360_skin(pygame)
+
+        def png(size, *fills):
+            surface = pygame.Surface(size, pygame.SRCALPHA)
+            for colour, area in fills:
+                surface.fill(colour, area)
+            out = io.BytesIO()
+            pygame.image.save(surface, out, 'x.png')
+            return out.getvalue()
+        skin[26411] = png((64, 36), ((255, 255, 255, 255), (4, 6, 40, 5)), ((255, 255, 255, 120), (30, 9, 30, 6)))
+        skin[26412] = png((16, 8), ((0, 255, 0, 160), (2, 1, 5, 7)), ((0, 255, 0, 255), (12, 0, 2, 8)))
+        skin[26413] = png((64, 36), ((0, 0, 0, 255), (0, 27, 64, 9)), ((60, 60, 90, 140), (34, 12, 24, 15)))
+        resources = self.resources()
+        resources.library = library(skin)
+        renderer = self.module.X360ArenaRenderer(resources)
+        size = (120, 160)
+        title = renderer.x360()[0]['title']
+        layers = renderer._title_layers(title, size)
+        self.assertTrue(0 < layers['under'] < size[1] * 3 // 4)
+        surface, whole = pygame.Surface(size).convert(), pygame.Surface(size).convert()
+        for now in (0, 25, 60, 200, 1000, 3010, 3070, 40060, 71000):
+            surface.fill((1, 2, 3))
+            renderer._backdrop(surface, 1, now)
+            whole.blit(layers['sky'], (0, 0))
+            x = -layers['left'] - round(now / 1000 * title['clouds']['speed'] * layers['width']) % layers['width']
+            while x < size[0]:
+                whole.blit(layers['clouds'], (x, 0))
+                x += layers['width']
+            k = now % 3000 // 50
+            if k < 2 and renderer._title_ray(title, size, k)[0] is not None:
+                whole.blit(*renderer._title_ray(title, size, k))
+            whole.blit(layers['front'], (0, 0))
+            self.assertEqual(pygame.image.tobytes(surface, 'RGB'), pygame.image.tobytes(whole, 'RGB'), now)
+
+    def test_nothing_is_drawn_under_the_titles_backdrop(self):
+        renderer = self.module.X360ArenaRenderer(self.resources())
+        renderer.draw(None, self.session(self.arena()), now_ms=200)
+        self.assertIsNone(renderer._frame_scaled)
+        resources = self.resources()
+        resources.library = library(x360_skin(self.pygame, title=False))
+        renderer = self.module.X360ArenaRenderer(resources)
+        renderer.draw(None, self.session(self.arena()), now_ms=200)
+        self.assertIsNotNone(renderer._frame_scaled)
+
+    def test_on_ios_each_frame_starts_the_canvas_afresh(self):
+        # A frame's first drawing covers the canvas, so the last frame's isn't kept under it (HSS's bubble game drew every
+        # frame so far, 3 fps on the iPad, 2026-12-12): with the sky, and with a wrong answer's smoke over the deck.
+        from exp_runtime import graphics
+        from exp_runtime.platforms import drawing
+        from native_host_fonts import FontHost
+        previous = graphics.install(drawing.Backend(FontHost(), ''))
+        try:
+            renderer = self.module.X360ArenaRenderer(self.resources())
+            renderer.target_height = 1024
+            session, counts = self.session(self.arena()), []
+            for now in (200, 233, 266, 299):
+                renderer.draw(None, session, now_ms=now)
+                counts.append(len(renderer.canvas._ops))
+            self.assertLessEqual(max(counts), min(counts) + 2)
+            self.assertLess(max(counts), 64)
+        finally:
+            graphics.install(previous)
+
+    def test_smoke_is_drawn_small_and_laid_on_once(self):
+        from exp_runtime import desktop_x360_deck as deck
+        pygame = self.pygame
+        renderer = self.module.X360ArenaRenderer(self.resources())
+        renderer.k = 2.2                                    # a phone's frame, where the puffs grow past a thousand pixels
+        art = pygame.Surface((64, 64), pygame.SRCALPHA)     # a soft puff: brightest at its middle
+        for y in range(64):
+            for x in range(64):
+                art.set_at((x, y), (255, 255, 255, max(0, 200 - round(6.5 * ((x - 31.5) ** 2 + (y - 31.5) ** 2) ** .5))))
+        renderer.picture = lambda name: art
+        renderer._spawn('bad', 240, 200, 1000)
+        effect, life = renderer.effects[0], deck.FX['bad']['life']
+
+        def plain(surface, now):
+            '''The puffs one by one at their own size, as they were drawn first.'''
+            _, x0, y0, start, particles = effect
+            spec, t, seconds = deck.FX['bad'], (now - start) / life, (now - start) / 1000
+            colour = tuple(round(a + (b - a) * t) for a, b in zip(*spec['colours']))
+            for vx, vy, size, name, spin, turn in particles:
+                x = x0 + vx * seconds
+                y = y0 + vy * seconds + .5 * spec['gravity'] * deck.FX_SPEED * seconds * seconds
+                side = deck.fx_side(size * deck.FX_SIZE * (1 + (spec['grow'] - 1) * t) * renderer.k)
+                image = pygame.transform.rotate(renderer._tinted(name, colour, side), turn + spin * seconds)
+                image.set_alpha(round(255 * (1 - t)))
+                surface.blit(image, image.get_rect(center=(round(x * renderer.k), round(y * renderer.k))))
+        for part in (.05, .3, .6, .9):
+            now = 1000 + round(life * part)
+            drawn, whole = (pygame.Surface((1056, 900)).convert() for _ in range(2))
+            for surface in (drawn, whole):
+                surface.fill((90, 40, 60))
+            renderer._fx = {}
+            renderer._draw_effect(drawn, effect, now)
+            kept = [v.get_width() for v in renderer._fx.values() if isinstance(v, pygame.Surface)]
+            self.assertLessEqual(max(kept), deck.FX_SOFT_SIDE * 1.3)
+            plain(whole, now)
+            apart = [abs(a - b) for x in range(0, 1056, 12) for y in range(0, 900, 12)
+                     for a, b in zip(drawn.get_at((x, y))[:3], whole.get_at((x, y))[:3])]
+            self.assertLess(max(apart), 24, part)
+            self.assertLess(sum(apart) / len(apart), 1, part)
 
     def test_a_skin_without_the_title_keeps_diss_practices_place(self):
         resources = self.resources()

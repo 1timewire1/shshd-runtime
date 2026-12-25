@@ -37,6 +37,7 @@ SWING = ((47, 1300), (35, 2100), (62, 1700), (41, 2700), (55, 1100), (30, 2300),
 FX['swap'] = dict(FX['good'], colours=((90, 170, 255), (255, 150, 30)))
 ADDED = ('good', 'swap')                # the flares that glow over what's under them
 FX_SIDE_STEP = 1.06                     # an effect sprite's sizes go up in 6% steps, so each is made once and kept
+FX_SOFT_SIDE = 192                      # smoke's largest puff is drawn this wide at most and enlarged (`_draw_smoke`)
 FX_TURN_STEP = 6                        # a native host's puffs turn in 6 degree steps (`_draw_effect`)
 FX_CACHE = 3000                         # effect sprites kept (`_fx_cache`)
 
@@ -331,6 +332,9 @@ class X360Deck:
         colour = (round(r0 + (r1 - r0) * t), round(g0 + (g1 - g0) * t), round(b0 + (b1 - b0) * t))
         k = self.k
         native = getattr(surface, 'native', False)
+        if kind == 'bad' and not native:
+            self._draw_smoke(surface, effect, colour, t, seconds)
+            return
         for vx, vy, size, name, spin, turn in particles:
             x = x0 + vx * seconds
             y = y0 + vy * seconds + 0.5 * spec['gravity'] * FX_SPEED * seconds * seconds
@@ -348,25 +352,46 @@ class X360Deck:
                 surface.blit(image, image.get_rect(center=(round(x * k), round(y * k))),
                              special_flags=pygame.BLEND_RGB_ADD)
                 continue
-            alpha = round(255 * (1 - t)) if kind == 'bad' else None
-            if native:
-                # A native host (iOS) takes each new picture across as a PNG: the puffs' turn in steps, each turned
-                # sprite kept, and their fade as the blit's own alpha, not a copy (iPad, 2026-11-19: the Diss Battle's
-                # effects made a picture a particle each frame and held it near 30 fps).
-                if spec['spin']:
-                    image = self._turned(image, round((turn + spin * seconds) / FX_TURN_STEP) * FX_TURN_STEP)
-                if alpha is not None:
-                    image.set_alpha(alpha // 16 * 16)
-                surface.blit(image, image.get_rect(center=(round(x * k), round(y * k))))
-                if alpha is not None:
-                    image.set_alpha(None)
-                continue
-            if spec['spin']:
-                image = pygame.transform.rotate(image, turn + spin * seconds)
-            if alpha is not None:
-                image = image.copy()
-                image.set_alpha(alpha)
+            # Smoke on a native host (iOS), which takes each new picture across as a PNG: the puffs' turn in steps, each
+            # turned sprite kept, and their fade as the blit's own alpha, not a copy (iPad, 2026-11-19: the Diss Battle's
+            # effects made a picture a particle each frame and held it near 30 fps).
+            image = self._turned(image, round((turn + spin * seconds) / FX_TURN_STEP) * FX_TURN_STEP)
+            image.set_alpha(round(255 * (1 - t)) // 16 * 16)
             surface.blit(image, image.get_rect(center=(round(x * k), round(y * k))))
+            image.set_alpha(None)
+
+    def _draw_smoke(self, surface, effect, colour, t, seconds):
+        """A wrong answer's puffs, drawn together at a fraction of their size and enlarged once onto the frame. Their
+        sprites are 64 pixels wide and grow to over a thousand on a phone, so nothing is lost, where turning, copying and
+        blending ten that size took a PC 40 ms a frame (2026-12-25). One colour throughout, the layer's own see-through
+        pixels included, so its edges stay clean."""
+        kind, x0, y0, _, particles = effect
+        spec, k = FX[kind], self.k
+        grown = 1 + (spec['grow'] - 1) * t
+        puffs = [((x0 + vx * seconds) * k, (y0 + vy * seconds + 0.5 * spec['gravity'] * FX_SPEED * seconds * seconds) * k,
+                  size * FX_SIZE * grown * k, name, turn + spin * seconds) for vx, vy, size, name, spin, turn in particles]
+        shrink = max(1, max(side for _, _, side, _, _ in puffs) / FX_SOFT_SIDE)
+        images, area = [], None
+        for x, y, side, name, angle in puffs:
+            image = pygame.transform.rotate(self._tinted(name, colour, fx_side(side / shrink)), angle)
+            image.set_alpha(round(255 * (1 - t)))
+            images.append((image, x / shrink, y / shrink))
+            place = image.get_rect(center=(round(x / shrink), round(y / shrink)))
+            area = place if area is None else area.union(place)
+        width, height = surface.get_size()
+        area = area.clip((0, 0, math.ceil(width / shrink), math.ceil(height / shrink)))
+        if not area.width or not area.height:
+            return
+        if shrink == 1:
+            for image, x, y in images:
+                surface.blit(image, image.get_rect(center=(round(x), round(y))))
+            return
+        layer = pygame.Surface(area.size, pygame.SRCALPHA)
+        layer.fill((*(c // 16 * 16 for c in colour), 0))
+        for image, x, y in images:
+            layer.blit(image, image.get_rect(center=(round(x) - area.x, round(y) - area.y)))
+        surface.blit(pygame.transform.smoothscale(layer, (round(area.width * shrink), round(area.height * shrink))),
+                     (round(area.x * shrink), round(area.y * shrink)))
 
     def _turned(self, image, angle):
         """`image` turned by `angle` degrees (a multiple of FX_TURN_STEP), kept while that image is."""
