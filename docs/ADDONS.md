@@ -21,7 +21,7 @@ as a minigame library, a renderer's skin or an optional art pack.
 | Kind | Who asks for it | Without it | Examples |
 | --- | --- | --- | --- |
 | **Required** | The episode, in its `requires` record | The episode opens for indexing and previews, but starting it shows a message naming the addon | `shsnr` and `shsx360` for their own stories |
-| **Optional** | The player, through `ContentLibrary.addon(id)` | Everything works, and the addon's switches aren't offered | `shsx360` as New Rules' arena skin; `chslim` in Cause of Death; `shshw` in the Surviving Hollywood Preview; `shsx360anim` in the X360 stories (Josh's dance, the leash game's cast) |
+| **Optional** | The player, through `ContentLibrary.addon(id)` | Everything works, and the addon's switches aren't offered | `shsx360` as New Rules' arena skin; `chslim` in Cause of Death; `shshw` in the Surviving Hollywood Preview; `shsx360anim` in the X360 stories (Josh's dance, the leash game's cast) and behind the X360 arena skin's deck |
 
 An addon can be both: New Rules' stories never declare `shsx360`, but the X360 Arena Skin reads it when it's there, and the X360
 stories require it.
@@ -177,7 +177,8 @@ python tools/translate/translate.py x360 DATA_PAK --story addon --pud RES_LARGE_
 ### `shsx360anim`: the X360 animations
 
 Read optionally by the [X360](X360.md) stories: Josh's dance behind Diss Practice's deck and Zack, the doberman and the
-collar behind the leash game's bar. No story requires it; without it the games play as they did before the animations.
+collar behind the leash game's bar. The X360 Arena Skin has the dance in New Rules' musical games too
+([X360.md](X360.md#josh-behind-the-deck)). No story requires it; without it the games play as they did before the animations.
 Split out of `shsx360` at its revision 22 (owner, 2026-11-18). Revision 2, about 47 MB: revision 1 with the cast's
 shadow kept to the pound's floor, off its desk and crate (the dance byte for byte).
 

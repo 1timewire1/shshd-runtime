@@ -64,6 +64,42 @@ def opens_number_keys(vm) -> bool:
     return False
 
 
+# A game's good items that are notes, by picture (8018 + these): the three tiers Rhythm's note goes through.
+GOOD_NOTES = (17, 19, 20)
+SWAP_PICTURE, ITEM_PICTURES = 28, 29
+FEVER_WEIGHT = 14                       # what Fever's table gives its good and its bad item alike
+NOTE_LIBRARY = range(30244, 32611)      # the minigame library's DJ Fever and Rhythm (Rhyme starts at 32611)
+GAME_ARGUMENTS = 64                     # stack words back from the VM's stop that a game's own arguments are within
+
+
+def collects_notes(vm, opening=True):
+    """Whether the spinning game that opened the panel is a musical one, whose good items are notes: True or False, or None
+    when the code doesn't say. The library's own are known by where it stopped, while it is `opening`; a story's copies
+    pass the address of a table of their pictures, Rhythm's [swap, bad, good...] and Fever's [good, weight, bad, weight,
+    swap], so the same rules with cars or faces are told apart, and so is the one whose notes are what to keep off (Winter
+    Queen's "Ignore the music!"). For drawing only, as opens_number_keys."""
+    if vm is None:
+        return None
+    try:
+        if opening and vm.linked is not None and vm.pc in NOTE_LIBRARY:
+            return True
+        words = vm.stack[-GAME_ARGUMENTS:]
+    except Exception:                   # nothing to read: the drawing goes without
+        return None
+    for address in reversed(words):
+        if not address or address < 0:
+            continue
+        try:
+            table = [vm.read_word(address + i) for i in range(5)]
+        except Exception:               # not an address, or the end of the data
+            continue
+        if table[0] == SWAP_PICTURE and all(0 <= picture < ITEM_PICTURES for picture in table[1:4]):
+            return table[2] in GOOD_NOTES
+        if table[4] == SWAP_PICTURE and table[1] == table[3] == FEVER_WEIGHT:
+            return table[0] in GOOD_NOTES
+    return None
+
+
 @dataclass
 class Popup:
     kind: int                           # POPUP_TEXT / POPUP_ITEM / POPUP_PICTURE

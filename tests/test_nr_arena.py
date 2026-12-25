@@ -5,7 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
-from exp_runtime.nr_arena import NRArena, NUMBER_KEYS_AHEAD, NUMBER_KEYS_PROPERTY, POPUP_TEXT, opens_number_keys
+from exp_runtime.nr_arena import (NRArena, NUMBER_KEYS_AHEAD, NUMBER_KEYS_PROPERTY, POPUP_TEXT, collects_notes,
+                                  opens_number_keys)
 from exp_runtime.runtime import Session
 from test_runtime import host_call, text_words
 from test_vm import program
@@ -102,6 +103,30 @@ class ArenaModelTests(unittest.TestCase):
         # Only as a constant pushed, not as a number used otherwise.
         other = SimpleNamespace(pc=0, instruction_at=[SimpleNamespace(opcode=0x29, operand=NUMBER_KEYS_PROPERTY)].__getitem__)
         self.assertFalse(opens_number_keys(other))
+
+    def test_a_game_is_musical_when_what_it_collects_are_notes(self):
+        # A story's copy of a spinning game passes the address of its pictures: Rhythm's [swap, bad, good...], Fever's
+        # [good, weight, bad, weight, swap].
+        def vm(table, *stack, pc=1371, linked=None):
+            data = dict(enumerate(table, 100))
+
+            def read_word(address):
+                if address not in data:
+                    raise ValueError('out of range')
+                return data[address]
+            return SimpleNamespace(pc=pc, linked=linked, stack=(100, 40, None, -1, *stack), read_word=read_word)
+        self.assertIs(collects_notes(vm((28, 18, 20, 20, 6))), True)            # karaoke
+        self.assertIs(collects_notes(vm((17, 14, 18, 14, 28))), True)           # "Find the right music!"
+        self.assertIs(collects_notes(vm((9, 14, 17, 14, 28))), False)           # "Ignore the music!": the notes are bad
+        self.assertIs(collects_notes(vm((28, 27, 1, 1, 6))), False)             # a car chase, by the same rules
+        self.assertIs(collects_notes(vm((4, 14, 27, 14, 28))), False)
+        self.assertIsNone(collects_notes(vm((38, 72, 78, 85, 0))))              # no table: the code doesn't say
+        self.assertIsNone(collects_notes(None))
+        # The library's own are known by where it stopped, as they open; Rhyme and the number keys' games aren't musical.
+        for pc, opening, musical in ((30254, True, True), (31482, True, True), (32618, True, None), (28903, True, None),
+                                     (31482, False, None)):
+            self.assertIs(collects_notes(vm((), pc=pc, linked=object()), opening), musical, (pc, opening))
+        self.assertIsNone(collects_notes(vm((), pc=31482)))                     # a story's own code there, unlinked
 
     def test_750_removes_popups_by_kind(self):
         # Sequences shows each sequence as a strip of pictures (749) and clears it with 750(3) before the next.

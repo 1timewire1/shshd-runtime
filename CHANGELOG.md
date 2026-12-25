@@ -9,6 +9,8 @@
   messages, look picker, Decision Tree and Faceplace. Buttons, borders, portraits, scenes and title screens keep their
   colours, and so do add-on looks (Story UI). One switch for every game, kept on its device by Sync. Off draws every
   screen as before.
+- **Josh dances behind the deck** in New Rules' musical arena games with Use X360 Arena Skin on, as in the X360's Diss
+  Practice: Rhythm, DJ Fever and the stories' own music games. It needs the X360 animations add-on.
 
 ### Fixed
 

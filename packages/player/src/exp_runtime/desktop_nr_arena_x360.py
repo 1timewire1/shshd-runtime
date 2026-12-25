@@ -8,15 +8,17 @@ The X360 art is 512-pixel textures and Xenia renders, not pixel art, so it draws
 window rather than at New Rules' 480 x 650 scaled up by a whole number. Coordinates are the arena's native pixels
 (NATIVE) until they are drawn, times `self.k`.
 """
+import io
 import json
 import math
+import threading
 
 from . import graphics as pygame
 from . import motion as ui_motion
 
 from .desktop_nr_arena import ENTRANCE_MS, FRAME, NATIVE, NRArenaRenderer, OX, SCREEN_HEIGHT, SCREEN_WIDTH
 from .desktop_x360_deck import FX, SCORE_BOX, X360Deck
-from .nr_arena import opens_number_keys
+from .nr_arena import GOOD_NOTES, PICTURE, collects_notes, opens_number_keys
 
 # New Rules' item pictures that are notes, as Diss Practice shoots them (booth `notes`; owner, 2026-11-02): (picture, its
 # effects). Its good note at speeds 1-7, 8-9 and max are the X360's note, double note and on-fire note.
@@ -46,6 +48,12 @@ HIT_TRACKS = {'good': 13, 'bad': 1}     # the New Rules track each hit effect's 
 BUBBLE_TEXT_WIDTH = 430                 # a bubble's or the info box's lines at most, native pixels (balanced: wrapped)
 EDGE_SCALE = 0.6                        # native pixels a pixel of a nine-sliced picture's edge
 PANEL_FLOURISH = 170                    # the slot panel's ends, kept whole: its ink flourishes at top left, bottom right
+# Josh in the musical games (owner, 2026-12-25; collects_notes): behind the deck, standing till the clock runs. His frames
+# are drawn at DANCE_K canvas pixels a native pixel, where Diss Practice's camera has him, moved by JOSH_SHIFT here,
+# so the deck hides his feet rather than having him stand on its edge.
+JOSH_SHIFT = (0, 16)
+DANCE_K = 1024 / 652
+JOSH_FADE_MS = 300                      # his fade in, where his frames are ready only once the deck is up
 TITLE_X = 1.0                           # the 3:4 frame's place across the title's 16:9 screen (0 left, 1 right)
 # Sequences on the slot machine's panel (owner, 2026-11-03): native pixels. The items keep the arena's places.
 PANEL_BOX = pygame.Rect(8, 224, 473, 262)
@@ -223,7 +231,82 @@ def plain_runs(text):
     return runs
 
 
-class X360ArenaRenderer(X360Deck, NRArenaRenderer):
+class X360Dancer:
+    """Josh's dance from the animations add-on, for the games that have him behind the deck: Diss Practice
+    (desktop_x360_diss.py) and the arena's musical games (X360ArenaRenderer). A host gives `resources`, `x360()` and
+    `_images`."""
+    _anim = None                        # (resources, animation_source's result): read once
+    _josh_atlas = None                  # the atlas his frames come from now, which `_images` holds
+    _josh_frame = None, None            # (what it is, his last frame scaled)
+    _josh_job = None                    # (atlas, [its picture once decoded]), decoded ahead (X360ArenaRenderer._josh_ready)
+
+    def _dance(self):
+        """His dance's spec for the look chosen, or None without it."""
+        # From the animations add-on (owner, 2026-11-18), or the X360 add-on itself up to its revision 21.
+        found = self._animations()
+        dances = found[0] if found is not None else {}
+        dance = dances.get('dance')
+        if getattr(getattr(self.resources, 'library', None), 'ms3_characters', False):
+            dance = dances.get('dance_ms3', dance)      # the April build's Josh, in Zack's model and his own dance
+        return dance
+
+    @staticmethod
+    def _dance_cell(dance, ms):
+        """His frame `ms` into the dance, which loops, or standing (None)."""
+        if ms is None:
+            return dance['stand']
+        frames = dance['frames']
+        return frames[(ms % dance['period_ms']) * len(frames) // dance['period_ms']]
+
+    def drop_dance(self):
+        """Forget Josh's dance atlas and its scaled frame once the game has gone (Desktop): kept, an episode left for Resume
+        held it while another played (the g54 at about 1 GB with Dating Beth after Monday Planner; owner, 2026-11-18)."""
+        self._images.pop(self._josh_atlas, None)
+        self._josh_atlas = None
+        self._josh_frame = None, None
+        self._josh_job = None
+
+    @property
+    def holds_dance(self):
+        return self._josh_atlas is not None
+
+    def _animations(self):
+        """({dance, dance_ms3, leash_cast}, archive) for this episode's library, or None (animation_source)."""
+        if self._anim is None or self._anim[0] is not self.resources:
+            try:
+                skin = self.x360()
+            except ValueError:
+                skin = None
+            self._anim = (self.resources, animation_source(self.resources, skin))
+        return self._anim[1]
+
+    def _anim_image(self, resource):
+        """One of the animations' atlases, from the archive they come from (kept with the skin's pictures)."""
+        found = self._images.get(resource)
+        if found is None:
+            found = pygame.image.load(io.BytesIO(self._animations()[1].read(resource)), 'x360.png').convert_alpha()
+            self._images[resource] = found
+        return found
+
+    def _josh_cut(self, atlas, rect):
+        """One frame's own pixels: from the picture decoded ahead, where there is one, else from the atlas."""
+        job = self._josh_job
+        if job is not None and job[0] == atlas and job[1] and job[1][0] is not None:
+            x, y, w, h = rect
+            return pygame.image.frombytes(job[1][0].crop((x, y, x + w, y + h)).tobytes(), (w, h), 'RGBA').convert_alpha()
+        return self._anim_image(atlas).subsurface(pygame.Rect(rect))
+
+    def _josh_scaled(self, atlas, cell, scale):
+        """A frame at a place's size, kept for the draws it stays up: only the last one, as 171 of them would be a lot."""
+        key = atlas, cell['rect'][0], cell['rect'][1], scale
+        if self._josh_frame[0] != key:
+            image = self._josh_cut(atlas, cell['rect'])
+            size = round(image.get_width() * scale), round(image.get_height() * scale)
+            self._josh_frame = key, pygame.transform.smoothscale(image, size)
+        return self._josh_frame[1]
+
+
+class X360ArenaRenderer(X360Dancer, X360Deck, NRArenaRenderer):
     holds_info = False                  # its own info box (_overlay_x360) has no hourglass, so OK closes it at once
     frame_units = (384, 512)            # the frame's shape in layout units (Desktop sets it)
 
@@ -261,6 +344,8 @@ class X360ArenaRenderer(X360Deck, NRArenaRenderer):
         self._arm_clear, self._arm_waiting, self._arm_taken = False, False, False
         self._panel_arena, self._panel_on, self._panel_opening = None, False, False     # _panel_look
         self._panel_switch = None           # when the look last changed, in ms (_paint_x360)
+        self._josh_arena, self._josh_here = None, None      # the panel it was asked of, whether Josh dances (_musical)
+        self._josh_from = self._josh_shown = None           # when he began to dance, and to show, in ms
         self._panel_face = (None, None)     # the slot panel's clock face: (step and size, picture)
 
     # -- the skin ---------------------------------------------------------------------------------------------------
@@ -607,6 +692,8 @@ class X360ArenaRenderer(X360Deck, NRArenaRenderer):
             self._hud_x360(surface, arena, session, now, self.spread[1], dy)
             self._panel_on = panel
             return
+        if not panel and self._musical(arena, session):
+            self._josh_x360(surface, arena, deck_dy, now)
         self._look_x360(surface, arena, booth, deck_dy, now)
         if moving:
             self._hud_x360(surface, arena, session, now, hud_dy + self.spread[1], deck_dy)
@@ -633,6 +720,65 @@ class X360ArenaRenderer(X360Deck, NRArenaRenderer):
                 prompt = prompt or bubble[0].strip().casefold().rstrip('.!') in START_PROMPTS
                 self._bubble_x360(surface, arena, ring, bubble[0], bubble[2], bubble[1], now)
         self._countdown(surface, arena, ring, now, prompt)
+
+    def _musical(self, arena, session):
+        """Whether Josh dances behind this game's deck: the arena's musical games only (owner, 2026-12-25), Rhythm and DJ
+        Fever with notes to collect (collects_notes). Asked as the panel opens; a library game resumed from a save, whose
+        code no longer says, is told by a note on its record."""
+        if self._josh_arena is not arena:
+            self._josh_arena = arena
+            self._josh_here = collects_notes(getattr(session, 'vm', None), arena.entering)
+            self._josh_from = self._josh_shown = None
+        if self._josh_here is None and arena.item_kind == PICTURE and any(item in GOOD_NOTES for item in arena.slots):
+            self._josh_here = True
+        return bool(self._josh_here)
+
+    def _josh_ready(self, atlas):
+        """Whether his frames are decoded: on a thread from the panel's first frame, so its entrance doesn't wait for them
+        (about 37 MB; the leash game's cast stalled a phone so), and kept as decoded, each frame made a surface as it's
+        due (_josh_cut), as all of them at once took a PC 43 ms. iOS's backend loads them itself
+        (X360LeashRenderer.prefetch)."""
+        if atlas in self._images or pygame.native():
+            return True
+        if self._josh_job is None or self._josh_job[0] != atlas:
+            archive, done = self._animations()[1], []
+            self._josh_job = atlas, done
+
+            def decode():
+                try:
+                    from PIL import Image
+                    done.append(Image.open(io.BytesIO(archive.read(atlas))).convert('RGBA'))
+                except Exception:               # noqa: BLE001 -- the frame's own load tries again and reports it
+                    done.append(None)
+            threading.Thread(target=decode, name='arena-dance', daemon=True).start()
+        return bool(self._josh_job[1])
+
+    def _josh_x360(self, surface, arena, dy, now):
+        """Josh behind the deck, rising with it (`dy`). He stands through the instructions and dances once the game's clock
+        runs, to its end; with Limited Animations he stands throughout, as in Diss Practice."""
+        dance = self._dance()
+        if dance is None:                       # no animations add-on
+            return
+        atlas = dance['atlas']
+        if self._josh_atlas != atlas:
+            self._images.pop(self._josh_atlas, None)
+            self._josh_atlas = atlas
+        if not self._josh_ready(atlas):
+            return
+        if self._josh_shown is None:
+            self._josh_shown = now if dy <= 0 else now - JOSH_FADE_MS
+        # (the clock shows whole, and stands, before and under the instructions)
+        if self._josh_from is None and 0 < arena.timer_ms < arena.timer_total_ms and not any(arena.bubbles):
+            self._josh_from = now
+        dancing = self._josh_from is not None and not ui_motion.reduced()
+        cell = self._dance_cell(dance, max(0, now - self._josh_from) if dancing else None)
+        x, y, _, _ = self._to_native(cell['box'])
+        image = self._josh_scaled(atlas, cell, self.k / DANCE_K)
+        alpha = min(1, (now - self._josh_shown) / JOSH_FADE_MS)
+        if alpha < 1:
+            image = image.copy()
+            image.set_alpha(round(255 * max(0, alpha)))
+        surface.blit(image, (round((x + JOSH_SHIFT[0]) * self.k), round((y + JOSH_SHIFT[1] + dy) * self.k)))
 
     def _look_x360(self, surface, arena, booth, dy, now):
         """What the items stand on: the slot machine's panel, or the deck."""

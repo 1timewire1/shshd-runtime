@@ -5,9 +5,10 @@ import importlib.util
 import io
 import json
 import os
+import threading
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from test_nr_arena_render import skin_files
 
@@ -669,6 +670,106 @@ class X360ArenaTests(unittest.TestCase):
         surface = self.pygame.Surface((48, 64)).convert()
         renderer._backdrop(surface, 1, 200)
         self.assertEqual(surface.get_at((24, 5))[:3], (150, 150, 140))
+
+    def with_josh(self):
+        """A renderer whose library has the animations add-on: Josh orange standing, then blue and purple a second each,
+        all well above the deck; MS3's, one white frame throughout."""
+        def png(*colours):
+            surface = self.pygame.Surface((30, 40), self.pygame.SRCALPHA)
+            for i, colour in enumerate(colours):
+                surface.fill(colour, (i * 10, 0, 10, 40))
+            out = io.BytesIO()
+            self.pygame.image.save(surface, out, 'x.png')
+            return out.getvalue()
+        box = [560, 200, 660, 400]
+        cells = [dict(rect=[x, 0, 10, 40], box=box) for x in (0, 10, 20)]
+        files = {26794: png((250, 120, 10), (0, 0, 255), (120, 0, 120)), 26795: png(*[(255, 255, 255)] * 3),
+                 26300: json.dumps(dict(format='shshd-x360-animations', version=1,
+                                        dance=dict(atlas=26794, period_ms=2000, stand=cells[0], frames=cells[1:]),
+                                        dance_ms3=dict(atlas=26795, period_ms=2000, stand=cells[0],
+                                                       frames=cells[1:]))).encode()}
+        resources = self.resources()
+        skin = resources.library.addon
+        archive = SimpleNamespace(entries=files, read=files.__getitem__)
+        resources.library.addon = lambda addon_id: (({'addon': addon_id}, archive) if addon_id == 'shsx360anim'
+                                                    else skin(addon_id))
+        renderer = self.module.X360ArenaRenderer(resources)
+        x, y, _, _ = renderer._to_native(box)                # (the middle of the 10 x 40 there)
+        self.josh_at = [round((x + self.module.JOSH_SHIFT[0]) * renderer.k) + 5,
+                        round((y + self.module.JOSH_SHIFT[1]) * renderer.k) + 20]
+        return renderer
+
+    def josh(self, renderer, arena, now, faded_in=True):
+        """What shows where he stands, his frames decoded and he faded in: his colour, or something else (None)."""
+        session = self.session(arena)
+        renderer.draw(None, session, now_ms=now)
+        if renderer._josh_job is not None:
+            for thread in threading.enumerate():
+                if thread.name == 'arena-dance':
+                    thread.join(10)
+            renderer.draw(None, session, now_ms=now)
+            if faded_in and renderer._josh_shown is not None:
+                renderer._josh_shown = now - self.module.JOSH_FADE_MS
+                renderer.draw(None, session, now_ms=now)
+        return {(250, 120, 10): 'stands', (0, 0, 255): 'first', (120, 0, 120): 'second',
+                (255, 255, 255): 'ms3'}.get(tuple(renderer.canvas.get_at(self.josh_at))[:3])
+
+    def notes(self, *items):
+        arena = self.arena()
+        for slot in range(6):
+            arena.set_item(slot, items[slot % len(items)])
+        return arena
+
+    def test_josh_dances_behind_the_deck_in_the_musical_games_only(self):
+        renderer = self.with_josh()
+        arena = self.notes(20, 18, 28)
+        self.assertEqual(self.josh(renderer, arena, 0), 'stands')           # the clock whole: under the instructions
+        arena.timer_ms -= 33
+        self.assertEqual(self.josh(renderer, arena, 1000), 'first')
+        self.assertEqual(self.josh(renderer, arena, 2500), 'second')
+        self.assertEqual(self.josh(renderer, arena, 3100), 'first')         # round again
+        arena.timer_ms = 0
+        self.assertEqual(self.josh(renderer, arena, 4100), 'second')        # and to the panel's end
+        self.assertIsNone(self.josh(renderer, self.notes(27, 1, 28), 5000))        # cars
+        self.assertIsNone(self.josh(renderer, self.notes(18, 28), 5000))           # only bent notes and swaps
+
+    def test_josh_isnt_on_the_slot_machines_panel_or_there_without_the_animations_addon(self):
+        renderer = self.with_josh()
+        arena = self.notes(20)
+        renderer._panel_look = lambda *a: True
+        renderer.draw(None, self.session(arena), now_ms=0)
+        self.assertFalse(renderer.holds_dance)
+        renderer = self.module.X360ArenaRenderer(self.resources())
+        renderer.draw(None, self.session(arena), now_ms=0)
+        self.assertFalse(renderer.holds_dance)
+
+    def test_josh_stands_still_with_limited_animations_and_wears_ms3s_look(self):
+        from exp_runtime import motion
+        renderer = self.with_josh()
+        arena = self.notes(20)
+        arena.timer_ms -= 33
+        with patch.object(motion, 'reduced', lambda: True):
+            self.assertEqual(self.josh(renderer, arena, 0), 'stands')
+            self.assertEqual(self.josh(renderer, arena, 2500), 'stands')
+        renderer.resources.library.ms3_characters = True
+        self.assertEqual(self.josh(renderer, arena, 2600), 'ms3')
+        self.assertEqual(renderer._josh_atlas, 26795)
+
+    def test_josh_fades_in_when_his_frames_are_ready_only_once_the_deck_is_up(self):
+        renderer = self.with_josh()
+        arena = self.notes(20)
+        self.assertIsNone(self.josh(renderer, arena, 1000, faded_in=False))
+        self.assertIsNone(self.josh(renderer, arena, 1000 + self.module.JOSH_FADE_MS // 2, faded_in=False))
+        self.assertEqual(self.josh(renderer, arena, 1000 + self.module.JOSH_FADE_MS, faded_in=False), 'stands')
+
+    def test_joshs_frames_are_let_go_with_the_game(self):
+        renderer = self.with_josh()
+        self.josh(renderer, self.notes(20), 0)
+        self.assertTrue(renderer.holds_dance)
+        self.assertNotIn(26794, renderer._images)           # each frame cut as it's due, not all at once
+        renderer.drop_dance()
+        self.assertFalse(renderer.holds_dance)
+        self.assertIsNone(renderer._josh_job)
 
     def test_the_countdown_runs_once_press_ok_to_start_closes(self):
         renderer = self.module.X360ArenaRenderer(self.resources())

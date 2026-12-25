@@ -1252,7 +1252,7 @@ class Desktop:
         """shshd-runtime: let go of the X360 games' animation art (Josh's dance, the leash cast: about 100 MB decoded each)
         when the episode is left: a game left for Resume draws them again as it's resumed, and the app no longer holds a
         replaced episode's (Application.start; owner, 2026-11-18: the g54 at about 1 GB)."""
-        for name in ('x360_diss', 'x360_battle'):
+        for name in ('x360_diss', 'x360_battle', 'x360_arena'):
             dancer = self.__dict__.get(name + '_renderer')
             if dancer is not None and dancer.holds_dance:
                 dancer.drop_dance()
@@ -2813,9 +2813,9 @@ class Desktop:
         leash = self.__dict__.get('x360_leash_renderer')
         if leash is not None and action is not None and action.name == 'x360_leash':
             leash.prefetch()                    # its cast decoding from when it's due, its skip prompt included
-        for name in ('x360_diss', 'x360_battle'):
+        for name, games in (('x360_diss', ('x360_diss',)), ('x360_battle', ('x360_battle',)), ('x360_arena', ARENA_ACTIONS)):
             dancer = self.__dict__.get(name + '_renderer')
-            if dancer is not None and dancer.holds_dance and (action is None or action.name != name):
+            if dancer is not None and dancer.holds_dance and (action is None or action.name not in games):
                 dancer.drop_dance()             # (Josh's dance atlas, once its game has gone)
         if (leash is not None and (action is None or action.name != 'x360_leash')
                 and ((leash._cast_look is not None and leash.holds_cast) or leash._prefetch is not None)):
