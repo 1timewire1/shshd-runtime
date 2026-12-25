@@ -2,6 +2,7 @@
 translated to creator Projects and played through the production Session with the game store shared."""
 import importlib.util
 import io
+import json
 from pathlib import Path
 import re
 import sys
@@ -247,6 +248,26 @@ class TranslateTests(unittest.TestCase):
         self.assertIn(('$HSS_YOU', 'Tell me.'), lines)                          # the player: a named line
         self.assertIn(('$HSS_Q1', 'On my way!'), lines)                         # a pick: its name key
         self.assertEqual(project.characters, [])                                # (no art: named lines only)
+
+    def test_a_chains_corrections_file_is_carried_and_the_script_kept_as_written(self):
+        import tempfile
+        from exp_runtime.creator import compile_project
+        from exp_runtime.episode_corrections import RESOURCE, digest, episode_corrections
+        from exp_runtime.exp import ExpArchive
+        project, _ = self.translate('one')
+        plain = ExpArchive(compile_project(project))
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(hss.add_corrections(project, 'one', None), [])
+            self.assertEqual(hss.add_corrections(project, 'one', folder), [])            # (no file for the chain)
+            self.assertEqual(project.corrections, {})
+            Path(folder, 'one.json').write_text(json.dumps({'Tell me.': 'Tell me!', 'Gone since.': 'Gone.'}), encoding='utf-8')
+            self.assertEqual(hss.add_corrections(project, 'one', folder), ['Gone since.'])     # reported
+        fixed = ExpArchive(compile_project(project))
+        self.assertEqual(episode_corrections(fixed), {digest('Tell me.'): ((7, 8, '!'),)})
+        self.assertIsNone(episode_corrections(plain))
+        for resource in plain.entries:
+            if resource != 2:                                                            # (2: the Creator's own record)
+                self.assertEqual(plain.read(resource), fixed.read(resource), resource)
 
     def test_a_property_another_chain_reads_is_stored_and_read_back(self):
         flag = self.keys.flag('one_1', 'ran')

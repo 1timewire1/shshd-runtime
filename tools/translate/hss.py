@@ -22,7 +22,11 @@ those it tests (D6); elsewhere the pick is a fixed classmate named from the game
     python tools/translate/hss.py census --apk "<High School Story - extracted>/apk"
     python tools/translate/hss.py keys --apk ...                 (adds what a scan finds to hss_store_keys.json)
     python tools/translate/hss.py report CHAIN --apk ...
-    python tools/translate/hss.py build CHAIN --apk ... --out EPISODE.exp [--project EPISODE.expproj]
+    python tools/translate/hss.py build CHAIN --apk ... --out EPISODE.exp [--project EPISODE.expproj] [--corrections FOLDER]
+
+--corrections (build, build-all): Story Corrections the episodes carry (resource 11), kept outside the repository as they
+quote the story: FOLDER/CHAIN.json, {text as written: corrected}. The script keeps the text as written; a fix whose text the
+chain no longer has is left out and reported.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -3559,6 +3563,16 @@ def select(game: Game):
     return sorted(episodes, key=lambda e: e['episode'])
 
 
+def add_corrections(project, chain_id, folder):
+    """The chain's Story Corrections (FOLDER/CHAIN.json, {text as written: corrected}), put in `project`; the texts it
+    lists that the chain doesn't have, sorted (none without a folder or a file)."""
+    path = Path(folder, f'{chain_id}.json') if folder else None
+    if path is None or not path.exists():
+        return []
+    from exp_runtime.creator.features import correct_texts
+    return sorted(correct_texts(project, json.loads(path.read_text(encoding='utf-8'))))
+
+
 def census(game: Game, keys=None):
     """Every chain in the config through translate() (no art): (the chains that translate, {what stops the others: the
     chains it stops}), the stopping messages with their particulars (names, numbers) taken out so like ones group."""
@@ -3583,8 +3597,15 @@ def main(argv=None):
     parser.add_argument('--out', help='build: the episode (.exp)')
     parser.add_argument('--project', help='build: also the creator project (.expproj)')
     parser.add_argument('--episode', type=int, default=1)
+    parser.add_argument('--corrections', help="build, build-all: the folder of the chains' Story Corrections (CHAIN.json)")
     args = parser.parse_args(argv)
+    if args.corrections and not Path(args.corrections).is_dir():
+        parser.error(f'--corrections: no folder {args.corrections}')
     game = Game.open(args.apk)
+
+    def corrected(project, chain_id):
+        for text in add_corrections(project, chain_id, args.corrections):
+            print(f'{chain_id}: a correction matches no line: {text[:70]!r}', file=sys.stderr)
     if args.command == 'keys':
         keys = StoreKeys.load()
         new = keys.add(scan(game))
@@ -3612,6 +3633,7 @@ def main(argv=None):
         keys = StoreKeys.load()
         for e in episodes:
             project, _ = translate(game, e['chain'], e['episode'], keys=keys)
+            corrected(project, e['chain'])
             (folder / f'{e["episode"]:03d}_{e["chain"]}.exp').write_bytes(compile_project(project))
         print(f'wrote {len(episodes)} episodes to {folder}')
         return
@@ -3629,6 +3651,7 @@ def main(argv=None):
         from exp_runtime.creator import compile_project, save_project
         if not args.out:
             parser.error('build needs --out')
+        corrected(project, args.chain)
         data = compile_project(project)
         Path(args.out).write_bytes(data)
         print(f'wrote {args.out} ({len(data):,} bytes)')
