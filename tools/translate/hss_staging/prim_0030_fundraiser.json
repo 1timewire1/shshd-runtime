@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Fundraiser (batch 4, 2026-12-05): Mia signs you up for Cheer Camp, the cheerleaders' car wash, Ezra's benefit concert, the poster, the backup dancers, selling tickets, the band, your speech and Kara's visit.",
   "scenes": {
     "intro_fundraiser_1": {
@@ -72,7 +73,7 @@
     "intro_fundraiser_10": {
       "music": "music_adventure_exciting",
       "lines": {
-        "6": {"narration": ["Down in the front row, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} jump to their feet."]}
+        "6": {"narration": ["Down in the front row, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} jump to their feet."]}
       }
     },
     "outro_fundraiser_10": {

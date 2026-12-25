@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Second Chance (batch 6, 2026-12-05): Wes stops Katherine's parents in the parking lot, Nishan's academics presentation, the drama club's not-a-musical, the challenge to beat Athena at polo, the rules and the practice match, Lacey as captain, the match, the foul and the decision.",
   "scenes": {
     "intro_prim_0054_1": {
@@ -45,7 +46,7 @@
     },
     "inter_rules": {
       "bg": "field", "music": "music_romance_upbeat",
-      "narration": ["Mallets, helmets, saddles and a trailer full of borrowed horses take a big bite out of the school's savings."]
+      "narration": ["Mallets, helmets, saddles, and a trailer full of borrowed horses take a big bite out of the school's savings."]
     },
     "inter_polo": {
       "bg": "field", "music": "music_romance_action_fun",

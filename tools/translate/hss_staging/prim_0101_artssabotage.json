@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Some Sabotage (batch 11, 2026-12-05): the district arts festival on the quad, Nishan's runaway painting robot, Katherine's band on the west stage, Koh's chewed-gum skull and the other exhibits, the first act of Rowan and Jules and the ball with your Rowan, Hearst students with the costumes in the wardrobe area, Derek's explanation and Natalie's arrival, and the story in the dressing room that leads back to Principal Warren.",
   "scenes": {
     "intro_prim_0101_artssabotage_1": {
@@ -6,7 +7,7 @@
     },
     "outro_prim_0101_artssabotage_1": {
       "bg": "quad", "music": "music_romance_action_fun",
-      "narration": ["Before Nishan can say more, his robot trundles off into the crowd. It takes you, Ezra and Katherine to help him round it up."],
+      "narration": ["Before Nishan can say more, his robot trundles off into the crowd. It takes you, Ezra, and Katherine to help him round it up."],
       "lines": {
         "9": {"music": "music_romance_indie_upbeat"}
       }

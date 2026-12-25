@@ -68,7 +68,7 @@
     },
     "outro_pandora_8": {
       "bg": "hallway",
-      "narration": ["An hour later, Katherine finds the puzzle crew in the hallway, surrounded by scribbled notes."],
+      "narration": ["A little later, Katherine finds the puzzle crew in the hallway, surrounded by scribbled notes."],
       "lines": {
         "8": {"music": "music_romance_tense_action"},
         "17": {"music": "music_romance_hijinks"},
@@ -79,7 +79,7 @@
     },
     "outro_pandora_9": {
       "bg": "quad", "music": "music_romance_comedy_mischief",
-      "narration": ["Pandora's 'reward' will eat up most of the school's savings, but there's no getting out of it."],
+      "narration": ["Pandora's new task will eat up most of the school's savings, but there's no getting out of it."],
       "lines": {
         "9": {"music": "music_romance_cheerful"},
         "29": {"music": "music_romance_hijinks"},
@@ -137,5 +137,5 @@
     }
   },
   "end": {"narration": ["Nishan is already pacing, making plans. This time, your school is the one doing the hunting."]},
-  "revision": 1
+  "revision": 2
 }

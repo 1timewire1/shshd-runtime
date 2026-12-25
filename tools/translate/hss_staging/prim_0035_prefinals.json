@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Finals Road Trip (batch 4, 2026-12-05): Julian turns Max down at a Hearst pep rally, the Drive To Drive carpool, the bake sale for Hotel Carissimo, Julian's drills, Julian and Sakura share a truck, the suite, the Showdown Banquet, the impounded truck, press coaching, the co-interview with Max, and Thor and Loki.",
   "scenes": {
     "intro_prim_0035_1": {
@@ -31,7 +32,7 @@
     },
     "inter_bakesale": {
       "bg": "kitchen/night", "music": "music_romance_hijinks",
-      "narration": ["You buy enough flour, sugar and chocolate chips to stock a bakery. That evening, Nishan and Mia tie on aprons in the kitchen."]
+      "narration": ["You buy enough flour, sugar, and chocolate chips to stock a bakery. That evening, Nishan and Mia tie on aprons in the kitchen."]
     },
     "outro_prim_0035_3": {
       "bg": "quad", "music": "music_romance_cheerful",
@@ -60,7 +61,7 @@
     },
     "intro_prim_0035_6": {
       "bg": "hotel_room", "music": "music_romance_cheerful",
-      "narration": ["Upstairs, you're sharing a suite with Sakura, Wes and Ezra."]
+      "narration": ["Upstairs, you're sharing a suite with Sakura, Wes, and Ezra."]
     },
     "intro_prim_0035_7": {
       "bg": "ballroom", "music": "music_adventure_exciting",
@@ -89,7 +90,7 @@
     },
     "intro_prim_0035_9": {
       "music": "music_romance_hijinks",
-      "narration": ["You round up three classmates in the hotel lobby to coach Julian: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+      "narration": ["You round up three classmates in the hotel lobby to coach Julian: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME}."]
     },
     "outro_prim_0035_9": {
       "lines": {

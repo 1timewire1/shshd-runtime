@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Art Festival (batch 3, 2026-12-04): the gang hears about the locket, the festival for Autumn, the tea shop and the fashion magazine, models, the lion, the collage, the whale film, the empty house, Autumn's trap, Katherine unmasked.",
   "scenes": {
     "intro_art_festival_1": {
@@ -26,7 +27,7 @@
     },
     "outro_art_festival_3": {
       "bg": "ch:bgz_romance_int_classroom_art_neutral", "music": "music_romance_upbeat",
-      "narration": ["You buy more land at the edge of campus for the festival grounds, and most of the school's savings goes on supplies.",
+      "narration": ["You buy more land at the edge of campus for the festival grounds, and most of the school's savings go on supplies.",
                     "Julian helps you haul the boxes into the art studio."],
       "lines": {
         "2": {"music": "music_crime_chill_long"}

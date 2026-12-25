@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "A Scandal in Cascadia (batch 6, 2026-12-05): Nishan's investigation of the dining car, the green trail to the baggage car and the falling trunks, Joe Mama and Yolo Swaggins, Jack Carver's alibi, the cheerleaders, the breaker room and Payton's nail polish, your deduction, and Kara.",
   "scenes": {
     "intro_prim_0051_1": {
@@ -77,7 +78,7 @@
     },
     "intro_prim_0051_8": {
       "bg": "ch:bgz_romance_int_hallway_train_neutral", "music": "music_romance_adventurous",
-      "narration": ["Payton and Mia join you, Nishan and Julian, and the five of you set off down the train."],
+      "narration": ["Payton and Mia join you, Nishan, and Julian, and the five of you set off down the train."],
       "lines": {
         "4": {"music": "music_romance_tense_electronic"}
       }

@@ -22,7 +22,7 @@
         "28": {"bg": "ch:bgz_historical_ext_streets_renaissance_day"},
         "31": {"music": "music_romance_romcom"}
       },
-      "date_night": {"bg": "hotel_room/night", "music": "music_romance_sentimental", "only_single": true, "intro": ["Back at the hotel that night, Payton's idea won't leave you alone. A romantic stroll needs someone to stroll with."], "after": ["You decide the park can wait for another trip."]}
+      "date_night": {"bg": "hotel_room", "music": "music_romance_sentimental", "only_single": true, "intro": ["Back at the hotel that afternoon, Payton's idea won't leave you alone. A romantic stroll needs someone to stroll with."], "after": ["You decide the park can wait for another trip."]}
     },
     "intro_prim_0052_3": {
       "bg": "park", "music": "music_romance_romcom",
@@ -82,5 +82,5 @@
       }
     }
   },
-  "revision": 1
+  "revision": 2
 }

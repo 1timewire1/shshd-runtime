@@ -1,6 +1,6 @@
 {
   "about": "The Wild Wes (batch 2, 2026-12-04): Wes moves in, and Mia invites everyone to her family's beach house (the paid side story Life Is A Beach, premium_0005_mia, as a detour; ROADMAP 4.5a). Then Wes's plan falls apart, and he wins the team over one by one: Julian, Mia, Nishan's were-panther sprint, Payton's date, Autumn. The game split Part 1 (prim_0012_wes, where Wes joins the school) from Parts 2-9 (prim_0012_wes_b); this one episode plays both.",
-  "revision": 2,
+  "revision": 3,
   "revision_notes": ["1 (owner, 2026-12-04): Parts 2-9 joined into this episode (joins), so The Wild Wes is one entry; Mia's beach weekend as a detour at Part 1's end, where the old end narration was.",
                      "2 (owner, 2026-12-04): Mia's beach weekend is no longer a detour: her invitation (outro_wes_1 lines 12-21) is left out here and opens Life Is A Beach, a standalone side story."],
   "joins": ["prim_0012_wes_b"],

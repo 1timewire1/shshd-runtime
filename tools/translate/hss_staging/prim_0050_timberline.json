@@ -14,7 +14,7 @@
         "33": {"music": "music_horror_mellow"}
       },
       "after": ["Before you go to bed, you book seats on the Timberline Express for the whole group."],
-      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["That evening, with a trip to Oregon starting tomorrow, you find yourself wishing you had someone special to bring along."], "after": ["You decide the trip will be fun enough with your friends."]}
+      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "intro": ["Later that night, with a trip to Oregon starting tomorrow, you find yourself wishing you had someone special to bring along."], "after": ["You decide the trip will be fun enough with your friends."]}
     },
     "inter_tour": {
       "bg": "train_station", "music": "music_adventure_exciting",
@@ -86,5 +86,5 @@
       }
     }
   },
-  "revision": 1
+  "revision": 2
 }

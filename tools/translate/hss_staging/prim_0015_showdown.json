@@ -1,6 +1,6 @@
 {
   "about": "The Showdown (batch 2, 2026-12-04): the cops at Hearst, Wes's chaos, the air vent, Max in the parking lot, Professor Edwin, Principal Warren suspended, the fountain.",
-  "revision": 2,
+  "revision": 3,
   "revision_notes": ["1 (owner, 2026-12-04): the night quad is Berry High's front, not a college's (\"back on campus\" is the school); Payton's get-together stays, since Part 8 is set there, but her Truth or Dare talk and plea (lines 21-25 of outro_showdown_7) move to the Truth or Dare side story (premium_0008_truth_or_dare), which opens with them.",
                      "2 (owner, 2026-12-04): narration where the game's quest (sending people) bridged two scenes, so the next one no longer opens as if it already happened: Part 3 (Wes's two recruits)."],
   "scenes": {
@@ -70,7 +70,7 @@
     },
     "outro_showdown_7": {
       "bg": "ch:bg_romance_int_stables_fancy_day", "music": "music_crime_chill_long",
-      "narration": ["You upgrade the prep dorm, and Wes finds the one spot in it where no one would think to look for him."],
+      "narration": ["You upgrade the Prep Hangout, and Wes finds the one spot in it where no one would think to look for him."],
       "lines": {
         "15": {"music": "music_romance_hijinks"},
         "21": {"skip": true},

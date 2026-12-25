@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Heist School Story (batch 2, 2026-12-04): IDs from the cheer retreat, Max's key at McGraw's Grill, Wes's speech, Team Pom-Poms, Team Strikeforce and the password.",
   "scenes": {
     "outro_heist_1": {
@@ -29,7 +30,7 @@
     },
     "outro_heist_4": {
       "bg": "computer_lab", "music": "music_romance_hijinks",
-      "narration": ["Two nerds, two artists and two slackers spend a long night over the IDs with a laminator and very steady hands."],
+      "narration": ["Two nerds, two artists, and two slackers spend a long night over the IDs with a laminator and very steady hands."],
       "lines": {
         "9": {"music": "music_crime_chill_long"}
       }
@@ -97,5 +98,5 @@
       }
     }
   },
-  "end": {"narration": ["Sirens wail all around the building. You, Nishan and Sakura are trapped inside Hearst High."]}
+  "end": {"narration": ["Sirens wail all around the building. You, Nishan, and Sakura are trapped inside Hearst High."]}
 }

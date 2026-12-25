@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Playoffs (batch 4, 2026-12-05): Julian keeps Max's offer quiet, the transfer papers, Mia's workouts, Ironside High in the rain, Wes comforts Autumn, Sakura's playbook, Autumn lets Julian go, the semifinal at Eugene High, Julian's return, the fake field goal, Payton's film session party and the final against Hearst.",
   "picks": {"prim_0034_playoffs_4": {"2": {"choose": true, "gender": "male", "ask": "Who starts at running back?"}},
             "prim_0034_playoffs_8": {"1": {"gender": "male"}, "2": {"gender": "male"}, "3": {"gender": "male"}},

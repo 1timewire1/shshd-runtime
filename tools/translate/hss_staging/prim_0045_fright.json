@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Stage Fright (batch 5, 2026-12-05): the second cast meeting and its flood of suggestions, the meeting that falls apart, assertiveness role-play, the debate coaches, the rewrite at the cafe, Katherine stands up to Koh, the dress rehearsal and Koh's text.",
   "requests": {"prim_0045_fright_3": "I... I... I don't know!"},
   "scenes": {
@@ -13,7 +14,7 @@
     },
     "intro_prim_0045_2": {
       "bg": "auditorium", "music": "music_romance_hijinks",
-      "narration": ["Before Katherine can slip away, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} reach the front of the line."]
+      "narration": ["Before Katherine can slip away, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} reach the front of the line."]
     },
     "outro_prim_0045_2": {
       "bg": "auditorium", "music": "music_romance_hijinks",
@@ -52,7 +53,7 @@
     },
     "inter_focus": {
       "bg": "cafe", "music": "music_romance_hijinks",
-      "after": ["Katherine keeps going, one more pass after another, until at last she closes the laptop with a nod."],
+      "after": ["Katherine keeps going, one pass after another, until at last she closes the laptop with a nod."],
       "lines": {
         "98": {"fix": {"It's..": "It's..."}}
       }
@@ -78,7 +79,7 @@
     },
     "intro_prim_0045_8": {
       "bg": "auditorium", "music": "music_adventure_exciting",
-      "narration": ["On the day of the dress rehearsal, the whole crew is at the theater, and {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are already in costume."]
+      "narration": ["On the day of the dress rehearsal, the whole crew is at the theater, and {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} are already in costume."]
     },
     "outro_prim_0045_8": {
       "bg": "auditorium", "music": "music_romance_action_fun",

@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Pandora Revealed (batch 3, 2026-12-04): the victory party, Kara in the park at midnight, the uneasy alliance, the charity ball, the cake, the camera in the cash box, Lacey unmasked, her reasons, and Kara and Max on the news.",
   "scenes": {
     "outro_pandora_revealed_1": {
@@ -49,7 +50,7 @@
     },
     "outro_pandora_revealed_5": {
       "music": "music_crime_chill_long",
-      "narration": ["Payton's rentals arrive with four more long tables, and by evening, the hall finally looks the way Mia wanted."],
+      "narration": ["Payton's rentals arrive with four more long tables, and before long, the hall finally looks the way Mia wanted."],
       "lines": {
         "17": {"music": "music_adventure_exciting"}
       }

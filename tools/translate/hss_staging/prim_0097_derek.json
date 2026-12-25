@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Transfer Student (batch 11, 2026-12-05): Derek introduced in Mrs. Garcia's chemistry class, Julian's text and the theories at the library, drama class with Nishan and the substitute Mr. Olson, the classmates who won't work with Derek and your speech from a stool, Derek's story of the slime in his locker on the school steps, and Wes's news about Matt.",
   "picks": {"prim_0097_derek_4": {"1": {"as": "prim_0097_derek_3/1"}, "2": {"as": "prim_0097_derek_3/2"}}},
   "scenes": {
@@ -8,7 +9,7 @@
     "outro_prim_0097_derek_1": {
       "bg": "classroom", "music": "music_romance_tense_electronic",
       "lines": {
-        "2": {"narration": ["From the next desks over, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} lean in."]},
+        "2": {"narration": ["From the next desks over, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} lean in."]},
         "23": {"music": "music_romance_thoughtful"},
         "27": {"bg": "hallway"},
         "28": {"fix": {"in 10.'": "in 10.'`"}}

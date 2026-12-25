@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Setting the Stage (batch 5, 2026-12-05): Ezra's musical, Brigette and Katherine arrive by limo, the lyrics, the duet test, the new theater, auditions, recruiting Koh with special effects, and the first cast meeting.",
   "scenes": {
     "intro_prim_0044_1": {
@@ -32,7 +33,7 @@
     },
     "outro_prim_0044_4": {
       "bg": "auditorium", "music": "music_romance_action_fun",
-      "narration": ["It takes more land, a winding stone path across campus and a big check from the school's savings, but by the end of the week it's finished."],
+      "narration": ["It takes more land, a winding stone path across campus, and a big check from the school's savings, but by the end of the week it's finished."],
       "lines": {
         "13": {"music": "music_adventure_exciting"},
         "21": {"music": "music_romance_hijinks"},

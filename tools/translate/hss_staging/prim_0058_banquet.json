@@ -16,7 +16,7 @@
         "38": {"fix": {"after you thrown": "after you've thrown"}},
         "53": {"music": "music_romance_action_fun"}
       },
-      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "only_single": true, "intro": ["That night, it hits you that everyone else seems to be bringing someone special to the banquet. You're still flying solo."], "after": ["You decide to go to the banquet on your own."]}
+      "date_night": {"bg": "ch:bgz_romance_int_bedroom_cozy_night", "music": "music_romance_sentimental", "only_single": true, "intro": ["Then it hits you that everyone else seems to be bringing someone special to the banquet. You're still flying solo."], "after": ["You decide to go to the banquet on your own."]}
     },
     "outro_prim_0058_2": {
       "bg": "gym", "music": "music_romance_action_fun",
@@ -104,5 +104,5 @@
       }
     }
   },
-  "revision": 1
+  "revision": 2
 }

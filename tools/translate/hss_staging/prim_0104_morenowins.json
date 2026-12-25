@@ -42,7 +42,7 @@
     "intro_prim_0104_morenowins_4": {
       "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_upbeat",
       "lines": {
-        "1": {"narration": ["Wes, Ezra and Autumn are there, and so are {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]}
+        "1": {"narration": ["Wes, Ezra, and Autumn are there, and so are {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME}."]}
       }
     },
     "outro_prim_0104_morenowins_4": {
@@ -77,5 +77,5 @@
       }
     }
   },
-  "revision": 1
+  "revision": 2
 }

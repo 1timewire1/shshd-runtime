@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Parent Trap (batch 6, 2026-12-05): Katherine's lunch visit, the lion statues and hedges, the fountains, cleaning up the Slacker Hangout, Lacey back at Athena Academy, the war room in the Prep Hangout, the guys mistaken for servants, the banquet, the polo display and the fireworks.",
   "scenes": {
     "intro_prim_0053_1": {
@@ -65,7 +66,7 @@
     },
     "intro_prim_0053_7": {
       "bg": "parking_lot/sunset", "music": "music_romance_hijinks",
-      "narration": ["Within minutes, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are waiting by the curb in blazers and pressed slacks, ready to play welcoming committee."]
+      "narration": ["Within minutes, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} are waiting by the curb in blazers and pressed slacks, ready to play welcoming committee."]
     },
     "outro_prim_0053_7": {
       "bg": "parking_lot/sunset", "music": "music_romance_hijinks",

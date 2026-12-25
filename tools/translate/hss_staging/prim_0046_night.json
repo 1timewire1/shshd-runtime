@@ -1,9 +1,10 @@
 {
+  "revision": 1,
   "about": "Opening Night (batch 5, 2026-12-05): Koh drops out, Katherine takes over Lady Venom, the acting crash course, promoting the play in character, Katherine's mother on the phone, 'Flutterkiss Manor' from the funeral to the double wedding, and the cast party at Mia's.",
   "scenes": {
     "intro_prim_0046_1": {
       "bg": "auditorium", "music": "music_romance_tense_new",
-      "narration": ["In the auditorium, you show Katherine and Mia the text Koh just sent you."],
+      "narration": ["In the auditorium, you show Katherine and Mia the text Koh sent you."],
       "lines": {
         "10": {"music": "music_romance_upbeat"}
       }
@@ -44,7 +45,7 @@
       "bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_wistful",
       "lines": {
         "6": {"music": "music_romance_comedy_mischief"},
-        "7": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are among them, in aprons and caps."]}
+        "7": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} are among them, in aprons and caps."]}
       }
     },
     "outro_prim_0046_5": {
@@ -80,7 +81,7 @@
     },
     "intro_prim_0046_7": {
       "bg": "backstage", "music": "music_romance_action_fun",
-      "narration": ["You find {QUEST_CHAR_2_NAME}, your Prime Minister, already in costume: top hat, sash and a chestful of medals."],
+      "narration": ["You find {QUEST_CHAR_2_NAME}, your Prime Minister, already in costume: top hat, sash, and a chestful of medals."],
       "lines": {
         "2": {"bg": "ch:bgz_romance_int_theater_curtains_night", "music": "music_romance_thoughtful"},
         "9": {"bg": "backstage"},

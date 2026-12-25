@@ -1,10 +1,11 @@
 {
+  "revision": 1,
   "about": "Soccer Sabotage (batch 3, 2026-12-04): the school hears about Pandora, good cop and bad cop at Athena, Autumn's team and her locket, the boxes traced to Pinkman Woodworking, Sakura in goal, the tournament and the shootout, the multi-party, the smashed locket.",
   "picks": {"prim_0020_soccer_13": {"2": {"choose": true, "ask": "Who takes the first penalty?"}, "3": {"choose": true, "ask": "And the second?"}}},
   "scenes": {
     "intro_prim_0020_soccer_1": {
-      "bg": "cafeteria", "music": "music_romance_friendly",
-      "narration": ["First thing the next morning, you and Nishan round up your friends at a corner table in the cafeteria."],
+      "bg": "auditorium", "music": "music_romance_friendly",
+      "narration": ["First thing the next morning, you and Nishan call the whole student body together in the auditorium."],
       "lines": {
         "7": {"music": "music_romance_tense_brewing"}
       }
@@ -18,7 +19,7 @@
     },
     "outro_prim_0020_soccer_2": {
       "bg": "hallway",
-      "narration": ["Nishan spends the next few nights buried in his notes, and by the end of the week his mind is sharper than ever."],
+      "narration": ["Nishan spends the next few nights buried in his notes, and before long his mind is sharper than ever."],
       "lines": {
         "13": {"music": "music_romance_upbeat"}
       }
@@ -110,7 +111,7 @@
     },
     "outro_prim_0020_soccer_11": {
       "bg": "ch:bgz_romance_ext_field_soccer_day", "music": "music_romance_marching",
-      "narration": ["Mia spends the next two days recruiting fans. By Saturday morning, half the school is packed into buses headed for Athena Academy."],
+      "narration": ["Mia spends the next hour recruiting fans. Before long, half the school is packed into buses headed for Athena Academy."],
       "lines": {
         "3": {"music": "music_romance_adventurous"},
         "22": {"skip": true},
@@ -142,7 +143,7 @@
     },
     "outro_prim_0020_soccer_14": {
       "bg": "pool_outdoor/night", "music": "music_romance_electronic_dance_party",
-      "narration": ["That night, the celebration splits into three parties at once. You co-host one with a slacker, Nishan throws one with the student council, and Payton's gamers throw the last."],
+      "narration": ["That night, the celebration splits into three parties. You co-host one with a slacker, Nishan throws one with the student council, and Payton's gamers throw the last."],
       "lines": {
         "4": {"music": "music_romance_thoughtful"}
       }

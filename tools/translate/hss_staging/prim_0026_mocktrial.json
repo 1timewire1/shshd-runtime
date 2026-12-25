@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Mock Trial (batch 3, 2026-12-04): the team and the case file, the replica house, Mia and Wes fall out, the boutique, the skate park, the courthouse, Brigette on the stand, Tim Jones, the glass and the necklace, Mia's closing, the verdict and Hearst next.",
   "scenes": {
     "intro_mocktrial_1": {
@@ -30,7 +31,7 @@
     },
     "intro_mocktrial_5": {
       "bg": "classroom", "music": "music_romance_thoughtful",
-      "narration": ["You, Wes and Mia find an empty classroom to plan the defense."]
+      "narration": ["You, Wes, and Mia find an empty classroom to plan the defense."]
     },
     "outro_mocktrial_5": {
       "music": "music_romance_tense_brewing",

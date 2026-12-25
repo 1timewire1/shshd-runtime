@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Katherine's First Day (batch 6, 2026-12-05): the paperwork, Mia's tea party at the Prep Hangout, the gelatin spaceship at the Nerd Hangout, skating the half-pipe, Ultimate Football at the Jock Hangout, the cold tea and making up, and Payton's tea and dance party.",
   "scenes": {
     "intro_prim_0055_1": {
@@ -14,7 +15,7 @@
     },
     "intro_prim_0055_2": {
       "bg": "ch:bgz_romance_int_room_tea_fancy_neutral", "music": "music_romance_hijinks",
-      "narration": ["At the Prep Hangout, Payton, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} wander over to see what Mia has been setting up."],
+      "narration": ["At the Prep Hangout, Payton, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} wander over to see what Mia has been setting up."],
       "lines": {
         "7": {"music": "music_romance_friendly"}
       }
@@ -27,7 +28,7 @@
     },
     "intro_prim_0055_3": {
       "bg": "computer_lab", "music": "music_romance_hijinks",
-      "narration": ["You lead the way to the Nerd Hangout, where Nishan, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} look up from the floor."],
+      "narration": ["You lead the way to the Nerd Hangout, where Nishan, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} look up from the floor."],
       "lines": {
         "11": {"music": "music_romance_thoughtful"}
       }

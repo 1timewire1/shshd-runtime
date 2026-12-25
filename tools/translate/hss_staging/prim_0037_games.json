@@ -1,9 +1,10 @@
 {
+  "revision": 1,
   "about": "The Games We Play (batch 4, 2026-12-05): ClanRumble, the gym's projector rig, the practice match and its chat, Nishan's advice, the pixel cake, the costumes, Sakura's talk with her team, the trap and the loss, her kick from the CarnageKings and a new clan.",
   "scenes": {
     "intro_games_1": {
       "bg": "cafeteria", "music": "music_romance_friendly",
-      "narration": ["At lunch a few days after the finals, Sakura and Nishan hurry over to the table where you're sitting with Autumn, Julian and Payton."]
+      "narration": ["At lunch a few days after the finals, Sakura and Nishan hurry over to the table where you're sitting with Autumn, Julian, and Payton."]
     },
     "outro_games_1": {
       "bg": "quad", "music": "music_romance_hijinks",

@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Koh Court (batch 6, 2026-12-05): Koh's guardianship hearing, the Code Purple makeover, three jobs at the mall and the coffee shop, the auto shop, the social worker on the witness list, the apology letter, the courthouse steps, and Koh's thank-you dinner at her grandma's house.",
   "scenes": {
     "outro_prim_0049_1": {
@@ -10,7 +11,7 @@
     },
     "intro_prim_0049_2": {
       "bg": "classroom", "music": "music_romance_hijinks",
-      "narration": ["Within minutes of Mia's text, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} come hurrying through the door."]
+      "narration": ["Within minutes of Mia's text, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} come hurrying through the door."]
     },
     "outro_prim_0049_2": {
       "bg": "classroom", "music": "music_romance_hijinks",

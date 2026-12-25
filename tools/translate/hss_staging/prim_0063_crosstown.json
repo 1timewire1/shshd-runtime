@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Cross-Town Dance (batch 7, 2026-12-05): the last-minute checks in the gym, nobody dancing, Payton's matchmaking, Julian's partner, Katherine's slow dance, Kara sees Nishan with Sakura, pizza for four schools, Wes's love fortunes, Julian grills Hope's partner, Kara apologizes, Max and Lacey walk in.",
   "picks": {"prim_0063_crosstown_2": {"2": {"choose": true, "ask": "Who should dance with Julian?"}},
             "prim_0063_crosstown_5": {"2": {"choose": true, "ask": "Who should dance with Wes?"}},

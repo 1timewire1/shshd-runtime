@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Maximum Damage (batch 7, 2026-12-05): the emergency meeting, the anti-prank task force, the torn welcome banner, the DJ's autograph, the punch that was only punch, Max and Lacey in the photo booth, Lacey mocks Katherine and Kara, everyone stands up for Kara, Max's donation.",
   "scenes": {
     "intro_prim_0064_1": {
@@ -67,7 +68,7 @@
     },
     "outro_prim_0064_6": {
       "bg": "dance", "music": "music_romance_indie_upbeat",
-      "narration": ["For a few songs, Katherine forgets to be self-conscious and just has fun."],
+      "narration": ["Out on the floor, Katherine has forgotten to be self-conscious and is just having fun."],
       "lines": {
         "0": {"music": "music_romance_tense_brewing"},
         "4": {"music": "music_romance_tense_sad"}
