@@ -3849,9 +3849,11 @@ class Desktop:
         self._drop_portraits()
 
     def bonus_scenes_switch(self):
-        """C4: whether Bonus Scenes concerns this story: one with a bonus test (score_lines_data.GATES)."""
+        """C4: whether Bonus Scenes concerns this story: one with a bonus test (score_lines_data.GATES; a split episode's
+        are kept under its pack's name)."""
+        from .episode_split import table_name
         from .score_lines_data import GATES
-        return (getattr(self.session.resources, 'record', None) or {}).get('name') in GATES
+        return table_name(getattr(self.session.resources, 'record', None) or {}) in GATES
 
     def sd_portraits_switch(self):
         """Whether SD Portraits concerns this story: an SHS episode."""

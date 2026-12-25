@@ -48,6 +48,19 @@ class ListTests(unittest.TestCase):
                                    ('3_10_President_Brian_SHS08.exp', 25002, 213)):
             self.assertNotIn((script, jump), [gate[:2] for gate in data.GATES.get(name, ())])
 
+    def test_a_near_miss_hint_isnt_a_bonus_test(self):
+        # 7.7 Graduation says which half to brush up on by two tests like its bonus's: passed, they skip a bonus earned
+        self.assertEqual([gate[1] for gate in data.GATES['7_7_Graduation_SHS08.exp']], [3130])
+
+    def test_every_chapter_of_a_bundle_has_its_bonus_test(self):
+        # ROADMAP 5.16: the audit had kept three tests per episode, so a bundle's later chapters never asked
+        for name, chapters in data.CHAPTERS.items():
+            if name in ('SHS_Season_1.exp', 'Volume_One.exp'):      # (one bonus each)
+                continue
+            self.assertEqual(set(chapters) - {gate[0] for gate in data.GATES[name]}, set(), name)
+        for name in ('NR_26_24__Road_Rules.exp', 'NR_28_26__Quest_Rewards.exp', 'NR_38_36__The_Break_Up.exp'):
+            self.assertEqual(len(data.GATES[name]), 1, name)
+
     def test_verdicts_skip_or_keep_from_a_character_only_where_a_gate_is(self):
         for name, lines in data.VERDICTS.items():
             self.assertIn(name, data.GATES)
@@ -393,6 +406,14 @@ class BonusSceneTests(unittest.TestCase):
         self.assertEqual(lines(played), [STORY, PRAISE, PERFECT_BONUS, BONUS, AFTER])
         self.assertEqual(played.trophies, {0})
         self.assertEqual(lines(gated(False, mode='always', bracketed=True)), [STORY, 'Enjoy your bonus scene!', BONUS, AFTER])
+
+    def test_a_split_episodes_pause_menu_has_the_setting(self):
+        # (its bonus tests are kept under its pack's name)
+        from exp_runtime.desktop import Desktop
+        split = {'name': 'a_split_chapter.exp', 'split': {'name': 'Volume_3.exp'}}
+        for record, there in ((split, True), ({'name': 'Volume_3.exp'}, True), ({'name': 'a_split_chapter.exp'}, False)):
+            game = SimpleNamespace(session=SimpleNamespace(resources=SimpleNamespace(record=record)))
+            self.assertEqual(Desktop.bonus_scenes_switch(game), there, record)
 
     def test_a_corrected_line_is_still_cut(self):
         # (5.16, 2026-12-20: Trapped in the Classroom's "... That you were perfect!" shown as "that" kept all its praise)

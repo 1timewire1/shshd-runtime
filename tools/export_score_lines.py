@@ -188,6 +188,15 @@ def export(reference, libraries):
             problems.append(f'gate: {name} {script} {jump} tests {expression(program, jump)!r}, the sheet {test!r}')
         else:
             gates[name].append((script, jump, test, row.get('Bonus when') != 'test false'))
+    # Every chapter of a bundle is scored alike: one whose script has a listed chapter's test but no row was left out
+    # (ROADMAP 5.16: the audit had kept three tests per episode).
+    for name, scripts in chapters.items():
+        listed, tests = {gate[0] for gate in gates[name]}, {gate[2] for gate in gates[name]}
+        for pid in sorted(scripts - listed):
+            program = programs[name][pid]
+            for pc, instruction in enumerate(program.instructions):
+                if instruction.opcode in JUMPS and expression(program, pc) in tests:
+                    problems.append(f'gate: {name} {pid} {pc} has the bonus test of a listed chapter, but no row')
     for row in tables(sheet, '## Batch C'):
         text, proposal = row['Line'], row['Proposal']
         if proposal == 'Keep':

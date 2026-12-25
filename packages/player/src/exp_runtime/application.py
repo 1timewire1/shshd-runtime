@@ -2209,9 +2209,10 @@ class Application:
         key = (id(library), len(library.episodes), view.get('key') if view else None)
         cached = getattr(self, '_bonus_offered', None)
         if cached is None or cached[0] != key:
+            from .episode_split import table_name
             from .score_lines_data import GATES
             wanted = self.episode_filter()
-            cached = (key, any(e.get('name') in GATES and wanted(e) for e in library.episodes))
+            cached = (key, any(table_name(e) in GATES and wanted(e) for e in library.episodes))
             self._bonus_offered = cached
         return cached[1]
 
