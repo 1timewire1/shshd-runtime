@@ -33,6 +33,8 @@ from functools import lru_cache
 from io import BytesIO
 
 from . import graphics as pygame
+from . import dark_mode
+from .dark_mode import shade
 
 from . import momentum
 from . import motion as ui_motion
@@ -99,10 +101,12 @@ class HdEpisodePicker(HdUi):
     eligible = frozenset()
     show_trophies = 'earned'
     # Style, overridable by a game that keeps this screen in its own dress (desktop_cod_episodes.py).
-    TEXT_COLOR = BLUE                                   # the popup's labels and the alert's text
+    TEXT_COLOR = shade(BLUE, dark_mode.TITLE)                                   # the popup's labels and the alert's text
     FOCUS_TEXT_COLOR = (213, 138, 58)                   # the keyboard's choice in the popup: SHS HD's orange accent
     # The list's play / pause icon colours (desktop_episode_list_hd.py), shared by the info button.
-    ICON_RING_COLOR, PLAY_COLOR, PAUSE_COLOR = (60, 157, 255), (10, 133, 255), (10, 133, 255)
+    ICON_RING_COLOR = (60, 157, 255)
+    PLAY_COLOR = PAUSE_COLOR = shade((10, 133, 255), (150, 202, 255))
+    ICON_MIDDLE = shade((255, 255, 255, 235), (*dark_mode.ICON_FACE, 235))     # a play / info button's middle
     RING_ALPHA, PLAY_ALPHA, PAUSE_ALPHA = 140, 220, 220
     NEW_GAME, CONTINUE, RESTORE = STRING_NEW_GAME, STRING_CONTINUE, STRING_RESTORE
     RESTORE_TITLE, RESTORE_TEXT = STRING_RESTORE_TITLE, STRING_RESTORE_TEXT
@@ -573,7 +577,7 @@ class HdEpisodePicker(HdUi):
         surface = pygame.Surface((size * S, size * S), pygame.SRCALPHA)
         center = (size * S / 2, size * S / 2)
         pygame.draw.circle(surface, (*self.ICON_RING_COLOR, self.RING_ALPHA), center, size / 2 * S)
-        pygame.draw.circle(surface, (255, 255, 255, 235), center, (size / 2 - 4) * S)
+        pygame.draw.circle(surface, self.ICON_MIDDLE, center, (size / 2 - 4) * S)
         glyph = (*self.PLAY_COLOR, self.PLAY_ALPHA)
         pygame.draw.circle(surface, glyph, (center[0], center[1] - 6.5 * S), 2.5 * S)
         stem = pygame.Rect(0, 0, 4 * S, 11 * S)
@@ -752,7 +756,11 @@ class HdEpisodePicker(HdUi):
         self.hits = []
 
     def card_image(self):
-        return self.bundle_image('popupBackground.png')
+        return self.popup_face(self.bundle_image('popupBackground.png'))
+
+    def popup_face(self, card):
+        """The popup's card art, on Dark Mode's face while it is on (a skin's popup draws its own)."""
+        return dark_mode.night(card) if dark_mode.on() and getattr(self, 'ui', None) is None else card
 
     _shots = None                   # {record id: (saved screenshot, it at the tile's width)}
 

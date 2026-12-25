@@ -3,6 +3,7 @@ from functools import lru_cache
 
 from .graphics import faded
 from . import graphics as pygame
+from . import dark_mode
 from .desktop_pause import draw_pause_gear
 
 from .fonts import TextStyle
@@ -55,7 +56,8 @@ class CharacterPickerRenderer:
         self.pending_background_origin = self.art.background_origin(self.pending_background, engine)
         theme = panel_theme(session)
         # FUN_000d2238/FUN_000d2558 override layout 47's root to this rectangle.
-        self.art.box(self.canvas, Rect(0, 120, 320, 240), theme)
+        with dark_mode.darkened():
+            self.art.box(self.canvas, Rect(0, 120, 320, 240), theme)
         for index, character in enumerate(picker.characters):
             variants = engine.character_art_variants.get(character, [-1])
             color = engine.numbers.get(engine.number_key(character, 651), 0)
@@ -184,7 +186,7 @@ class HdCharacterPickerRenderer:
             ui = None
         # Still portraits (no swap running, the button as it was): the canvas keeps the picture last drawn (redrawn, its
         # five portraits resampled and faded every frame: about 9 ms of a g54 frame under the profiler, 2026-12-10).
-        rest = (id(canvas), id(ui), repr(theme), session.pending.details['text'], self.pressed,
+        rest = (id(canvas), id(ui), dark_mode.on(), repr(theme), session.pending.details['text'], self.pressed,
                 tuple((character, engine.character_art_variants.get(character, [-1])[0],
                        engine.numbers.get(engine.number_key(character, 651), 0), motion.pose, motion.opacity)
                       for character, motion in zip(picker.characters, picker.portraits)))
@@ -205,7 +207,8 @@ class HdCharacterPickerRenderer:
             ui.draw_panel(canvas, pygame.Rect(m, round(top), width * U - 2 * m, round((y + height) * U - top)), s,
                           title, title_px)
         else:
-            self.art.box(canvas, Rect(x, y, width, height), theme, alpha=243, scale=U)
+            with dark_mode.darkened():
+                self.art.box(canvas, Rect(x, y, width, height), theme, alpha=243, scale=U)
         for index, character in enumerate(picker.characters):
             variants = engine.character_art_variants.get(character, [-1])
             color = engine.numbers.get(engine.number_key(character, 651), 0)
@@ -327,7 +330,8 @@ class CodCharacterPickerRenderer(CharacterPickerRenderer):
                 title_px -= U / 2
             ui.draw_panel(canvas, pygame.Rect(0, round(top), 320 * U, round(360 * U - top)), s, title, title_px)
         else:
-            self.art.box(canvas, Rect(0, 120, 320, 240), theme, alpha=243, scale=U)
+            with dark_mode.darkened():
+                self.art.box(canvas, Rect(0, 120, 320, 240), theme, alpha=243, scale=U)
         for index, character in enumerate(picker.characters):
             variants = engine.character_art_variants.get(character, [-1])
             color = engine.numbers.get(engine.number_key(character, 651), 0)

@@ -8,6 +8,7 @@ from dataclasses import replace
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import dark_mode
 
 from .content import ContentError
 from .fonts import TextStyle, layout_label
@@ -156,8 +157,12 @@ class InputRenderer:
     def strings(self):
         return MenuStrings.load(self.resources.library)
 
-    @lru_cache(maxsize=3)
     def layout_image(self, index, width, height):
+        image = self._layout_image(index, width, height)
+        return dark_mode.night(image) if dark_mode.dark() else image
+
+    @lru_cache(maxsize=3)
+    def _layout_image(self, index, width, height):
         k = self.scale
         layer = pygame.Surface((width * k, height * k), pygame.SRCALPHA).convert_alpha()
         bank = self.resources.dialogue_layout().bank
@@ -215,7 +220,7 @@ class InputRenderer:
             image = self.art.chrome_image(asset, self.scale)
         if image is None:
             raise ContentError(f'Name-entry artwork {asset} is missing')
-        return image
+        return dark_mode.night(image) if dark_mode.dark() else image
 
     def alert(self):
         k = self.scale
@@ -262,6 +267,7 @@ class InputRenderer:
             if node.kind == 1 and visible and rect.width > 0 and rect.height > 0:
                 slot, frame = node.payload
                 image = self.art.frame({0: 126, 2: 204, 3: 16}[slot], frame)
+                image = dark_mode.night(image) if dark_mode.dark() else image
                 self.canvas.blit(pygame.transform.scale(image, (rect.width, rect.height)), (rect.x, rect.y))
         title_y = bank.rectangle(46, 9 if active_header == 1 else 18, bounds).y
         self.text.draw_layout(self.canvas, 'ArialRoundedMTBold30', title,
@@ -283,19 +289,26 @@ class InputRenderer:
         """The look's name entry; with `keyboard` (an onscreen_keyboard.Keyboard: a controller in use) its keys under the
         box, which take taps and clicks too. Not over the refused-name alert."""
         if keyboard is None or options.get('error'):
-            return self._draw_look(target, session, **options)
-        buttons = self._draw_look(None, session, **options)
+            return self._draw_faced(target, session, **options)
+        buttons = self._draw_faced(None, session, **options)
         draft = session.pending.details.get('draft', session.pending.details['default'])
         buttons = [*buttons, *self.draw_keyboard(keyboard, draft)]
         if target is not None:
             target.blit(pygame.transform.smoothscale(self.canvas, target.get_size()), (0, 0))
         return buttons
 
+    def _draw_faced(self, target, session, **options):
+        """_draw_look, on Dark Mode's face and text unless it wears a skin."""
+        dark = dark_mode.on() and not ((self.cod_available() or self.hd_available()) and self.ch_ui() is not None)
+        with dark_mode.darkened(dark):
+            return self._draw_look(target, session, **options)
+
     # The keyboard's colours in each look: (panel, its edge, key, key edge, label, dimmed label). SHS's box is white with a
     # blue edge and blue text; CoD's is light grey with black text; the Claire Hart skin's panel is dark with off-white.
     KEYBOARD_LOOKS = {
         'shs': ((240, 240, 240), BLUE, (255, 255, 255), (170, 180, 200), BLUE, (175, 190, 220)),
         'cod': ((236, 236, 236), (90, 90, 90), (252, 252, 252), (150, 150, 150), (0, 0, 0), (165, 165, 165)),
+        'dark': (dark_mode.HEAD, (90, 104, 150), dark_mode.ROW_A, dark_mode.CHOICE_RULE, dark_mode.WHITE, (112, 118, 136)),
         'skin': ((28, 44, 52), (196, 160, 82), (44, 66, 76), (120, 150, 150), (240, 236, 226), (110, 125, 125)),
     }
     FOCUS = (255, 214, 102)
@@ -307,6 +320,8 @@ class InputRenderer:
                     return 'skin'
             except (ContentError, OSError, ValueError):
                 pass
+        if dark_mode.on():
+            return 'dark'
         try:
             return 'cod' if self.art.game_id() == 'cod' else 'shs'
         except AttributeError:
@@ -445,6 +460,7 @@ class InputRenderer:
             except (ContentError, IndexError, ValueError):
                 image = None
             if image is not None:
+                image = dark_mode.night(image) if dark_mode.dark() else image
                 self._tile(image, pygame.Rect(round(x * k), round(y * k), round(w * k), round(h * k)))
         # drawTextCentered on node 18's rectangle, read before the tall header is shown and never re-read: each line
         # centred across it, the block centred on it, so a second line runs down toward the prompt (IMG_0493).
@@ -636,6 +652,7 @@ class InputRenderer:
             slot, index = node.payload
             image = self.hd.frame(self.hd.pack_for(slot, 1), index)
             if image is not None:
+                image = dark_mode.night(image) if dark_mode.dark() else image
                 size = round(w * k), round(h * k)
                 self.canvas.blit(pygame.transform.smoothscale(image, size), (round(x * k), round(y * k)))
         rect = self.hd.rectangle
@@ -660,7 +677,7 @@ class InputRenderer:
         if cursor_visible:
             bar = pygame.Rect(round((nx + entered.width + HD_CURSOR_GAP) * k), round((name_rect[1] + HD_CURSOR_TOP) * k),
                               max(1, round(HD_CURSOR_SIZE[0] * k)), round(HD_CURSOR_SIZE[1] * k))
-            pygame.draw.rect(self.canvas, BLUE, bar)
+            pygame.draw.rect(self.canvas, dark_mode.pick(BLUE, dark_mode.LABEL), bar)
         self.pending_background_origin = HD_BACKGROUND_ORIGIN
         self.edge_bar = 'bar'
         field = rect(46, 34, (ox, oy))

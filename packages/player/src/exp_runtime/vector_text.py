@@ -175,15 +175,18 @@ class VectorFont(BitmapFont):
     # Dialogue's narration in Romic Bold (owner, 2026-11-19). Each row of the glyph moves by its height above the baseline.
     slant: float = 0
 
-    def render_glyph(self, code: int, color, scale: float):
+    def render_glyph(self, code: int, color, scale: float, ink=None):
         """(surface, dx, dy): the glyph at `scale` device pixels per logical
         unit, to be blitted at (pen_x + dx, baseline_y + dy) in device
-        pixels. Stroked fonts are dilated first, then filled on top."""
+        pixels. Stroked fonts are dilated first, then filled on top. `ink`
+        (dark_mode.ink) recolours a plain fill; a stroked face keeps its own."""
         px = max(1, round(self.logical_size * scale))
         font = self.source.font(px)
         ascent = font.get_ascent()
         fill = (HD_COLORS.get(tuple(color), color) if self.fill is None
                 else tuple(a * b // 255 for a, b in zip(self.fill, color)))
+        if ink is not None and not self.stroke and self.embolden_color is None:
+            fill = ink(fill)
         if self.stroke > 0 or self.embolden > 0:
             stroked = self._stroked_glyph(code, fill, px)
             if stroked is not None:

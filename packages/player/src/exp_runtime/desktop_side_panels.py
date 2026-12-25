@@ -41,6 +41,7 @@ from math import ceil, floor
 from time import perf_counter
 
 from . import graphics as pygame
+from . import dark_mode
 from . import motion as ui_motion
 
 from .graphics import faded
@@ -83,6 +84,9 @@ PINCH_REST_S = 0.15
 PINCH_RATIO = 1.5
 NA_COLOR = (191, 191, 191)
 RULE = (224, 224, 224)
+# The tree's own colours (dt_layout) on Dark Mode's face: lines, the lines not taken, the labels, an exit label's ground.
+DARK_TREE = {(0, 0, 0): (196, 202, 216), (128, 128, 128): (106, 112, 130), (28, 28, 28): dark_mode.WHITE,
+             (255, 255, 255): dark_mode.FACE}
 
 # `SHSFSView drawMessage:index:atX:atY:withWidth:...` (000878d8), drawn at x 0 and width 224 in its row's own view.
 MESSAGE_FACE_X, MESSAGE_FACE_WIDTH = 75, 224 - 78
@@ -156,7 +160,10 @@ class TreePainter:
 
     def paint(self, ops):
         try:
+            tones = DARK_TREE if dark_mode.on() else None
             for op in ops:
+                if tones is not None:
+                    op = [tones.get(part, part) if isinstance(part, tuple) and len(part) == 3 else part for part in op]
                 getattr(self, 'do_' + op[0])(*op[1:])
         finally:
             self.panel.set_clip(None)
@@ -348,7 +355,7 @@ class SidePanels:
 
     def backdrop(self, panel, side, enabled, s, divider=True):
         if enabled:
-            panel.fill((255, 255, 255))
+            panel.fill(dark_mode.pick((255, 255, 255), dark_mode.FACE))
         else:
             panel.fill((0, 0, 0))
             image = self.scaled_collage((round(1045 * s), round(1024 * s))).copy()
@@ -497,7 +504,7 @@ class SidePanels:
 
     def _pinch_token(self, dt, s):
         """What a pinch's full painting stands for besides the size and scroll: the tree and the panel's shape."""
-        return id(dt), dt.version, id(dt.root), id(dt.current), dt.last_was_result, s, self.tree_shape
+        return id(dt), dt.version, id(dt.root), id(dt.current), dt.last_was_result, s, self.tree_shape, dark_mode.on()
 
     def _pinch_view(self, panel, s):
         """The panel pixels between the two bars and left of the divider: all a quick pinch frame paints over."""
@@ -545,7 +552,7 @@ class SidePanels:
         """What the tree panel's pixels depend on (the layout's own key, _layout_for, covers the tree itself)."""
         tree = (id(dt), dt.version, id(dt.root), id(dt.current), dt.last_was_result) if enabled else None
         return (size, origin, enabled, tree, self.tree_scroll, self.tree_scroll_x, self.tree_follow, self.tree_sz,
-                self.warp_locked)
+                self.warp_locked, dark_mode.on())
 
     warp_locked = False        # the app's warp lock (`Desktop.warp_unlocked` false): both bars show (see draw_tree)
     tree_targets = ()           # (window rectangle, ('node', node) | ('rewind',) | ('forward',)) of the last drawn tree
@@ -683,7 +690,7 @@ class SidePanels:
             surface = self._pinch_surface
             if surface is None or surface.get_size() != area:
                 surface = self._pinch_surface = pygame.Surface(area).convert()
-            surface.fill((255, 255, 255))
+            surface.fill(dark_mode.pick((255, 255, 255), dark_mode.FACE))
             # Panel pixel p is painting pixel p - (view's corner - margin): the same tree, `margin` further each way.
             base_x, base_y = cam_x + (view.x - mx) / s, cam_y + (view.y - my) / s
             TreePainter(self, surface, s, base_x, base_y, frames, sz, (0, 0, area[0] / s, area[1] / s)).paint(
@@ -732,7 +739,8 @@ class SidePanels:
         # scroll indicator's fade): every row repainted each frame cost ~150 ms a frame on a phone.
         indicator = (self.wall_scrolled_at is not None
                      and pygame.time.get_ticks() - self.wall_scrolled_at < self.INDICATOR_SECONDS * 1000)
-        key = (size, origin, enabled, self._wall_state(engine, wall) if enabled else None, self.wall_scroll)
+        key = (size, origin, enabled, self._wall_state(engine, wall) if enabled else None, self.wall_scroll,
+               dark_mode.on())
         if self._wall_painted is not None and self._wall_painted[0] == key and not indicator:
             window.blit(self._wall_painted[1], origin)
             self.wall_targets = list(self._wall_painted[2])
@@ -751,7 +759,7 @@ class SidePanels:
         window.blit(panel, origin)
         # Keyed after painting: _wall settles the scroll (a new post scrolls to the top, the range clamps it). Not kept
         # while the scroll indicator fades: the next paint after it would keep its last faint frame.
-        key = key[:4] + (self.wall_scroll,)
+        key = key[:4] + (self.wall_scroll,) + key[5:]
         self._wall_painted = None if indicator else (key, panel, list(self.wall_targets))
 
     def _wall_header(self, s):
@@ -942,7 +950,7 @@ class SidePanels:
         length = max(30.0, view * view / content)
         top = BAR + 2 + (view - 4 - length) * (self.wall_scroll / (content - view))
         bar = pygame.Surface((max(2, round(3 * s)), max(1, round(length * s))), pygame.SRCALPHA)
-        pygame.draw.rect(bar, (0, 0, 0, round(140 * fade)), bar.get_rect(), border_radius=bar.get_width() // 2)
+        pygame.draw.rect(bar, (*dark_mode.pick((0, 0, 0), dark_mode.WHITE), round(140 * fade)), bar.get_rect(), border_radius=bar.get_width() // 2)
         panel.blit(bar, (panel.get_width() - bar.get_width() - round(2 * s), round(top * s)))
 
     @staticmethod
@@ -976,7 +984,7 @@ class SidePanels:
                                                             round((y + MESSAGE_FACE_CENTER[1]) * s + gy * factor)))
             if row.last:                                        # `fillRect(11, y + advance - 4 + 2, width - 2, 1)`, 0xe0e0e0
                 line = y + int(row.advance - RULE_RISE)
-                panel.fill(RULE, pygame.Rect(round(RULE_X * s), round(line * s), round((self.wall_shape[0] - 2) * s),
+                panel.fill(dark_mode.pick(RULE, dark_mode.LIST_RULE), pygame.Rect(round(RULE_X * s), round(line * s), round((self.wall_shape[0] - 2) * s),
                                              max(1, round(s))).clip(band))
         finally:
             panel.set_clip(clip)
@@ -984,7 +992,9 @@ class SidePanels:
     def _draw_text(self, panel, font_key, layout, x, top, s, inline=None):
         """CSFont's lines from a region's top: the first baseline is one cap height down."""
         font = self.text.font(font_key)
-        self.text.draw_layout(panel, font_key, layout, x * s, (top + font.line_height - font.base) * s, scale=s, inline=inline)
+        with dark_mode.darkened():
+            self.text.draw_layout(panel, font_key, layout, x * s, (top + font.line_height - font.base) * s, scale=s,
+                                  inline=inline)
 
     @staticmethod
     def _picture_row(panel, row, top, s):
@@ -998,7 +1008,8 @@ class SidePanels:
                    (round(int(row.x + 2) * s), round(int(top + 2) * s)))
         x0, y0, fw, fh = (int(v * .75) / .75 for v in (row.x, top, w + 4, h + 4))
         # CGContextStrokeRect centres the 0.75 line on the rectangle's edge.
-        pygame.draw.rect(panel, NAME_COLOR if row.url else (0, 0, 0),
+        edge = NAME_COLOR if row.url else (0, 0, 0)
+        pygame.draw.rect(panel, dark_mode.ink(edge) if dark_mode.on() else edge,
                          pygame.Rect(round((x0 - .375) * s), round((y0 - .375) * s), round((fw + .75) * s), round((fh + .75) * s)),
                          max(1, round(0.75 * s)))
 

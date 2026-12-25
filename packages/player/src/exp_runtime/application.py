@@ -49,6 +49,7 @@ from .minigames import MINIGAMES
 from .runtime import NewerSaveError, SaveError, Session
 from .settings import AppSettings
 from . import frame_shape
+from . import dark_mode
 from . import motion as ui_motion
 from .frame_shape import CHOICES as ASPECT_RATIOS
 from .game_chooser import RECENTLY_PLAYED, wide_scene_packs
@@ -2383,6 +2384,16 @@ class Application:
             settings = getattr(self, 'settings', None)
             on = getattr(settings, 'preferences', {}).get('limited_animations', False) if settings is not None else False
         ui_motion.set_reduced(on is True)
+        Application.sync_dark_mode(self)
+
+    def sync_dark_mode(self):
+        """Display's Dark Mode (dark_mode.py), followed the same way."""
+        state, settings = getattr(self, 'state', None), getattr(self, 'settings', None)
+        if state is not None:
+            on = getattr(state, 'dark_mode', False)
+        else:
+            on = getattr(settings, 'preferences', {}).get('dark_mode', False) if settings is not None else False
+        dark_mode.set_on(on is True)
 
     def apply_limited_animations(self):
         """The Limited Animations switch reaches the drawing (and a paused episode) at once."""
@@ -3825,7 +3836,8 @@ class Application:
             frame = self.game.snapshot(PICKER_FRAME, shaped=True)
         except (pygame.error, ValueError):
             return None
-        return HdPauseMenu.sepia(frame), record.get('builtin') == 'football-star'
+        dim = dark_mode.on() and self.game._story_skin() is None
+        return HdPauseMenu.sepia(frame, dim=dim), record.get('builtin') == 'football-star'
 
     def leave_end_menu(self, *, picker=False, replay=False, style='tile'):
         """The end-of-episode menu is done: back to the main menu, the picker, or the same episode again."""
@@ -4337,6 +4349,7 @@ class Application:
         self.state.autoplay = self.game.autoplay
         self.state.autoplay_speed = getattr(self.game, 'autoplay_speed', getattr(self.state, 'autoplay_speed', 'normal'))
         self.state.limited_animations = ui_motion.reduced()    # (the pause menu's switch sets it: desktop.Desktop)
+        self.state.dark_mode = dark_mode.on()                   # (the same)
         self.state.disable_choice_timer = self.game.disable_choice_timer
         self.state.hd_backdrop = self.game.hd_backdrop
         self.state.side_panels = getattr(self.game, 'side_panels_enabled', getattr(self.state, 'side_panels', True))
@@ -4778,7 +4791,7 @@ class Application:
             elif kind == 'toggle':
                 key = command[1]
                 if key not in ('music', 'sound', 'vibration', 'device_vibration', 'choice_hints', 'skip_minigames',
-                               'skip_ad_intros', 'autoplay', 'limited_animations', 'disable_choice_timer',
+                               'skip_ad_intros', 'autoplay', 'limited_animations', 'dark_mode', 'disable_choice_timer',
                                'hires_portraits', 'ms3_characters', 'java_look', 'smartphone_music', 'word_grid_skin', 'grids_as_memory', 'skip_ahead', 'show_read_lines', 'story_corrections', 'restore_sd_scenes', 'show_picked_choices', 'show_unseen_counts', 'undo', 'ch_portraits', 'sd_tints',
                                'dim_backdrops', 'ch_43', 'cast_couples', 'date_salvage', 'arena_minigames', 'brew_08_backgrounds', 'hollywood_art', 'dsi_backgrounds',
                                'arena_skin', 'unlimited_hints'):
@@ -4814,7 +4827,7 @@ class Application:
                     self.apply_skip_ahead()
                 if key == 'undo':
                     self.apply_undo()
-                if key == 'limited_animations':
+                if key in ('limited_animations', 'dark_mode'):
                     self.apply_limited_animations()
                 if key == 'show_read_lines':
                     self.apply_show_read_lines()

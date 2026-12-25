@@ -144,7 +144,7 @@ SHARED_PREFERENCES = dict(
     side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, show_read_lines=bool, show_picked_choices=bool, show_unseen_counts=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, cast_couples=bool, date_salvage=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), unlimited_hints=bool, arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
     controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     show_trophies=('off', 'earned', 'all'), bonus_scenes=('off', 'ask', 'always'),
-    text_animation=TEXT_ANIMATIONS, limited_animations=bool,
+    text_animation=TEXT_ANIMATIONS, limited_animations=bool, dark_mode=bool,
     preferred_language=PREFERRED_LANGUAGES,
     order=('episode', 'title'), title_music=('default', 'auto', 'shs', 'cod', 'brew', 'nr', 'x360', 'shs11', 'shw', 'chc', 'ch2'),
     last_title_game=('default', 'brew', 'nr', 'x360', 'shs11', 'shw', 'chc', 'ch2'),
@@ -471,6 +471,8 @@ class MenuState:
                     self.autoplay_speed = data['autoplay_speed']
                 if type(data.get('limited_animations')) is bool:
                     self.limited_animations = data['limited_animations']
+                if type(data.get('dark_mode')) is bool:
+                    self.dark_mode = data['dark_mode']
                 if data.get('hd_art') in ('off', 'twins', 'fill'):
                     self.hd_art = data['hd_art']
                 # (A file from before Preferred Language has the four it replaced: languages.preferred_from.)
@@ -637,6 +639,7 @@ class MenuState:
         # General's Limited Animations (2026-12-04, for a tester's e-ink display; motion.py): each element shown in its
         # final state at once, no in-between frames. Off by default.
         self.limited_animations = False
+        self.dark_mode = False
         self.order = 'episode'
         # General's Preferred Language (owner, 2026-11-18): the episode titles, the DSi's stories, SHS '11's and the
         # Creator's in it where each has it (the properties below; languages.language_settings)
@@ -823,7 +826,7 @@ class MenuState:
                     unlimited_hints=self.unlimited_hints, arena_minigames=self.arena_minigames, arena_skin=self.arena_skin,
                     skip_sound_prompt=self.skip_sound_prompt, controller_confirm=self.controller_confirm,
                     grid_controls=self.grid_controls, text_animation=self.text_animation,
-                    limited_animations=self.limited_animations,
+                    limited_animations=self.limited_animations, dark_mode=self.dark_mode,
                     names=self.names,      # in the order written: replacement walks the table in that order
                     name_sets=self.name_sets, names_split=self.names_split,
                     stores={key: {str(k): v for k, v in table.items()} for key, table in self.stores.items() if table})

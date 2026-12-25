@@ -22,6 +22,8 @@ menu's highlighted row, a shade darker; the arrow keys' highlight looks the same
 main menu, which shows the pause menu's pages).
 """
 from . import graphics as pygame
+from . import dark_mode
+from .dark_mode import shade
 
 from .desktop_pause_hd import FOCUS_SHADE
 from .hd_ui import HdUi, S, FRAME, BLUE
@@ -55,9 +57,10 @@ class Row:
 
 class HdMenuWindows(HdUi):
     # Style, overridable by a game that keeps this layout in its own dress (desktop_cod_menu.CodMenuWindows).
-    TITLE_COLOR = MESSAGE_COLOR = BLUE
+    TITLE_COLOR = MESSAGE_COLOR = shade(BLUE, dark_mode.TITLE)
     SWITCH_ACTION = 23                  # the end menus' "More EA Games" (doMenuEngineAction 23), now Switch Game
-    ROW_TEXT_COLOR, ROW_FILLS, RULE_COLOR, CARD_FILL = ROW_TEXT, ROW_COLORS, RULE, HEADER_FILL
+    ROW_TEXT_COLOR, ROW_FILLS = shade(ROW_TEXT, dark_mode.LABEL), shade(ROW_COLORS, (dark_mode.ROW_A, dark_mode.ROW_B))
+    RULE_COLOR, CARD_FILL = shade(RULE, dark_mode.RULE), shade(HEADER_FILL, dark_mode.HEAD)
 
     # "Miss An Episode?" (menu 24) in a game whose Now Airing is its Story Order (an add-on game's, High School Story's):
     # the Story Order row too, "Want More Content?"'s Now Airing (menu 23, engine action 21) under that name, before
@@ -162,8 +165,9 @@ class HdMenuWindows(HdUi):
     def draw_card(self, layer, top, total):
         """The blue-bordered translucent card (the dialogue box art), its border 20 points outside the inner rectangle."""
         inner_w, inner_h = CARD_W - 40, total - 40
-        self.art.box(layer, Rect((FRAME[0] - inner_w) / 4, (top + 20) / 2, inner_w / 2, inner_h / 2), 1,
-                     alpha=self.art.box_alpha(), scale=2 * S)
+        with dark_mode.darkened():
+            self.art.box(layer, Rect((FRAME[0] - inner_w) / 4, (top + 20) / 2, inner_w / 2, inner_h / 2), 1,
+                         alpha=self.art.box_alpha(), scale=2 * S)
 
     def draw(self, layer, menu_id, *, variables=None, pressed=None, body_scroll=0):
         """Draw the window. Fills `self.hits` and, for info pages, `body_rect`."""

@@ -62,6 +62,7 @@ from .menu import skip_ahead_mode
 from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHEAD_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, AUTOPLAY_SPEED_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, HISTORY_LABEL, KEYS_ACTIVATE, LANGUAGE_NAMES,
                                drag_scroll, focus_step, place_controls, scroll_press, scroll_release)
 from . import backdrop_fit, frame_shape
+from . import dark_mode
 from . import motion as ui_motion
 from .desktop_badge_hd import HdSceneBadge
 from .ad_intro import has_links
@@ -4959,17 +4960,23 @@ class Desktop:
         not closing, no journal, notice or error over it."""
         tinted = self._tinted
         return (self.menu_open and not self.pause_closing and tinted is not None
-                and tinted[0][1] == self.window.get_size() and not self.error
+                and tinted[0][1:] == (self.window.get_size(), dark_mode.on()) and not self.error
                 and getattr(self, 'notebook', None) is None
                 and not (self.notice_stack is not None and self.notice_stack.stack)
                 and self.pause_hd.available())
 
+    def _story_skin(self):
+        """The open story's Story UI skin (its pause menu's card), or None: the game's own look."""
+        from .desktop_ch_ui import ChUi
+        return ChUi.of(self.session.resources)
+
     def _draw_tinted(self, area):
         """The scene under a pause menu or notice, dimmed sepia. The game is held while one is open, so the tint is
         made once (as the original captures the scene) and reused, not recomputed every frame (~18 ms at 1080p)."""
-        key = (tuple(area), self.window.get_size())
+        key = (tuple(area), self.window.get_size(), dark_mode.on())
         if self._tinted is None or self._tinted[0] != key:
-            self._tinted = key, self.pause_hd.sepia(self.window.subsurface(area).copy())
+            scene = self.window.subsurface(area).copy()
+            self._tinted = key, self.pause_hd.sepia(scene, dim=dark_mode.on() and self._story_skin() is None)
         self.window.blit(self._tinted[1], area)
 
     def _frame_part(self, index):
@@ -5150,7 +5157,7 @@ class Desktop:
                     **({'journal_row': True} if quest_journal.quests(self.session) else {}),
                     autoplay=self.autoplay, disable_choice_timer=self.disable_choice_timer,
                     autoplay_speed=AUTOPLAY_SPEED_NAMES.get(getattr(self, 'autoplay_speed', 'normal'), AUTOPLAY_SPEED_NAMES['normal']),
-                    limited_animations=ui_motion.reduced(),
+                    limited_animations=ui_motion.reduced(), dark_mode=dark_mode.on(),
                     **(self.backdrop_settings() if getattr(self, 'backdrop_settings', None) else {}),
                     **({'hires_portraits': self.hires_portraits} if self.hires_switch() else {}),
                     **({'ms3_characters': self.ms3_characters} if self.ms3_switch() else {}),
@@ -5607,6 +5614,8 @@ class Desktop:
                 self.autoplay, self.autoplay_ms = not self.autoplay, 0
             elif command[1] == 'limited_animations':
                 ui_motion.set_reduced(not ui_motion.reduced())    # (kept by on_settings: Application.save_game_settings)
+            elif command[1] == 'dark_mode':
+                dark_mode.set_on(not dark_mode.on())              # (kept the same way)
             elif command[1] == 'disable_choice_timer':
                 self.disable_choice_timer = not self.disable_choice_timer
             elif command[1] == 'hd_backdrop':
@@ -7811,7 +7820,7 @@ class Desktop:
         if not frames or rect.width < 4:
             return
         radius = max(2, rect.width // 6)
-        pygame.draw.rect(self.window, (255, 255, 255), rect, border_radius=radius)
+        pygame.draw.rect(self.window, dark_mode.pick((255, 255, 255), dark_mode.HEAD), rect, border_radius=radius)
         pygame.draw.rect(self.window, (41, 104, 221), rect, max(2, rect.width // 28), border_radius=radius)
         icon = frames[self.PANELS_BUTTON_ICON][0]
         side = round(rect.width * 0.8)

@@ -8,6 +8,7 @@ from functools import lru_cache
 
 from .graphics import faded
 from . import graphics as pygame
+from . import dark_mode
 from . import motion as ui_motion
 
 from .choice import BODY_FONT, FOOTER_FONT, ChoiceLayout
@@ -412,7 +413,7 @@ class ChoiceRenderer:
     _WHEEL_RING = (245, 245, 245)
 
     @lru_cache(maxsize=8)
-    def timer_panel(self, theme, width, height):
+    def timer_panel(self, theme, width, height, dark=False):
         """Android's timed-choice lower panel (layout 22), at canvas density."""
         k = self.scale
         layer = pygame.Surface((width * k, height * k), pygame.SRCALPHA).convert_alpha()
@@ -429,7 +430,7 @@ class ChoiceRenderer:
             if node.kind == 1 and visible and rect.width > 0 and rect.height > 0:
                 slot, frame = node.payload
                 pack = {1: 204, 2: 220, 3: 252}.get(theme, 236)
-                image = self.art.frame_scaled({0: 126, 2: pack}[slot], frame, k)
+                image = self.art.page_frame({0: 126, 2: pack}[slot], frame, k)
                 layer.blit(pygame.transform.scale(image, (round(rect.width * k), round(rect.height * k))),
                            (round(rect.x * k), round(rect.y * k)))
         return layer
@@ -618,7 +619,7 @@ class ChoiceRenderer:
                 self._widget_places.clear()
             self._widget_places[key] = places
         for payload, rect in places:
-            image = self.hd_piece(*payload, theme, g is not HD_GEOMETRY)
+            image = self.page_piece(*payload, theme, g is not HD_GEOMETRY)
             if image is not None:
                 self.tile(image, pygame.Rect(rect))
 
@@ -666,7 +667,8 @@ class ChoiceRenderer:
             hints = (tuple(hint.kind for hint in self.hints) if choice_hints and self.hint_key == self.cached_key
                      else None)
             unseen = self.unseen_key == self.cached_key if self.show_unseen else None     # (Show Unseen Counts' arrival)
-            rest = (id(page), scroll, downs, hints, unseen, id(self.wide), k, timed, game is not None and game.score, id(ui))
+            rest = (id(page), scroll, downs, hints, unseen, id(self.wide), k, timed, game is not None and game.score, id(ui),
+                    dark_mode.on())
             if rest == self.__dict__.get('_rest_key') and self.__dict__.get('_rest_buttons') is not None:
                 if game is not None or timed:
                     self._overlay_clear()
@@ -695,7 +697,7 @@ class ChoiceRenderer:
                        hidden=hidden, shown=shown, geometry=g)
         body_top = page.top + page.header_height
         self.hd_widget(DESCRIPTION_WIDGET, x0, body_top, width, page.description_height, theme, geometry=g)
-        self.hd_line(SEPARATOR, x0 + inset, body_top + page.description_height - 1, width - 2 * inset, g)
+        self.hd_line(dark_mode.CHOICE_RULE if dark_mode.dark() else SEPARATOR, x0 + inset, body_top + page.description_height - 1, width - 2 * inset, g)
         x, y = page.title_origin
         # On the frame-wide layer: a title's stroke and italic overhang may pass the column's edge.
         self.text.draw_layout(self.wide, page.title_font, page.title, x * k + self.margin, y * k, scale=k)
@@ -704,7 +706,7 @@ class ChoiceRenderer:
                               inline=self.hd_notes(theme), inline_density=2)
         self.hd_widget(page.footer_widget, x0, page.footer_top, width, page.footer_height, theme,
                        hidden=(SCORE_CAPSULE,) if page.timer_center and not page.scored else (), geometry=g)
-        strip = self.hd_piece(2, 3, theme, g.density == 1)
+        strip = self.page_piece(2, 3, theme, g.density == 1)
         if strip is not None:
             _, top = g.units(0, body_top)
             height = (page.description_height + page.rows_height) / g.density
@@ -715,7 +717,8 @@ class ChoiceRenderer:
         buttons = []
         table = px(page.table)
         self.canvas.set_clip(table)
-        even, odd, selected = page.row_colors
+        even, odd, selected = dark_mode.choice_rows(theme) if dark_mode.dark() else page.row_colors
+        row_rule = dark_mode.CHOICE_ROW_RULE if dark_mode.dark() else ROW_SEPARATOR
         game = session.engine.word_game if page.scored else None
         for row in page.rows:
             rect = Rect(row.rect.x, row.rect.y - scroll, row.rect.width, row.rect.height)
@@ -739,7 +742,7 @@ class ChoiceRenderer:
             if hint_color:
                 self.draw_hd_hint(area, hint, down, k)
             rule = max(1, round(k / g.density))
-            self.canvas.fill(ROW_SEPARATOR, (area.x, area.bottom - rule, area.width, rule))
+            self.canvas.fill(row_rule, (area.x, area.bottom - rule, area.width, rule))
             self.draw_hd_label(row, rect, scroll, self.label_home(row, game), g, theme)
             self.draw_chapter_mark(page, row, rect)
             if hit.height > 0:
@@ -760,7 +763,7 @@ class ChoiceRenderer:
     def draw_hd_hint(self, area, hint, down, k):
         """A hinted row's tint and edge bar over its band (`area`, pixels)."""
         tint = pygame.Surface(area.size, pygame.SRCALPHA)
-        tint.fill(HINT_COLORS[hint] + (self.HD_HINT_ALPHA_LIT if down else self.HD_HINT_ALPHA,))
+        tint.fill((dark_mode.HINT_WASH if dark_mode.dark() else HINT_COLORS)[hint] + (self.HD_HINT_ALPHA_LIT if down else self.HD_HINT_ALPHA,))
         self.canvas.blit(tint, area.topleft)
         self.canvas.fill(SKIN_HINT_COLORS[hint], (area.x, area.y, max(2, round(self.HD_HINT_EDGE * k)), area.height))
 
@@ -1141,14 +1144,20 @@ class ChoiceRenderer:
             return None
         if theme in NOTE_FRAMES:
             return {NOTE_CODE: self.art.note_image(NOTE_FRAMES[theme])}
-        return {NOTE_CODE: self.art.note_image(NOTE_FRAMES[3], (223, 163, 52))}
+        gold = (223, 163, 52)
+        return {NOTE_CODE: self.art.note_image(NOTE_FRAMES[3], dark_mode.ink(gold) if dark_mode.dark() else gold)}
+
+    def page_piece(self, slot, frame, theme, cod=False):
+        """hd_piece for the panel itself (its paper, borders and bars), on Dark Mode's face while it is on."""
+        image = self.hd_piece(slot, frame, theme, cod)
+        return dark_mode.night(image) if dark_mode.dark() else image
 
     def draw_hd_label(self, row, rect, scroll, home, geometry=None, theme=1):
         """The cell's two SHSLabels (alpha 0.5 each) at their flight offsets (points)."""
         from .hd_choice import label_offsets
         k = self.scale
         width, height = round(rect.width * k), round(rect.height * k)
-        key = (row.text, row.detail, width, height, theme)
+        key = (row.text, row.detail, width, height, theme, dark_mode.dark())
         cache = self.__dict__.setdefault('_labels', {})
         if key not in cache:
             if len(cache) > 32:
@@ -1160,7 +1169,7 @@ class ChoiceRenderer:
             if row.detail is not None:
                 dx, dy = row.detail_origin
                 self.text.draw_layout(label, self.DETAIL_FONT, row.detail, (dx - rect.x) * k, (dy - row.rect.y) * k, scale=k)
-            label = faded(label, 128)
+            label = faded(label, 200 if dark_mode.dark() else 128)     # (light on dark reads fainter)
             cache[key] = label
         density = geometry.density if geometry is not None else 2
         for offset in label_offsets(home, geometry):
@@ -1174,6 +1183,8 @@ class ChoiceRenderer:
         scroll bar alone didn't say so)."""
         k = self.scale
         height = max(1, round(self.MORE_FADE * k))
+        if chevron is None and dark_mode.dark():
+            colour, chevron = dark_mode.FACE, dark_mode.SOFT
         chevron = chevron or self.MORE_CHEVRON
         key = (table.width, height, up, tuple(colour), tuple(chevron))
         cache = self.__dict__.setdefault('_more', {})
@@ -1398,7 +1409,12 @@ class ChoiceRenderer:
             self.hint_ms += self.hint_took_ms
 
     def draw(self, target, session, *, scroll=0, pointer=None, pressed=None, focus=None, choice_hints=False):
+        """_draw, on Dark Mode's face and text unless the panel wears a skin."""
         page = self.page(session)
+        with dark_mode.darkened(self.ch_ui(page) is None):
+            return self._draw(target, session, page, scroll, pointer, pressed, focus, choice_hints)
+
+    def _draw(self, target, session, page, scroll, pointer, pressed, focus, choice_hints):
         if choice_hints:
             self._update_hints(session)
         if self.show_unseen:
@@ -1430,6 +1446,9 @@ class ChoiceRenderer:
         self.art.box(self.canvas, Rect(box.x + 10, box.y + 10 - scroll,
                                        box.width - 20, body_height - 20), page.theme, alpha=243, scale=k)
         buttons = []
+        rows = dark_mode.choice_rows(page.theme) if dark_mode.dark() else ROW_COLORS.get(page.theme, ROW_COLORS[0])
+        rule, end_rule = (((dark_mode.CHOICE_RULE,) * 2) if dark_mode.dark() else (RULE, END_RULE) if self.hd()
+                          else ((178, 179, 179),) * 2)
         for row in page.rows:
             rect = pygame.Rect(row.rect.x, row.rect.y - scroll, row.rect.width, row.rect.height)
             hit = rect.clip(self.viewport)
@@ -1439,14 +1458,14 @@ class ChoiceRenderer:
             lit = row.enabled and (pressed == ('choose', row.index) or focus == row.index
                                    or pointer is not None and hit.collidepoint(pointer))
             if lit:
-                color = ROW_COLORS.get(page.theme, ROW_COLORS[0])[2] if self.hd() else (
+                color = rows[2] if self.hd() or dark_mode.dark() else (
                     (250, 214, 211, 180) if page.theme == 2 else (170, 225, 249, 180))
                 highlight = pygame.Surface(px(rect).size, pygame.SRCALPHA)
                 highlight.fill(color)
                 self.canvas.blit(highlight, px(rect).topleft)
-            elif self.hd():
+            elif self.hd() or dark_mode.dark():
                 # Every second row has its own tint; a pressed row shows the pressed color instead.
-                even, odd, _ = ROW_COLORS.get(page.theme, ROW_COLORS[0])
+                even, odd, _ = rows
                 tint = odd if row.index % 2 else even
                 if tint[:3] != (255, 255, 255):
                     band = pygame.Surface(px(rect).size, pygame.SRCALPHA)
@@ -1454,7 +1473,7 @@ class ChoiceRenderer:
                     self.canvas.blit(band, px(rect).topleft)
             if hint_color is not None:
                 self.draw_hd_hint(px(rect), hint, lit, k)       # (as SHS HD's rows: ROADMAP 1.15)
-            self.canvas.fill(RULE if self.hd() else (178, 179, 179),
+            self.canvas.fill(rule,
                              (round(rect.x * k), round(rect.y * k), round(rect.width * k), k))
             game = session.engine.word_game
             offset = 0
@@ -1470,7 +1489,7 @@ class ChoiceRenderer:
         if page.rows:
             rect = page.rows[-1].rect
             y = rect.y + rect.height - scroll
-            self.canvas.fill(END_RULE if self.hd() else (178, 179, 179),
+            self.canvas.fill(end_rule,
                              (round(rect.x * k), round(y * k), round(rect.width * k), k))
 
         if page.portrait is not None:
@@ -1580,7 +1599,7 @@ class ChoiceRenderer:
         self.canvas.set_clip(None)
         if page.timer_panel is not None:
             panel = page.timer_panel
-            self.canvas.blit(self.timer_panel(page.theme, panel.width, panel.height),
+            self.canvas.blit(self.timer_panel(page.theme, panel.width, panel.height, dark_mode.dark()),
                              (round(panel.x * k), round(panel.y * k)))
             clock = self.layout.bank.rectangle(22, 10, panel)
             self.draw_timer((clock.x, clock.y),

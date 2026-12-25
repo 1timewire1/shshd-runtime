@@ -28,6 +28,8 @@ intros). The Help & About pages show CoD's own text; SHS's text overrides are SH
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import dark_mode
+from .dark_mode import shade
 
 from .content import ContentError
 from .desktop_cod_menu import draw_cod_card
@@ -46,8 +48,10 @@ RULE = (166, 166, 166)                  # pack 16 frame 74, the footer's rule in
 
 
 class CodPauseMenu(StorySkinPause, HdPauseMenu):
-    TITLE_COLOR, LABEL_COLOR, TEXT_COLOR = (0, 0, 0), (60, 60, 62), (0, 0, 0)
-    SEPARATOR_COLOR, PAGE_BACKGROUND, ROW_COLORS = (166, 166, 166), (255, 255, 254), ((240, 240, 248), (255, 243, 253))
+    TITLE_COLOR = TEXT_COLOR = shade((0, 0, 0), dark_mode.WHITE)
+    LABEL_COLOR = shade((60, 60, 62), dark_mode.SOFT)
+    SEPARATOR_COLOR, PAGE_BACKGROUND = shade((166, 166, 166), dark_mode.RULE), shade((255, 255, 254), dark_mode.FACE)
+    ROW_COLORS = shade(((240, 240, 248), (255, 243, 253)), (dark_mode.ROW_A, dark_mode.ROW_B))
     # CoD's Push Notifications page is its menu 6: "Push Notifications" (235) and its own text (237), IMG_0522. SHS
     # HD's ids 238 / 240 are CoD's iOS permission prompt ("Would Like to Send You Push Notifications").
     PAGES = {**PAGES, 'push': (235, 237)}

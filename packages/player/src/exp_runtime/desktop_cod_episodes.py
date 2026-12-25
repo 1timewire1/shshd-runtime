@@ -29,6 +29,8 @@ from functools import lru_cache
 from io import BytesIO
 
 from . import graphics as pygame
+from . import dark_mode
+from .dark_mode import shade
 
 from .desktop_cod_main import title_backdrop
 from .desktop_cod_menu import CodButtons
@@ -65,14 +67,15 @@ def recolor_border(image, color):
 
 
 class CodPickerStyle(CodButtons):
-    TEXT_COLOR = (0, 0, 0)
-    FOCUS_TEXT_COLOR = BORDER                           # the keyboard's choice in the popup: CoD's window blue
+    TEXT_COLOR = shade((0, 0, 0), dark_mode.WHITE)
+    FOCUS_TEXT_COLOR = shade(BORDER, (150, 164, 255))                           # the keyboard's choice in the popup: CoD's window blue
     NEW_GAME, CONTINUE, RESTORE = 19, 26, 194
     RESTORE_TITLE, RESTORE_TEXT = 188, 189
     # Pack 16's play / pause icon (frames 101 / 96) at the frames' own alphas; the info button takes them too.
-    ICON_RING_COLOR, PLAY_COLOR, PAUSE_COLOR = (102, 120, 213), (60, 85, 205), (50, 70, 161)
-    RING_ALPHA, PLAY_ALPHA, PAUSE_ALPHA = 128, 102, 128
-    FINISHED_RING_COLOR, FINISHED_GLYPH_COLOR = (88, 176, 112), (48, 150, 78)     # a finished episode's, CoD's tones
+    ICON_RING_COLOR = (102, 120, 213)
+    PLAY_COLOR, PAUSE_COLOR = shade((60, 85, 205), (168, 182, 255)), shade((50, 70, 161), (168, 182, 255))
+    RING_ALPHA, PLAY_ALPHA, PAUSE_ALPHA = 128, shade(102, 220), shade(128, 220)
+    FINISHED_RING_COLOR, FINISHED_GLYPH_COLOR = (88, 176, 112), shade((48, 150, 78), (120, 214, 146))     # a finished episode's, CoD's tones
 
     @staticmethod
     def available(library):
@@ -102,8 +105,11 @@ class CodPickerStyle(CodButtons):
         image = decode(data).convert('RGBA')
         return pygame.image.frombytes(image.tobytes(), image.size, 'RGBA').convert_alpha()
 
-    @lru_cache(maxsize=1)
     def card_image(self):
+        return self.popup_face(self.cod_card())
+
+    @lru_cache(maxsize=1)
+    def cod_card(self):
         return recolor_border(self.bundle_image('popupBackground.png'), BORDER)
 
     def main_backdrop(self, height=1024):
@@ -128,7 +134,8 @@ class CodEpisodeList(StorySkinList, CodSkinnedCards, CodPickerStyle, HdEpisodeLi
     desktop_ch_ui.ChUi.of(library); owner, 2026-11-22) Classic's dress: its card the skinned CodPauseMenu's, the rows dark
     teal with Romic Bold in off-white, the category bands darker, the play / pause icons and tick boxes gold, the buttons
     the Play Now pill (desktop_skin_lists.StorySkinList)."""
-    TITLE_COLOR, BORDER_COLOR = (0, 0, 0), BORDER
+    TITLE_COLOR, BORDER_COLOR = shade((0, 0, 0), dark_mode.WHITE), BORDER
     HEADER_COLOR = MEGA_HEADER_COLOR = BORDER
-    ROW_COLORS, SELECTED_COLOR, SEPARATOR_COLOR = ((239, 243, 247), (255, 255, 255)), (181, 195, 236), (222, 222, 222)
-    TEXT_ROW_COLOR, LIST_FILL = (0, 0, 0), (255, 255, 255)
+    ROW_COLORS = shade(((239, 243, 247), (255, 255, 255)), (dark_mode.ROW_A, dark_mode.FACE))
+    SELECTED_COLOR, SEPARATOR_COLOR = shade((181, 195, 236), (62, 74, 128)), shade((222, 222, 222), dark_mode.LIST_RULE)
+    TEXT_ROW_COLOR, LIST_FILL = shade((0, 0, 0), dark_mode.WHITE), shade((255, 255, 255), dark_mode.FACE)

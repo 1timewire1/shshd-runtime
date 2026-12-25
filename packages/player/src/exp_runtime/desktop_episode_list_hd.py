@@ -39,6 +39,8 @@ aren't grouped by category, so each one names its own), or just the airdate on E
 already names the category). Dulled down from the title's own blue via alpha rather than a second invented color.
 """
 from . import graphics as pygame
+from . import dark_mode
+from .dark_mode import shade
 
 from .desktop_episode_picker import BACK_X, BUTTON_SIZE, BUTTON_Y, FRAME, HdEpisodePicker, S
 from .desktop_main_hd import STRING_AIRING, STRING_DEMAND
@@ -135,13 +137,14 @@ class EpisodeChoice:
 class HdEpisodeList(HdEpisodePicker):
     # Style, overridable like the tile grid's (desktop_cod_episodes.CodEpisodeList).
     TITLES = (STRING_DEMAND, STRING_AIRING)            # the card's title: by category / by airdate
-    TITLE_COLOR = BORDER_COLOR = PANEL_BORDER_COLOR
-    HEADER_COLOR, MEGA_HEADER_COLOR = BLUE_HEADER, ORANGE_HEADER
-    ROW_COLORS, SELECTED_COLOR, SEPARATOR_COLOR = (ROW_WHITE, ROW_ALT), ROW_SELECTED, ROW_SEPARATOR
-    TEXT_ROW_COLOR, LIST_FILL = ROW_TEXT, ROW_WHITE
-    ICON_RING_COLOR, PLAY_COLOR, PAUSE_COLOR = ICON_RING, ICON_GLYPH, ICON_GLYPH
+    TITLE_COLOR, BORDER_COLOR = shade(PANEL_BORDER_COLOR, dark_mode.TITLE), PANEL_BORDER_COLOR
+    HEADER_COLOR, MEGA_HEADER_COLOR = shade(BLUE_HEADER, (34, 78, 164)), shade(ORANGE_HEADER, (158, 98, 34))
+    ROW_COLORS = shade((ROW_WHITE, ROW_ALT), (dark_mode.FACE, dark_mode.ROW_A))
+    SELECTED_COLOR, SEPARATOR_COLOR = shade(ROW_SELECTED, dark_mode.SELECTED), shade(ROW_SEPARATOR, dark_mode.LIST_RULE)
+    TEXT_ROW_COLOR, LIST_FILL = shade(ROW_TEXT, dark_mode.LABEL), shade(ROW_WHITE, dark_mode.FACE)
+    ICON_RING_COLOR, PLAY_COLOR, PAUSE_COLOR = ICON_RING, shade(ICON_GLYPH, (150, 202, 255)), shade(ICON_GLYPH, (150, 202, 255))
     RING_ALPHA, PLAY_ALPHA, PAUSE_ALPHA = 140, 220, 220
-    FINISHED_RING_COLOR, FINISHED_GLYPH_COLOR = FINISHED_RING, FINISHED_GLYPH
+    FINISHED_RING_COLOR, FINISHED_GLYPH_COLOR = FINISHED_RING, shade(FINISHED_GLYPH, (112, 222, 142))
     TICK_COLOR = None               # the tick boxes' colour where it isn't the icon ring's (a skin's: StorySkinList)
     finished = frozenset()          # the library ids played to their end (Application.finished_ids), set by the app
     # C4 (trophy_icon.py): the ids with their best-score trophy, those that can earn one, and Extras' Show Trophies
@@ -400,7 +403,7 @@ class HdEpisodeList(HdEpisodePicker):
         center = (size / 2, size / 2)
         radius = ICON_SIZE / 2 * S
         pygame.draw.circle(surface, (*ring, self.RING_ALPHA), center, radius)
-        pygame.draw.circle(surface, (255, 255, 255, 235), center, radius - 4 * S)
+        pygame.draw.circle(surface, self.ICON_MIDDLE, center, radius - 4 * S)
         if saved:
             for dx in (-5, 5):
                 bar = pygame.Rect(0, 0, 4 * S, 14 * S)
@@ -419,7 +422,7 @@ class HdEpisodeList(HdEpisodePicker):
         center = (size / 2, size / 2)
         radius = ICON_SIZE / 2 * S
         pygame.draw.circle(surface, (*self.ICON_RING_COLOR, self.RING_ALPHA), center, radius)
-        pygame.draw.circle(surface, (255, 255, 255, 235), center, radius - 4 * S)
+        pygame.draw.circle(surface, self.ICON_MIDDLE, center, radius - 4 * S)
         colour = (*self.PLAY_COLOR, self.PLAY_ALPHA)
         body = pygame.Rect(0, 0, 14 * S, 11 * S)
         body.midtop = (center[0], center[1] - 1 * S)
@@ -440,7 +443,7 @@ class HdEpisodeList(HdEpisodePicker):
             points = [(box.w * .24, box.h * .52), (box.w * .42, box.h * .70), (box.w * .76, box.h * .32)]
             pygame.draw.lines(surface, (255, 255, 255), False, points, 4 * S)
         else:
-            pygame.draw.rect(surface, (255, 255, 255), box, border_radius=7 * S)
+            pygame.draw.rect(surface, self.ICON_MIDDLE[:3], box, border_radius=7 * S)
             pygame.draw.rect(surface, (*colour, self.RING_ALPHA + 60), box, 2 * S, border_radius=7 * S)
         layer.blit(surface, (round(cx * S - size / 2), round(cy * S - size / 2)))
 
@@ -623,7 +626,7 @@ class HdEpisodeList(HdEpisodePicker):
         """The card's own translucent base layer (`PANEL_ALPHA`); rows and headers paint fully opaque over it."""
         surface = pygame.Surface((panel.width * S, panel.height * S), pygame.SRCALPHA)
         box = surface.get_rect()
-        pygame.draw.rect(surface, (*PANEL_FILL, PANEL_ALPHA), box, border_radius=PANEL_RADIUS * S)
+        pygame.draw.rect(surface, (*dark_mode.pick(PANEL_FILL, dark_mode.HEAD), PANEL_ALPHA), box, border_radius=PANEL_RADIUS * S)
         pygame.draw.rect(surface, (*self.BORDER_COLOR, PANEL_ALPHA), box, PANEL_BORDER * S, border_radius=PANEL_RADIUS * S)
         layer.blit(surface, (panel.x * S, panel.y * S))
 
@@ -637,7 +640,7 @@ class HdEpisodeList(HdEpisodePicker):
             source = self.backdrop(self.height) if dim else self.plain_backdrop()
             geometry = self.card_layout() if self.card is not None else (self.extra,)
             key = ((round(self.width * S), round(self.height * S)), id(source), id(self.card), geometry, title,
-                   self.TITLE_COLOR)
+                   self.TITLE_COLOR, dark_mode.on())
             kept = self.__dict__.get('_base')
             if kept is not None and kept[0] == key and self.canvas.get_size() == kept[1].get_size():
                 self.canvas.blit(kept[1], (0, 0))
@@ -647,7 +650,7 @@ class HdEpisodeList(HdEpisodePicker):
             # the layer's clearing and the card drawn afresh (All Episodes on the g54, owner 2026-12-09)
             geometry = self.card_layout() if self.card is not None else (self.extra,)
             key = ('clear', (round(self.width * S), round(self.height * S)), dim, id(self.card), geometry, title,
-                   self.TITLE_COLOR)
+                   self.TITLE_COLOR, dark_mode.on())
             kept = self.__dict__.get('_clear_base')
             if kept is not None and kept[0] == key:
                 self.see_through = kept[1].copy()
@@ -700,7 +703,7 @@ class HdEpisodeList(HdEpisodePicker):
             key = (tuple(clip), self.scroll_y, self.keyboard and self.selected, frozenset(self.expanded), id(self.model),
                    id(self.saved), len(self.saved), id(self.finished), len(self.finished), id(self.trophies),
                    len(self.trophies), id(getattr(self, 'eligible', None)), self.show_trophies, id(self.card),
-                   getattr(self.model, 'counted', 0), id(self.read_lines))
+                   getattr(self.model, 'counted', 0), id(self.read_lines), dark_mode.on())
         kept = self.__dict__.get('_rows')
         if key is not None and kept is not None and kept[0] == key:
             layer.blit(kept[1], clip.topleft)

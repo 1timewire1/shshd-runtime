@@ -2,6 +2,7 @@
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import dark_mode
 from . import motion as ui_motion
 
 from .animation_curves import ease_in_out
@@ -79,7 +80,7 @@ class HdLoadingRenderer:
     edge_bar = 'bar'
     footer_text = ''
     BLUE = (41, 104, 221)
-    RULE = TEXT = BLUE                  # the rules and the border bulging around the wheel; "Loading", "Please wait..."
+    RULE, TEXT = BLUE, dark_mode.shade(BLUE, dark_mode.TITLE)       # the rules and the border bulging around the wheel; "Loading", "Please wait..."
     TOP_RULE, BOTTOM_RULE, RULE_THICKNESS = 402, 626, 6
     TITLE = dict(width=150, ink_top=447, ink_bottom=476)     # "Loading": cap top and baseline
     MESSAGE = dict(width=188, ink_top=531, ink_bottom=546)   # "Please wait...": cap top and baseline
@@ -153,7 +154,7 @@ class HdLoadingRenderer:
         canvas.fill((0, 0, 0, 0))
         width = self.FRAME[0] * S
         top, bottom, thick = self.TOP_RULE * S, self.BOTTOM_RULE * S, self.RULE_THICKNESS * S
-        pygame.draw.rect(canvas, (255, 255, 255, 243), (0, top, width, bottom - top + thick))
+        pygame.draw.rect(canvas, (*dark_mode.pick((255, 255, 255), dark_mode.FACE), 243), (0, top, width, bottom - top + thick))
         pygame.draw.rect(canvas, self.RULE, (0, top, width, thick))
         pygame.draw.rect(canvas, self.RULE, (0, bottom, width, thick))
         title, message, self.footer_text = self.strings()
@@ -181,7 +182,7 @@ class CodLoadingBand(HdLoadingRenderer):
     take the iPhone panel's dark grey (layout 50's border, sampled 79 / 81 / 81), the text its strings 31 / 35 in black
     (owner), and the runner is CoD's pack 126 frames 23-27 (with the SHS HD art source SHS HD's poses turned grey,
     cod/hd_art.py) at twice its iPhone points, SHS HD's size."""
-    RULE, TEXT = (79, 81, 81), (0, 0, 0)
+    RULE, TEXT = (79, 81, 81), dark_mode.shade((0, 0, 0), dark_mode.WHITE)
 
     def available(self):
         try:

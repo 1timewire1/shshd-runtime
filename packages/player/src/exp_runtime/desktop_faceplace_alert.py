@@ -21,6 +21,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import dark_mode
 from . import motion as ui_motion
 
 from .dialogue_animation import DialoguePortrait
@@ -158,9 +159,13 @@ class FaceplaceAlertRenderer:
         extra = tuple((c.text or c.url).split('~', 1)[0] for c in message.continuations)
         return AlertKey(message.text.split('~', 1)[0], name, self.portrait(engine, message), extra)
 
-    @lru_cache(maxsize=8)
     def card(self, key):
         """The finished card, `CARD_WIDTH` px wide, at HD's own pixels."""
+        with dark_mode.darkened():
+            return self._card(key, dark_mode.dark())
+
+    @lru_cache(maxsize=8)
+    def _card(self, key, dark):
         body_font, name_font = self.fonts()
         face = key.portrait is not None
         x, width = (FACE_TEXT_X, FACE_TEXT_WIDTH) if face else (PLAIN_TEXT_X, PLAIN_TEXT_WIDTH)
@@ -177,13 +182,16 @@ class FaceplaceAlertRenderer:
         message = max(MIN_MESSAGE_HEIGHT if face else 0, LINE_PITCH * lines + PARAGRAPH_GAP * len(extras) + TEXT_PAD)
         height = round(CHROME + message)
         card = pygame.Surface((CARD_WIDTH, height), pygame.SRCALPHA).convert_alpha()
-        frame = self.art.frame_native
+        native = self.art.frame_native
+        frame = (lambda *at: dark_mode.night(native(*at))) if dark else native
         card.blit(frame(155, TOP), (0, 0))
         middle = height - frame(155, TOP).get_height() - frame(155, BOTTOM).get_height()
         card.blit(pygame.transform.scale(frame(155, MIDDLE), (CARD_WIDTH, max(1, middle))),
                   (0, frame(155, TOP).get_height()))
         card.blit(frame(155, BOTTOM), (0, height - frame(155, BOTTOM).get_height()))
-        card.blit(frame(155, TITLE), (TITLE_INSET, TITLE_TOP))
+        if dark:                            # (its 87% paper lets the bright tile under it through: nearly solid)
+            card.blit(card.copy(), (0, 0))
+        card.blit(native(155, TITLE), (TITLE_INSET, TITLE_TOP))
         if face:
             group, (gx, gy) = self.art.portrait_group(key.portrait)
             # The group is built in canvas pixels; 2 per unit is HD's native.

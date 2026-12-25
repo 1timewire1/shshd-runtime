@@ -22,6 +22,8 @@ styling from CoD's own windows (IMG_0514 "Exit Game?", IMG_0473 "Play with sound
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import dark_mode
+from .dark_mode import shade
 
 from .content import ContentError
 from .desktop_hd_menu import CARD_LEFT, CARD_W, HdMenuWindows
@@ -48,7 +50,7 @@ def draw_cod_card(layer, box, edge=None, *, scale=S):
     surface = pygame.Surface((round(w * scale), round(h * scale)), pygame.SRCALPHA)
     line, radius = round(CARD_LINE * scale), round(CARD_RADIUS * scale)
     pygame.draw.rect(surface, (*CARD_BORDER, CARD_ALPHA), surface.get_rect(), border_radius=radius)
-    pygame.draw.rect(surface, (*CARD_FACE, CARD_ALPHA), surface.get_rect().inflate(-2 * line, -2 * line),
+    pygame.draw.rect(surface, (*dark_mode.pick(CARD_FACE, dark_mode.HEAD), CARD_ALPHA), surface.get_rect().inflate(-2 * line, -2 * line),
                      border_radius=max(0, radius - line))
     if edge is not None:
         top, bottom = (round((value - y) * scale) for value in edge)
@@ -119,9 +121,10 @@ class CodMenuWindows(CodButtons, StorySkinWindows, HdMenuWindows):
     SWITCH_ACTION = 30                  # CoD's end-menu "More EA Games"
     # Usage sharing: CoD's privacy window has its own Disable / Enable rows, opening windows 18 / 19 (actions 26 / 27).
     HIDDEN_ACTIONS, HIDDEN_MENUS = (26, 27), (18, 19)
-    TITLE_COLOR = MESSAGE_COLOR = (0, 0, 0)
-    ROW_TEXT_COLOR, ROW_FILLS, RULE_COLOR, CARD_FILL = (60, 60, 62), ((240, 240, 248), (255, 243, 253)), (166, 166, 166), \
-        (255, 255, 255)
+    TITLE_COLOR = MESSAGE_COLOR = shade((0, 0, 0), dark_mode.WHITE)
+    ROW_TEXT_COLOR = shade((60, 60, 62), dark_mode.SOFT)
+    ROW_FILLS = shade(((240, 240, 248), (255, 243, 253)), (dark_mode.ROW_A, dark_mode.ROW_B))
+    RULE_COLOR, CARD_FILL = shade((166, 166, 166), dark_mode.RULE), shade((255, 255, 255), dark_mode.HEAD)
 
     def __init__(self, library, data, art, *, logging_disabled=lambda: False):
         super().__init__(library, data, art)

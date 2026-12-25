@@ -7,6 +7,7 @@ from time import perf_counter
 
 from .graphics import faded
 from . import graphics as pygame
+from . import dark_mode
 
 from .fonts import BitmapFont, FontError, TextStyle, layout_label, layout_text
 from .menu_assets import MenuStrings
@@ -27,7 +28,7 @@ class BitmapTextRenderer:
         self.library = library
         self.fonts = {}
         self.glyph_images = OrderedDict()
-        self._used = OrderedDict()              # (font name, colour, scale) of recent vector glyphs: what warm() draws
+        self._used = OrderedDict()              # (font name, colour, scale, ink) of recent vector glyphs: what warm() draws
         self._warm = True                       # nothing left to warm since the last new use
 
     def font(self, name):
@@ -97,15 +98,17 @@ class BitmapTextRenderer:
         name = getattr(placed, 'font', None) or name
         self.font(name)
         glyph = placed.glyph
-        key = name, glyph.code, placed.color, scale
+        ink = dark_mode.ink if dark_mode.dark() else None       # (Dark Mode: a story's text on a dark page)
+        key = name, glyph.code, placed.color, scale, ink
         if key not in self.glyph_images:
             font, atlas = self.fonts[name]
             if atlas is None:
-                entry = self._vector_glyph(font, glyph, placed.color, scale)
+                entry = self._vector_glyph(font, glyph, placed.color, scale, ink)
             else:
                 image = atlas.subsurface(pygame.Rect(glyph.x, glyph.y, glyph.width, glyph.height)).copy()
                 # Modulate original RGB, retaining colored atlas variants and alpha.
-                image.fill((*placed.color, 255), special_flags=pygame.BLEND_RGBA_MULT)
+                color = placed.color if ink is None else ink(placed.color)
+                image.fill((*color, 255), special_flags=pygame.BLEND_RGBA_MULT)
                 size = max(1, round(glyph.width * scale)), max(1, round(glyph.height * scale))
                 if image.get_size() != size:
                     image = pygame.transform.smoothscale(image, size)
@@ -114,7 +117,7 @@ class BitmapTextRenderer:
             if len(self.glyph_images) > GLYPH_CACHE:
                 self.glyph_images.popitem(last=False)
         if self.fonts[name][1] is None:
-            use = name, placed.color, scale
+            use = name, placed.color, scale, ink
             if use not in self._used:
                 self._warm = False
                 if len(self._used) >= WARM_KINDS:
@@ -125,10 +128,11 @@ class BitmapTextRenderer:
         return self.glyph_images[key]
 
     @staticmethod
-    def _vector_glyph(font, glyph, color, scale):
+    def _vector_glyph(font, glyph, color, scale, ink=None):
         # Vector glyphs come out positioned by pen and baseline; the
         # layout places them by ink box, so convert once here.
-        image, dx, dy = font.render_glyph(glyph.code, color, scale)
+        image, dx, dy = (font.render_glyph(glyph.code, color, scale) if ink is None
+                         else font.render_glyph(glyph.code, color, scale, ink))
         return image, dx - glyph.xoffset * scale, dy + (font.base - glyph.yoffset) * scale
 
     def warm(self, budget=.004):
@@ -138,18 +142,18 @@ class BitmapTextRenderer:
         if self._warm:
             return True
         began = perf_counter()
-        for name, color, scale in reversed(list(self._used)):
+        for name, color, scale, ink in reversed(list(self._used)):
             font = self.fonts[name][0]
             for character in WARM_CHARACTERS:
                 glyph = font.glyphs.get(ord(character))
                 if glyph is None or not (glyph.width and glyph.height):
                     continue
-                key = name, glyph.code, color, scale
+                key = name, glyph.code, color, scale, ink
                 if key in self.glyph_images:
                     continue
                 if len(self.glyph_images) >= GLYPH_CACHE:
                     break                           # full: what's drawn already is what's kept
-                self.glyph_images[key] = self._vector_glyph(font, glyph, color, scale)
+                self.glyph_images[key] = self._vector_glyph(font, glyph, color, scale, ink)
                 self.glyph_images.move_to_end(key, last=False)      # warmed, not yet used: evicted first
                 if perf_counter() - began >= budget:
                     return False

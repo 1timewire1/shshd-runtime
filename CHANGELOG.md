@@ -2,6 +2,14 @@
 
 ## Unreleased (shshd-runtime)
 
+### Added
+
+- **Dark Mode** (Options › Display, off by default): Surviving High School's and Cause of Death's own looks on dark cards
+  with light text: the menus, lists, windows and game chooser, and in stories the dialogue box, choices, name entry,
+  messages, look picker, Decision Tree and Faceplace. Buttons, borders, portraits, scenes and title screens keep their
+  colours, and so do add-on looks (Story UI). One switch for every game, kept on its device by Sync. Off draws every
+  screen as before.
+
 ### Fixed
 
 - **Bonus Scenes** (ROADMAP 5.16): Ask no longer offers the bonus scene in the middle of a New Rules arena mini-game, a

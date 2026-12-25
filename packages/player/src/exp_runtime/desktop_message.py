@@ -3,6 +3,7 @@ from dataclasses import replace
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import dark_mode
 from . import motion as ui_motion
 from .desktop_pause import draw_pause_gear
 
@@ -41,7 +42,7 @@ class MessageRenderer:
         return MenuStrings.load(self.resources.library)
 
     @lru_cache(maxsize=8)
-    def layout_image(self, index, width, height):
+    def layout_image(self, index, width, height, dark=False):
         layer = pygame.Surface((width, height), pygame.SRCALPHA).convert_alpha()
         bank = self.resources.dialogue_layout().bank
         for number, (node, rect) in enumerate(bank.walk(index, Rect(0, 0, width, height)), 1):
@@ -52,11 +53,13 @@ class MessageRenderer:
             if node.kind == 1 and node.flags & 16 and rect.width > 0 and rect.height > 0:
                 slot, frame = node.payload
                 image = self.art.frame({0: 126, 2: 204}[slot], frame)
+                if dark:
+                    image = dark_mode.night(image)
                 layer.blit(pygame.transform.scale(image, (rect.width, rect.height)), (rect.x, rect.y))
         return layer
 
     @lru_cache(maxsize=16)
-    def panel(self, title, text):
+    def panel(self, title, text, dark=False):
         bank = self.resources.dialogue_layout().bank
         root = bank.layouts[24]
         builtin = self.resources.record['episode_id'] == 0
@@ -78,14 +81,14 @@ class MessageRenderer:
         top = 240 - height / 2
         k = self.scale
         layer = pygame.Surface((320, 480), pygame.SRCALPHA).convert_alpha()
-        layer.blit(self.layout_image(24, width, height), (160 - width // 2, round(top)))
+        layer.blit(self.layout_image(24, width, height, dark), (160 - width // 2, round(top)))
         header = bank.layouts[15]
         header_top = top - header.height + 2
-        layer.blit(self.layout_image(15, header.width, header.height),
+        layer.blit(self.layout_image(15, header.width, header.height, dark),
                    (160 - header.width // 2, round(header_top)))
         footer = bank.layouts[25]
         footer_top = 240 + height / 2 - 2
-        layer.blit(pygame.transform.flip(self.layout_image(25, footer.width, footer.height), False, True),
+        layer.blit(pygame.transform.flip(self.layout_image(25, footer.width, footer.height, dark), False, True),
                    (160 - footer.width // 2, round(footer_top)))
         if k != 1:
             layer = pygame.transform.smoothscale(layer, (320 * k, 480 * k))
@@ -116,7 +119,8 @@ class MessageRenderer:
         # 000ac4dc places this panel's background at GL (160,240). CoD's panel stands on black: the owner's
         # recording shows the scene picture fading out under it (Desktop._location_change).
         self.pending_background = None if cod else self.art.image(session.engine.panel.background_id)
-        layer, button_y = self.panel(panel.title, panel.text)
+        with dark_mode.darkened():
+            layer, button_y = self.panel(panel.title, panel.text, dark_mode.dark())
         self.canvas.blit(layer, (0, 0))
         strings = self.strings()
         caption = strings[29] if panel.ready else f'{strings[30]} ({panel.countdown})'

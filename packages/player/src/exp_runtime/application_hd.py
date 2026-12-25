@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import webbrowser
 
 from . import graphics as pygame
+from . import dark_mode
 
 from . import graphics
 from . import motion as ui_motion
@@ -375,7 +376,8 @@ class HdShell:
                         sound_volume=state.sound_volume / 100, choice_hints=state.choice_hints,
                         skip_minigames=state.skip_minigames,
                         autoplay=state.autoplay, disable_choice_timer=state.disable_choice_timer,
-                        limited_animations=getattr(state, 'limited_animations', False))
+                        limited_animations=getattr(state, 'limited_animations', False),
+                        dark_mode=getattr(state, 'dark_mode', False))
         from .desktop_pause_hd import promo_settings
         settings.update(promo_settings(state.skip_promos, shs=getattr(self.app.library, 'game_id', 'shs') != 'cod'))
         if graphics.supports_vibration():
@@ -638,7 +640,7 @@ class HdShell:
         state = self.app.state
         setattr(state, which, not getattr(state, which))
         state.persist()
-        if which == 'limited_animations':
+        if which in ('limited_animations', 'dark_mode'):
             self.app.apply_limited_animations()
         if which == 'hires_portraits':
             self.app.apply_hires_portraits()
@@ -829,7 +831,7 @@ class HdShell:
         pause, state = self.pause, self.pause.state
         fling = state.__dict__.get('fling')             # (a flicked page glides on inside layout: glide_scroll)
         key = None if pause.animating() or getattr(fling, 'moving', False) else (
-            repr(sorted(settings.items())), state.screen, state.scroll, state.drag, state.focus, pause.pressed,
+            repr(sorted(settings.items())), dark_mode.on(), state.screen, state.scroll, state.drag, state.focus, pause.pressed,
             pause.frame_height, getattr(pause, 'top_pad', 0), getattr(pause, 'bottom_pad', 0), id(getattr(pause, 'ui', None)),
             repr(pause.row_pages), repr(pause.text_pages))
         kept = self._options_page

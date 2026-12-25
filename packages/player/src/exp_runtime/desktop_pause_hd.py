@@ -16,6 +16,8 @@ from functools import lru_cache
 import re
 
 from . import graphics as pygame
+from . import dark_mode
+from .dark_mode import shade
 from . import motion as ui_motion
 from PIL import Image
 
@@ -85,6 +87,7 @@ DEVICE_VIBRATION_LABEL = 'Vibration'
 AUTOPLAY_LABEL = 'Autoplay Dialogue'           # dialogue advances by itself (this player's); choices still wait
 # General's Limited Animations (2026-12-04, for an e-ink display; motion.py): final states at once, no in-between frames
 LIMITED_ANIMATIONS_LABEL = 'Limited Animations'
+DARK_MODE_LABEL = 'Dark Mode'            # (dark_mode.py; owner, 2026-12-24)
 DISABLE_CHOICE_TIMER_LABEL = 'Disable Choice Timer'     # timed choices wait (this player's)
 HIRES_PORTRAITS_LABEL = 'Hi-Res Portraits'      # translated New Rules episodes: the X1i's redrawn faces
 MS3_CHARACTERS_LABEL = 'MS3 Characters'         # translated X360 episodes: the April build's looks, else the May build's
@@ -186,7 +189,7 @@ OPTION_CATEGORIES = (('general', 'General'), ('display', 'Display'), ('reading',
                      ('addons', 'Add-Ons'), ('data', 'Data Management'))
 OPTION_PAGE_KEYS = {
     'general': ('preferred_language', 'start_in', 'check_updates'),
-    'display': ('aspect_ratio', 'side_panels', 'backdrop', 'limited_animations', 'text_animation'),
+    'display': ('aspect_ratio', 'dark_mode', 'side_panels', 'backdrop', 'limited_animations', 'text_animation'),
     'reading': ('autoplay', 'autoplay_speed', 'skip_promos', 'skip_ahead', 'undo', 'story_corrections', 'restore_sd_scenes'),
     'aids': ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'grids_as_memory', 'arena_minigames', 'unlock_warp'),
     'marks': ('show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'show_trophies', 'trophy_count', 'bonus_scenes'),
@@ -373,7 +376,7 @@ CONTROL_RIGHT = 26
 CYCLE_SIZE, CYCLE_POINTS = (104, 34), 18
 FOOTER_ACTION_POINTS = 26               # a host row page's footer button's label (show_rows' `action`)
 SWITCH_LABELS = {'side_panels': SIDE_PANELS_LABEL, 'device_vibration': DEVICE_VIBRATION_LABEL,
-                 'autoplay': AUTOPLAY_LABEL, 'limited_animations': LIMITED_ANIMATIONS_LABEL, 'disable_choice_timer': DISABLE_CHOICE_TIMER_LABEL, 'choice_hints': CHOICE_HINTS_LABEL,
+                 'autoplay': AUTOPLAY_LABEL, 'limited_animations': LIMITED_ANIMATIONS_LABEL, 'dark_mode': DARK_MODE_LABEL, 'disable_choice_timer': DISABLE_CHOICE_TIMER_LABEL, 'choice_hints': CHOICE_HINTS_LABEL,
                  'skip_minigames': SKIP_MINIGAMES_LABEL, 'skip_ad_intros': SKIP_AD_INTROS_LABEL,
                  'grids_as_memory': GRIDS_AS_MEMORY_LABEL, 'sd_tints': SD_TINTS_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL, 'show_read_lines': SHOW_READ_LINES_LABEL, 'story_corrections': STORY_CORRECTIONS_LABEL, 'restore_sd_scenes': RESTORE_SD_SCENES_LABEL, 'show_picked_choices': SHOW_PICKED_LABEL, 'show_unseen_counts': SHOW_UNSEEN_LABEL, 'undo': ALLOW_UNDO_LABEL,
                  'hd_backdrop': HD_BACKDROP_LABEL, 'hires_portraits': HIRES_PORTRAITS_LABEL,
@@ -544,9 +547,11 @@ class HdPauseMenu:
     scale = S                       # layer pixels per frame point
     PAGES = PAGES                   # page -> (title, body) string ids
     # Style, overridable by a game that keeps this layout in its own dress (desktop_cod_pause.CodPauseMenu).
-    TITLE_COLOR, LABEL_COLOR, TEXT_COLOR = BLUE, LABEL_BLUE, BLUE
+    TITLE_COLOR = TEXT_COLOR = shade(BLUE, dark_mode.TITLE)
+    LABEL_COLOR = shade(LABEL_BLUE, dark_mode.LABEL)
     CYCLE_FRAMES = ((26, 27, 28), (30, 31, 32))   # pack 32: the orange button (layouts 72 / 73), up and pressed
-    SEPARATOR_COLOR, PAGE_BACKGROUND, ROW_COLORS = SEPARATOR, ROW_BACKGROUND, (PLAIN_ROW, SLIDER_ROW_COLOR)
+    SEPARATOR_COLOR, PAGE_BACKGROUND = shade(SEPARATOR, dark_mode.RULE), shade(ROW_BACKGROUND, dark_mode.FACE)
+    ROW_COLORS = shade((PLAIN_ROW, SLIDER_ROW_COLOR), (dark_mode.ROW_A, dark_mode.ROW_B))
 
     def __init__(self, resources):
         self.resources = resources
@@ -835,15 +840,20 @@ class HdPauseMenu:
     @staticmethod
     def see_through(color):
         a = CARD_ALPHA / 255
-        return tuple(min(255, round((c - (1 - a) * b) / a)) for c, b in zip(color, TYPICAL_BACKDROP)) + (CARD_ALPHA,)
+        color = dark_mode.fill_tone(color)
+        return tuple(max(0, min(255, round((c - (1 - a) * b) / a))) for c, b in zip(color, TYPICAL_BACKDROP)) + (CARD_ALPHA,)
 
     def rect(self, layer, color, box, radius=0, width=0):
         x, y, w, h = box
         S = self.scale
+        if getattr(self, 'ui', None) is None:
+            color = dark_mode.fill_tone(color)          # (the app screens' shared constants)
         pygame.draw.rect(layer, color, (round(x * S), round(y * S), round(w * S), round(h * S)),
                          round(width * S), border_radius=round(radius * S))
 
     def text(self, layer, text, x, y, points, color=BLUE, *, center=False, font=None):
+        if getattr(self, 'ui', None) is None:
+            color = dark_mode.text_tone(color)
         surface = (font or self.font(points)).render(text, True, color)
         S = self.scale
         if center:
@@ -989,6 +999,10 @@ class HdPauseMenu:
         False: not placed, a row scrolled partly out)."""
         middle = top + 86
         small, large = self.art(155, 53), self.art(155, 54)
+        if dark_mode.on() and getattr(self, 'ui', None) is None:
+            small, large = small.copy(), large.copy()
+            for icon in (small, large):
+                icon.fill((90, 94, 106), special_flags=pygame.BLEND_RGB_ADD)      # (dark grey art, on a dark row)
         layer.blit(small, (round(108 * S), round(middle * S - small.get_height() / 2)))
         layer.blit(large, (round(620 * S), round(middle * S - large.get_height() / 2)))
         left, right = 143, 603
@@ -1535,11 +1549,19 @@ class HdPauseMenu:
 
     # -- dimming ----------------------------------------------------------
     @staticmethod
-    def sepia(surface):
+    def sepia(surface, dim=True):
         """The frame dimmed and tinted the way the pause overlay does."""
         native = getattr(pygame.transform, 'color_matrix', None)
         if native is not None:
-            return native(surface, SEPIA)       # the iOS host's color_matrix: no Python pass over the frame
+            # the iOS host's color_matrix: no Python pass over the frame
+            return HdPauseMenu.dimmed(native(surface, SEPIA), dim)
         image = Image.frombytes('RGB', surface.get_size(), pygame.image.tobytes(surface, 'RGB'))
         image = image.convert('RGB', SEPIA)
-        return pygame.image.frombytes(image.tobytes(), image.size, 'RGB')
+        return HdPauseMenu.dimmed(pygame.image.frombytes(image.tobytes(), image.size, 'RGB'), dim)
+
+    @staticmethod
+    def dimmed(scene, dim=True):
+        """The tinted scene, darker under Dark Mode's card (not under a skin's: `dim` False)."""
+        if dim and dark_mode.on():
+            scene.fill(dark_mode.DIM, special_flags=pygame.BLEND_RGB_MULT)
+        return scene

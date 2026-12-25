@@ -6,6 +6,7 @@ import logging
 
 from .graphics import faded
 from . import graphics as pygame
+from . import dark_mode
 
 from .content import ContentError
 from .dialogue import (BODY_FONT, DUET_RING_SCALE, NOTE_CODE, SKIN_NARRATION_RING, STORY_PHOTO_PICTURE,
@@ -502,6 +503,13 @@ class DialogueRenderer:
     _box_pieces = None, ()
     skin = None                     # (Claire Hart Dialogue's spec while a skinned page is drawn: _draw)
 
+    PAGE_PACKS = (204, 220, 252, 236)          # the themes' box art
+
+    def page_frame(self, pack, index, scale):
+        """frame_scaled, a box's paper and border art on Dark Mode's face inside a `dark_mode.darkened()` block."""
+        image = self.frame_scaled(pack, index, scale)
+        return dark_mode.night(image) if dark_mode.dark() and (pack in self.PAGE_PACKS or (pack, index) == (126, 0)) else image
+
     def box(self, target, rect, theme, *, alpha=255, scale=1):
         """FUN_00081920 places the eight border pieces outside the center.
 
@@ -515,13 +523,13 @@ class DialogueRenderer:
         pack = {1: 204, 2: 220, 3: 252}.get(theme, 236)
         x, y, width, height = (round(v * scale) for v in (rect.x, rect.y, rect.width, rect.height))
         # The same box as the last one (its pieces are copied, faded and stretched to fit): just place them again.
-        key = pack, x, y, width, height, alpha, scale
+        key = pack, x, y, width, height, alpha, scale, dark_mode.dark()
         if self._box_pieces[0] == key:
             for image, position in self._box_pieces[1]:
                 target.blit(image, position)
             return
         pieces = self._box_pieces = key, []
-        center = self.frame_scaled(126, 0, scale).copy()
+        center = self.page_frame(126, 0, scale).copy()
         center = faded(center, alpha)
         pieces[1].append((pygame.transform.scale(center, (width, height)), (x, y)))
         # HD's border art already carries its 242/255 translucency; only the (opaque) center takes the
@@ -529,7 +537,7 @@ class DialogueRenderer:
         piece_alpha = 255 if self.hd_chrome() else alpha
         for index, column, row in ((6, 0, 0), (7, 1, 0), (8, 2, 0), (4, 0, 1),
                                    (5, 2, 1), (0, 0, 2), (1, 1, 2), (2, 2, 2)):
-            image = self.frame_scaled(pack, index, scale).copy()
+            image = self.page_frame(pack, index, scale).copy()
             image = faded(image, piece_alpha)
             w, h = image.get_size()
             size = (width if column == 1 else w, height if row == 1 else h)
@@ -1729,16 +1737,19 @@ class DialogueRenderer:
 
     def draw(self, target, session):
         """_draw, with Claire Hart Dialogue's skin (DialoguePage.skin) on for this page only: the choice, input and menu
-        screens share box()."""
+        screens share box(); else on Dark Mode's face while it is on."""
+        page, key = self._turn_page(session)
         try:
-            return self._draw(target, session)
+            with dark_mode.darkened(getattr(page, 'skin', None) is None):
+                return self._draw(target, session, key)
         finally:
             self.skin = None
 
-    def _draw(self, target, session):
+    def _turn_page(self, session):
+        """(the page of the line on show, its key): laid out and its name drawn when the line changes."""
         details = session.pending.details
         key = (id(session), session.scene, session.vm.steps_executed, details['page_start'],
-               getattr(session, 'dialogue_extra_rows', 0), getattr(session, 'dialogue_offset', None))
+               getattr(session, 'dialogue_extra_rows', 0), getattr(session, 'dialogue_offset', None), dark_mode.on())
         if key != self.cached_key:
             self.cached_page = session.dialogue_page()
             self.cached_key = key
@@ -1748,11 +1759,16 @@ class DialogueRenderer:
                 page = self.cached_page
                 k = self.scale
                 # The area the glyphs were drawn over (transparent margins included: they blend to nothing).
-                self._name_area = self.text.draw_layout(self.name_layer, page.name_font, page.name,
-                                                        page.name_origin[0] * k, page.name_origin[1] * k,
-                                                        scale=page.name_scale * k)
+                with dark_mode.darkened(getattr(page, 'skin', None) is None):
+                    self._name_area = self.text.draw_layout(self.name_layer, page.name_font, page.name,
+                                                            page.name_origin[0] * k, page.name_origin[1] * k,
+                                                            scale=page.name_scale * k)
                 if self._name_area is None:
                     self._name_area = self.name_layer.get_bounding_rect()
+        return self.cached_page, key
+
+    def _draw(self, target, session, key):
+        details = session.pending.details
         page = self.cached_page
         if page is not None and page.portrait is not None:
             # The portrait housing follows the bubble it belongs to; a narrator's line (no portrait) leaves it where the
@@ -1868,7 +1884,10 @@ class DialogueRenderer:
         notes, density = None, 2
         if getattr(page, 'note_frame', None) is not None:
             pack = getattr(page, 'note_pack', 155)
-            notes = {NOTE_CODE: self.note_image(page.note_frame, getattr(page, 'note_tint', None), pack)}
+            tint = getattr(page, 'note_tint', None)
+            if tint is not None and dark_mode.dark():
+                tint = dark_mode.ink(tuple(tint))
+            notes = {NOTE_CODE: self.note_image(page.note_frame, tint, pack)}
             density = self.note_density(pack, page.note_frame)
         edges = motion.wipe_edges() if hasattr(motion, 'wipe_edges') else None
         # G2 (owner, 2026-11-29; Extras' Show Read Lines): a line read before this showing has its text drawn on a layer

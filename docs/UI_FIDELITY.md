@@ -1033,6 +1033,11 @@ the next line's begin time stepped by `getDisplayLength(line) / drawRegion.width
 them at 0.2 s) and **Instant**. Their pages keep the clock running to the letters' end, which Autoplay waits for.
 Saves (version 45) add `text_mode`, `wipe_lines` (each visible line's wipe in ms at 0.6 s a width) and `wipe_ms`.
 
+**Dark Mode (this fork).** Display's Dark Mode (off by default; `dark_mode.py`, owner 2026-12-24) puts the two games' own
+light looks on dark faces. No original build has one. Every colour is a pair with the game's own first, so off nothing
+changes; light art (box pieces, the popup card, name entry, the alert's card) is recoloured once per picture by
+`dark_mode.face`, and story text by `dark_mode.ink`, only inside a `darkened()` block. A Story UI skin never changes.
+
 **Limited Animations (this fork).** Display's Limited Animations (off by default; `motion.reduced()`, owner
 2026-12-04 for an e-ink screen) shows each page in its final state from its first frame, as a tap leaves it
 (`DialogueAnimation.reduce`): portrait in its ring, box open, name shown, text out at once (as Instant), Continue

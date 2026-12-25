@@ -23,6 +23,7 @@ import math
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import dark_mode
 from . import motion as ui_motion
 
 from .content import ContentError
@@ -65,7 +66,7 @@ class HdMessageRenderer:
     # Where HD's CSFont puts a line's top relative to pygame's, measured on the photos (points).
     TITLE_NUDGE, BODY_NUDGE = 2, -5
     NODE_POINTS = 2                             # form points per unit HdLayouts reports (its half points)
-    INK = BLUE
+    INK = dark_mode.shade(BLUE, dark_mode.TITLE)
     PILL_FRAME = 10                             # pack 155, the blue continue pill
     LABELS = (26, 27, 33, 36)                   # Continue, Wait, the ready and the waiting hints
     BUBBLE_THEME = 1                            # setBubbleSex(1)
@@ -190,6 +191,8 @@ class HdMessageRenderer:
             image = self.image(*node.payload)
             if image is None:
                 continue
+            if dark_mode.dark():
+                image = dark_mode.night(image)
             size = (max(1, round(w * n * k)), max(1, round(h * n * k)))
             px, py = self.frame_point(self.left + nx * n, top + ny * n)
             layer.blit(pygame.transform.smoothscale(image, size), (round(px * S), round(py * S)))
@@ -247,7 +250,8 @@ class HdMessageRenderer:
         ui = ChUi.of(self.resources)
         if ui is not None:
             return self.draw_skinned(ui, session)
-        return self.draw_own(target, session)
+        with dark_mode.darkened():
+            return self.draw_own(target, session)
 
     def draw_skinned(self, ui, session):
         panel = session.engine.message_panel
@@ -350,7 +354,7 @@ class CodMessageRenderer(HdMessageRenderer):
     TITLE_POINTS, BODY_POINTS, LABEL_POINTS = 20, 14, 14
     TITLE_NUDGE, BODY_NUDGE = 1, -2.5
     NODE_POINTS = 1                             # BankLayouts reports CoD points
-    INK = (0, 0, 0)
+    INK = dark_mode.shade((0, 0, 0), dark_mode.WHITE)
     PILL_FRAME = 5                              # pack 126, layout 24 node 32
     LABELS = (29, 30, 36, 39)
     TITLE_FADE = True

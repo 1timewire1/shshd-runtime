@@ -20,6 +20,7 @@ Everything is drawn 2x supersampled into a full-frame layer (a point is `S` laye
 from functools import lru_cache
 
 from . import graphics as pygame
+from . import dark_mode
 from . import motion as ui_motion
 
 from .hd_scale import S
@@ -142,6 +143,7 @@ class HdSceneBadge:
     def tab(self, badge, theme):
         pack = {1: 204, 2: 220, 3: 252}.get(theme, 204 if badge.blue and theme < 0 else 236)
         tab = self.art.frame_native(pack, 13)
+        tab = dark_mode.night(tab) if dark_mode.on() else tab
         size = TAB[0] * S, TAB[1] * S
         return tab if tab.get_size() == size else pygame.transform.smoothscale(tab, size)
 
@@ -181,7 +183,7 @@ class HdSceneBadge:
         # The composed tab (background art, icon and wrapped text) depends only on the badge's own content, never
         # on the slide animation's position -- cached so a 0.6-0.9s slide doesn't reload the font, re-wrap the
         # text and re-scale the icon on every one of its frames, only once per distinct badge actually shown.
-        content_key = (badge.asset_id, badge.text, theme)
+        content_key = (badge.asset_id, badge.text, theme, dark_mode.on())
         cached_key, cached_tab = self._tab_cache or (None, None)
         if content_key == cached_key:
             tab = cached_tab
@@ -195,6 +197,7 @@ class HdSceneBadge:
                 tab.blit(icon, icon.get_rect(center=(ICON_CENTER[0] * S, ICON_CENTER[1] * S)))
             font = self._font()
             color = TEXT_COLORS.get(theme, DEFAULT_TEXT_COLOR)
+            color = dark_mode.ink(color) if dark_mode.on() else color
             x, y, width, height = TEXT_REGION
             lines = self.wrap(font, badge.text, width * S)
             cap = font.render('H', True, (0, 0, 0)).get_bounding_rect()

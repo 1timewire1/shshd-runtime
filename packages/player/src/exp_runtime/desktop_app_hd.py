@@ -16,6 +16,7 @@ from types import SimpleNamespace
 import time
 
 from . import graphics as pygame
+from . import dark_mode
 from . import motion as ui_motion
 
 from .app_icon import game_icon_surface, icon_surface
@@ -134,11 +135,12 @@ class AppCard(HdPauseMenu):
         """A slider's speaker (HD's are art, resource 155): a body and cone, and `waves` sound arcs."""
         body = [(x, middle - 5), (x + 6, middle - 5), (x + 14, middle - 12), (x + 14, middle + 12), (x + 6, middle + 5),
                 (x, middle + 5)]
-        pygame.draw.polygon(layer, GRAY, [(round(px * S), round(py * S)) for px, py in body])
+        gray = dark_mode.text_tone(GRAY)
+        pygame.draw.polygon(layer, gray, [(round(px * S), round(py * S)) for px, py in body])
         for wave in range(waves):
             r = 7 + wave * 6
             rect = pygame.Rect(round((x + 12 - r) * S), round((middle - r) * S), round(2 * r * S), round(2 * r * S))
-            pygame.draw.arc(layer, GRAY, rect, -0.8, 0.8, max(1, round(2 * S)))
+            pygame.draw.arc(layer, gray, rect, -0.8, 0.8, max(1, round(2 * S)))
 
     def slider(self, layer, top, value, key=None, *, place=True):
         """A volume row's control line, as HdPauseMenu.slider draws it with shape speakers; where the host shows its own
@@ -257,7 +259,7 @@ class AppOptions:
                                        TEXT_ANIMATION_NAMES)
         v, app = self.values(), self.app
         settings = {key: v[key] for key in ('vibration', 'music', 'sound', 'side_panels', 'choice_hints', 'skip_minigames',
-                                            'autoplay', 'limited_animations', 'disable_choice_timer',
+                                            'autoplay', 'limited_animations', 'dark_mode', 'disable_choice_timer',
                                             'hd_backdrop', 'hires_portraits', 'ms3_characters', 'java_look', 'brew_08_backgrounds',
                                             'hollywood_art', 'smartphone_music', 'word_grid_skin',
                                             'grids_as_memory', 'show_read_lines', 'story_corrections', 'show_picked_choices', 'show_unseen_counts', 'undo',
@@ -323,7 +325,7 @@ class AppOptions:
         is drawn again. Laid out every frame, the chooser's Options cost 28 ms a frame on a PC and 38 on the iPad
         sitting still (2026-11-19)."""
         menu, state = self.menu, self.menu.state
-        return (repr(sorted(settings.items())), state.screen, state.scroll, state.drag, state.focus, menu.pressed,
+        return (repr(sorted(settings.items())), dark_mode.on(), state.screen, state.scroll, state.drag, state.focus, menu.pressed,
                 menu.frame_height, getattr(menu, 'top_pad', 0), getattr(menu, 'bottom_pad', 0),
                 repr(menu.row_pages), repr(menu.text_pages))
 
@@ -334,6 +336,8 @@ class AppOptions:
         if key == 'limited_animations':
             from . import motion
             motion.set_reduced(value)       # (the chooser has no library's state to follow: Application.sync_motion)
+        if key == 'dark_mode':
+            dark_mode.set_on(value)
 
     def activate(self, command):
         from .languages import TITLE_LANGUAGES
@@ -1420,6 +1424,7 @@ class AppScreens:
     def chevron(self, layer, rect, color=LABEL_BLUE):
         x, y = rect.right - 34, rect.centery
         points = [(x - 7, y - 12), (x + 5, y), (x - 7, y + 12)]
+        color = dark_mode.text_tone(color)
         pygame.draw.lines(layer, color, False, [(round(px * S), round(py * S)) for px, py in points], 3 * S)
 
     def icon(self, app, key):
@@ -1525,8 +1530,9 @@ class AppScreens:
                 # (a game not imported yet: an empty icon with a plus, as before; its tap leads to its setup)
                 card.rect(layer, (222, 226, 234), (left, icon_top, TILE_ICON, TILE_ICON), 22)
                 cx, cy = left + TILE_ICON / 2, icon_top + TILE_ICON / 2
-                card.rect(layer, LABEL_BLUE, (cx - 18, cy - 3, 36, 6), 3)
-                card.rect(layer, LABEL_BLUE, (cx - 3, cy - 18, 6, 36), 3)
+                plus = dark_mode.text_tone(LABEL_BLUE)
+                card.rect(layer, plus, (cx - 18, cy - 3, 36, 6), 3)
+                card.rect(layer, plus, (cx - 3, cy - 18, 6, 36), 3)
             colour = BLUE if key == base else LABEL_BLUE
             for line_index, text in enumerate(card.wrap(title, TILE_POINTS, width - 10)[:2]):
                 card.text(layer, text, x + width / 2, y + TILE_ICON + 14 + TILE_PITCH * line_index, TILE_POINTS, colour,
@@ -1850,7 +1856,8 @@ class AppScreens:
             phase = time.monotonic() * 2.5
             for i in range(3):
                 bright = .45 + .55 * max(0., 1 - abs(((phase - i * .35) % 3) - 1))
-                color = tuple(round(c * bright + 255 * (1 - bright)) for c in BLUE)
+                rest = dark_mode.pick((255, 255, 255), dark_mode.HEAD)
+                color = tuple(round(c * bright + r * (1 - bright)) for c, r in zip(BLUE, rest))
                 card.rect(layer, color, (384 - 40 + i * 32 - 8, y + 22, 16, 16), 8)
         y = bottom - BACK[1] - BUTTON_SIZE[1]
         if labels:
