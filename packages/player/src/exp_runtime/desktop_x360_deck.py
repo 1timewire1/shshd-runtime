@@ -142,19 +142,23 @@ class X360Deck:
         hx, hy, _, _ = self._to_native(seams['centre'] * 2)
         k = self.k
         width = max(1, round(2 * seams['radius'] * u * size * k))
-        height = max(1, round(width / seams['squash']))
         # The ring's angles run clockwise on screen; pygame's rotate, anticlockwise.
         turn = round(arena.angle / SEAM_STEP) * SEAM_STEP % 180
-        key = (turn, width, height)
+        rest = max(1, round(2 * seams['radius'] * u * k))
+        key = (turn, rest)
         found = self._seams.get(key)
         if found is None:
             if len(self._seams) > 2 * 180 // SEAM_STEP:
                 self._seams.clear()
             image = self.image(seams['id'])
             turned = pygame.transform.rotate(image, -turn)
-            found = pygame.transform.smoothscale(turned, (max(1, round(width * turned.get_width() / image.get_width())),
-                                                          max(1, round(height * turned.get_height() / image.get_height()))))
+            tall = max(1, round(rest / seams['squash']))
+            found = pygame.transform.smoothscale(turned, (max(1, round(rest * turned.get_width() / image.get_width())),
+                                                          max(1, round(tall * turned.get_height() / image.get_height()))))
             self._seams[key] = found
+        if width != rest:                       # a shake: the kept picture resized, not the art turned over again
+            found = pygame.transform.scale(found, (max(1, round(found.get_width() * width / rest)),
+                                                   max(1, round(found.get_height() * width / rest))))
         x = (cx + (hx - cx) * size) * k
         y = (cy + (hy - cy) * size + deck_dy) * k
         surface.blit(found, found.get_rect(center=(round(x), round(y))))

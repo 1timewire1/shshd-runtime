@@ -105,9 +105,10 @@ class Host:
         from android import activity
         from jnius import autoclass
         from ..application import Application
-        from .. import desktop_dialogue, desktop_word_hd, momentum
+        from .. import desktop_dialogue, desktop_nr_arena_x360, desktop_word_hd, momentum
         desktop_dialogue.REUSE_AT_REST = True       # a line waiting for its reader isn't redrawn: `_at_rest`
         desktop_word_hd.QUICK_DRAWING = True        # the word game's haze and turning cubes: `haze_layer`, `turn_ms`
+        desktop_nr_arena_x360.KEEP_SKY = True       # the X360 arena's moving sky: `_kept_sky`
         momentum.ENABLED = True                     # flicked lists, the wall and the tree glide on (owner's report)
         self.activity_api = activity
         self.activity = autoclass('org.kivy.android.PythonActivity').mActivity

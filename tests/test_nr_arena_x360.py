@@ -707,6 +707,34 @@ class X360ArenaTests(unittest.TestCase):
             whole.blit(layers['front'], (0, 0))
             self.assertEqual(pygame.image.tobytes(surface, 'RGB'), pygame.image.tobytes(whole, 'RGB'), now)
 
+    def test_a_phones_kept_sky_is_the_backdrop_with_its_bands_drawn_in_turn(self):
+        pygame = self.pygame
+        renderer = self.module.X360ArenaRenderer(self.resources())
+        size = (120, 160)
+        surface, whole = pygame.Surface(size).convert(), pygame.Surface(size).convert()
+
+        def bands():
+            return list(renderer._title['drawn'])
+        with patch.object(self.module, 'KEEP_SKY', True):
+            renderer._backdrop(surface, 1, 20000)
+            with patch.object(self.module, 'KEEP_SKY', False):
+                renderer._backdrop(whole, 1, 20000)
+            self.assertEqual(pygame.image.tobytes(surface, 'RGB'), pygame.image.tobytes(whole, 'RGB'))
+            # From then on a band a frame at 60 frames a second, none missed for longer than three frames.
+            for frame in range(1, 60):
+                before, now = bands(), 20000 + round(frame * 1000 / 60)
+                renderer._backdrop(surface, 1, now)
+                self.assertLessEqual(sum(a != b for a, b in zip(before, bands())), 1)
+                self.assertLessEqual(max(now - drawn for drawn in bands()), 60)
+            # A slow phone's clouds still move with every frame.
+            for now in (21100, 21160, 21220):
+                before = bands()
+                renderer._backdrop(surface, 1, now)
+                self.assertTrue(all(a != b for a, b in zip(before, bands())))
+            # A glint is drawn with the whole, under the front.
+            renderer._backdrop(surface, 1, 24010)
+            self.assertEqual(surface.get_at((5, 5))[:3], (0, 255, 0))
+
     def test_nothing_is_drawn_under_the_titles_backdrop(self):
         renderer = self.module.X360ArenaRenderer(self.resources())
         renderer.draw(None, self.session(self.arena()), now_ms=200)

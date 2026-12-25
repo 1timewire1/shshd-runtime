@@ -55,6 +55,8 @@ JOSH_SHIFT = (0, 16)
 DANCE_K = 1024 / 652
 SHAKE_STEP = 0.02                       # the deck's sizes in a shake, of its own (_look_x360)
 JOSH_FADE_MS = 300                      # his fade in, where his frames are ready only once the deck is up
+KEEP_SKY = False                        # a phone's cheaper sky (platforms/android.py): `_kept_sky`
+SKY_BANDS, SKY_BAND_MS = 3, 45          # its bands, and the least time between two drawings of one
 TITLE_X = 1.0                           # the 3:4 frame's place across the title's 16:9 screen (0 left, 1 right)
 # Sequences on the slot machine's panel (owner, 2026-11-03): native pixels. The items keep the arena's places.
 PANEL_BOX = pygame.Rect(8, 224, 473, 262)
@@ -603,6 +605,9 @@ class X360ArenaRenderer(X360Dancer, X360Deck, NRArenaRenderer):
             return
         width, height = size = surface.get_size()
         layers = self._title_layers(title, size)
+        if KEEP_SKY and alpha == 1 and now % title['rays']['every'] // title['rays']['ms'] >= len(title['rays']['frames']):
+            surface.blit(self._kept_sky(title, layers, size, now), (0, 0))
+            return
         if alpha < 1:
             if self._title_surface is None or self._title_surface.get_size() != size:
                 self._title_surface = pygame.Surface(size).convert()
@@ -614,12 +619,7 @@ class X360ArenaRenderer(X360Dancer, X360Deck, NRArenaRenderer):
         # one picture (`flat`), copied.
         sky, flat, under = layers['sky'], layers['flat'], layers['under']
         target.blit(sky, (0, 0), None if flat is None else (0, 0, width, under))
-        clouds, title_w, left = layers['clouds'], layers['width'], layers['left']
-        # The shader's UV shift: the texture slides left, wrapping, `speed` of its width a second.
-        x = -left - round(now / 1000 * title['clouds']['speed'] * title_w) % title_w
-        while x < width:
-            target.blit(clouds, (x, layers['clouds_top']), layers['clouds_in'])
-            x += title_w
+        self._clouds(target, title, layers, width, now)
         rays = title['rays']
         k = (now % rays['every']) // rays['ms']
         ray, at = self._title_ray(title, size, k) if k < len(rays['frames']) else (None, None)
@@ -638,6 +638,39 @@ class X360ArenaRenderer(X360Dancer, X360Deck, NRArenaRenderer):
             target.set_alpha(round(255 * alpha))
             surface.blit(target, (0, 0))
             target.set_alpha(None)
+
+    @staticmethod
+    def _clouds(target, title, layers, width, now):
+        """The clouds where they've drifted to: the shader's UV shift, the texture sliding left, wrapping, `speed` of its
+        width a second."""
+        title_w = layers['width']
+        x = -layers['left'] - round(now / 1000 * title['clouds']['speed'] * title_w) % title_w
+        while x < width:
+            target.blit(layers['clouds'], (x, layers['clouds_top']), layers['clouds_in'])
+            x += title_w
+
+    def _kept_sky(self, title, layers, size, now):
+        """The backdrop kept as one opaque picture, for the frames without a glint: its clouds drift about 40 pixels a
+        second on a phone, so a band of it is drawn again only SKY_BAND_MS after its last time (by the clock, so a slow
+        phone's clouds still move as often), and at 60 frames a second the bands take turns, one a frame."""
+        kept = layers.get('kept')
+        if kept is None:
+            kept = layers['kept'] = pygame.Surface(size).convert()
+            kept.blit(layers['flat'], (0, layers['under']))
+            layers['drawn'] = [None] * SKY_BANDS
+        for band, drawn in enumerate(layers['drawn']):
+            if drawn is not None and 0 <= now - drawn < SKY_BAND_MS:
+                continue
+            top, bottom = (layers['under'] * edge // SKY_BANDS for edge in (band, band + 1))
+            kept.set_clip((0, top, size[0], bottom - top))
+            kept.blit(layers['sky'], (0, 0))
+            self._clouds(kept, title, layers, size[0], now)
+            kept.blit(layers['front'], layers['front_at'], layers['front_in'])
+            # (The first time, as though a frame apart, so that they take turns from then on.)
+            layers['drawn'][band] = now if drawn is not None and now - drawn < 2 * SKY_BAND_MS else (
+                now - band * SKY_BAND_MS // SKY_BANDS)
+        kept.set_clip(None)
+        return kept
 
     def _title_layers(self, title, size):
         """The title's layers at the frame's height: the sky and the front cut to the frame, the clouds whole (they
