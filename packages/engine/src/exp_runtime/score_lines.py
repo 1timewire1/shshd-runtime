@@ -65,9 +65,13 @@ BONUS_MODES = ('off', 'ask', 'always')       # Extras' Bonus Scenes, each game i
 
 
 def gates_for(name, scene, tables=None):
-    """{jump pc: whether the bonus is its true side} of episode `name`'s bonus tests in script `scene`, or None."""
+    """{jump pc: whether the bonus is its true side} of episode `name`'s bonus tests in script `scene`, or None. A pc's
+    None: a later test that passes on a missed bonus and hints at it (HINTS), so not after one the setting opened."""
     gates = {jump: on_true for script, jump, _test, on_true in getattr(_tables(tables), 'GATES', {}).get(name, ())
              if script == scene}
+    if gates:
+        gates.update({jump: None for script, jump, _test in getattr(_tables(tables), 'HINTS', {}).get(name, ())
+                      if script == scene})
     return gates or None
 
 

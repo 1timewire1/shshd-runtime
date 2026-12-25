@@ -926,6 +926,12 @@ GATES = {
     'sierra.exp': ((25001, 3977, 'push:2000 num45 push:16 >=', True),),
 }
 
+# Later tests that pass on a missed bonus and hint at it (true side): left out after one the setting opened.
+HINTS = {
+    '7_7_Graduation_SHS08.exp': ((25002, 3150, 'ldg:16957 push:5 == jzk ldg:16956 push:8 <= &&'), (25002, 3183, 'ldg:16957 push:4 <= jzk ldg:16956 push:9 == &&'), (25002, 3216, 'ldg:16957 push:4 <= jzk ldg:16956 push:8 <= &&')),
+    '8_2_Beach_House_SHS08.exp': ((25002, 2941, 'ldg:14907 push:6 != jzk ldg:14907 push:3 > &&'),),
+}
+
 # In a bonus the setting opened: -1 skips the line, another value keeps it from that character.
 VERDICTS = {
     '11_The_Concert.exp': {'349721d3fabebd60': -1, '82387522bc380c08': -1},

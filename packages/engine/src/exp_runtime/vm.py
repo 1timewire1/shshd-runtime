@@ -244,7 +244,12 @@ class KiwiVM:
 
     def _gate(self, on_true, instruction) -> bool:
         """shshd-runtime (C4): a listed bonus test about to jump. Failed, it is passed (its value set so), left, or held to
-        ask (True: the machine stops before the jump, nothing popped)."""
+        ask (True: the machine stops before the jump, nothing popped). `on_true` None: a hint for a missed bonus (its
+        true side), left out while a bonus the setting opened plays."""
+        if on_true is None:
+            if self.gate_decide is not None and self.gate_decide(self.pc) is False:
+                self._stack[max(0, self.sp - 1)] = 0
+            return False
         if (self._top() != 0) == on_true:
             return False
         answers = self.gate_answers

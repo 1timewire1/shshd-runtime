@@ -8,7 +8,9 @@
   quiz or another mid-story branch (41 places the script scan had taken for a bonus test), and Always no longer forces
   them. A bonus it opens drops another 30 lines that say the game was perfect, and drops such a line too where Story
   Corrections or a name changed its wording. SHS '08's 7.7 Graduation no longer asks at its near-miss hints, where Show
-  It (or Always) skipped a bonus a perfect game had earned.
+  It (or Always) skipped a bonus a perfect game had earned; after a near miss its hint no longer ends the episode before
+  the bonus the setting opened, and 8.2 Beach House no longer says you need more work after one. A save made during such
+  a bonus remembers that the setting opened it.
 - **Bonus Scenes** now covers 118 bonus tests it had missed: every chapter of the Sets, Seasons and Volumes that hold
   several (only their first three were listed), as packs or split into episodes, and New Rules' Road Rules, Quest Rewards
   and The Break Up. The exporter stops if a chapter's test is missing. A split episode's pause menu has the setting too.

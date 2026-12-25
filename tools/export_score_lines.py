@@ -13,6 +13,9 @@ from the owner's review (reference/C4_REVIEW_BATCHES.md), the audit (reference/C
   checked against the script: a conditional jump at that pc after that test, or the export stops. The last field is
   False where the bonus is the test's false side (64: The Kim-Provised First Date tests `!= 12`). Rows marked "not a
   bonus test" (ROADMAP 5.16: arena combos and mid-story branches the scan had taken for one) are left out.
+- **HINTS** {episode: ((script, jump pc, test), ...)}: rows marked "hint after a miss": a later test that passes on a
+  missed bonus, whose true side says what to improve. A bonus the setting opened leaves it out ('08's 7.7 Graduation ends
+  there, so Show It showed no bonus).
 - **VERDICTS** {episode: {digest: start}}: Batch C's lines in the episodes with a gate. Skip is -1; Show only keeps the
   line from character `start` (a line in parentheses keeps its opening one).
 - ROADMAP 3.52 (owner, 2026-12-19; `TROPHIES_352_REVIEW.md`): `TROPHIES_352_LINES.tsv`'s rows (file, kind, count, check,
@@ -141,6 +144,7 @@ def export(reference, libraries):
     sheet = (reference / 'C4_REVIEW_BATCHES.md').read_text(encoding='utf-8')
     problems = []
     trophy, chapters, gates, verdicts = defaultdict(set), defaultdict(set), defaultdict(list), defaultdict(dict)
+    hints = defaultdict(list)
 
     def episode_of(cell):
         m = re.match(r'^(.*) \(([^()]+)\)$', cell)
@@ -186,6 +190,8 @@ def export(reference, libraries):
             problems.append(f'gate: no conditional jump at {name} {script} {jump}')
         elif expression(program, jump) != test:
             problems.append(f'gate: {name} {script} {jump} tests {expression(program, jump)!r}, the sheet {test!r}')
+        elif row.get('Bonus when') == 'hint after a miss':
+            hints[name].append((script, jump, test))
         else:
             gates[name].append((script, jump, test, row.get('Bonus when') != 'test false'))
     # Every chapter of a bundle is scored alike: one whose script has a listed chapter's test but no row was left out
@@ -231,12 +237,12 @@ def export(reference, libraries):
             all_lines[name].append((digest(shown), int(row['count'])))
     if problems:
         sys.exit('\n'.join(problems))
-    write(trophy, chapters, gates, verdicts, all_lines)
+    write(trophy, chapters, gates, hints, verdicts, all_lines)
     print(len(trophy), 'episodes with trophy lines,', len(chapters), 'bundles,', len(gates), 'with bonus tests,',
           sum(map(len, verdicts.values())), 'verdict entries')
 
 
-def write(trophy, chapters, gates, verdicts, all_lines=None):
+def write(trophy, chapters, gates, hints, verdicts, all_lines=None):
     out = ['"""The best-score trophy\'s and the bonus setting\'s lists, exported by tools/export_score_lines.py from the',
            "owner's reviews (reference/C4_REVIEW_BATCHES.md, 2026-11-28; TROPHIES_352_LINES.tsv, 2026-12-19). Digests only",
            '(promo_lines.digest), no story text.',
@@ -251,6 +257,10 @@ def write(trophy, chapters, gates, verdicts, all_lines=None):
     out += ['}', '', '# The bonus tests: (script, the conditional jump\'s pc, the test before it).', 'GATES = {']
     for name in sorted(gates):
         out.append(f'    {name!r}: {tuple(gates[name])!r},')
+    out += ['}', '', '# Later tests that pass on a missed bonus and hint at it (true side): left out after one the setting '
+            'opened.', 'HINTS = {']
+    for name in sorted(hints):
+        out.append(f'    {name!r}: {tuple(hints[name])!r},')
     out += ['}', '', '# In a bonus the setting opened: -1 skips the line, another value keeps it from that character.',
             'VERDICTS = {']
     for name in sorted(verdicts):

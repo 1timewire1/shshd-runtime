@@ -1665,7 +1665,9 @@ class Session:
 
     def _decide_gate(self, pc):
         """C4: a bonus test the player failed: Always passes it (no trophy for what it opens), Ask asks (a preview copy
-        never does), Off leaves it."""
+        never does), Off leaves it. A hint for a missed bonus (score_lines.gates_for) is left out once one is opened."""
+        if (self.vm.gates or {}).get(pc, True) is None:
+            return False if self.bonus_forced else None
         if self.bonus_scenes == 'always':
             self.bonus_forced = True
             return True
@@ -2355,7 +2357,10 @@ class Session:
                     pending=dict(name=self.pending.name, details=self._saved_details())
                     if self.pending and not asking else None,
                     remaining_ms=self.remaining_ms, scene_loads=self.scene_loads,
-                    history=[list(entry) for entry in self.history[-HISTORY_SIZE:]])
+                    history=[list(entry) for entry in self.history[-HISTORY_SIZE:]],
+                    # (5.16) A bonus the setting opened stays one: its praise cut, its hints left out, no trophy. An
+                    # older build ignores it.
+                    **({'bonus_forced': True} if self.bonus_forced else {}))
 
     def _saved_details(self):
         """The pending action's details as a save keeps them. A dialogue page the display lengthened (extra rows) is
@@ -3265,6 +3270,7 @@ class Session:
             elif session.pending and session.pending.name == 'choice' and session.pending.details['timeout_ms']:
                 raise SaveError('Timed choice is missing its remaining time')
             session.scene_loads = _typed_value(state['scene_loads'], int)
+            session.bonus_forced = state.get('bonus_forced') is True
             # Version 51 keeps the History page's entries (G1); an older save's page starts empty.
             history = state.get('history', [])
             if not isinstance(history, list) or not all(_history_entry(entry) for entry in history):
