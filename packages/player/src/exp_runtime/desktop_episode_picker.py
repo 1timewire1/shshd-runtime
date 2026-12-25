@@ -652,6 +652,9 @@ class HdEpisodePicker(HdUi):
         `backdrop` off it renders onto a transparent layer instead (`begin_layer`)."""
         self.coast()
         self.clamp()
+        self._holding = backdrop
+        if backdrop and self.draw_held():
+            return self.canvas
         layer = self.begin_layer(backdrop)
         self.hits = []
         strings = self.strings()
@@ -719,13 +722,51 @@ class HdEpisodePicker(HdUi):
             self.overlay_shown, self.overlay_opened = shown, now
         return now - self.overlay_opened
 
+    # The grid dimmed under an open popup or alert, kept while it stands still: drawing its tiles again each frame held
+    # the popup at 24-30 ms on the g54 (2026-12-25). Drawn afresh every HELD_MS, for a preview that has since loaded.
+    HELD_MS = 500
+    _held = None                    # (key, when it was drawn, the picture)
+    _holding = False                # (only the tile grid over its own backdrop; the lists keep their rows)
+    _held_last = None               # the key of the last frame drawn whole: kept from the second alike
+
+    def held_key(self):
+        return (self.overlay_shown, self.canvas.get_size(), self.width, self.height, self.top_pad, self.scroll_y,
+                tuple(sorted(self.row_x.items())), id(self.model), len(self.saved), len(getattr(self, 'finished', ())),
+                self.show_trophies, self.selected, dark_mode.on())
+
+    def draw_held(self):
+        """The open popup or alert over the kept grid, if it still stands; whether it was drawn."""
+        if self._held is None or not (self.popup or self.alert):
+            self._held = None
+            return False
+        ms = self.overlay_ms()
+        key, when, picture = self._held
+        if (ms < PAUSE_OPEN_MS and not ui_motion.reduced()) or key != self.held_key() \
+                or pygame.time.get_ticks() - when >= self.HELD_MS:
+            self._held = None
+            return False
+        self.canvas.blit(picture, (0, 0))
+        self.hits = []
+        self.draw_overlay_card(self.frame_area(self.canvas), self.strings())
+        return True
+
+    def hold(self, layer):
+        """Keep `layer` (the grid, dimmed) for `draw_held`; not on iOS, whose layers are lists of drawing calls."""
+        if not self._holding:
+            return
+        key = self.held_key()
+        if layer is self.canvas and not getattr(layer, 'native', False) and self._held_last == key:
+            self._held = (key, pygame.time.get_ticks(), layer.copy())
+        self._held_last = key
+
     def draw_overlay(self, layer, strings):
         if not (self.popup or self.alert):
-            self.overlay_shown = None
+            self.overlay_shown = self._held_last = None
             return
         ms = self.overlay_ms()
         if ms >= PAUSE_OPEN_MS or ui_motion.reduced():                  # (Limited Animations: whole at once)
             self.dim(layer)
+            self.hold(layer)
             self.draw_overlay_card(self.frame_area(layer), strings)
             return
         self.dim(layer, alpha=round(DIM_ALPHA * min(1.0, ms / PAUSE_OPEN_MS)))

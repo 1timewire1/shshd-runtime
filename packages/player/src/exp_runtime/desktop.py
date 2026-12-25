@@ -3895,8 +3895,9 @@ class Desktop:
 
     def _present(self):
         engine = self.session.engine
+        held = self._scene_held_under_pause()       # (the captured scene covers the frame: nothing under it is drawn)
         hd_badge = None
-        if (engine.scene_badge or self.badge_hd.leaving()) and not self.error:
+        if (engine.scene_badge or self.badge_hd.leaving()) and not self.error and not held:
             try:
                 if self.badge_hd.available():
                     hd_badge = self.badge_hd.draw(engine.scene_badge, engine.panel.theme)
@@ -3910,7 +3911,7 @@ class Desktop:
         # while the Faceplace panel itself is open -- the same content is
         # already visible there, so the redundant popup is suppressed.
         hd_alert = None
-        if engine.faceplace_toast and not self.panels_open and not self.error:
+        if engine.faceplace_toast and not self.panels_open and not self.error and not held:
             try:
                 if self.faceplace_alert.available():
                     hd_alert = self.faceplace_alert.draw(engine, engine.faceplace_toast)
@@ -3991,7 +3992,7 @@ class Desktop:
             if nav:
                 # Under a phone's navigation bar, below the frame: the bar's own dark, as Android apps leave it.
                 self.window.fill((20, 20, 24), pygame.Rect(0, height - nav, width, nav))
-            self._draw_background_layer(bg_size, self.bg_viewport, self._frame_covered(alpha))
+            self._draw_background_layer(bg_size, self.bg_viewport, held or self._frame_covered(alpha))
         under = getattr(self, 'under_layer', None)
         if under is not None:
             # A screen under the choice that covers the whole frame (New Rules' arena under its menu): a 3:4 picture at
@@ -4955,12 +4956,17 @@ class Desktop:
     _tinted = None          # (area, window size, the sepia scene) while a pause menu or notice is open
     _pause_card = None      # (key, the scaled card, its buttons) while the pause menu rests
 
+    def _tint_look(self):
+        """What the tinted scene was made for: another window, Aspect Ratio (changed in the pause menu's Options) or Dark
+        Mode draws the scene again under the menu, for a new one."""
+        return self.window.get_size(), self.frame_units(), self.usable_size(), dark_mode.on()
+
     def _scene_held_under_pause(self):
         """Whether the frame is the pause menu resting over the scene captured when it opened (`_tinted`, for this window):
         not closing, no journal, notice or error over it."""
         tinted = self._tinted
         return (self.menu_open and not self.pause_closing and tinted is not None
-                and tinted[0][1:] == (self.window.get_size(), dark_mode.on()) and not self.error
+                and tinted[0][1:] == self._tint_look() and not self.error
                 and getattr(self, 'notebook', None) is None
                 and not (self.notice_stack is not None and self.notice_stack.stack)
                 and self.pause_hd.available())
@@ -4973,7 +4979,7 @@ class Desktop:
     def _draw_tinted(self, area):
         """The scene under a pause menu or notice, dimmed sepia. The game is held while one is open, so the tint is
         made once (as the original captures the scene) and reused, not recomputed every frame (~18 ms at 1080p)."""
-        key = (tuple(area), self.window.get_size(), dark_mode.on())
+        key = (tuple(area), *self._tint_look())
         if self._tinted is None or self._tinted[0] != key:
             scene = self.window.subsurface(area).copy()
             self._tinted = key, self.pause_hd.sepia(scene, dim=dark_mode.on() and self._story_skin() is None)

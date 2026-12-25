@@ -719,6 +719,44 @@ class ScreenTests(unittest.TestCase):
         picker.popup, picker.alert = None, ('Title', 'Text')
         self.assertEqual(picker.key(pygame.K_RETURN), ('dismiss',))
 
+    def test_the_grid_under_a_resting_popup_is_kept_until_something_moves(self):
+        """The tiles under an open popup aren't drawn again each frame (24-30 ms on the g54), and the kept frame is the
+        drawn one; a scroll, another popup or HELD_MS draws them afresh."""
+        from exp_runtime import desktop_episode_picker
+        picker, clock = self.picker, [1000]
+        picker.strings = lambda: defaultdict(str)
+        picker.begin_layer = lambda backdrop=True, dim=True: (picker.canvas.fill((40, 60, 90)), picker.canvas)[1]
+        picker.draw_button = picker.draw_row_label = lambda *a, **k: None
+        picker.divider = lambda width: pygame.Surface((width, 4))
+        picker.draw_overlay_card = lambda layer, strings: (layer.fill((250, 250, 250), (100, 100, 60, 60)),
+                                                           picker.hits.append((pygame.Rect(1, 2, 3, 4), ('close',))))
+        with patch.object(desktop_episode_picker.pygame.time, 'get_ticks', lambda: clock[0]), \
+                patch.object(picker, 'draw_tile', side_effect=lambda layer, r, x, y: layer.fill(
+                    (200, 90, 30), (x * S, y * S, 50, 50))) as tile:
+            def frame(ms=16):
+                clock[0] += ms
+                count = tile.call_count
+                picture = pygame.image.tobytes(picker.draw(), 'RGB')
+                return picture, tile.call_count > count, list(picker.hits)
+            picker.popup = self.model.records[0]
+            frame()
+            opened = frame(1000)
+            frame()
+            kept = frame()
+            self.assertEqual((opened[1], kept[1]), (True, False))
+            self.assertEqual((kept[0], kept[2]), (opened[0], opened[2]))
+            picker.scroll_y = 40
+            moved = frame()
+            self.assertTrue(moved[1])
+            self.assertNotEqual(moved[0], kept[0])
+            frame(), frame()
+            self.assertFalse(frame()[1])
+            self.assertTrue(frame(picker.HELD_MS)[1])           # (a preview may have loaded since)
+            frame(), frame()
+            picker.popup = None
+            self.assertTrue(frame()[1])
+            self.assertIsNone(picker._held)
+
     def test_geometry_constants_match_the_native_row_layout(self):
         self.assertEqual((ROW_HEIGHT, TILE_STEP, TILE_X), (320, 236, 20))
         self.assertEqual(self.picker.max_scroll_y(), 4 * ROW_HEIGHT - 965)

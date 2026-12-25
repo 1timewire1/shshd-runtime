@@ -12,6 +12,9 @@
 
 ### Fixed
 
+- **Smoother pause menu and Play popup on Android**: both redrew what they cover every frame, and the pause menu got
+  slower each time it was opened. On a Moto g54 they went from about 35-40 frames a second to 50-60. Changing Aspect
+  Ratio in a story's pause menu no longer leaves a black picture behind the menu.
 - **Bonus Scenes** (ROADMAP 5.16): Ask no longer offers the bonus scene in the middle of a New Rules arena mini-game, a
   quiz or another mid-story branch (41 places the script scan had taken for a bonus test), and Always no longer forces
   them. A bonus it opens drops another 30 lines that say the game was perfect, and drops such a line too where Story

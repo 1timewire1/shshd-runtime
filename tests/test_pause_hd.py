@@ -712,6 +712,20 @@ class CodPauseTests(unittest.TestCase):
             self.menu.state.screen = 'about'
             self.assertIn(('pause_link', 'https://x.test'), [c for _, c in self.buttons()])
 
+class SepiaFormatTests(unittest.TestCase):
+    def test_the_captured_scene_keeps_the_windows_format_and_its_pixels(self):
+        """A 24-bit picture under the pause menu cost 9 ms a frame on the g54 (2026-12-25)."""
+        from exp_runtime import graphics as pygame
+        from exp_runtime.desktop_pause_hd import HdPauseMenu
+        window = pygame.Surface((8, 6), depth=32)
+        window.fill((120, 200, 40))
+        scene = HdPauseMenu.sepia(window, dim=False)
+        self.assertEqual((scene.get_bitsize(), scene.get_masks()), (32, window.get_masks()))
+        clear = pygame.Surface((8, 6), pygame.SRCALPHA)
+        clear.fill((120, 200, 40, 255))
+        self.assertEqual(scene.get_at((3, 3))[:3], HdPauseMenu.sepia(clear, dim=False).get_at((3, 3))[:3])
+
+
 if __name__ == '__main__':
     unittest.main()
 
