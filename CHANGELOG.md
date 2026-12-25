@@ -27,6 +27,9 @@
   and The Break Up. The exporter stops if a chapter's test is missing. A split episode's pause menu has the setting too.
 - **Choice Hints** no longer colours Spud the Stud's "What to work on?" answers (SHS and New Rules): the good ending needs
   all three in turn, so any fixed colour led away from it.
+- The **corner button** that opens the Decision Tree and Faceplace no longer covers the end of the name entry's title, or a
+  tall choice such as Football Star's four-answer quiz questions, where it also took taps meant for the box. It is a
+  little smaller, and on a phone it and the Faceplace alert sit higher, just below the status bar.
 
 ## 1.2.2 (shshd-runtime)
 

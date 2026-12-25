@@ -581,9 +581,11 @@ class Desktop:
     panels_overlay = False
     overlay_progress = 0.0
     OVERLAY_MS = 300
-    # The corner button: resource 18's frame (the two faces), on a card this many of the alert's points square, where
-    # the Faceplace alert's card sits (its left 569, top 86: desktop_faceplace_alert), so a new post covers it.
-    PANELS_BUTTON_ICON, PANELS_BUTTON_SIZE, PANELS_BUTTON_AT = 5, 112, (646, 86)
+    # The corner button: resource 18's frame (the two faces), on a card this many of the alert's points square (at HD's
+    # frame, and in one the column's width), its top right corner here: where the Faceplace alert's card sits (its left
+    # 569, top 86: desktop_faceplace_alert), so a new post covers it. Small enough to clear the tallest boxes, which it
+    # overlapped at 112 (owner, 2026-12-25): Football Star's quiz questions of four answers and the name entry.
+    PANELS_BUTTON_ICON, PANELS_BUTTON_SIZES, PANELS_BUTTON_CORNER = 5, (92, 100), (758, 86)
     ALERT_TAP = (560, 76, 208, 140)         # the alert's card, in its points: a tap there opens the panels too
     # Where the corner button shows: the story's own screens, not a minigame's (whose score or clock sits there).
     PANELS_BUTTON_ACTIONS = ('dialogue', 'choice', 'message_panel', 'survey_confirmation', 'presentation', 'vm_pause',
@@ -4688,6 +4690,8 @@ class Desktop:
     STRIP_RISE = .5
     # How much larger the Faceplace alert is drawn in a frame the column's width (a phone) than at HD's scale.
     ALERT_ZOOM = 1.5
+    BOX_TOP = 60
+    ALERT_TOP = 3                   # units its card keeps below such a frame's top, or its status bar
 
     def _shaped_placement(self, background, target_size, wide, tall):
         """`_background_placement` in a frame of another shape than HD's 3:4 (General's Aspect Ratio), `wide` x `tall`
@@ -7799,16 +7803,23 @@ class Desktop:
                 and not self.menu_open and not self.error and not self.capture
                 and action is not None and action.name in self.PANELS_BUTTON_ACTIONS)
 
+    def _frame_narrow(self):
+        """0 in a frame of HD's width, 1 in one the column's (a phone's)."""
+        return max(0., min(1., (FRAME_UNITS[0] - self.__dict__.get('_frame_width', FRAME_UNITS[0])) / (FRAME_UNITS[0] - 320)))
+
     def _alert_area(self, frame, scale, hd_frame):
         """Where the Faceplace alert's 768 x 1024-point layer lies on the window (its card at its top right)."""
         if hd_frame:
             return self.alert_frame
         # HD's card is small on a phone: enlarged towards ALERT_ZOOM as the frame narrows to the column's width (owner,
         # 2026-11-11), about its top-right corner.
-        narrow = (FRAME_UNITS[0] - self.__dict__.get('_frame_width', FRAME_UNITS[0])) / (FRAME_UNITS[0] - 320)
-        zoom = 1 + (self.ALERT_ZOOM - 1) * max(0., min(1., narrow))
+        narrow = self._frame_narrow()
+        zoom = 1 + (self.ALERT_ZOOM - 1) * narrow
         width = round(FRAME_UNITS[0] * scale * zoom)
-        return pygame.Rect(frame.right - width, frame.y + round(self._top_pad * scale), width,
+        # ...and as it narrows its card goes up to ALERT_TOP below the frame's top (or a phone's status bar), with the
+        # corner button: at HD's place, enlarged, both lay over a tall choice's title (owner, 2026-12-25).
+        rise = max(0., self.PANELS_BUTTON_CORNER[1] / 2 * zoom - self.ALERT_TOP) * narrow
+        return pygame.Rect(frame.right - width, frame.y + round((self._top_pad - rise) * scale), width,
                            round(FRAME_UNITS[1] * scale * zoom))
 
     @staticmethod
@@ -7820,8 +7831,16 @@ class Desktop:
 
     def _draw_panels_button(self, area):
         """The corner button: the story tree's two-faces icon on a white card, where the alert's card sits."""
-        x, y = self.PANELS_BUTTON_AT
-        rect = self._alert_points(area, (x, y, self.PANELS_BUTTON_SIZE, self.PANELS_BUTTON_SIZE))
+        (right, y), (small, large) = self.PANELS_BUTTON_CORNER, self.PANELS_BUTTON_SIZES
+        narrow = self._frame_narrow()
+        size = small + (large - small) * narrow
+        if narrow == 1:
+            # The tallest box there can be (a Creator story's long question with many answers) starts BOX_TOP units down
+            # HD's frame, and lower by half the height a taller one adds: a short phone's status bar leaves less room.
+            unit = area.width / (FRAME_UNITS[0] * self.ALERT_ZOOM)
+            room = (self._frame_tall - FRAME_UNITS[1]) / 2 + self.BOX_TOP - (area.y - self.bg_viewport.y) / unit
+            size = max(small * .7, min(size, room / self.ALERT_ZOOM * 2 - y))
+        rect = self._alert_points(area, (right - size, y, size, size))
         frames = self.side_panels.node_frames()
         if not frames or rect.width < 4:
             return

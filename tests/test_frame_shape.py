@@ -47,6 +47,48 @@ class FrameShapeTests(unittest.TestCase):
         self.assertEqual(frame_shape.default(False), '3:4')
 
 
+class CornerButtonTests(unittest.TestCase):
+    """The side panels' corner button, and the Faceplace alert's card that slides in over it (owner, 2026-12-25)."""
+
+    def place(self, width, tall, pad=0):
+        """The button and the alert's card, in frame units, in a `width` x `tall` frame under a `pad`-unit status bar."""
+        import pygame
+        from exp_runtime.desktop import Desktop
+        ui = Desktop.__new__(Desktop)
+        ui._frame_width, ui._frame_tall, ui._top_pad = width, tall, pad
+        frame, scale = pygame.Rect(0, 0, width * 2, round(tall * 2)), 2
+        ui.bg_viewport, ui._frames, ui.window = frame, (frame,) * 4, pygame.Surface(frame.size)
+        ui.side_panels = SimpleNamespace(node_frames=lambda: [(pygame.Surface((8, 8), pygame.SRCALPHA),)] * 6)
+        area = ui._alert_area(frame, scale, (width, tall) == (384, 512))
+        ui._draw_panels_button(area)
+        button, card = ui._panels_button_rect, ui._alert_points(area, ui.ALERT_TAP)
+        self.assertTrue(frame.contains(button))
+        self.assertTrue(card.contains(button))                          # (a new post still covers it)
+        return button.x / 2, button.y / 2, button.bottom / 2
+
+    def test_it_keeps_clear_of_the_tallest_boxes(self):
+        # Football Star's tallest: a quiz question of four long answers (its box to 352 of 384 units across, from 80 down
+        # at 3:4, and by half the height a taller frame adds), and the name entry (98 at 3:4, 148 at 9:20).
+        left, _, bottom = self.place(384, 512)
+        self.assertGreater(left, 332)                                   # beside the box, over its border's end only
+        self.assertLess(bottom, 90)
+        _, top, bottom = self.place(320, 320 * 16 / 9)
+        self.assertLess(bottom, 98)
+        self.assertGreaterEqual(top, 0)
+        _, top, bottom = self.place(320, 320 * 20 / 9, pad=36)
+        self.assertGreaterEqual(top, 36)                                # below the status bar
+        self.assertLess(bottom, 148)
+
+    def test_it_shrinks_where_a_status_bar_leaves_less_room_above_the_tallest_box(self):
+        # The tallest a choice gets starts 62.5 units down HD's frame: 91 at 9:16.
+        _, whole, end = self.place(320, 320 * 16 / 9)
+        _, top, bottom = self.place(320, 320 * 16 / 9, pad=21)
+        self.assertGreaterEqual(top, 21)
+        self.assertLess(bottom, 91)
+        self.assertLess(bottom - top, end - whole)
+        self.assertGreater(bottom - top, 44)                            # (still a finger's width)
+
+
 class AspectSettingTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
