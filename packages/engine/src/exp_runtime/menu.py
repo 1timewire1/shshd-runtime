@@ -1004,6 +1004,8 @@ class MenuState:
                 self.trophies.add(record_id)
 
     def checkpoint(self, session):
+        if getattr(session, 'arcade', None) is not None:
+            return None             # (an Endless mini-game keeps its own run: arcade.py)
         self.keep_trophies(session)
         path = session.save(self.save_path(session.resources.record['id'], automatic=True))
         self.selected = session.resources.record['id']

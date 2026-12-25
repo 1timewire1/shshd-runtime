@@ -249,6 +249,12 @@ def stores_from(data):
                                 if isinstance(k, str) and k.lstrip('-').isdigit() and type(v) is int}
     return result
 
+
+def plays_arcade(game):
+    """Whether `game` (the story window, or None) has an Endless mini-game open (arcade.py), which the app keeps nothing of."""
+    return getattr(getattr(game, 'session', None), 'arcade', None) is not None
+
+
 class Application:
     shell = None            # the HD launch flow / main menu, when an HD bundle is imported
     menu_sound = None       # the main menu's music (a Sound, so a paused episode keeps its own stream)
@@ -2998,7 +3004,7 @@ class Application:
             if present is not None:
                 ids = [i for i in ids if i + '.shs-auto.json' in present or i + '.shs-save.json' in present]
             self.saved = {i for i in ids if state.resume_path(i)}
-        if self.game and not self.game.session.episode_ended:
+        if self.game and not self.game.session.episode_ended and not plays_arcade(self.game):
             self.saved.add(self.game.session.resources.record['id'])
         if len(state.finished) != known:
             self._attempt(state.persist)        # (a save left at a story's end, found: State.resume_path)
@@ -3414,6 +3420,8 @@ class Application:
 
     def save_screenshot(self):
         """Photograph the running game for the picker's "Continue" half (its last frame, clean)."""
+        if plays_arcade(self.game):
+            return
         try:
             record = self.game.session.resources.record
             path = self.state.shot_path(record['id'])
@@ -4131,16 +4139,22 @@ class Application:
             else:
                 self.menu_music.unpause()
 
-    def start(self, *, resume=True, load_path=None, paused=False):
+    def start(self, *, resume=True, load_path=None, paused=False, arcade=None):
         """`paused`: the episode resumes under its pause menu (the picker's Continue), opened before its first music sync
-        so the episode's cue waits for Resume."""
+        so the episode's cue waits for Resume. `arcade`: an Endless mini-game (arcade.GAMES' key) in place of the episode;
+        `resume`, its run left partway."""
         self.main_exit_ms = None
         self.picker_under_window = False                # "Delete Saved Game?" -> Yes: no slide back to the picker
         episode = self.selected
-        if self.game and resume and not load_path and self.game.session.resources.record['id'] == episode:
+        if self.game and resume and not load_path and not arcade and self.game.session.resources.record['id'] == episode:
             self.game.menu_open = False
         else:
-            if load_path:
+            if arcade:
+                from .arcade import open_session
+                if self.game is not None:
+                    self.state.checkpoint(self.game.session)        # (a story left for Resume)
+                session = open_session(self.library, arcade, fresh=not resume)
+            elif load_path:
                 resources = self.library.open_episode(episode)
                 resources.check_addons()
                 session = Session.load(resources, load_path)
@@ -4177,20 +4191,24 @@ class Application:
             settings = getattr(self, 'settings', None)
             if settings is not None and self.selected_game in GAMES:
                 self._attempt(lambda: settings.set_last_game(self.chooser_key))       # Start In's Last Played
-            self.note_played(session.resources.record['id'])                          # Recently Played (F3)
-            self.remember_title_game(session.resources)                                # Title Screen Music's Auto
+            if not arcade:
+                self.note_played(session.resources.record['id'])                      # Recently Played (F3)
+                self.remember_title_game(session.resources)                            # Title Screen Music's Auto
             self.game = Desktop(session, audio=self.audio, window=self.window, on_main_menu=self.return_to_menu,
-                                names=self.state.names_for(session.resources.record, session.resources),
-                                store=self.state.store_for(session.resources.record, session.resources),
+                                names=None if arcade else self.state.names_for(session.resources.record, session.resources),
+                                store=None if arcade else self.state.store_for(session.resources.record, session.resources),
                                 vibration_enabled=self.state.vibration,
                                 device_vibration_enabled=self.state.device_vibration,
-                                episode_title=self.state.title(session.resources.record), on_menu_page=self.show)
+                                episode_title=(session.resources.record['titles'][0] if arcade
+                                               else self.state.title(session.resources.record)), on_menu_page=self.show)
+        arcade = plays_arcade(self.game)
         self.stop_menu_music()
         read = getattr(self.state, 'read_lines', None)
-        if isinstance(read, dict) and hasattr(self.game, 'use_read_lines'):
+        if isinstance(read, dict) and not arcade and hasattr(self.game, 'use_read_lines'):
             # F4: the lines it shows are kept as read (Skip Ahead's Read Lines Only)
             self.game.use_read_lines(read.setdefault(self.game.session.resources.record['id'], set()))
-        self.game.episode_title = self.state.title(self.game.session.resources.record)
+        if not arcade:
+            self.game.episode_title = self.state.title(self.game.session.resources.record)
         pygame.display.set_caption(self.game_title + ' — ' + self.game.episode_title)
         self.game.music_enabled, self.game.sound_enabled = self.state.music, self.state.sound
         self.game.vibration_enabled = self.state.vibration
@@ -4309,7 +4327,7 @@ class Application:
                 return None
             self.unsaved_entry = False
         session = self.game.session if self.game else None
-        if session is None or session.episode_ended or session.pending is None:
+        if session is None or session.episode_ended or session.pending is None or plays_arcade(self.game):
             return None
         try:
             path = self.state.checkpoint(session)
@@ -4451,13 +4469,15 @@ class Application:
         # first: anything that renders the game now (the screenshot, the music sync) would start fading it, since the
         # pause menu has closed.
         kept = self.game.take_pause_song() if self.audio and not self.game.session.episode_ended else None
-        self.unlock_warp_if_football_finished()
-        self.mark_finished()
+        arcade = plays_arcade(self.game)
+        if not arcade:
+            self.unlock_warp_if_football_finished()
+            self.mark_finished()
         # Keep the live session even if a filesystem error prevents a checkpoint.
         if self.game.session.engine.word_grid:
             self.game.session.grid_pointer('cancel')
-        end = self.end_menu_backdrop()
-        checkpoint = self._attempt(lambda: self.state.checkpoint(self.game.session))
+        end = None if arcade else self.end_menu_backdrop()
+        checkpoint = None if arcade else self._attempt(lambda: self.state.checkpoint(self.game.session))
         self.save_screenshot()
         # A live session retains its mixer stream and playhead through menu
         # navigation. A fresh Desktop or explicit save load selects a new cue.
@@ -4485,6 +4505,10 @@ class Application:
                 pygame.mixer.music.stop()
             if checkpoint is not None:
                 self.drop_game()
+        if arcade:
+            if self.audio:
+                pygame.mixer.music.stop()
+            self.drop_game()                    # (nothing to resume in place: the run is kept at its round's start)
         self.history = []
         self.show('main', remember=False)
         if end is not None:

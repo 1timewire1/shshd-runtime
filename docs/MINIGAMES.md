@@ -570,3 +570,26 @@ Star now enters its first match through the loading screen and returns to
 dialogue after both halves. See [STORY_SERVICES.md](STORY_SERVICES.md).
 Assets, local previews, original episodes,
 native decompilations and saved games are excluded from distributable packages.
+
+## 8. Endless mini-games (shshd-runtime)
+
+`exp_runtime/arcade.py` (ROADMAP 3.81) plays one mini-game over and over, each round asking for a higher score, until a
+round's target is missed. Word Grid, Memory and the X360 jewel puzzle so far, started only from the test channel
+(`endless word_grid|memory|jewels [new]`); there is no menu page yet.
+
+- **The one-game episode.** `ArcadeResources` is an episode made in memory whose scripts are written as they're asked for
+  (`ArcadeRun.program`): a page saying what the round asks for (service 33), the game's own service, then service 10 to the
+  next script, whose text depends on how the round went. The end page is a choice (service 1), Play Again or Done. It plays
+  in the ordinary story window, so nothing is drawn or controlled anew.
+- **Words** are `arcade_words.py`'s own themed list (672 words), so Word Grid and Memory need no episode installed. Every
+  word is dealt before one comes round again. Headings are two short lines (12 and 10 letters at most, as the grid's
+  screen fits) and never name one of their words.
+- **Curves**, measured with a scripted player at several speeds. Word Grid: 800 points in 45 s, +200 a round; a word's bonus
+  time falls from 5 s to 2 s, boards are 5 x 5 from round 5 and a board's time falls from 10 s to 6 s after it. Memory: 150
+  points in 60 s, +25 a round, with faster letters and longer words. Jewel puzzle: 60 points in 60 s, +25 a round, +50
+  from round 11. A slow player gets 1 to 3 rounds, a middling one about 7 to 9, in 8 to 10 minutes.
+- **Apart from stories.** `Session.arcade` marks a run. The app makes no save, autosave, screenshot, read lines, finished
+  mark or trophy of it, shares no names or stores with it, and Skip Mini-Games, Skip Ahead, Undo, Choice Hints and "Use
+  '11's Memory for Word Grid" don't apply.
+- **Kept** in the library's `arcade.json`: each game's best run (highest total) and the run left partway, which goes on from
+  the start of its round.

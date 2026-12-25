@@ -736,6 +736,11 @@ class Desktop:
             return False
 
     @property
+    def asks_to_skip(self):
+        """Skip Mini-Games, but for an Endless run (arcade.py), which is the mini-game."""
+        return self._skip_minigames and getattr(self.session, 'arcade', None) is None
+
+    @property
     def skip_minigames(self):
         """Ask to Skip Mini-Games: football, the word grid and the word quiz first ask Win, Lose or Play, and so do
         New Rules' arena games (Session.skip_arena: their stories wait at service 213)."""
@@ -1693,7 +1698,7 @@ class Desktop:
         prompt = self.host_prompt
         if prompt is not None and (prompt['action'] is not action or prompt.get('loading')):
             prompt = self.host_prompt = None
-        if (prompt is None and self.skip_minigames and action is not None
+        if (prompt is None and self.asks_to_skip and action is not None
                 and action.name in ('football', 'word_grid', 'word_game')
                 and self.minigame_played is not action and not self.error):
             if action.name == 'word_game':
@@ -1708,7 +1713,7 @@ class Desktop:
             else:
                 prompt = self._open_prompt(action, 'Skip this mini-game?', self._minigame_summary(action),
                                            self.SKIP_OPTIONS, lambda index: self._resolve_minigame(action, index))
-        if (prompt is None and self.skip_minigames and action is not None and action.name == 'x360_slot'
+        if (prompt is None and self.asks_to_skip and action is not None and action.name == 'x360_slot'
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             # shshd-runtime: the X360's slot machine offers each outcome its story has.
             outcomes = self._search_outcomes(action, x360_slot_outcomes, wait)
@@ -1718,7 +1723,7 @@ class Desktop:
             options = tuple(option.replace(' or more', '') for option in options)       # (5 is all there is)
             prompt = self._open_prompt(action, 'Skip this mini-game?', 'The slot machine: hit the light bulbs.', options,
                                        lambda index: self._resolve_x360_slot(action, points, index))
-        if (prompt is None and self.skip_minigames and action is not None and action.name in ('shs11_memory', 'shs11_reflex')
+        if (prompt is None and self.asks_to_skip and action is not None and action.name in ('shs11_memory', 'shs11_reflex')
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             # shshd-runtime: SHS '11's games offer each result their story treats differently.
             outcomes = self._search_outcomes(action, shs11_outcomes, wait)
@@ -1727,7 +1732,7 @@ class Desktop:
             options, results = shs11_skip_options(outcomes, getattr(getattr(self.session.engine, action.name), 'best_result', 2))
             prompt = self._open_prompt(action, 'Skip this mini-game?', self._minigame_summary(action, len(results)), options,
                                        lambda index: self._resolve_shs11(action, results, index))
-        if (prompt is None and self.skip_minigames and action is not None and action.name == 'brew_catch'
+        if (prompt is None and self.asks_to_skip and action is not None and action.name == 'brew_catch'
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             # shshd-runtime: it offers each outcome its story has (choice_hints.brew_catch_outcomes): most two, some three.
             target = self.session.engine.brew_catch.target
@@ -1737,26 +1742,26 @@ class Desktop:
             options, scores = brew_catch_skip_options(outcomes, target)
             prompt = self._open_prompt(action, 'Skip this mini-game?', self._brew_catch_summary(outcomes, target),
                                        options, lambda index: self._resolve_brew_catch(action, scores, index))
-        if (prompt is None and self.skip_minigames and action is not None and action.name == 'x360_leash'
+        if (prompt is None and self.asks_to_skip and action is not None and action.name == 'x360_leash'
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             prompt = self._open_prompt(action, 'Skip this mini-game?', 'The leash: shake the way the arrows point.',
                                        self.SKIP_OPTIONS, lambda index: self._resolve_x360_leash(action, index))
-        if (prompt is None and self.skip_minigames and action is not None and action.name in ('x360_diss', 'x360_battle')
+        if (prompt is None and self.asks_to_skip and action is not None and action.name in ('x360_diss', 'x360_battle')
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             summary = ('Diss practice: catch the good notes with the needle.' if action.name == 'x360_diss'
                        else 'Diss battle: catch the word that rhymes with the needle.')
             prompt = self._open_prompt(action, 'Skip this mini-game?', summary,
                                        self.SKIP_OPTIONS, lambda index: self._resolve_x360_diss(action, index))
-        if (prompt is None and self.skip_minigames and action is not None and action.name == 'claire_round'
+        if (prompt is None and self.asks_to_skip and action is not None and action.name == 'claire_round'
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             prompt = self._open_prompt(action, 'Skip this mini-game?', 'A hidden-object round. Its score changes nothing that '
                                        'follows.', ('Skip', 'Play'), lambda index: self._resolve_claire_round(action, index))
-        if (prompt is None and self.skip_minigames and action is not None and action.name == 'hss_bubbles'
+        if (prompt is None and self.asks_to_skip and action is not None and action.name == 'hss_bubbles'
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             stars = self.session.engine.hss_bubbles.spec['stars']
             prompt = self._open_prompt(action, 'Skip this mini-game?', f'A word bubble round. Skipping scores {stars[1]}: '
                                        'two stars.', ('Skip', 'Play'), lambda index: self._resolve_hss_bubbles(action, index))
-        if (prompt is None and self.skip_minigames and action is not None and action.name == 'x360_puzzle'
+        if (prompt is None and self.asks_to_skip and action is not None and action.name == 'x360_puzzle'
                 and self.minigame_played is not action and self.session.minigame_unstarted and not self.error):
             prompt = self._open_prompt(action, 'Skip this mini-game?', 'A jewel puzzle. Its score changes nothing that follows.',
                                        ('Skip', 'Play'), lambda index: self._resolve_x360_puzzle(action, index))
@@ -3028,7 +3033,8 @@ class Desktop:
                 _, buttons = self.choice_renderer.draw(None, source,
                                                         scroll=self.scroll / 1.5, pointer=pointer,
                                                         pressed=pressed, focus=focus,
-                                                        choice_hints=self.choice_hints and not ask)
+                                                        choice_hints=self.choice_hints and not ask
+                                                        and getattr(self.session, 'arcade', None) is None)
                 if hasattr(page, 'rows_top'):
                     # HD: the menu view fades in and, after a pick, out (hd_choice.panel_alpha); the timer layers do not
                     # fade and are hidden when the fade-out starts.
@@ -7354,7 +7360,8 @@ class Desktop:
     def _undo_ready(self):
         """Undo is on, nothing holds the story up, and there's a save to go back to. A mini-game's skip prompt doesn't
         hold it: the pause menu opens over the prompt, which is a stop of its own (undoing there goes back one)."""
-        if not self.undo or self.error or self.fade or self.session.episode_ended:
+        if (not self.undo or self.error or self.fade or self.session.episode_ended
+                or getattr(self.session, 'arcade', None) is not None):
             return False
         chain = self._undo_for(self.session)
         return chain is not None and (chain.can_undo(self.session) or self._undo_restarts())
@@ -7383,6 +7390,8 @@ class Desktop:
         return bool(getattr(getattr(self.session.engine, action.name, None), 'started', False))
 
     def _save_progress(self):
+        if not self.save_ready():
+            return
         try:
             self.session.save()
             self._notice('Progress saved')
@@ -7406,12 +7415,13 @@ class Desktop:
     def save_ready(self):
         """F6: whether Save Progress is offered: a story under way (not ended, not stopped by an error)."""
         session = getattr(self, 'session', None)
-        return session is not None and not self.error and not session.episode_ended
+        return (session is not None and not self.error and not session.episode_ended
+                and getattr(session, 'arcade', None) is None)       # (an Endless run keeps itself: arcade.ArcadeStore)
 
     def save_kept(self):
         """F6: whether the episode has a game kept by Save Progress (its slot)."""
         try:
-            return self.session.save_path.is_file()
+            return getattr(self.session, 'arcade', None) is None and self.session.save_path.is_file()
         except (AttributeError, KeyError, OSError):
             return False
 

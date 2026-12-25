@@ -102,6 +102,7 @@ it's done, so real clocks (fades, timers) run as in play.
                                 "Locked", the app's message card or Update Available, the picker's info card, the
                                 chooser's question, the menus' windows) by its words, its id, or the Nth
     reopen TITLE                as `open`, continuing the story from its autosave
+    endless GAME [new]          an Endless mini-game (word_grid, memory, jewels): its run left partway, or a new one
     open TITLE                  start the episode whose title contains TITLE (or whose id starts with TITLE), from the
                                 beginning; of several copies, the newest import
     run-until KIND [SECONDS]    advance lines until KIND shows (choice, brew_catch, word_game, text_input, prompt, notice,
@@ -1700,6 +1701,18 @@ class Commands:
                     and game.session.resources.record['id'] == record_id and (game is not before or resume))
         result = yield from self._until(shown, 60)
         return result
+
+    def do_endless(self, rest):
+        from .arcade import GAMES
+        words = rest.split()
+        if self.app.library is None or not words or words[0] not in GAMES:
+            return dict(ok=False, error=f'open a library first, then endless {"|".join(GAMES)} [new]')
+        before = self.app.game
+        self.app.start(resume='new' not in words[1:], arcade=words[0])
+        result = yield from self._until(lambda: self.game is not None and self.game is not before
+                                        and self.game.session.pending is not None, 60)
+        run = self.game.session.arcade
+        return dict(result, round=run.round, total=run.total)
 
     def _window(self):
         """The window on top, as a player meets it: a story's own notice ("Exit Game?", the Decision Tree's "Locked",

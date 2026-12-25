@@ -34,7 +34,7 @@ MOST_TRIES = 64                         # one screen that doesn't go away, or on
 def can_skip(session):
     """Whether what's up now is something a skip can go past."""
     action = session.pending
-    if action is None or session.episode_exited:
+    if action is None or session.episode_exited or getattr(session, 'arcade', None) is not None:
         return False
     return action.name in PASSES or action.name == TITLE_CARD
 

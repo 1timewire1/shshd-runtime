@@ -305,6 +305,7 @@ class Session:
     # shshd-runtime: whether New Rules' minigame arena plays (nr_arena.py) where a translated story offers it; off, its
     # story plays the word game or timed choices it carries for apps without the arena. Not saved: read at each call.
     nr_arena = True
+    arcade = None               # shshd-runtime: the Endless run it plays (arcade.ArcadeSession), whose app keeps no save of it
     grids_as_memory = False     # the "Use '11's Memory for Word Grid" switch: asked as each grid opens, so one already open stays
     shs11_seen_this_run = None  # the SHS '11 tutorials finished since the app started, from the player (shs11_games.py's note)
     shs11_hd_sounds = False     # '11's games drawn in the Word Grid skin have its sounds too (GRID_SOUNDS; owner, 2026-11-04)
