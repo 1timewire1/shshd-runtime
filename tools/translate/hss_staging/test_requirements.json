@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Soccer Sabotage: The Unused Draft (bonus, 2026-12-05): test_requirements.lua's earlier draft of chapter 20, parts 5-15, played as Extras' last episode (hss.DRAFT_CHAINS). Pictures and music follow the real chapter's staging; the tournament reads the position you played in ch. 20.",
   "picks": {"test_requirements_13": {"2": {"choose": true, "ask": "Who takes the first penalty?"}, "3": {"choose": true, "ask": "And the second?"}}},
   "scenes": {

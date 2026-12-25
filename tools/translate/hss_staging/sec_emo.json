@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Finding Emo (Cliques batch C1, 2026-12-05): $HSS_EMO feels nobody at school can relate to the poetry; breakups show the heartache is shared, a road trip to the Bleeding Heart Festival, and a poetry contest won with a dancer, an artist and a hipster.",
   "scenes": {
     "outro_emo_1_1": {
@@ -42,7 +43,7 @@
     },
     "intro_emo_1_6": {
       "bg": "backstage", "music": "music_romance_indie_upbeat",
-      "narration": ["You call in three creative friends: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+      "narration": ["You call in three creative friends: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME}."]
     },
     "outro_emo_1_6": {
       "bg": "outdoor_stage", "music": "music_romance_wistful",

@@ -1146,7 +1146,9 @@ class Builder:
         self.pending = wrong
         self.link(retry)                # (wrong again on the last try: asked again for its points)
         self.pending = ends
-        said = prompt.replace('__', answers[0]) if '__' in prompt else f'{prompt} {answers[0]}'
+        # The blank is two or more underscores ("___ for it", "a ____ friend"), now and then with a space before its mark.
+        said = (re.sub(r'__+(?:\s+(?=[!?.,]))?', lambda _: answers[0], prompt) if '__' in prompt
+                else f'{prompt} {answers[0]}')
         if said[-1:].isalnum():
             said += '.'
         character, name = episode.speaker(bottom_who)

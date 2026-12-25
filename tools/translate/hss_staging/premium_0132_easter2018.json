@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Easter Egg Hunt (Events batch H2, 2026-12-05): a schoolwide egg hunt for a fifty-pound chocolate bunny; you team up with Payton against Julian on the lawn, at Party Central, among the classroom books, in the Tunnel of Love, at the Prep and Nerd Hangouts in disguise, and after a classmate in a bunny suit, and the winner shares the prize with everyone. Default place kept (after ch. 8): the cast is the first friends.",
   "scenes": {
     "inter_preview": {
@@ -17,7 +18,7 @@
     "intro_premium_0132_easter2018_2": {
       "bg": "ch:bgz_romance_ext_field_grassy_green_day", "music": "music_romance_action_fun",
       "lines": {
-        "1": {"narration": ["Among the hunters you spot {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]}
+        "1": {"narration": ["Among the hunters you spot {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME}."]}
       }
     },
     "outro_premium_0132_easter2018_2": {

@@ -1,6 +1,6 @@
 {
   "about": "Slumber Party (side story, 2026-12-04; standalone since the owner's note, opening with Autumn's invitation at The School Play's after-party): first slumber party: nail art, a rom-com, first-kiss stories, the werewolf prank, Julian's phone, and cupcakes at dawn.",
-  "revision": 1,
+  "revision": 2,
   "revision_notes": ["1 (owner, 2026-12-04): standalone, no longer a detour from The School Play; Autumn's invitation (prim_0009_play outro_play_10 lines 6-13) is its prologue."],
   "prologue": [{"script": "prim_0009_play.lua", "function": "outro_play_10", "from": 6, "to": 13}],
   "scenes": {

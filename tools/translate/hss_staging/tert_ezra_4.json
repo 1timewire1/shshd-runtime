@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Music Festival (side batch S2, 2026-12-05): the Red Canyon Music Festival invitation and its contract, Mia signs on as manager at the department store, the student council's negotiation and the slot opening for Jim Fox, practice until it hurts, Ezra's talk in the van, the other bands with your classmates, a starstruck meeting backstage, the cheering crowd, Ezra's solo, Jim Fox's autograph request and the booking agency's call.",
   "place": "prim_0009_play",
   "scenes": {
@@ -49,7 +50,7 @@
     },
     "intro_tert_ezra_4_6": {
       "bg": "ch:bgz_romance_ext_desert_festival_day", "music": "music_romance_indie_upbeat",
-      "narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} wave you over."]
+      "narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} wave you over."]
     },
     "outro_tert_ezra_4_6": {
       "bg": "ch:bgz_romance_ext_desert_festival_day", "music": "music_romance_indie_upbeat",

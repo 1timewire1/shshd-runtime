@@ -1,9 +1,10 @@
 {
+  "revision": 1,
   "about": "The Album (side batch S2, 2026-12-05): Mia calls for a debut album before the Dolphin Room gig; Payton's party anthem, Nishan's ComposerBot in his bedroom, Julian's drum-shop spree and garage solo, the blowup over whose song sets the band's sound, a DJ's remix of all of them, and naming the album.",
   "scenes": {
     "intro_tert_ezra_6_1": {
       "bg": "classroom", "music": "music_romance_friendly",
-      "narration": ["Since the Battle of the Bands, you've kept playing with Ezra on guitar, Payton singing, Julian on drums and Nishan on keys, and Mia managing it all."],
+      "narration": ["Since the Battle of the Bands, you've kept playing with Ezra on guitar, Payton singing, Julian on drums, Nishan on keys, and Mia managing it all."],
       "lines": {
         "6": {"music": "music_romance_upbeat"}
       }

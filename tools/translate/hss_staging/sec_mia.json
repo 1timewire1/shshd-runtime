@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Debutante Debacle (Cliques batch C1, 2026-12-05): Mia's dad cancels her debutante ball, so she throws her own: two dresses, a caterer fooled by an actor, waltz lessons, a garden for the ball, the cancelled credit card, and the simple ball her friends put on for her.",
   "place": "prim_0008_mia",
   "scenes": {
@@ -11,7 +12,7 @@
     },
     "intro_mia_2": {
       "bg": "mall", "music": "music_romance_action_fun",
-      "narration": ["You, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} meet Mia outside the mall."]
+      "narration": ["You, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} meet Mia outside the mall."]
     },
     "outro_mia_2": {
       "bg": "boutique", "music": "music_romance_cheerful",
@@ -28,7 +29,7 @@
     },
     "intro_mia_4": {
       "bg": "gym", "music": "music_romance_hijinks",
-      "narration": ["You round up {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} for Mia's emergency dance lessons."]
+      "narration": ["You round up {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} for Mia's emergency dance lessons."]
     },
     "outro_mia_4": {
       "music": "music_romance_cheerful"

@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Zombie Run (Events batch P1, 2026-12-05; HSS's 'What If?' replay, the only copy the build plays, since the original Zombie Run joins it as a rerun): Nishan's fall Zombie Run turns too real, Patient Zero and her undead classmates pick off your friends across campus, and the last stand at the Nerd Hangout ends in a zombie party.",
   "place": "prim_0013_sakura",
   "picks": {"premium_0036_zombiewhatif_2": {"1": {"gender": "female"}},

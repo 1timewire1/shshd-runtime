@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Party Animals (Cliques batch C1, 2026-12-05): Payton visits the new animal shelter and adopts a few too many: a play area on campus, runaway kittens, grooming, an adoption fair party, and what Julian knows about Payton.",
   "scenes": {
     "outro_payton_1": {
@@ -36,7 +37,7 @@
     },
     "intro_payton_5": {
       "music": "music_romance_action_fun",
-      "narration": ["You round up {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to help get the animals ready."]
+      "narration": ["You round up {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} to help get the animals ready."]
     },
     "outro_payton_5": {
       "music": "music_romance_cheerful"

@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Medieval Murder (Events batch H4, 2026-12-05): Sakura's town crier announces her murder mystery party, 'killers in the queen's court'; at her house Queen Mia falls dead at the feast, and you, the court jester, question Lady Sakura and her seamstress, the handmaiden, the bard, Duke Julian and his duchess, the Captain of the Guard, the sword-for-hire and Wes the spymaster, name Nishan the potions master, then solve his murder from the Potions Lab clues. Sakura's dining room for the feast; a throne chamber and a wizard's study for the rooms she dressed as the throne room and the Potions Lab. Placed after ch. 83 (12 Angry Classmates): the translator plays every cameo the game gave to admitted characters (isCharacterAdmitted is always true), and Kallie, Duke Julian's duchess, first comes in there (Katherine, ch. 55, and Koh are in it too).",
   "place": "prim_0083_jury",
   "scenes": {

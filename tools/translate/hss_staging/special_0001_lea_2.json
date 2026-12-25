@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Practice Makes Perfect (Guests batch G3, 2026-12-05): rehearsing Together with Lea Michele: building sets and a Prom theme, costumes, the line-reading, a rocky finale run, pizza and breathing on the fake Prom set, and the finale's high note at last.",
   "picks": {
     "special_0001_lea_2_5": {
@@ -36,7 +37,7 @@
       "bg": "auditorium", "music": "music_romance_upbeat",
       "lines": {
         "0": {"fix": {"at last..": "at last..."}},
-        "4": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} take their places as the finale's dancers."]},
+        "4": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} take their places as the finale's dancers."]},
         "7": {"music": "music_romance_hijinks"}
       }
     },

@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Razor's Edge (side batch S6, 2026-12-05): Razor out on bail, the hacked grades and Sakura's 'friend's' backup, Koh's fake kiss with Wes at Razor's door, the sprinklers soaking the school, the repair bill and new desks, and the virus that eats Ezra's music and Koh's concert plan. Follows Unusual Suspects in its series (default place kept).",
   "scenes": {
     "intro_tert_koh_3_1": {
@@ -39,7 +40,7 @@
     },
     "intro_tert_koh_3_4": {
       "bg": "quad", "music": "music_romance_tense_action",
-      "narration": ["You grab the first classmates you see: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+      "narration": ["You grab the first classmates you see: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME}."]
     },
     "outro_tert_koh_3_4": {
       "bg": "computer_lab", "music": "music_romance_tense_action",

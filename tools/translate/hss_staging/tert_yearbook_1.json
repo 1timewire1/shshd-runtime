@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Yearbook (side batch S3, 2026-12-05): Payton and Autumn's yearbook photo shoots: the Preps' brainstorm brunch and letters on the croquet lawn, the Nerds' space-or-fantasy backdrop, the jocks and cheerleaders at the Jock Hangout, editing with Nishan and Mia's retouching, Mia skipping lunch, the treadmill before the reshoot, and Mia's collapse on the field.",
   "picks": {
     "tert_yearbook_1_4": {"3": {"gender": "female"}},
@@ -22,7 +23,7 @@
     "intro_yearbook_1_3": {
       "bg": "computer_lab", "music": "music_romance_hijinks",
       "lines": {
-        "1": {"narration": ["Nishan, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} gather around to listen."]}
+        "1": {"narration": ["Nishan, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} gather around to listen."]}
       }
     },
     "outro_yearbook_1_3": {
@@ -70,7 +71,7 @@
     },
     "intro_yearbook_1_7": {
       "bg": "field", "music": "music_romance_upbeat",
-      "narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} are back for the reshoot."],
+      "narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} are back for the reshoot."],
       "lines": {
         "4": {"music": "music_romance_tense_brewing"}
       }

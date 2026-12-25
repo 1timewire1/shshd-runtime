@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Friendsgiving (Events batch H4, 2026-12-05): Autumn, Julian and Payton want to thank the school for what it has given them, so you all throw the first Friendsgiving: the cheering crowd of volunteers, the jocks and nerds cooking in the school kitchen and your pick of entree, the cheerleaders' tables and centerpieces, the dinner, Payton's tiny pies and the pie-eating contest, and your speech. Kept at HSS's place (after ch. 5): only Autumn, Julian and Payton speak, and nothing needs a later chapter.",
   "picks": {
     "seasonal_0083_friendsgiving2017_6": {
@@ -8,7 +9,7 @@
   "scenes": {
     "inter_preview": {
       "bg": "quad", "music": "music_romance_friendly",
-      "narration": ["Thanksgiving is coming up, and you're hanging out on the quad with Autumn, Julian and Payton."],
+      "narration": ["Thanksgiving is coming up, and you're hanging out on the quad with Autumn, Julian, and Payton."],
       "lines": {
         "0": {"skip": true}
       }

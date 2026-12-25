@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Feel the Glee (Cliques batch C2, 2026-12-05): $HSS_GLEE misses the glee club from the old school, the one-name sign-up sheet (Payton), Julian talked into singing in the weight room, the lunchtime show that fills the chorus, outfits for the girls and a mall trip for the guys, the bus to sectionals, Payton's ice cream from the old team, and $HSS_GLEE's solo for first place.",
   "scenes": {
     "outro_glee_1": {
@@ -34,7 +35,7 @@
     "intro_glee_4": {
       "bg": "cafeteria", "music": "music_adventure_exciting",
       "lines": {
-        "1": {"narration": ["You've talked {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} into coming to watch."]}
+        "1": {"narration": ["You've talked {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} into coming to watch."]}
       }
     },
     "outro_glee_4": {
@@ -59,7 +60,7 @@
     },
     "intro_glee_7": {
       "bg": "school_front", "music": "music_romance_adventurous",
-      "narration": ["On the morning of sectionals, the glee club gathers in front of the school, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} among them."]
+      "narration": ["On the morning of sectionals, the glee club gathers in front of the school, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} among them."]
     },
     "outro_glee_7": {
       "bg": "ch:bgz_romance_int_bus_school_day", "music": "music_romance_hijinks",

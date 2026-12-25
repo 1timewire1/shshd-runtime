@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Funny Business (Cliques batch C1, 2026-12-05): $HSS_CLASS_CLOWN's cat jokes fall flat on the morning announcements, so you help find new material, some charm, a final joke and an audition tape for the Chuckle Shack's Comedy Showdown, and a friendly crowd for the show.",
   "scenes": {
     "outro_class_clown_1_1": {
@@ -21,7 +22,7 @@
       "bg": "quad",
       "music": "music_romance_friendly",
       "narration": [
-        "You bring {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to meet $HSS_CLASS_CLOWN."
+        "You bring {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} to meet $HSS_CLASS_CLOWN."
       ]
     },
     "outro_class_clown_1_2": {

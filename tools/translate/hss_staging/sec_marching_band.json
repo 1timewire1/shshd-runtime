@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Halftime Heroes (Cliques batch C2, 2026-12-05): a visiting school's huge marching band at last night's game, $HSS_MARCHING_BAND starts one of your own, a drummer, an arranger and a choreographer, your instrument, the student council's spreadsheets, the cheer squad's halftime, the formation practice, new uniforms, the rival band three times your size, a pep talk in the bleachers, a nerd's secret weapon in the press box, and the comeback win.",
   "scenes": {
     "outro_sec_marching_band_1": {
@@ -10,7 +11,7 @@
     },
     "intro_sec_marching_band_2": {
       "bg": "quad", "music": "music_romance_action_fun",
-      "narration": ["You and $HSS_MARCHING_BAND round up {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} in the quad."]
+      "narration": ["You and $HSS_MARCHING_BAND round up {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} in the quad."]
     },
     "outro_sec_marching_band_2": {
       "bg": "field", "music": "music_romance_upbeat",

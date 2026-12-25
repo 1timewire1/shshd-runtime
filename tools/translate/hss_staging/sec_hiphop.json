@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Rhymes and Reason (Cliques batch C2, 2026-12-05): Payton introduces $HSS_HIP_HOP, a hip hop dance for the student council, the four elements: DJs learning to scratch vinyl, breakdancers learning the 6-step, a classical player and a glee singer turned emcees, graffiti on a banner, the show in the gym, and the afterparty.",
   "scenes": {
     "outro_hiphop_1": {
@@ -60,7 +61,7 @@
     },
     "outro_hiphop_8": {
       "bg": "party/night", "music": "music_romance_electronic_dance_party",
-      "narration": ["You help $HSS_HIP_HOP throw the afterparty."],
+      "narration": ["You help $HSS_HIP_HOP throw the after-party."],
       "lines": {
         "4": {"music": "music_romance_sentimental"}
       }

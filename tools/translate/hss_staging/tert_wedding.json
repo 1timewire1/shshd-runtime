@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Wedding (side batch S6, 2026-12-05): the morning of Autumn's dad's backyard wedding, the errands, the florist and the bouquet, Cakezilla and the confectionery tower, setting out the chairs with Mia, Autumn's talk with her dad, the ceremony and her speech, the bouquet toss, and a vintage purse for Mia the next day at school. Follows The Falling Out in its series (default place kept).",
   "scenes": {
     "intro_tert_wedding_1": {
@@ -72,7 +73,7 @@
     },
     "intro_tert_wedding_7": {
       "bg": "ch:bgz_romance_ext_backyard_wedding_simple_day", "music": "music_romance_hijinks",
-      "narration": ["Guests crowd the lawn for the bouquet toss, and three of your classmates push their way to the front: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+      "narration": ["Guests crowd the lawn for the bouquet toss, and three of your classmates push their way to the front: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME}."]
     },
     "outro_tert_wedding_7": {
       "bg": "ch:bgz_romance_ext_backyard_wedding_simple_day", "music": "music_romance_hijinks",

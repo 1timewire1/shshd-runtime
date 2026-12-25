@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Hope's Story II (side batch S1, 2026-12-05): Hope's diary posted on the Gossip Board, Julian tries to talk and gets it wrong, two classmates who were bullied online talk with her, Asher brushes her off, and while you face Chelsea at the studio, Hope runs away.",
   "picks": {"tert_cyberbullying_hope_story_2_3": {"1": {"gender": "female"}, "2": {"gender": "male"}}},
   "scenes": {
@@ -61,5 +62,5 @@
       }
     }
   },
-  "end": {"narration": ["Together, the three of you hurry out to look for Hope."]}
+  "end": {"narration": ["Together, the four of you hurry out to look for Hope."]}
 }

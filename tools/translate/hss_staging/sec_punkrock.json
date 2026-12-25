@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Sold Out (Cliques batch C3, 2026-12-05): hallway and garage practice, the pillared Club L'Homme, the Musician Hangout, the drive to the gig, Rumpus Riot on stage, and the show at The Stench.",
   "scenes": {
     "intro_sec_punkrock_1": {
@@ -52,7 +53,7 @@
     "intro_sec_punkrock_7": {
       "bg": "ch:bgz_romance_int_concert_venue_neutral", "music": "music_romance_wistful",
       "lines": {
-        "1": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} take their places beside $HSS_PUNKROCK."]}
+        "1": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} take their places beside $HSS_PUNKROCK."]}
       }
     },
     "outro_sec_punkrock_7": {

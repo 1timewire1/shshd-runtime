@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Harvest Festival (Events batch H3, 2026-12-05): a fall day at Autumn's uncle's farm: apple picking, your own cider recipe, piglets, lambs and Goatface, a trail ride spooked by a rattlesnake, a blue ribbon at the food fair, Autumn's dad at the barn dance, and a dance with a partner you ask.",
   "picks": {"premium_0120_harvest2017_2": {"1": {"choose": true, "ask": "Who else do you bring along?"},
                                           "2": {"choose": true, "ask": "And who else?"}},

@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Hardcore Parkour (Cliques batch C2, 2026-12-05): $HSS_PARKOUR vaults a bench for a class schedule, a dad who wants a track star, the brainstorm for a fake 'track meet', jocks chasing $HSS_PARKOUR across the quad, tumbling lessons from the cheerleaders, a campus full of benches and hedges, the viral video, nerves the night before, and the meet: hurdles vaulted, a backflip off the stadium wall, and a hug from Dad.",
   "scenes": {
     "outro_parkour_1": {
@@ -39,7 +40,7 @@
     },
     "outro_parkour_5": {
       "bg": "quad", "music": "music_romance_cheerful",
-      "narration": ["You put in flower boxes, benches and hedges all around campus."],
+      "narration": ["You put in flower boxes, benches, and hedges all around campus."],
       "lines": {
         "7": {"music": "music_romance_thoughtful"},
         "10": {"music": "music_romance_upbeat"}

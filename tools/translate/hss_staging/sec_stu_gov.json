@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Model Students (Cliques batch C1, 2026-12-05): $HSS_STUDENT_GOV's Model UN: a diverse student body, a resolution, Belgium's war, games for the gamers, a date for Switzerland, and the vote.",
   "picks": {
     "sec_stu_gov_6": {"1": {"as": "sec_stu_gov_3/1"}, "2": {"as": "sec_stu_gov_3/2"}}

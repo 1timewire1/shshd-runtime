@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Banding Together (side batch S2, 2026-12-05): KLOL's Battle of the Bands, naming the band, your rock-star haircut, fan feedback in the studio, the love ballad Ezra can't write, Julian's lyrics after two dates, a party that makes Ezra and Julian a team, recording the demo, the race across town to KLOL, and the envelope that gets the band in.",
   "scenes": {
     "intro_tert_ezra_2_1": {
@@ -38,7 +39,7 @@
     },
     "outro_tert_ezra_2_5": {
       "bg": "quad", "music": "music_romance_romcom",
-      "narration": ["That weekend, you and Julian each go out on a date."],
+      "narration": ["The next evening, you and Julian each go out on a date."],
       "lines": {
         "6": {"bg": "band_room", "music": "music_romance_sentimental"},
         "13": {"music": "music_romance_tense_brewing"},

@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Pi Day (Events batch H2, 2026-12-05): Nishan plans a Pi Day party of math games, Payton hears 'Pie Day' and bakes for it, Julian lets the mix-up play out, and the party ends in a pie fight before Autumn helps the two see each other's side and they throw it again as a Pi Pie Party. The pie fight's two classmates are the party's guests from Part 4. Default place kept (after ch. 6): the cast is the first friends.",
   "picks": {
     "seasonal_0091_piday2018_5": {"2": {"as": "seasonal_0091_piday2018_4/2"}, "3": {"as": "seasonal_0091_piday2018_4/3"}}
@@ -6,7 +7,7 @@
   "scenes": {
     "inter_preview": {
       "bg": "quad", "music": "music_romance_comedy_mischief",
-      "narration": ["One March afternoon, you're hanging out on the quad with Nishan, Payton, Autumn and Julian when Nishan turns to the group with a question."],
+      "narration": ["One March afternoon, you're hanging out on the quad with Nishan, Payton, Autumn, and Julian when Nishan turns to the group with a question."],
       "lines": {
         "0": {"skip": true}
       }

@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Birthday Bash (Events batch H3, 2026-12-05): Payton takes over Nishan's quiet birthday routine: Pete E. Pepperoni's instead of Retro Arcade, Teen Time Travel Musical instead of Back to the Future, a broken telescope, Payton's backup plan at the planetarium, and a party with a model rocket and a Big Dipper cake.",
   "picks": {"seasonal_0074_bday2017_6": {"2": {"choose": true, "ask": "Who sits next to Nishan?"}}},
   "scenes": {

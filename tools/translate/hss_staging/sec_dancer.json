@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Step Up 2 Dance (Cliques batch C1, 2026-12-05): $HSS_DANCER's crew on High School Dance Heroes: recruits, a new studio, ballroom moves from two actors, a tango against an ex, and a routine for the whole school.",
   "scenes": {
     "outro_dancer_1_1": {
@@ -39,7 +40,7 @@
     },
     "intro_dancer_1_6": {
       "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_upbeat",
-      "narration": ["You round up help from every corner of the school and bring them to the studio, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} among them."]
+      "narration": ["You round up help from every corner of the school and bring them to the studio, {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} among them."]
     },
     "outro_dancer_1_6": {
       "bg": "ch:bgz_ill_int_ballroom_stage_neon_neutral", "music": "music_romance_electronic_dance_party",

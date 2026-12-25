@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Spring Break (Events batch H1, 2026-12-05): Payton's one-day Cancun trip: the itinerary meeting, two days on Payton's Cancun Party Bus, a pirate galleon cruise with cutlass duels and plank walking, the Cave of the Sleeping Sharks, a jet ski race with Julian and Ezra, a beach party, DJ DangerRatt's show, Payton asleep in a hammock before the sunrise she planned for, and Autumn's slideshow on the ride home. Placed after ch. 8 (The Mean Girl), not the default after ch. 7: Mia is one of the friends on the trip, and she speaks first in ch. 8; Ezra's band series is before it.",
   "place": "prim_0008_mia",
   "scenes": {
@@ -15,7 +16,7 @@
     "intro_premium_0136_springbreak2018_2": {
       "bg": "parking_lot", "music": "music_romance_upbeat",
       "lines": {
-        "1": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} have signed up for the trip too."]},
+        "1": {"narration": ["{QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} have signed up for the trip too."]},
         "6": {"bg": "ch:bgz_romance_int_bus_charter_luxury_day"}
       }
     },

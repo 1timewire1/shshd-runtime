@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Atonement Tour (Cliques batch C2, 2026-12-05): $HSS_MUSICIAN's flyers for an after-school concert, the clubs invited, a sound check on a grandfather's antique amp that blacks out the school, then the Atonement Tour: a score for the Film Club, a Bard for the L33T Gamers Group's D&D game, a trash-barrel beat for the Dance Team, an anthem for Autumn's Fencing Team, the surprise concert with the amp fixed, and the afterparty.",
   "picks": {
     "sec_musician_3": {"2": {"as": "sec_musician_2/3"}},
@@ -92,7 +93,7 @@
     },
     "outro_musician_8": {
       "bg": "party/night", "music": "music_romance_electronic_dance_party",
-      "narration": ["That night, you throw an afterparty for $HSS_MUSICIAN and everyone who helped with the concert."],
+      "narration": ["That night, you throw an after-party for $HSS_MUSICIAN and everyone who helped with the concert."],
       "lines": {
         "0": {"bg": "quad", "music": "music_romance_friendly"},
         "7": {"music": "music_romance_sentimental"}

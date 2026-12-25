@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "April Fools (Events batch H2, 2026-12-05): you help Julian film a day of pranks (desks glued to the ceiling, a hidden mud pit, a runaway 'poisonous spider', a trip back to 1885) and a honey picnic for the whole school with Julian in a bear suit, until the bear turns out to be Autumn, and later Payton. The three prank victims are the player's choice. Default place kept (after ch. 4): the cast is the first friends.",
   "picks": {
     "premium_0133_aprilfools2018_3": {"1": {"choose": true, "ask": "Who loves jumping in mud puddles?"}},
@@ -58,7 +59,7 @@
     "intro_premium_0133_aprilfools2018_8": {
       "bg": "ch:bgz_romance_ext_campus_park_day", "music": "music_romance_cheerful",
       "lines": {
-        "1": {"narration": ["You make sure to sit down beside {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]},
+        "1": {"narration": ["You make sure to sit down beside {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME}."]},
         "6": {"music": "music_romance_tense_new"}
       }
     },

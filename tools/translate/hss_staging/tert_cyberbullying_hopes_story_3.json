@@ -1,9 +1,10 @@
 {
+  "revision": 1,
   "about": "Hope's Story III (side batch S1, 2026-12-05): the search for Hope, the beach in the rain, Chelsea's apology, Chelsea leaves Asher, the steps from Cybersmile's list, the screenshots, the principal, and milkshakes with Hope a week later.",
   "scenes": {
     "intro_cyberbullying_hopes_story_3_1": {
       "bg": "house", "music": "music_romance_tense_action",
-      "narration": ["The next day, you, Chelsea and {QUEST_CHAR_1_NAME} meet Julian outside his house."]
+      "narration": ["The next day, you, Chelsea, and {QUEST_CHAR_1_NAME} meet Julian outside his house."]
     },
     "outro_cyberbullying_hopes_story_3_1": {
       "bg": "street", "music": "music_adventure_sad",

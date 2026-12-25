@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Besties (Events batch H2, 2026-12-05): the Drama Club and the Student Government pitch a school awards show; you dress for the red carpet, two classmates open with a comedy routine, and the student body's votes (yours, here) crown the MVP, Best Dressed, Rising Star, the zombie-apocalypse survivor and the Cutest Couple, before your friends give you Best Supporting Friend. Default place kept (after ch. 5): Autumn, Payton and Julian host, and nothing needs a later cast.",
   "picks": {
     "seasonal_0092_awards2018_5": {"2": {"choose": true, "ask": "Your vote for school MVP goes to..."}},

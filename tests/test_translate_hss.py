@@ -1371,6 +1371,15 @@ end
         self.assertEqual(notices, {f'+{p} points!' for p in hss.CHALLENGE_POINTS})
         self.assertEqual(self.result(record), (hss.CHALLENGE_DONE, '32 points! 2 stars!'))
 
+    def test_a_blank_of_any_length_takes_the_answer_once(self):
+        question = self.SCRIPT[self.SCRIPT.rindex('score = hss.showChallenge'):self.SCRIPT.index('hss.endChallenge')]
+        SCRIPTS['edu.lua'] = self.SCRIPT.replace(question, ''.join(
+            question.replace('A __ of style.', blank) for blank in ('A ___ of style.', 'A ____ of taste.', 'A real __ !')))
+        _, record = self.play(['repetitive', 'model', 'model', 'model'])
+        texts = [e.get('text') for e in record]
+        for said in ('A model of style.', 'A model of taste.', 'A real model!'):
+            self.assertIn(said, texts)
+
     @staticmethod
     def result(record):
         shown = [(e['title'], e['text']) for e in record if e['kind'] == 'message' and e['title'] == hss.CHALLENGE_DONE]

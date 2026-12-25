@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Skate of Emergency (Cliques batch C1, 2026-12-05): $HSS_SKATEBOARDER goes after a Rawkster Energy Drinks sponsorship: a halfpipe on campus, a skate video, a new attitude for the scouts, a new board, and the big trick.",
   "scenes": {
     "outro_skater_1_1": {
@@ -33,7 +34,7 @@
     },
     "outro_skater_1_5": {
       "music": "music_romance_upbeat",
-      "narration": ["While $HSS_SKATEBOARDER keeps practicing, you run out to buy a new deck."],
+      "narration": ["While $HSS_SKATEBOARDER waits with the talent scouts, you run out to buy a new deck."],
       "lines": {
         "5": {"music": "music_romance_tense_electronic"}
       }

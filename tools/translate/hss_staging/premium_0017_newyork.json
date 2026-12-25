@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Autumn in New York (Events batch P1, 2026-12-05): Autumn's photograph is a finalist in Georgina Ikemura's contest, and Payton turns the trip into a class trip: the Statue of Liberty, Central Park, the Film Forum and the ballet, Cronuts, a Broadway show, a wild cab ride, the gallery show, and a mentor.",
   "picks": {"premium_0017_newyork_8": {"2": {"as": "premium_0017_newyork_7/2"}}},
   "scenes": {
@@ -41,7 +42,7 @@
     },
     "intro_premium_0017_newyork_5": {
       "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_upbeat",
-      "narration": ["You hand the extra seats to Autumn, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+      "narration": ["You hand the extra seats to Autumn, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME}."]
     },
     "outro_premium_0017_newyork_5": {
       "bg": "ch:bgz_romance_int_theater_night", "music": "music_romance_upbeat",
@@ -63,7 +64,7 @@
     "intro_premium_0017_newyork_7": {
       "bg": "gallery/night", "music": "music_romance_upbeat",
       "lines": {
-        "2": {"narration": ["You, {QUEST_CHAR_2_NAME} and the others follow her in."]}
+        "2": {"narration": ["You, {QUEST_CHAR_2_NAME}, and the others follow her in."]}
       }
     },
     "outro_premium_0017_newyork_7": {

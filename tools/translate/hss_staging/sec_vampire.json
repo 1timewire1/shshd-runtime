@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Stake Out (Cliques batch C1, 2026-12-05): Julian is sure the new classmate $HSS_VAMPIRE is a vampire: a garlic dinner at Julian's, a party, a blood drive and its juice, a talk in the school basement, and a shelf only $HSS_VAMPIRE can lift.",
   "scenes": {
     "outro_sec_vampire_1_1": {
@@ -43,7 +44,7 @@
     },
     "intro_sec_vampire_1_5": {
       "music": "music_romance_action_fun",
-      "narration": ["You round up three volunteers: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME}."]
+      "narration": ["You round up three volunteers: {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME}."]
     },
     "outro_sec_vampire_1_5": {
       "music": "music_romance_hijinks",

@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "The Iron Warrior (Cliques batch C1, 2026-12-05): $HSS_JOCK trains for the Iron Warrior Challenge: a race on the track, new archery targets, fencing practice in the gym, last year's injury, and the challenge itself.",
   "scenes": {
     "outro_jock_1_1": {
@@ -33,7 +34,7 @@
     },
     "intro_jock_1_6": {
       "bg": "field", "music": "music_romance_adventurous",
-      "narration": ["On the day of the Iron Warrior Challenge, you bring {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME} and {QUEST_CHAR_3_NAME} to cheer $HSS_JOCK on."]
+      "narration": ["On the day of the Iron Warrior Challenge, you bring {QUEST_CHAR_1_NAME}, {QUEST_CHAR_2_NAME}, and {QUEST_CHAR_3_NAME} to cheer $HSS_JOCK on."]
     },
     "outro_jock_1_6": {
       "music": "music_romance_tense_action",

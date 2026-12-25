@@ -1,4 +1,5 @@
 {
+  "revision": 1,
   "about": "Bring The Cheer (Cliques batch C1, 2026-12-05): $HSS_CHEERLEADER builds a squad for a cheerleading competition: a tryout space, a recruitment party, a date auction, who goes on top of the pyramid, and the routine itself.",
   "picks": {
     "sec_cheerleader_5": {"3": {"gender": "male"}},
