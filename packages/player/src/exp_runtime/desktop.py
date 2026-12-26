@@ -4105,7 +4105,7 @@ class Desktop:
             if hd_frame:
                 self.window.blit(pygame.transform.smoothscale(hd_badge, self.picture_frame.size), self.picture_frame)
             else:
-                lift = round((self._frame_tall - FRAME_UNITS[1]) / 2 * scale)
+                lift = round(self._badge_drop() * scale)
                 self._blit_part(hd_badge, pygame.Rect(frame.x, frame.y + lift, round(FRAME_UNITS[0] * scale),
                                                       round(FRAME_UNITS[1] * scale)), frame, self.BADGE_REGION)
         if hd_pause:
@@ -5045,6 +5045,13 @@ class Desktop:
         if self._hd_frame_shape():
             return 0
         return (self.__dict__.get('_frame_tall', FRAME_UNITS[1]) - FRAME_UNITS[1]) * self.INPUT_LIFT_SHARE
+
+    def _badge_drop(self):
+        """Units the scene label's tab is drawn below HD's place in a taller frame: half the height the frame adds, or
+        over the name entry what the box keeps (_input_lift), so it stays above the box as on HD's; centred, it covered
+        the box's question."""
+        added, pending = self._frame_tall - FRAME_UNITS[1], self.session.pending
+        return added - self._input_lift() if pending is not None and pending.name == 'text_input' else added / 2
 
     def _scene_card(self, lift):
         """Where HD's frame drawn over the scene goes (the look picker, the loading band): at the story's scale with the

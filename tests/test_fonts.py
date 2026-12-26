@@ -42,6 +42,14 @@ class FontTests(unittest.TestCase):
         with self.assertRaisesRegex(FontError, 'no defined glyph'):
             layout_text(self.font, 'Q', 100, self.style)
 
+    def test_an_accented_letter_the_font_lacks_shows_as_its_plain_letter(self):
+        # The APK's fonts are ASCII only: a Story Correction's accent stopped the episode in a library without SHS HD.
+        self.assertEqual(self.font.glyph('\u00c0'), self.font.glyph('A'))
+        self.assertEqual(layout_text(self.font, '\u00c0V', 100, self.style).width,
+                         layout_text(self.font, 'AV', 100, self.style).width)
+        with self.assertRaisesRegex(FontError, 'no defined glyph'):
+            self.font.glyph('\u00d1')         # (its plain letter isn't there either)
+
     def test_low_control_bytes_degrade_to_an_invisible_space_width_gap(self):
         # Real HD episode dialogue embeds bytes like U+0019 exactly where
         # punctuation reads naturally ("Ben\x19s girlfriend") -- this font

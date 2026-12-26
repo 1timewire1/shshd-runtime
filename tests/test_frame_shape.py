@@ -187,6 +187,25 @@ class PauseMenuAspectTests(unittest.TestCase):
         self.assertEqual(list(ASPECT_NAMES), list(frame_shape.CHOICES))
 
 
+class SceneLabelTests(unittest.TestCase):
+    """Where the scene label's tab goes in a taller frame (Desktop._badge_drop)."""
+
+    def drop(self, name, tall):
+        from exp_runtime.desktop import Desktop
+        ui = SimpleNamespace(_frame_width=384, _frame_tall=tall, INPUT_LIFT_SHARE=Desktop.INPUT_LIFT_SHARE,
+                             session=SimpleNamespace(pending=name and SimpleNamespace(name=name)))
+        ui._hd_frame_shape = lambda: Desktop._hd_frame_shape(ui)
+        ui._input_lift = lambda: Desktop._input_lift(ui)
+        return Desktop._badge_drop(ui), ui._input_lift()
+
+    def test_it_is_centred_over_a_line_and_goes_up_with_the_name_entry(self):
+        for name in ('dialogue', None):
+            self.assertEqual(self.drop(name, 812)[0], 150)
+        drop, lift = self.drop('text_input', 812)
+        self.assertEqual(drop, 300 - lift)              # (as far above the box as in HD's own frame)
+        self.assertEqual(self.drop('text_input', 512)[0], 0)
+
+
 if __name__ == '__main__':
     unittest.main()
 

@@ -39,6 +39,10 @@
 
 - On a tall phone, a save made on a very long line (one that needs a second bubble even there) could not be loaded
   again. It now saves properly, and such saves made before this load too.
+- Without SHS HD (a library from the Android app alone), a line with an accented letter stopped its episode with an error:
+  four Story Corrections put one in ("4: Paige's Thanksgiving Party" and three others). The Android app's fonts have no
+  accents, so the letter now shows without one.
+- On a phone, a scene label no longer covers "Enter your name" (The Bright Lights): it goes up with the box.
 - King of Diss's and Dancing Queen's music games say "Click to start" (or Tap, or Press A) and how to pick the items,
   instead of the phone's OK and number keys, as New Rules' other stories already did.
 - In High School Story's bubble rounds with a third target, the score bar no longer covers that target's word.

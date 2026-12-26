@@ -8,6 +8,7 @@ from dataclasses import KW_ONLY, dataclass, field, replace
 import math
 import re
 import shlex
+from unicodedata import normalize
 
 from .exp import ContentError
 
@@ -114,6 +115,11 @@ class BitmapFont:
             # The native font table leaves absent advances uninitialized;
             # there is no verified replacement-glyph or system-font fallback.
             if code >= 0x20:
+                # shshd-runtime: the APK's fonts are plain ASCII, and a corrected or translated line can have an accented
+                # letter; without SHS HD's fonts it shows without the accent, rather than stopping the story.
+                plain = self.glyphs.get(ord(normalize('NFD', character)[0]))
+                if plain is not None:
+                    return plain
                 raise FontError(f'{self.face}: no defined glyph for U+{ord(character):04X}') from None
             # Real HD episode dialogue (confirmed, not hypothetical: three
             # separate episodes) embeds low control-range bytes exactly

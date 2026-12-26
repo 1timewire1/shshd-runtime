@@ -261,6 +261,7 @@ class TestChannelTests(unittest.TestCase):
             self.assertEqual(self.finish(channel.do_options('episodes'))['page'], 'data:episodes')
             # (iPad, 2026-12-11: an unknown name opened a page the menu couldn't draw, which stopped the app)
             self.assertFalse(self.finish(channel.do_options('back'))['ok'])
+            self.assertFalse(self.finish(channel.do_options('data:names'))['ok'])     # (its own row fills it in)
             self.assertEqual(self.finish(channel.do_options('data:library'))['page'], 'data:library')
 
     def test_pick_and_act_work_the_tick_lists(self):

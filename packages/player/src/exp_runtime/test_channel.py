@@ -1142,7 +1142,7 @@ class Commands:
         episodes, progress, sync, or a screen name (options:marks, data:episodes, choice:start_in). On the main menu,
         its Options; in a story, the pause menu's (it opens first; Data Management is the main menu's only)."""
         page = rest.strip().lower()
-        from .desktop_pause_hd import PAGES
+        from .desktop_pause_hd import DATA_TITLES, PAGES
         if page and page not in self.PAGE_NAMES and page not in PAGES and page not in ('options', 'pause', 'help', 'player') \
                 and ':' not in page:
             # (iPad, 2026-12-11: `options back` opened a page named "back", and drawing it stopped the app)
@@ -1163,7 +1163,12 @@ class Commands:
             pause = app.app_screens.options.menu
         else:
             pause = self._main_options().pause
-        pause.open(self.PAGE_NAMES.get(page, page) if page and page != 'options' else 'options')
+        target = self.PAGE_NAMES.get(page, page) if page and page != 'options' else 'options'
+        if target.startswith('data:') and not any(target in pages for pages in (
+                DATA_TITLES, getattr(pause, 'row_pages', ()), getattr(pause, 'text_pages', ()))):
+            # (Edit Names, Restore Progress: their own row fills them in; drawn without, they stopped the app)
+            return dict(ok=False, error=f'{target} opens from its own row: `options data:progress`, then `press` it')
+        pause.open(target)
         result = yield from self._settled(0.5)
         return dict(result, page=pause.state.screen)
 
