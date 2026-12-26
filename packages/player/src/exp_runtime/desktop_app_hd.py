@@ -607,7 +607,7 @@ class AppOptions:
 
     def back_up(self):
         """Back Up Progress: one file for both games (the first button), or a file for each."""
-        self.ask = ('Back Up Progress', f'The saved games, Decision Trees and names of {self.titles()}: in one file, '
+        self.ask = ('Back Up Progress', f'The saved games, Decision Trees, mini-game scores and names of {self.titles()}: in one file, '
                     'or a file for each game?', ('Combined', 'Separate'),
                     (lambda: self.start_back_up(True), lambda: self.start_back_up(False)))
 
@@ -753,7 +753,8 @@ class AppOptions:
                     f'Decision Trees back, and {titles}\'s names go back to the backup\'s. Every other episode keeps its '
                     f'progress. The current progress is backed up first.{skipped}')
         else:
-            text = (f'The saved games, Decision Trees and names of {titles} will be replaced by the backup\'s from '
+            scores = ', mini-game scores' if manifest.get('mini_games') else ''
+            text = (f'The saved games, Decision Trees{scores} and names of {titles} will be replaced by the backup\'s from '
                     f'{when}. The current progress is backed up first.{skipped}')
         self.confirm('Restore Progress?', text, 'Restore', lambda: app.start_data_job('Restoring progress', job, done))
 

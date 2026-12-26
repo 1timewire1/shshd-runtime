@@ -519,6 +519,10 @@ class ArcadeStore:
 
     def __init__(self, directory):
         self.path = Path(directory) / FILE
+        self.read()
+
+    def read(self):
+        """As the file has it now: a run on screen writes over what a sync or restore brought in meanwhile otherwise."""
         self.games = {}
         try:
             data = json.loads(self.path.read_text('utf-8'))
@@ -543,6 +547,7 @@ class ArcadeStore:
 
     def keep_best(self, key, number, total):
         """Keep the run as the best if it is: by its total, then its round. Whether it was."""
+        self.read()
         best = self.best(key)
         if total <= 0 or (best is not None and (total, number) <= (best['total'], best['round'])):
             return False
@@ -554,7 +559,27 @@ class ArcadeStore:
         self.games = {}
         self.write()
 
+    def take(self, games, *, merge):
+        """A backup's scores in place of these, or with `merge` (a sync's) in with them: the better best of the two, and the
+        run left partway with the higher total."""
+        if not games and (merge or not self.games):
+            return
+        if not merge:
+            self.games = {}
+        other = ArcadeStore.__new__(ArcadeStore)
+        other.games = {key: entry for key, entry in games.items() if key in GAMES and isinstance(entry, dict)}
+        for key in other.games:
+            best, mine = other.best(key), self.best(key)
+            run, left = other.run(key), self.run(key)
+            entry = self.games.setdefault(key, {})
+            if best is not None and (mine is None or (best['total'], best['round']) > (mine['total'], mine['round'])):
+                entry['best'] = best
+            if run is not None and (left is None or run['total'] > left['total']):
+                entry['run'] = run
+        self.write()
+
     def keep_run(self, key, run):
+        self.read()
         entry = self.games.setdefault(key, {})
         if run == entry.get('run'):
             return

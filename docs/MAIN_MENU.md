@@ -943,6 +943,7 @@ game's episodes, or SHS's or CoD's own (not their add-on games'); `data_scope.ga
   backup (named after it; a version 2 bundle whose manifest names the game: `progress_bundle.GAME_VERSION`, which an
   older app refuses) and **Restore Progress** lists the game's backups and the library's whole ones ("whole library"),
   restoring only the game's part of either (`progress_bundle.restore_part`, `Application.restore_player_part`).
+  Mini-game scores and replays go too, and with Sync ([MINIGAMES.md](MINIGAMES.md) 10).
 - **Sync Devices:** sends the game alone (sync protocol 4, the hello's `scope`): its episodes, the add-ons they need,
   its progress and names, and with Options its own settings rather than the shared ones; the receiver replaces only
   that game's progress.

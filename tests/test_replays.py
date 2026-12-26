@@ -150,13 +150,13 @@ class ReplayTests(unittest.TestCase):
         self.store().forget('two')
         self.assertEqual([path.name for path in (self.directory / replays.FOLDER).iterdir()], [replays.FILE])
 
-    def test_the_list_drops_games_whose_episode_has_gone(self):
+    def test_games_of_an_episode_the_library_lacks_wait_for_it(self):
         self.keeper.look(self.story())
         library = self.resources.library
         self.assertEqual([row['record'] for row in replays.listing(library)], ['one'])
         library.episodes = []
         self.assertEqual(replays.listing(library), [])
-        self.assertEqual(self.store().games, {})
+        self.assertEqual(len(self.store().games), 1)
 
     def test_a_game_that_cant_be_played_says_so(self):
         self.keeper.look(self.story())

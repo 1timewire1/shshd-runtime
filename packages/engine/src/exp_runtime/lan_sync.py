@@ -13,8 +13,9 @@ broadcasts without Apple's multicast entitlement, so an iPhone or iPad is found,
 payload when the header names one. The conversation (a sync is of one game or of both, owner 2026-10-30):
 
     sender   -> hello   {protocol, app, name, games, categories, backup, nonce}
-    receiver -> hello   {protocol, app, name, nonce, games, missing, error?}
-                        games: those it takes (it has their library); missing: those it lacks; an error ends it
+    receiver -> hello   {protocol, app, name, nonce, games, missing, takes?, error?}
+                        games: those it takes (it has their library); missing: those it lacks; takes: what it takes
+                        that a device before it wouldn't (the app's words; none from v1.2.2); an error ends it
     both     -> confirm {ok}                                   each person checks the other's name and the code
     sender   -> offer   {episodes: {game: [id]}, addons: {game: [{id, addon, revision}]}}
     receiver -> want    {episodes: {game: [id]}, addons: {game: [id]}}          (episodes and addons sent)
@@ -473,6 +474,8 @@ class SendSession(Session):
         if reply.get('error'):
             raise SyncError(str(reply['error']))
         taken = [game for game in reply.get('games', ()) if game in self.games]
+        takes = reply.get('takes') if isinstance(reply.get('takes'), list) else ()
+        self.provider.receiver_takes = frozenset(word for word in takes if isinstance(word, str))
         self.code = pairing_code(self.nonce, reply.get('nonce', ''))
         self._confirm(channel)
         wanted, wanted_addons = {}, {}
@@ -559,7 +562,8 @@ class ReceiveSession(Session):
         taken = [game for game in taken if game in offered]
         missing = [game for game in missing if game in offered]
         channel.send(dict(type='hello', protocol=PROTOCOL, app=self.app_version, name=self.name, nonce=self.nonce,
-                          games=taken, missing=missing, **(dict(error=error) if error else {})))
+                          games=taken, missing=missing, takes=list(getattr(self.host, 'TAKES', ())),
+                          **(dict(error=error) if error else {})))
         if error:
             raise SyncError(error)
         self.code = pairing_code(hello.get('nonce', ''), self.nonce)

@@ -14,6 +14,9 @@
   rounds, New Rules' rhyming games and the Xbox 360 prototype's Diss Battle, slot machine and leash. Each is kept the
   first time a story opens it and listed by game and episode with your best score. It's dealt afresh every time, and ends
   on your score instead of going on with the story. Ones you met before this update join the list when you meet them again.
+- **Mini-game scores in backups and Sync**: Back Up Progress and Restore Progress carry the Mini-Games page's scores and
+  games. Sync Devices keeps the better score of the two devices and adds the games the other lacks. Backups that hold
+  them need this version to restore; syncing with v1.2.2 still works, without them.
 - **Dark Mode** (Options › Display, off by default): Surviving High School's and Cause of Death's own looks on dark cards
   with light text: the menus, lists, windows and game chooser, and in stories the dialogue box, choices, name entry,
   messages, look picker, Decision Tree and Faceplace. Buttons, borders, portraits, scenes and title screens keep their

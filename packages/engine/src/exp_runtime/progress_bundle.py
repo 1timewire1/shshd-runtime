@@ -8,7 +8,8 @@ and merges it (`merge_bundle`: each episode it holds replaces that episode's sav
 A bundle holds `manifest.json` (what it is and what it holds), `player.json` (the library's name tables, its warp
 lock and its finished episodes, PLAYER_KEYS) and the library's own progress files (FOLDERS and FILES), at their paths
 in the library. Options (shared by both games, in the app's settings.json) are in `options.json` only when a sync put
-them there: its backup of what it would overwrite, or what it sends.
+them there: its backup of what it would overwrite, or what it sends. The Mini-Games page's scores and the games kept
+to play again go as minigame_progress.py's own members.
 """
 from datetime import datetime
 import json
@@ -18,12 +19,17 @@ import shutil
 import tempfile
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
+from . import minigame_progress
+
 FORMAT, VERSION = 'shshd-progress', 1
 # shshd-runtime (owner, 2026-12-09; ROADMAP 3.69): a game's own backup (Back Up Progress in a game: its `scope`, the
 # chooser key, in the manifest) is version 2, so an app from before them refuses it ("made by a newer version") rather
 # than restoring it as a whole library's, every other game's names cleared. A library's whole backup stays version 1.
 GAME_VERSION = 2
-VERSIONS = (VERSION, GAME_VERSION)
+# One with mini-games (minigame_progress.py; 2026-12-25) is version 3, whole or a game's: an app from before them refuses
+# files it doesn't know, and says it's from a newer version rather than that it's damaged.
+MINI_GAMES_VERSION = 3
+VERSIONS = (VERSION, GAME_VERSION, MINI_GAMES_VERSION)
 MANIFEST, PLAYER, OPTIONS = 'manifest.json', 'player.json', 'options.json'
 FOLDERS = ('saves', 'dtsaves', 'dtview')
 FILES = ('dtview_tree.json',)
@@ -77,12 +83,17 @@ def member_episode(name):
 
 
 
-def write_bundle(directory, game, player, titles, target, *, note='', keep=None, options=None, scope=None):
+def write_bundle(directory, game, player, titles, target, *, note='', keep=None, options=None, scope=None,
+                 mini_games=None):
     """Write the library's progress to `target` (a .zip, replaced whole); returns its manifest. `player` is the
     library's player.json data (PLAYER_KEYS are kept), `titles` {episode id: title} names the saved episodes. `keep`
     (a test of a progress file's path) leaves the others out; `options` (the shared options) go in `options.json`.
     `scope`: dict(key, title, packs) of the game the bundle is the own backup of (ROADMAP 3.69), with `keep` its files:
-    a version 2 bundle, restored to that game alone (restore_part)."""
+    a version 2 bundle, restored to that game alone (restore_part). `mini_games` (minigame_progress' owner test) says whose
+    mini-game scores and replays go; without it, a whole library's backup has them all and any other none."""
+    if mini_games is None and keep is None and scope is None:
+        mini_games = minigame_progress.everyone
+    mini, mini_files = minigame_progress.collect(directory, mini_games) if mini_games is not None else (None, [])
     files = [(name, path) for name, path in progress_files(directory) if keep is None or keep(name)]
     names = [name for name, _ in files]
     saved = saved_ids(names)
@@ -96,6 +107,8 @@ def write_bundle(directory, game, player, titles, target, *, note='', keep=None,
         manifest.update(version=GAME_VERSION, scope=scope['key'], title=scope['title'], packs=sorted(scope['packs']))
     elif keep is not None:
         manifest['partial'] = True      # some of the library's progress only (a sync's backup): restored by merging
+    if mini is not None:
+        manifest.update(version=MINI_GAMES_VERSION, mini_games=len(mini['endless']) + len(mini['replays']))
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=target.parent, prefix='.progress-', suffix='.zip', delete=False) as stream:
@@ -109,7 +122,9 @@ def write_bundle(directory, game, player, titles, target, *, note='', keep=None,
                                                ensure_ascii=False))
             if options is not None:
                 bundle.writestr(OPTIONS, json.dumps(options, ensure_ascii=False))
-            for name, path in files:
+            if mini is not None:
+                bundle.writestr(minigame_progress.DATA, json.dumps(mini, ensure_ascii=False))
+            for name, path in files + mini_files:
                 bundle.write(path, name)
         temporary.replace(target)
     finally:
@@ -142,7 +157,7 @@ def _checked(bundle, game):
     if manifest.get('game') != game:
         raise BundleError('That backup is of the other game')
     members = [info for info in bundle.infolist() if not info.is_dir()
-               and info.filename not in (MANIFEST, PLAYER, OPTIONS)]
+               and info.filename not in (MANIFEST, PLAYER, OPTIONS) and not minigame_progress.is_member(info.filename)]
     for info in members:
         if not MEMBER.fullmatch(info.filename) or any(part in ('.', '..') for part in info.filename.split('/')):
             raise BundleError(f'The backup holds an unexpected file: {info.filename}')
@@ -152,6 +167,10 @@ def _checked(bundle, game):
         raise BundleError('The backup has no names') from error
     if not isinstance(player, dict):
         raise BundleError('The backup has no names')
+    try:
+        minigame_progress.check(bundle)
+    except ValueError as error:
+        raise BundleError('The backup\'s mini-game scores are damaged') from error
     return manifest, members, {key: player[key] for key in PLAYER_KEYS if key in player}
 
 
@@ -204,6 +223,7 @@ def merge_bundle(directory, path, game):
                 (stage / info.filename).replace(target)
         finally:
             shutil.rmtree(stage, ignore_errors=True)
+        minigame_progress.take(directory, bundle, merge=True)
     for folder in (directory / 'dtsaves').glob('*') if (directory / 'dtsaves').is_dir() else ():
         if folder.is_dir() and not any(folder.iterdir()):
             folder.rmdir()
@@ -254,14 +274,16 @@ def restore_bundle(directory, path, game):
                 raise
         finally:
             shutil.rmtree(stage, ignore_errors=True)
+        minigame_progress.take(directory, bundle, merge=False)
     return manifest, player
 
 
-def restore_part(directory, path, game, owns):
+def restore_part(directory, path, game, owns, mini_games=lambda owner_id: False):
     """Restore one game's part of a bundle (Restore Progress in a game; owner, 2026-12-09, ROADMAP 3.69): `owns` tests a
     progress file's path (data_scope.DataScope.owns). The bundle's files the game owns replace the game's own: those the
     bundle lacks go too (a save made since), with the game's undo chains; a partial bundle (a sync's backup) replaces
-    only the episodes it holds, as merge_bundle does. Every other game's progress stays. Returns (manifest, its
+    only the episodes it holds, as merge_bundle does. Every other game's progress stays. `mini_games` tests whose mini-game
+    scores and replays are the game's (DataScope.owns_mini_game). Returns (manifest, its
     player.json data: all of it, for the caller to take the game's part of)."""
     directory = Path(directory)
     with ZipFile(path) as bundle:
@@ -288,6 +310,7 @@ def restore_part(directory, path, game, owns):
                 (stage / info.filename).replace(target)
         finally:
             shutil.rmtree(stage, ignore_errors=True)
+        minigame_progress.take(directory, bundle, merge=merging, owner=mini_games)
     for folder in (directory / 'dtsaves').glob('*') if (directory / 'dtsaves').is_dir() else ():
         if folder.is_dir() and not any(folder.iterdir()):
             folder.rmdir()
@@ -303,9 +326,11 @@ SET_FORMAT = 'shshd-progress-set'
 def write_set(target, bundles, *, note=''):
     """Write a set of bundles ({game: its bundle's file}) to `target`, replaced whole; returns its manifest."""
     games = sorted(bundles)
-    manifest = dict(format=SET_FORMAT, version=VERSION, created=datetime.now().isoformat(timespec='microseconds'),
-                    note=note, games=games, saved={game: len(read_manifest(bundles[game]).get('saved', ()))
-                                                    for game in games})
+    held = {game: read_manifest(bundles[game]) for game in games}
+    manifest = dict(format=SET_FORMAT, created=datetime.now().isoformat(timespec='microseconds'),
+                    note=note, games=games, version=max(entry['version'] for entry in held.values()),
+                    mini_games=sum(entry.get('mini_games', 0) for entry in held.values()),
+                    saved={game: len(entry.get('saved', ())) for game, entry in held.items()})
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=target.parent, prefix='.progress-', suffix='.zip', delete=False) as stream:
@@ -330,7 +355,7 @@ def read_backup(path):
     except (OSError, KeyError, BadZipFile, ValueError) as error:
         raise BundleError(f'Not a progress backup: {Path(path).name}') from error
     if isinstance(manifest, dict) and manifest.get('format') == SET_FORMAT:
-        if manifest.get('version') != VERSION:
+        if manifest.get('version') not in VERSIONS:
             raise BundleError(f'{Path(path).name} was made by a newer version of this app')
         if not isinstance(manifest.get('games'), list) or not isinstance(manifest.get('saved'), dict):
             raise BundleError(f'Not a progress backup: {Path(path).name}')

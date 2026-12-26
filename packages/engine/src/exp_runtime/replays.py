@@ -63,18 +63,21 @@ class ReplayStore:
 
     def __init__(self, directory):
         self.folder = Path(directory) / FOLDER
+        self.read()
+
+    def read(self):
         self.games = {}
         try:
             data = json.loads((self.folder / FILE).read_text('utf-8'))
             games = data['games'] if data['version'] == 1 else {}
-            self.games = {key: entry for key, entry in games.items() if self._good(key, entry)}
+            self.games = {key: entry for key, entry in games.items() if self.good(key, entry)}
         except FileNotFoundError:
             pass
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             logging.warning('Could not read the kept mini-games: %s', error)
 
     @staticmethod
-    def _good(key, entry):
+    def good(key, entry):
         if not (isinstance(entry, dict) and key.isalnum() and entry.get('kind') in KINDS
                 and all(type(entry.get(k)) is str for k in ('record', 'place', 'name'))):
             return False
@@ -83,7 +86,7 @@ class ReplayStore:
             entry['best'] = None
         return True
 
-    def _path(self, key):
+    def path(self, key):
         return self.folder / (key + SUFFIX)
 
     def write(self):
@@ -102,7 +105,7 @@ class ReplayStore:
                 temporary = Path(raw.name)
                 with gzip.GzipFile(fileobj=raw, mode='wb', compresslevel=5) as stream:
                     stream.write(json.dumps(state, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
-            temporary.replace(self._path(key))
+            temporary.replace(self.path(key))
             temporary = None
         finally:
             if temporary is not None:
@@ -112,18 +115,37 @@ class ReplayStore:
 
     def state(self, key):
         try:
-            return json.loads(gzip.decompress(self._path(key).read_bytes()))
+            return json.loads(gzip.decompress(self.path(key).read_bytes()))
         except (OSError, ValueError, EOFError) as error:
             raise SaveError(f'Cannot play it again: {error}') from error
 
     def keep_best(self, key, value, text):
         """Keep a play as the game's best if it is. Whether it was."""
+        self.read()                     # (a sync or restore may have changed it since the game opened)
         entry = self.games.get(key)
         if entry is None or (entry['best'] is not None and value <= entry['best']['value']):
             return False
         entry['best'] = dict(value=value, text=text)
         self.write()
         return True
+
+    def take(self, games, read):
+        """Add another library's games (a backup's or a sync's; read(key), a game's save): one held already only gets the
+        better best of the two."""
+        held = {(entry['record'], entry['place']): entry for entry in self.games.values()}
+        for key, entry in games.items():
+            mine = held.get((entry['record'], entry['place']))
+            if mine is None:
+                save = read(key)
+                while key in self.games:        # (one moved to a newer build of its episode keeps its old build's key)
+                    key += 'a'
+                self.folder.mkdir(parents=True, exist_ok=True)
+                self.path(key).write_bytes(save)
+                self.games[key] = {name: entry.get(name) for name in ('kind', 'record', 'place', 'name', 'best')}
+            elif entry.get('best') and (mine['best'] is None or entry['best']['value'] > mine['best']['value']):
+                mine['best'] = entry['best']
+        if games:
+            self.write()
 
     def reset_bests(self):
         if any(entry['best'] for entry in self.games.values()):
@@ -135,7 +157,7 @@ class ReplayStore:
         """An episode's games go with it."""
         gone = [key for key, entry in self.games.items() if entry['record'] in records]
         for key in gone:
-            self._path(key).unlink(missing_ok=True)
+            self.path(key).unlink(missing_ok=True)
             del self.games[key]
         if gone:
             self.write()
@@ -296,12 +318,12 @@ class ReplaySession(Session):
 
 
 def listing(library):
-    """A library's kept games by episode, as it lists them: [dict(key, kind, record, name, best)]. Games whose episode has
-    gone go too."""
-    store = ReplayStore(library.directory)
+    """A library's kept games by episode, as it lists them: [dict(key, kind, record, name, best)]. Those of an episode it
+    lacks wait for it, as saved games do (a backup restored before its episodes are added)."""
     order = {record['id']: index for index, record in enumerate(library.episodes)}
-    store.forget(*{entry['record'] for entry in store.games.values()} - set(order))
-    return sorted((dict(entry, key=key) for key, entry in store.games.items()), key=lambda entry: order[entry['record']])
+    games = ReplayStore(library.directory).games
+    return sorted((dict(entry, key=key) for key, entry in games.items() if entry['record'] in order),
+                  key=lambda entry: order[entry['record']])
 
 
 def open_session(library, key):
@@ -311,7 +333,6 @@ def open_session(library, key):
         raise SaveError("That game isn't kept any more.")
     record = store.games[key]['record']
     if not any(episode['id'] == record for episode in library.episodes):
-        store.forget(record)
         raise SaveError("That game's episode isn't here any more.")
     resources = library.open_episode(record)
     resources.check_addons()

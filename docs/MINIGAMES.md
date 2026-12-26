@@ -628,3 +628,19 @@ machine and leash (`replays.KINDS`).
 - **Apart from stories**, as an Endless run is (`Session.arcade`), and with no Decision Tree or Faceplace.
 - **Going.** An episode's games go when it's deleted, and with Delete All Saves; a newer build with the same scripts takes
   them over, as it does the saves. Reset Scores clears their bests and keeps the games.
+- **Waiting.** Games of an episode the library lacks (a backup restored before it's imported) wait for it, unlisted.
+
+## 10. Backups and Sync (shshd-runtime)
+
+Endless' scores and the replays go with a game's progress (`minigame_progress.py`): in a progress bundle, `mini_games.json`
+(both lists) and each kept game's save at `replays/<key>.json.gz`.
+
+- **Back Up Progress** takes them all, or inside a game, that game's: a replay is its episode's game's, and Endless' scores
+  are SHS's own, whichever game's art they use. **Restore Progress** puts them back as they were; a backup without any
+  leaves the device's alone. Damaged ones are refused before anything changes.
+- **Sync** (with Saved Games & Trees) adds and never takes away: the better best of the two devices, the run left partway with
+  the higher total, and the kept games the receiver lacks. So a "before sync" backup needn't hold any.
+- **Older versions.** v1.2.2 and earlier refuse files they don't know. A bundle with mini-games is version 3
+  (`progress_bundle.MINI_GAMES_VERSION`), which they leave out of their Restore list; one without is the same as before. In a
+  sync the receiver's hello says what it takes (`takes`, `ReceiveHost.TAKES`), and an older one, which says nothing, is
+  sent the rest without them. The protocol is still 4.

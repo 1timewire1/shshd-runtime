@@ -1609,6 +1609,8 @@ class Application:
         titles = {record['id']: record['titles'][0] for record in library.episodes}
         if own:
             keep = bundle.get('keep')               # (a "before sync" backup's: what the sync replaces of the game's)
+            if keep is None:
+                bundle['mini_games'] = scope.owns_mini_game
             bundle.update(keep=scope.owns if keep is None else (lambda name: keep(name) and scope.owns(name)),
                           scope=dict(key=scope.key, title=scope.title, packs=scope.packs))
         return target, write_bundle(library.directory, library.game_id, player, titles, target, note=note, **bundle)
@@ -1624,6 +1626,7 @@ class Application:
         count = len(manifest['saved'])
         # (The Decision Trees go too, as Restore's question says: roadmap 9.11, owner 2026-11-19.)
         trees = ', the Decision Trees' if manifest.get('trees') else ''
+        trees += ', the mini-game scores' if manifest.get('mini_games') else ''
         self.shell.notify('Progress Backed Up', f'{count} saved game{"s" if count != 1 else ""} of '
                           f'{manifest.get("title") or self.title_of(None)}{trees} and the names went to '
                           f'{self.folder_text(path.parent)}, as "{path.stem}".')
@@ -1706,7 +1709,8 @@ class Application:
                     f'and {title}\'s names go back to the backup\'s. Every other episode keeps its progress. Your '
                     f'current progress of {title} is backed up first.')
         else:
-            text = (f'The saved games, Decision Trees and names of {title} will be replaced by the backup\'s from '
+            scores = ', mini-game scores' if manifest.get('mini_games') else ''
+            text = (f'The saved games, Decision Trees{scores} and names of {title} will be replaced by the backup\'s from '
                     f'{when}{part}. Your current progress of {title} is backed up first.')
         self.shell.confirm('Restore Progress?', text, 'Restore', run)
 
@@ -1719,7 +1723,7 @@ class Application:
         if scope is not None and not scope.whole:
             self.back_up_progress(library, player, note='before restore', scope=scope)
             self.progress_text = 'Restoring...'
-            return (*restore_part(library.directory, path, library.game_id, scope.owns), None, scope)
+            return (*restore_part(library.directory, path, library.game_id, scope.owns, scope.owns_mini_game), None, scope)
         restored = bundle_options(path)
         self.back_up_progress(library, player, note='before restore',
                               options={key: options[key] for key in restored if key in options}

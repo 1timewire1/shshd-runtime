@@ -17,6 +17,7 @@ from typing import Callable
 from .content import progress_ids
 from .game_chooser import addon_packs, is_addon_episode
 from .games import GAMES
+from .minigame_progress import ENDLESS
 from .progress_bundle import SHARED_TREE, member_episode
 
 _UNSAFE = re.compile(r'[<>"|?*\x00-\x1f]')
@@ -57,6 +58,11 @@ class DataScope:
     def owns_id(self, episode_id):
         """Whether an episode id's progress (finished, trophies, played, lines read, saves) is the game's."""
         return self.whole or episode_id in self.ids
+
+    def owns_mini_game(self, owner_id):
+        """Whether a mini-game's score or kept game is the game's (minigame_progress' owners): an episode's, or Endless',
+        which are SHS's own."""
+        return self.base if owner_id == ENDLESS else self.owns_id(owner_id)
 
     def owns(self, name):
         """Whether a progress file (a path under the library, `saves/<id>.shs-save.json`, `dtsaves/<id>/...`,

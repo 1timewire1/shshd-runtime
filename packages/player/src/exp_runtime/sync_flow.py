@@ -539,10 +539,14 @@ def library_files(directory):
     return files
 
 
+MINI_GAMES = 'mini_games'       # the Mini-Games page's scores and replays (minigame_progress.py): v1.2.2 refuses a bundle with them
+
+
 class SendProvider:
     """What the sender sends (lan_sync.SendSession's provider), from each game's library."""
 
     scope = None                        # (a game's: data_scope.DataScope; set by __init__)
+    receiver_takes = frozenset()        # what the receiver says it takes beyond v1.2.2 (ReceiveHost.TAKES; SendSession sets it)
 
     def __init__(self, app, categories, games=None, scope=None):
         self.app, self.categories = app, set(categories)
@@ -644,6 +648,7 @@ class SendProvider:
         return offer
 
     def items(self, games, wanted, addons=None):
+        from .minigame_progress import everyone
         from .progress_bundle import write_bundle
         clear_stale_stages(self.app.library_path(games[0]))
         folder = self.folder = Path(tempfile.mkdtemp(prefix='.sync-send-', dir=self.app.library_path(games[0])))
@@ -655,7 +660,9 @@ class SendProvider:
                 titles = {record['id']: record['titles'][0] for record in library.episodes}
                 owns = self.scope.owns if self.scope is not None else (lambda name: True)
                 write_bundle(library.directory, game, player, titles, bundle, note='sync',
-                             keep=lambda name: progress and owns(name), options=self.options)
+                             keep=lambda name: progress and owns(name), options=self.options,
+                             mini_games=((everyone if self.scope is None else self.scope.owns_mini_game)
+                                         if progress and MINI_GAMES in self.receiver_takes else None))
                 items.append(('progress', f'{game}/progress.zip', bundle))
                 records = {record['id']: record for record in library.episodes}
                 for index, key in enumerate(wanted.get(game) or ()):
@@ -680,6 +687,8 @@ class SendProvider:
 
 class ReceiveHost:
     """What the receiver does with a sync (lan_sync.ReceiveSession's host)."""
+
+    TAKES = (MINI_GAMES,)
 
     def __init__(self, flow):
         self.flow, self.app = flow, flow.app
@@ -753,13 +762,16 @@ class ReceiveHost:
                     app.back_up_progress(library, app.player_data(state), note='before sync', keep=overwritten(bundle),
                                          options=kept or None)
             if scope is not None:
-                manifest, player = restore_part(library.directory, bundle, library.game_id, scope.owns)
+                manifest, player = restore_part(library.directory, bundle, library.game_id, scope.owns,
+                                                scope.owns_mini_game)
             else:
                 manifest, player = merge_bundle(library.directory, bundle, library.game_id)
             self.flow.pending[library.game_id] = (player, options, hello.get('scope'))
             if 'progress' in hello.get('categories', ()):
                 count = len(manifest.get('saved', ()))
                 parts.append(f'{count} saved game{"s" if count != 1 else ""}')
+                if manifest.get('mini_games'):
+                    parts.append('the mini-game scores')
             if 'names' in hello.get('categories', ()):
                 parts.append('the names')
             if options:

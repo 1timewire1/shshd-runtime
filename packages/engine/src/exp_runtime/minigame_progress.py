@@ -1,0 +1,75 @@
+"""shshd-runtime: the Mini-Games page's scores and games in a progress bundle (ROADMAP 3.81 stage 6; progress_bundle.py):
+Endless' bests and runs (arcade.py) and the stories' games kept to play again (replays.py).
+
+A bundle holds them as DATA (`endless`, arcade.json's games; `replays`, the replay list's) and each kept game's save at
+`replays/<key>.json.gz`. A restore puts them back as they were; a sync adds what the device lacks and keeps the better of
+two bests, so neither side loses a score.
+
+`owner` tests say whose go: an episode id, or ENDLESS (SHS's own, whichever game's art a mini-game uses)."""
+import json
+import re
+from zipfile import BadZipFile
+import zlib
+
+from .arcade import ArcadeStore
+from .replays import FOLDER, SUFFIX, ReplayStore
+
+DATA = 'mini_games.json'
+ENDLESS = '*endless'
+MEMBER = re.compile(re.escape(FOLDER) + r'/([a-z0-9]+)' + re.escape(SUFFIX))
+
+
+def everyone(owner_id):
+    return True
+
+
+def collect(directory, owner=everyone):
+    """What a bundle carries: (DATA's contents, [(name in the bundle, file)]), or (None, []) with nothing to carry."""
+    store = ReplayStore(directory)
+    replays = {key: entry for key, entry in store.games.items() if owner(entry['record']) and store.path(key).is_file()}
+    endless = ArcadeStore(directory).games if owner(ENDLESS) else {}
+    if not replays and not endless:
+        return None, []
+    return dict(endless=endless, replays=replays), [(f'{FOLDER}/{key}{SUFFIX}', store.path(key)) for key in replays]
+
+
+def is_member(name):
+    return name == DATA or MEMBER.fullmatch(name) is not None
+
+
+def read(bundle):
+    """A bundle's DATA, or None for one without (or an older app's)."""
+    try:
+        data = json.loads(bundle.read(DATA))
+    except KeyError:
+        return None
+    if not isinstance(data, dict) or not all(isinstance(data.get(key), dict) for key in ('endless', 'replays')):
+        raise ValueError('The mini-game scores are damaged')
+    return data
+
+
+def check(bundle):
+    """Raise ValueError if a bundle's scores or kept games are damaged: before anything of the library changes."""
+    read(bundle)
+    for name in filter(MEMBER.fullmatch, bundle.namelist()):
+        try:
+            bundle.read(name)
+        except (BadZipFile, OSError, zlib.error) as error:
+            raise ValueError(f'{name} is damaged') from error
+
+
+def take(directory, bundle, *, merge, owner=everyone):
+    """Put a bundle's (an open ZipFile's) scores and kept games into the library: in place of `owner`'s own, or with
+    `merge` in with them. A bundle without any changes nothing."""
+    data = read(bundle)
+    if data is None:
+        return
+    if owner(ENDLESS):
+        ArcadeStore(directory).take(data['endless'], merge=merge)
+    held = {match[1] for match in map(MEMBER.fullmatch, bundle.namelist()) if match}
+    store = ReplayStore(directory)
+    if not merge:
+        store.forget(*{entry['record'] for entry in store.games.values() if owner(entry['record'])})
+    store.take({key: entry for key, entry in data['replays'].items()
+                if key in held and store.good(key, entry) and owner(entry['record'])},
+               lambda key: bundle.read(f'{FOLDER}/{key}{SUFFIX}'))
