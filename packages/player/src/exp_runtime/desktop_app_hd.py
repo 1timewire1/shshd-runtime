@@ -1402,7 +1402,7 @@ class AppScreens:
             self.row_x = 0.
             self._row_fling().stop()
         drawn = getattr(self, 'draw_' + screen)(app, layer)
-        if screen == 'choice' and drawn is not None:
+        if screen in ('choice', 'minigames') and drawn is not None:
             layer = drawn           # (a list's own clear layer, as draw_choice hands it on: All Episodes, owner 2026-12-09)
         now = time.monotonic() * 1000
         if self.last is not None and self.last[0] != screen:
@@ -1632,6 +1632,7 @@ class AppScreens:
     # stories' own games kept to play again (replays.py): a row for each kind, its episodes, an episode's games.
     minigame_rows = ()                  # arcade.listing's, read as the page opens
     replay_rows = ()                    # Application.replay_rows'
+    minigame_pictures = {}              # minigame_picture's (a page's own dict, made as it opens)
     minigame_view = ()                  # the replay list open: (kind) or (kind, game, record); () the page itself
     minigame_ask = None                 # the question over the page: a game's key (Continue or New Run), or 'reset'
     minigame_list = None                # the rows' scroll (ScrollList)
@@ -1702,22 +1703,32 @@ class AppScreens:
         kind, *episode = self.minigame_view
         self.open_replays(*((kind,) if episode else ()))
 
+    minigame_kept = None                # draw_minigames' page: dict(shown, layer, area, at, before, after)
+
     def draw_minigames(self, app, layer):
+        """The page on a layer of its own, kept between frames: its card is drawn again only when something on it changes,
+        its rows when they move, each from a kept picture (every row's text drawn every frame held the g54 at 40 fps beside
+        the chooser's 55, 2026-12-26)."""
         if self.last is None or self.last[0] != 'minigames':
             self.read_minigames(app)
-            self.minigame_list = ScrollList()
+            self.minigame_list, self.minigame_kept, self.minigame_pictures = ScrollList(), None, {}
         while self.minigame_view and not self.replays_shown():
             self.leave_replays()                        # (its games have gone since)
         title, intro, rows = self.minigame_page()
         scroll = self.minigame_list
-        head = 24 + self.text_height(intro) + 20
-        # As many rows as the frame has room for under the kiwi; the rest scroll, the next one peeking in.
         below = max(16, app.menu_bottom_pad(self.height) if hasattr(app, 'menu_bottom_pad') else 0)
-        room = self.height - below - (self.dy + KIWI_Y + KIWI + 20) - self.header(title) - FOOT - head
-        shown = min(len(rows) * ROW, room if room % ROW > ROW / 4 else room - ROW / 2)
-        body, bottom = self.page(layer, title, head + shown)
-        self.text(layer, intro, body + 24)
-        area = pygame.Rect(PANEL_X + BORDER, round(body + head), PANEL_W - 2 * BORDER, round(shown))
+        reset = not self.minigame_view and (any(row['best'] or row['run'] for row in self.minigame_rows)
+                                            or any(row['best'] for row in self.replay_rows))
+        question = self.minigame_question()
+        shown = (title, intro, rows, below, reset, question, self.card.pressed, self.height, layer.get_size())
+        kept = self.minigame_kept
+        if kept is None or kept['shown'] != shown:
+            kept = self.minigame_kept = self.minigame_card(layer, title, intro, rows, below, reset)
+            kept['shown'] = shown
+        layer, area = kept['layer'], kept['area']
+        if kept['asked'] is not None:                       # (the question over it, drawn: nothing under it moves)
+            self.buttons = list(kept['asked'])
+            return layer
         scroll.lay(area, len(rows) * ROW)
         focus = getattr(app, 'focus_command', None) if getattr(app, 'focus', None) == 'buttons' else None
         if focus != self.minigame_focus:
@@ -1725,30 +1736,64 @@ class AppScreens:
             at = next((i for i, row in enumerate(rows) if focus == row[0]), None)
             if at is not None:
                 scroll.reveal(at * ROW, ROW)
-        layer.set_clip(pygame.Rect(area.x * S, area.y * S, area.width * S, area.height * S))
-        try:
-            for index, (command, name, value, dim) in enumerate(rows):
-                y = area.y + index * ROW - scroll.at
-                rect = pygame.Rect(area.x, round(y), area.width, ROW)
-                self.buttons.append((rect.clip(area), command))     # (one out of view stays, for a controller to reach)
-                if not rect.colliderect(area):
-                    continue
-                self.card.row(layer, y, self.one_line(name), background=self.card.row_color(index), value=value,
-                              color=GRAY if dim else None, lit=self.card.pressed == command)
-                if not dim:
-                    self.chevron(layer, rect)
-        finally:
-            layer.set_clip(None)
-        scroll.bar(self.card, layer)
-        if not self.minigame_view and (any(row['best'] or row['run'] for row in self.minigame_rows)
-                                       or any(row['best'] for row in self.replay_rows)):
-            reset = pygame.Rect(PANEL_X + PANEL_W - 14 - 200, bottom - BACK[1] - BUTTON_SIZE[1], 200, 58)
-            self.card.cycle_button(layer, reset, 'Reset Scores', pressed=self.card.pressed == ('reset_mini_games',))
-            self.buttons.append((reset, ('reset_mini_games',)))
-        question = self.minigame_question()
+        at = round(scroll.at * S)
+        if kept['at'] != at:
+            kept['at'] = at
+            window = pygame.Rect(area.x * S, area.y * S, area.width * S, area.height * S)
+            layer.set_clip(window)
+            try:
+                layer.fill((0, 0, 0, 0), window)            # (the rows are see-through: over clear pixels, not each other)
+                for index, row in enumerate(rows):
+                    y = window.y + round(index * ROW * S) - at
+                    if y < window.bottom and y + ROW * S > window.y:
+                        layer.blit(self.minigame_picture(area, index, row), (window.x, y))
+            finally:
+                layer.set_clip(None)
+            scroll.bar(self.card, layer)
         if question is not None:
             self.buttons = []
             self.window(layer, *question)
+            kept['asked'] = list(self.buttons)
+            return layer
+        # (a row out of view stays a button, for a controller to reach)
+        self.buttons = [*kept['before'],
+                        *((pygame.Rect(area.x, round(area.y + index * ROW - scroll.at), area.width, ROW).clip(area), row[0])
+                          for index, row in enumerate(rows)), *kept['after']]
+        return layer
+
+    def minigame_card(self, layer, title, intro, rows, below, reset):
+        """The page without its rows on `layer`: as many as the frame has room for under the kiwi show, the next one
+        peeking in; the rest scroll."""
+        head = 24 + self.text_height(intro) + 20
+        room = self.height - below - (self.dy + KIWI_Y + KIWI + 20) - self.header(title) - FOOT - head
+        height = min(len(rows) * ROW, room if room % ROW > ROW / 4 else room - ROW / 2)
+        self.buttons = []
+        body, bottom = self.page(layer, title, head + height)
+        self.text(layer, intro, body + 24)
+        before, after = self.buttons, []
+        if reset:
+            box = pygame.Rect(PANEL_X + PANEL_W - 14 - 200, bottom - BACK[1] - BUTTON_SIZE[1], 200, 58)
+            self.card.cycle_button(layer, box, 'Reset Scores', pressed=self.card.pressed == ('reset_mini_games',))
+            after = [(box, ('reset_mini_games',))]
+        area = pygame.Rect(PANEL_X + BORDER, round(body + head), PANEL_W - 2 * BORDER, round(height))
+        return dict(layer=layer, area=area, at=None, before=before, after=after, asked=None)
+
+    def minigame_picture(self, area, index, row):
+        """A row's picture, `area` wide, kept while the page is open."""
+        command, name, value, dim = row
+        lit = self.card.pressed == command
+        key = row, index % 2, lit
+        found = self.minigame_pictures.get(key)
+        if found is None:
+            sheet = pygame.Surface((FRAME[0] * S, ROW * S), pygame.SRCALPHA)
+            self.card.row(sheet, 0, self.one_line(name), background=self.card.row_color(index), value=value,
+                          color=GRAY if dim else None, lit=lit)
+            if not dim:
+                self.chevron(sheet, pygame.Rect(area.x, 0, area.width, ROW))
+            found = pygame.Surface((area.width * S, ROW * S), pygame.SRCALPHA)
+            found.blit(sheet, (-area.x * S, 0))
+            self.minigame_pictures[key] = found
+        return found
 
     def minigame_question(self):
         """The question over the page, as (title, text, labels, commands), or None."""

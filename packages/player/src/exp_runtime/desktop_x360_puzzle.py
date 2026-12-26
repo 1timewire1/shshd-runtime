@@ -35,6 +35,7 @@ TIME_UP_TEXT, CONTINUE_TEXT = "Time's Up!", 'Press OK to continue'
 PARTICLES = 5                           # destroy_piece_00N
 PARTICLE_MS = 500
 WARM_FRAMES = 12                        # shine frames scaled each frame while it waits to start
+PLAY_WARM_FRAMES = 4                    # ...and once it's being played
 
 
 def cell_at(x, y):
@@ -57,6 +58,7 @@ class X360PuzzleRenderer(X360SlotRenderer):
         self._rim_todo = None                           # the strips _warm_rim has yet to draw
         self._glow_levels = {}                          # (kind, level): the glow at a pulse's step (_glow_at)
         self._sparks = {}                               # (kind, age step): a spark (_spark)
+        self._shine_todo = None                         # the shine frames _warm has yet to scale, (kind, resource)
         self._veil = None
         self._digits = {}
 
@@ -80,22 +82,33 @@ class X360PuzzleRenderer(X360SlotRenderer):
             found = self._scaled[key] = pygame.transform.smoothscale(source, size)
         return found
 
-    def _warm(self, spec):
-        """Scale some of the shine's frames while it waits to start, so play doesn't have to; first the chain's metal
-        board, drawn in a phone's Python once (its first chain had a 234 ms frame on the iPad, 2026-11-18)."""
+    def _warm(self, spec, left=WARM_FRAMES):
+        """Scale `left` of the shine's frames: many while it waits to start, a few a frame once it's played (a start pressed
+        early held the g54 at 30 fps for its first 4 s, 2026-12-26: every jewel's next frame was read as it came up);
+        first the chain's metal board, drawn in a phone's Python once (its first chain had a 234 ms frame on the iPad,
+        2026-11-18)."""
+        if self._shine_todo is None:
+            # (every 8th frame of each jewel first, then those between: _shine always has one close by)
+            self._shine_todo = [(kind, resource) for start in (7, 3, 5, 1, 6, 2, 4, 0)      # (taken from the end)
+                                for kind, frames in spec['jewels'].items() for resource in frames[start::8]]
         for name in ('board', 'board_metal'):
             if spec[name] not in self._kept:
                 self._kept_board(spec[name], spec['placed']['board'])
                 return
-        placed = spec['placed']['jewels']
-        left = WARM_FRAMES
-        for kind, frames in spec['jewels'].items():
-            for resource in frames:
-                if ('puzzle', resource) not in self._scaled:
-                    self._placed(resource, placed[kind])
-                    left -= 1
-                    if not left:
-                        return
+        while self._shine_todo and left > 0:
+            kind, resource = self._shine_todo.pop()
+            if ('puzzle', resource) not in self._scaled:
+                self._placed(resource, spec['placed']['jewels'][kind])
+                left -= 1
+
+    def _shine(self, frames, shine, box):
+        """A jewel's shine at frame `shine`, or the closest one before it that's ready while _warm is still at them."""
+        if self._shine_todo:
+            for back in range(8):
+                found = self._scaled.get(('puzzle', frames[(shine - back) % len(frames)]))
+                if found is not None:
+                    return found
+        return self._placed(frames[shine], box)
 
     def _glow(self, kind):
         """The selected jewel's soft light, in its colour: premultiplied on black, for adding."""
@@ -118,6 +131,8 @@ class X360PuzzleRenderer(X360SlotRenderer):
         surface.fill((0, 0, 0, 0))
         if game.phase in (OPENING, READY):
             self._warm(spec)
+        elif self._shine_todo is None or self._shine_todo:
+            self._warm(spec, PLAY_WARM_FRAMES)
         elif not game.in_chain and pygame.native() and game.phase not in (TIME_UP, SHOWING_SCORE, CLOSING):
             self._warm_rim(spec)
         # The board's grid is drawn on a layer of its own, opaque as the board is there, so the effects added into it
@@ -299,7 +314,7 @@ class X360PuzzleRenderer(X360SlotRenderer):
                 frames = spec['jewels'][kind]
                 box = spec['placed']['jewels'][kind]
                 shine = 0 if ui_motion.reduced() else game.now_ms * len(frames) // spec['shine_ms'] % len(frames)
-                image = self._placed(frames[shine], box)
+                image = self._shine(frames, shine, box)
                 layer.blit(image, (round(x + box[0] * CELL), round(y + box[1] * CELL)))
                 if piece['state'] == SELECTED:
                     glow = self._glow_at(piece['index'], pulse)

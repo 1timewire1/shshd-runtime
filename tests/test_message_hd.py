@@ -1,10 +1,12 @@
 import os
 import unittest
+from types import SimpleNamespace
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 import pygame
 
 from exp_runtime.desktop_message_hd import CodMessageRenderer, HdMessageRenderer
+from exp_runtime.message_panel import MessagePanel
 
 MIN_HEIGHT, SHORT_HEADER = HdMessageRenderer.MIN_HEIGHT, HdMessageRenderer.SHORT_HEADER
 
@@ -67,6 +69,37 @@ class CodMessageGeometryTests(unittest.TestCase):
         self.assertEqual(CodMessageRenderer.INK, (0, 0, 0))
         self.assertIsNone(CodMessageRenderer.background(object.__new__(CodMessageRenderer), None))
         self.assertTrue(CodMessageRenderer.TITLE_FADE and not HdMessageRenderer.TITLE_FADE)
+
+
+class HdMessageDrawingTests(unittest.TestCase):
+    def test_a_settled_panel_is_drawn_once_and_again_when_something_on_it_changes(self):
+        """(It redrew its art and text every frame, 9 ms of the g54's 16: 2026-12-26.)"""
+        pygame.init()
+        renderer = object.__new__(CodMessageRenderer)
+        renderer.canvas = pygame.Surface((64, 64), pygame.SRCALPHA)
+        renderer.art = SimpleNamespace(box_alpha=lambda: 243)
+        renderer.strings = lambda: {n: str(n) for n in renderer.LABELS}
+        renderer.geometry = lambda title, text: (94, 256, 384, 100, 200)
+        renderer.wrap = lambda text, *_: [text]
+        renderer.body_points = lambda title, text: 28
+        drawn = []
+        for name in ('draw_bubble', 'draw_widget', 'text_block'):
+            setattr(renderer, name, lambda *a, **k: None)
+        renderer.draw_pill = lambda layer, label, center, grow: drawn.append((label, grow))
+        panel = MessagePanel('The End', 'Thanks for playing!', 0, 100)
+        session = SimpleNamespace(engine=SimpleNamespace(message_panel=panel), text_scale=1)
+        renderer.draw_own(None, session)
+        panel.elapsed_ms = 125                                  # (the pill still growing: every frame)
+        renderer.draw_own(None, session)
+        self.assertEqual(len(drawn), 2)
+        panel.elapsed_ms = 1000
+        first = renderer.draw_own(None, session)
+        self.assertEqual((renderer.draw_own(None, session), len(drawn), renderer.footer_text), (first, 3, str(renderer.LABELS[2])))
+        session.text_scale = 1.4                                # (Display's Text Size changed under it)
+        renderer.draw_own(None, session)
+        panel.text = 'Season One'
+        renderer.draw_own(None, session)
+        self.assertEqual(len(drawn), 5)
 
 
 if __name__ == '__main__':

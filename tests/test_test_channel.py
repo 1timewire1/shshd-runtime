@@ -458,11 +458,14 @@ class TestChannelTests(unittest.TestCase):
         channel = self.module.TestChannel(free_port(), Path(self.temporary.name))
         self.addCleanup(channel.server.close)
         engine = SimpleNamespace(sound_serial=0)
-        game = SimpleNamespace(session=SimpleNamespace(engine=engine, pending=SimpleNamespace(name='dialogue')),
-                               menu_open=False, host_prompt=None)
+        game = SimpleNamespace(session=SimpleNamespace(engine=engine, scene=25001, pending=SimpleNamespace(name='dialogue')),
+                               menu_open=False, host_prompt=None, fade=None)
         app = SimpleNamespace(screen='game', game=game)
         commands = self.module.Commands(channel, app)
         commands.do_timing('on')
+        slow = mock.patch.object(self.module, 'SLOW_MS', 0)     # (every frame a slow one, as on a busy computer)
+        slow.start()
+        self.addCleanup(slow.stop)
         for frame in range(6):
             if frame == 3:
                 engine.sound_serial += 1                    # a sound starts in this frame

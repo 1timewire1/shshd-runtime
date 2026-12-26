@@ -1028,7 +1028,8 @@ class MusicPlaybackTests(unittest.TestCase):
             app.menu_sound.play.assert_called_once_with()
             self.assertEqual(app.menu_sound.set_volume.call_args.args[0], .8)
             self.assertEqual(sound.call_args.kwargs['file'].getvalue(), b'authored theme')
-            for stop in (app.stop_menu_music, lambda: setattr(app.state, 'music', False)):
+            # (the last: left for the game chooser, which has no settings of its own; it closed the app, 2026-12-26)
+            for stop in (app.stop_menu_music, lambda: setattr(app.state, 'music', False), lambda: setattr(app, 'state', None)):
                 app.state.music = True
                 app.play_menu_music()                       # (release is set: decoded at once on the worker)
                 job = app._menu_job

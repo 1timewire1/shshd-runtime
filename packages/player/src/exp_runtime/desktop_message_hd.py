@@ -152,6 +152,7 @@ class HdMessageRenderer:
         return header, height, total, top, center
 
     text_scale = 1                  # Display's Text Size (text_size.py) for the message shown
+    _shown = None                   # what the canvas holds, while it's the form's own look (draw_own)
 
     @lru_cache(maxsize=16)
     def _body_points(self, title, text, scale):
@@ -273,6 +274,7 @@ class HdMessageRenderer:
     def draw_skinned(self, ui, session):
         panel = session.engine.message_panel
         layer = self.canvas
+        self._shown = None                                      # (the skin's page: not draw_own's)
         layer.fill((0, 0, 0, 0))
         self.pending_background = self.background(session)
         unit = self.SKIN_POINT * S                              # layer pixels a skin point
@@ -316,13 +318,25 @@ class HdMessageRenderer:
         panel = session.engine.message_panel
         self.text_scale = getattr(getattr(session, 'real_session', session), 'text_scale', 1)
         layer = self.canvas
-        layer.fill((0, 0, 0, 0))
         self.pending_background = self.background(session)
+        title_alpha = default_ease(min(1., panel.elapsed_ms / 250)) if self.TITLE_FADE and not ui_motion.reduced() else 1.
+        strings = self.strings()
+        ready, wait, hint_ready, hint_wait = self.LABELS
+        label = strings[ready] if panel.ready else f'{strings[wait]} ({panel.countdown})'
+        grow = ui_motion.settled(min(1., panel.elapsed_ms / 250))     # (Limited Animations: grown at once)
+        self.footer_text = strings[hint_ready if panel.ready else hint_wait]
+        buttons = [(pygame.Rect(-32, 422, 92, 58), ('menu',)), (pygame.Rect(0, 0, 320, 480), ('continue',))]
+        # Drawn again only when something on it changes: a settled panel redrew its art and text every frame, 9 ms of the
+        # g54's 16 (2026-12-26).
+        shown = (panel.title, panel.text, self.text_scale, label, title_alpha, grow, dark_mode.dark(), self.art.box_alpha())
+        if self._shown == shown:
+            return buttons
+        self._shown = None                          # (a drawing that fails is drawn again)
+        layer.fill((0, 0, 0, 0))
         header, height, total, top, center = self.geometry(panel.title, panel.text)
         self.draw_bubble(layer, total, center)
         self.draw_widget(layer, header, height, top)
         tx, ty, tw, th = self.TALL_TITLE if header == self.TALL_HEADER else self.SHORT_TITLE
-        title_alpha = default_ease(min(1., panel.elapsed_ms / 250)) if self.TITLE_FADE and not ui_motion.reduced() else 1.
         if title_alpha > 0:
             self.text_block(layer, self.wrap(panel.title, self.TITLE_POINTS, tw), self.TITLE_POINTS,
                             self.left + tx, top + ty + self.TITLE_DROP + self.TITLE_NUDGE, tw, center=True,
@@ -330,16 +344,12 @@ class HdMessageRenderer:
         points = self.body_points(panel.title, panel.text)
         self.text_block(layer, self.wrap(panel.text, points, self.BODY[2]), points,
                         self.left + self.BODY[0], top + self.BODY[1] + self.BODY_NUDGE, self.BODY[2])
-        strings = self.strings()
-        ready, wait, hint_ready, hint_wait = self.LABELS
-        label = strings[ready] if panel.ready else f'{strings[wait]} ({panel.countdown})'
         inner_w, inner_h = self.WIDTH - 2 * self.BUBBLE_EDGE, total - 2 * self.BUBBLE_EDGE
-        grow = ui_motion.settled(min(1., panel.elapsed_ms / 250))     # (Limited Animations: grown at once)
         if grow > 0:
             self.draw_pill(layer, label, (self.SCREEN[0] / 2 + inner_w / 2 - self.PILL_INSET,
                                           center + inner_h / 2 + self.PILL_DROP), grow)
-        self.footer_text = strings[hint_ready if panel.ready else hint_wait]
-        return [(pygame.Rect(-32, 422, 92, 58), ('menu',)), (pygame.Rect(0, 0, 320, 480), ('continue',))]
+        self._shown = shown
+        return buttons
 
 
 class CodMessageRenderer(HdMessageRenderer):

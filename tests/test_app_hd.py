@@ -53,6 +53,31 @@ class AppScreenTests(unittest.TestCase):
                    minigame_rows=lambda: [dict(dict(title=row['key'].title(), needs='', best=None, run=None), **row)
                                           for row in rows], **values)
 
+    def test_the_mini_games_page_is_kept_between_frames(self):
+        from unittest import mock
+        from exp_runtime.desktop_app_hd import AppCard
+        state = self.minigames(*(dict(key=f'g{n}') for n in range(14)), dict(key='run', run=dict(round=2, total=90)))
+        draw = lambda: self.screens.draw(state).copy()
+        first = draw()
+        with mock.patch.object(AppCard, 'row', side_effect=AssertionError('a row drawn again')), \
+                mock.patch.object(AppCard, 'panel', side_effect=AssertionError('the card drawn again')):
+            self.assertEqual(draw().get_buffer().raw, first.get_buffer().raw)
+        buttons = list(self.screens.buttons)
+        self.screens.minigame_list.at = 60.
+        moved = draw()                                          # (scrolled: the rows, and their buttons, with it)
+        self.assertNotEqual(moved.get_buffer().raw, first.get_buffer().raw)
+        self.assertEqual(self.screens.buttons[3][0].y, buttons[3][0].y - 60)
+        self.screens.minigame_list.at = 0.
+        self.assertEqual(draw().get_buffer().raw, first.get_buffer().raw)
+        state.pressed = ('mini_game', 'g1')
+        self.assertNotEqual(draw().get_buffer().raw, first.get_buffer().raw)
+        state.pressed, self.screens.minigame_ask = None, 'run'
+        asked = draw()
+        self.assertEqual([command[0] for _, command in self.screens.buttons], ['play_mini_game'] * 2)
+        self.assertEqual(draw().get_buffer().raw, asked.get_buffer().raw)       # (dimmed once, not again each frame)
+        self.screens.minigame_ask = None
+        self.assertEqual(draw().get_buffer().raw, first.get_buffer().raw)
+
     def test_mini_games_lists_each_game_and_a_tap_plays_it(self):
         self.started = []
         state = self.minigames(dict(key='a', best=dict(round=9, total=12000)), dict(key='b', needs='Needs the X360 add-on'))

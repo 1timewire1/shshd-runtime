@@ -593,6 +593,29 @@ class PlayerTests(unittest.TestCase):
         game.cleared = [[4, 4, 1, game.now_ms - 100]]
         renderer.draw(session)                                   # (and it draws with one gone)
 
+    def test_a_game_started_early_reads_its_shine_a_few_frames_at_a_time(self):
+        from exp_runtime import desktop_x360_puzzle as module
+        renderer = module.X360PuzzleRenderer(self.skin())
+        spec = renderer._spec()[0]['puzzle']
+        archive, box = renderer._spec()[1], [-.5, -.5, .5, .5]
+        frames = {kind: [f'{kind}/{k}' for k in range(20)] for kind in spec['jewels']}
+        picture = archive.read(spec['jewels']['1'][0])
+        spec['jewels'] = frames
+        reads = []
+        real, archive.read = archive.read, lambda key: reads.append(key) or (picture if isinstance(key, str) else real(key))
+        game = laid_out(STRIPES)                                 # (already running)
+        session = SimpleNamespace(engine=SimpleNamespace(x360_puzzle=game))
+        for _ in range(2):
+            renderer.draw(session)                               # (the two boards, and the first jewels)
+        while renderer._shine_todo:
+            before = len(reads)
+            game.now_ms += 16
+            renderer.draw(session)
+            self.assertLessEqual(len(reads) - before, module.PLAY_WARM_FRAMES + len(frames))
+        self.assertEqual({key for key in reads if isinstance(key, str)}, {key for keys in frames.values() for key in keys})
+        self.assertEqual(len(reads), len(set(reads)))            # (each read once)
+        self.assertIs(renderer._shine(frames['2'], 13, box), renderer._placed('2/13', box))
+
     def test_on_a_phone_the_effects_are_the_hosts_own_add_not_new_pictures(self):
         """iOS's drawing backend: the clearing jewels' glow and sparks are added into the grid's opaque layer, which the
         host blends itself; added into the see-through canvas each was a new picture every frame (owner, 2026-11-18:
@@ -613,7 +636,7 @@ class PlayerTests(unittest.TestCase):
         game = laid_out(STRIPES)
         session = SimpleNamespace(engine=SimpleNamespace(x360_puzzle=game))
         encoder = d.FrameEncoder()
-        for frame in range(2):                                  # (every jewel's frame and the board sent once)
+        for frame in range(10):                                 # (every jewel's frame and the board sent once: _warm)
             game.now_ms = 2500 * frame
             renderer.draw(session)
             encoder.encode(renderer.canvas)

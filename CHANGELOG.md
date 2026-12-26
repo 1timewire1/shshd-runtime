@@ -37,6 +37,9 @@
 
 ### Fixed
 
+- Opening a game and going straight back to the game chooser, before its menu music had loaded, could close the app
+  (phones above all, where the song takes longer).
+- Smoother on phones: messages (instructions, results, The End) and the start of the Xbox 360 prototype's Jewel Puzzle.
 - On a tall phone, a save made on a very long line (one that needs a second bubble even there) could not be loaded
   again. It now saves properly, and such saves made before this load too.
 - Without SHS HD (a library from the Android app alone), a line with an accented letter stopped its episode with an error:

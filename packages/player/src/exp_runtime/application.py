@@ -3705,7 +3705,9 @@ class Application:
         self._menu_job = None
         if job['sound'] is None:
             logging.debug('Menu music unavailable: %s', job['error'])
-        elif self.state.music:
+        elif self.state is not None and self.state.music:
+            # (No state: the game was left for the chooser before its song was ready, which closed the app on the g54,
+            # 2026-12-26. The song is dropped.)
             self._start_menu_sound(job['sound'])
 
     def own_title_tune(self):

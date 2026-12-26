@@ -150,7 +150,7 @@ it's done, so real clocks (fades, timers) run as in play.
     quit                        close the app, as its window's close does
     sync receive                Data Management's Sync Devices, Receive (the open game's menus, or the chooser's
                                 Options), as the rows do
-    sync send [shs|cod|both] [nobackup]   Send with every switch on (Back Up Receiver First too, unless nobackup; the
+    sync send [shs|cod|both] [nobackup] [noepisodes]   Send with every switch on (Back Up Receiver First too, unless nobackup; the
                                 chooser's Games row as named), then Find Receiver
     sync devices [SECONDS]      the receivers found so far (waits up to SECONDS for one)
     sync choose NAME|N          connect to that receiver (the name as listed, or its position)
@@ -1916,7 +1916,8 @@ class Commands:
             flow = yield from self._sync_pages(SYNC_PAGE)
             flow.result = None
             for key in flow.choices:
-                flow.choices[key] = True
+                flow.choices[key] = f'no{key}' not in args      # (`noepisodes`: progress alone, on a device whose
+                # episodes should stay as they are)
             flow.choices['backup'] = 'nobackup' not in args
             named = next((word for word in args if word in ('shs', 'cod', 'both')), None)
             if app.library is None and named is not None:
