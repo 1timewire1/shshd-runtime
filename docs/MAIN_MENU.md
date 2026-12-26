@@ -903,7 +903,8 @@ reading|release|games|az`, `picker tile`, `picker info`, `picker back`).
 lists the Endless mini-games ([MINIGAMES.md](MINIGAMES.md) 8), each with its best run and the round one was left on; a game
 whose add-on isn't there says what it needs. They come from SHS's library, which opens for one without counting as SHS
 played (`choose_game(played=False)`: Last Played and the chooser's order stay). A run left partway asks New Run or
-Continue first. The pause menu's last row is Mini-Games there, and it and the end page's Done come back to the page.
+Continue first. The pause menu's last row is Mini-Games there, and it and the end page's Done come back to the page. The list scrolls
+(`ScrollList`: a drag, the wheel or a controller's highlight), and **Reset Scores**, once there is one, asks first.
 
 The second pass (owner, 2026-11-28; C2_DECISIONS.md "Second pass"): an add-on game's episodes are listed only in it, never
 in SHS's or CoD's own lists, and Data Management's lists follow the game open. One shows with its add-on alone (opened, its

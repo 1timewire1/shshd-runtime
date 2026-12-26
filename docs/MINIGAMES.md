@@ -574,8 +574,8 @@ native decompilations and saved games are excluded from distributable packages.
 ## 8. Endless mini-games (shshd-runtime)
 
 `exp_runtime/arcade.py` (ROADMAP 3.81) plays one mini-game over and over, each round asking for a higher score, until a
-round's target is missed. Word Grid, Memory and the X360 jewel puzzle so far, started from the
-game chooser's Mini-Games page (MAIN_MENU.md) or the test channel (`endless word_grid|memory|jewels [new]`).
+round's target is missed. Eleven games (`GAMES`), started from the game chooser's Mini-Games page (MAIN_MENU.md) or the test
+channel (`endless GAME [new]`).
 
 - **The one-game episode.** `ArcadeResources` is an episode made in memory whose scripts are written as they're asked for
   (`ArcadeRun.program`): a page saying what the round asks for (service 33), the game's own service, then service 10 to the
@@ -588,8 +588,25 @@ game chooser's Mini-Games page (MAIN_MENU.md) or the test channel (`endless word
   time falls from 5 s to 2 s, boards are 5 x 5 from round 5 and a board's time falls from 10 s to 6 s after it. Memory: 150
   points in 60 s, +25 a round, with faster letters and longer words. Jewel puzzle: 60 points in 60 s, +25 a round, +50
   from round 11, the goal shown under its score. A slow player gets 1 to 3 rounds, a middling one about 7 to 9, in 8 to 10 minutes.
+- **The other eight's rounds** (2026-12-25; from the settings their stories pass, measured the same way):
+
+  | Game | Round 1 | Each round after |
+  | --- | --- | --- |
+  | Reflex | 350 in 60 s | +25; icons flash 300 ms down to 120, more skulls, fewer single bars |
+  | Diss Practice | 5,000 in 60 s, the game's own pass | +1,000, then +2,000 from round 6 |
+  | Rhythm | 50 in 40 s (the library's grade 3) | The next grade's points to grade 10 (825), then +200 |
+  | DJ Fever | 90 in 40 s (grade 3) | To grade 10 (1,300), then +300 |
+  | Dance Steps, Beat Boxing | 85 in 40 s (grade 3) | To grade 10 (560), then +100 |
+  | Thought Bubbles | 75 in 60 s | +10; faster and bigger waves, three targets from round 5 |
+  | Catch | 45, 30 good items | +4; one more good item and two more bad, faster, through its three ways of moving |
+
+  A slow player gets 1 to 3 rounds; a good one 3 to 5 of the arena's, Diss Practice 1 to 10 (its scores swing most), and
+  about 10 of Reflex and Catch, more of Bubbles. Its words are `arcade_words.SYNONYMS`, 40 packs of ours, no word in two.
+- **New Rules' games** run the library's own code from the add-on (`Script.call_library`: the arguments, SAVE_RETURN, a jump
+  to the game's entry). There's no one screen to complete, so `ArcadeSession.tick` takes the round's score from the panel as
+  it closes. The tutorial offer and intro come in the first round only.
 - **Apart from stories.** `Session.arcade` marks a run. The app makes no save, autosave, screenshot, read lines, finished
   mark or trophy of it, shares no names or stores with it, and Skip Mini-Games, Skip Ahead, Undo, Choice Hints and "Use
   '11's Memory for Word Grid" don't apply.
 - **Kept** in the library's `arcade.json`: each game's best run (highest total) and the run left partway, which goes on from
-  the start of its round.
+  the start of its round. The page's Reset Scores forgets them all (`ArcadeStore.reset`).

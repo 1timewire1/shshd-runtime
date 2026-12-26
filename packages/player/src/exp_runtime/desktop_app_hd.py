@@ -1071,6 +1071,72 @@ class AllEpisodesList:
         episode_thumbnails.release_game_caches()
 
 
+class ScrollList:
+    """A card's list that scrolls up and down under a drag (gliding on touch hosts), the wheel or a controller's highlight."""
+
+    def __init__(self):
+        from . import momentum
+        self.at, self.most, self.area, self.drag, self.fling = 0., 0., None, None, momentum.Fling()
+
+    def lay(self, area, height):
+        """Each frame: the list's rectangle (frame points) and its whole height."""
+        self.area, self.most = area, max(0., height - area.height)
+        values = self.fling.step(self.at)
+        if values is not None:
+            self.at = values[0]
+        self.at = min(self.most, max(0., self.at))
+        if values is not None:
+            self.fling.settled(self.at)
+
+    def reveal(self, top, height):
+        """Scroll as far as shows `height` points from `top` of the list."""
+        self.fling.stop()
+        self.at = min(self.most, max(0., min(top, max(self.at, top + height - self.area.height))))
+
+    def down(self, point):
+        """A press: True if it only caught a glide (no tap)."""
+        self.drag = None
+        if self.area is None or not self.area.collidepoint(point):
+            return False
+        caught = self.fling.stop()
+        self.drag = dict(start=point[1], last=point[1], sliding=False, caught=caught)
+        return caught
+
+    def move(self, point):
+        """A drag: True once it scrolls the list."""
+        drag = self.drag
+        if drag is None:
+            return False
+        if not drag['sliding'] and abs(point[1] - drag['start']) > ROW_DRAG_THRESHOLD and self.most:
+            drag['sliding'] = True
+        if drag['sliding']:
+            self.at = min(self.most, max(0., self.at - (point[1] - drag['last'])))
+            self.fling.track(self.at)
+        drag['last'] = point[1]
+        return drag['sliding']
+
+    def up(self):
+        """The release: True if the press scrolled the list or caught its glide (no tap)."""
+        drag, self.drag = self.drag, None
+        if drag is None:
+            return False
+        if drag['sliding']:
+            self.fling.release()
+        return drag['sliding'] or drag['caught']
+
+    def wheel(self, dy):
+        self.fling.stop()
+        self.at = min(self.most, max(0., self.at - dy * 40))
+
+    def bar(self, card, layer):
+        """The scroll bar, as the file browser's."""
+        if self.most:
+            track = self.area.height - 16
+            thumb = max(40., track * self.area.height / (self.area.height + self.most))
+            y = self.area.top + 8 + (track - thumb) * self.at / self.most
+            card.rect(layer, (150, 160, 178), (self.area.right - 10, y, 5, thumb), 3)
+
+
 class AppScreens:
     """Draws APP_SCREENS and their cards into an HD canvas; `buttons` are [(rect in frame points, command)]."""
 
@@ -1550,41 +1616,74 @@ class AppScreens:
 
     # Mini-Games (ROADMAP 3.81; owner, 2026-12-25): the Endless games (arcade.py), each with its best run.
     minigame_rows = ()                  # arcade.listing's, read as the page opens
-    minigame_ask = None                 # the game whose "Continue or New Run" question is up
+    minigame_ask = None                 # the question over the page: a game's key (Continue or New Run), or 'reset'
+    minigame_list = None                # the rows' scroll (ScrollList)
+    minigame_focus = None               # the row a controller's highlight was last on, brought into view as it moves
 
     def draw_minigames(self, app, layer):
         if self.last is None or self.last[0] != 'minigames':
             self.minigame_rows, self.minigame_ask = app.minigame_rows(), None
-        rows = self.minigame_rows
+            self.minigame_list = ScrollList()
+        rows, scroll = self.minigame_rows, self.minigame_list
         intro = ('Each round asks for a higher score. Miss it and the run ends.' if rows else
                  'These come with Surviving High School. Choose it in the game list to set it up.')
         head = 24 + self.text_height(intro) + 20
-        body, _ = self.page(layer, 'Mini-Games', head + len(rows) * ROW)
+        # As many rows as the frame has room for under the kiwi; the rest scroll, the next one peeking in.
+        below = max(16, app.menu_bottom_pad(self.height) if hasattr(app, 'menu_bottom_pad') else 0)
+        room = self.height - below - (self.dy + KIWI_Y + KIWI + 20) - self.header('Mini-Games') - FOOT - head
+        shown = min(len(rows) * ROW, room if room % ROW > ROW / 4 else room - ROW / 2)
+        body, bottom = self.page(layer, 'Mini-Games', head + shown)
         self.text(layer, intro, body + 24)
-        y = body + head
-        for index, row in enumerate(rows):
-            command = ('mini_game', row['key'])
-            line = row['needs'] or ' · '.join(
-                ([f"Best {row['best']['total']:,}, round {row['best']['round']}"] if row['best'] else [])
-                + ([f"On round {row['run']['round']}"] if row['run'] else [])) or 'Not played yet'
-            self.card.row(layer, y, row['title'], background=self.card.row_color(index), value=line,
-                          color=GRAY if row['needs'] else None, lit=self.card.pressed == command)
-            rect = pygame.Rect(PANEL_X + BORDER, y, PANEL_W - 2 * BORDER, ROW)
-            if not row['needs']:
-                self.chevron(layer, rect)
-            self.buttons.append((rect, command))
-            y += ROW
-        asked = next((row for row in rows if row['key'] == self.minigame_ask), None)
-        if asked is not None:
+        area = pygame.Rect(PANEL_X + BORDER, round(body + head), PANEL_W - 2 * BORDER, round(shown))
+        scroll.lay(area, len(rows) * ROW)
+        focus = getattr(app, 'focus_command', None) if getattr(app, 'focus', None) == 'buttons' else None
+        if focus != self.minigame_focus:
+            self.minigame_focus = focus
+            at = next((i for i, row in enumerate(rows) if focus == ('mini_game', row['key'])), None)
+            if at is not None:
+                scroll.reveal(at * ROW, ROW)
+        layer.set_clip(pygame.Rect(area.x * S, area.y * S, area.width * S, area.height * S))
+        try:
+            for index, row in enumerate(rows):
+                y = area.y + index * ROW - scroll.at
+                command = ('mini_game', row['key'])
+                rect = pygame.Rect(area.x, round(y), area.width, ROW)
+                self.buttons.append((rect.clip(area), command))     # (one out of view stays, for a controller to reach)
+                if not rect.colliderect(area):
+                    continue
+                line = row['needs'] or ' · '.join(
+                    ([f"Best {row['best']['total']:,}, round {row['best']['round']}"] if row['best'] else [])
+                    + ([f"On round {row['run']['round']}"] if row['run'] else [])) or 'Not played yet'
+                self.card.row(layer, y, row['title'], background=self.card.row_color(index), value=line,
+                              color=GRAY if row['needs'] else None, lit=self.card.pressed == command)
+                if not row['needs']:
+                    self.chevron(layer, rect)
+        finally:
+            layer.set_clip(None)
+        scroll.bar(self.card, layer)
+        if any(row['best'] or row['run'] for row in rows):
+            reset = pygame.Rect(PANEL_X + PANEL_W - 14 - 200, bottom - BACK[1] - BUTTON_SIZE[1], 200, 58)
+            self.card.cycle_button(layer, reset, 'Reset Scores', pressed=self.card.pressed == ('reset_mini_games',))
+            self.buttons.append((reset, ('reset_mini_games',)))
+        question = self.minigame_question()
+        if question is not None:
             self.buttons = []
-            run = asked['run']
-            self.window(layer, asked['title'], f"You're on round {run['round']} with {run['total']:,} points.",
-                        *self.minigame_choices(asked['key']))
+            self.window(layer, *question)
 
-    @staticmethod
-    def minigame_choices(key):
-        """The question's (labels, commands)."""
-        return ('New Run', 'Continue'), (('play_mini_game', key, True), ('play_mini_game', key, False))
+    def minigame_question(self):
+        """The question over the page, as (title, text, labels, commands), or None."""
+        if self.minigame_ask == 'reset':
+            return ('Reset Scores?', 'Every mini-game\'s best run, and any run left partway, will be forgotten.',
+                    ('No', 'Reset'), (('back',), ('reset_mini_games', True)))
+        row = next((row for row in self.minigame_rows if row['key'] == self.minigame_ask and row['run']), None)
+        if row is None:
+            return None
+        return (row['title'], f"You're on round {row['run']['round']} with {row['run']['total']:,} points.",
+                ('New Run', 'Continue'), (('play_mini_game', row['key'], True), ('play_mini_game', row['key'], False)))
+
+    def ask_minigame(self, ask):
+        self.minigame_ask = ask
+        self.app.focus_command = self.minigame_question()[3][0 if ask == 'reset' else 1]    # (No, or Continue)
 
     def press_minigame(self, key):
         """A tap on a game: it plays, or asks first about a run left partway; one that can't be played says what it needs."""
@@ -1594,8 +1693,7 @@ class AppScreens:
         if row['needs']:
             self.app.message = f"{row['needs']}. Bring it in with Add Content, in Surviving High School."
         elif row['run']:
-            self.minigame_ask = key
-            self.app.focus_command = ('play_mini_game', key, False)     # (a controller's highlight on Continue)
+            self.ask_minigame(key)
         else:
             self.app.start_minigame(key)
 

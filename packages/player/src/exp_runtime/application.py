@@ -2818,6 +2818,12 @@ class Application:
             self.message = str(error)
             return []
 
+    def reset_minigames(self):
+        """The page's Reset Scores: every best and run left partway forgotten (arcade.ArcadeStore)."""
+        from .arcade import ArcadeStore
+        ArcadeStore(self.library_path('shs')).reset()
+        self.app_screens.minigame_rows, self.app_screens.minigame_ask = self.minigame_rows(), None
+
     def start_minigame(self, key, *, fresh=False):
         """An Endless mini-game from the Mini-Games page (arcade.py), its run left partway or a `fresh` one. SHS's library
         opens for it, without counting as SHS played; leaving comes back to the page (return_to_menu)."""
@@ -4818,6 +4824,11 @@ class Application:
                 self.show('minigames')                  # the chooser's Mini-Games (ROADMAP 3.81)
             elif kind == 'mini_game' and self.app_screens is not None:
                 self.app_screens.press_minigame(command[1])
+            elif kind == 'reset_mini_games' and self.app_screens is not None:
+                if len(command) > 1:
+                    self.reset_minigames()
+                else:
+                    self.app_screens.ask_minigame('reset')
             elif kind == 'play_mini_game':
                 self.start_minigame(command[1], fresh=command[2])
             elif kind == 'missing_game' and self.app_screens is not None:
@@ -5483,6 +5494,9 @@ class Application:
             self._scroll(-event.y * 35)
         elif event.type == pygame.MOUSEWHEEL and self.screen == 'games' and self.app_screens is not None:
             self.app_screens.row_wheel(event.x, event.y, self.picker_point(pygame.mouse.get_pos()))
+        elif event.type == pygame.MOUSEWHEEL and self.screen == 'minigames' and self.app_screens is not None:
+            if self.app_screens.minigame_list is not None and self.app_screens.minigame_ask is None:
+                self.app_screens.minigame_list.wheel(event.y)
         elif event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION):
             self._pointer_event(event)
         return True
@@ -5644,6 +5658,12 @@ class Application:
         """The game chooser's row of games slides sideways under a drag (owner, 2026-11-30; desktop_app_hd.draw_games).
         True when the pointer went to the row rather than to a tap."""
         screens = self.app_screens
+        if self.screen == 'minigames' and getattr(screens, 'minigame_list', None) is not None:
+            # (the Mini-Games page's rows scroll up and down)
+            rows = screens.minigame_list
+            if self.busy or self.message or self.update_prompt is not None or screens.minigame_ask is not None:
+                return False
+            return rows.down(point) if phase == 'down' else rows.move(point) if phase == 'move' else rows.up()
         if (self.screen != 'games' or screens is None or not hasattr(screens, 'row_down') or self.busy or self.message
                 or self.update_prompt is not None):
             return False

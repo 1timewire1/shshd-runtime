@@ -15,14 +15,16 @@ import struct
 import tempfile
 
 from .addons import RESOURCE as ADDON_RECORD, requires_bytes
-from .arcade_words import THEMES
+from .arcade_words import SYNONYMS, THEMES
+from .brew_services import ANGLED, BREW_CATCH, ORBIT, SIDEWAYS
 from .content import EpisodeResources
 from .decode.bytecode import decode_program
 from .exp import ExpArchive, Metadata, encode_exp
+from .hss_services import HSS_BUBBLES
 from .randomness import NativeRandom
 from .runtime import Session
-from .shs11_services import SHS11_MEMORY
-from .x360_services import X360_PUZZLE
+from .shs11_services import SHS11_MEMORY, SHS11_REFLEX
+from .x360_services import X360_DISS, X360_PUZZLE
 
 FIRST_SCRIPT = 25001
 LAST_SCRIPT = 25900             # (script numbers go round before the art's begin)
@@ -51,6 +53,12 @@ class Script:
 
     def call(self, service, *args):
         self.code += [(0x1a, arg) for arg in args] + [(0x1f, service << 8 | len(args))]
+
+    def call_library(self, entry, arguments):
+        """A game of the linked library (New Rules': VM_SPEC.md 2.3), as the translated stories call one. An argument is a
+        word, or ('lib', address) for a word of the library's own data."""
+        self.code += [(0x40, arg[1]) if isinstance(arg, tuple) else (0x1a, arg) for arg in arguments]
+        self.code += [(0x42, None), (0x29, entry), (0x19, len(arguments))]
 
     def go_to(self, number):
         """On to script `number`: the last thing a script does."""
@@ -222,7 +230,192 @@ class EndlessJewels(ArcadeGame):
         script.call(X360_PUZZLE)
 
 
-GAMES = {game.key: game for game in (EndlessGrid(), EndlessMemory(), EndlessJewels())}
+class EndlessReflex(ArcadeGame):
+    """SHS '11's Reflex: pick the right icon as nine flash up; its rounds are the stories' own, quicker as the run goes on."""
+    key, title, ENGINE = 'reflex', 'Reflex', 'shs11_reflex'
+    LOCATIONS = EndlessGrid.LOCATIONS
+    requires, needs = (('shs11', 2),), "Needs the SHS '11 add-on"
+    SECONDS, BONUS, POINTS = 60, 20, 5
+    ICONS = ((13, 5), (10, 9), (0, 1), (11, 5), (13, 3), (11, 9))       # '11's sheet: the icon to pick, the one to leave
+    SKULL = 8
+    # Right icons at least, the gauge, then the odds of one, two and three bars and of a skull (The New Girl's rounds).
+    ROUNDS = ((5, 10, 25, 40, 20, 15), (5, 10, 30, 30, 20, 20), (5, 10, 30, 35, 15, 20), (4, 10, 30, 30, 15, 25),
+              (4, 15, 35, 25, 15, 25), (4, 15, 30, 25, 15, 30), (4, 15, 30, 20, 15, 35), (3, 20, 25, 25, 10, 40),
+              (3, 20, 35, 15, 10, 40), (3, 20, 35, 15, 10, 40))
+
+    def target(self, number):
+        return 350 + 25 * (number - 1)
+
+    def flash_ms(self, number):
+        return max(120, 300 - 20 * (number - 1))
+
+    def hold_ms(self, number):
+        return max(900, 2100 - 100 * (number - 1))
+
+    def goal(self, number):
+        return f'Score {self.target(number):,} points in {self.SECONDS} seconds!'
+
+    def write(self, script, run):
+        number = run.round
+        right, wrong = self.ICONS[(number - 1) % len(self.ICONS)]
+        rows = []
+        for least, gauge, one, two, three, skull in self.ROUNDS:
+            more = min(one, 2 * (number - 1))                           # (more skulls, fewer single bars)
+            rows += [least, gauge, self.BONUS, self.POINTS, right, wrong, self.SKULL, one - more, two, three, skull + more,
+                     self.flash_ms(number), self.hold_ms(number)]
+        script.call(SHS11_REFLEX, self.SECONDS, self.target(number), len(self.ROUNDS), script.table(rows), -1)
+
+    def reached(self, game, number):
+        return game.result == 2                     # (the game's own win: 98% of its target)
+
+
+class EndlessDiss(ArcadeGame):
+    """The cancelled Xbox 360 game's Diss Practice, whose own pass is 5,000."""
+    key, title, ENGINE = 'diss_practice', 'Diss Practice', 'x360_diss'
+    requires, pack = EndlessJewels.requires, EndlessJewels.pack
+    needs = EndlessJewels.needs
+    LOCATIONS = (26111, 26115, 26119)
+
+    def target(self, number):
+        return 5000 + 1000 * (number - 1) + 1000 * max(0, number - 5)
+
+    def goal(self, number):
+        return f'Score {self.target(number):,} points in 60 seconds!'
+
+    def write(self, script, run):
+        script.call(X360_DISS, 0)
+
+
+class EndlessCatch(ArcadeGame):
+    """The BREW games' catch game, going through its three ways of moving; its settings start at the stories' own."""
+    key, title, ENGINE = 'catch', 'Catch', 'brew_catch'
+    requires, pack = (('shsbrew', 7),), 31000
+    needs = 'Needs the BREW add-on'
+    LOCATIONS = EndlessGrid.LOCATIONS
+    PLAYER = 149                                    # the runner
+    # The pictures to catch and to leave, and what the round's page calls them.
+    PAIRS = ((104, 163, 'basketballs', 'toilets'), (133, 165, 'hearts', 'zombies'), (138, 156, 'music', 'snores'),
+             (111, 122, 'burgers', 'eggs'), (120, 148, 'footballs', "rivals' helmets"), (136, 140, 'cash', "X's"),
+             (119, 279, 'flowers', 'snakes'), (152, 151, 'smiles', 'frowns'), (101, 164, 'apples', 'TVs'))
+    MODES = (ORBIT, ANGLED, SIDEWAYS)
+    SPEEDS, INTERVALS = {ORBIT: 350, ANGLED: 330, SIDEWAYS: 265}, {ORBIT: 350, ANGLED: 520, SIDEWAYS: 450}
+    GOOD, BAD = 30, 20
+    # The add-on's sizes of the pictures above.
+    SIZES = {104: (34, 34), 163: (32, 39), 133: (29, 26), 165: (31, 37), 138: (28, 26), 156: (30, 31), 111: (30, 33),
+             122: (38, 24), 120: (39, 25), 148: (34, 38), 136: (37, 31), 140: (34, 34), 119: (32, 37), 279: (32, 29),
+             152: (30, 30), 151: (30, 30), 101: (30, 31), 164: (27, 33), 149: (42, 37)}
+
+    def target(self, number):
+        return 45 + 4 * (number - 1)
+
+    def goal(self, number):
+        _, _, good, bad = self.PAIRS[(number - 1) % len(self.PAIRS)]
+        return f'Catch the {good}, not the {bad}!\n\nScore {self.target(number)} points before they run out!'
+
+    def write(self, script, run):
+        number, step = run.round, run.round - 1
+        mode = self.MODES[step % len(self.MODES)]
+        good, bad, *_ = self.PAIRS[step % len(self.PAIRS)]
+        items = [2, 4, good, self.GOOD + step, -2 if number <= 5 else -3, bad, self.BAD + 2 * step]
+        sizes = [word for picture in (self.PLAYER, good, bad) for word in (picture, *self.SIZES[picture])]
+        script.call(BREW_CATCH, mode, self.target(number), max(150, self.INTERVALS[mode] - 20 * step),
+                    self.SPEEDS[mode] + 15 * min(step, 20), 50 if mode == ORBIT else 0, {ORBIT: 0, ANGLED: 65, SIDEWAYS: 25}[mode],
+                    40 if mode == ANGLED else 0, self.PLAYER, script.table(items), script.table(sizes), 3,
+                    script.table([1, self.target(number)]))
+
+
+class EndlessBubbles(ArcadeGame):
+    """High School Story's bubble game, with word packs of this fork's own (arcade_words.SYNONYMS)."""
+    key, title, ENGINE = 'bubbles', 'Thought Bubbles', 'hss_bubbles'
+    requires, pack = (('shshss', 41),), 31650
+    needs = 'Needs the High School Story add-on'
+    LOCATIONS = EndlessGrid.LOCATIONS
+    PACKS = 10
+    BIG_ROUND = 5                                   # three targets from here
+    VARIANCE = dict(x=.02, y=.02)
+    SPAWNS = (dict(spawn_points=[dict(x=.5, y=.5)], target_points=[dict(x=.5, y=1.), dict(x=1., y=.5)],
+                   force_min=3000., force_max=6000.),
+              dict(spawn_points=[dict(x=.5, y=.95), dict(x=.4, y=.9), dict(x=.6, y=.9)],
+                   target_points=[dict(x=.4, y=0.), dict(x=.5, y=0.), dict(x=.6, y=0.)], force_min=5000., force_max=7500.),
+              dict(spawn_points=[dict(x=.2, y=.45)], target_points=[dict(x=.5, y=1.), dict(x=1., y=.5)],
+                   force_min=7500., force_max=15000.))
+
+    def target(self, number):
+        return 75 + 10 * (number - 1)
+
+    def goal(self, number):
+        return (f'Match each thought bubble to the target that means the same!\n\nScore {self.target(number)} points in '
+                '60 seconds!')
+
+    def packs(self, run):
+        order = list(range(len(SYNONYMS)))
+        shuffle(order, NativeRandom(run.seed))
+        return [SYNONYMS[order[(run.dealt + k) % len(order)]] for k in range(self.PACKS)]
+
+    def write(self, script, run):
+        number, step, target = run.round, run.round - 1, self.target(run.round)
+        share = 1 / len(self.SPAWNS)
+        spec = dict(word_packs=[dict(word=word, synonyms=list(words)) for word, words in self.packs(run)],
+                    spawn_configs=[dict(spawn, target_variance=self.VARIANCE, probability=share) for spawn in self.SPAWNS],
+                    num_targets=3 if number >= self.BIG_ROUND else 2, duration=60, points_per_bubble=5, target_max_matches=4,
+                    bad_match_penalty_time=6, bubble_expiration_time=max(4., 7. - .25 * step),
+                    bubble_warning_time=max(3., 5. - .25 * step), wave_duration_initial=max(3., 7. - .5 * step),
+                    wave_duration_multiplier=.97, wave_duration_min=max(1.5, 3. - .15 * step),
+                    wave_burst_size_initial=min(3., 1.3 + .2 * step), wave_burst_size_multiplier=1.06,
+                    wave_burst_size_max=min(6, 3 + step // 2), wave_burst_delay=.6, timer_warning_time=5,
+                    bad_match_clear_bubbles=True, bad_match_spawn_delay=1., stars=[target, target + 40, target + 80],
+                    max_score=target + 80)
+        script.call(HSS_BUBBLES, script.text(json.dumps(spec, separators=(',', ':'))), 0, 0)
+
+    def used(self, game):
+        return self.PACKS
+
+
+class EndlessArena(ArcadeGame):
+    """One of New Rules' own games, in its arena: the library's code plays it, and its score is the panel's."""
+    ENGINE = 'nr_arena'
+    requires, pack = (('shsnr', 3),), 31300
+    needs = 'Needs the New Rules add-on'
+    LOCATIONS = EndlessGrid.LOCATIONS
+    SECONDS = 40
+    END_TEXT = "Time's up!"
+
+    def __init__(self, key, title, entry, arguments, intro, grades, more):
+        self.key, self.title, self.entry, self.arguments, self.intro = key, title, entry, arguments, intro
+        self.grades, self.more = grades, more       # the points of each round's target, then how much more after the last
+
+    def target(self, number):
+        past = number - len(self.grades)
+        return self.grades[number - 1] if past <= 0 else self.grades[-1] + self.more * past
+
+    def goal(self, number):
+        return f'{self.intro}\n\nScore {self.target(number):,} points in {self.SECONDS} seconds!'
+
+    def write(self, script, run):
+        # Its meter marks the grade the round asks for. The library marks two fewer the first time a game is played in a
+        # session, and adds two to the grade it gives back, which nothing here reads.
+        words = dict(target=min(10, run.round + 2) + (0 if run.played else 2), seconds=self.SECONDS, intro=script.text(self.title),
+                     end=script.text(self.END_TEXT))
+        script.call_library(self.entry, [words.get(arg, arg) if isinstance(arg, str) else arg for arg in self.arguments])
+
+
+def _sequence(table):
+    return ('target', -1, 0, 3, 'seconds', 'intro', 'end', ('lib', table), ('lib', 32423), 7, ('lib', 32424), 3)
+
+
+# Each game's own marks for its grades 3 to 10 in 40 s (the library's data at 32094, 32060 and 32003).
+RHYTHM_GRADES = (50, 90, 150, 225, 325, 425, 550, 825)
+FEVER_GRADES = (90, 165, 265, 390, 540, 750, 1000, 1300)
+SEQUENCE_GRADES = (85, 120, 170, 220, 270, 360, 450, 560)
+GAMES = {game.key: game for game in (
+    EndlessGrid(), EndlessMemory(), EndlessReflex(), EndlessJewels(), EndlessDiss(),
+    EndlessArena('rhythm', 'Rhythm', 31473, ('target', -1, 2, 1, -1, 'seconds', 'intro', 'end'),
+                 'Hit the good notes, not the bent ones.', RHYTHM_GRADES, 200),
+    EndlessArena('dj_fever', 'DJ Fever', 30244, ('target', -1, 0, 0, 'seconds', 'intro', 'end'), 'Catch the notes, not the rest.',
+                 FEVER_GRADES, 300),
+    EndlessArena('dance_steps', 'Dance Steps', 28903, _sequence(32426), 'Follow the steps in order.', SEQUENCE_GRADES, 100),
+    EndlessArena('beat_boxing', 'Beat Boxing', 28903, _sequence(32427), 'Follow the beats in order.', SEQUENCE_GRADES, 100),
+    EndlessBubbles(), EndlessCatch())}
 
 
 @dataclass
@@ -236,6 +429,7 @@ class ArcadeRun:
     dealt: int = 0
     over: bool = False
     last: int = 0                                   # the finished round's score
+    played: int = 0                                 # rounds finished since the run was opened
     new_best: bool = False
     pages: dict = field(default_factory=dict)       # the scripts written so far, by number (asked for twice, the same)
 
@@ -247,6 +441,7 @@ class ArcadeRun:
     def finished(self, game):
         """A round's game has ended: on to the next, or the run is over."""
         self.last = game.score
+        self.played += 1
         self.total += game.score
         self.dealt += self.game.used(game)
         self.over = not self.game.reached(game, self.round)
@@ -337,6 +532,10 @@ class ArcadeStore:
         self.write()
         return True
 
+    def reset(self):
+        self.games = {}
+        self.write()
+
     def keep_run(self, key, run):
         entry = self.games.setdefault(key, {})
         if run == entry.get('run'):
@@ -389,8 +588,24 @@ class ArcadeSession(Session):
     skip_arena = property(lambda self: False, lambda self, value: None)
 
     def __init__(self, library, run):
-        self.arcade = run
+        self.arcade, self.heard = run, None
         super().__init__(ArcadeResources(library, run), ephemeral=True)
+
+    def advance(self):
+        action = super().advance()
+        # New Rules' library offers its tutorial and says its intro before every game: a run's first round is enough.
+        if self.arcade.round > 1 and self.pending is not None and self.pending.name in ('arena_menu', 'arena_info'):
+            options = self.pending.details.get('options')
+            return self.answer(None if options is None else options.index('no') if 'no' in options else len(options) - 1)
+        return action
+
+    def tick(self, elapsed_ms, **options):
+        # New Rules' arena is no one screen to complete: its round is over as the panel closes, before the script goes on.
+        arena = self.engine.nr_arena
+        if self.pending is not None and self.pending.name == 'arena_exit' and arena is not None and arena is not self.heard:
+            self.heard = arena
+            self.arcade.finished(arena)
+        return super().tick(elapsed_ms, **options)
 
     def _complete_minigame(self, *, result=None):
         self.arcade.finished(getattr(self.engine, self.pending.name))

@@ -56,7 +56,7 @@ class AppScreenTests(unittest.TestCase):
         self.started = []
         state = self.minigames(dict(key='a', best=dict(round=9, total=12000)), dict(key='b', needs='Needs the X360 add-on'))
         self.screens.app = state
-        self.assertEqual(self.commands(state), [('back',), ('mini_game', 'a'), ('mini_game', 'b')])
+        self.assertEqual(self.commands(state), [('back',), ('mini_game', 'a'), ('mini_game', 'b'), ('reset_mini_games',)])
         self.screens.press_minigame('a')
         self.screens.press_minigame('b')                                    # (says what it needs, and doesn't start)
         self.screens.press_minigame('c')
@@ -92,6 +92,41 @@ class AppScreenTests(unittest.TestCase):
         Application.start_minigame(host, 'a')
         host.show_minigames.assert_called_once_with('damaged')
         host.enter_episode.assert_not_called()
+
+    def test_the_list_scrolls_past_the_frame_and_the_highlight_brings_a_row_in(self):
+        state = self.minigames(*(dict(key=str(i)) for i in range(11)))
+        self.screens.app = state
+        self.commands(state)
+        scroll = self.screens.minigame_list
+        rects = {command[1]: rect for rect, command in self.screens.buttons if command[0] == 'mini_game'}
+        self.assertEqual(len(rects), 11)                                    # (every row, those out of view untappable)
+        self.assertEqual(rects['10'].height, 0)
+        self.assertTrue(0 < min(r.height for r in rects.values() if r.height) < 88)     # (the next one peeks in)
+        self.assertTrue(all(rect.bottom <= 1024 for rect in rects.values() if rect.height))
+        middle = scroll.area.center
+        self.assertFalse(scroll.down(middle))
+        self.assertFalse(scroll.move((middle[0], middle[1] - 5)))           # (still a tap)
+        self.assertTrue(scroll.move((middle[0], middle[1] - 105)))
+        self.assertTrue(scroll.up())
+        self.assertGreater(scroll.at, 90)
+        scroll.wheel(100)
+        self.assertEqual(scroll.at, 0)
+        state.focus, state.focus_command, state.focus_index = 'buttons', ('mini_game', '10'), 11
+        self.screens.draw(state)
+        self.assertEqual(scroll.at, scroll.most)
+        scroll.wheel(1)                                                     # (it stays where the wheel puts it)
+        self.screens.draw(state)
+        self.assertEqual(scroll.at, scroll.most - 40)
+
+    def test_reset_scores_asks_and_is_there_only_with_scores(self):
+        self.assertNotIn(('reset_mini_games',), self.commands(self.minigames(dict(key='a'))))
+        state = self.minigames(dict(key='a', best=dict(round=2, total=50)))
+        self.screens.app = state
+        self.assertIn(('reset_mini_games',), self.commands(state))
+        self.screens.ask_minigame('reset')
+        self.screens.draw(state)
+        self.assertEqual([command for _, command in self.screens.buttons], [('back',), ('reset_mini_games', True)])
+        self.assertEqual(state.focus_command, ('back',))
 
     def test_mini_games_before_surviving_high_school_is_set_up(self):
         self.assertEqual(self.commands(self.minigames()), [('back',)])

@@ -1305,6 +1305,9 @@ class Commands:
             return dict(result, pressed=rest.strip())
         if getattr(self.app, 'screen', None) == 'minigames':
             games = {row['title'].lower(): row['key'] for row in self.app.app_screens.minigame_rows}
+            if wanted == 'reset scores':
+                self.app.command(('reset_mini_games',))
+                return (yield from self._settled(0.6))
             if wanted not in games:
                 return dict(ok=False, error=f'no row {rest!r}: {sorted(games)}')
             self.app.command(('mini_game', games[wanted]))
@@ -1777,11 +1780,10 @@ class Commands:
                     actions[i]()
             return window('options', title, text, labels, press)
         screens = getattr(app, 'app_screens', None)
-        if getattr(app, 'screen', None) == 'minigames' and getattr(screens, 'minigame_ask', None) is not None:
-            row = next(row for row in screens.minigame_rows if row['key'] == screens.minigame_ask)
-            labels, commands = screens.minigame_choices(row['key'])
-            return window('minigames', row['title'], f"Round {row['run']['round']}", labels,
-                          lambda i: app.command(commands[i]))
+        question = screens.minigame_question() if getattr(app, 'screen', None) == 'minigames' else None
+        if question is not None:
+            title, text, labels, commands = question
+            return window('minigames', title, text, labels, lambda i: app.command(commands[i]))
         shell = app.shell
         stack = getattr(shell, 'stack', None)
         if stack is None or not stack.stack or getattr(shell, 'data', None) is None:

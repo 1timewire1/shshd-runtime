@@ -5,10 +5,12 @@ import re
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from exp_runtime import arcade
 from exp_runtime.arcade import ArcadeRun, ArcadeSession, ArcadeStore, FIRST_SCRIPT, GAMES, deal
-from exp_runtime.arcade_words import THEMES
+from exp_runtime.arcade_words import SYNONYMS, THEMES
+from exp_runtime.hss_services import check_round
 from exp_runtime.menu import MenuState
 from exp_runtime.runtime import Session
 from exp_runtime.skip_ahead import can_skip
@@ -67,6 +69,16 @@ class WordTests(unittest.TestCase):
             self.assertFalse(set(re.findall('[a-z]+', heading.lower())) & set(words), heading)
 
 
+    def test_no_bubble_means_two_targets(self):
+        words = [word for _, synonyms in SYNONYMS for word in synonyms]
+        self.assertEqual(len(words), len(set(words)))
+        self.assertFalse(set(words) & {word.lower() for word, _ in SYNONYMS})
+        self.assertGreaterEqual(len(SYNONYMS), 40)
+        for word, synonyms in SYNONYMS:
+            self.assertGreaterEqual(len(synonyms), 6, word)
+            self.assertLessEqual(max(map(len, synonyms)), 15, word)
+
+
 class DealTests(unittest.TestCase):
     def test_every_group_is_two_words_of_one_theme_and_none_comes_twice(self):
         themes = dict(THEMES)
@@ -92,7 +104,7 @@ class CurveTests(unittest.TestCase):
 
     def test_rounds_get_harder_down_to_a_floor(self):
         grid, memory = GAMES['word_grid'], GAMES['memory']
-        for curve in (grid.board_ms, grid.bonus_ms, memory.letter_ms):
+        for curve in (grid.board_ms, grid.bonus_ms, memory.letter_ms, GAMES['reflex'].flash_ms, GAMES['reflex'].hold_ms):
             values = [curve(number) for number in range(1, 60)]
             self.assertEqual(values, sorted(values, reverse=True))
             self.assertGreater(values[-1], 0)
@@ -199,6 +211,87 @@ class RunTests(unittest.TestCase):
             self.assertLessEqual(len(word), 5)
             self.assertNotIn('\n', cue)
 
+    def script_session(self, key, number=1):
+        """The game round `number` opens, past its page; its add-on isn't here, so only its rules are."""
+        run = ArcadeRun(GAMES[key], ArcadeStore(self.directory), seed=5, round=number)
+        session = ArcadeSession(library(self.directory), run)
+        session.shs11_seen_this_run = {'reflex'}
+        session.advance()
+        go_on(session)
+        self.assertEqual(session.pending.name, GAMES[key].ENGINE)
+        return session, run
+
+    def test_reflex_rounds_are_ones_it_can_play(self):
+        for number in (1, 6, 30):
+            session, run = self.script_session('reflex', number)
+            game = session.engine.shs11_reflex
+            self.assertEqual((game.target, game.clock_ms), (GAMES['reflex'].target(number), 60000))
+            for row in game.rounds:
+                self.assertTrue(all(value >= 0 for value in row))
+                self.assertLessEqual(sum(row[7:11]), 100)           # (its odds are out of 100)
+        finish(session, GAMES['reflex'].target(30))
+        self.assertEqual((run.round, run.over), (31, False))
+
+    def test_catch_can_reach_its_target_in_every_round(self):
+        modes = set()
+        for number in (1, 2, 3, 12, 40):
+            session, run = self.script_session('catch', number)
+            game = session.engine.brew_catch
+            modes.add(game.mode)
+            self.assertEqual(game.target, GAMES['catch'].target(number))
+            self.assertGreater(sum(max(0, t[0]) * t[2] for t in game.templates), 1.3 * game.target)
+            self.assertIn(GAMES['catch'].PAIRS[(number - 1) % 9][2], GAMES['catch'].goal(number))
+        self.assertEqual(modes, set(GAMES['catch'].MODES))
+
+    def test_bubble_rounds_are_ones_it_can_play(self):
+        for number in (1, 5, 40):
+            session, run = self.script_session('bubbles', number)
+            spec = session.engine.hss_bubbles.spec
+            check_round(spec)
+            self.assertEqual(spec['stars'][0], GAMES['bubbles'].target(number))
+            self.assertEqual(spec['num_targets'], 2 if number < 5 else 3)
+            self.assertLess(spec['bubble_warning_time'], spec['bubble_expiration_time'])
+        first = [pack['word'] for pack in spec['word_packs']]
+        finish(session, 1000)
+        go_on(session)
+        self.assertFalse(set(first) & {pack['word'] for pack in session.engine.hss_bubbles.spec['word_packs']})
+
+    def test_diss_practice_plays_without_its_tutorial(self):
+        session, run = self.script_session('diss_practice')
+        self.assertFalse(session.engine.x360_diss.tutorial)
+        finish(session, 5000)
+        self.assertEqual(run.round, 2)
+
+    def test_a_library_game_is_called_as_the_stories_call_it(self):
+        run = ArcadeRun(GAMES['dance_steps'], seed=5)
+        code = [(i.opcode, i.operand) for i in run.program(FIRST_SCRIPT).instructions]
+        at = code.index((0x29, 28903))
+        self.assertEqual(code[at - 1], (0x42, None))                # the return kept, then into the library
+        self.assertEqual(code[at + 1], (0x19, 12))                  # its twelve arguments dropped
+        self.assertEqual(code[at - 13], (0x1a, 5))                  # grade 3, and 2 for a session's first game
+        self.assertEqual([arg for op, arg in code[at - 13:at] if op == 0x40], [32426, 32423, 32424])
+        run.finished(SimpleNamespace(score=85))
+        self.assertIn((0x1a, 4), [(i.opcode, i.operand) for i in run.program(FIRST_SCRIPT + 1).instructions])
+
+    def test_an_arena_round_ends_as_its_panel_closes(self):
+        session, run = session_of('rhythm', self.directory)
+        go_on_to = SimpleNamespace(score=60, leave=lambda elapsed: False)
+        session.engine.nr_arena, session.pending = go_on_to, SimpleNamespace(name='arena_exit', details={})
+        for _ in range(3):
+            session.tick(33)
+        self.assertEqual((run.round, run.total, run.last), (2, 60, 60))     # (heard once)
+
+    def test_later_arena_rounds_pass_over_the_tutorial_and_intro(self):
+        session, run = session_of('rhythm', self.directory)
+        answers = []
+        menu = SimpleNamespace(name='arena_menu', details=dict(options=['yes', 'no']))
+        for number, expected in ((1, []), (2, [1])):
+            run.round, session.pending = number, menu
+            with patch.object(Session, 'advance', lambda s: s.pending), \
+                    patch.object(ArcadeSession, 'answer', lambda s, value=None: answers.append(value)):
+                session.advance()
+            self.assertEqual(answers, expected)
+
     def test_the_jewel_puzzle_needs_its_add_on(self):
         self.assertEqual(arcade.missing_addons(library(self.directory), GAMES['jewels'])[0][0], 'shsx360')
         self.assertEqual(arcade.missing_addons(library(self.directory), GAMES['memory']), [])
@@ -271,6 +364,13 @@ class StoreTests(unittest.TestCase):
         store = ArcadeStore(self.directory)
         self.assertIsNone(store.best('word_grid'))
         self.assertIsNone(store.run('word_grid'))
+
+    def test_reset_forgets_every_best_and_run(self):
+        store = ArcadeStore(self.directory)
+        store.keep_best('memory', 3, 500)
+        store.keep_run('memory', dict(seed=1, round=2, total=160, dealt=9))
+        store.reset()
+        self.assertEqual(ArcadeStore(self.directory).games, {})
 
     def test_the_best_is_the_highest_total(self):
         store = ArcadeStore(self.directory)

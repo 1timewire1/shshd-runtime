@@ -4,10 +4,12 @@
 
 ### Added
 
-- **Mini-Games** (the game chooser, under All Episodes): play Word Grid, SHS '11's Memory or the Xbox 360 prototype's
-  jewel puzzle on its own, endlessly. Each round asks for a higher score, and the run ends when you miss one. Your best
-  run is kept, and a run you leave picks up at the start of its round. Memory needs SHS HD or the SHS '11 add-on, and the
-  jewel puzzle the X360 add-on. Nothing here touches a story's saves.
+- **Mini-Games** (the game chooser, under All Episodes): play one mini-game on its own, endlessly. Each round asks
+  for a higher score, and the run ends when you miss one. There are eleven: Word Grid; SHS '11's Memory and Reflex; the
+  Xbox 360 prototype's Jewel Puzzle and Diss Practice; New Rules' Rhythm, DJ Fever, Dance Steps and Beat Boxing; High
+  School Story's Thought Bubbles; and the BREW games' Catch. Your best run is kept (Reset Scores forgets them all), and a
+  run you leave picks up at the start of its round. Word Grid needs nothing else, Memory needs SHS HD or the SHS '11
+  add-on, and the others need their game's add-on. Nothing here touches a story's saves.
 - **Dark Mode** (Options › Display, off by default): Surviving High School's and Cause of Death's own looks on dark cards
   with light text: the menus, lists, windows and game chooser, and in stories the dialogue box, choices, name entry,
   messages, look picker, Decision Tree and Faceplace. Buttons, borders, portraits, scenes and title screens keep their
@@ -22,6 +24,9 @@
 
 ### Fixed
 
+- King of Diss's and Dancing Queen's music games say "Click to start" (or Tap, or Press A) and how to pick the items,
+  instead of the phone's OK and number keys, as New Rules' other stories already did.
+- In High School Story's bubble rounds with a third target, the score bar no longer covers that target's word.
 - **Smoother pause menu and Play popup on Android**: both redrew what they cover every frame, and the pause menu got
   slower each time it was opened. On a Moto g54 they went from about 35-40 frames a second to 50-60. Changing Aspect
   Ratio in a story's pause menu no longer leaves a black picture behind the menu.
