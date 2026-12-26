@@ -2729,16 +2729,19 @@ class Desktop:
             return
         self._attempt(lambda: self.session.answer(value))
 
-    def _menu_sound(self, *, opening=False):
-        self._ui_sound('PAUSE_SOUND' if opening else 'CLICK_SOUND')
+    def _menu_sound(self, *, opening=False, load_only=False):
+        self._ui_sound('PAUSE_SOUND' if opening else 'CLICK_SOUND', load_only=load_only)
 
-    def _ui_sound(self, name, *, volume=None, stop_others=False, when_idle=False, start_ms=0):
+    def _ui_sound(self, name, *, volume=None, stop_others=False, when_idle=False, start_ms=0, load_only=False):
         """Play the game profile's interface sound `name` from the base bank (ui_sound.py): at the Sound FX volume,
         and only with Sound on, unless a `volume` of its own is given (the Music slider's preview); `start_ms` into it."""
         library = self.session.resources.library
         if not self.audio or not hasattr(library, 'read_asset') or (volume is None and not self.sound_enabled):
             return
         asset = getattr(GAMES[game_id(self.session.resources)], name)
+        if load_only:
+            self.ui_sounds.ready(library, asset)
+            return
         self.ui_sounds.play(library, asset, self.sound_volume if volume is None else volume,
                             stop_others=stop_others, when_idle=when_idle, start_ms=start_ms)
 
@@ -5744,6 +5747,9 @@ class Desktop:
             box = self.pause_box() if self.on_main_menu else None
             self.menu_open = False
             if self.on_main_menu:
+                # (the click is loaded first: leaving a Mini-Games game closes its library, and reading the sound from it
+                # then closed the app; owner, 2026-12-26)
+                self._menu_sound(load_only=True)
                 self.on_main_menu(pause_box=box)
                 self._menu_sound()
         elif kind == 'save':

@@ -20,7 +20,7 @@ from test_runtime import text_words          # noqa: F401 (sets up the package p
 def library(directory):
     return SimpleNamespace(directory=Path(directory), game_id='shs', kind='apk', profile='test', addons=[], app_info={},
                            base_members={}, music_members={},
-                           manifest=dict(apk=dict(sha256='0' * 64)), read_asset=lambda number: b'')
+                           manifest=dict(apk=dict(sha256='0' * 64)), read_asset=lambda number: b'', addon=lambda name: None)
 
 
 def session_of(key, directory, seed=7, **options):
@@ -147,6 +147,22 @@ class RunTests(unittest.TestCase):
         self.assertEqual(session.engine.message_panel.title, 'Round 1')
         self.assertEqual((run.round, run.total), (1, 0))
         self.assertNotEqual(run.seed, first)
+
+    def test_every_round_asks_for_the_stories_mini_game_song(self):
+        from exp_runtime.games import GAMES as TABLE
+        song = TABLE['shs'].MINIGAME_MUSIC
+        session, _ = session_of('word_grid', self.directory)
+        self.assertEqual((session.engine.music_id, session.engine.music_flag), (song, True))
+        go_on(session)
+        finish(session, 900)
+        self.assertEqual((session.engine.music_id, session.engine.music_flag), (song, True))
+
+    def test_memory_has_its_add_ons_sounds_where_the_library_has_it(self):
+        held = library(self.directory)
+        for revision, required in ((None, []), (1, []), (3, [('shs11', 2)])):
+            held.addon = lambda name: None if revision is None else (dict(revision=revision), None)
+            resources = arcade.ArcadeResources(held, ArcadeRun(GAMES['memory']))
+            self.assertEqual([tuple(entry) for entry in resources.required_addons], required)
 
     def test_done_ends_the_episode(self):
         session, _ = session_of('memory', self.directory)

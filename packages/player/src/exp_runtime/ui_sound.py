@@ -51,8 +51,7 @@ class UiSounds:
         try:
             key = (asset, start_ms) if start_ms else asset
             if key not in self.cache:
-                data = library.read_asset(asset)
-                self.cache[key] = pygame.mixer.Sound(file=BytesIO(trimmed_wave(data, start_ms) if start_ms else data))
+                self._load(library, asset, start_ms, key)
             if stop_others:
                 for channel in self.channels:
                     channel.stop()
@@ -66,6 +65,18 @@ class UiSounds:
         if channel is not None:
             self.channels.append(channel)
         return True
+
+    def _load(self, library, asset, start_ms, key):
+        data = library.read_asset(asset)
+        self.cache[key] = pygame.mixer.Sound(file=BytesIO(trimmed_wave(data, start_ms) if start_ms else data))
+
+    def ready(self, library, asset):
+        """Load `asset` now, for a `play` that comes once `library` may be closed."""
+        try:
+            if asset not in self.cache:
+                self._load(library, asset, 0, asset)
+        except (ContentError, pygame.error) as error:
+            logging.debug('Interface sound %s unavailable: %s', asset, error)
 
     def clear(self):
         self.cache.clear()

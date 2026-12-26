@@ -9,7 +9,8 @@
   Xbox 360 prototype's Jewel Puzzle and Diss Practice; New Rules' Rhythm, DJ Fever, Dance Steps and Beat Boxing; High
   School Story's Thought Bubbles; and the BREW games' Catch. Your best run is kept (Reset Scores forgets them all), and a
   run you leave picks up at the start of its round. Word Grid needs nothing else, Memory needs SHS HD or the SHS '11
-  add-on, and the others need their game's add-on. Nothing here touches a story's saves.
+  add-on, and the others need their game's add-on. They play the song most stories have under their mini-games. Nothing
+  here touches a story's saves.
 - **Your stories' own mini-games, to play again** (on the Mini-Games page): word quizzes, football games, Claire Hart's
   rounds, New Rules' rhyming games and the Xbox 360 prototype's Diss Battle, slot machine and leash. Each is kept the
   first time a story opens it and listed by game and episode with your best score. It's dealt afresh every time, and ends

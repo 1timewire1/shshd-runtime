@@ -20,6 +20,7 @@ from .brew_services import ANGLED, BREW_CATCH, ORBIT, SIDEWAYS
 from .content import EpisodeResources
 from .decode.bytecode import decode_program
 from .exp import ExpArchive, Metadata, encode_exp
+from .games import GAMES as GAMES_TABLE
 from .hss_services import HSS_BUBBLES
 from .randomness import NativeRandom
 from .runtime import Session
@@ -29,7 +30,7 @@ from .x360_services import X360_DISS, X360_PUZZLE
 FIRST_SCRIPT = 25001
 LAST_SCRIPT = 25900             # (script numbers go round before the art's begin)
 FILE = 'arcade.json'
-SET_LOCATION, LINE_CHOICE, MESSAGE_PAGE, NEXT_SCRIPT, END_EPISODE, WORD_GRID = 11, 1, 33, 10, 7, 96
+SET_LOCATION, LINE_CHOICE, MESSAGE_PAGE, NEXT_SCRIPT, END_EPISODE, WORD_GRID, MUSIC = 11, 1, 33, 10, 7, 96, 80
 STOP = b'kiwi\x02\x00\x00' + struct.pack('>4H', 0, 0, 0, 1) + b'\x33'       # a script that only ends
 
 
@@ -104,6 +105,7 @@ class ArcadeGame:
     ENGINE = ''                     # the engine's name for it (Session.pending)
     requires = ()                   # add-ons its art and rules are in, ((id, revision), ...)
     needs = ''                      # what the Mini-Games page says of it without them
+    uses = ()                       # add-ons it plays fuller with (its own sounds) where the library has them
     pack = 0
     LOCATIONS = ()                  # the backgrounds its rounds go through
 
@@ -175,7 +177,7 @@ class EndlessMemory(ArcadeGame):
     LOCATIONS = EndlessGrid.LOCATIONS
     SECONDS, BONUS, POINTS = 60, 20, 10
     WORDS = 24
-    needs = "Needs SHS HD or the SHS '11 add-on"
+    needs, uses = "Needs SHS HD or the SHS '11 add-on", (('shs11', 2),)
 
     def ready(self, library):
         # (its '11 look, or SHS HD's word game art: desktop.shs11_renderer)
@@ -474,6 +476,9 @@ class ArcadeRun:
         location = self.game.location(self.round)
         if location >= 0:
             script.call(SET_LOCATION, 0, location)
+        # The song the stories play under their word grids, quizzes and SHS '11's games, on repeat (owner, 2026-12-26: a run was
+        # silent). Asked for by every round; one already playing goes on.
+        script.call(MUSIC, GAMES_TABLE['shs'].MINIGAME_MUSIC, 1)
         lines = [self.game.goal(self.round)]
         if self.round > 1:
             lines.append(f'Total so far: {self.total:,}')
@@ -599,8 +604,11 @@ class ArcadeResources(EpisodeResources):
     def __init__(self, library, run):
         game = run.game
         resources = {1: Metadata(game.pack, 0, (f'Endless {game.title}',) * 5).to_bytes(), FIRST_SCRIPT: STOP}
-        if game.requires:
-            resources[ADDON_RECORD] = requires_bytes(game.requires)
+        requires = game.requires + tuple(
+            (name, revision) for name, revision in game.uses
+            if (library.addon(name) or ({'revision': -1},))[0]['revision'] >= revision)
+        if requires:
+            resources[ADDON_RECORD] = requires_bytes(requires)
         data = encode_exp(resources)
         identity = hashlib.sha256(data).hexdigest()
         super().__init__(library, dict(id=identity, sha256=identity, name=f'Endless {game.title}.exp',

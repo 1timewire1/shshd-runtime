@@ -69,6 +69,20 @@ class ReplayTests(unittest.TestCase):
     def replay(self, key=None):
         return replays.open_session(self.resources.library, key or next(iter(self.store().games)))
 
+    def test_a_replay_has_the_storys_song_or_the_mini_games(self):
+        from exp_runtime.games import GAMES
+        song = GAMES['shs'].MINIGAME_MUSIC
+        for number, (kept, heard) in enumerate((((-1, False), (song, True)), ((8224, False), (song, True)),
+                                                ((8207, True), (8207, True)))):
+            session = self.story(self.episode(quizzes(), record=f'song{number}'))
+            session.engine.music_id, session.engine.music_flag = kept
+            self.assertTrue(self.keeper.look(session))
+            games = self.store().games
+            key = next(key for key in games if games[key]['record'] == f'song{number}')
+            resources = self.episode(quizzes(), record=f'song{number}')
+            engine = replays.open_session(resources.library, key).engine
+            self.assertEqual((engine.music_id, engine.music_flag), heard)
+
     def test_a_storys_games_are_kept_once_each(self):
         session = self.story()
         self.assertTrue(self.keeper.look(session))

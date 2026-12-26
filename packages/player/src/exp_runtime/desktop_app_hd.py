@@ -1354,6 +1354,12 @@ class AppScreens:
     # in it, `dy` points down, and the tall cards (the file browser, Options' text pages) run its height, showing more.
     height = FRAME[1]
     dy = 0
+    lift = 0            # points a page with a long list goes up by in a taller frame, the kiwi with it (draw_minigames)
+    lift_from = 0       # the page before's, while the two slide
+
+    @property
+    def kiwi_top(self):
+        return self.dy - self.lift + KIWI_Y
 
     @lru_cache(maxsize=4)
     def backdrop(self, height=FRAME[1], kiwi=True):
@@ -1396,6 +1402,7 @@ class AppScreens:
             whole.blit(canvas, (0, round(self.dy * S)))
             canvas = whole
         layer = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
+        lifted, self.lift = self.lift, 0
         self.row_area = None                            # (draw_games sets it while the chooser shows)
         if screen == 'games' and (self.last is None or self.last[0] != 'games'):
             # (the chooser opened: its row from the start, where the game played last now is, after SHS and CoD)
@@ -1407,11 +1414,17 @@ class AppScreens:
         now = time.monotonic() * 1000
         if self.last is not None and self.last[0] != screen:
             self.slide = (getattr(app, 'transition_direction', 1), self.last[1], now)
+            self.lift_from = lifted
         self.last = (screen, layer)
+        progress = 1.
+        if self.slide is not None and not ui_motion.reduced():
+            progress = ease_in_out(min(1., (now - self.slide[2]) / SLIDE_MS))
+        lift = self.lift_from + (self.lift - self.lift_from) * progress
+        if lift and screen not in ('browser', 'choice'):
+            self.lift_kiwi(canvas, lift)            # (up with a lifted page, and back down as it's left)
         if self.slide is not None:
-            direction, previous, start = self.slide
-            progress = ease_in_out(min(1., (now - start) / SLIDE_MS))
-            if progress >= 1 or ui_motion.reduced():        # (Limited Animations: the new page at once)
+            direction, previous, _ = self.slide
+            if progress >= 1:                               # (Limited Animations: the new page at once)
                 self.slide = None
             else:
                 width = FRAME[0] * S
@@ -1449,6 +1462,13 @@ class AppScreens:
             self.card.rect(canvas, FOCUS, rect.inflate(8, 8), 12, 3)
         return canvas
 
+    def lift_kiwi(self, canvas, lift):
+        """The kiwi on `canvas`'s backdrop, `lift` points higher."""
+        icon = icon_surface(KIWI * S)
+        x, y = (canvas.get_width() - icon.get_width()) // 2, round((self.dy + KIWI_Y) * S)
+        canvas.blit(self.backdrop(self.height, False), (x, y), (x, y, *icon.get_size()))
+        canvas.blit(icon, (x, round((self.dy - lift + KIWI_Y) * S)))
+
     # -- pieces -----------------------------------------------------------------------------------------------
 
     def header(self, title):
@@ -1462,7 +1482,7 @@ class AppScreens:
         bottom = top + header + height + foot
         # A card tall enough to cover the kiwi (the file browser's) is drawn solid, as the host's text pages are (ROADMAP
         # 9.14; smoke test 2026-12-02: the kiwi showed through "Choose Game").
-        opaque = top < self.dy + KIWI_Y + KIWI
+        opaque = top < self.kiwi_top + KIWI
         body = self.card.panel(layer, top, bottom, title, header=header, opaque=opaque)
         fill = ROW_BACKGROUND if opaque else self.card.see_through(ROW_BACKGROUND)
         self.card.rect(layer, fill, (PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, height))
@@ -1475,7 +1495,7 @@ class AppScreens:
         """A card of `height` body points under `title`, below the kiwi; returns (body top, card bottom)."""
         foot = FOOT if back else SHORT_FOOT
         total = self.header(title) + height + foot
-        top = self.dy + max(KIWI_Y + KIWI + 20, (FRAME[1] + KIWI_Y + KIWI - total) / 2)
+        top = self.dy - self.lift + max(KIWI_Y + KIWI + 20, (FRAME[1] + KIWI_Y + KIWI - total) / 2)
         body, bottom = self.card_frame(layer, top, title, height, foot)
         if back:
             self.buttons.append((self.card.back_button(layer, bottom), ('back',)))
@@ -1720,12 +1740,13 @@ class AppScreens:
         reset = not self.minigame_view and (any(row['best'] or row['run'] for row in self.minigame_rows)
                                             or any(row['best'] for row in self.replay_rows))
         question = self.minigame_question()
-        shown = (title, intro, rows, below, reset, question, self.card.pressed, self.height, layer.get_size())
+        above = app.menu_top_pad(self.height) if hasattr(app, 'menu_top_pad') else 0
+        shown = (title, intro, rows, above, below, reset, question, self.card.pressed, self.height, layer.get_size())
         kept = self.minigame_kept
         if kept is None or kept['shown'] != shown:
-            kept = self.minigame_kept = self.minigame_card(layer, title, intro, rows, below, reset)
+            kept = self.minigame_kept = self.minigame_card(layer, title, intro, rows, above, below, reset)
             kept['shown'] = shown
-        layer, area = kept['layer'], kept['area']
+        layer, area, self.lift = kept['layer'], kept['area'], kept['lift']
         if kept['asked'] is not None:                       # (the question over it, drawn: nothing under it moves)
             self.buttons = list(kept['asked'])
             return layer
@@ -1761,12 +1782,18 @@ class AppScreens:
                           for index, row in enumerate(rows)), *kept['after']]
         return layer
 
-    def minigame_card(self, layer, title, intro, rows, below, reset):
+    def minigame_card(self, layer, title, intro, rows, above, below, reset):
         """The page without its rows on `layer`: as many as the frame has room for under the kiwi show, the next one
         peeking in; the rest scroll."""
         head = 24 + self.text_height(intro) + 20
+        # A taller frame's composition is centred, its top left empty: a list too long for what's under it goes up there,
+        # the kiwi too, as far as a phone's status bar (owner, 2026-12-26).
         room = self.height - below - (self.dy + KIWI_Y + KIWI + 20) - self.header(title) - FOOT - head
-        height = min(len(rows) * ROW, room if room % ROW > ROW / 4 else room - ROW / 2)
+        self.lift = max(0, min(len(rows) * ROW - room, self.dy - above))
+        room += self.lift
+        if self.lift:                                       # (where all of it fits: in the middle, not down at the bottom)
+            self.lift += (self.dy - above - self.lift) / 2
+        height = len(rows) * ROW if len(rows) * ROW <= room else room if room % ROW > ROW / 4 else room - ROW / 2
         self.buttons = []
         body, bottom = self.page(layer, title, head + height)
         self.text(layer, intro, body + 24)
@@ -1776,7 +1803,7 @@ class AppScreens:
             self.card.cycle_button(layer, box, 'Reset Scores', pressed=self.card.pressed == ('reset_mini_games',))
             after = [(box, ('reset_mini_games',))]
         area = pygame.Rect(PANEL_X + BORDER, round(body + head), PANEL_W - 2 * BORDER, round(height))
-        return dict(layer=layer, area=area, at=None, before=before, after=after, asked=None)
+        return dict(layer=layer, area=area, at=None, before=before, after=after, asked=None, lift=self.lift)
 
     def minigame_picture(self, area, index, row):
         """A row's picture, `area` wide, kept while the page is open."""
@@ -2004,7 +2031,7 @@ class AppScreens:
             if below:
                 bottom = min(bottom, self.height - below - HdPauseMenu.BAR_GAP)
         # (over the kiwi, solid: card_frame's rule)
-        opaque = top < self.dy + KIWI_Y + KIWI
+        opaque = top < self.kiwi_top + KIWI
         body = card.panel(layer, top, bottom, titles.get(app.browser_kind, 'Files'), opaque=opaque)
         inner = PANEL_X + BORDER, PANEL_W - 2 * BORDER
         pressed = app.pressed

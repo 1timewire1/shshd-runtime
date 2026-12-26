@@ -14,6 +14,7 @@ from pathlib import Path
 import tempfile
 
 from .arcade import END_EPISODE, FIRST_SCRIPT, LINE_CHOICE, Script, write_json
+from .games import GAMES
 from .nr_arena import TEXT
 from .randomness import NativeRandom, Random48
 from .runtime import SaveError, Session
@@ -276,12 +277,22 @@ class ReplaySession(Session):
         session.engine.random, session.engine.random48 = NativeRandom(seed & 0xffffffff), Random48(seed)
         # The game's service answered again: dealt afresh, with today's settings (a round's style and power-ups).
         name = session.pending.name
+        cls._music(session.engine)
         session._engine_options()
         action = session.engine.dispatch(session.vm, resource_exists=resources.exists)
         if action.name != name:
             raise SaveError(f'Cannot play it again: {action.details.get("reason") or action.name}')
         session.pending = action
         return session
+
+    @staticmethod
+    def _music(engine):
+        """The story's own song goes on under its game; with none on repeat, the one other stories play under theirs
+        (owner, 2026-12-26)."""
+        if engine.music_id < 0 or not engine.music_flag:
+            engine.music_id, engine.music_flag = GAMES[engine.game_key].MINIGAME_MUSIC, True
+            engine.music_playback, engine.music_stop_ms = None, 0
+            engine.music_serial += 1
 
     def reopened(self):
         replay = Replay(self.arcade.store, self.arcade.key, self.arcade.state)

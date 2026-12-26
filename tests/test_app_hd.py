@@ -78,6 +78,32 @@ class AppScreenTests(unittest.TestCase):
         self.screens.minigame_ask = None
         self.assertEqual(draw().get_buffer().raw, first.get_buffer().raw)
 
+    def test_a_long_mini_games_list_fills_a_tall_screen(self):
+        from exp_runtime.desktop_app_hd import ROW
+        height, bar = 1700, 60
+        tall = dict(menu_frame=lambda: (768, height), menu_top_pad=lambda h: bar, menu_bottom_pad=lambda h: 0)
+
+        def shown(count):
+            self.screens.slide = self.screens.last = None
+            self.screens.draw(self.minigames(*(dict(key=f'g{n}') for n in range(count)), **tall))
+            return self.screens.minigame_kept['area']
+        area = shown(20)
+        margin = height - area.bottom                       # (the buttons under a full one)
+        self.assertGreater(area.bottom, height - 120)
+        self.assertGreaterEqual(area.height, 11 * ROW)
+        self.assertAlmostEqual(self.screens.dy - self.screens.lift, bar)        # (up to the status bar, no further)
+        few = shown(3)
+        self.assertEqual((few.height, self.screens.lift), (3 * ROW, 0))         # (a short one stays in the middle)
+        for count in range(6, 20):
+            area = shown(count)
+            if self.screens.lift and self.screens.dy - self.screens.lift > bar + 1:     # (all shown: as far from both ends)
+                self.assertEqual(area.height, count * ROW)
+                self.assertAlmostEqual(self.screens.dy - self.screens.lift - bar, height - area.bottom - margin, delta=2)
+            self.assertTrue(area.height == count * ROW or self.screens.dy - self.screens.lift == bar)
+        # The page before it had the kiwi lower: back there once it's left.
+        self.screens.draw(app(self.root, **tall))
+        self.assertEqual(self.screens.lift, 0)
+
     def test_mini_games_lists_each_game_and_a_tap_plays_it(self):
         self.started = []
         state = self.minigames(dict(key='a', best=dict(round=9, total=12000)), dict(key='b', needs='Needs the X360 add-on'))

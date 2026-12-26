@@ -64,6 +64,18 @@ class DesktopUiSoundTests(unittest.TestCase):
                 ui.command(('choose', 0))
                 self.assertEqual(mixer.played, [(click, .4)])
 
+    def test_leaving_a_mini_game_clicks_though_its_library_is_closed(self):
+        # Owner's g54, 2026-12-26: Mini-Games in the pause menu closed the library, then read the click from it.
+        ui, mixer = self.ui('shs')
+        library = ui.session.resources.library
+
+        def leave(pause_box=None):
+            self.assertEqual(mixer.assets(), [])                # (it sounds once the game's own sounds have stopped)
+            library.read_asset.side_effect = ValueError('Attempt to use ZIP archive that was already closed')
+        ui.on_main_menu = leave
+        ui.command(('main_menu',))
+        self.assertEqual(mixer.assets(), [CUES['shs'][0]])
+
     def test_the_panels_whoosh_starts_part_way_into_the_tree_zoom_sound(self):
         # Owner, g54, 2026-11-19: from its start the swell peaked after the 300 ms slide, a second's silence first.
         ui, mixer = self.ui('shs')

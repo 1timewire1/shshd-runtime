@@ -57,6 +57,7 @@ NOTICE_FONTS = {}
 MUSIC_RANGE = range(8201, 8233)
 # SHS iOS doSoundManagerTransition (0003b44c), splashScreenFlewIn (0002adb0).
 MENU_MUSIC = 8215
+MINIGAME_MUSIC = 8201           # shshd-runtime: what most stories play under their word grids, quizzes and SHS '11's games
 DEFAULT_EPISODE = (5, 9)
 RELATIONSHIP_ASSETS = (3010, 3011, 3012)
 RELATIONSHIP_FLASH = {3010: 3013, 3011: 3015, 3012: 3017}
