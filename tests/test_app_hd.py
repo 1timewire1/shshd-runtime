@@ -9,6 +9,8 @@ import unittest
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 import pygame
 
+from exp_runtime import mini_games
+
 
 def app(root, **values):
     defaults = dict(screen='games', pressed=None, busy=False, message='', update_prompt=None, file_picker=None,
@@ -39,7 +41,10 @@ class AppScreenTests(unittest.TestCase):
     def test_each_screen_offers_the_sd_screens_commands(self):
         # (with the HD chooser's own All Episodes: ROADMAP 3.68)
         self.assertEqual(self.commands(app(self.root)), [('choose_game', 'shs'), ('choose_game', 'cod'),
-                                                         ('all_episodes',), ('mini_games',), ('bulk',), ('options',)])
+                                                         ('all_episodes',), ('bulk',), ('options',)])
+        mini_games.offer(True)                          # (off in the app: mini_games.py)
+        self.addCleanup(mini_games.offer, False)
+        self.assertEqual(self.commands(app(self.root))[2:], [('all_episodes',), ('mini_games',), ('bulk',), ('options',)])
         self.assertEqual(self.commands(app(self.root, screen='bulk')), [('back',), ('browse', 'bulk')])
         self.assertEqual(self.commands(app(self.root, screen='setup')), [('back',), ('browse', 'apk'),
                                                                          ('browse', 'library')])

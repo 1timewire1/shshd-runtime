@@ -102,6 +102,10 @@ class HintWorkerTests(unittest.TestCase):
             self.assertEqual(settings.hint_worker, 'frames')
             settings.set_update_check(False)        # any write keeps it
             self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['hint_worker'], 'frames')
+            path.write_text(json.dumps({'version': 1, 'check_for_updates': False, 'mini_games': True}), encoding='utf-8')
+            settings = AppSettings(path)                    # (the hidden Mini-Games switch, kept the same way)
+            settings.set_start_in('games')
+            self.assertEqual((settings.mini_games, json.loads(path.read_text(encoding='utf-8'))['mini_games']), (True, True))
             path.write_text(json.dumps({'version': 1, 'check_for_updates': False, 'hint_worker': 'fast'}), encoding='utf-8')
             self.assertIsNone(AppSettings(path).hint_worker)
 

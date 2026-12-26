@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
-from exp_runtime import replays
+from exp_runtime import mini_games, replays
 from exp_runtime.replays import Replay, ReplayKeeper, ReplaySession, ReplayStore
 from exp_runtime.runtime import SaveError, Session
 from exp_runtime.x360_games import X360_LEASH, X360_SLOT
@@ -40,6 +40,14 @@ def pick(session, option):
             return
         session.answer(option) if session.choice_ready else session.tick(50)
     raise AssertionError('The page never took the answer')
+
+
+def setUpModule():
+    mini_games.offer(True)          # (off in the app: mini_games.py)
+
+
+def tearDownModule():
+    mini_games.offer(False)
 
 
 class ReplayTests(unittest.TestCase):
@@ -92,6 +100,12 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual([entry['name'] for entry in self.store().games.values()], ['Pick sounds!', 'Pick colours!'])
         self.assertFalse(ReplayKeeper().look(self.story()))                 # (met again: it has it)
         self.assertEqual(len(self.store().games), 2)
+
+    def test_nothing_is_kept_while_mini_games_is_off(self):
+        mini_games.offer(False)
+        self.addCleanup(mini_games.offer, True)
+        self.assertFalse(self.keeper.look(self.story()))
+        self.assertFalse((self.directory / 'replays').exists())
 
     def test_nothing_is_kept_of_a_preview_or_a_replay(self):
         session = self.story()

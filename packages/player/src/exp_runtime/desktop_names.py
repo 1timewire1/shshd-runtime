@@ -10,13 +10,14 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 
 from . import graphics as pygame
-from .text_input import accept_name_character, validate_name
+from .text_input import NAME_ENTRY_ERROR, accept_name_character, validate_name
 
 LIST_PAGE, NAME_PAGE = 'data:names', 'data:name'
 ROW, SAVE = 'name:', 'name_save'
 INTRO = ('These names show in every episode that uses them. Playing an episode that asks for a name again replaces it.')
 NOT_NAMED = 'Not named yet'
-LETTERS_ONLY = 'A name can only have the letters A-Z and the digits 0-9.'
+ALERT = 'Alert'                         # (a story's name entry's own title: Desktop.input_alert)
+EMPTY = 'Type a name first.'
 FULL = 'That\'s as long as this name can be.'
 
 
@@ -29,24 +30,23 @@ class NameEntry:
     default: str                        # the game's own name, '' for none
     draft: str
     metrics: dict = field(repr=False)   # the game's typing rules (Session.name_input_metrics)
-    error: str = ''
     keyboard: object = None             # the on-screen keyboard, while a controller is connected
 
     def look(self):
         """What the page is drawn from (HdShell.options_page's key)."""
         keys = self.keyboard
-        return self.key, self.draft, self.error, None if keys is None else (keys.focus, keys.shift)
+        return self.key, self.draft, None if keys is None else (keys.focus, keys.shift)
 
     def type(self, text):
+        """Type `text`; what the alert says of a character it refuses, which stops the rest, else None."""
         for char in text:
             self.draft, refused = accept_name_character(self.draft, char, **self.metrics)
-            alphanumeric = char.isascii() and char.isalnum()
-            self.error = '' if not refused else FULL if alphanumeric else LETTERS_ONLY
             if refused:
-                return
+                return FULL if char.isascii() and char.isalnum() else NAME_ENTRY_ERROR
+        return None
 
     def erase(self):
-        self.draft, self.error = self.draft[:-1], ''
+        self.draft = self.draft[:-1]
 
 
 def offered(library, scope, state):
@@ -127,13 +127,24 @@ class NamePages:
             (pygame.key.start_text_input if wanted else pygame.key.stop_text_input)()
             self.typing = wanted
 
+    def type(self, text):
+        """Typed text into the field; a refused character opens the alert a story's name entry does (owner, 2026-12-26: it was
+        a line under the field, wider than the card)."""
+        refused = self.entry.type(text)
+        if refused:
+            self.refuse(refused)
+
+    def refuse(self, message):
+        self.shell.notify(ALERT, message)
+        self.tick()                             # (the phone's keyboard goes down under the window, and comes back after it)
+
     def event(self, event):
         """Whether `event` was the field's (typing, erasing, Enter, a controller on the drawn keys)."""
         entry = self.entry
         if entry is None:
             return False
         if event.type == pygame.TEXTINPUT:
-            entry.type(event.text)
+            self.type(event.text)
             return True
         if event.type != pygame.KEYDOWN:
             return False
@@ -167,7 +178,7 @@ class NamePages:
         if result is None:
             return
         if result[0] == 'type':
-            entry.type(result[1])
+            self.type(result[1])
         elif result[0] == 'erase':
             entry.erase()
         else:
@@ -182,13 +193,13 @@ class NamePages:
         entry, state = self.pause.entry, self.app.state
         value = entry.draft or entry.default
         if not value:
-            entry.error = 'Type a name first.'
+            self.refuse(EMPTY)
             return
         if value != entry.default:
             try:
                 validate_name(value, **entry.metrics)
             except ValueError:
-                entry.error = LETTERS_ONLY      # (an older name typed by other rules, left as it was)
+                self.refuse(NAME_ENTRY_ERROR)   # (an older name typed by other rules, left as it was)
                 return
         table = state.names if entry.set is None else state.name_sets.setdefault(entry.set, {})
         table[entry.key] = value                # (in place: a live session shares its game's table)

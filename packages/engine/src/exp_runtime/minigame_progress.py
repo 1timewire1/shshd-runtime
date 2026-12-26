@@ -12,6 +12,7 @@ from zipfile import BadZipFile
 import zlib
 
 from .arcade import ArcadeStore
+from .mini_games import offered
 from .replays import FOLDER, SUFFIX, ReplayStore
 
 DATA = 'mini_games.json'
@@ -24,7 +25,10 @@ def everyone(owner_id):
 
 
 def collect(directory, owner=everyone):
-    """What a bundle carries: (DATA's contents, [(name in the bundle, file)]), or (None, []) with nothing to carry."""
+    """What a bundle carries: (DATA's contents, [(name in the bundle, file)]), or (None, []) with nothing to carry, or while
+    Mini-Games isn't offered (mini_games.py)."""
+    if not offered():
+        return None, []
     store = ReplayStore(directory)
     replays = {key: entry for key, entry in store.games.items() if owner(entry['record']) and store.path(key).is_file()}
     endless = ArcadeStore(directory).games if owner(ENDLESS) else {}

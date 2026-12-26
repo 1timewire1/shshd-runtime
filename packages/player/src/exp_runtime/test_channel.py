@@ -173,6 +173,7 @@ import threading
 import time
 
 from . import graphics as pygame
+from . import mini_games
 
 def _keys():
     """`key`'s names: the keys this platform's drawing backend knows (iOS's knows the few its host sends and the menus
@@ -197,6 +198,7 @@ REPLY_TIMEOUT_S = 300
 HANG_S = 15                     # the app's thread silent this long: its stacks are written (_watch)
 SLOW_MS = 100
 # `set` switches the open story keeps under another name ({settings key: story attribute}; smoke test, 2026-12-12)
+MINI_GAMES_OFF = 'Mini-Games is off: settings.json\'s "mini_games": true turns it on (mini_games.py)'
 GAME_SWITCHES = {'side_panels': 'side_panels_enabled'}
 TEXT_KEYS = ('text', 'title', 'prompt', 'speaker', 'options', 'story_photo', 'story_photo_leaving')   # (the sequel's photo: its resource)
 
@@ -1302,7 +1304,8 @@ class Commands:
             # The game chooser's own rows (install guide pictures, 2026-11-30: `press Bulk Import` there read the
             # Options rows of a game that isn't open).
             command = {'all games': ('all_games',), 'bulk import': ('bulk',),
-                       'all episodes': ('all_episodes',), 'mini-games': ('mini_games',)}.get(wanted)
+                       'all episodes': ('all_episodes',),
+                       **({'mini-games': ('mini_games',)} if mini_games.offered() else {})}.get(wanted)
             if command is None:
                 return dict(ok=False, error=f'no row {rest!r}: All Games, All Episodes, Mini-Games or Bulk Import (`options` opens '
                                             f'Options, `game KEY` a game)')
@@ -1720,6 +1723,8 @@ class Commands:
 
     def do_replays(self, rest):
         """The stories' mini-games kept to play again; `replays GAME KEY` plays one."""
+        if not mini_games.offered():
+            return dict(ok=False, error=MINI_GAMES_OFF)
         words = rest.split()
         rows = self.app.replay_rows()
         if not words:
@@ -1735,6 +1740,8 @@ class Commands:
 
     def do_endless(self, rest):
         from .arcade import GAMES
+        if not mini_games.offered():
+            return dict(ok=False, error=MINI_GAMES_OFF)
         words = rest.split()
         if self.app.library is None or not words or words[0] not in GAMES:
             return dict(ok=False, error=f'open a library first, then endless {"|".join(GAMES)} [new]')

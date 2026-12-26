@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import tempfile
 
+from . import mini_games
 from .arcade import END_EPISODE, FIRST_SCRIPT, LINE_CHOICE, Script, write_json
 from .games import GAMES
 from .nr_arena import TEXT
@@ -194,7 +195,7 @@ class ReplayKeeper:
         if action is self.seen or action is None or session.transitioning:
             return False
         self.seen = action
-        if getattr(session, 'ephemeral', False) or getattr(session, 'arcade', None) is not None:
+        if not mini_games.offered() or getattr(session, 'ephemeral', False) or getattr(session, 'arcade', None) is not None:
             return False
         if action.name == 'arena_entrance':             # New Rules' arena: which game it is shows once it plays
             self.arena = (place_of(RHYME, session), session.snapshot())

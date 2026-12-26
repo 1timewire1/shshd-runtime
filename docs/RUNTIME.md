@@ -538,7 +538,7 @@ its text and options, a skip prompt, switches, the undo chain), `continue`, `ans
 `back`, `skip`, `undo`, `pause`, `resume`, `set KEY on|off`, `aspect 3:4|2:3|9:16|fit|default` (Display's Aspect Ratio), `resize W H` (a computer's window at that size, as a drag leaves it: with `aspect fit`, any shape, such as 9:20), `game shs|cod` (as the game picker), `import PATH` (Add
 Content with a file the app can read; it waits for the import), `window yes|no|ok|LABEL` (a button of the menu's
 confirmation or notice, which `state` shows as `window`), `open TITLE` (or an
-id prefix; of several imported copies, the newest; `reopen TITLE` continues it from its autosave), `endless GAME [new]` (an Endless mini-game: `word_grid`, `memory`, `reflex`, `jewels`, `diss_practice`, `rhythm`, `dj_fever`, `dance_steps`, `beat_boxing`, `bubbles` or `catch`, docs/MINIGAMES.md 8), `replays [GAME KEY]` (the stories' mini-games kept to play again; with a game and a key, plays one, docs/MINIGAMES.md 9), `run-until KIND [SECONDS]` (lines advance until that screen, or the
+id prefix; of several imported copies, the newest; `reopen TITLE` continues it from its autosave), `endless GAME [new]` (with settings.json's hidden `mini_games` on: an Endless mini-game: `word_grid`, `memory`, `reflex`, `jewels`, `diss_practice`, `rhythm`, `dj_fever`, `dance_steps`, `beat_boxing`, `bubbles` or `catch`, docs/MINIGAMES.md 8), `replays [GAME KEY]` (the stories' mini-games kept to play again; with a game and a key, plays one, docs/MINIGAMES.md 9), `run-until KIND [SECONDS]` (lines advance until that screen, or the
 first stop it can't pass, a skip prompt included), `wait`, `timing on|off` (fps, median, p90, worst frame, and each
 frame of 100 ms or more with the command running and what showed after it), `profile on|off [WORD]` (cProfile on the
 app's thread; the costliest calls, only those naming WORD if given; `profile off save NAME` writes the whole profile as NAME.prof beside the shots, for `get` and a computer's pstats), `music [seek S [play|set_pos]]` (the mixer's stream; `seek` times moving the loaded cue to S seconds, ms, as Resume does or with set_pos), `layers` (the open story's last frame: the window, the frame, and each layer's size beside the area it fills and whether it has alpha, whether the frame is covered and the UI canvas empty: a layer not its area's size is resampled every frame), `pinch FACTOR [MS] [MOVES]` (not on iOS, which has no pygame; two scripted
@@ -1259,7 +1259,8 @@ it from its next line (the line on screen keeps the text it was shown with).
 The names it offers are the profile's `PLAYER_NAMES`: those the player types
 which more than one episode shows. It never clears one: emptied, a name is
 stored as the game's own, since a script may add to what it finds (Halloween
-Dance Part 2 would make " Mask" of an empty `$ZOE`). An episode that asks for the name
+Dance Part 2 would make " Mask" of an empty `$ZOE`). A refused
+character opens the alert a story's name entry shows, as a menu window. An episode that asks for the name
 replaces it, as before.
 
 A name shown before any episode stored it takes the profile's `NAME_DEFAULTS`

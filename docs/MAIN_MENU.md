@@ -899,7 +899,8 @@ opens the episode in its game as that game's own list would (`Application.open_f
 saved one shows New Game / Continue. The test channel reaches it with `press All Episodes`, then `picker` (`picker sort
 reading|release|games|az`, `picker tile`, `picker info`, `picker back`).
 
-**Mini-Games** (ROADMAP 3.81, owner 2026-12-25; `arcade.py`, `desktop_app_hd.draw_minigames`): a button under All Episodes
+**Mini-Games** (ROADMAP 3.81, owner 2026-12-25; `arcade.py`, `desktop_app_hd.draw_minigames`), **off** since 2026-12-26 and
+left out of v1.2.3 (owner: it needs tuning; `mini_games.py`, [MINIGAMES.md](MINIGAMES.md) 8): a button under All Episodes
 lists the Endless mini-games ([MINIGAMES.md](MINIGAMES.md) 8), each with its best run and the round one was left on; a game
 whose add-on isn't there says what it needs. They come from SHS's library, which opens for one without counting as SHS
 played (`choose_game(played=False)`: Last Played and the chooser's order stay). A run left partway asks New Run or
@@ -943,7 +944,7 @@ game's episodes, or SHS's or CoD's own (not their add-on games'); `data_scope.ga
   backup (named after it; a version 2 bundle whose manifest names the game: `progress_bundle.GAME_VERSION`, which an
   older app refuses) and **Restore Progress** lists the game's backups and the library's whole ones ("whole library"),
   restoring only the game's part of either (`progress_bundle.restore_part`, `Application.restore_player_part`).
-  Mini-game scores and replays go too, and with Sync ([MINIGAMES.md](MINIGAMES.md) 10).
+  Mini-game scores and replays go too, and with Sync, while Mini-Games is on ([MINIGAMES.md](MINIGAMES.md) 10).
 - **Sync Devices:** sends the game alone (sync protocol 4, the hello's `scope`): its episodes, the add-ons they need,
   its progress and names, and with Options its own settings rather than the shared ones; the receiver replaces only
   that game's progress.

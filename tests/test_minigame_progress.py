@@ -4,8 +4,10 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
+from exp_runtime import mini_games, minigame_progress
 from exp_runtime.arcade import ArcadeStore
 from exp_runtime.data_scope import DataScope
 from exp_runtime.minigame_progress import DATA, ENDLESS, everyone
@@ -17,6 +19,25 @@ from exp_runtime.replays import FOLDER, ReplayStore
 def scope(ids, key='shs/nr'):
     return DataScope(key=key, title='New Rules', whole=False, keep=lambda record: True, records=(), ids=frozenset(ids),
                      packs=frozenset({31300}))
+
+
+def setUpModule():
+    mini_games.offer(True)          # (off in the app: mini_games.py)
+
+
+def tearDownModule():
+    mini_games.offer(False)
+
+
+class OffTests(unittest.TestCase):
+    def test_while_off_nothing_is_collected_and_what_is_kept_stays(self):
+        """v1.2.3 goes out without Mini-Games (owner, 2026-12-26): its backups are ones v1.2.2 still restores."""
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.object(minigame_progress, 'ArcadeStore', lambda _folder: SimpleNamespace(games=dict(memory={}))):
+                self.assertEqual(minigame_progress.collect(folder)[0]['endless'], dict(memory={}))
+                mini_games.offer(False)
+                self.addCleanup(mini_games.offer, True)
+                self.assertEqual(minigame_progress.collect(folder), (None, []))
 
 
 class MiniGameProgressTests(unittest.TestCase):

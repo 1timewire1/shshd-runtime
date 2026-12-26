@@ -17,6 +17,7 @@ import time
 
 from . import graphics as pygame
 from . import dark_mode
+from . import mini_games
 from . import text_size
 from . import motion as ui_motion
 
@@ -1862,10 +1863,13 @@ class AppScreens:
     def draw_games(self, app, layer):
         """Choose a Game: the row of games (SHS, CoD, then the add-on games, the one played last first), All Games when
         there are more than fit (owner, 2026-11-28; C2_DECISIONS.md P2), then All Episodes (every game's in one list: ROADMAP
-        3.68, owner 2026-12-09), Mini-Games (3.81), Bulk Import and Options."""
+        3.68, owner 2026-12-09), Mini-Games (3.81; mini_games.py), Bulk Import and Options."""
         tiles = self.chooser_tiles(app)
         more = len(tiles) > GRID_COLUMNS
-        height = 70 + TILE_H + 8 + (ROW if more else 0) + 4 * ROW
+        actions = ([('All Games', ('all_games',))] if more else []) + [('All Episodes', ('all_episodes',))] + (
+            [('Mini-Games', ('mini_games',))] if mini_games.offered() else []) + [
+            ('Bulk Import', ('bulk',)), ('Options', ('options',))]
+        height = 70 + TILE_H + 8 + len(actions) * ROW
         body, _ = self.page(layer, 'SHSHD Runtime', height, back=False)
         self.card.text(layer, 'Choose a game', 384, body + 18, HEADING_PT, BLUE, center=True)
         inner = PANEL_W - 2 * BORDER - 40
@@ -1873,7 +1877,7 @@ class AppScreens:
         area = pygame.Rect(PANEL_X + BORDER + 20, round(body + 70), inner, TILE_H)
         self.row_area, self.row_max = area, max(0., len(tiles) * width - inner)
         self.glide_row()
-        focus = getattr(app, 'focus_index', 0) % (len(tiles) + len(['all'] * more) + 4) \
+        focus = getattr(app, 'focus_index', 0) % (len(tiles) + len(actions)) \
             if getattr(app, 'focus', None) == 'buttons' else None
         if focus is not None and focus < len(tiles):
             # (a controller or the keyboard on a tile slid out: the row brings it in)
@@ -1884,8 +1888,6 @@ class AppScreens:
             y = self.draw_tiles(app, layer, tiles, body + 70, row=(width, self.row_x, area)) + 8
         finally:
             layer.set_clip(None)
-        actions = ([('All Games', ('all_games',))] if more else []) + [
-            ('All Episodes', ('all_episodes',)), ('Mini-Games', ('mini_games',)), ('Bulk Import', ('bulk',)), ('Options', ('options',))]
         for index, (label, command) in enumerate(actions):
             y = self.action(layer, y, label, command, index)
 

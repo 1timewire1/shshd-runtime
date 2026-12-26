@@ -52,7 +52,9 @@ class EditNamesTests(unittest.TestCase):
         self.view = None
         app = SimpleNamespace(library=library, state=state, screen='main', _attempt=lambda work: work(),
                               data_scope=lambda _action: game_scope(library, self.view))
+        self.notices = []
         shell = SimpleNamespace(pause=AppOptionsMenu(), pause_open=True, stack=SimpleNamespace(stack=[]))
+        shell.notify = lambda title, text: (self.notices.append((title, text)), shell.stack.stack.append('notice'))
         app.shell = shell
         self.pages, self.state, self.pause, self.shell = NamePages(app, shell), state, shell.pause, shell
         metrics = patch.object(NamePages, 'metrics', lambda _self: dict(font=None, cursor_width=0, hd=False, allow_space=False))
@@ -114,17 +116,25 @@ class EditNamesTests(unittest.TestCase):
         self.assertEqual(self.state.names['$ZOE'], 'Zoe')           # (stored, never cleared: a script adds to an empty one)
         entry = self.open('hss', 31650, '$HSS_YOU')
         self.key(pygame.K_RETURN)
-        self.assertEqual((entry.error, self.pause.state.screen, self.state.name_sets.get('hss')),
-                         ('Type a name first.', 'data:name', None))
+        self.assertEqual((self.notices, self.pause.state.screen, self.state.name_sets.get('hss')),
+                         ([('Alert', 'Type a name first.')], 'data:name', None))
 
-    def test_a_refused_character_says_why_and_the_next_clears_it(self):
+    def test_a_refused_character_opens_the_storys_alert(self):
+        from exp_runtime.text_input import NAME_ENTRY_ERROR
         entry = self.open(None, None, '$ZOE')
-        self.type(' ')
-        self.assertIn('A-Z', entry.error)
+        with patch('pygame.key.start_text_input') as start, patch('pygame.key.stop_text_input') as stop:
+            self.pages.tick()
+            self.type('!x')                                     # (the rest of a paste goes with it)
+            self.assertEqual((self.notices, entry.draft), ([('Alert', NAME_ENTRY_ERROR)], 'Ann'))
+            self.assertEqual((start.call_count, stop.call_count), (1, 1))       # (no keyboard under the window)
+            self.assertFalse(self.type('b'))
+            self.shell.stack.stack.clear()                      # OK
+            self.pages.tick()
+            self.assertEqual(start.call_count, 2)
         self.type('a')
-        self.assertEqual((entry.draft, entry.error), ('Anna', ''))
+        self.assertEqual((entry.draft, len(self.notices)), ('Anna', 1))
         self.type('b' * 20)
-        self.assertEqual((len(entry.draft), entry.error), (16, 'That\'s as long as this name can be.'))
+        self.assertEqual((len(entry.draft), self.notices[1:]), (16, [('Alert', 'That\'s as long as this name can be.')]))
 
     def test_text_input_follows_the_page_and_a_controller_brings_its_keys(self):
         from exp_runtime import graphics

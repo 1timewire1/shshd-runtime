@@ -1587,10 +1587,8 @@ class HdPauseMenu:
             layer.blit(surface, (round(x * S), round((middle - self.cap_offset(self.ENTRY_PX)) * S)))
         caret = x + (font.size(entry.draft)[0] / S + 3 if entry.draft else -4)
         self.rect(layer, self.TITLE_COLOR, (caret, field.y + 15, 3, field.height - 30))
-        note = entry.error or (f'Leave it empty to go back to {entry.default}.'
-                               if entry.default and entry.draft != entry.default else '')
-        if note:
-            self.text(layer, note, field.x, field.bottom + 14, TEXT_PX, self.TEXT_COLOR)
+        if entry.default and entry.draft != entry.default:
+            self.text(layer, f'Leave it empty to go back to {entry.default}.', field.x, field.bottom + 14, TEXT_PX, self.TEXT_COLOR)
         buttons.append((field, ('name_field',)))
         self.rect(layer, self.SEPARATOR_COLOR, (PANEL_X + BORDER, bottom - FOOT, PANEL_W - 2 * BORDER, 1))
         buttons.append((self.back_button(layer, bottom, lit=state.focus == ('pause_back',)), ('pause_back',)))

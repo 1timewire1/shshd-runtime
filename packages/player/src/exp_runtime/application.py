@@ -50,6 +50,7 @@ from .runtime import NewerSaveError, SaveError, Session
 from .settings import AppSettings
 from . import frame_shape
 from . import dark_mode
+from . import mini_games
 from . import text_size
 from . import motion as ui_motion
 from .frame_shape import CHOICES as ASPECT_RATIOS
@@ -289,6 +290,7 @@ class Application:
         self.file_picker = file_picker
         self.url_opener = url_opener
         self.settings = AppSettings(settings_path)
+        mini_games.offer(self.settings.mini_games)
         self.shape_window()             # a picked shape opens the window at it (General's Aspect Ratio)
         # shshd-runtime: a script's way in (test_channel.py), only when SHSHD_TEST_CHANNEL names a port: debug builds only
         # on Android, where only `run-as` can set it.
@@ -4874,7 +4876,7 @@ class Application:
                 self.show('allgames')                   # the chooser's All Games (owner, 2026-11-28)
             elif kind == 'all_episodes' and self.app_screens is not None:
                 self.app_screens.open_all_episodes()    # the chooser's All Episodes (ROADMAP 3.68)
-            elif kind == 'mini_games':
+            elif kind == 'mini_games' and mini_games.offered():
                 if self.app_screens is not None:
                     self.app_screens.minigame_view = ()
                 self.show('minigames')                  # the chooser's Mini-Games (ROADMAP 3.81)

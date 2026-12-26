@@ -4,20 +4,6 @@
 
 ### Added
 
-- **Mini-Games** (the game chooser, under All Episodes): play one mini-game on its own, endlessly. Each round asks
-  for a higher score, and the run ends when you miss one. There are eleven: Word Grid; SHS '11's Memory and Reflex; the
-  Xbox 360 prototype's Jewel Puzzle and Diss Practice; New Rules' Rhythm, DJ Fever, Dance Steps and Beat Boxing; High
-  School Story's Thought Bubbles; and the BREW games' Catch. Your best run is kept (Reset Scores forgets them all), and a
-  run you leave picks up at the start of its round. Word Grid needs nothing else, Memory needs SHS HD or the SHS '11
-  add-on, and the others need their game's add-on. They play the song most stories have under their mini-games. Nothing
-  here touches a story's saves.
-- **Your stories' own mini-games, to play again** (on the Mini-Games page): word quizzes, football games, Claire Hart's
-  rounds, New Rules' rhyming games and the Xbox 360 prototype's Diss Battle, slot machine and leash. Each is kept the
-  first time a story opens it and listed by game and episode with your best score. It's dealt afresh every time, and ends
-  on your score instead of going on with the story. Ones you met before this update join the list when you meet them again.
-- **Mini-game scores in backups and Sync**: Back Up Progress and Restore Progress carry the Mini-Games page's scores and
-  games. Sync Devices keeps the better score of the two devices and adds the games the other lacks. Backups that hold
-  them need this version to restore; syncing with v1.2.2 still works, without them.
 - **Dark Mode** (Options › Display, off by default): Surviving High School's and Cause of Death's own looks on dark cards
   with light text: the menus, lists, windows and game chooser, and in stories the dialogue box, choices, name entry,
   messages, look picker, Decision Tree and Faceplace. Buttons, borders, portraits, scenes and title screens keep their
@@ -32,7 +18,7 @@
 - **Edit Names** (Options › Data Management › Progress): the names you've typed that a game's other episodes use, such as
   The New Girl's or High School Story's player, listed with what each is now. Change one there instead of replaying the
   episode that asks; a paused story uses it from its next line. Each game has its own list, and a controller types with the
-  on-screen keyboard. Leaving a name empty goes back to the game's own.
+  on-screen keyboard. A character a name can't have brings up the same alert as in a story. Leaving a name empty goes back to the game's own.
 - **Josh dances behind the deck** in New Rules' musical arena games with Use X360 Arena Skin on, as in the X360's Diss
   Practice: Rhythm, DJ Fever and the stories' own music games. It needs the X360 animations add-on.
 
