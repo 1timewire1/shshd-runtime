@@ -5165,6 +5165,7 @@ class Desktop:
                        if getattr(self, 'restore_sd_scenes_switch', None) and self.restore_sd_scenes_switch() else {}),
                     show_picked_choices=getattr(self, 'show_picked_choices', False),
                     show_unseen_counts=getattr(self, 'show_unseen_counts', False),
+                    **({'leave_label': 'Mini-Games'} if getattr(self.session, 'arcade', None) is not None else {}),
                     undo=self.undo, **({'undo_row': True} if self._undo_ready() else {}),
                     # (F6: Save / Load Progress; a stand-in without them, as tests build, offers neither)
                     **({'save_row': True} if getattr(self, 'save_ready', lambda: False)() else {}),

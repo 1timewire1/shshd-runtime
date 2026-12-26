@@ -574,8 +574,8 @@ native decompilations and saved games are excluded from distributable packages.
 ## 8. Endless mini-games (shshd-runtime)
 
 `exp_runtime/arcade.py` (ROADMAP 3.81) plays one mini-game over and over, each round asking for a higher score, until a
-round's target is missed. Word Grid, Memory and the X360 jewel puzzle so far, started only from the test channel
-(`endless word_grid|memory|jewels [new]`); there is no menu page yet.
+round's target is missed. Word Grid, Memory and the X360 jewel puzzle so far, started from the
+game chooser's Mini-Games page (MAIN_MENU.md) or the test channel (`endless word_grid|memory|jewels [new]`).
 
 - **The one-game episode.** `ArcadeResources` is an episode made in memory whose scripts are written as they're asked for
   (`ArcadeRun.program`): a page saying what the round asks for (service 33), the game's own service, then service 10 to the
@@ -587,7 +587,7 @@ round's target is missed. Word Grid, Memory and the X360 jewel puzzle so far, st
 - **Curves**, measured with a scripted player at several speeds. Word Grid: 800 points in 45 s, +200 a round; a word's bonus
   time falls from 5 s to 2 s, boards are 5 x 5 from round 5 and a board's time falls from 10 s to 6 s after it. Memory: 150
   points in 60 s, +25 a round, with faster letters and longer words. Jewel puzzle: 60 points in 60 s, +25 a round, +50
-  from round 11. A slow player gets 1 to 3 rounds, a middling one about 7 to 9, in 8 to 10 minutes.
+  from round 11, the goal shown under its score. A slow player gets 1 to 3 rounds, a middling one about 7 to 9, in 8 to 10 minutes.
 - **Apart from stories.** `Session.arcade` marks a run. The app makes no save, autosave, screenshot, read lines, finished
   mark or trophy of it, shares no names or stores with it, and Skip Mini-Games, Skip Ahead, Undo, Choice Hints and "Use
   '11's Memory for Word Grid" don't apply.

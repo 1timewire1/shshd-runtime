@@ -95,6 +95,7 @@ class ArcadeGame:
     key = title = ''
     ENGINE = ''                     # the engine's name for it (Session.pending)
     requires = ()                   # add-ons its art and rules are in, ((id, revision), ...)
+    needs = ''                      # what the Mini-Games page says of it without them
     pack = 0
     LOCATIONS = ()                  # the backgrounds its rounds go through
 
@@ -109,6 +110,10 @@ class ArcadeGame:
 
     def reached(self, game, number):
         return game.score >= self.target(number)
+
+    def ready(self, library):
+        """Whether `library` has what it's drawn with."""
+        return not missing_addons(library, self)
 
     def used(self, game):
         """How many of the run's dealt words this round got through."""
@@ -162,6 +167,11 @@ class EndlessMemory(ArcadeGame):
     LOCATIONS = EndlessGrid.LOCATIONS
     SECONDS, BONUS, POINTS = 60, 20, 10
     WORDS = 24
+    needs = "Needs SHS HD or the SHS '11 add-on"
+
+    def ready(self, library):
+        # (its '11 look, or SHS HD's word game art: desktop.shs11_renderer)
+        return getattr(library, 'hd_ipa', None) is not None or library.addon('shs11') is not None
 
     def target(self, number):
         return 150 + 25 * (number - 1)
@@ -199,6 +209,7 @@ class EndlessJewels(ArcadeGame):
     """The cancelled Xbox 360 game's jewel puzzle: no story asks it for a score, so its targets are this fork's own."""
     key, title, ENGINE = 'jewels', 'Jewel Puzzle', 'x360_puzzle'
     requires, pack = (('shsx360', 20),), 31400
+    needs = 'Needs the X360 add-on'
     LOCATIONS = (26107,)
 
     def target(self, number):
@@ -389,6 +400,13 @@ class ArcadeSession(Session):
 def missing_addons(library, game):
     """The add-ons `game` needs that `library` lacks, as EpisodeResources.missing_addons."""
     return ArcadeResources(library, ArcadeRun(game)).missing_addons() if game.requires else []
+
+
+def listing(library):
+    """The Mini-Games page's rows: [dict(key, title, needs, best, run)], `needs` '' where `library` can play it."""
+    store = ArcadeStore(library.directory)
+    return [dict(key=key, title=game.title, needs='' if game.ready(library) else game.needs, best=store.best(key),
+                 run=store.run(key)) for key, game in GAMES.items()]
 
 
 def open_session(library, key, *, seed=None, fresh=False):

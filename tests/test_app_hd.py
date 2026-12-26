@@ -39,12 +39,72 @@ class AppScreenTests(unittest.TestCase):
     def test_each_screen_offers_the_sd_screens_commands(self):
         # (with the HD chooser's own All Episodes: ROADMAP 3.68)
         self.assertEqual(self.commands(app(self.root)), [('choose_game', 'shs'), ('choose_game', 'cod'),
-                                                         ('all_episodes',), ('bulk',), ('options',)])
+                                                         ('all_episodes',), ('mini_games',), ('bulk',), ('options',)])
         self.assertEqual(self.commands(app(self.root, screen='bulk')), [('back',), ('browse', 'bulk')])
         self.assertEqual(self.commands(app(self.root, screen='setup')), [('back',), ('browse', 'apk'),
                                                                          ('browse', 'library')])
         rects = [rect for rect, _ in self.screens.buttons]
         self.assertTrue(all(0 <= r.left and r.right <= 768 and 0 <= r.top and r.bottom <= 1024 for r in rects))
+
+    def minigames(self, *rows, **values):
+        return app(self.root, screen='minigames', library=None, shell=None, focus_command=None,
+                   start_minigame=lambda key: self.started.append(key),
+                   minigame_rows=lambda: [dict(dict(title=row['key'].title(), needs='', best=None, run=None), **row)
+                                          for row in rows], **values)
+
+    def test_mini_games_lists_each_game_and_a_tap_plays_it(self):
+        self.started = []
+        state = self.minigames(dict(key='a', best=dict(round=9, total=12000)), dict(key='b', needs='Needs the X360 add-on'))
+        self.screens.app = state
+        self.assertEqual(self.commands(state), [('back',), ('mini_game', 'a'), ('mini_game', 'b')])
+        self.screens.press_minigame('a')
+        self.screens.press_minigame('b')                                    # (says what it needs, and doesn't start)
+        self.screens.press_minigame('c')
+        self.assertEqual(self.started, ['a'])
+        self.assertIn('Needs the X360 add-on', state.message)
+
+    def test_a_run_left_partway_is_asked_about_first(self):
+        self.started = []
+        state = self.minigames(dict(key='a', run=dict(round=4, total=5200)))
+        self.screens.app = state
+        self.commands(state)
+        self.screens.press_minigame('a')
+        self.screens.draw(state)
+        self.assertEqual([command for _, command in self.screens.buttons],
+                         [('play_mini_game', 'a', True), ('play_mini_game', 'a', False)])
+        self.assertEqual((self.started, state.focus_command), ([], ('play_mini_game', 'a', False)))
+        self.commands(state)                                                # (the page opened again: no question)
+        self.assertIsNone(self.screens.minigame_ask)
+
+    def test_a_mini_game_opens_shs_without_counting_it_as_played_and_one_that_cant_start_comes_back(self):
+        from unittest.mock import Mock
+        from exp_runtime.application import Application
+        from exp_runtime.content import ContentError
+        host = Mock(library=object(), screen='main', message='It needs an add-on.')
+        Application.start_minigame(host, 'a', fresh=True)
+        host.choose_game.assert_called_once_with('shs', played=False)
+        host.enter_episode.assert_called_once_with(arcade='a', resume=False)
+        Application._enter_loaded(host, dict(arcade='a', resume=False))
+        host.show_minigames.assert_called_once_with('It needs an add-on.')
+        host.shell.enter_main.assert_not_called()
+        host = Mock()
+        host.choose_game.side_effect = ContentError('damaged')
+        Application.start_minigame(host, 'a')
+        host.show_minigames.assert_called_once_with('damaged')
+        host.enter_episode.assert_not_called()
+
+    def test_mini_games_before_surviving_high_school_is_set_up(self):
+        self.assertEqual(self.commands(self.minigames()), [('back',)])
+
+    def test_the_chooser_and_its_mini_games_fit_the_frame(self):
+        self.started = []
+        games = [dict(key=f'cod/g{i}', base='cod', short=f'Game {i}', imported=i, icon=None) for i in range(4)]
+        for state in (app(self.root, chooser_games=lambda base: games if base == 'cod' else []),
+                      self.minigames(*(dict(key=str(i)) for i in range(6)))):
+            commands = self.commands(state)
+            self.assertIn(commands[-1], (('options',), ('mini_game', '5')))
+            for rect, _ in self.screens.buttons:
+                self.assertTrue(rect.top >= 0 and rect.bottom <= 1024, rect)
 
     def test_a_card_takes_the_buttons_the_screen_had(self):
         self.assertEqual(self.commands(app(self.root, message='Added 53 episodes.')), [('dismiss',)])

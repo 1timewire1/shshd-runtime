@@ -28,7 +28,7 @@ from .games import GAMES
 from .hd_scale import S
 
 FRAME = (768, 1024)
-APP_SCREENS = ('games', 'allgames', 'bulk', 'setup')     # drawn here (the rest of the SD screens follow: docs/MAIN_MENU.md)
+APP_SCREENS = ('games', 'allgames', 'minigames', 'bulk', 'setup')     # drawn here (the rest of the SD screens follow: docs/MAIN_MENU.md)
 BACKDROP = ((28, 42, 72), (8, 12, 20))          # the dark gradient behind the cards, top to bottom
 GRAY = (104, 112, 128)                          # body text and status lines
 ORANGE = ((246, 168, 76), (226, 128, 40), (200, 100, 24))    # HD's orange button, top / middle / bottom
@@ -1548,6 +1548,57 @@ class AppScreens:
         body, _ = self.page(layer, 'All Games', 24 + lines * TILE_H)
         self.draw_tiles(app, layer, tiles, body + 18)
 
+    # Mini-Games (ROADMAP 3.81; owner, 2026-12-25): the Endless games (arcade.py), each with its best run.
+    minigame_rows = ()                  # arcade.listing's, read as the page opens
+    minigame_ask = None                 # the game whose "Continue or New Run" question is up
+
+    def draw_minigames(self, app, layer):
+        if self.last is None or self.last[0] != 'minigames':
+            self.minigame_rows, self.minigame_ask = app.minigame_rows(), None
+        rows = self.minigame_rows
+        intro = ('Each round asks for a higher score. Miss it and the run ends.' if rows else
+                 'These come with Surviving High School. Choose it in the game list to set it up.')
+        head = 24 + self.text_height(intro) + 20
+        body, _ = self.page(layer, 'Mini-Games', head + len(rows) * ROW)
+        self.text(layer, intro, body + 24)
+        y = body + head
+        for index, row in enumerate(rows):
+            command = ('mini_game', row['key'])
+            line = row['needs'] or ' · '.join(
+                ([f"Best {row['best']['total']:,}, round {row['best']['round']}"] if row['best'] else [])
+                + ([f"On round {row['run']['round']}"] if row['run'] else [])) or 'Not played yet'
+            self.card.row(layer, y, row['title'], background=self.card.row_color(index), value=line,
+                          color=GRAY if row['needs'] else None, lit=self.card.pressed == command)
+            rect = pygame.Rect(PANEL_X + BORDER, y, PANEL_W - 2 * BORDER, ROW)
+            if not row['needs']:
+                self.chevron(layer, rect)
+            self.buttons.append((rect, command))
+            y += ROW
+        asked = next((row for row in rows if row['key'] == self.minigame_ask), None)
+        if asked is not None:
+            self.buttons = []
+            run = asked['run']
+            self.window(layer, asked['title'], f"You're on round {run['round']} with {run['total']:,} points.",
+                        *self.minigame_choices(asked['key']))
+
+    @staticmethod
+    def minigame_choices(key):
+        """The question's (labels, commands)."""
+        return ('New Run', 'Continue'), (('play_mini_game', key, True), ('play_mini_game', key, False))
+
+    def press_minigame(self, key):
+        """A tap on a game: it plays, or asks first about a run left partway; one that can't be played says what it needs."""
+        row = next((row for row in self.minigame_rows if row['key'] == key), None)
+        if row is None:
+            return
+        if row['needs']:
+            self.app.message = f"{row['needs']}. Bring it in with Add Content, in Surviving High School."
+        elif row['run']:
+            self.minigame_ask = key
+            self.app.focus_command = ('play_mini_game', key, False)     # (a controller's highlight on Continue)
+        else:
+            self.app.start_minigame(key)
+
     # The chooser's row (owner, 2026-11-30): every game in one row that slides sideways, as the episode grid's rows do,
     # SHS and CoD first, then the add-on games by when they were played; All Games still shows them all at once. With
     # more than fit, the next tile peeks in at the right edge so the row reads as one that slides.
@@ -1561,10 +1612,10 @@ class AppScreens:
     def draw_games(self, app, layer):
         """Choose a Game: the row of games (SHS, CoD, then the add-on games, the one played last first), All Games when
         there are more than fit (owner, 2026-11-28; C2_DECISIONS.md P2), then All Episodes (every game's in one list: ROADMAP
-        3.68, owner 2026-12-09), Bulk Import and Options."""
+        3.68, owner 2026-12-09), Mini-Games (3.81), Bulk Import and Options."""
         tiles = self.chooser_tiles(app)
         more = len(tiles) > GRID_COLUMNS
-        height = 70 + TILE_H + 8 + (ROW if more else 0) + 3 * ROW
+        height = 70 + TILE_H + 8 + (ROW if more else 0) + 4 * ROW
         body, _ = self.page(layer, 'SHSHD Runtime', height, back=False)
         self.card.text(layer, 'Choose a game', 384, body + 18, HEADING_PT, BLUE, center=True)
         inner = PANEL_W - 2 * BORDER - 40
@@ -1572,7 +1623,7 @@ class AppScreens:
         area = pygame.Rect(PANEL_X + BORDER + 20, round(body + 70), inner, TILE_H)
         self.row_area, self.row_max = area, max(0., len(tiles) * width - inner)
         self.glide_row()
-        focus = getattr(app, 'focus_index', 0) % (len(tiles) + len(['all'] * more) + 3) \
+        focus = getattr(app, 'focus_index', 0) % (len(tiles) + len(['all'] * more) + 4) \
             if getattr(app, 'focus', None) == 'buttons' else None
         if focus is not None and focus < len(tiles):
             # (a controller or the keyboard on a tile slid out: the row brings it in)
@@ -1584,7 +1635,7 @@ class AppScreens:
         finally:
             layer.set_clip(None)
         actions = ([('All Games', ('all_games',))] if more else []) + [
-            ('All Episodes', ('all_episodes',)), ('Bulk Import', ('bulk',)), ('Options', ('options',))]
+            ('All Episodes', ('all_episodes',)), ('Mini-Games', ('mini_games',)), ('Bulk Import', ('bulk',)), ('Options', ('options',))]
         for index, (label, command) in enumerate(actions):
             y = self.action(layer, y, label, command, index)
 

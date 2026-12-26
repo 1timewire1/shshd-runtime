@@ -1185,7 +1185,7 @@ class Commands:
                 if settings.get(flag):
                     entries.append((label, command))
             entries += [(strings[10], ('pause_open', 'options')), (strings[120], ('pause_open', 'help')),
-                        (strings[9], ('main_menu',))]
+                        (settings.get('leave_label') or strings[9], ('main_menu',))]
             return [dict(label=str(label), kind='action', key=command[-1], command=command) for label, command in entries]
         if screen == 'help':
             # Help & About's list (the main menu's has Push Notifications and the legal page too).
@@ -1296,11 +1296,18 @@ class Commands:
             # The game chooser's own rows (install guide pictures, 2026-11-30: `press Bulk Import` there read the
             # Options rows of a game that isn't open).
             command = {'all games': ('all_games',), 'bulk import': ('bulk',),
-                       'all episodes': ('all_episodes',)}.get(wanted)
+                       'all episodes': ('all_episodes',), 'mini-games': ('mini_games',)}.get(wanted)
             if command is None:
-                return dict(ok=False, error=f'no row {rest!r}: All Games, All Episodes or Bulk Import (`options` opens '
+                return dict(ok=False, error=f'no row {rest!r}: All Games, All Episodes, Mini-Games or Bulk Import (`options` opens '
                                             f'Options, `game KEY` a game)')
             self.app.command(command)
+            result = yield from self._settled(0.6)
+            return dict(result, pressed=rest.strip())
+        if getattr(self.app, 'screen', None) == 'minigames':
+            games = {row['title'].lower(): row['key'] for row in self.app.app_screens.minigame_rows}
+            if wanted not in games:
+                return dict(ok=False, error=f'no row {rest!r}: {sorted(games)}')
+            self.app.command(('mini_game', games[wanted]))
             result = yield from self._settled(0.6)
             return dict(result, pressed=rest.strip())
         rows = self._menu_rows()
@@ -1769,6 +1776,12 @@ class Commands:
                 if actions[i] is not None:
                     actions[i]()
             return window('options', title, text, labels, press)
+        screens = getattr(app, 'app_screens', None)
+        if getattr(app, 'screen', None) == 'minigames' and getattr(screens, 'minigame_ask', None) is not None:
+            row = next(row for row in screens.minigame_rows if row['key'] == screens.minigame_ask)
+            labels, commands = screens.minigame_choices(row['key'])
+            return window('minigames', row['title'], f"Round {row['run']['round']}", labels,
+                          lambda i: app.command(commands[i]))
         shell = app.shell
         stack = getattr(shell, 'stack', None)
         if stack is None or not stack.stack or getattr(shell, 'data', None) is None:

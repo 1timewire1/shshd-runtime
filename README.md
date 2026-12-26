@@ -146,7 +146,9 @@ Volume One are imported automatically.
   prototype, Surviving Hollywood and both Claire Hart games), with All Games.
   Its **All Episodes** lists every game's episodes together, in Reading Order
   (SHS and CoD read together), Release Date, By Game or A-Z; a tap opens the
-  episode in its game. Each game has its own library, settings and saves. Shared asset IDs never
+  episode in its game. **Mini-Games** plays Word Grid, Memory and the Xbox 360
+  prototype's jewel puzzle endlessly, each round asking for a higher score.
+  Each game has its own library, settings and saves. Shared asset IDs never
   pull artwork from the other game. The chooser's Add Content sorts files into
   the right game and asks only when it can't tell.
 

@@ -614,7 +614,8 @@ warp reaches) and `tree warp SERIAL|LABEL`, `tree rewind` and `tree forward` tap
 link (`Desktop._wall_link`). Help & About's list and its text pages read through `rows` (a text page's title, text and
 links). `picker` lists the episode picker's rows and tiles and taps a tile, the New Game / Continue popup's buttons, an
 info button, Restore or Back; on the chooser's All Episodes (`press All Episodes` there) its rows name their game,
-`picker sort reading|release|games|az` sorts them and a tile opens its episode in its game. The game chooser (`game chooser`) takes `options`, `rows`, `press` and `window` as the main
+`picker sort reading|release|games|az` sorts them and a tile opens its episode in its game; on Mini-Games (`press Mini-Games`), `press Word Grid` and
+the like play a game, and `window Continue` or `window New Run` answers its question. The game chooser (`game chooser`) takes `options`, `rows`, `press` and `window` as the main
 menu's Options do, and its Episodes lists `ticks`, `pick` and `act`. Screens outside a story and the HD menus (the
 chooser, Setup's Open Library, Bulk Import, the file browser, the menus of a game without HD art) list their buttons with
 `buttons` and take `button WORDS` (a browser's `button file NAME` reaches files scrolled out of view); `type` fills their

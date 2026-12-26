@@ -1135,7 +1135,7 @@ class HdPauseMenu:
                 if settings.get(flag):
                     entries.append((label, command))
             entries += [(strings[10], ('pause_open', 'options')), (strings[120], ('pause_open', 'help')),
-                        (strings[9], ('main_menu',))]
+                        (settings.get('leave_label') or strings[9], ('main_menu',))]     # (an Endless run's: Mini-Games)
             entries += list(host_rows)
             height = HEADER + ROW * len(entries) + FOOT
             top = (self.frame_height - height) / 2

@@ -2527,7 +2527,7 @@ class Application:
     def paused_menu(self):
         return bool(self.game and self.game.menu_open and 'game' in self.history)
 
-    def choose_game(self, key):
+    def choose_game(self, key, *, played=True):
         """Open a game: SHS or CoD (`shs`, `cod`), or an add-on game its library holds (`shs/nr`: game_chooser.py),
         its library opened as that game (set_game_view)."""
         from .game_chooser import split
@@ -2547,7 +2547,8 @@ class Application:
                 if view is not None:
                     self.set_game_view(view)
                 self.use_game_preferences()
-                self.mark_played()
+                if played:
+                    self.mark_played()
         finally:
             if self.library is None:
                 set_window_icon()
@@ -2802,6 +2803,41 @@ class Application:
                 self.picker_command(('tile', record_id))
             return
         self.enter_episode(resume=False)
+
+    def minigame_rows(self):
+        """The Mini-Games page's rows (arcade.listing), from SHS's library: its add-ons hold every game's art. [] before
+        it's set up."""
+        from .arcade import listing
+        directory = self.library_path('shs')
+        if not (directory / 'library.json').is_file():
+            return []
+        try:
+            with ContentLibrary(directory) as library:
+                return listing(library)
+        except (*ERRORS, ValueError) as error:
+            self.message = str(error)
+            return []
+
+    def start_minigame(self, key, *, fresh=False):
+        """An Endless mini-game from the Mini-Games page (arcade.py), its run left partway or a `fresh` one. SHS's library
+        opens for it, without counting as SHS played; leaving comes back to the page (return_to_menu)."""
+        try:
+            self.choose_game('shs', played=False)
+        except (ContentError, OSError) as error:
+            self.show_minigames(str(error))
+            return
+        if self.library is None:
+            self.show_minigames(self.message)
+            return
+        self.enter_episode(arcade=key, resume=not fresh)
+
+    def show_minigames(self, message=''):
+        """The chooser's Mini-Games page, from a game: Back leads to the chooser."""
+        self.show_game_chooser()
+        if self.app_screens is not None:
+            self.app_screens.last = None                # (the page anew: its bests read again, and no slide)
+        self.show('minigames')
+        self.message = message
 
     def other_game_title(self):
         """The HD main menu's fourth button: More Games, as the smartphone game's "More EA Games" button reads, which
@@ -4069,6 +4105,8 @@ class Application:
             picker.alert = picker.popup = picker.pressed = None
         elif self.screen == 'choice' and self.app_screens is not None and self.app_screens.choice is not None:
             self.app_screens.leave_choice()
+        elif self.screen == 'minigames' and self.app_screens is not None and self.app_screens.minigame_ask is not None:
+            self.app_screens.minigame_ask = None        # (the question first, then the page)
         elif self.screen == 'browser' and self.browser_return is not None:
             self.leave_browser()
         elif self.history:
@@ -4189,7 +4227,7 @@ class Application:
                 import gc
                 gc.collect()
             settings = getattr(self, 'settings', None)
-            if settings is not None and self.selected_game in GAMES:
+            if settings is not None and self.selected_game in GAMES and not arcade:
                 self._attempt(lambda: settings.set_last_game(self.chooser_key))       # Start In's Last Played
             if not arcade:
                 self.note_played(session.resources.record['id'])                      # Recently Played (F3)
@@ -4304,6 +4342,9 @@ class Application:
     def _enter_loaded(self, options):
         self._attempt(lambda: self.start(**options))
         if self.screen == 'main':
+            if options.get('arcade'):
+                self.show_minigames(self.message)
+                return
             self.shell.enter_main()     # it did not start (an unloadable save): the menu, with the message
 
     def resume_paused(self):
@@ -4509,6 +4550,8 @@ class Application:
             if self.audio:
                 pygame.mixer.music.stop()
             self.drop_game()                    # (nothing to resume in place: the run is kept at its round's start)
+            self.show_minigames()
+            return
         self.history = []
         self.show('main', remember=False)
         if end is not None:
@@ -4771,6 +4814,12 @@ class Application:
                 self.show('allgames')                   # the chooser's All Games (owner, 2026-11-28)
             elif kind == 'all_episodes' and self.app_screens is not None:
                 self.app_screens.open_all_episodes()    # the chooser's All Episodes (ROADMAP 3.68)
+            elif kind == 'mini_games':
+                self.show('minigames')                  # the chooser's Mini-Games (ROADMAP 3.81)
+            elif kind == 'mini_game' and self.app_screens is not None:
+                self.app_screens.press_minigame(command[1])
+            elif kind == 'play_mini_game':
+                self.start_minigame(command[1], fresh=command[2])
             elif kind == 'missing_game' and self.app_screens is not None:
                 self.app_screens.open_missing(command[1])
             elif kind == 'episodes':

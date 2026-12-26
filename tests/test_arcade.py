@@ -204,6 +204,34 @@ class RunTests(unittest.TestCase):
         self.assertEqual(arcade.missing_addons(library(self.directory), GAMES['memory']), [])
 
 
+class ListingTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.library = library(temporary.name)
+        self.library.addon = lambda name: None
+
+    def rows(self):
+        return {row['key']: row for row in arcade.listing(self.library)}
+
+    def test_each_game_says_what_it_needs(self):
+        self.assertEqual(self.rows()['word_grid']['needs'], '')
+        self.assertIn('X360', self.rows()['jewels']['needs'])
+        self.assertIn('SHS HD', self.rows()['memory']['needs'])
+        self.library.hd_ipa = object()                              # (SHS HD's word game art draws Memory)
+        self.assertEqual(self.rows()['memory']['needs'], '')
+        self.library.hd_ipa, self.library.addon = None, lambda name: ({}, None) if name == 'shs11' else None
+        self.assertEqual(self.rows()['memory']['needs'], '')
+
+    def test_the_best_and_the_run_left_partway_are_listed(self):
+        store = ArcadeStore(self.library.directory)
+        store.keep_best('memory', 3, 500)
+        store.keep_run('memory', dict(seed=1, round=2, total=160, dealt=9))
+        row = self.rows()['memory']
+        self.assertEqual((row['best'], row['run']['round']), (dict(round=3, total=500), 2))
+        self.assertEqual((self.rows()['word_grid']['best'], self.rows()['word_grid']['run']), (None, None))
+
+
 class ApartFromStoriesTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

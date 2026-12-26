@@ -899,6 +899,12 @@ opens the episode in its game as that game's own list would (`Application.open_f
 saved one shows New Game / Continue. The test channel reaches it with `press All Episodes`, then `picker` (`picker sort
 reading|release|games|az`, `picker tile`, `picker info`, `picker back`).
 
+**Mini-Games** (ROADMAP 3.81, owner 2026-12-25; `arcade.py`, `desktop_app_hd.draw_minigames`): a button under All Episodes
+lists the Endless mini-games ([MINIGAMES.md](MINIGAMES.md) 8), each with its best run and the round one was left on; a game
+whose add-on isn't there says what it needs. They come from SHS's library, which opens for one without counting as SHS
+played (`choose_game(played=False)`: Last Played and the chooser's order stay). A run left partway asks New Run or
+Continue first. The pause menu's last row is Mini-Games there, and it and the end page's Done come back to the page.
+
 The second pass (owner, 2026-11-28; C2_DECISIONS.md "Second pass"): an add-on game's episodes are listed only in it, never
 in SHS's or CoD's own lists, and Data Management's lists follow the game open. One shows with its add-on alone (opened, its
 lists are empty); one whose add-on is missing shows with a blank icon, its tile listing its episodes on the chooser, locked,

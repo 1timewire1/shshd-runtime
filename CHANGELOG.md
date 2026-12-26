@@ -4,6 +4,10 @@
 
 ### Added
 
+- **Mini-Games** (the game chooser, under All Episodes): play Word Grid, SHS '11's Memory or the Xbox 360 prototype's
+  jewel puzzle on its own, endlessly. Each round asks for a higher score, and the run ends when you miss one. Your best
+  run is kept, and a run you leave picks up at the start of its round. Memory needs SHS HD or the SHS '11 add-on, and the
+  jewel puzzle the X360 add-on. Nothing here touches a story's saves.
 - **Dark Mode** (Options › Display, off by default): Surviving High School's and Cause of Death's own looks on dark cards
   with light text: the menus, lists, windows and game chooser, and in stories the dialogue box, choices, name entry,
   messages, look picker, Decision Tree and Faceplace. Buttons, borders, portraits, scenes and title screens keep their
