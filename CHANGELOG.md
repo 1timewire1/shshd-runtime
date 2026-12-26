@@ -4,11 +4,11 @@
 
 ### Added
 
-- **Dark Mode** (Options › Display, off by default): Surviving High School's and Cause of Death's own looks on dark cards
-  with light text: the menus, lists, windows and game chooser, and in stories the dialogue box, choices, name entry,
-  messages, look picker, Decision Tree and Faceplace. Buttons, borders, portraits, scenes and title screens keep their
-  colours, and so do add-on looks (Story UI). One switch for every game, kept on its device by Sync. Off draws every
-  screen as before.
+- **Dark Mode** (Options › Display, off by default): Surviving High School's and Cause of Death's own looks on dark
+  cards with light text: the menus, lists, windows and game chooser, and in stories the dialogue box, choices, name
+  entry, messages, look picker, Decision Tree and Faceplace. The ring round a speaker's portrait goes dark with the
+  box. Buttons, borders, portraits, scenes and title screens keep their colours, and so do add-on looks (Story UI).
+  One switch for every game, kept on its device by Sync. Off draws every screen as before.
 - **Text Size** (Options › Display): Small, Normal, Large or Extra Large for what a story says: dialogue, narration,
   choices, messages and name entry's question, in Surviving High School's and Cause of Death's own looks and the
   translated games that use them. The box grows upward for larger text, and a line too long for it takes another tap, as

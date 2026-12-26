@@ -556,8 +556,10 @@ class DialogueRenderer:
     @lru_cache(maxsize=32)
     def portrait_group(self, portrait):
         """The art and both rings as one layer (see portrait_layers). Kept: the Faceplace wall and alert draw every
-        poster's face each time they are painted (~20 ms a face on a phone), and callers copy before changing it."""
-        rings, art, topleft = self.portrait_layers(portrait)
+        poster's face each time they are painted (~20 ms a face on a phone), and callers copy before changing it. The ring
+        stays white in Dark Mode: nothing opens under it there."""
+        with dark_mode.darkened(False):
+            rings, art, topleft = self.portrait_layers(portrait)
         layer = rings.copy()
         layer.blit(art, (0, 0))
         return layer, topleft
@@ -579,7 +581,10 @@ class DialogueRenderer:
     def ring_frame(self, k):
         if self.skin is not None:
             return self.skin_art(self.skin['ring'], (round(128 * k), round(128 * k)))
-        return self._hd_frame(self._HD_RING, k) if self.hd_chrome() else self.frame_scaled(126, 37, k)
+        ring = self._hd_frame(self._HD_RING, k) if self.hd_chrome() else self.frame_scaled(126, 37, k)
+        # Dark Mode's ring is the box's own dark (owner, 2026-12-26). It lies whole over the opening box and is cut off where
+        # the box covers it once that settles: white on a white box never showed it, white on a dark one flashed and popped.
+        return dark_mode.night(ring) if dark_mode.dark() else ring
 
     @lru_cache(maxsize=16)
     def disc_frame(self, theme, k):
@@ -631,10 +636,10 @@ class DialogueRenderer:
         theme = portrait_type(self.resources, portrait)
         if theme != portrait.theme:
             portrait = replace(portrait, theme=theme)
-        return self._portrait_parts(portrait, None if self.skin is None else self.skin.get('addon'))
+        return self._portrait_parts(portrait, None if self.skin is None else self.skin.get('addon'), dark_mode.dark())
 
     @lru_cache(maxsize=32)
-    def _portrait_parts(self, portrait, skinned=None):
+    def _portrait_parts(self, portrait, skinned=None, dark=False):
         """(ring, disc, art, topleft): three same-sized layers sharing one
         bounds rectangle (the pieces are children of the native scaled node);
         separate surfaces because HD draws the rings beneath the body text,

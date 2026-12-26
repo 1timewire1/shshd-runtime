@@ -564,6 +564,19 @@ class DesktopTests(unittest.TestCase):
         combined, combined_topleft = renderer.portrait_group(portrait)
         self.assertEqual(combined_topleft, topleft)
         self.assertEqual(combined.get_at((combined.get_width() // 2, combined.get_height() // 2))[:3], (200, 0, 0))
+        # Dark Mode (owner, 2026-12-26): a story's ring takes the dark box's face, and is white again with the mode off or in
+        # a skin; the Faceplace group's stays white.
+        from exp_runtime import dark_mode
+        edge = rings.get_width() // 2, rings.get_height() // 2 - 60
+        self.assertEqual(rings.get_at(edge)[:3], (255, 255, 255))
+        with dark_mode.dark_mode(), dark_mode.darkened():
+            self.assertEqual(renderer.portrait_layers(portrait)[0].get_at(edge)[:3], dark_mode.face(252, 252, 252))
+            with dark_mode.darkened(False):
+                self.assertEqual(renderer.portrait_layers(portrait)[0].get_at(edge)[:3], (255, 255, 255))
+            renderer.portrait_group.cache_clear()
+            self.assertEqual(renderer.portrait_group(portrait)[0].get_at((1, combined.get_height() // 2))[:3],
+                             combined.get_at((1, combined.get_height() // 2))[:3])
+        self.assertEqual(renderer.portrait_layers(portrait)[0].get_at(edge)[:3], (255, 255, 255))
 
     def test_bottom_bar_layer_spans_the_full_view_in_hd_and_the_ui_column_otherwise(self):
         # HD anchors the bar and gear to the edges of its 3:4 view (20 units

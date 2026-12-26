@@ -1037,6 +1037,9 @@ Saves (version 45) add `text_mode`, `wipe_lines` (each visible line's wipe in ms
 light looks on dark faces. No original build has one. Every colour is a pair with the game's own first, so off nothing
 changes; light art (box pieces, the popup card, name entry, the alert's card) is recoloured once per picture by
 `dark_mode.face`, and story text by `dark_mode.ink`, only inside a `darkened()` block. A Story UI skin never changes.
+The ring round a speaker's portrait turns with the box in dialogue and choices (`DialogueRenderer.ring_frame`; owner,
+2026-12-26): it lies whole over the box while that opens and is cut to its edge once open, which white on white hides and
+white on dark did not. Faceplace's faces keep their white ring.
 
 **Text Size (this fork).** Display's Text Size (Normal by default; `text_size.py`, owner 2026-12-25) draws what a story says
 at 0.85, 1.2 or 1.4 of the games' own size, in SHS HD's and Cause of Death's own looks. At Normal every use is skipped. A
