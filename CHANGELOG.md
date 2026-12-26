@@ -10,6 +10,10 @@
   School Story's Thought Bubbles; and the BREW games' Catch. Your best run is kept (Reset Scores forgets them all), and a
   run you leave picks up at the start of its round. Word Grid needs nothing else, Memory needs SHS HD or the SHS '11
   add-on, and the others need their game's add-on. Nothing here touches a story's saves.
+- **Your stories' own mini-games, to play again** (on the Mini-Games page): word quizzes, football games, Claire Hart's
+  rounds, New Rules' rhyming games and the Xbox 360 prototype's Diss Battle, slot machine and leash. Each is kept the
+  first time a story opens it and listed by game and episode with your best score. It's dealt afresh every time, and ends
+  on your score instead of going on with the story. Ones you met before this update join the list when you meet them again.
 - **Dark Mode** (Options › Display, off by default): Surviving High School's and Cause of Death's own looks on dark cards
   with light text: the menus, lists, windows and game chooser, and in stories the dialogue box, choices, name entry,
   messages, look picker, Decision Tree and Faceplace. Buttons, borders, portraits, scenes and title screens keep their

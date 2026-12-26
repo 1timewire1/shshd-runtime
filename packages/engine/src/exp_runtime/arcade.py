@@ -496,6 +496,24 @@ class ArcadeRun:
         script.go_to(onward)
 
 
+def write_json(path, data):
+    """`data` to `path` whole or not at all; a failure is logged (the game plays on)."""
+    temporary = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, prefix='.arcade-', delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(data, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.replace(path)
+    except OSError as error:
+        logging.warning('Could not keep the mini-game scores: %s', error)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 class ArcadeStore:
     """The library's arcade.json: each game's best run and the one left partway. A damaged file starts afresh."""
 
@@ -547,20 +565,7 @@ class ArcadeStore:
         self.write()
 
     def write(self):
-        temporary = None
-        try:
-            with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=self.path.parent, prefix='.arcade-',
-                                             delete=False) as stream:
-                temporary = Path(stream.name)
-                json.dump(dict(version=1, games=self.games), stream)
-                stream.flush()
-                os.fsync(stream.fileno())
-            temporary.replace(self.path)
-        except OSError as error:
-            logging.warning('Could not keep the mini-game scores: %s', error)       # (the run plays on)
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
+        write_json(self.path, dict(version=1, games=self.games))
 
 
 class ArcadeResources(EpisodeResources):

@@ -103,6 +103,7 @@ it's done, so real clocks (fades, timers) run as in play.
                                 chooser's question, the menus' windows) by its words, its id, or the Nth
     reopen TITLE                as `open`, continuing the story from its autosave
     endless GAME [new]          an Endless mini-game (word_grid, memory, jewels): its run left partway, or a new one
+    replays [GAME KEY]          the stories' mini-games kept to play again; with a game (shs, cod) and a key, plays one
     open TITLE                  start the episode whose title contains TITLE (or whose id starts with TITLE), from the
                                 beginning; of several copies, the newest import
     run-until KIND [SECONDS]    advance lines until KIND shows (choice, brew_catch, word_game, text_input, prompt, notice,
@@ -1304,13 +1305,13 @@ class Commands:
             result = yield from self._settled(0.6)
             return dict(result, pressed=rest.strip())
         if getattr(self.app, 'screen', None) == 'minigames':
-            games = {row['title'].lower(): row['key'] for row in self.app.app_screens.minigame_rows}
+            games = {title.lower(): command for command, title, _, _ in self.app.app_screens.minigame_page()[2]}
             if wanted == 'reset scores':
                 self.app.command(('reset_mini_games',))
                 return (yield from self._settled(0.6))
             if wanted not in games:
                 return dict(ok=False, error=f'no row {rest!r}: {sorted(games)}')
-            self.app.command(('mini_game', games[wanted]))
+            self.app.command(games[wanted])
             result = yield from self._settled(0.6)
             return dict(result, pressed=rest.strip())
         rows = self._menu_rows()
@@ -1711,6 +1712,21 @@ class Commands:
                     and game.session.resources.record['id'] == record_id and (game is not before or resume))
         result = yield from self._until(shown, 60)
         return result
+
+    def do_replays(self, rest):
+        """The stories' mini-games kept to play again; `replays GAME KEY` plays one."""
+        words = rest.split()
+        rows = self.app.replay_rows()
+        if not words:
+            return dict(ok=True, replays=rows)
+        row = next((row for row in rows if [row['game'], row['key']] == words), None)
+        if row is None:
+            return dict(ok=False, error='replays lists them; replays GAME KEY plays one')
+        before = self.app.game
+        self.app.start_replay(row['game'], row['key'])
+        result = yield from self._until(lambda: self.game is not None and self.game is not before
+                                        and self.game.session.pending is not None, 60)
+        return dict(result, kind=row['kind'], episode=row['episode'])
 
     def do_endless(self, rest):
         from .arcade import GAMES

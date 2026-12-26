@@ -1560,11 +1560,12 @@ class ContentLibrary:
 
     def move_episode_files(self, old, new):
         """shshd-runtime: an older copy's own files moved to the copy replacing it, whose scripts are the same
-        (`_same_scripts`): its saved games and screenshot, its undo chain and its Decision Tree with its scenes' saves.
+        (`_same_scripts`): its saved games and screenshot, its undo chain, its mini-games' replays and its Decision Tree with its scenes' saves.
         They stay as they were written, under the old build's identity, which the new copy accepts (`carries`,
         EpisodeResources.same_content). Its preview is dropped, to be drawn again. (The menu's selection is the app's
         to move: `last_carried`.)"""
         from types import SimpleNamespace
+        from .replays import ReplayStore
         from .runtime import Session
         from .undo import directory as undo_directory
         saves = self.directory / 'saves'
@@ -1577,6 +1578,7 @@ class ContentLibrary:
             target = undo_directory(self.directory, new['id'])
             shutil.rmtree(target, ignore_errors=True)
             chain.rename(target)
+        ReplayStore(self.directory).move(old['id'], new['id'])
         for suffix in ('.jpg', '.none'):
             (self.directory / 'thumbs' / (old['id'] + suffix)).unlink(missing_ok=True)
         def tree(record):
@@ -1595,12 +1597,14 @@ class ContentLibrary:
         its saved games and screenshot, its undo chain, its preview, and its Decision Tree with its scenes' saves.
         Football Star's scenes are the top level of `dtsaves/`, which other episodes' folders sit in."""
         from types import SimpleNamespace
+        from .replays import ReplayStore
         from .runtime import Session
         from .undo import clear
         saves = self.directory / 'saves'
         for suffix in ('.shs-auto.json', '.shs-save.json', '.shs-shot.jpg'):
             (saves / (record['id'] + suffix)).unlink(missing_ok=True)
         clear(self.directory, record['id'])
+        ReplayStore(self.directory).forget(record['id'])        # (its mini-games kept to play again)
         for suffix in ('.jpg', '.none'):
             (self.directory / 'thumbs' / (record['id'] + suffix)).unlink(missing_ok=True)
         resources = SimpleNamespace(library=self, record=record, identity={'episode_sha256': record['sha256']})

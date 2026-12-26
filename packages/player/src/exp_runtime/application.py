@@ -93,7 +93,7 @@ def folder_lines(path, width=34):
 
 
 # Storage's parts of a library folder: (label, its names in the folder); `content/` is split by its files' kind.
-STORAGE_PARTS = (('Episodes', ('library.json',)), ('Saved games', ('saves', 'player.json')), ('Decision Tree', ('dtsaves', 'dtview', 'dtview_tree.json')),
+STORAGE_PARTS = (('Episodes', ('library.json',)), ('Saved games', ('saves', 'player.json', 'replays', 'arcade.json')), ('Decision Tree', ('dtsaves', 'dtview', 'dtview_tree.json')),
                  ('Previews', ('thumbs',)), ('HD art', ('hd_twins',)), ('Fonts', ('fonts',)))
 # Verify Library's names for the manifest's own files (not episodes).
 APP_FILES = (('apk', 'The Android app'), ('ipa', 'The iOS app'), ('hd_ipa', 'The SHS HD app'),
@@ -137,9 +137,10 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 # half-written copies: left behind, they kept a deleted library's folder, and Bulk Import took it for a library ("...
 # already has a library. Nothing was imported.", the iPad, 2026-11-22).
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
-                 'hd_twins', 'fonts', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json')
+                 'hd_twins', 'fonts', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
+                 'arcade.json', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
-                  '.ended-')
+                  '.ended-', '.arcade-')
 
 
 def remove_library(directory):
@@ -251,7 +252,7 @@ def stores_from(data):
 
 
 def plays_arcade(game):
-    """Whether `game` (the story window, or None) has an Endless mini-game open (arcade.py), which the app keeps nothing of."""
+    """Whether `game` (the story window, or None) has a mini-game of its own open (arcade.py's Endless, replays.py), which the app keeps nothing of."""
     return getattr(getattr(game, 'session', None), 'arcade', None) is not None
 
 
@@ -573,6 +574,9 @@ class Application:
                 if scope.owns_id(self.progress_owner(library, path)):
                     shutil.rmtree(path) if path.is_dir() else path.unlink(missing_ok=True)
         owned = scope.owns_id
+        from .replays import ReplayStore                    # (saved games too: the mini-games kept to play again)
+        replays = ReplayStore(directory)
+        replays.forget(*{entry['record'] for entry in replays.games.values() if owned(entry['record'])})
         for key in [key for key in state.ended_saves if owned(Path(key[0]).name.split('.', 1)[0])]:
             del state.ended_saves[key]
         # The finished marks go with them (owner, 2026-11-19), the trophies (2026-11-28), Recently Played's times and
@@ -2818,24 +2822,53 @@ class Application:
             self.message = str(error)
             return []
 
+    def replay_rows(self):
+        """The stories' mini-games kept to play again (replays.listing), SHS's then CoD's, each with its `game` and its
+        episode's title."""
+        from .languages import episode_title
+        from .replays import FOLDER, listing
+        rows, language = [], getattr(self.state, 'title_language', 'en')
+        for game in GAMES:
+            directory = self.library_path(game)
+            if not ((directory / FOLDER).is_dir() and (directory / 'library.json').is_file()):
+                continue
+            try:
+                with ContentLibrary(directory) as library:
+                    titles = {record['id']: episode_title(record, language) for record in library.episodes}
+                    rows += [dict(row, game=game, episode=titles[row['record']]) for row in listing(library)]
+            except (*ERRORS, ValueError) as error:
+                self.message = str(error)
+        return rows
+
     def reset_minigames(self):
-        """The page's Reset Scores: every best and run left partway forgotten (arcade.ArcadeStore)."""
+        """The page's Reset Scores: every best and run left partway forgotten (arcade.ArcadeStore), and the replays' bests."""
         from .arcade import ArcadeStore
+        from .replays import FOLDER, ReplayStore
         ArcadeStore(self.library_path('shs')).reset()
-        self.app_screens.minigame_rows, self.app_screens.minigame_ask = self.minigame_rows(), None
+        for game in GAMES:
+            if (self.library_path(game) / FOLDER).is_dir():
+                ReplayStore(self.library_path(game)).reset_bests()
+        self.app_screens.read_minigames(self)
 
     def start_minigame(self, key, *, fresh=False):
         """An Endless mini-game from the Mini-Games page (arcade.py), its run left partway or a `fresh` one. SHS's library
         opens for it, without counting as SHS played; leaving comes back to the page (return_to_menu)."""
+        self._start_arcade('shs', key, resume=not fresh)
+
+    def start_replay(self, game, key):
+        """A story's mini-game kept to play again (replays.py), from `game`'s library."""
+        self._start_arcade(game, ('replay', key))
+
+    def _start_arcade(self, game, arcade, **options):
         try:
-            self.choose_game('shs', played=False)
+            self.choose_game(game, played=False)
         except (ContentError, OSError) as error:
             self.show_minigames(str(error))
             return
         if self.library is None:
             self.show_minigames(self.message)
             return
-        self.enter_episode(arcade=key, resume=not fresh)
+        self.enter_episode(arcade=arcade, **options)
 
     def show_minigames(self, message=''):
         """The chooser's Mini-Games page, from a game: Back leads to the chooser."""
@@ -4113,6 +4146,8 @@ class Application:
             self.app_screens.leave_choice()
         elif self.screen == 'minigames' and self.app_screens is not None and self.app_screens.minigame_ask is not None:
             self.app_screens.minigame_ask = None        # (the question first, then the page)
+        elif self.screen == 'minigames' and self.app_screens is not None and self.app_screens.minigame_view:
+            self.app_screens.leave_replays()            # (a replay list's page, then the one it's from)
         elif self.screen == 'browser' and self.browser_return is not None:
             self.leave_browser()
         elif self.history:
@@ -4185,8 +4220,8 @@ class Application:
 
     def start(self, *, resume=True, load_path=None, paused=False, arcade=None):
         """`paused`: the episode resumes under its pause menu (the picker's Continue), opened before its first music sync
-        so the episode's cue waits for Resume. `arcade`: an Endless mini-game (arcade.GAMES' key) in place of the episode;
-        `resume`, its run left partway."""
+        so the episode's cue waits for Resume. `arcade`: an Endless mini-game (arcade.GAMES' key) in place of the episode,
+        `resume` its run left partway; or ('replay', key), a story's mini-game kept to play again (replays.py)."""
         self.main_exit_ms = None
         self.picker_under_window = False                # "Delete Saved Game?" -> Yes: no slide back to the picker
         episode = self.selected
@@ -4194,10 +4229,11 @@ class Application:
             self.game.menu_open = False
         else:
             if arcade:
-                from .arcade import open_session
+                from . import arcade as endless, replays
                 if self.game is not None:
                     self.state.checkpoint(self.game.session)        # (a story left for Resume)
-                session = open_session(self.library, arcade, fresh=not resume)
+                session = (replays.open_session(self.library, arcade[1]) if isinstance(arcade, tuple)
+                           else endless.open_session(self.library, arcade, fresh=not resume))
             elif load_path:
                 resources = self.library.open_episode(episode)
                 resources.check_addons()
@@ -4243,7 +4279,7 @@ class Application:
                                 store=None if arcade else self.state.store_for(session.resources.record, session.resources),
                                 vibration_enabled=self.state.vibration,
                                 device_vibration_enabled=self.state.device_vibration,
-                                episode_title=(session.resources.record['titles'][0] if arcade
+                                episode_title=(session.resources.record['titles'][0] if isinstance(arcade, str)
                                                else self.state.title(session.resources.record)), on_menu_page=self.show)
         arcade = plays_arcade(self.game)
         self.stop_menu_music()
@@ -4821,7 +4857,13 @@ class Application:
             elif kind == 'all_episodes' and self.app_screens is not None:
                 self.app_screens.open_all_episodes()    # the chooser's All Episodes (ROADMAP 3.68)
             elif kind == 'mini_games':
+                if self.app_screens is not None:
+                    self.app_screens.minigame_view = ()
                 self.show('minigames')                  # the chooser's Mini-Games (ROADMAP 3.81)
+            elif kind == 'mini_replays' and self.app_screens is not None:
+                self.app_screens.open_replays(*command[1:])
+            elif kind == 'play_replay':
+                self.start_replay(*command[1:])
             elif kind == 'mini_game' and self.app_screens is not None:
                 self.app_screens.press_minigame(command[1])
             elif kind == 'reset_mini_games' and self.app_screens is not None:

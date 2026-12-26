@@ -83,6 +83,7 @@ from .fonts import TextStyle
 from .loading import LoadingScreen
 from .runtime import SaveError, Session
 from .skip_ahead import can_skip, skip_ahead
+from .replays import ReplayKeeper
 from .undo import chain_for, is_stop
 from . import quest_journal
 from .minigames import MINIGAMES
@@ -499,6 +500,7 @@ class Desktop:
     undo = False        # Extras' Allow Undo: a save at each stop, the pause menu's Undo row and the U key (undo.py)
     _undo_chain = None  # (record id, its UndoChain)
     _undo_seen = None   # the pending screen last looked at for a save
+    _replay_keeper = property(lambda self: self.__dict__.setdefault('_keeper', ReplayKeeper()))
     _undo_was_on = None  # Allow Undo as the last frame saw it (None: not looked yet), to see it switched on
     _undo_arrived = None  # (the screen, the session's answer count) as the story reached it or Undo landed on it
     AUTOPLAY_WAIT_MS = 750
@@ -737,7 +739,7 @@ class Desktop:
 
     @property
     def asks_to_skip(self):
-        """Skip Mini-Games, but for an Endless run (arcade.py), which is the mini-game."""
+        """Skip Mini-Games, but for an Endless run or a replay (arcade.py, replays.py), which is the mini-game."""
         return self._skip_minigames and getattr(self.session, 'arcade', None) is None
 
     @property
@@ -7467,6 +7469,35 @@ class Desktop:
         except OSError:
             return ()
 
+    def _go_back_to(self, restored):
+        """The story goes on from one of the undo chain's saves."""
+        if hasattr(self.session, 'process'):
+            self.session.process.attach(restored, restored=True)
+        self._undo_seen = restored.pending                          # (it's the chain's end already)
+        self._undo_arrived = (restored.pending, restored.answered)
+        self._take_session(restored)
+
+    def _play_again(self):
+        """A replay's Play Again (replays.py): the same mini-game dealt afresh."""
+        self.session.again = False
+        self._attempt(lambda: self._take_session(self.session.reopened()))
+
+    def _take_session(self, restored):
+        """The game goes on in session `restored`, faded in from black."""
+        self.session = restored
+        self.error, self.music_token = None, None
+        self.sound_serial = restored.engine.sound_serial
+        self.vibration_serial = restored.engine.vibration_serial
+        self.menu_open = self.pause_closing = False
+        self.host_prompt = None
+        self.minigame_played = None
+        self.autoplay_ms = 0
+        self.side_panels.tree_follow = True
+        self.location_pan = LocationPan()
+        self.location_shown = self.location_changing = None
+        self.ui_layers = self.ui_handover = None
+        self.fade = dict(kind=6, phase='in', since=pygame.time.get_ticks(), frozen=None)
+
     def _rewind(self, index):
         """Rewind from History: back to the choice History entry `index` answered (its Undo save), faded in from black
         as Undo's is; the saves after it go, so Undo carries on from there."""
@@ -7485,23 +7516,7 @@ class Desktop:
             return
         restored.share_names(self.session.engine.strings)          # the one names table (Session.share_names)
         restored.share_store(self.session.engine.store)            # and the game store (Session.share_store)
-        if hasattr(self.session, 'process'):
-            self.session.process.attach(restored, restored=True)
-        self.session = restored
-        self._undo_seen = restored.pending                          # (it's the chain's end already)
-        self._undo_arrived = (restored.pending, restored.answered)
-        self.error, self.music_token = None, None
-        self.sound_serial = restored.engine.sound_serial
-        self.vibration_serial = restored.engine.vibration_serial
-        self.menu_open = self.pause_closing = False
-        self.host_prompt = None
-        self.minigame_played = None
-        self.autoplay_ms = 0
-        self.side_panels.tree_follow = True
-        self.location_pan = LocationPan()
-        self.location_shown = self.location_changing = None
-        self.ui_layers = self.ui_handover = None
-        self.fade = dict(kind=6, phase='in', since=pygame.time.get_ticks(), frozen=None)
+        self._go_back_to(restored)
 
     def _undo(self):
         """Undo (undo.py): back to the last stop kept, faded in from black as Skip Ahead's and a warp's are. In a
@@ -7519,23 +7534,7 @@ class Desktop:
             return
         restored.share_names(self.session.engine.strings)          # the one names table (Session.share_names)
         restored.share_store(self.session.engine.store)            # and the game store (Session.share_store)
-        if hasattr(self.session, 'process'):
-            self.session.process.attach(restored, restored=True)
-        self.session = restored
-        self._undo_seen = restored.pending                          # (it's the chain's end already)
-        self._undo_arrived = (restored.pending, restored.answered)
-        self.error, self.music_token = None, None
-        self.sound_serial = restored.engine.sound_serial
-        self.vibration_serial = restored.engine.vibration_serial
-        self.menu_open = self.pause_closing = False
-        self.host_prompt = None
-        self.minigame_played = None
-        self.autoplay_ms = 0
-        self.side_panels.tree_follow = True
-        self.location_pan = LocationPan()
-        self.location_shown = self.location_changing = None
-        self.ui_layers = self.ui_handover = None
-        self.fade = dict(kind=6, phase='in', since=pygame.time.get_ticks(), frozen=None)
+        self._go_back_to(restored)
         if restart:
             prompt = self._host_prompt(wait=True)                   # (Skip Mini-games: its prompt, answered Play)
             if prompt is not None and prompt['action'] is restored.pending:
@@ -7638,6 +7637,10 @@ class Desktop:
 
     def tick(self, elapsed_ms):
         self._record_undo()
+        if getattr(self.session, 'again', False) is True:
+            self._play_again()
+        elif not self.error:
+            self._replay_keeper.look(self.session)          # (a story's mini-games, kept to play again: replays.py)
         if self.active:
             self._coast_panels()
             self._coast_choice()

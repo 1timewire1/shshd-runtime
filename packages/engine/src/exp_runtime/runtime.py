@@ -1138,6 +1138,27 @@ class Session:
                 history.update('dialogue_notice', font, self.engine.notice,
                                layout_text(font, self.engine.notice, 2**31, NOTICE_STYLE))
 
+    def _engine_options(self):
+        """This session's settings, as the engine reads them when it answers a service."""
+        self.engine.nr_arena_enabled = self.nr_arena
+        self.engine.grids_as_memory = self.grids_as_memory
+        self.engine.shs11_seen_this_run = self.shs11_seen_this_run
+        self.engine.nr_arena_skip = self.skip_arena
+        self.engine.badge_sounds = self._badge_sounds()
+        self.engine.picker_layouts = self._picker_layouts()
+        from .content import free_setting
+        self.engine.choose_articles = free_setting(self.resources, 'TRANSLATED_ARTICLE_PACKS', 'word_forms')
+        self.engine.three_word_games = free_setting(self.resources, 'TRANSLATED_THREE_WORD_PACKS', 'three_word_games')
+        self.engine.brew_menus = (getattr(self.resources, 'record', None) or {}).get('pack_id') in getattr(
+            GAMES[game_id(self.resources)], 'TRANSLATED_BREW_MENU_PACKS', ())
+        self.engine.cutscenes_enabled = self.cutscenes
+        self.engine.cast_couples_enabled = self.cast_couples
+        self.engine.date_salvage_enabled = self.date_salvage
+        self.engine.name_keys = self.name_keys()
+        self.engine.object_portraits = self.object_portraits()
+        self.engine.narration_portrait = bool(presentation_feature(self.resources, 'narration_portrait'))
+        self._set_corrections()
+
     @_sound_batch
     def advance(self, *, max_steps: int = 1_000_000, max_events: int = 50_000,
                 observe=None) -> EngineAction:
@@ -1178,24 +1199,7 @@ class Session:
                 continue
             if request.kind == StopKind.YIELD:
                 queued_notice = self.engine.next_dialogue_notice
-                self.engine.nr_arena_enabled = self.nr_arena
-                self.engine.grids_as_memory = self.grids_as_memory
-                self.engine.shs11_seen_this_run = self.shs11_seen_this_run
-                self.engine.nr_arena_skip = self.skip_arena
-                self.engine.badge_sounds = self._badge_sounds()
-                self.engine.picker_layouts = self._picker_layouts()
-                from .content import free_setting
-                self.engine.choose_articles = free_setting(self.resources, 'TRANSLATED_ARTICLE_PACKS', 'word_forms')
-                self.engine.three_word_games = free_setting(self.resources, 'TRANSLATED_THREE_WORD_PACKS', 'three_word_games')
-                self.engine.brew_menus = (getattr(self.resources, 'record', None) or {}).get('pack_id') in getattr(
-                    GAMES[game_id(self.resources)], 'TRANSLATED_BREW_MENU_PACKS', ())
-                self.engine.cutscenes_enabled = self.cutscenes
-                self.engine.cast_couples_enabled = self.cast_couples
-                self.engine.date_salvage_enabled = self.date_salvage
-                self.engine.name_keys = self.name_keys()
-                self.engine.object_portraits = self.object_portraits()
-                self.engine.narration_portrait = bool(presentation_feature(self.resources, 'narration_portrait'))
-                self._set_corrections()
+                self._engine_options()
                 prelude = self._split_prelude()
                 panel = (dict(vars(self.engine.panel)) if self.skip_promos or self.bonus_forced or prelude
                          or self.link_arrival else None)                                    # (a skipped line leaves it so)

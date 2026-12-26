@@ -610,3 +610,21 @@ channel (`endless GAME [new]`).
   '11's Memory for Word Grid" don't apply.
 - **Kept** in the library's `arcade.json`: each game's best run (highest total) and the run left partway, which goes on from
   the start of its round. The page's Reset Scores forgets them all (`ArcadeStore.reset`).
+
+## 9. Replays (shshd-runtime)
+
+ROADMAP 3.81 (owner, 2026-12-25): the games that can't go on endlessly are kept as a story opens them, to play again from the
+Mini-Games page: word quizzes, football, Claire Hart's rounds, New Rules' Rhyme and word match, and the X360's Diss Battle, slot
+machine and leash (`replays.KINDS`).
+
+- **Keeping one.** Most stories build a game's settings as they run, so what's kept is the whole game as Undo keeps it
+  (`Session.snapshot`), in the library's `replays/` with a list, `index.json`: 11 to 40 KB each. `ReplayKeeper.look` runs each
+  frame and keeps a game the first time it comes up. An episode's games are told apart by where the script opens them, and
+  a quiz's by its words too. One of New Rules' arena is taken as its panel opens and kept once its ring shows words; the
+  arena's other games are Endless ones. Failing to keep one never stops the story.
+- **Playing one.** `ReplaySession` is that save with new random numbers and the game's own service answered again, so it's
+  dealt afresh with today's settings (Round Style, Power-Ups). Where the story would go on, a script of its own shows the
+  score, Play Again and Done. Football's best is the widest margin, a leash only won or lost.
+- **Apart from stories**, as an Endless run is (`Session.arcade`), and with no Decision Tree or Faceplace.
+- **Going.** An episode's games go when it's deleted, and with Delete All Saves; a newer build with the same scripts takes
+  them over, as it does the saves. Reset Scores clears their bests and keeps the games.

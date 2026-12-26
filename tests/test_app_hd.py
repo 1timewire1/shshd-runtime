@@ -47,6 +47,7 @@ class AppScreenTests(unittest.TestCase):
         self.assertTrue(all(0 <= r.left and r.right <= 768 and 0 <= r.top and r.bottom <= 1024 for r in rects))
 
     def minigames(self, *rows, **values):
+        values.setdefault('replay_rows', lambda: [])
         return app(self.root, screen='minigames', library=None, shell=None, focus_command=None,
                    start_minigame=lambda key: self.started.append(key),
                    minigame_rows=lambda: [dict(dict(title=row['key'].title(), needs='', best=None, run=None), **row)
@@ -62,6 +63,44 @@ class AppScreenTests(unittest.TestCase):
         self.screens.press_minigame('c')
         self.assertEqual(self.started, ['a'])
         self.assertIn('Needs the X360 add-on', state.message)
+
+    def replays(self, *rows):
+        return self.minigames(dict(key='a'), replay_rows=lambda: [
+            dict(dict(game='shs', record='one', episode='One', key=f'k{index}', name='', best=None), **row)
+            for index, row in enumerate(rows)])
+
+    def test_the_stories_games_are_listed_by_kind_then_episode(self):
+        state = self.replays(dict(kind='football'), dict(kind='football', best=dict(value=7, text='7-0')),
+                             dict(kind='football', record='two', episode='Two'), dict(kind='word_game', name='Pick!'))
+        self.screens.app = state
+        self.assertEqual(self.commands(state), [('back',), ('mini_game', 'a'), ('mini_replays', 'word_game'),
+                                                ('mini_replays', 'football'), ('reset_mini_games',)])
+        self.assertEqual([row[2] for row in self.screens.minigame_page()[2]],
+                         ['Not played yet', '1 to play again', '3 to play again'])
+        self.screens.open_replays('football')
+        self.screens.draw(state)
+        # An episode with one game plays it; one with more has a page of them.
+        self.assertEqual([command for _, command in self.screens.buttons],
+                         [('back',), ('mini_replays', 'football', 'shs', 'one'), ('play_replay', 'shs', 'k2')])
+        self.screens.open_replays('football', 'shs', 'one')
+        self.assertEqual(self.screens.minigame_page(),
+                         ('Football', 'One', [(('play_replay', 'shs', 'k0'), 'Game 1', 'Not replayed yet', False),
+                                              (('play_replay', 'shs', 'k1'), 'Game 2', 'Best: 7-0', False)]))
+        self.screens.leave_replays()
+        self.assertEqual(self.screens.minigame_view, ('football',))
+        self.screens.leave_replays()
+        self.assertEqual(self.screens.minigame_view, ())
+
+    def test_a_replay_list_whose_games_have_gone_gives_way_to_the_page(self):
+        state = self.replays(dict(kind='football'))
+        self.screens.app, self.screens.minigame_view = state, ('football', 'shs', 'gone')
+        self.assertIn(('play_replay', 'shs', 'k0'), self.commands(state))
+        self.assertEqual(self.screens.minigame_view, ('football',))
+
+    def test_a_long_name_is_cut_to_its_line(self):
+        shown = self.screens.one_line('Which of these ' * 12)
+        self.assertTrue(shown.endswith('...') and len(shown) < 60)
+        self.assertEqual(self.screens.one_line('Pick!'), 'Pick!')
 
     def test_a_run_left_partway_is_asked_about_first(self):
         self.started = []
@@ -81,13 +120,14 @@ class AppScreenTests(unittest.TestCase):
         from exp_runtime.application import Application
         from exp_runtime.content import ContentError
         host = Mock(library=object(), screen='main', message='It needs an add-on.')
+        host._start_arcade = lambda *args, **options: Application._start_arcade(host, *args, **options)
         Application.start_minigame(host, 'a', fresh=True)
         host.choose_game.assert_called_once_with('shs', played=False)
         host.enter_episode.assert_called_once_with(arcade='a', resume=False)
         Application._enter_loaded(host, dict(arcade='a', resume=False))
         host.show_minigames.assert_called_once_with('It needs an add-on.')
         host.shell.enter_main.assert_not_called()
-        host = Mock()
+        host.reset_mock()
         host.choose_game.side_effect = ContentError('damaged')
         Application.start_minigame(host, 'a')
         host.show_minigames.assert_called_once_with('damaged')

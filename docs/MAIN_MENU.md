@@ -905,6 +905,9 @@ whose add-on isn't there says what it needs. They come from SHS's library, which
 played (`choose_game(played=False)`: Last Played and the chooser's order stay). A run left partway asks New Run or
 Continue first. The pause menu's last row is Mini-Games there, and it and the end page's Done come back to the page. The list scrolls
 (`ScrollList`: a drag, the wheel or a controller's highlight), and **Reset Scores**, once there is one, asks first.
+Under the Endless rows is a row for each kind of **replay** the stories have opened ([MINIGAMES.md](MINIGAMES.md) 9), SHS's and
+CoD's libraries together: it leads to its episodes, and an episode with more than one to its games (`minigame_view`). Back
+goes up the same way, and a replay left comes back to the list it was picked from.
 
 The second pass (owner, 2026-11-28; C2_DECISIONS.md "Second pass"): an add-on game's episodes are listed only in it, never
 in SHS's or CoD's own lists, and Data Management's lists follow the game open. One shows with its add-on alone (opened, its
