@@ -88,6 +88,24 @@ def story(text, kind=None):
     return _STORY_TOKEN.sub(lambda match: fill('{' + match.group(1) + '}', kind or current_input()), text)
 
 
+# New Rules' minigame library names the phone's keys in two lines that a story's own copy has reworded (newrules.INPUT_EDITS).
+# King of Diss, Dancing Queen and the Endless games run beside the library itself, so its lines are put the same way as they
+# show (2026-12-25).
+LIBRARY_LINES = (
+    ('press ok to start', '$[tap] to start'),
+    ('use the number keys 1 to 6 to select the items in the sequences shown up top.',
+     '$[tap|click|pick] the items on the ring to match the sequences up top.'),
+)
+
+
+def library_line(text, kind=None):
+    """A line the arena shows, with LIBRARY_LINES' wording for input `kind` (by default the one in use)."""
+    for old, new in LIBRARY_LINES:
+        if text and old in text:
+            text = story(text.replace(old, new), kind)
+    return text
+
+
 class HelpError(ValueError):
     """A Help record that can't be used: it's skipped with a warning."""
 

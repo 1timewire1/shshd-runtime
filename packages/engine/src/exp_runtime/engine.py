@@ -734,6 +734,11 @@ class EngineState:
                 return text
         raise VMError('text substitution limit exceeded')
 
+    def _arena_text(self, vm: KiwiVM, reference: int) -> str:
+        """A line New Rules' arena shows, with the minigame library's phone keys in this player's words."""
+        from .addon_help import library_line
+        return library_line(self.resolve_text(vm, reference))
+
     def resolve_text(self, vm: KiwiVM, reference: int) -> str:
         """FUN_0009f9fc/00096c9c applies stored text substitutions repeatedly."""
         return self.substitute(self.read_text(vm, reference))
@@ -800,14 +805,14 @@ class EngineState:
             return complete('format_string', self._nr_format(vm, args))
         if y == 210:                                            # 9: a menu over the panel; waits for the answer
             need(3)
-            options = [option for option in self.resolve_text(vm, args[1]).split('|')]
+            options = [option for option in self._arena_text(vm, args[1]).split('|')]
             return EngineAction('arena_menu', request, False, dict(
-                title=self.resolve_text(vm, args[0]), options=options, selected=max(0, args[2])))
+                title=self._arena_text(vm, args[0]), options=options, selected=max(0, args[2])))
         if y == 211:                                            # 10: an info box over the panel; waits for OK
             need(1)
             if arena is not None:
                 arena.open_info()                               # its hourglass and OK's hold (nr_arena.INFO_*)
-            return EngineAction('arena_info', request, False, dict(text=self.resolve_text(vm, args[0])))
+            return EngineAction('arena_info', request, False, dict(text=self._arena_text(vm, args[0])))
         if y == 212:                                            # 32: the build query
             need(1)
             return complete('query_build', NR_BUILD.get(args[0], 0), selector=args[0])
@@ -820,7 +825,7 @@ class EngineState:
             raise VMError(f'New Rules arena service {y} without an open arena')
         if y == 201:                                            # 51: a label
             need(2)
-            arena.set_label(args[0], None if args[1] == -1 else self.resolve_text(vm, args[1]))
+            arena.set_label(args[0], None if args[1] == -1 else self._arena_text(vm, args[1]))
             return complete('nr_arena_label')
         if y == 203:                                            # 53: read a property
             need(1)
@@ -831,7 +836,7 @@ class EngineState:
         if y == 205:                                            # 55: put an item in a slot
             need(2)
             if arena.item_kind == 3 and args[1] >= 0:
-                arena.set_text_item(args[0], self.resolve_text(vm, args[1]))
+                arena.set_text_item(args[0], self._arena_text(vm, args[1]))
             else:
                 arena.set_item(args[0], args[1])
             return complete('nr_arena_item')
@@ -848,9 +853,9 @@ class EngineState:
             slot, prop, values = args[0], args[1], (args[2], -1, -1)
         text = None
         if prop in (762, 763):
-            text = self.resolve_text(vm, values[0]) if values[0] != -1 else ''
+            text = self._arena_text(vm, values[0]) if values[0] != -1 else ''
         elif prop == 747 and values[2] != -1:
-            text = self.resolve_text(vm, values[2])
+            text = self._arena_text(vm, values[2])
         closed = arena.set(slot, prop, *values, text=text)
         for asset in arena.sounds:                      # the panel's own (time's up)
             self.request_sound(asset)

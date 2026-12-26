@@ -45,6 +45,7 @@ MAX_TRANSLATION = 2.0                   # b2_maxTranslation, a step
 SLEEP_SPEED = 0.01                      # b2_linearSleepTolerance
 TIME_TO_SLEEP = 0.5                     # b2_timeToSleep
 CORNERS = ((-1, 1), (1, 1), (1, -1))    # upper left, upper right, lower right (the lower left is the player's)
+BAR_CLEAR = 28                          # the lower right one stands this far up, clear of the score bar (it hid the word)
 OPEN_TIME, OPEN_PER_MATCH = 0.75, 0.25  # runOpenAnimation's delay + 0.75 + 0.25 a match
 CLOSE_DELAY, CLOSE_TIME = 0.5, 1.0      # closeTarget(t, 0.5) returns 0.5 + 1.0
 MATCH_TIME = 0.5                        # runMatchAnimation
@@ -182,9 +183,10 @@ class BubbleGame:
         return self.time_shown <= self.spec['timer_warning_time']
 
     def target_place(self, corner):
-        """A target's centre, in points from the screen's centre (y up): flush in its corner."""
+        """A target's centre, in points from the screen's centre (y up): flush in its corner, the lower one above the
+        score bar."""
         sx, sy = CORNERS[corner]
-        return sx * (FRAME_W - TARGET_W) / 2, sy * (self.height - TARGET_H) / 2
+        return sx * (FRAME_W - TARGET_W) / 2, sy * (self.height - TARGET_H) / 2 + (BAR_CLEAR if sy < 0 else 0)
 
     def fit(self, height):
         """The world as tall as the player's frame (points, FRAME_W wide), before the round has a bubble; afterwards (a

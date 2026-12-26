@@ -121,6 +121,9 @@ class BubbleStoryTests(unittest.TestCase):
         s.hss_bubbles_fit(renderer.world_height())
         renderer.size = renderer.canvas_size()
         self.assertEqual(renderer.to_frame(*game.target_place(0), game), (128, 58 + 62))   # (under the status bar)
+        # The third target's plate ends above the score bar (its 18 points, 6 up from the frame's foot, and its edge).
+        bottom = renderer.to_frame(*game.target_place(2), game)[1] + 62
+        self.assertLessEqual(bottom, renderer.size[1] - (18 + 6) * 2 - 4)
         self.assertEqual(renderer.to_points(game, *renderer.to_frame(10, -20, game)), (10, -20))
         self.assertEqual(renderer.to_frame(0, -game.height / 2, game)[1], 1706)            # (the world's foot: the frame's)
 

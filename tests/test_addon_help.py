@@ -81,6 +81,15 @@ class StoryTokenTests(unittest.TestCase):
         self.assertEqual(addon_help.story('$[Pick] an option', CONTROLLER), 'Pick an option')
         self.assertEqual(addon_help.story('No token here.', TOUCH), 'No token here.')
 
+    def test_the_minigame_librarys_keys_are_in_this_players_words(self):
+        line = 'Dance Steps\n\nuse the number keys 1 to 6 to select the items in the sequences shown up top.'
+        self.assertEqual(addon_help.library_line(line, TOUCH),
+                         'Dance Steps\n\ntap the items on the ring to match the sequences up top.')
+        self.assertEqual(addon_help.library_line('press ok to start', CONTROLLER), 'press A to start')
+        self.assertEqual(addon_help.library_line('press ok to start', MOUSE), 'click to start')
+        self.assertEqual(addon_help.library_line('your score: 40', MOUSE), 'your score: 40')
+        self.assertEqual(addon_help.library_line('', MOUSE), '')
+
     def test_the_input_source_and_its_fallback(self):
         with patch.object(addon_help, 'input_source', lambda: TOUCH):
             self.assertEqual(addon_help.story('$[Tap] to go on'), 'Tap to go on')
