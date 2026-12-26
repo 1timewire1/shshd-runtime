@@ -56,6 +56,26 @@ class ChannelScreenTests(unittest.TestCase):
         channel.app.busy = True                             # (the busy card is over everything: no window to press)
         self.assertIsNone(channel._window())
 
+    def test_sync_never_answers_another_window(self):
+        """`sync answer yes` pressed Update Available's Yes when it lay over the menus: the app closed in the middle of a
+        sync, with no error (2026-12-25)."""
+        sent, pressed = [], []
+        flow = SimpleNamespace(ui=SimpleNamespace(asking=lambda: True), current=lambda: None, result=None)
+        channel = self.channel(sync=flow, command=sent.append, can_quit=True,
+                               update_prompt=SimpleNamespace(version='9.9.9'))
+        for line in ('answer yes', 'answer no', 'ok', 'receive', 'send'):
+            reply = finish(channel.do_sync(line))
+            self.assertFalse(reply['ok'], line)
+            self.assertIn('Update Available', reply['error'])
+        self.assertEqual(sent, [])
+        channel.app.update_prompt = None
+        window = SimpleNamespace(source='menu', title='Receive?', buttons=['No', 'Receive'], press=pressed.append)
+        with mock.patch.object(channel, '_window', lambda: window), \
+                mock.patch.object(channel, '_sync_status', lambda: {}):
+            self.assertTrue(finish(channel.do_sync('answer yes'))['ok'])
+            self.assertTrue(finish(channel.do_sync('answer no'))['ok'])
+        self.assertEqual(pressed, [1, 0])
+
     def test_a_storys_own_notice_is_a_window(self):
         """The wall's "Exit Game?" and the tree's "Locked" (Desktop.notice_stack) were invisible to `state`."""
         no, yes = SimpleNamespace(label=25), SimpleNamespace(label=24)

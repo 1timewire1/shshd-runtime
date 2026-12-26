@@ -1899,6 +1899,8 @@ class Commands:
         words = rest.split()
         verb, args = (words[0] if words else 'status'), words[1:]
         app = self.app
+        if verb in ('receive', 'send') and getattr(app, 'update_prompt', None) is not None:
+            return self._in_the_way(self._window())
         if verb == 'receive':
             flow = yield from self._sync_pages(SYNC_PAGE)
             flow.result = None
@@ -1946,6 +1948,8 @@ class Commands:
                     window[3][-1]()
             else:
                 window = self._window()
+                if window is None or window.source != 'menu':
+                    return self._in_the_way(window)
                 window.press(len(window.buttons) - 1 if yes else 0)
             yield from self._settled(0.5)
             return dict(ok=True, sync=self._sync_status())
@@ -1968,6 +1972,8 @@ class Commands:
                 window = self._window()
                 if window is None:
                     return dict(ok=False, error='no notice is open')
+                if window.source != 'menu':
+                    return self._in_the_way(window)
                 window.press(len(window.buttons) - 1)
             yield from self._settled(0.5)
             return dict(ok=True, sync=self._sync_status())
@@ -1977,6 +1983,15 @@ class Commands:
         if verb == 'status':
             return dict(ok=True, sync=self._sync_status())
         return dict(ok=False, error='sync is one of receive, send, devices, choose, answer, wait, status, ok, stop')
+
+    @staticmethod
+    def _in_the_way(window):
+        """Another window lies over Sync's, and a player would have to answer it first. `sync answer yes` pressed whatever
+        was on top: with Update Available there (its answer came just after the launch), its Yes, which opens the release
+        page and closes the app (2026-12-25: 'a player closed in the middle of a sync, with no error')."""
+        if window is None:
+            return dict(ok=False, error='no window to press')
+        return dict(ok=False, error=f'{window.title or window.source} is open over it: answer it with `window` first')
 
     def _sync_status(self):
         flow = getattr(self.app, 'sync', None)
