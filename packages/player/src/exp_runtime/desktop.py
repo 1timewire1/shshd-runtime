@@ -63,6 +63,8 @@ from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHE
                                drag_scroll, focus_step, place_controls, scroll_press, scroll_release)
 from . import backdrop_fit, frame_shape
 from . import dark_mode
+from .vector_text import sizable
+from . import text_size
 from . import motion as ui_motion
 from .desktop_badge_hd import HdSceneBadge
 from .ad_intro import has_links
@@ -2760,6 +2762,7 @@ class Desktop:
         wide, their layers need no resampling; `_edge_units` is the frame's margin each side of the column (32, 0)."""
         width, tall = self.frame_units()
         self._edge_units = (width - 320) / 2
+        self.session.text_scale = text_size.scale()             # (Display's Text Size)
         self.session.dialogue_extra_rows = max(0, int((tall - FRAME_UNITS[1]) * self.EXTRA_ROWS_SHARE / self.ROW_UNITS))
         # A narrator's bubble keeps HD's distance from the frame's edge (its 32-unit margin less this frame's), and every
         # bubble sits nearer the middle of a taller frame, as the choice does (owner, 2026-11-11: narration was cut at a
@@ -5150,6 +5153,8 @@ class Desktop:
         promos = promo_settings(getattr(self, 'skip_promos', ()), shs=resources is None or game_id(resources) != 'cod')
         return dict(**promos, vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
                     aspect_ratio=ASPECT_NAMES[self.aspect_ratio],
+                    **(dict(text_size=text_size.NAMES[text_size.size()])
+                       if sizable(getattr(getattr(self.session, 'resources', None), 'library', None)) else {}),
                     text_animation=TEXT_ANIMATION_NAMES.get(getattr(self, 'text_animation', 'letters'), TEXT_ANIMATION_NAMES['letters']),
                     **({'device_vibration': self.device_vibration_enabled} if pygame.supports_vibration() else {}),
                     **(dict(controller_confirm=CONFIRM_NAMES[self.controller_confirm],
@@ -5532,6 +5537,16 @@ class Desktop:
             self.skip_promos = toggled(self.skip_promos, command[2])
             if self.on_settings:
                 self.on_settings()
+            self._menu_sound()
+            return
+        if kind == 'pause_cycle' and command[1] == 'text_size':
+            # Text Size: as Text Animation's page, but the line on screen takes it at once (_sync_story_scale).
+            sizes = tuple(text_size.SIZES)
+            text_size.set_size(command[2] if len(command) > 2 else sizes[(sizes.index(text_size.size()) + 1) % len(sizes)])
+            if self.on_settings:
+                self.on_settings()
+            if len(command) > 2:
+                self.pause_hd.back()
             self._menu_sound()
             return
         if kind == 'pause_cycle' and command[1] == 'text_animation':

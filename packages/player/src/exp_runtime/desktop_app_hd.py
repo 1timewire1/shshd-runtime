@@ -17,6 +17,7 @@ import time
 
 from . import graphics as pygame
 from . import dark_mode
+from . import text_size
 from . import motion as ui_motion
 
 from .app_icon import game_icon_surface, icon_surface
@@ -272,6 +273,7 @@ class AppOptions:
                         start_in=start_in_names(app)[app.settings.start_in], start_in_names=start_in_names(app),
                         reset_settings=True,
                         aspect_ratio=ASPECT_NAMES[app.settings.aspect(app.fixed_window)],
+                        text_size=text_size.NAMES.get(v.get('text_size'), 'Normal'),
                         text_animation=TEXT_ANIMATION_NAMES.get(v.get('text_animation'), TEXT_ANIMATION_NAMES['letters']),
                         autoplay_speed=AUTOPLAY_SPEED_NAMES.get(v.get('autoplay_speed'), AUTOPLAY_SPEED_NAMES['normal']),
                         skip_ahead=SKIP_AHEAD_NAMES.get(v.get('skip_ahead'), SKIP_AHEAD_NAMES['off']))     # (a choice: F4)
@@ -400,6 +402,10 @@ class AppOptions:
                 from .menu import AUTOPLAY_SPEEDS
                 current = v.get(key) if v.get(key) in AUTOPLAY_SPEEDS else 'normal'
                 self.set(key, AUTOPLAY_SPEEDS[(AUTOPLAY_SPEEDS.index(current) + 1) % len(AUTOPLAY_SPEEDS)])
+            elif key == 'text_size':
+                sizes = tuple(text_size.SIZES)
+                current = v.get(key) if v.get(key) in sizes else 'normal'
+                self.set(key, sizes[(sizes.index(current) + 1) % len(sizes)])
             elif key == 'text_animation':
                 from .dialogue_animation import TEXT_ANIMATIONS
                 current = v.get(key) if v.get(key) in TEXT_ANIMATIONS else 'letters'

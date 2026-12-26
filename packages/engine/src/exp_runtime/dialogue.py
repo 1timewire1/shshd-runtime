@@ -8,6 +8,7 @@ import math
 from dataclasses import dataclass, replace
 from functools import lru_cache
 
+from . import text_size
 from .fonts import load_font, TextLayout, TextStyle, layout_text
 from .games import GAMES, game_id
 from .ui_assets import ImagePack, LayoutBank, Rect, read_ui
@@ -207,7 +208,7 @@ def dialogue_styles(theme: int, *, narrator: bool = False, emphasis_theme: int =
     return NAME_FONTS.get(theme, 'PajamaHip26'), TextStyle(16, -16), body_font, body
 
 
-def narrator_height(lines, style, skin=None):
+def narrator_height(lines, style, skin=None, scale=1):
     """HD's narration box's height for `lines` lines. A skin's lines stand taller than Trebuchet's 20.9 (24.9): the box
     counts their own step, or a long page ran down behind the button and lost its last line to the next page (owner, on
     HSS's narration, 2026-12-03). Up to two lines HD's height holds them.
@@ -216,7 +217,7 @@ def narrator_height(lines, style, skin=None):
     story, CROSS_GAME_SKINS_PLAN.md S2): the text starts HD_NARRATOR_TOP down, 14 below the box's top, and Claire Hart's
     frame reaches 10 units below the box where High School Story's reaches 24, so its third line ran into the frame and
     under the Continue pill. High School Story's boxes keep their height."""
-    height = 8.6 + 20.9 * lines
+    height = 8.6 + 20.9 * lines * text_size.spacing(scale)          # (Text Size: larger rows, a taller box)
     if not skin:
         return round(height)
     step = style.height + style.gap
@@ -226,6 +227,7 @@ def narrator_height(lines, style, skin=None):
 
 
 HD_NARRATOR_BOX_TOP = 96                # (the narration box's top: layout, below)
+NARRATOR_BOTTOM = 421                   # Text Size: the lowest a larger narration's box reaches, above the bottom bar
 SKIN_NARRATION_CLEAR = 18.5             # (High School Story's frame, 24 below its box, already clears its lines by this)
 
 
@@ -261,6 +263,8 @@ class DialoguePage:
     tab: Rect | None = None
     # shshd-runtime: the width the body wraps in (SHSTextLayer's drawRegion): Text Animation's wipe crosses it per line.
     body_width: float = 0
+    # shshd-runtime (Display's Text Size, text_size.py): the body's size, 1 the game's own (`body_font` is the sized face).
+    text_scale: float = 1
 
 
 def story_object_slots(box, pictures, *, widen=False):
@@ -306,10 +310,19 @@ class DialogueLayout:
             names |= {faces.get('body', SKIN_BODY), faces.get('narration', SKIN_NARRATION), faces.get('name', SKIN_NAME)}
         else:
             names |= {BODY_FONT, NARRATOR_FONT}
+            size = text_size.scale()
+            if size != 1:
+                names |= {self.sized(BODY_FONT, size)[0], self.sized(NARRATOR_FONT, size)[0]}
         for name in sorted(names):
             self.font(name)
 
-    @lru_cache(maxsize=8)
+    def sized(self, name, scale):
+        """(face name, scale) for `name` in Display's Text Size: (`name`, 1) where it can't be sized (a picture font)."""
+        if scale == 1 or getattr(self.font(name), 'source', None) is None:
+            return name, 1
+        return text_size.sized_name(name, scale), scale
+
+    @lru_cache(maxsize=16)
     def font(self, name):
         try:
             from .vector_text import load_font as vector_load_font  # needs pygame, the desktop extra
@@ -409,7 +422,7 @@ class DialogueLayout:
         return cap_height(font) is None
 
     def page(self, details, start=0, *, names: SpeakerNames | None = None, text_history=None, duet=None,
-             partner_name=None, narration_theme=None, extra_rows=0, dialogue_offset=(0, 0)):
+             partner_name=None, narration_theme=None, extra_rows=0, dialogue_offset=(0, 0), text_scale=1):
         """`duet` (shshd-runtime, Session.dialogue_duet): a second speaker's portrait, `partner_name` its name. The
         line is then laid out with a portrait on each side, its name centered between them and its first lines clear
         of both rings. Two speakers of one color (both blue, both pink) take that color for the box, the name and
@@ -423,7 +436,8 @@ class DialogueLayout:
         bubble moves right so it stays in a narrower frame as far from its edge as HD's from the iPad's; every bubble
         (speaker or narrator) moves up by `up`, so in a taller frame it sits nearer the middle as the choice does (owner,
         2026-11-11), as far as the room above it in the column allows (DIALOGUE_TOP_ROOM). Only where it is drawn: the
-        page's text is the same."""
+        page's text is the same. `text_scale` (Session.text_scale: Display's Text Size): the body's size, 1 the game's own; a
+        larger one may hold a row or two more, the bubble growing upward as for `extra_rows`. A skin's text keeps its own."""
         from .game_look import look_details, look_theme
         colors = None
         details = look_details(self.resources, details)     # (the other game's look: its speaker types, game_look.py)
@@ -450,7 +464,24 @@ class DialogueLayout:
         skin_fonts = (skin or {}).get('font_names') or {}      # (a skin's own faces: the sequel's Roboto; else Romic's)
         skin_body = (skin_fonts.get('narration', SKIN_NARRATION) if mode == 4 or narration
                      else skin_fonts.get('body', SKIN_BODY))
-        font = self.font(skin_body if skin else NARRATOR_FONT if mode == 4 or narration else BODY_FONT)
+        face, size = ((skin_body, 1) if skin else
+                      self.sized(NARRATOR_FONT if mode == 4 or narration else BODY_FONT, text_scale))
+        font = self.font(face)
+        cap = 0                     # (Text Size: the game's own capitals, for text_size.sized_style)
+        if size != 1:
+            from .vector_text import cap_height as own_cap
+            own_name = NARRATOR_FONT if mode == 4 or narration else BODY_FONT
+            own_font, room = self.font(own_name), self.bank.rectangle(17, 8).width
+            cap = own_cap(own_font) or 0
+            if mode == 4:
+                room = 220
+            elif duet is not None:
+                room -= 2 * (80 - self.bank.rectangle(17, 0x30).width / 2 * (1 - DUET_RING_SCALE))
+            elif mode in (1, 2):
+                room -= 80                      # (the row beside the portrait)
+            size = text_size.fitting(own_font, details['text'], room, size)
+            face = text_size.sized_name(own_name, size)
+            font = self.font(face)
         cap_height = getattr(font, 'cap_height', None)
         name_font, name_style, body_font, body_style = dialogue_styles(
             theme, narrator=mode == 4 or narration, emphasis_theme=details['emphasis_theme'],
@@ -461,6 +492,8 @@ class DialogueLayout:
             # (the sequel's name is teal on its dark tab, its text dark on the paper: `name_colour`)
             name_font, name_style = skin_fonts.get('name', SKIN_NAME), TextStyle(18, 0, tuple(skin.get('name_colour', colour)))
             body_font, body_style = skin_body, TextStyle(14, 7, colour, (('`', tuple(skin.get('emphasis', colour))),))
+        if size != 1:
+            body_font = face
         switch_fonts = note_frame = None
         text = details['text'][start:]
         sizing_text = details['text']  # Page turns keep the original box size.
@@ -494,6 +527,10 @@ class DialogueLayout:
             colored = mode != 4 and theme in NOTE_FRAMES
             note_frame = NOTE_FRAMES[theme] if colored else NOTE_FRAMES[3]
             note_tint = None if colored else body_style.color
+        if size != 1 and note_frame is not None:
+            note_metrics = tuple(tuple(n * size for n in value) if isinstance(value, tuple) else value * size
+                                 for value in note_metrics)
+            font = with_note(self.font(face), *note_metrics)
         if mode == 4 and cod:
             name = layout_text(self.font(name_font), '', 1, name_style)
             name_origin, name_scale = (0, 0), .9
@@ -504,26 +541,29 @@ class DialogueLayout:
             # 0x94/0x96), as wide as the block. The free edition anchors at y 135 (cod.profile.in_game_banner).
             from .cod.profile import in_game_banner
             top = 135 if in_game_banner(getattr(self.resources, 'library', self.resources)) else 120
-            cap = getattr(font, 'cap_height', None)
-            if cap is None:
+            own = getattr(font, 'cap_height', None)
+            if own is None:
                 from .vector_text import cap_height as vector_cap_height
-                cap = vector_cap_height(font)
-            body_style = replace(body_style, height=cap if cap is not None else 16, gap=9)
+                own = vector_cap_height(self.font(NARRATOR_FONT) if size != 1 else font)
+            body_style = replace(body_style, height=own if own is not None else 16, gap=9)
+            body_style = text_size.sized_style(body_style, cap, size)
             measured = layout_text(font, sizing_text, 220, body_style)
             # Narration switches to +0xfa74 on '`': the same face with a 0.6-point edge (cod/profile.py).
-            emphasis = GAMES['cod'].NARRATION_EMPHASIS_FONT
+            emphasis = text_size.sized_name(GAMES['cod'].NARRATION_EMPHASIS_FONT, size)
             switch_fonts = None if skin else {'`': (emphasis, self.font(emphasis))}
             width = max(120, (int(measured.width) + 2) // 2 * 2)
             height = (int(measured.height) + 5) // 2 * 2
+            if size > 1:
+                height = min(height, NARRATOR_BOTTOM - top - 5)
             box = Rect(25, top - 5, width + 10, height + 10)
             origin = (30, top)
             body_width = width
         elif mode == 4:
             if cap_height is not None or getattr(font, 'source', None) is not None:
                 # The iOS builds' outline text switches to a stroked twin in the same colour (shs/profile.py).
-                emphasis = GAMES[game_id(self.resources)].NARRATION_EMPHASIS_FONT
-                face = self.font(emphasis)
-                switch_fonts = {'`': (emphasis, with_note(face, *note_metrics) if note_frame is not None else face)}
+                emphasis = text_size.sized_name(GAMES[game_id(self.resources)].NARRATION_EMPHASIS_FONT, size)
+                strong = self.font(emphasis)
+                switch_fonts = {'`': (emphasis, with_note(strong, *note_metrics) if note_frame is not None else strong)}
                 body_style = replace(body_style, markers=(('`', body_style.color),))
             name = layout_text(self.font(name_font), '', 1, name_style)
             name_origin, name_scale = (0, 0), .9
@@ -540,14 +580,16 @@ class DialogueLayout:
                 # font, wrapped at HD_NARRATOR_WRAP; the box is text + 24 wide, its outer edge 17
                 # units in from the frame (15 before the column's 32-unit inset), its top 115 down,
                 # and 46.5 + 20.9 per extra line tall. The body lines are 20.9 apart.
-                body_style = replace(body_style, gap=HD_NARRATOR_GAP)
+                body_style = text_size.sized_style(replace(body_style, gap=HD_NARRATOR_GAP), cap, size)
                 # (shshd-runtime: with the emphasis face, as the text is drawn: an emphasised run measured in the body
                 # face overflowed the box; owner, HSS's You're All That, 2026-12-08)
                 measured = layout_text(font, sizing_text, HD_NARRATOR_WRAP, body_style, switch_fonts=switch_fonts)
                 lines = max(1, len(measured.lines))
+                while size > 1 and lines > 1 and HD_NARRATOR_BOX_TOP + narrator_height(lines, body_style, skin, size) > NARRATOR_BOTTOM:
+                    lines -= 1                  # (the rest is the next page's)
                 right = dialogue_offset[0]
                 box = Rect(-6 + right, HD_NARRATOR_BOX_TOP, math.ceil(measured.width) + 6,
-                           narrator_height(lines, body_style, skin))
+                           narrator_height(lines, body_style, skin, size))
                 origin = (right, HD_NARRATOR_TOP)
         else:
             if narration:
@@ -570,12 +612,12 @@ class DialogueLayout:
                 # CoD's vector text (the SHS HD art source) is still CoD's own iPhone CSFont, so it takes the
                 # iPhone branch below, not SHS HD's photo-fitted one.
                 from .vector_text import cap_height as vector_cap_height
-                cap_height = vector_cap_height(font)
+                cap_height = vector_cap_height(self.font(NARRATOR_FONT if narration else BODY_FONT) if size != 1 else font)
             if skin and cap_height is not None:
                 body_style = replace(body_style, height=cap_height, gap=10)       # (emphasis by colour: no switch font)
             elif narration and cap_height is not None:
                 # Narration's own emphasis face (cod/profile.py, shs/profile.py NARRATION_EMPHASIS_FONT).
-                emphasis = GAMES[game_id(self.resources)].NARRATION_EMPHASIS_FONT
+                emphasis = text_size.sized_name(GAMES[game_id(self.resources)].NARRATION_EMPHASIS_FONT, size)
                 switch_fonts = {'`': (emphasis, self.font(emphasis))}
                 body_style = replace(body_style, height=cap_height, gap=10)
             elif cap_height is not None and cod:
@@ -584,7 +626,7 @@ class DialogueLayout:
                 # own switch font (cod/profile.py EMPHASIS_FONTS: TrebuchetMS-Italic 16 with a 0.5-point edge).
                 body_style = replace(body_style, height=cap_height, gap=10)
                 fonts = GAMES['cod'].EMPHASIS_FONTS
-                emphasis = fonts.get(theme, fonts[-1])
+                emphasis = text_size.sized_name(fonts.get(theme, fonts[-1]), size)
                 switch_fonts = {'`': (emphasis, self.font(emphasis))}
             elif cap_height is not None:
                 # The tallest registered face determines the
@@ -592,6 +634,7 @@ class DialogueLayout:
                 emphasis = self.font(EMPHASIS_FONT)
                 switch_fonts = {'`': (EMPHASIS_FONT, emphasis)}
                 body_style = replace(body_style, height=max(cap_height, emphasis.cap_height), gap=10)
+            body_style = text_size.sized_style(body_style, cap, size)
             if note_frame is not None and switch_fonts:
                 switch_fonts = {key: (name, with_note(face, *note_metrics))
                                 for key, (name, face) in switch_fonts.items()}
@@ -618,7 +661,7 @@ class DialogueLayout:
             measured = layout_text(font, sizing_text, rect.width, body_style, switch_fonts=switch_fonts)
             capacity = int((rect.height + body_style.gap) / (body_style.height + body_style.gap))
             # (A narration box holds just its lines: small, beside the portrait.)
-            count = min(capacity + max(0, extra_rows), max(1 if narration else 3, len(measured.lines)))
+            count = min(capacity + max(0, text_size.rows(extra_rows, text_scale if size != 1 else 1)), max(1 if narration else 3, len(measured.lines)))
             # Rows past HD's own: the bubble grows that much upward (the whole of it is moved up below).
             lift = max(0, count - capacity) * (body_style.height + body_style.gap)
             height = int(count * (body_style.height + body_style.gap) - body_style.gap + 7) if count else 8
@@ -701,7 +744,7 @@ class DialogueLayout:
             # The whole dialogue supplies one stable name position; neither
             # the native body box nor its byte offsets change for this fit.
             all_body = layout_text(font, sizing_text, body_width, body_style, switch_fonts=switch_fonts)
-            baseline = cap_height if switch_fonts else body_style.height
+            baseline = body_style.height if size != 1 or not switch_fonts else cap_height
             ink_tops = (baseline - self.font(g.font or body_font).line_height + g.glyph.yoffset
                         for g in all_body.glyphs)
             body_top = origin[1] + min(ink_tops, default=0)
@@ -773,7 +816,7 @@ class DialogueLayout:
                             note_pack=note_pack, theme=details['theme'] if duet is not None or narration_theme else None, lift=lift,
                             story_objects=story_objects, story_photo=story_photo, story_photo_leaving=leaving,
                             skin=dict(skin, box='narrator' if mode == 4 or narration else 'speaker') if skin else None, tab=tab,
-                            body_width=body_width)
+                            body_width=body_width, text_scale=size)
 
     @staticmethod
     def skin_tab(skin, box, portrait, mode, name):

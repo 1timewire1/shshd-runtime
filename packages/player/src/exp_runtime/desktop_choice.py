@@ -9,6 +9,7 @@ from functools import lru_cache
 from .graphics import faded
 from . import graphics as pygame
 from . import dark_mode
+from . import text_size
 from . import motion as ui_motion
 
 from .choice import BODY_FONT, FOOTER_FONT, ChoiceLayout
@@ -255,7 +256,8 @@ class ChoiceRenderer:
         # choice, laid out before the answer, would keep no tick)
         picked = (len(getattr(getattr(session, 'real_session', session), 'read_lines', None) or ())
                   if self.show_picked or self.show_unseen else -1)
-        key = id(session), session.scene, session.vm.steps_executed, game.round if game else None, picked
+        self.text_scale = self.scale_for(session, details, game)
+        key = id(session), session.scene, session.vm.steps_executed, game.round if game else None, picked, self.text_scale
         if game:
             details = dict(details, options=game.options, enabled=[True] * len(game.options), minigame=True)
         if key != self.cached_key:
@@ -287,10 +289,36 @@ class ChoiceRenderer:
             # The key before a density change (set_story_scale): the same choice laid out again, not a new one, keeps
             # its age (2026-11-18: a saved game's 3:4 screenshot at 9:20 drew the choice faded out, and so did the frame after).
             previous = self.cached_key if self.cached_key is not None else self.__dict__.pop('rescaled_key', None)
+            if previous is not None and previous[:-1] == key[:-1]:
+                previous = key              # (Text Size changed under it: the same choice)
             if key != previous and (game is None or previous is None or previous[0] != key[0] or previous[3] is None):
                 self.age_ms = 0          # a new choice (or the quiz's first deal): it fades in, its labels fly on again
             self.cached_key = key
         return self.cached_page
+
+    text_scale = 1      # Display's Text Size for the choice shown (text_size.py); 1 the game's own
+
+    def scale_for(self, session, details, game):
+        """The size this choice is laid out at: a quiz, the app's own long prompts (`panel_limit`) and a Story UI skin keep
+        theirs."""
+        scale = getattr(getattr(session, 'real_session', session), 'text_scale', 1)
+        if scale == 1 or game is not None or details.get('panel_limit') or self.ch_ui(None) is not None:
+            return 1
+        return scale
+
+    def sized(self, name, size=None):
+        """(the face's name, the face, its FontMetrics' gap maker) at the choice's Text Size; `size` for a face at a size of
+        its own (load_font_sized)."""
+        from .vector_text import cap_height, load_font_sized
+        scale = self.text_scale
+        library = self.resources.library
+        own = self.text.font(name) if size is None else load_font_sized(library, name, size)
+        if scale == 1 or own is None or cap_height(own) is None:
+            return name, own, lambda gap: gap
+        font = self.text.font(text_size.sized_name(name, scale)) if size is None else text_size.sized_font(own, scale)
+        pitch = text_size.spacing(scale)
+        return (text_size.sized_name(name, scale), font,
+                lambda gap: (cap_height(own) + gap) * pitch - cap_height(font))
 
     OPTION_FONT = 'ArialRoundedMTBold16@15'     # SHSEngine::initFonts: the option labels are 30 points
     # shshd-runtime: an option's detail line (a place's opening hours) in the option face, smaller and lighter, as the settings
@@ -304,38 +332,42 @@ class ChoiceRenderer:
         """SHSWidgetMenu's own panel (hd_choice.py), or None when the HD layout bank or vector fonts are missing."""
         from .choice import TITLE_FONTS
         from .hd_choice import FontMetrics, hd_choice_page, TITLE_GAP, DESCRIPTION_GAP, OPTION_GAP
-        from .vector_text import cap_height, descent, load_font_sized
+        from .vector_text import cap_height, descent
         library = getattr(self.resources, 'library', None)
         layouts = self.hd_layouts()
         if library is None or layouts is None:
             return None
         title_font = TITLE_FONTS.get(theme, 'PajamaHipY26')
         title = self.text.font(title_font)
-        body = self.text.font(BODY_FONT)
-        option = load_font_sized(library, BODY_FONT, 15)
+        body_name, body, body_gap = self.sized(BODY_FONT)
+        _, option, option_gap = self.sized(BODY_FONT, 15)
         if option is None or None in (cap_height(title), cap_height(body), cap_height(option), descent(title)):
             return None
-        self.text.register(self.OPTION_FONT, option)
-        detail = load_font_sized(library, BODY_FONT, self.DETAIL_SIZE) if details.get('details') else None
+        self.text.register(self.option_font(), option)
+        _, detail, detail_gap = self.sized(BODY_FONT, self.DETAIL_SIZE) if details.get('details') else (None, None, None)
         if detail is not None and cap_height(detail) is not None:
-            self.text.register(self.DETAIL_FONT, detail)
+            self.text.register(self.detail_font(), detail)
         else:
             detail = None
         if not self.cod():
             # The menu's description and options are HD's dialogue body face, whose '{' is a song note (dialogue.py
             # NOTE_FRAMES): King of Diss's sung choices ("{ It looks like his father was a grizzly... {").
-            from .dialogue import with_note
-            body, option = with_note(body), with_note(option)
+            from .dialogue import NOTE_ADVANCE, NOTE_OFFSET, NOTE_SIZE, with_note
+            k = self.text_scale
+            note = (NOTE_SIZE, NOTE_OFFSET, NOTE_ADVANCE) if k == 1 else (
+                tuple(n * k for n in NOTE_SIZE), tuple(n * k for n in NOTE_OFFSET), NOTE_ADVANCE * k)
+            body, option = with_note(body, *note), with_note(option, *note)
         color = {1: (1, 76, 215), 2: (166, 45, 45), 3: (108, 108, 108)}.get(theme, (223, 163, 52))
         # The option font is the theme color itself (SHSEngine::initFonts); the two half-alpha labels make it
         # lighter (draw_hd), so the photo-fitted OPTION_COLORS do not apply here.
         return hd_choice_page(
             layouts, details, theme=theme, has_portrait=has_portrait,
             title=FontMetrics(title, cap_height(title), TITLE_GAP / 2, descent(title)), title_font=title_font,
-            description=FontMetrics(body, cap_height(body), DESCRIPTION_GAP / 2), description_font=BODY_FONT,
-            option=FontMetrics(option, cap_height(option), OPTION_GAP / 2), color=color,
+            description=FontMetrics(body, cap_height(body), body_gap(DESCRIPTION_GAP / 2)), description_font=body_name,
+            option=FontMetrics(option, cap_height(option), option_gap(OPTION_GAP / 2)), color=color,
+            spacing=text_size.spacing(self.text_scale),
             option_color=color, scored=scored,
-            detail=None if detail is None else FontMetrics(detail, cap_height(detail), OPTION_GAP / 2),
+            detail=None if detail is None else FontMetrics(detail, cap_height(detail), detail_gap(OPTION_GAP / 2)),
             detail_color=tuple(round(c + (255 - c) * self.DETAIL_LIGHTEN) for c in color))
 
     def cod(self):
@@ -362,18 +394,28 @@ class ChoiceRenderer:
             self.layout = ChoiceLayout(self.resources)
         title_font = TITLE_FONTS.get(theme, 'PajamaHipY26')
         title = self.text.font(title_font)
-        body = self.text.font(BODY_FONT)
-        option = load_font(library, 'ArialRoundedMTBold15')
+        body_name, body, body_gap = self.sized(BODY_FONT)
+        own_option = load_font(library, 'ArialRoundedMTBold15')
+        option = load_font(library, text_size.sized_name('ArialRoundedMTBold15', self.text_scale))
         if None in (cap_height(title), cap_height(body), cap_height(option), descent(title)):
             return None
-        self.text.register(self.OPTION_FONT, option)
+        self.text.register(self.option_font(), option)
+        spacing = text_size.spacing(self.text_scale)
         color = (180, 78, 78) if theme == 2 else (0, 0, 0)
         return hd_choice_page(
             BankLayouts(self.layout.bank), details, theme=theme, has_portrait=has_portrait,
             title=FontMetrics(title, cap_height(title), 8, descent(title)), title_font=title_font,
-            description=FontMetrics(body, cap_height(body), 10), description_font=BODY_FONT,
-            option=FontMetrics(option, cap_height(option), 8), color=color, option_color=color,
-            scored=scored, geometry=COD_GEOMETRY)
+            description=FontMetrics(body, cap_height(body), body_gap(10)), description_font=body_name,
+            option=FontMetrics(option, cap_height(option),
+                               8 if spacing == self.text_scale == 1 else (cap_height(own_option) + 8) * spacing - cap_height(option)),
+            color=color, option_color=color, scored=scored, geometry=COD_GEOMETRY, spacing=spacing)
+
+    def option_font(self):
+        """The option labels' face, by the name the text renderer keeps it under at the choice's Text Size."""
+        return text_size.sized_name(self.OPTION_FONT, self.text_scale)
+
+    def detail_font(self):
+        return text_size.sized_name(self.DETAIL_FONT, self.text_scale)
 
     def hd_layouts(self):
         if getattr(self, '_hd_layouts', None) is None:
@@ -703,7 +745,7 @@ class ChoiceRenderer:
         self.text.draw_layout(self.wide, page.title_font, page.title, x * k + self.margin, y * k, scale=k)
         x, y = page.description_origin
         self.text.draw_layout(self.canvas, page.description_font, page.description, x * k, y * k, scale=k,
-                              inline=self.hd_notes(theme), inline_density=2)
+                              inline=self.hd_notes(theme), inline_density=2 / self.text_scale)
         self.hd_widget(page.footer_widget, x0, page.footer_top, width, page.footer_height, theme,
                        hidden=(SCORE_CAPSULE,) if page.timer_center and not page.scored else (), geometry=g)
         strip = self.page_piece(2, 3, theme, g.density == 1)
@@ -1157,18 +1199,18 @@ class ChoiceRenderer:
         from .hd_choice import label_offsets
         k = self.scale
         width, height = round(rect.width * k), round(rect.height * k)
-        key = (row.text, row.detail, width, height, theme, dark_mode.dark())
+        key = (row.text, row.detail, width, height, theme, dark_mode.dark(), self.text_scale)
         cache = self.__dict__.setdefault('_labels', {})
         if key not in cache:
             if len(cache) > 32:
                 cache.clear()
             label = pygame.Surface((width, height), pygame.SRCALPHA).convert_alpha()
             x, y = row.origin
-            self.text.draw_layout(label, self.OPTION_FONT, row.text, (x - rect.x) * k, (y - row.rect.y) * k, scale=k,
-                                  inline=self.hd_notes(theme), inline_density=2)
+            self.text.draw_layout(label, self.option_font(), row.text, (x - rect.x) * k, (y - row.rect.y) * k, scale=k,
+                                  inline=self.hd_notes(theme), inline_density=2 / self.text_scale)
             if row.detail is not None:
                 dx, dy = row.detail_origin
-                self.text.draw_layout(label, self.DETAIL_FONT, row.detail, (dx - rect.x) * k, (dy - row.rect.y) * k, scale=k)
+                self.text.draw_layout(label, self.detail_font(), row.detail, (dx - rect.x) * k, (dy - row.rect.y) * k, scale=k)
             label = faded(label, 200 if dark_mode.dark() else 128)     # (light on dark reads fainter)
             cache[key] = label
         density = geometry.density if geometry is not None else 2

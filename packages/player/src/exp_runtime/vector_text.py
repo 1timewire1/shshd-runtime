@@ -38,6 +38,7 @@ from pathlib import Path
 import re
 
 from . import graphics as pygame
+from . import text_size
 
 from .content import ContentError
 from .fonts import BitmapFont, FontError, Glyph
@@ -626,6 +627,14 @@ def load_font(library, name: str) -> BitmapFont:
     IPA library has no Android .fnt sets (and can't carry the HD iPad bundle,
     which only supplements an APK), so it keeps the shared font loader's own
     installed-face rendering (fonts.load_font / ios_fonts.py)."""
+    own, scale = text_size.split_name(name)
+    if scale != 1:
+        # shshd-runtime (Display's Text Size): the same face larger or smaller; a picture font stays as it is.
+        cache = library.__dict__.setdefault('_text_fonts', {}) if hasattr(library, '__dict__') else {}
+        if name not in cache:
+            font = load_font(library, own)
+            cache[name] = text_size.sized_font(font, scale) or font
+        return cache[name]
     if skin_prefix(library, name) is not None:
         return skin_font(library, name)
     if getattr(library, 'kind', 'apk') == 'ipa':
@@ -656,6 +665,17 @@ def load_font(library, name: str) -> BitmapFont:
             base = BitmapFont.parse(library.read_ui_asset(f'fonts/{HD_ONLY_FONTS.get(name, name)}.fnt'))
             cache[name] = hd_font(library, name, base)
     return cache[name]
+
+
+def sizable(library):
+    """shshd-runtime (Display's Text Size): whether `library`'s story text is vector text, which can be drawn at any size; a
+    library without HD's faces has picture fonts. True with no library open (the game chooser's Options)."""
+    if library is None:
+        return True
+    try:
+        return isinstance(load_font(library, 'ArialRoundedMTBold16'), VectorFont)
+    except (AttributeError, ContentError, FontError, OSError):
+        return False
 
 
 _CAP_HEIGHTS = {}

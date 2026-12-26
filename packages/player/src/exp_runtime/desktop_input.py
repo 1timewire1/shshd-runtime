@@ -9,6 +9,7 @@ from functools import lru_cache
 
 from . import graphics as pygame
 from . import dark_mode
+from . import text_size
 
 from .content import ContentError
 from .fonts import TextStyle, layout_label
@@ -73,6 +74,10 @@ COD_CURSOR = (139, 0, 0)
 COD_CURSOR_SIZE = (3, 24)
 COD_CURSOR_TOP = 2.5
 COD_CURSOR_GAP = 3.5
+
+
+def prompt_scale(name):
+    return text_size.split_name(name)[1]
 
 
 class InputRenderer:
@@ -442,8 +447,8 @@ class InputRenderer:
         layouts = BankLayouts(bank)
         style = lambda name, color=COD_COLOR: TextStyle(self.text.font(name).line_height, 0, color)
         prompt_rect = bank.rectangle(46, 23)
-        prompt = self.text.layout(HD_PROMPT_FONT, details['prompt'], prompt_rect.width, style(HD_PROMPT_FONT))
-        prompt_font = self.text.font(HD_PROMPT_FONT)
+        room = bank.rectangle(46, 34).y - prompt_rect.y
+        prompt_name, prompt, prompt_font, drop = self.prompt_layout(session, prompt_rect.width, room, COD_COLOR)
         height = HD_CAP_HEIGHT * 16 + (max(1, len(prompt.lines)) - 1) * prompt_font.line_height
         ox, oy = (320 - COD_BOX_WIDTH) / 2, COD_TOP - height
         title_rect = bank.rectangle(46, 18)
@@ -475,8 +480,9 @@ class InputRenderer:
         self.text.draw_layout(self.canvas, HD_TITLE_FONT, title, node[0] * k,
                               (node[1] + baseline - title_font.base) * k, scale=k)
         node = layouts.rectangle(46, 23, (ox, oy))
-        self.text.draw_layout(self.canvas, HD_PROMPT_FONT, prompt, (node[0] + COD_PROMPT_X) * k,
-                              (node[1] + COD_PROMPT_BASELINE - prompt_font.base) * k, scale=k)
+        first = prompt_font.line_height * (text_size.spacing(prompt_scale(prompt_name)) - 1)
+        self.text.draw_layout(self.canvas, prompt_name, prompt, (node[0] + COD_PROMPT_X) * k,
+                              (node[1] + COD_PROMPT_BASELINE - prompt_font.base + drop - first) * k, scale=k)
         name_rect = layouts.rectangle(46, 44, (ox, oy))
         draft = details.get('draft', details['default'])
         entered = self.text.layout(HD_NAME_FONT, draft, 2**31, style(HD_NAME_FONT, (255, 255, 255)))
@@ -635,13 +641,29 @@ class InputRenderer:
         color = (255, 255, 255) if font.startswith('PajamaHip') else color
         return self.text.layout(font, text, width, TextStyle(self.text.font(font).line_height, 0, color))
 
+    def prompt_layout(self, session, width, room, colour):
+        """(face name, layout, its face, how much lower its first baseline sits) of the question in Display's Text Size: as
+        large as its lines fit in `room` units, the space above the field, and never smaller than the game's own for it."""
+        from .vector_text import cap_height
+        text, scale = session.pending.details['prompt'], getattr(session, 'text_scale', 1)
+        own = self.text.font(HD_PROMPT_FONT)
+        cap = cap_height(own) if scale != 1 else None
+        if cap is None:
+            scale = 1
+        while True:
+            name = text_size.sized_name(HD_PROMPT_FONT, scale)
+            layout = self.text.layout(name, text, width, TextStyle(own.line_height * text_size.spacing(scale), 0, colour))
+            if scale <= 1 or len(layout.lines) * own.line_height * scale <= room:
+                return name, layout, self.text.font(name), (cap or 0) * (scale - 1)
+            scale = max(1, round(scale - .05, 2))
+
     def _draw_hd(self, target, session, cursor_visible):
         """The HD panel: layout 46 from the HD bank, drawn with HD's own frames
         (`legacy/findings.md`, "HD name entry")."""
         k = self.scale
         details = session.pending.details
-        prompt = self._hd_glyphs(HD_PROMPT_FONT, details['prompt'], 246)
-        prompt_font = self.text.font(HD_PROMPT_FONT)
+        room = self.hd.rectangle(46, 34)[1] - self.hd.rectangle(46, 23)[1]
+        prompt_name, prompt, prompt_font, drop = self.prompt_layout(session, 246, room, BLUE)
         lines = max(1, len(prompt.lines))
         height = HD_CAP_HEIGHT * 32 + (lines - 1) * 2 * prompt_font.line_height
         frame_x, frame_y = (HD_FRAME_WIDTH - HD_BOX_WIDTH) / 2, (HD_CENTER_Y - height) / 2
@@ -663,8 +685,9 @@ class InputRenderer:
         self.text.draw_layout(self.canvas, HD_TITLE_FONT, title, cx * k, (title_rect[1] + HD_TITLE_BASELINE - title_font.base * scale) * k,
                               scale=scale * k)
         prompt_rect = rect(46, 23, (ox, oy))
-        self.text.draw_layout(self.canvas, HD_PROMPT_FONT, prompt, (prompt_rect[0] + HD_PROMPT_X) * k,
-                              (prompt_rect[1] + HD_PROMPT_BASELINE - prompt_font.base) * k, scale=k)
+        first = prompt_font.line_height * (text_size.spacing(prompt_scale(prompt_name)) - 1)
+        self.text.draw_layout(self.canvas, prompt_name, prompt, (prompt_rect[0] + HD_PROMPT_X) * k,
+                              (prompt_rect[1] + HD_PROMPT_BASELINE - prompt_font.base + drop - first) * k, scale=k)
         name_rect = rect(46, 44, (ox, oy))
         draft = details.get('draft', details['default'])
         entered = self._hd_glyphs(HD_NAME_FONT, draft, 2**31)

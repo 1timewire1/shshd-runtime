@@ -22,6 +22,12 @@
   messages, look picker, Decision Tree and Faceplace. Buttons, borders, portraits, scenes and title screens keep their
   colours, and so do add-on looks (Story UI). One switch for every game, kept on its device by Sync. Off draws every
   screen as before.
+- **Text Size** (Options › Display): Small, Normal, Large or Extra Large for what a story says: dialogue, narration,
+  choices, messages and name entry's question, in Surviving High School's and Cause of Death's own looks and the
+  translated games that use them. The box grows upward for larger text, and a line too long for it takes another tap, as
+  before. It changes the line on screen at once, each device keeps its own, and saves work at any size. Normal draws
+  every screen as before. Names, menus, mini-games and add-on looks (Story UI) keep their size, and libraries without
+  SHS HD's fonts don't have it.
 - **Edit Names** (Options › Data Management › Progress): the names you've typed that a game's other episodes use, such as
   The New Girl's or High School Story's player, listed with what each is now. Change one there instead of replaying the
   episode that asks; a paused story uses it from its next line. Each game has its own list, and a controller types with the
@@ -31,6 +37,8 @@
 
 ### Fixed
 
+- On a tall phone, a save made on a very long line (one that needs a second bubble even there) could not be loaded
+  again. It now saves properly, and such saves made before this load too.
 - King of Diss's and Dancing Queen's music games say "Click to start" (or Tap, or Press A) and how to pick the items,
   instead of the phone's OK and number keys, as New Rules' other stories already did.
 - In High School Story's bubble rounds with a third target, the score bar no longer covers that target's word.

@@ -910,9 +910,9 @@ CoD's colours (`cod/hd_art.positional_frames`).
     **Reading**, **Sound**, **Controller**, **Play Aids**, **Marks**, **Look**, **Add-Ons**, **Data Management**
     (`desktop_pause_hd.OPTION_PAGE_KEYS`). A page with no rows in a game is left out, as before; a setting's key and
     value did not change, only its page.
-  - **Display:** Aspect Ratio (both games, 2026-11-11; see "The background window"), Side Panels (SHS only), Backdrop
-    (one choice in every game, each its own: Off, SHS HD's collage where one exists, or a held add-on's), Limited
-    Animations and Text Animation.
+  - **Display:** Aspect Ratio (both games, 2026-11-11; see "The background window"), Text Size (both games,
+    2026-12-25), Side Panels (SHS only), Backdrop (one choice in every game, each its own: Off, SHS HD's collage where
+    one exists, or a held add-on's), Limited Animations and Text Animation.
   - **Reading:** Autoplay Dialogue, Autoplay Speed, Skip Promos (both games, 2026-11-28: its page checks the kinds of
     promo to skip; CoD's leaves Faceplace Ads out), Allow Skip Ahead (Off / All Lines / Read Lines Only) and Allow
     Undo (docs/MAIN_MENU.md), then Story Corrections (both games, 2026-12-16; docs/RUNTIME.md) and, in SHS with

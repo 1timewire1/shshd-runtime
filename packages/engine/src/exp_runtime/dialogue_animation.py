@@ -489,6 +489,24 @@ class DialogueAnimation:
         self.complete = self.finish_requested = False
         self.visuals_finished = False
 
+    def fit(self, length, wipe_lines=()):
+        """shshd-runtime: the same page laid out again at another length (`length`: Session._typed_length) by the display
+        (extra rows, Text Size): a page that was out is still out, one being typed goes on from where it was."""
+        self.text_length = length
+        if self.text_mode == 'wipe':
+            self.wipe_lines = list(wipe_lines)
+            self.wipe_ms = sum(self.wipe_lines) if self.complete else min(self.wipe_ms, sum(self.wipe_lines))
+        if self.complete:
+            self.revealed = length
+            if not self.finish_requested:
+                self.elapsed_ms = self.duration_ms      # (its letters' clock run out, as at the length it had)
+        elif self.text_mode == 'letters':
+            due = self._callbacks(min(self.elapsed_ms, self.duration_ms))
+            self.revealed = min(length, self.revealed if self.finish_requested else due)
+            if not self.finish_requested and due > length:
+                self.complete = True
+        self.elapsed_ms = min(self.elapsed_ms, self.duration_ms)
+
     def stop_layers(self):
         """CoD 0000f2ec: remove layer tracks before revealing the new UI.
 

@@ -1749,7 +1749,8 @@ class DialogueRenderer:
         """(the page of the line on show, its key): laid out and its name drawn when the line changes."""
         details = session.pending.details
         key = (id(session), session.scene, session.vm.steps_executed, details['page_start'],
-               getattr(session, 'dialogue_extra_rows', 0), getattr(session, 'dialogue_offset', None), dark_mode.on())
+               getattr(session, 'dialogue_extra_rows', 0), getattr(session, 'dialogue_offset', None), dark_mode.on(),
+               getattr(session, 'text_scale', 1))
         if key != self.cached_key:
             self.cached_page = session.dialogue_page()
             self.cached_key = key
@@ -1888,7 +1889,7 @@ class DialogueRenderer:
             if tint is not None and dark_mode.dark():
                 tint = dark_mode.ink(tuple(tint))
             notes = {NOTE_CODE: self.note_image(page.note_frame, tint, pack)}
-            density = self.note_density(pack, page.note_frame)
+            density = self.note_density(pack, page.note_frame) / getattr(page, 'text_scale', 1)
         edges = motion.wipe_edges() if hasattr(motion, 'wipe_edges') else None
         # G2 (owner, 2026-11-29; Extras' Show Read Lines): a line read before this showing has its text drawn on a layer
         # of its own and laid on the box softer, the same in any font, colour and skin

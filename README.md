@@ -162,8 +162,8 @@ its own), and a started episode shows how much of it you've read.
 
 With the SHS HD IPA (and for Cause of Death), Options lists short pages, each
 shown where it has rows: **General** (Preferred Language, Start In, Check for
-Updates), **Display** (Aspect Ratio, Dark Mode, Side Panels, Backdrop, Limited Animations,
-Text Animation), **Reading** (Autoplay Dialogue, Autoplay Speed, Skip Promos,
+Updates), **Display** (Aspect Ratio, Dark Mode, Text Size, Side Panels, Backdrop,
+Limited Animations, Text Animation), **Reading** (Autoplay Dialogue, Autoplay Speed, Skip Promos,
 Allow Skip Ahead, Allow Undo, Story Corrections, Restore SD Scenes), **Sound**, **Controller** (with a controller),
 **Play Aids** (Disable Choice Timer, Choice Hints, Ask to Skip Mini-Games, Use
 '11's Memory for Word Grid, Use Translated Mini-Games), **Marks** (Show Read

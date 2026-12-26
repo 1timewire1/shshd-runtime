@@ -19,6 +19,7 @@ import webbrowser
 
 from . import graphics as pygame
 from . import dark_mode
+from . import text_size
 
 from . import graphics
 from . import motion as ui_motion
@@ -506,6 +507,9 @@ class HdShell:
         names = self.app.start_in_names()
         settings['start_in'], settings['start_in_names'] = names[self.app.settings.start_in], names
         settings['aspect_ratio'] = ASPECT_NAMES[self.app.settings.aspect(self.app.fixed_window)]
+        from .vector_text import sizable
+        if sizable(getattr(self.app, 'library', None)):
+            settings['text_size'] = text_size.NAMES.get(getattr(state, 'text_size', 'normal'), 'Normal')
         settings['text_animation'] = TEXT_ANIMATION_NAMES.get(state.text_animation, TEXT_ANIMATION_NAMES['letters'])
         settings['autoplay_speed'] = AUTOPLAY_SPEED_NAMES.get(getattr(state, 'autoplay_speed', 'normal'),
                                                               AUTOPLAY_SPEED_NAMES['normal'])
@@ -576,7 +580,7 @@ class HdShell:
             state.persist()
             self.app.picker = None                      # the pickers' captions follow the language
             self.app.apply_dsi()                        # ...and the add-ons' stories (the library and a paused episode)
-        elif key in ('controller_confirm', 'grid_controls', 'text_animation', 'autoplay_speed'):
+        elif key in ('controller_confirm', 'grid_controls', 'text_animation', 'text_size', 'autoplay_speed'):
             setattr(state, key, value)
             self.app._attempt(state.persist)
             if key == 'controller_confirm':
@@ -1050,6 +1054,10 @@ class HdShell:
             state = self.app.state
             current = state.autoplay_speed if state.autoplay_speed in AUTOPLAY_SPEEDS else 'normal'
             state.autoplay_speed = AUTOPLAY_SPEEDS[(AUTOPLAY_SPEEDS.index(current) + 1) % len(AUTOPLAY_SPEEDS)]
+            self.app._attempt(state.persist)
+        elif kind == 'pause_cycle' and command[1] == 'text_size':
+            sizes, state = tuple(text_size.SIZES), self.app.state
+            state.text_size = sizes[(sizes.index(state.text_size) + 1) % len(sizes)]
             self.app._attempt(state.persist)
         elif kind == 'pause_cycle' and command[1] == 'text_animation':
             from .dialogue_animation import TEXT_ANIMATIONS

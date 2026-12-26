@@ -27,6 +27,7 @@ from . import addon_help
 from .menu import MenuStrings
 from .pointer import step_focus
 from .promo_lines import KINDS as PROMO_KINDS, chosen as promo_chosen, summary as promo_summary
+from .text_size import NAMES as TEXT_SIZE_NAMES
 from .ui_assets import ImagePack
 
 FRAME = (768, 1024)
@@ -87,6 +88,7 @@ DEVICE_VIBRATION_LABEL = 'Vibration'
 AUTOPLAY_LABEL = 'Autoplay Dialogue'           # dialogue advances by itself (this player's); choices still wait
 # General's Limited Animations (2026-12-04, for an e-ink display; motion.py): final states at once, no in-between frames
 LIMITED_ANIMATIONS_LABEL = 'Limited Animations'
+TEXT_SIZE_LABEL = 'Text Size'            # (text_size.py; owner, 2026-12-25)
 DARK_MODE_LABEL = 'Dark Mode'            # (dark_mode.py; owner, 2026-12-24)
 DISABLE_CHOICE_TIMER_LABEL = 'Disable Choice Timer'     # timed choices wait (this player's)
 HIRES_PORTRAITS_LABEL = 'Hi-Res Portraits'      # translated New Rules episodes: the X1i's redrawn faces
@@ -189,7 +191,7 @@ OPTION_CATEGORIES = (('general', 'General'), ('display', 'Display'), ('reading',
                      ('addons', 'Add-Ons'), ('data', 'Data Management'))
 OPTION_PAGE_KEYS = {
     'general': ('preferred_language', 'start_in', 'check_updates'),
-    'display': ('aspect_ratio', 'dark_mode', 'side_panels', 'backdrop', 'limited_animations', 'text_animation'),
+    'display': ('aspect_ratio', 'dark_mode', 'text_size', 'side_panels', 'backdrop', 'limited_animations', 'text_animation'),
     'reading': ('autoplay', 'autoplay_speed', 'skip_promos', 'skip_ahead', 'undo', 'story_corrections', 'restore_sd_scenes'),
     'aids': ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'grids_as_memory', 'arena_minigames', 'unlock_warp'),
     'marks': ('show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'show_trophies', 'trophy_count', 'bonus_scenes'),
@@ -270,14 +272,14 @@ TEXT_ANIMATION_NAMES = {'letters': 'Letter by Letter', 'wipe': 'Line Wipe', 'ins
 AUTOPLAY_SPEED_LABEL = 'Autoplay Speed'
 AUTOPLAY_SPEED_NAMES = {'slow': 'Slow', 'normal': 'Normal', 'fast': 'Fast'}
 CHOICE_NAMES = {'aspect_ratio': ASPECT_NAMES, 'preferred_language': LANGUAGE_NAMES, 'start_in': START_IN_NAMES,
-                'text_animation': TEXT_ANIMATION_NAMES, 'autoplay_speed': AUTOPLAY_SPEED_NAMES, 'controller_confirm': CONFIRM_NAMES,
+                'text_size': TEXT_SIZE_NAMES, 'text_animation': TEXT_ANIMATION_NAMES, 'autoplay_speed': AUTOPLAY_SPEED_NAMES, 'controller_confirm': CONFIRM_NAMES,
                 'grid_controls': GRID_CONTROLS_NAMES, 'title_music': TITLE_MUSIC_NAMES, 'title_look': TITLE_LOOK_NAMES,
                 'dsi_backgrounds': DSI_BACKGROUNDS_NAMES, 'backdrop': BACKDROP_NAMES, 'ch_dialogue': CH_DIALOGUE_NAMES,
                 'sd_portraits': SD_PORTRAITS_NAMES, 'claire_powerups': CLAIRE_POWERUPS_NAMES, 'claire_round_style': ROUND_STYLE_NAMES,
                 'skip_promos': dict(PROMO_KINDS), 'show_trophies': SHOW_TROPHIES_NAMES,
                 'bonus_scenes': BONUS_SCENES_NAMES, 'skip_ahead': SKIP_AHEAD_NAMES}
 CHOICE_LABELS = {'aspect_ratio': ASPECT_LABEL, 'preferred_language': PREFERRED_LANGUAGE_LABEL, 'start_in': START_IN_LABEL,
-                 'text_animation': TEXT_ANIMATION_LABEL, 'autoplay_speed': AUTOPLAY_SPEED_LABEL,
+                 'text_size': TEXT_SIZE_LABEL, 'text_animation': TEXT_ANIMATION_LABEL, 'autoplay_speed': AUTOPLAY_SPEED_LABEL,
                  'controller_confirm': CONFIRM_BUTTON_LABEL, 'grid_controls': GRID_CONTROLS_LABEL,
                  'title_music': TITLE_MUSIC_LABEL, 'title_look': TITLE_LOOK_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL,
                  'backdrop': BACKDROP_LABEL, 'ch_dialogue': CH_DIALOGUE_LABEL, 'claire_powerups': CLAIRE_POWERUPS_LABEL,

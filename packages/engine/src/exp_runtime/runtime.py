@@ -374,11 +374,35 @@ class Session:
         if rows == self._extra_rows:
             return
         self._extra_rows = rows
+        self._page_again()
+
+    _text_scale = 1
+
+    @property
+    def text_scale(self):
+        """shshd-runtime (Display's Text Size, text_size.py): the size a story's text is laid out and drawn at, set by the
+        player; 1, the game's own, headless. The display's, as dialogue_extra_rows is."""
+        return self._text_scale
+
+    @text_scale.setter
+    def text_scale(self, scale):
+        if scale == self._text_scale:
+            return
+        self._text_scale = scale
+        self._page_again()
+
+    def _page_again(self):
+        """The line on screen laid out again from where its page starts, after a change of the display's."""
         action = self.pending
-        if action is not None and action.name == 'dialogue' and 'page_end' in action.details:
-            page = self.dialogue_page()
-            if page is not None:
-                action.details['page_end'] = page.end
+        if action is None or action.name != 'dialogue' or 'page_end' not in action.details:
+            return
+        page = self.dialogue_page()
+        if page is None:
+            return
+        action.details['page_end'] = page.end
+        motion = self.engine.dialogue_animation
+        if motion is not None:
+            motion.fit(self._typed_length(action.details), self._wipe_lines(page) if motion.text_mode == 'wipe' else ())
 
     # shshd-runtime: service 223 (script) runs that script and comes back (NESTED_SCRIPT_SERVICE): the scripts waiting for one
     # to end, innermost last, each (scene, its machine with the call pending). Saved (version 39).
@@ -931,9 +955,9 @@ class Session:
         setattr(self.engine, kind, None)
         return self.advance()
 
-    def dialogue_page(self, extra_rows=None):
+    def dialogue_page(self, extra_rows=None, text_scale=None):
         """Layout is a session contract, shared by headless and desktop input. `extra_rows`: in place of the display's
-        own (dialogue_extra_rows)."""
+        own (dialogue_extra_rows), as `text_scale`."""
         action = self.pending
         if not action or action.name != 'dialogue' or not hasattr(self.resources, 'dialogue_layout'):
             return None
@@ -946,7 +970,8 @@ class Session:
                                                     duet=duet, partner_name=partner,
                                                     narration_theme=narration_theme,
                                                     extra_rows=self.dialogue_extra_rows if extra_rows is None
-                                                    else extra_rows, dialogue_offset=self.dialogue_offset)
+                                                    else extra_rows, dialogue_offset=self.dialogue_offset,
+                                                    text_scale=self.text_scale if text_scale is None else text_scale)
 
     def look_line(self):
         """shshd-runtime: (the pending line's details, its narration theme) as Story UI's look draws them: SHS HD's look in
@@ -1086,24 +1111,28 @@ class Session:
         """`motion` (the page's animation) in General's Text Animation: a wipe takes each visible line's share of the
         region's width at WIPE_LINE_MS (`addTypingAnimations:lineTime:` steps by the line's display length over the
         drawRegion's width); without a layout to measure, letter by letter."""
-        from math import ceil
-        from .dialogue_animation import TEXT_ANIMATIONS, WIPE_LINE_MS
+        from .dialogue_animation import TEXT_ANIMATIONS
         # (The player keeps the setting on the library, which outlives a session: a load or a restart keeps it.)
         mode = getattr(getattr(self.resources, 'library', None), 'text_animation', None) or self.text_animation
         mode = mode if mode in TEXT_ANIMATIONS else 'letters'
         lines = ()
         if mode == 'wipe':
-            page = self.dialogue_page()
-            width = getattr(page, 'body_width', 0) if page is not None else 0
-            if width <= 0:
+            lines = self._wipe_lines(self.dialogue_page())
+            if not lines:
                 mode = 'letters'
-            else:
-                lines = [max(0, ceil(line.width / width * WIPE_LINE_MS)) for line in page.body.lines]
         motion.set_text(mode, lines)
         from . import motion as ui_motion
         if ui_motion.reduced():
             motion.reduce()                 # General's Limited Animations: the page in its final state at once
         return motion
+
+    @staticmethod
+    def _wipe_lines(page):
+        """Each visible line's time in a wipe (_text_reveal), or () without a layout to measure."""
+        from math import ceil
+        from .dialogue_animation import WIPE_LINE_MS
+        width = getattr(page, 'body_width', 0) if page is not None else 0
+        return [max(0, ceil(line.width / width * WIPE_LINE_MS)) for line in page.body.lines] if width > 0 else ()
 
     def _typed_length(self, details):
         """The source indices a page's reveal runs over. Android's cursor scans the whole remaining substring; the iOS
@@ -2353,14 +2382,16 @@ class Session:
         if asking:
             vm['pending'] = None
             engine['dialogue_animation'] = None         # (the line before it answered: no screen up in such a save)
+        details = self._saved_details() if self.pending and not asking else None
+        if details is not None and details.get('page_end') != self.pending.details.get('page_end'):
+            engine['dialogue_animation'] = self._saved_motion(details)
         return dict(format='shs-runtime-save', version=53,
                     content=self.resources.identity, scene=self.scene,
                     script_sha256=digest(self.vm.program.to_bytes()),
                     vm=vm, engine=engine,
                     nested=[dict(scene=scene, script_sha256=digest(vm.program.to_bytes()), vm=vm.snapshot())
                             for scene, vm in self.nest_stack],
-                    pending=dict(name=self.pending.name, details=self._saved_details())
-                    if self.pending and not asking else None,
+                    pending=dict(name=self.pending.name, details=details) if details is not None else None,
                     remaining_ms=self.remaining_ms, scene_loads=self.scene_loads,
                     history=[list(entry) for entry in self.history[-HISTORY_SIZE:]],
                     # (5.16) A bonus the setting opened stays one: its praise cut, its hints left out, no trophy. An
@@ -2368,15 +2399,25 @@ class Session:
                     **({'bonus_forced': True} if self.bonus_forced else {}))
 
     def _saved_details(self):
-        """The pending action's details as a save keeps them. A dialogue page the display lengthened (extra rows) is
-        saved as HD's own page from the same start, which every build and shape checks and loads (the loading display
-        lengthens it again)."""
+        """The pending action's details as a save keeps them. A dialogue page the display laid out its own way (extra rows,
+        Text Size) is saved as HD's own page from the same start, which every build and shape checks and loads (the loading
+        display lays it out again)."""
         details = deepcopy(self.pending.details)
-        if self.pending.name == 'dialogue' and self._extra_rows and 'page_end' in details:
-            page = self.dialogue_page(extra_rows=0)
+        if self.pending.name == 'dialogue' and (self._extra_rows or self._text_scale != 1) and 'page_end' in details:
+            page = self.dialogue_page(extra_rows=0, text_scale=1)
             if page is not None:
                 details['page_end'] = page.end
         return details
+
+    def _saved_motion(self, details):
+        """The line's animation as a save keeps it, for HD's own page (`details`, _saved_details): its text's length is
+        checked against the page's when it loads."""
+        motion = deepcopy(self.engine.dialogue_animation)
+        if motion is None:
+            return None
+        lines = self._wipe_lines(self.dialogue_page(extra_rows=0, text_scale=1)) if motion.text_mode == 'wipe' else ()
+        motion.fit(self._typed_length(details), lines)
+        return asdict(motion)
 
     def _link_tree(self, library_view: DTView, serial, embedded: dict | None, wanted: dict | None) -> None:
         """`SHSDTView loadGame:` -- the saved game names its current scene by serial and that scene is looked up in the tree the
@@ -3215,6 +3256,12 @@ class Session:
                     # (the reflowed page's reveal: as far as it had got, a finished one finished)
                     motion.text_length = session._typed_length(details)
                     motion.revealed = motion.text_length if motion.complete else min(motion.revealed, motion.text_length)
+                typed = session._typed_length(details)
+                if (motion is not None and typed < motion.text_length < len(details['text']) - details['page_start']
+                        and motion.revealed <= motion.text_length):
+                    # A line saved on a display that lengthened its page (extra rows) and still split it: before
+                    # 2026-12-25 the save kept that page's length beside HD's page, and could not be loaded.
+                    motion.fit(typed, session._wipe_lines(session.dialogue_page()) if motion.text_mode == 'wipe' else ())
                 # Saves from before 1.0.2 hold the whole remaining length on iOS too.
                 if (motion is None or motion.text_length not in (len(details['text']) - details['page_start'],
                                                                  session._typed_length(details))

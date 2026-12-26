@@ -1038,6 +1038,15 @@ light looks on dark faces. No original build has one. Every colour is a pair wit
 changes; light art (box pieces, the popup card, name entry, the alert's card) is recoloured once per picture by
 `dark_mode.face`, and story text by `dark_mode.ink`, only inside a `darkened()` block. A Story UI skin never changes.
 
+**Text Size (this fork).** Display's Text Size (Normal by default; `text_size.py`, owner 2026-12-25) draws what a story says
+at 0.85, 1.2 or 1.4 of the games' own size, in SHS HD's and Cause of Death's own looks. At Normal every use is skipped. A
+sized face is a name of its own (`ArialRoundedMTBold16*1.2`), so the layout and the renderer load the same one. Capitals
+start where the game's do; larger rows open up with the text, Small keeps the game's rows (the portrait's line insets are
+for them). A bubble may hold one row more at Large and two at Extra Large, growing upward as in a taller frame; narration
+grows down to 421 units, then pages. A word too long for the row beside a portrait holds the size back, never under
+Normal. A Story UI skin, quizzes and picture-font libraries keep their size. The size is the display's: a save keeps HD's own
+page, with its animation fitted to it (`DialogueAnimation.fit`), so it loads at any size and in any build.
+
 **Limited Animations (this fork).** Display's Limited Animations (off by default; `motion.reduced()`, owner
 2026-12-04 for an e-ink screen) shows each page in its final state from its first frame, as a tap leaves it
 (`DialogueAnimation.reduce`): portrait in its ring, box open, name shown, text out at once (as Instant), Continue

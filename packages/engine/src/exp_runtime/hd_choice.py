@@ -235,9 +235,10 @@ MARK_ROOM = 0.5                 # C4: a chapter row's trophy room, as a share of
 
 def hd_choice_page(layouts, details, *, theme, has_portrait, title: FontMetrics, title_font,
                    description: FontMetrics, description_font, option: FontMetrics, color, option_color,
-                   scored=False, geometry=HD_GEOMETRY, detail: FontMetrics | None = None, detail_color=None):
+                   scored=False, geometry=HD_GEOMETRY, detail: FontMetrics | None = None, detail_color=None, spacing=1):
     """`layouts` holds the build's layout bank (hd_layout.HdLayouts for HD's, hd_layout.BankLayouts for an iPhone
-    build's own); `details` the pending choice's; `geometry` the build's constants (HD_GEOMETRY, COD_GEOMETRY)."""
+    build's own); `details` the pending choice's; `geometry` the build's constants (HD_GEOMETRY, COD_GEOMETRY). `spacing`
+    (Display's Text Size, text_size.spacing): how much further apart the fonts' lines are than the game's own."""
     g, d = geometry, geometry.density
     mode = details.get('portrait_mode', 1)
     left = mode == 1                      # setPortrait's flag: portrait_mode == 1
@@ -302,7 +303,8 @@ def hd_choice_page(layouts, details, *, theme, has_portrait, title: FontMetrics,
             # shshd-runtime: its detail lines, each counted as a label line (a little room spare)
             lines += len(text_in_region(detail, details_text[index], Rect(0, 0, label_width, g.row_height / d), 0x19, None,
                                         (), d)[0].lines)
-        heights.append(g.row_height + max(0, lines - 2) * pitch)
+        # (Text Size: the room two of the game's own lines take is what a native row holds)
+        heights.append(g.row_height + max(0, round(lines * pitch - 2 * pitch / spacing) if spacing != 1 else (lines - 2) * pitch))
     rows_height, shown = sum(heights), len(heights)
     # shshd-runtime: the player's own prompts may ask for more room than the native limit (details' panel_limit: a skip
     # prompt's page of seven rows under its description, desktop.Desktop._open_prompt).

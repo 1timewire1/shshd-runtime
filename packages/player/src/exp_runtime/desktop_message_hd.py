@@ -105,7 +105,7 @@ class HdMessageRenderer:
         except (AttributeError, ValueError):
             return False
 
-    @lru_cache(maxsize=4)
+    @lru_cache(maxsize=8)
     def font(self, points, role='arial-rounded'):
         """A face at `points` form points, sized for the layer (S pixels per frame point)."""
         return pygame.font.Font(system_font_path(role, self.resources.library), round(points * self.K * S))
@@ -140,8 +140,9 @@ class HdMessageRenderer:
 
     def geometry(self, title, text):
         """(header, height, total, body top, bubble center y) in form points."""
-        lines = len(self.wrap(text, self.BODY_POINTS, self.BODY[2]))
-        body_height = self.even(int(lines * self.pitch(self.BODY_POINTS) + 1))
+        points = self.body_points(title, text)
+        lines = len(self.wrap(text, points, self.BODY[2]))
+        body_height = self.even(int(lines * self.pitch(points) + 1))
         height = max(self.MIN_HEIGHT, self.MIN_HEIGHT - self.BODY[3] + body_height)
         title_height = len(self.wrap(title, self.TITLE_POINTS, self.SHORT_TITLE[2])) * self.pitch(self.TITLE_POINTS)
         header = self.TALL_HEADER if title_height + 1 > self.SHORT_TITLE[3] else self.SHORT_HEADER
@@ -149,6 +150,22 @@ class HdMessageRenderer:
         top = header + (self.SCREEN[1] - total) // 2
         center = top + height // 2 + (self.FOOTER - header) // 2
         return header, height, total, top, center
+
+    text_scale = 1                  # Display's Text Size (text_size.py) for the message shown
+
+    @lru_cache(maxsize=16)
+    def _body_points(self, title, text, scale):
+        lines = lambda points: len(self.wrap(text, points, self.BODY[2])) * self.pitch(points)
+        header = len(self.wrap(title, self.TITLE_POINTS, self.SHORT_TITLE[2])) * self.pitch(self.TITLE_POINTS)
+        header = self.TALL_HEADER if header + 1 > self.SHORT_TITLE[3] else self.SHORT_HEADER
+        room = self.SCREEN[1] * .92 - header - self.FOOTER - (self.MIN_HEIGHT - self.BODY[3])
+        while scale > 1 and lines(self.BODY_POINTS * scale) > room:
+            scale = max(1, scale - .05)             # (a long message: as large as the screen holds)
+        return self.BODY_POINTS * scale
+
+    def body_points(self, title, text):
+        """The text's size: the game's own, or Text Size's, as far as the panel then fits the screen."""
+        return self.BODY_POINTS if self.text_scale == 1 else self._body_points(title, text, self.text_scale)
 
     def frame_point(self, x, y):
         """A form point's place on the layer's frame, in frame points."""
@@ -297,6 +314,7 @@ class HdMessageRenderer:
 
     def draw_own(self, target, session):
         panel = session.engine.message_panel
+        self.text_scale = getattr(getattr(session, 'real_session', session), 'text_scale', 1)
         layer = self.canvas
         layer.fill((0, 0, 0, 0))
         self.pending_background = self.background(session)
@@ -309,7 +327,8 @@ class HdMessageRenderer:
             self.text_block(layer, self.wrap(panel.title, self.TITLE_POINTS, tw), self.TITLE_POINTS,
                             self.left + tx, top + ty + self.TITLE_DROP + self.TITLE_NUDGE, tw, center=True,
                             middle_height=th, alpha=title_alpha)
-        self.text_block(layer, self.wrap(panel.text, self.BODY_POINTS, self.BODY[2]), self.BODY_POINTS,
+        points = self.body_points(panel.title, panel.text)
+        self.text_block(layer, self.wrap(panel.text, points, self.BODY[2]), points,
                         self.left + self.BODY[0], top + self.BODY[1] + self.BODY_NUDGE, self.BODY[2])
         strings = self.strings()
         ready, wait, hint_ready, hint_wait = self.LABELS
