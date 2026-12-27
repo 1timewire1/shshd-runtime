@@ -842,7 +842,7 @@ class LibraryActionTests(unittest.TestCase):
         from exp_runtime.application import remove_library
         app = self.app()
         directory = app.library.directory
-        for name in ('content', 'thumbs', 'hd_twins', 'fonts', '.sync-abc'):
+        for name in ('content', 'thumbs', 'hd_twins', 'fonts', 'derived', '.sync-abc'):
             (directory / name).mkdir()
             (directory / name / 'x').write_bytes(b'x')
         (directory / 'library.json').write_text('{}')
@@ -851,6 +851,8 @@ class LibraryActionTests(unittest.TestCase):
         (directory / 'ended_saves.json').write_text('{}')                    # menu.ENDED_CACHE
         (directory / '.checks-abc.json').write_text('{}')                    # a checks write cut short
         (directory / '.ended-abc.json').write_text('{}')
+        (directory / 'player.json.corrupt').write_text('{')                  # a damaged player.json kept aside
+        (directory / '.dtview-abc').write_text('{}')                         # Football Star's tree, a write cut short
         self.assertEqual(remove_library(directory), 0)
         self.assertFalse(directory.exists())                                   # nothing else was there
         app = self.app()

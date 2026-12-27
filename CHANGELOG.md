@@ -71,6 +71,14 @@
 - **Series Finale** and **Queen of Hearts** played before the episodes that ask for their names showed the names' codes
   (`$ZOE`, `$ALLISON`, `$USR`) in their lines. They show the game's own names now, with Story Corrections on, as does a line
   in Battle of the Schools: Girl that spelled its code differently.
+- **Restore Progress and Sync Devices**: an episode with both an autosave and a Save Progress slot continued from the slot
+  afterwards, even when the autosave was further on, and the next autosave then replaced the newer game. Saves keep their
+  own dates now, so Continue opens the newer one, from older backups too.
+- **Delete Library** left the library's folder behind once a story had been played, and importing that game again then said
+  it already had a library.
+- On a computer, switching windows started the one-minute autosave clock over, so switching often could put the next
+  autosave off for as long as you kept at it.
+- A Decision Tree file another program is holding (a virus scanner, for one) no longer stops the story.
 - The **corner button** that opens the Decision Tree and Faceplace no longer covers the end of the name entry's title, or a
   tall choice such as Football Star's four-answer quiz questions, where it also took taps meant for the box. It is a
   little smaller, and on a phone it and the Faceplace alert sit higher, just below the status bar.

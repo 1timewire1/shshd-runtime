@@ -139,10 +139,10 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 # half-written copies: left behind, they kept a deleted library's folder, and Bulk Import took it for a library ("...
 # already has a library. Nothing was imported.", the iPad, 2026-11-22).
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
-                 'hd_twins', 'fonts', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
-                 'arcade.json', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
+                 'hd_twins', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
+                 'player.json.corrupt', 'arcade.json', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
-                  '.ended-', '.arcade-')
+                  '.ended-', '.arcade-', '.dtview-')
 
 
 def remove_library(directory):
@@ -4425,11 +4425,11 @@ class Application:
         """The app's own saving: every 60 s of play (`onTick`), and once when the app is left (`onExit`, from
         `applicationWillResignActive:` and `applicationWillTerminate:`, only while `+0x649ce` is set, which entering the game sets
         and this clears). Returns the saved path or None; a failure is logged, never shown."""
-        self.autosave_age = 0
         if only_if_unsaved:
             if not self.unsaved_entry:
-                return None
+                return None             # (nothing saved: the minute runs on. It started over at each switch of windows)
             self.unsaved_entry = False
+        self.autosave_age = 0
         session = self.game.session if self.game else None
         if session is None or session.episode_ended or session.pending is None or plays_arcade(self.game):
             return None

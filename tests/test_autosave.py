@@ -3,7 +3,29 @@ import importlib.util
 import os
 from types import SimpleNamespace
 import unittest
+import unittest.mock
 from unittest.mock import Mock
+
+
+class StoryTreeTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from exp_runtime.runtime import Session
+        from test_runtime import Resources, branching_program
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        resources = Resources(branching_program())
+        resources.library.directory, resources.record = self.root, dict(resources.record, id='x')
+        self.session = Session(resources)
+        self.session.advance()
+
+    def test_a_story_tree_that_cannot_be_written_does_not_stop_the_story(self):
+        with unittest.mock.patch('pathlib.Path.replace', side_effect=PermissionError('in use')), self.assertLogs() as logs:
+            self.session._save_dt_view()
+        self.assertIn('Could not save the story tree', logs.output[0])
+        self.assertEqual([path.name for path in self.root.rglob('*') if path.is_file()], [])
 
 
 @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
@@ -51,6 +73,16 @@ class AutosaveTests(unittest.TestCase):
             self.app.state.checkpoint.assert_called_once_with(self.app.game.session)
             self.assertEqual(self.app.autosave_age, 0)
             self.app.state.checkpoint.reset_mock()
+
+    def test_switching_windows_does_not_put_the_next_save_off(self):
+        lost = self.pygame.event.Event(self.pygame.WINDOWFOCUSLOST)
+        self.module.Application.handle_event(self.app, lost)            # the one save for this entry
+        self.app.state.checkpoint.reset_mock()
+        for _ in range(3):                                              # (2026-12-27: each switch started the minute again)
+            self.module.Application.handle_event(self.app, self.pygame.event.Event(self.pygame.WINDOWFOCUSGAINED))
+            self.tick(25000)
+            self.module.Application.handle_event(self.app, lost)
+        self.app.state.checkpoint.assert_called_once()
 
     def test_leaving_the_app_saves_once_until_the_game_is_entered_again(self):
         lost = self.pygame.event.Event(self.pygame.WINDOWFOCUSLOST)
