@@ -70,6 +70,12 @@ class SyncFlowTests(unittest.TestCase):
         self.assertEqual(MenuState(library(self.root / 'next', 'cod'), shared=again).music_volume, 20)
         self.assertEqual(state.names['$USR'], 'Sam')
 
+    def test_a_receivers_row_pressed_again_while_connecting_does_nothing(self):
+        flow = SyncFlow.__new__(SyncFlow)
+        flow.devices, flow.finder, flow.session = [SimpleNamespace(name='Phone')], None, 'connecting'
+        flow.choose('sync_device:0')                    # (it stopped a finder already gone, and closed the app)
+        self.assertEqual(flow.session, 'connecting')
+
     def test_a_finished_sync_leaves_the_search_or_waiting_page_it_ended(self):
         # The g54 and the PC (2026-11-19): after a sync the Choose Receiver row did nothing and Receive still said
         # "waiting", since the finder and the receiver close with the session.

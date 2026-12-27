@@ -91,9 +91,9 @@ class DataScope:
         return keys | set(getattr(state, 'stores', None) or ()) if self.whole else keys
 
 
-def _scope(library, key, title, whole, keep, packs=frozenset(), shared_tree=False, addon=None):
+def _scope(library, key, title, whole, keep, packs=frozenset(), shared_tree=False, addon=None, waiting=()):
     records = tuple(record for record in library.episodes if keep(record))
-    ids = {record['id'] for record in records}
+    ids = {record['id'] for record in records} | set(waiting)
     for record in records:
         ids.update(progress_ids(record))
     if shared_tree:
@@ -108,33 +108,41 @@ def whole_scope(library):
     return _scope(library, base, GAMES[base].TITLE, True, lambda record: True, shared_tree=True)
 
 
-def game_scope(library, view=None):
+def game_scope(library, view=None, waiting=()):
     """The game the library is open as: `view`, its add-on game (game_chooser.library_games' entry), or None for SHS's
     or CoD's own episodes (as Application.episode_filter keeps them)."""
     base = library.game_id
     if view is not None:
         packs = frozenset(view['packs'])
         return _scope(library, view['key'], view['title'], False, lambda record: record.get('pack_id') in packs, packs,
-                      addon=view.get('addon'))
+                      addon=view.get('addon'), waiting=waiting)
     others = addon_packs(base)
     return _scope(library, base, GAMES[base].TITLE, False, lambda record: not is_addon_episode(record, others),
-                  shared_tree=True)
+                  shared_tree=True, waiting=waiting)
 
 
 def sent_scope(library, sent):
     """The scope a sync sent from a game names (`sent`: the hello's `scope`, dict(key, title, packs); ROADMAP 3.69), in
     this device's `library`: its base game's own episodes, or the add-on game with those packs (whether or not its
-    add-on is here yet). None for a sync of whole libraries, or one of another game's library."""
+    add-on is here yet). `owners` (the ids whose progress the sync's bundle holds: progress_bundle.bundle_owners) are the
+    game's too where this library has no such episode: the sender sent its game's alone, and the episode may only come
+    with the sync. None for a sync of whole libraries, or one of another game's library."""
     if not isinstance(sent, dict) or not isinstance(sent.get('key'), str):
         return None
     key = sent['key']
+    owners = sent.get('owners')
+    known = {SHARED_TREE, ENDLESS}
+    for record in library.episodes:
+        known.update((record['id'], *progress_ids(record)))
+    waiting = ({owner for owner in owners if isinstance(owner, str)} - known) if isinstance(owners, list) else ()
     if key == library.game_id:
-        return game_scope(library)
+        return game_scope(library, waiting=waiting)
     base, _, sub = key.partition('/')
     packs = sent.get('packs')
     if base != library.game_id or not sub or not isinstance(packs, list) or not all(type(p) is int for p in packs):
         return None
-    return game_scope(library, dict(key=key, sub=sub, title=str(sent.get('title') or sub), packs=frozenset(packs)))
+    return game_scope(library, dict(key=key, sub=sub, title=str(sent.get('title') or sub), packs=frozenset(packs)),
+                      waiting=waiting)
 
 
 def scope_hello(scope):

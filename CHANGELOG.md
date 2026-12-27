@@ -30,6 +30,9 @@
   when opened again. They start their stories now, from saves already made too.
 - iOS: the app no longer closes when another device drops a connection it is still writing to, as during Sync Devices.
   iOS ends an app for that unless it is told not to; it is an ordinary failed connection now, as on PC and Android.
+- **Sync Devices** from inside a game, to a device without that game: the episodes came, and their saved games were left
+  out though the message counted them. They come with the episodes now.
+- **Sync Devices**: pressing a receiver twice while it connected closed the app.
 - A library from another device (Sync Devices, Open Library) whose list names a file outside its own `content` folder for an
   episode is refused. Deleting or updating that episode would have deleted the file it named.
 - A damaged `player.json` (names, trophies, read lines) is kept as `player.json.corrupt` instead of being written over.

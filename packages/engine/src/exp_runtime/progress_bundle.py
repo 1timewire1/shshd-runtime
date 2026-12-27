@@ -226,6 +226,18 @@ def overwritten(path):
         return replaced_by([name for name in bundle.namelist() if MEMBER.fullmatch(name)])
 
 
+def bundle_owners(path):
+    """The ids whose progress a bundle holds: its saves' and trees' episodes (member_episode), its kept mini-games'."""
+    with ZipFile(path) as bundle:
+        owners = {member_episode(name) for name in bundle.namelist() if MEMBER.fullmatch(name)}
+        try:
+            mini = minigame_progress.read(bundle)
+        except ValueError:
+            mini = None                 # (damaged: _checked refuses the bundle, with a message)
+    owners.update(entry.get('record') for entry in (mini or {}).get('replays', {}).values() if isinstance(entry, dict))
+    return sorted(owner for owner in owners if isinstance(owner, str))
+
+
 def merge_bundle(directory, path, game):
     """Merge a bundle (LAN sync): for each episode it holds progress for, the library's saved games of that episode are
     replaced by the bundle's (all of them: the automatic checkpoint, the manual slot, the picture), and likewise its

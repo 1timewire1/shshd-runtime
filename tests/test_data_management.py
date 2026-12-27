@@ -699,6 +699,54 @@ class LibraryActionTests(unittest.TestCase):
         before = [m for _, m in app.backups() if m.get('note') == 'before sync']
         self.assertEqual((len(before), before[0].get('scope')), (1, 'shs/nr'))   # New Rules' own, listed there
 
+    def test_a_games_sync_brings_the_saves_of_episodes_this_device_lacked(self):
+        """The game sent whole to a device without it: its saves came as "synced" and were dropped, as its episodes were
+        only added after (2026-12-27)."""
+        from types import SimpleNamespace
+        from exp_runtime.data_scope import scope_hello, sent_scope
+        from exp_runtime.sync_flow import ReceiveHost, SendProvider, SyncFlow
+        app = self.game_backup_app()
+        directory = app.library.directory
+        app.library.addons = []
+        app.library_path = lambda game: directory
+        app.game_view = dict(key='shs/nr', sub='nr', title='New Rules', packs=frozenset({31300}))
+        app.state.finished = {'n'}
+        scope = app.data_scope('sync_send')
+        items = SendProvider(app, ['progress', 'names', 'episodes'], ['shs'], scope).items(['shs'], {}, {})
+        stage = self.root / 'stage' / 'shs'
+        (stage / 'episodes' / '0').mkdir(parents=True)
+        (stage / 'progress.zip').write_bytes(items[0][2].read_bytes())
+        (stage / 'episodes' / '0' / 'n.exp').write_bytes(b'n')
+        # The receiver: SHS without New Rules, and a save of SHS's own the sync must leave.
+        record = next(r for r in app.library.episodes if r['id'] == 'n')
+        app.library.episodes.remove(record)
+        for path in (directory / 'saves').glob('n.*'):
+            path.unlink()
+        before = {path.name: path.read_bytes() for path in (directory / 'saves').iterdir()}
+        app.state.finished = set()
+
+        def add(paths, replace_saved=None):
+            app.library.episodes.append(record)
+            app.library.last_addons_added = 0
+            return 1
+        app.library.add_episodes = add
+        app.game_view = None
+        flow = SyncFlow(app)
+        hello = dict(categories=['progress', 'names', 'episodes'], backup=False, scope=scope_hello(scope))
+        self.assertEqual(ReceiveHost(flow).apply(hello, self.root / 'stage', ['shs']),
+                         'New Rules: 1 saved game, the names and 1 episode were synced.')
+        self.assertEqual(json.loads((directory / 'saves' / 'n.shs-auto.json').read_text()), {'then': 1})
+        for name, data in before.items():
+            self.assertEqual((directory / 'saves' / name).read_bytes(), data)
+        player, options, sent = flow.pending['shs']
+        flow.apply(player, options, app.state, sent_scope(app.library, sent))
+        self.assertEqual(app.state.finished, {'n'})
+        # Another game's episode that is here stays that game's, whoever's progress a bundle says it holds.
+        forged = sent_scope(app.library, dict(scope_hello(scope), owners=['a', 'x', 5]))
+        self.assertTrue(forged.owns_id('x'))
+        self.assertFalse(forged.owns_id('a'))
+        self.assertFalse(sent_scope(app.library, dict(scope_hello(scope), owners=['*endless'])).owns_mini_game('*endless'))
+
     def test_in_an_add_on_game_the_library_page_shows_that_game(self):
         # Owner, 2026-12-09 (ROADMAP 3.69): Info, Storage, Verify and Rebuild Previews cover the open game.
         from unittest.mock import patch
