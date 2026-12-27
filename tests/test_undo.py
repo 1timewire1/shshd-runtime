@@ -170,6 +170,73 @@ class UndoInThePlayer(unittest.TestCase):
         self.assertEqual(self.numbers(), [1])                           # where it was switched on
         self.assertNotIn('undo_row', self.ui._pause_settings())         # (nothing before it: no going back past it)
 
+    def reopen(self, session):
+        """The same episode opened again on `session` (a load, a Sync, a crash), as a new player."""
+        from exp_runtime.desktop import Desktop
+        self.ui = Desktop(session, audio=False)
+
+    def test_a_story_opened_earlier_than_its_saves_never_undoes_forward(self):
+        # (2026-12-27: Load Save, or a crash before the next autosave, opens the story before the last stop kept)
+        self.ui.undo = True
+        self.ui.tick(0)                                                 # the first fork
+        answer_screen(self.ui.session, 0)
+        self.ui.tick(0)
+        earlier = self.ui.session.snapshot()                            # saved at "On you go."
+        answer_screen(self.ui.session)
+        self.ui.tick(0)                                                 # the second fork
+        self.assertEqual(self.numbers(), [1, 2])
+        self.reopen(Session.from_snapshot(self.ui.session.resources, earlier))
+        self.ui.undo = True
+        self.ui.tick(0)
+        self.assertEqual(self.numbers(), [1])                           # the fork answered before that line stays
+        self.press_u()
+        self.assertEqual((self.ui.session.pending.name, self.ui.session.history), ('choice', []))
+
+    def test_another_playthrough_opened_starts_with_no_saves(self):
+        # (Sync brings another device's save of the episode: this one's Undo saves were another path's)
+        fresh = self.ui.session.snapshot()
+        self.ui.undo = True
+        self.ui.tick(0)
+        for value in (0, None):
+            answer_screen(self.ui.session, *(() if value is None else (value,)))
+            self.ui.tick(0)
+        self.assertEqual(self.numbers(), [1, 2])
+        other = Session.from_snapshot(self.ui.session.resources, fresh)
+        answer_screen(other, 1)                                         # "On you go.", by the other answer
+        self.reopen(other)
+        self.ui.undo = True
+        self.ui.tick(0)
+        self.assertEqual(self.numbers(), [1])                           # the first fork alone is this one's too
+        self.press_u()
+        self.assertEqual(self.ui.session.history, [])
+
+    def test_load_progress_with_undo_off_forgets_the_saves(self):
+        self.ui.undo = True
+        self.ui.tick(0)
+        answer_screen(self.ui.session, 0)
+        self.ui.tick(0)
+        self.ui.command(('save',))                                      # at a line, which isn't a stop
+        answer_screen(self.ui.session)
+        self.ui.tick(0)                                                 # the second fork kept, after the save
+        self.ui.undo = False
+        self.ui.command(('load',))
+        self.ui.tick(0)
+        self.assertEqual(self.numbers(), [])
+        self.ui.fade = None
+        self.ui.undo = True
+        self.ui.tick(0)
+        self.assertNotIn('undo_row', self.ui._pause_settings())
+
+    def test_history_that_has_dropped_its_oldest_lines_still_leads_on(self):
+        from exp_runtime.runtime import HISTORY_SIZE
+        from exp_runtime.undo import leads_to
+        story = [['line', '', str(n)] for n in range(HISTORY_SIZE + 60)]
+        before, now = story[20:HISTORY_SIZE + 20], story[60:]
+        self.assertTrue(leads_to(before, now))
+        self.assertFalse(leads_to(now, before))
+        self.assertFalse(leads_to([['line', '', 'another']] + before, now[:50]))
+        self.assertTrue(leads_to([], now) and leads_to(now, now))
+
     def test_switched_on_at_a_line_the_first_undo_comes_back_there(self):
         self.ui.tick(0)
         answer_screen(self.ui.session, 0)

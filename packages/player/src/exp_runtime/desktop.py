@@ -7353,6 +7353,10 @@ class Desktop:
         if self.error or getattr(session, 'ephemeral', False):
             return
         switched_on = self.undo and self._undo_was_on is False
+        if self._undo_was_on is None:
+            opened = self._undo_for(session)                    # (the story just opened: only its own past's saves stay)
+            if opened is not None:
+                self._attempt(lambda: opened.settle(session))
         self._undo_was_on = self.undo
         if not self.undo:
             self._drop_stale_undo(session)
@@ -7468,7 +7472,7 @@ class Desktop:
         restored.share_store(self.session.engine.store)            # and the game store (Session.share_store)
         if hasattr(self.session, 'process'):
             self.session.process.attach(restored, restored=True)
-        chain = self._undo_for(self.session) if self.undo else None
+        chain = self._undo_for(self.session)        # (with Allow Undo off too: switched on again, it went forward to them)
         if chain is not None:
             chain.clear()
         self.session = restored

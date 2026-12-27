@@ -18,7 +18,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from .runtime import SaveError, Session
+from .runtime import HISTORY_SIZE, SaveError, Session
 from .skip_ahead import ENDS, PASSES
 
 SUFFIX = '.shs-undo'
@@ -57,6 +57,14 @@ def clear(library_directory, record_id):
 def point(session):
     """What tells one stop from another: the scene, the screen, and where the script is."""
     return [session.scene, session.pending.name if session.pending else None, session.vm.pc, session.vm.steps_executed]
+
+
+def leads_to(before, now):
+    """Whether a story whose History was `before` could have gone on to one whose History is `now`: `now` starts with it.
+    History keeps its latest entries only (HISTORY_SIZE), so once it's full `now` may start partway through `before`."""
+    if now[:len(before)] == before:
+        return True
+    return len(now) >= HISTORY_SIZE and any(before[cut:] == now[:len(before) - cut] for cut in range(1, len(before)))
 
 
 @dataclass
@@ -164,6 +172,37 @@ class UndoChain:
             self._points = {n: p for n, p in self._points.items() if n not in dropped}
             self._points[number] = here
         return True
+
+    def settle(self, session):
+        """As a story opens: the saves that aren't from its own past go (2026-12-27: with Allow Undo off, or after a Sync,
+        Load Save or a crash before the next autosave, the story opened could be another playthrough's or an earlier
+        point of this one, and Undo went *forward* to where the chain was). A save belongs when its History leads to
+        the session's; each one's past holds the saves before it, so the last that belongs is searched for by halves."""
+        numbers = self.numbers()
+        now = [list(entry) for entry in getattr(session, 'history', ())]
+        reached = (session.scene_loads, session.vm.steps_executed)
+
+        def belongs(number):
+            try:
+                kept = self._read(number)
+                before = [list(entry) for entry in kept['save'].get('history', [])]
+                if before == now:               # (nothing between them left a line: a mini-game, a name typed)
+                    return (kept['save'].get('scene_loads', 0), kept['point'][3]) <= reached
+                return leads_to(before, now)
+            except (OSError, ValueError, EOFError, KeyError, IndexError, TypeError, AttributeError):
+                return False
+        if not numbers or belongs(numbers[-1]):
+            return
+        low, high = 0, len(numbers) - 1                 # numbers[:low] belong, numbers[high:] don't
+        while low < high:
+            middle = (low + high) // 2
+            if belongs(numbers[middle]):
+                low = middle + 1
+            else:
+                high = middle
+        for number in numbers[low:]:
+            self._path(number).unlink(missing_ok=True)
+        self._known = self._points = None
 
     def at_latest(self, session):
         """Whether the story sits on the chain's latest save now (its point: a game under way is still on it)."""

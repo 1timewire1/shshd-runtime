@@ -24,6 +24,9 @@
 
 ### Fixed
 
+- Undo no longer jumps forward, or into another playthrough. It could after Load Progress with Allow Undo off, Load Save,
+  a save brought over by Sync, or a crash: the Undo saves from before were still there. Opening a story now keeps only the
+  ones from its own past.
 - Opening a game and going straight back to the game chooser, before its menu music had loaded, could close the app
   (phones above all, where the song takes longer).
 - Smoother on phones: messages (instructions, results, The End) and the start of the Xbox 360 prototype's Jewel Puzzle.
