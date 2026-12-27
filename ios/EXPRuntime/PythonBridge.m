@@ -1,6 +1,7 @@
 #import "PythonBridge.h"
 #import "NativeFonts.h"
 #include <Python/Python.h>
+#include <signal.h>
 
 static PyObject *fontRequest(PyObject *self, PyObject *arguments) {
     const char *json;
@@ -39,6 +40,9 @@ static NSString *pythonError(void) {
 
 - (BOOL)initializePython:(NSError **)error {
     if (Py_IsInitialized()) return YES;
+    // As Python does itself where it installs its signal handlers (off below): a write to a connection whose other end
+    // has closed raises BrokenPipeError instead of ending the app (Sync Devices, the test channel; iPad, 2026-12-27).
+    signal(SIGPIPE, SIG_IGN);
     if (PyImport_AppendInittab("exp_platform", platformInit) != 0) {
         if (error) *error = bridgeError(@"Cannot register native platform services");
         return NO;
