@@ -5778,7 +5778,7 @@ class Application:
                             break
                 if running:
                     with frame_log.section('tick'):
-                        self.tick(elapsed)
+                        self.tick(elapsed if self.test_channel is None else self.test_channel.elapsed(elapsed))
                     if self.test_channel is not None:
                         self.test_channel.poll(self)
                         running = not self.quit_requested       # (the channel's `quit`)

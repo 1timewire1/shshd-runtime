@@ -256,6 +256,7 @@ def _log_host_errors():
 class TestChannel:
     def __init__(self, port, directory):
         self.directory = directory
+        self.held = False                                   # the app's clock waits for `step` (`hold on`)
         self.requests = queue.Queue()
         self.job = None                 # (generator, reply queue) of a command still running
         self.frames = None              # frame times (ms) since `timing on`, or None
@@ -325,6 +326,12 @@ class TestChannel:
 
     # -- the app's side (its own thread, once a frame) ----------------------------------------------------------------
 
+    HELD_WORK_S = .012                  # how long the requests of a held app are taken for before it draws again
+
+    def elapsed(self, ms):
+        """How much of a frame's time the app gets: none while it's held."""
+        return 0 if self.held else ms
+
     def poll(self, app):
         now = time.perf_counter()
         if self.frames is not None:
@@ -348,20 +355,31 @@ class TestChannel:
                 self.job = None
                 reply.put(dict(ok=False, error=f'{type(error).__name__}: {error}'))
             return
-        try:
-            line, reply = self.requests.get_nowait()
-        except queue.Empty:
-            return
-        self.command = line
-        try:
-            result = Commands(self, app).run(line)
-        except Exception as error:
-            reply.put(dict(ok=False, error=f'{type(error).__name__}: {error}'))
-            return
-        if hasattr(result, '__next__'):
-            self.job = (result, reply)
-        else:
+        end = now + self.HELD_WORK_S
+        while True:
+            try:
+                # (held, a player's next move comes within a moment of the last reply: several are taken between two frames)
+                line, reply = (self.requests.get(timeout=max(.001, end - time.perf_counter())) if self.held
+                               else self.requests.get_nowait())
+            except queue.Empty:
+                return
+            self.command = line
+            try:
+                result = Commands(self, app).run(line)
+                if self.held and hasattr(result, '__next__') and line.startswith('step'):
+                    try:                                # (a short step is over in one go)
+                        next(result)
+                    except StopIteration as done:
+                        result = done.value
+            except Exception as error:
+                reply.put(dict(ok=False, error=f'{type(error).__name__}: {error}'))
+                return
+            if hasattr(result, '__next__'):
+                self.job = (result, reply)
+                return
             reply.put(result)
+            if not self.held or time.perf_counter() >= end:
+                return
 
 
 def _label(app):
@@ -1737,6 +1755,73 @@ class Commands:
         result = yield from self._until(lambda: self.game is not None and self.game is not before
                                         and self.game.session.pending is not None, 60)
         return dict(result, kind=row['kind'], episode=row['episode'])
+
+    # -- playing a mini-game for real: its board as it shows, moves made at once, and a clock that waits (2026-12-27) ----------
+    def do_board(self, _=''):
+        """What the open mini-game shows a player (minigame_board.board): never what's hidden or still to come. With an
+        Endless run, how it stands."""
+        from .minigame_board import board
+        game = self._need_game()
+        session = game.session
+        reply = dict(ok=True, held=self.channel.held, pending=session.pending.name if session.pending is not None else None,
+                     board=None if game.host_prompt is not None and not self._arena_offer() else board(session))
+        run = getattr(session, 'arcade', None)
+        if run is not None:
+            reply['run'] = dict(round=run.round, total=run.total, last=run.last, played=run.played, over=run.over,
+                                target=run.game.target(run.round))
+        return reply
+
+    def _arena_offer(self):
+        """New Rules' own question over its arena ("View tutorial?") is up, as the app's prompt."""
+        action = self.game.session.pending
+        return self.game.host_prompt is not None and action is not None and action.name == 'arena_menu'
+
+    def do_hold(self, rest):
+        """`hold on`: the app draws and takes input, but its clock stands still until `step MS`, so a move can be thought
+        about, and a scripted player is as quick as it means to be whatever the machine is doing. `hold off`: it runs again."""
+        if rest.strip() not in ('on', 'off'):
+            return dict(ok=False, error='hold on or hold off')
+        self.channel.held = rest.strip() == 'on'
+        return dict(ok=True, held=self.channel.held)
+
+    STEP_MS, STEP_WORK_S = 17, .012     # a step's frames, and how long it works at them before the app draws again
+
+    def do_step(self, rest):
+        """`step [MS]` (17): that long of the app's time while it's held, a frame at a time, then the board."""
+        left = int(rest) if rest.strip() else self.STEP_MS
+        if not self.channel.held or not 0 < left <= 60000:
+            return dict(ok=False, error='hold on first, then step 1 to 60000 ms')
+
+        def run(left):
+            while left > 0:
+                end = time.perf_counter() + self.STEP_WORK_S
+                while left > 0 and time.perf_counter() < end:
+                    self.app.tick(min(left, self.STEP_MS))
+                    left -= self.STEP_MS
+                if left > 0:
+                    yield
+            return self.do_board()
+        return run(left)
+
+    def do_move(self, rest):
+        """`move VERB [N...]`: a move made at once (minigame_board.move: press, cells, down, over, up, grab, to, let_go,
+        drop), then the board. Nothing is waited for, as `play` does."""
+        from .minigame_board import move
+        words = rest.split()
+        if not words:
+            return dict(ok=False, error='move what?')
+        game = self._need_game()
+        try:
+            if self._arena_offer():                         # (the app asks it in its own choice, which fades out once picked)
+                if game.choice_closing is None:
+                    game.command(('choose', int(words[1])))
+            elif game.host_prompt is not None:
+                return dict(ok=False, error='a skip prompt is up: answer it first')
+            else:
+                move(game.session, *words)
+        except (ValueError, IndexError, TypeError) as error:
+            return dict(self.do_board(), moved=False, why=str(error))
+        return dict(self.do_board(), moved=True)
 
     def do_endless(self, rest):
         from .arcade import GAMES
