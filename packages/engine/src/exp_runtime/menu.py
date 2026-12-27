@@ -9,6 +9,7 @@ import logging
 import os
 from pathlib import Path
 import re
+import shutil
 import tempfile
 
 from .content import is_bundled, progress_ids
@@ -510,6 +511,10 @@ class MenuState:
                 self.names_split = data.get('names_split') is True
             except (ValueError, OSError) as error:
                 self.warning = f'Could not read preferences: {error}'
+                try:                            # (the names, trophies and lines read in it: the next save writes over it)
+                    shutil.copyfile(self.path, self.path.with_name(self.path.name + '.corrupt'))
+                except OSError as failed:
+                    logging.warning('Could not keep a copy of %s: %s', self.path, failed)
         try:
             self.split_names()                  # (once per library: each add-on game its own names table)
         except Exception as error:              # (a manifest that can't be read: the tables stay as they were)

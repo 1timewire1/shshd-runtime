@@ -293,6 +293,18 @@ class LibraryMenuTests(unittest.TestCase):
             state.session(state.selected)
         self.assertNotIsInstance(caught.exception, NewerSaveError)     # (an impossible version is still corrupt)
 
+    def test_a_damaged_player_file_is_kept_aside_before_it_is_written_over(self):
+        # (2026-12-27: the next save wrote defaults over it, and the names, trophies and lines read in it were gone)
+        state = MenuState(self.library)
+        state.names['$USR'] = 'Sam'
+        state.persist()
+        whole = state.path.read_bytes()
+        state.path.write_bytes(whole[:-40])
+        again = MenuState(self.library)
+        self.assertIn('Could not read preferences', again.warning)
+        again.persist()
+        self.assertEqual((state.path.parent / 'player.json.corrupt').read_bytes(), whole[:-40])
+
     def test_choice_hint_preferences_default_off_and_survive_reopen(self):
         state = MenuState(self.library)
         self.assertFalse(state.choice_hints)

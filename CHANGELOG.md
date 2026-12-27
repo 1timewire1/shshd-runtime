@@ -28,6 +28,8 @@
   Skip Ahead, or in the first moment of a line whose speaker changes expression. Saves made that way load now as well.
 - Split Packs: Holiday Special and Paige's Nightmare After Christmas, left at their first title card, ended at the next tap
   when opened again. They start their stories now, from saves already made too.
+- A damaged `player.json` (names, trophies, read lines) is kept as `player.json.corrupt` instead of being written over.
+- A bundle's chapter menu keeps its trophy marks after Undo, Load Progress and Load Save.
 - Undo no longer jumps forward, or into another playthrough. It could after Load Progress with Allow Undo off, Load Save,
   a save brought over by Sync, or a crash: the Undo saves from before were still there. Opening a story now keeps only the
   ones from its own past.

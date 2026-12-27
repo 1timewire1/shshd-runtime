@@ -1,4 +1,5 @@
 """Undo (undo.py): a save at each stop the story makes, and going back along them."""
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,6 +33,19 @@ class UndoTests(unittest.TestCase):
             answer_screen(session)
             if session.pending is None:
                 break
+
+    @unittest.skipUnless(importlib.util.find_spec('pygame'), 'needs the player extra')
+    def test_a_session_brought_back_keeps_the_names_the_store_and_the_chapters_earned(self):
+        # (2026-12-27: after an Undo or Load Progress a bundle's chapter menu had lost its trophy marks)
+        from types import SimpleNamespace
+        from exp_runtime.desktop import Desktop
+        self.session.share_names({'$USR': 'Sam'})
+        self.session.earned_chapters, self.session.trophies = frozenset({25004}), {25011}
+        restored = Session.from_snapshot(self.session.resources, self.session.snapshot())
+        Desktop._hand_over(SimpleNamespace(session=self.session), restored)
+        self.assertIs(restored.engine.strings, self.session.engine.strings)
+        self.assertIs(restored.engine.store, self.session.engine.store)
+        self.assertEqual(restored.earned_chapters, {25004, 25011})
 
     def test_only_a_stop_is_saved_and_only_once(self):
         self.assertEqual(self.session.pending.name, 'choice')

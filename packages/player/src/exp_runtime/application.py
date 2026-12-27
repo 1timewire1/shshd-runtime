@@ -4257,6 +4257,8 @@ class Application:
                 resources = self.library.open_episode(episode)
                 resources.check_addons()
                 session = Session.load(resources, load_path)
+                self.state.adopt_carried(resources.record)
+                session.earned_chapters = frozenset(self.state.chapter_trophies.get(resources.record['id'], ()))
                 self.state.process.attach(session, restored=True)
                 self.state.selected = episode
                 self.state.persist()

@@ -7460,6 +7460,14 @@ class Desktop:
         except (AttributeError, KeyError, OSError):
             return False
 
+    def _hand_over(self, restored):
+        """What a session brought back in this one's place (Undo, History, Load Progress) takes from it: the one names table
+        (Session.share_names), the game store (Session.share_store) and the bundle chapters whose trophy was earned, which its
+        chapter menu marks (2026-12-27: they were unmarked from then on)."""
+        restored.share_names(self.session.engine.strings)
+        restored.share_store(self.session.engine.store)
+        restored.earned_chapters = frozenset(self.session.earned_chapters) | frozenset(self.session.trophies)
+
     def _load_progress(self):
         """Load Progress (F6; owner, 2026-11-29): the game Save Progress kept, faded in from black as Undo's is. The Undo
         chain starts again from it, so Undo never steps forward past the load."""
@@ -7468,8 +7476,7 @@ class Desktop:
         except (SaveError, OSError) as error:
             self._notice(str(error))
             return
-        restored.share_names(self.session.engine.strings)          # the one names table (Session.share_names)
-        restored.share_store(self.session.engine.store)            # and the game store (Session.share_store)
+        self._hand_over(restored)
         if hasattr(self.session, 'process'):
             self.session.process.attach(restored, restored=True)
         chain = self._undo_for(self.session)        # (with Allow Undo off too: switched on again, it went forward to them)
@@ -7546,8 +7553,7 @@ class Desktop:
         if restored is None:
             self._notice('That choice is too far back to go to.')
             return
-        restored.share_names(self.session.engine.strings)          # the one names table (Session.share_names)
-        restored.share_store(self.session.engine.store)            # and the game store (Session.share_store)
+        self._hand_over(restored)
         self._go_back_to(restored)
 
     def _undo(self):
@@ -7564,8 +7570,7 @@ class Desktop:
             return
         if restored is None:
             return
-        restored.share_names(self.session.engine.strings)          # the one names table (Session.share_names)
-        restored.share_store(self.session.engine.store)            # and the game store (Session.share_store)
+        self._hand_over(restored)
         self._go_back_to(restored)
         if restart:
             prompt = self._host_prompt(wait=True)                   # (Skip Mini-games: its prompt, answered Play)
