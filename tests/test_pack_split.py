@@ -117,6 +117,32 @@ class SplitPlayTests(unittest.TestCase):
             self.assertEqual(restored._split_given, 1)
             self.assertEqual(shown(restored), (['Story two.', 'Still story two.'], 'finished'))
 
+    def test_a_saved_game_at_a_title_card_ahead_of_the_menu_still_starts_its_story(self):
+        # (2026-12-27: Holiday Special and Paige's Nightmare After Christmas show title cards before their pack's last
+        # menu, where their story also ends: saved at one, the story was over at the next tap.)
+        words, (card, under, title, options, prompt) = text_words('Holiday stories', 'Two of them', 'Which story?', 'First|Second', 'Pick.')
+        menu = program(*host_call(8, card, under, 1000, 0), *host_call(1, title, options, prompt, 0, 1, -1, -1, 0), 0x21, (0x2a, 5),
+                       *host_call(10, 25002, 0), 0x33, *host_call(10, 25003, 0), 0x33, words=words, gap=2)
+
+        def resources(answers=()):
+            made = PackResources(split(answers, ends=[answers[0][:2]], scripts=[25001, 25003]) if answers else None)
+            made.programs[25001] = menu
+            return made
+        whole = Session(resources())
+        self.assertEqual(whole.advance().name, 'presentation')
+        while whole.pending.name != 'choice':
+            answer_screen(whole)
+        answers = [(25001, whole.pending.request.pc, 1)]
+        session = Session(resources(answers))
+        self.assertEqual(session.advance().name, 'presentation')
+        restored = Session.from_snapshot(session.resources, json.loads(json.dumps(session.snapshot())))
+        self.assertEqual(restored._split_given, 0)
+        while restored.pending.name == 'presentation':
+            answer_screen(restored)
+        self.assertEqual(restored.pending.details['text'], 'Story two.')
+        restored = Session.from_snapshot(session.resources, json.loads(json.dumps(restored.snapshot())))
+        self.assertEqual(restored._split_given, 1)
+
 
 class RecordTests(unittest.TestCase):
     def test_category_and_order_are_kept_with_the_pack_it_came_from(self):

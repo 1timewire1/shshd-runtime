@@ -398,8 +398,9 @@ class TestChannelTests(unittest.TestCase):
             channel = self.module.TestChannel(free_port(), shots)
             self.addCleanup(channel.server.close)
             channel.last -= 10                                      # no poll for a while
-            for _ in range(50):
-                if (shots / 'hang-stacks.txt').exists():
+            for _ in range(200):
+                # (its text, not just the file: a slow Mac read it between the two, 2026-12-27)
+                if (shots / 'hang-stacks.txt').exists() and (shots / 'hang-stacks.txt').read_text(encoding='utf-8'):
                     break
                 time.sleep(0.05)
         text = (shots / 'hang-stacks.txt').read_text(encoding='utf-8')

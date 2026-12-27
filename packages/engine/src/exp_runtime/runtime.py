@@ -413,7 +413,7 @@ class Session:
         self.resources = resources
         # shshd-runtime (pack splitting, episode_split.py; owner, 2026-12-05): a split episode's record (the pack's menus it
         # answers, where its story ends) or None. `_split_given` counts the menus answered this play: until the last is,
-        # the pack's lines before it are passed unseen. Not saved: a restored game is past them (from_snapshot).
+        # the pack's lines before it are passed unseen. Not saved: a restored game tells (_split_given_at).
         self.split = split_of(resources)
         self._split_given = 0
         # An ephemeral session (a preview capture) never writes the library's shared tree file.
@@ -1918,6 +1918,19 @@ class Session:
         """Whether a split episode's story menu is still ahead (its lines before it are passed unseen)."""
         return self.split is not None and self._split_given < len(self.split['answers'])
 
+    def _split_given_at(self, state):
+        """How many of its pack's menus a saved game is past: all of them, unless the story hasn't said a line yet and
+        waits, in a menu's own script, ahead of it (Holiday Special and Paige's Nightmare After Christmas show title cards
+        first: saved there, they ended at the menu that starts them. 2026-12-27)."""
+        if self.split is None:
+            return 0
+        answers, waiting = self.split['answers'], self.vm.pending
+        if waiting is not None and not state.get('history'):
+            for index, (scene, pc, _) in enumerate(answers):
+                if scene == state['scene'] and waiting.pc < pc:
+                    return index
+        return len(answers)
+
     def _split_choice(self, action):
         """A split episode (episode_split.py) at one of its pack's menus: a story menu answered for the player (True: run
         on; or the screen after a scene fade the answer started), or the story's end where the pack offers what's next
@@ -2839,7 +2852,6 @@ class Session:
             if type(state['scene']) is not int or not 0 <= state['scene'] <= 65535:
                 raise SaveError('Invalid saved scene ID')
             session = cls(resources, start_script=state['scene'])
-            session._split_given = len(session.split['answers']) if session.split is not None else 0
             program = session.vm.program
             if state['script_sha256'] != digest(program.to_bytes()):
                 # (Restore SD Scenes' cut scenes: a save keeps the script it was made with, whichever way the switch is)
@@ -2848,6 +2860,7 @@ class Session:
                 if program is None:
                     raise SaveError('Saved script does not match the loaded script')
             session.vm = KiwiVM.from_snapshot(program, state['vm'], linked=session.vm.linked)
+            session._split_given = session._split_given_at(state)
             # Version 39: the scripts waiting for a nested one to end (service 223); an older save has none.
             nested = state.get('nested', []) if state['version'] >= 39 else []
             if not isinstance(nested, list) or len(nested) > NESTED_SCRIPT_DEPTH:
