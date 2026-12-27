@@ -875,6 +875,7 @@ class ContentLibrary:
                     or any(type(record.get(key)) is not int or not 0 <= record[key] <= 65535
                            for key in ('pack_id', 'episode_id'))
                     or sum(key in record for key in ('file', 'apk_member', 'ipa_member')) != 1
+                    or record.get('file', f"content/{record['sha256']}.exp") != f"content/{record['sha256']}.exp"
                     or ('ipa_member' if self.kind == 'apk' else 'apk_member') in record
                     or ('builtin' in record and (record['builtin'] != GAMES[self.game_id].BUILTIN or 'file' not in record))
                     or not isinstance(record.get('legacy', ''), str) or not isinstance(record.get('category', ''), str)

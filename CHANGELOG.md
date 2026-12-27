@@ -30,6 +30,8 @@
   when opened again. They start their stories now, from saves already made too.
 - iOS: the app no longer closes when another device drops a connection it is still writing to, as during Sync Devices.
   iOS ends an app for that unless it is told not to; it is an ordinary failed connection now, as on PC and Android.
+- A library from another device (Sync Devices, Open Library) whose list names a file outside its own `content` folder for an
+  episode is refused. Deleting or updating that episode would have deleted the file it named.
 - A damaged `player.json` (names, trophies, read lines) is kept as `player.json.corrupt` instead of being written over.
 - A bundle's chapter menu keeps its trophy marks after Undo, Load Progress and Load Save.
 - Undo no longer jumps forward, or into another playthrough. It could after Load Progress with Allow Undo off, Load Save,
