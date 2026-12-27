@@ -34,6 +34,65 @@ class UndoTests(unittest.TestCase):
             if session.pending is None:
                 break
 
+    def play(self, forks, lines, *, stop_at, picks=()):
+        """A story of `forks` choices with `lines` lines after each, played to line `stop_at` (counting all) with the
+        chain kept; `picks`: the answers other than 0, by fork. The session there."""
+        words, (title, options, *spoken) = text_words('Choose', 'Left|Right', *(
+            f'{fork}.{line}' for fork in range(forks) for line in range(lines + 1)))
+        calls = [call for index, address in enumerate(spoken) for call in (
+            host_call(13, address, 0) if index % (lines + 1) else host_call(1, title, options, address, 0, 1, -1, -1, 0))]
+        session = Session(Resources(program(*calls, 0x33, words=words, gap=2)))
+        session.advance()
+        self.chain.record(session)
+        for index in range(stop_at):
+            answer_screen(session, dict(picks).get(index // (lines + 1), 0) if session.pending.name == 'choice' else None)
+            self.chain.record(session)
+        return session
+
+    def test_a_long_read_since_the_last_stop_keeps_its_saves(self):
+        # (2026-12-27: History keeps 100 lines; further on than that, every save but the first was taken for another
+        # playthrough's as the story opened, and Undo went back to the first choice)
+        session = self.play(2, 130, stop_at=131 + 125)
+        self.assertEqual((len(session.history), self.chain.numbers()), (100, [1, 2]))
+        self.chain.settle(session)
+        self.assertEqual(self.chain.numbers(), [1, 2])
+        self.assertEqual(self.chain.undo(session).pending.details['text'], '1.0')
+
+    def test_the_last_answer_just_inside_history_keeps_its_save(self):
+        for since in range(96, 103):                                    # (its question, then the answer, drop off the end)
+            with self.subTest(since=since):
+                clear(self.chain.folder.parent.parent, 'x')
+                self.chain._known = self.chain._points = None
+                session = self.play(2, 130, stop_at=131 + since)
+                self.chain.settle(session)
+                self.assertEqual(self.chain.numbers(), [1, 2])
+
+    def test_a_long_story_opened_earlier_keeps_every_save_up_to_there(self):
+        self.play(12, 30, stop_at=11 * 31)
+        self.assertEqual(self.chain.numbers(), list(range(1, 13)))
+        kept = self.chain.folder.rename(self.chain.folder.with_name('kept'))
+        earlier = self.play(12, 30, stop_at=9 * 31 + 5)                 # five lines past the tenth choice
+        clear(self.chain.folder.parent.parent, 'x')
+        kept.rename(self.chain.folder)
+        self.chain._known = self.chain._points = None
+        self.chain.settle(earlier)
+        self.assertEqual(self.chain.numbers(), list(range(1, 11)))
+
+    def test_another_playthrough_far_along_keeps_none_of_this_ones_saves(self):
+        self.play(12, 30, stop_at=11 * 31)
+        kept = self.chain.folder.rename(self.chain.folder.with_name('kept'))
+        other = self.play(12, 30, stop_at=11 * 31 + 5, picks={fork: 1 for fork in range(1, 12)})
+        clear(self.chain.folder.parent.parent, 'x')
+        kept.rename(self.chain.folder)
+        self.chain._known = self.chain._points = None
+        self.chain.settle(other)
+        self.assertEqual(self.chain.numbers(), [1])                     # (the first, before any line, is anyone's)
+
+    def test_a_script_run_inside_another_counts_as_further_on(self):
+        from exp_runtime.undo import progress
+        waiting, inside, after = progress(3, [500]), progress(3, [500, 40]), progress(3, [501])
+        self.assertTrue(waiting < inside < after < progress(4, [2]))
+
     @unittest.skipUnless(importlib.util.find_spec('pygame'), 'needs the player extra')
     def test_a_session_brought_back_keeps_the_names_the_store_and_the_chapters_earned(self):
         # (2026-12-27: after an Undo or Load Progress a bundle's chapter menu had lost its trophy marks)
