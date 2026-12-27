@@ -2,6 +2,7 @@
 switch, off by default, that shows each element in its final state at once, while the clocks a script or a player
 depends on keep running."""
 import importlib.util
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -146,6 +147,21 @@ class DialogueTests(unittest.TestCase):
             session = self.session()
         restored = Session.from_snapshot(session.resources, session.snapshot())
         self.assertTrue(restored.engine.dialogue_animation.complete)
+
+
+    def test_a_line_saved_before_its_first_tick_loads_with_its_expression(self):
+        # (2026-12-27: an Undo save, or leaving the app, in the first frame of a line with an expression made a save that
+        # refused to load: "Dialogue expression does not match its portrait history")
+        from test_dialogue_lifecycle import story
+        with motion.limited():
+            session = story(lambda ref, *_: host_call(13, ref, 1, 2))
+        self.assertEqual(session.engine.dialogue_history.expressions, {1: 2})
+        self.assertEqual(Session.from_snapshot(session.resources, session.snapshot()).snapshot(), session.snapshot())
+        # one saved by v1.2.1 or v1.2.2 loads too
+        old = session.snapshot()
+        old['engine']['dialogue_history']['expressions'] = {'1': 0}
+        restored = Session.from_snapshot(session.resources, json.loads(json.dumps(old)))
+        self.assertEqual(restored.engine.dialogue_history.expressions, {1: 2})
 
 
 class ChoiceAndEmoticonTests(unittest.TestCase):

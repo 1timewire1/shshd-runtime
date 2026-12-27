@@ -1124,7 +1124,14 @@ class Session:
         from . import motion as ui_motion
         if ui_motion.reduced():
             motion.reduce()                 # General's Limited Animations: the page in its final state at once
+            self._note_expression(motion)
         return motion
+
+    def _note_expression(self, motion):
+        """A line's expression, once it's requested, is the speaker's last one (the hidden history a save checks it by)."""
+        if motion.portrait is not None and motion.presentation_ms >= motion.expression_ms:
+            value = motion.expression & 255
+            self.engine.dialogue_history.expressions[motion.portrait.character_id] = value - 256 if value > 127 else value
 
     @staticmethod
     def _wipe_lines(page):
@@ -2241,9 +2248,7 @@ class Session:
             motion.tick(elapsed_ms)
             if motion.complete and not was_complete:
                 self._prepare_continue_text()
-            if motion.portrait is not None and motion.presentation_ms >= motion.expression_ms:
-                value = motion.expression & 255
-                self.engine.dialogue_history.expressions[motion.portrait.character_id] = value - 256 if value > 127 else value
+            self._note_expression(motion)
             return self.pending
         if self.pending and self.pending.name == 'character_picker':
             self.engine.character_picker.tick(elapsed_ms)
@@ -3246,6 +3251,13 @@ class Session:
                     expression = (motion.expression if motion.presentation_ms >= motion.expression_ms
                                   else motion.initial_expression)
                     byte = expression & 255
+                    first = motion.initial_expression & 255
+                    if (motion.presentation_ms >= motion.expression_end_ms and motion.text_mode == 'instant'
+                            and engine.dialogue_history.expressions.get(motion.portrait.character_id)
+                            == (first - 256 if first > 127 else first)):
+                        # Up to v1.2.2, a line saved in its first frame with Limited Animations on: its expression had
+                        # already changed, and the history caught up a frame later (2026-12-27).
+                        session._note_expression(motion)
                     if (engine.dialogue_history.anchor_mode != motion.anchor_mode or
                             engine.dialogue_history.expressions.get(motion.portrait.character_id) !=
                             (byte - 256 if byte > 127 else byte)):

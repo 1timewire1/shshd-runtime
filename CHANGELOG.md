@@ -24,6 +24,8 @@
 
 ### Fixed
 
+- With Limited Animations on, a save could refuse to load ("Save file was corrupt"), and Undo with it: one made just after
+  Skip Ahead, or in the first moment of a line whose speaker changes expression. Saves made that way load now as well.
 - Undo no longer jumps forward, or into another playthrough. It could after Load Progress with Allow Undo off, Load Save,
   a save brought over by Sync, or a crash: the Undo saves from before were still there. Opening a story now keeps only the
   ones from its own past.
