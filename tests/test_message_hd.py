@@ -1,6 +1,7 @@
 import os
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 import pygame
@@ -100,6 +101,14 @@ class HdMessageDrawingTests(unittest.TestCase):
         panel.text = 'Season One'
         renderer.draw_own(None, session)
         self.assertEqual(len(drawn), 5)
+        # The hint names the input in use, as the dialogue's does (v1.2.3 smoke test: it kept "Touch the screen" on the PC).
+        from exp_runtime import graphics
+        renderer.strings = lambda: {label: 'Touch the screen to continue' for label in renderer.LABELS}
+        for kind, text in (('touch', 'Touch the screen to continue'), ('mouse', 'Click to continue'),
+                           ('controller', 'Press A to continue')):
+            with patch.object(graphics, 'input_kind', return_value=kind):
+                renderer.draw_own(None, session)
+                self.assertEqual(renderer.footer_text, text)
 
 
 if __name__ == '__main__':

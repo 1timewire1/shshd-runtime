@@ -43,6 +43,8 @@
   something, a wrong answer's smoke is drawn small and enlarged once, and the deck's shake reuses its pictures; on Android
   the clouds are redrawn a band at a time. On a Moto g54, DJ Fever went from 31-56 frames a second while playing to 51-56,
   and holds about 60 between presses. The smoke is cheaper in Diss Practice and the Diss Battle too.
+- **Message windows** (Surviving High School, Cause of Death) say Click or Press A to continue with a mouse or
+  controller, as dialogue already did.
 - **Bonus Scenes** (ROADMAP 5.16): Ask no longer offers the bonus scene in the middle of a New Rules arena mini-game, a
   quiz or another mid-story branch (41 places the script scan had taken for a bonus test), and Always no longer forces
   them. A bonus it opens drops another 30 lines that say the game was perfect, and drops such a line too where Story

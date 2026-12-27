@@ -25,6 +25,7 @@ from functools import lru_cache
 from . import graphics as pygame
 from . import dark_mode
 from . import motion as ui_motion
+from .addon_help import prompt
 
 from .content import ContentError
 from .hd_layout import BankLayouts, HdLayouts, STRINGS_ID
@@ -311,7 +312,7 @@ class HdMessageRenderer:
             if grow < 1:
                 piece = pygame.transform.smoothscale(piece, (piece.get_width(), max(1, round(piece.get_height() * grow))))
             layer.blit(piece, piece.get_rect(center=(rect.centerx, round(rect.bottom - footer / 2))))
-        self.footer_text = strings[hint_ready if panel.ready else hint_wait]
+        self.footer_text = prompt(strings[hint_ready if panel.ready else hint_wait], pygame.input_kind())
         return [(pygame.Rect(-32, 422, 92, 58), ('menu',)), (pygame.Rect(0, 0, 320, 480), ('continue',))]
 
     def draw_own(self, target, session):
@@ -324,7 +325,7 @@ class HdMessageRenderer:
         ready, wait, hint_ready, hint_wait = self.LABELS
         label = strings[ready] if panel.ready else f'{strings[wait]} ({panel.countdown})'
         grow = ui_motion.settled(min(1., panel.elapsed_ms / 250))     # (Limited Animations: grown at once)
-        self.footer_text = strings[hint_ready if panel.ready else hint_wait]
+        self.footer_text = prompt(strings[hint_ready if panel.ready else hint_wait], pygame.input_kind())
         buttons = [(pygame.Rect(-32, 422, 92, 58), ('menu',)), (pygame.Rect(0, 0, 320, 480), ('continue',))]
         # Drawn again only when something on it changes: a settled panel redrew its art and text every frame, 9 ms of the
         # g54's 16 (2026-12-26).

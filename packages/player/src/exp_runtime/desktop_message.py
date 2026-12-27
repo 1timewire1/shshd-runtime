@@ -5,6 +5,7 @@ from functools import lru_cache
 from . import graphics as pygame
 from . import dark_mode
 from . import motion as ui_motion
+from .addon_help import prompt
 from .desktop_pause import draw_pause_gear
 
 from .fonts import TextStyle
@@ -142,7 +143,7 @@ class MessageRenderer:
                          (round((245 - 60 * scale) * k), round((button_y - 30 * scale) * k)))
         # Desktop draws the bar and gear edge to edge (see DialogueRenderer.bottom_bar_layer).
         self.edge_bar = 'bar'
-        hint_text = strings[36 if panel.ready else 39]
+        hint_text = prompt(strings[36 if panel.ready else 39], pygame.input_kind())     # (tap, click or press A)
         if cod:
             # CoD's hint is the dialogue's own: ArialMT 11 at Arial Rounded's advances (footer_font).
             self.footer_text = hint_text
