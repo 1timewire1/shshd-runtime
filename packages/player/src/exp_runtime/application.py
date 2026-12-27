@@ -1321,13 +1321,27 @@ class Application:
         if self.shell is None:
             self.add_episode_files(paths, replace_saved=False)
             return
+
+        def keep():
+            self.add_episode_files(paths, replace_saved=False)
+        self.import_question = keep
         self.shell.confirm('Replace Saved Episodes?',
                            f'Newer versions replace {shown}, which ha{"ve" if count != 1 else "s"} a game in progress. '
                            'Replacing deletes those saved games and Decision Trees; a saved game only loads in the '
                            'version it was made in. No keeps the old cop'
                            f'{"ies" if count != 1 else "y"} beside the new.', 'Replace',
                            lambda: self.add_episode_files(paths, replace_saved=True),
-                           cancel=lambda: self.add_episode_files(paths, replace_saved=False))
+                           cancel=keep)
+
+    import_question = None      # what the last "Replace Saved Episodes?" does on No: that window's mark
+
+    @property
+    def import_asked(self):
+        """Whether "Replace Saved Episodes?" is still up. Either answer reads the picked files again, so a phone's host
+        keeps its copies of them until then (they went as the question opened, and both answers failed)."""
+        shell = self.shell
+        return (shell is not None and self.import_question is not None and shell.CONFIRM_MENU in shell.stack.stack
+                and shell.declined is self.import_question)
 
     def exported(self, result):
         """Export Episodes is done: its notice, or the offer of the addons those episodes need."""

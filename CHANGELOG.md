@@ -37,6 +37,8 @@
   ones from its own past.
 - Opening a game and going straight back to the game chooser, before its menu music had loaded, could close the app
   (phones above all, where the song takes longer).
+- Phones and iPad: adding a newer version of an episode with a game in progress failed whichever way "Replace Saved
+  Episodes?" was answered. The app had already dropped its copy of the picked file while it asked.
 - Smoother on phones: messages (instructions, results, The End) and the start of the Xbox 360 prototype's Jewel Puzzle.
 - On a tall phone, a save made on a very long line (one that needs a second bubble even there) could not be loaded
   again. It now saves properly, and such saves made before this load too.

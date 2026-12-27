@@ -273,6 +273,27 @@ class AppQuestionTests(unittest.TestCase):
         self.app.shell.confirm.call_args[1]['cancel']()
         self.app.add_episode_files.assert_called_with(['a.exp'], replace_saved=False)
 
+    def test_the_import_counts_as_asking_until_its_window_goes(self):
+        """The phones keep their copies of the picked files that long."""
+        from types import SimpleNamespace
+        asked = self.Application.import_asked.fget
+        shell = SimpleNamespace(CONFIRM_MENU=1000, stack=SimpleNamespace(stack=[]), declined=None)
+
+        def confirm(title, text, verb, action, cancel=None):
+            shell.declined = cancel
+            shell.stack.stack.append(shell.CONFIRM_MENU)
+        shell.confirm = confirm
+        app = SimpleNamespace(shell=shell, import_question=None, import_paths_pending=['a.exp'], add_episode_files=Mock())
+        self.assertFalse(asked(app))
+        self.Application.ask_replace_saved(app, self.error)
+        self.assertTrue(asked(app))
+        shell.stack.stack.clear()                           # closed without an answer
+        self.assertFalse(asked(app))
+        confirm('Delete?', '', 'Delete', None, cancel=Mock())       # another question is not the import's
+        self.assertFalse(asked(app))
+        app.shell = None
+        self.assertFalse(asked(app))
+
     def test_a_menu_without_a_confirmation_window_keeps_them(self):
         self.app.shell = None
         self.Application.ask_replace_saved(self.app, self.error)

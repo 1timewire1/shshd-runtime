@@ -17,7 +17,7 @@ class ImportTests(unittest.TestCase):
         host.closed = False
         host.results = Queue()
         host.imported = []
-        host.app = SimpleNamespace(busy=False, message='', import_paths=Mock(), job=None, job_kind=None,
+        host.app = SimpleNamespace(busy=False, import_asked=False, message='', import_paths=Mock(), job=None, job_kind=None,
                                    report_progress=Mock(), progress_text='')
         host.app._attempt = lambda operation: operation()
         temporary = tempfile.TemporaryDirectory()
@@ -81,6 +81,26 @@ class ImportTests(unittest.TestCase):
             host.poll()
             host.app.import_paths.assert_called_once_with([source])
             host.app.busy = True
+            host.poll()
+            self.assertTrue(source.exists())
+            host.app.busy = False
+            host.poll()
+            self.assertFalse(directory.exists())
+
+    def test_sources_survive_while_the_import_asks_a_question(self):
+        """"Replace Saved Episodes?" reads the picked files again on either answer."""
+        host = self.host()
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root) / 'selected'
+            directory.mkdir()
+            source = directory / 'episode.exp'
+            source.write_bytes(b'authored test data')
+            host.results.put(('paths', [source]))
+            host.poll()
+            host.app.import_asked = True                    # the first pass stopped to ask
+            host.poll()
+            self.assertTrue(source.exists())
+            host.app.busy, host.app.import_asked = True, False      # answered: the second pass reads it
             host.poll()
             self.assertTrue(source.exists())
             host.app.busy = False
