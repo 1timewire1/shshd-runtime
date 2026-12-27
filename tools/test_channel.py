@@ -1,7 +1,7 @@
 """Talk to a running SHSHD Runtime's test channel (packages/player/src/exp_runtime/test_channel.py).
 
     python tools/test_channel.py [--port 47920] [--adb SERIAL | --ios] COMMAND [COMMAND ...]
-    python tools/test_channel.py --adb ZY22KJTN3J --enable        (Android: switch the channel on, then restart the app)
+    python tools/test_channel.py --adb SERIAL --enable        (Android: switch the channel on, then restart the app)
     python tools/test_channel.py --ios --enable                   (iOS: switch it on; then start the app on the device)
     python tools/test_channel.py [--adb SERIAL | --ios] --shot NAME OUT   (the window as OUT, a PNG)
     python tools/test_channel.py [--adb SERIAL | --ios] --put LOCAL REMOTE (a file into the app's data folder)
@@ -33,7 +33,7 @@ import tempfile
 import time
 
 PACKAGE = 'org.shshd.runtime'
-IOS_BUNDLE = 'org.shshd.runtime.DVU8UW52Q3'         # as the owner's sideloaded build is signed
+IOS_BUNDLE = os.environ.get('SHSHD_IOS_BUNDLE', PACKAGE)     # a sideloaded build's has its signer's team added
 IOS_SETTINGS = '/Documents/SHSHD Runtime/settings.json'
 ADB = os.environ.get('ADB', r'C:\platform-tools\adb.exe' if os.name == 'nt' else 'adb')
 PMD3 = os.environ.get('PMD3') or str(Path(__file__).resolve().parents[2] / '.venvs' / 'pmd3' /
