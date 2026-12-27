@@ -8,6 +8,7 @@ import json
 import lzma
 from pathlib import Path
 import platform
+import socket
 import struct
 import sys
 import tempfile
@@ -71,6 +72,19 @@ def _authored_exp(service=1):
     return b'CSPUD' + struct.pack('>I', 2) + b''.join(entries) + records
 
 
+def _closed_connection():
+    """A write to a connection whose other end has closed must raise, not end the app (SIGPIPE; PythonBridge.m)."""
+    ours, theirs = socket.socketpair()
+    with ours:
+        theirs.close()
+        try:
+            for _ in range(100):
+                ours.sendall(b'reply' * 1000)
+        except ConnectionError:
+            return
+    raise AssertionError('Writing to a closed connection did not fail')
+
+
 def verify(directory):
     from PIL import Image, ImageFont, __version__ as pillow_version
     checks = []
@@ -80,6 +94,8 @@ def verify(directory):
     assert Image.open(BytesIO(stream.getvalue())).convert('RGBA').tobytes() == image.tobytes()
     assert ImageFont.load_default().getlength('EXP') > 0
     checks.append('Pillow PNG decoding and FreeType font metrics')
+    _closed_connection()
+    checks.append('A write to a closed connection raises')
     data = _authored_exp()
     with tempfile.TemporaryDirectory(prefix='exp-probe-', dir=directory) as temporary:
         source = Path(temporary) / 'Authored.exp'
