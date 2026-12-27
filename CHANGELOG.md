@@ -76,8 +76,8 @@
 - **Restore Progress and Sync Devices**: an episode with both an autosave and a Save Progress slot continued from the slot
   afterwards, even when the autosave was further on, and the next autosave then replaced the newer game. Saves keep their
   own dates now, so Continue opens the newer one, from older backups too.
-- **Delete Library** left the library's folder behind once a story had been played, and importing that game again then said
-  it already had a library.
+- **Delete Library** left the library's folder behind once a story had been played or SD Portraits used, and
+  importing that game again then said it already had a library.
 - On a computer, switching windows started the one-minute autosave clock over, so switching often could put the next
   autosave off for as long as you kept at it.
 - A Decision Tree file another program is holding (a virus scanner, for one) no longer stops the story.

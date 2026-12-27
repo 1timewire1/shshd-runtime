@@ -192,7 +192,7 @@ class UndoChain:
         point of this one, and Undo went *forward* to where the chain was). The last save no later than the story as
         opened is searched for by halves, and stays with all before it if its History leads to the session's, or if it's
         too far back for History to say (`out_of_sight`). Otherwise the story is another playthrough's: only what the two
-        share stays."""
+        share stays, unless that's just the episode's very first stop and the story is long past it."""
         numbers = self.numbers()
         now = [list(entry) for entry in getattr(session, 'history', ())]
         reached = progress(session.scene_loads, [vm.steps_executed for _scene, vm in session.nest_stack]
@@ -233,6 +233,8 @@ class UndoChain:
         keep = len(numbers) if past(numbers[-1]) else first_not(past, len(numbers) - 1)
         if keep and not belongs(numbers[keep - 1]) and not out_of_sight(now):
             keep = first_not(belongs, keep - 1)
+            if keep and len(now) >= HISTORY_SIZE and not kept(numbers[keep - 1])[1]:
+                keep = 0        # (only the episode's first stop is left, far behind: Undo would throw the story back to it)
         if keep == len(numbers):
             return
         for number in numbers[keep:]:

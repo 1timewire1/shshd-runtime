@@ -842,7 +842,7 @@ class LibraryActionTests(unittest.TestCase):
         from exp_runtime.application import remove_library
         app = self.app()
         directory = app.library.directory
-        for name in ('content', 'thumbs', 'hd_twins', 'fonts', 'derived', '.sync-abc'):
+        for name in ('content', 'thumbs', 'hd_twins', 'sd_portraits', 'fonts', 'derived', '.sync-abc'):
             (directory / name).mkdir()
             (directory / name / 'x').write_bytes(b'x')
         (directory / 'library.json').write_text('{}')
@@ -861,6 +861,19 @@ class LibraryActionTests(unittest.TestCase):
         (directory / 'my notes.txt').write_text('mine')                       # the player's own file
         remove_library(directory)
         self.assertEqual([p.name for p in directory.iterdir()], ['my notes.txt'])
+
+    def test_delete_library_knows_everything_the_app_keeps_in_one(self):
+        """One left out keeps the folder, and importing that game again is refused (SD Portraits' was, 2026-12-27)."""
+        from exp_runtime import arcade, dsi, hd_twins, menu, replays
+        from exp_runtime.application import LIBRARY_PARTS
+        from exp_runtime.content import ContentLibrary
+        from exp_runtime.runtime import Session
+        from exp_runtime.vector_text import FONTS_DIRECTORY
+        for name in (hd_twins.DIRECTORY, hd_twins.SD_DIRECTORY, ContentLibrary.DERIVED, ContentLibrary.CONTENT_CHECKS,
+                     menu.ENDED_CACHE, arcade.FILE, replays.FOLDER, dsi.COVERAGE_FILE, Session.TREE_STATE_DIRECTORY,
+                     FONTS_DIRECTORY):
+            with self.subTest(name=name):
+                self.assertIn(name, LIBRARY_PARTS)
 
     def test_actions_on_another_library_leave_the_open_ones_menus_alone(self):
         from exp_runtime.menu import MenuState

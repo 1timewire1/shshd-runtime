@@ -139,7 +139,7 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 # half-written copies: left behind, they kept a deleted library's folder, and Bulk Import took it for a library ("...
 # already has a library. Nothing was imported.", the iPad, 2026-11-22).
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
-                 'hd_twins', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
+                 'hd_twins', 'sd_portraits', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
                  'player.json.corrupt', 'arcade.json', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
                   '.ended-', '.arcade-', '.dtview-')

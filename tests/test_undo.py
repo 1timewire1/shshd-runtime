@@ -86,7 +86,19 @@ class UndoTests(unittest.TestCase):
         kept.rename(self.chain.folder)
         self.chain._known = self.chain._points = None
         self.chain.settle(other)
-        self.assertEqual(self.chain.numbers(), [1])                     # (the first, before any line, is anyone's)
+        self.assertEqual(self.chain.numbers(), [])      # (the first, before any line, is anyone's, but it's far behind)
+
+    def test_a_story_carried_on_elsewhere_past_history_keeps_nothing_to_undo_to(self):
+        """Another device's save of this playthrough, over 100 lines on (Sync): this one's saves can't be told to be its past,
+        and the first stop alone would have thrown the story back to the episode's start (2026-12-27)."""
+        self.play(12, 30, stop_at=5 * 31 + 3)
+        kept = self.chain.folder.rename(self.chain.folder.with_name('kept'))
+        other = self.play(12, 30, stop_at=11 * 31 + 5)
+        clear(self.chain.folder.parent.parent, 'x')
+        kept.rename(self.chain.folder)
+        self.chain._known = self.chain._points = None
+        self.chain.settle(other)
+        self.assertEqual(self.chain.numbers(), [])
 
     def test_a_script_run_inside_another_counts_as_further_on(self):
         from exp_runtime.undo import progress
