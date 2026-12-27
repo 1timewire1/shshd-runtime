@@ -590,24 +590,28 @@ channel (`endless GAME [new]`).
 - **Words** are `arcade_words.py`'s own themed list (672 words), so Word Grid and Memory need no episode installed. Every
   word is dealt before one comes round again. Headings are two short lines (12 and 10 letters at most, as the grid's
   screen fits) and never name one of their words.
-- **Curves**, measured with a scripted player at several speeds. Word Grid: 800 points in 45 s, +200 a round; a word's bonus
-  time falls from 5 s to 2 s, boards are 5 x 5 from round 5 and a board's time falls from 10 s to 6 s after it. Memory: 150
-  points in 60 s, +25 a round, with faster letters and longer words. Jewel puzzle: 60 points in 60 s, +25 a round, +50
-  from round 11, the goal shown under its score. A slow player gets 1 to 3 rounds, a middling one about 7 to 9, in 8 to 10 minutes.
-- **The other eight's rounds** (2026-12-25; from the settings their stories pass, measured the same way):
+- **Curves** (2026-12-27, replacing the first ones by eye). `tools/endless_players.py` plays every game from what its screen
+  shows, at four levels (casual, regular, good, expert: how long each takes to see, find and reach, and how often it slips).
+  Each level scores much the same in every round, so where a run ends is where the targets pass that score: `CLIMB` puts
+  them at a casual player's middle score at round 3, a regular one's at 6, a good one's at 10 and an expert's near 15,
+  with a straight line between and on past the last.
 
-  | Game | Round 1 | Each round after |
-  | --- | --- | --- |
-  | Reflex | 350 in 60 s | +25; icons flash 300 ms down to 120, more skulls, fewer single bars |
-  | Diss Practice | 5,000 in 60 s, the game's own pass | +1,000, then +2,000 from round 6 |
-  | Rhythm | 50 in 40 s (the library's grade 3) | The next grade's points to grade 10 (825), then +200 |
-  | DJ Fever | 90 in 40 s (grade 3) | To grade 10 (1,300), then +300 |
-  | Dance Steps, Beat Boxing | 85 in 40 s (grade 3) | To grade 10 (560), then +100 |
-  | Thought Bubbles | 75 in 60 s | +10; faster and bigger waves, three targets from round 5 |
-  | Catch | 45, 30 good items | +4; one more good item and two more bad, faster, through its three ways of moving |
+  | Game | Round 1 | 3 | 6 | 10 | 16 | What else a round changes |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Word Grid, 45 s | 500 | 900 | 1,300 | 2,000 | 3,200 | A word's bonus time 5 s down to 2, 5 x 5 boards from round 5, a board's time 10 s down to 6 |
+  | Memory, 60 s | 90 | 130 | 210 | 290 | 350 | Faster letters, longer words |
+  | Reflex, 60 s | 335 | 380 | 465 | 565 | 650 | Icons flash 300 ms down to 120, more skulls, fewer single bars |
+  | Jewel Puzzle, 60 s | 100 | 180 | 340 | 560 | 900 | - |
+  | Diss Practice, 60 s | 500 | 1,500 | 4,500 | 14,000 | 32,000 | - (the game's own pass is 5,000) |
+  | Rhythm, 40 s | 15 | 40 | 110 | 230 | 410 | - |
+  | DJ Fever, 40 s | 15 | 30 | 80 | 210 | 540 | - |
+  | Dance Steps, Beat Boxing, 40 s | 85 | 125 | 220 | 330 | 470 | - |
+  | Thought Bubbles, 60 s | 60 | 85 | 110 | 150 | 200 | Faster and bigger waves, three targets from round 5 |
+  | Catch | 45 | 55 | 59 | 64 | 74 | One more good item and two more bad, sooner and faster (`SPEEDS`, `INTERVALS`), through its three ways of moving |
 
-  A slow player gets 1 to 3 rounds; a good one 3 to 5 of the arena's, Diss Practice 1 to 10 (its scores swing most), and
-  about 10 of Reflex and Catch, more of Bubbles. Its words are `arcade_words.SYNONYMS`, 40 packs of ours, no word in two.
+  Rhythm, DJ Fever and Diss Practice depend most on the deal: one player's scores there can differ tenfold between rounds
+  (a ring that fills with bent notes, a combo lost early). New Rules' dial marks the first grade the target doesn't pass.
+  Catch's orbit kind is all but unplayable past a speed of about 400, so it barely gets faster. Thought Bubbles' words are `arcade_words.SYNONYMS`, 40 packs of ours, no word in two.
 - **New Rules' games** run the library's own code from the add-on (`Script.call_library`: the arguments, SAVE_RETURN, a jump
   to the game's entry). There's no one screen to complete, so `ArcadeSession.tick` takes the round's score from the panel as
   it closes. The tutorial offer and intro come in the first round only.

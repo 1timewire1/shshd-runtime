@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from exp_runtime import arcade
-from exp_runtime.arcade import ArcadeRun, ArcadeSession, ArcadeStore, FIRST_SCRIPT, GAMES, deal
+from exp_runtime.arcade import ArcadeRun, ArcadeSession, ArcadeStore, FIRST_SCRIPT, GAMES, climb, deal
 from exp_runtime.arcade_words import SYNONYMS, THEMES
 from exp_runtime.hss_services import check_round
 from exp_runtime.menu import MenuState
@@ -102,6 +102,31 @@ class CurveTests(unittest.TestCase):
             targets = [game.target(number) for number in range(1, 60)]
             self.assertEqual(targets, sorted(set(targets)), game.key)
 
+    def test_a_target_climbs_through_its_marks_and_on_past_them(self):
+        target = climb(((1, 10), (3, 30), (5, 100)), 5)
+        self.assertEqual([target(number) for number in (1, 2, 3, 4, 5, 6)], [10, 20, 30, 65, 100, 135])
+
+    def test_an_arenas_dial_marks_the_grade_its_round_asks_for(self):
+        for key in ('rhythm', 'dj_fever', 'dance_steps', 'beat_boxing'):
+            game = GAMES[key]
+            for number in (1, 2, 5, 9, 30):
+                run = ArcadeRun(game, seed=5, round=number, played=1)
+                code = run.program(FIRST_SCRIPT).instructions
+                at = next(n for n, i in enumerate(code) if i.opcode == 0x29)
+                grade = code[at - len(game.arguments) - 1].operand
+                points = (0, *game.grades)
+                self.assertGreater(game.target(number), points[grade - 1], (key, number))
+                self.assertTrue(grade == 10 or game.target(number) <= points[grade], (key, number))
+
+    def test_catch_never_outruns_its_player(self):
+        """Its things come sooner and faster each round to a limit; past it nobody reached a target (2026-12-27)."""
+        game = GAMES['catch']
+        for mode in game.MODES:
+            for settings, sign in ((game.SPEEDS, 1), (game.INTERVALS, -1)):
+                first, step, last = settings[mode]
+                self.assertGreater(sign * (last - first), 0)
+                self.assertGreater(step, 0)
+
     def test_rounds_get_harder_down_to_a_floor(self):
         grid, memory = GAMES['word_grid'], GAMES['memory']
         for curve in (grid.board_ms, grid.bonus_ms, memory.letter_ms, GAMES['reflex'].flash_ms, GAMES['reflex'].hold_ms):
@@ -117,7 +142,8 @@ class RunTests(unittest.TestCase):
         self.directory = temporary.name
 
     def test_a_round_reached_leads_to_the_next(self):
-        for key, target in (('word_grid', 800), ('memory', 150)):
+        for key in ('word_grid', 'memory'):
+            target = GAMES[key].target(1)
             session, run = session_of(key, self.directory)
             self.assertEqual(session.pending.name, 'message_panel')
             self.assertEqual(session.engine.message_panel.title, 'Round 1')
@@ -133,15 +159,15 @@ class RunTests(unittest.TestCase):
     def test_a_target_missed_ends_the_run_and_play_again_starts_another(self):
         session, run = session_of('word_grid', self.directory)
         go_on(session)
-        finish(session, 900)
+        finish(session, 1100)
         first = run.seed
         go_on(session)
-        finish(session, 900)                                        # (round 2 asks for 1,000)
+        finish(session, 100)                                        # (round 2 asks for more)
         self.assertEqual(session.pending.name, 'choice')
         self.assertEqual(session.pending.details['options'], ['Play Again', 'Done'])
-        self.assertIn('Round 2: 900 of 1,000 points', session.pending.details['text'])
-        self.assertIn('Total: 1,800\nA new best!', session.pending.details['text'])
-        self.assertEqual(run.store.best('word_grid'), dict(round=2, total=1800))
+        self.assertIn(f'Round 2: 100 of {GAMES["word_grid"].target(2):,} points', session.pending.details['text'])
+        self.assertIn('Total: 1,200\nA new best!', session.pending.details['text'])
+        self.assertEqual(run.store.best('word_grid'), dict(round=2, total=1200))
         self.assertIsNone(run.store.run('word_grid'))
         go_on(session, 0)
         self.assertEqual(session.engine.message_panel.title, 'Round 1')

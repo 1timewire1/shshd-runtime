@@ -99,6 +99,16 @@ def shuffle(items, random):
         items[i], items[j] = items[j], items[i]
 
 
+def climb(knots, step):
+    """Each round's target through ((round, points), ...), straight between them and on past the last, in whole `step`s."""
+    def target(number):
+        for (a, low), (b, high) in zip(knots, knots[1:]):
+            if number <= b:
+                break
+        return round((low + (high - low) * (number - a) / (b - a)) / step) * step
+    return target
+
+
 class ArcadeGame:
     """One Endless game: `key`, its `title`, the round page's words, its rounds' settings and the call that plays one."""
     key = title = ''
@@ -108,9 +118,12 @@ class ArcadeGame:
     uses = ()                       # add-ons it plays fuller with (its own sounds) where the library has them
     pack = 0
     LOCATIONS = ()                  # the backgrounds its rounds go through
+    # Its targets (`climb`): what players of four levels score at rounds 3, 6, 10 and 15, about where each one's run ends
+    # (tools/endless_players.py, docs/MINIGAMES.md 8).
+    CLIMB, STEP = ((1, 100), (2, 200)), 10
 
     def target(self, number):
-        raise NotImplementedError
+        return climb(self.CLIMB, self.STEP)(number)
 
     def goal(self, number):
         raise NotImplementedError
@@ -141,8 +154,7 @@ class EndlessGrid(ArcadeGame):
     BOARDS = 24                     # a round's boards; past them they come round again
     BIG_ROUND = 5                   # 5 x 5 boards from here
 
-    def target(self, number):
-        return 800 + 200 * (number - 1)
+    CLIMB, STEP = ((1, 500), (3, 900), (6, 1300), (10, 2000), (16, 3200)), 50
 
     def board_ms(self, number):
         return max(6000, 10000 - 500 * max(0, number - 5))
@@ -183,8 +195,7 @@ class EndlessMemory(ArcadeGame):
         # (its '11 look, or SHS HD's word game art: desktop.shs11_renderer)
         return getattr(library, 'hd_ipa', None) is not None or library.addon('shs11') is not None
 
-    def target(self, number):
-        return 150 + 25 * (number - 1)
+    CLIMB, STEP = ((1, 90), (3, 130), (6, 210), (10, 290), (16, 350)), 10
 
     def letter_ms(self, number):
         return max(250, 570 - 30 * (number - 1))
@@ -222,8 +233,7 @@ class EndlessJewels(ArcadeGame):
     needs = 'Needs the X360 add-on'
     LOCATIONS = (26107,)
 
-    def target(self, number):
-        return 60 + 25 * (number - 1) + 25 * max(0, number - 10)
+    CLIMB, STEP = ((1, 100), (3, 180), (6, 340), (10, 560), (16, 900)), 10
 
     def goal(self, number):
         return f'Score {self.target(number):,} points in 60 seconds!'
@@ -245,8 +255,7 @@ class EndlessReflex(ArcadeGame):
               (4, 15, 35, 25, 15, 25), (4, 15, 30, 25, 15, 30), (4, 15, 30, 20, 15, 35), (3, 20, 25, 25, 10, 40),
               (3, 20, 35, 15, 10, 40), (3, 20, 35, 15, 10, 40))
 
-    def target(self, number):
-        return 350 + 25 * (number - 1)
+    CLIMB, STEP = ((1, 335), (3, 380), (6, 465), (10, 565), (16, 650)), 5
 
     def flash_ms(self, number):
         return max(120, 300 - 20 * (number - 1))
@@ -278,8 +287,7 @@ class EndlessDiss(ArcadeGame):
     needs = EndlessJewels.needs
     LOCATIONS = (26111, 26115, 26119)
 
-    def target(self, number):
-        return 5000 + 1000 * (number - 1) + 1000 * max(0, number - 5)
+    CLIMB, STEP = ((1, 500), (3, 1500), (6, 4500), (10, 14000), (16, 32000)), 500
 
     def goal(self, number):
         return f'Score {self.target(number):,} points in 60 seconds!'
@@ -300,15 +308,17 @@ class EndlessCatch(ArcadeGame):
              (111, 122, 'burgers', 'eggs'), (120, 148, 'footballs', "rivals' helmets"), (136, 140, 'cash', "X's"),
              (119, 279, 'flowers', 'snakes'), (152, 151, 'smiles', 'frowns'), (101, 164, 'apples', 'TVs'))
     MODES = (ORBIT, ANGLED, SIDEWAYS)
-    SPEEDS, INTERVALS = {ORBIT: 350, ANGLED: 330, SIDEWAYS: 265}, {ORBIT: 350, ANGLED: 520, SIDEWAYS: 450}
+    # Each way's speed and the ms between two things, then what a round adds to the one and takes off the other, to a limit.
+    # (Orbit's things come from all around: past about 400 nobody gets to them.)
+    SPEEDS = {ORBIT: (340, 3, 385), ANGLED: (330, 14, 540), SIDEWAYS: (265, 9, 400)}
+    INTERVALS = {ORBIT: (350, 8, 250), ANGLED: (520, 16, 300), SIDEWAYS: (450, 9, 330)}
     GOOD, BAD = 30, 20
     # The add-on's sizes of the pictures above.
     SIZES = {104: (34, 34), 163: (32, 39), 133: (29, 26), 165: (31, 37), 138: (28, 26), 156: (30, 31), 111: (30, 33),
              122: (38, 24), 120: (39, 25), 148: (34, 38), 136: (37, 31), 140: (34, 34), 119: (32, 37), 279: (32, 29),
              152: (30, 30), 151: (30, 30), 101: (30, 31), 164: (27, 33), 149: (42, 37)}
 
-    def target(self, number):
-        return 45 + 4 * (number - 1)
+    CLIMB, STEP = ((1, 45), (3, 55), (10, 64), (16, 74)), 1
 
     def goal(self, number):
         _, _, good, bad = self.PAIRS[(number - 1) % len(self.PAIRS)]
@@ -320,8 +330,10 @@ class EndlessCatch(ArcadeGame):
         good, bad, *_ = self.PAIRS[step % len(self.PAIRS)]
         items = [2, 4, good, self.GOOD + step, -2 if number <= 5 else -3, bad, self.BAD + 2 * step]
         sizes = [word for picture in (self.PLAYER, good, bad) for word in (picture, *self.SIZES[picture])]
-        script.call(BREW_CATCH, mode, self.target(number), max(150, self.INTERVALS[mode] - 20 * step),
-                    self.SPEEDS[mode] + 15 * min(step, 20), 50 if mode == ORBIT else 0, {ORBIT: 0, ANGLED: 65, SIDEWAYS: 25}[mode],
+        speed, faster, fastest = self.SPEEDS[mode]
+        interval, sooner, soonest = self.INTERVALS[mode]
+        script.call(BREW_CATCH, mode, self.target(number), max(soonest, interval - sooner * step),
+                    min(fastest, speed + faster * step), 50 if mode == ORBIT else 0, {ORBIT: 0, ANGLED: 65, SIDEWAYS: 25}[mode],
                     40 if mode == ANGLED else 0, self.PLAYER, script.table(items), script.table(sizes), 3,
                     script.table([1, self.target(number)]))
 
@@ -342,8 +354,7 @@ class EndlessBubbles(ArcadeGame):
               dict(spawn_points=[dict(x=.2, y=.45)], target_points=[dict(x=.5, y=1.), dict(x=1., y=.5)],
                    force_min=7500., force_max=15000.))
 
-    def target(self, number):
-        return 75 + 10 * (number - 1)
+    CLIMB, STEP = ((1, 60), (3, 85), (6, 110), (10, 150), (16, 200)), 5
 
     def goal(self, number):
         return (f'Match each thought bubble to the target that means the same!\n\nScore {self.target(number)} points in '
@@ -382,21 +393,18 @@ class EndlessArena(ArcadeGame):
     SECONDS = 40
     END_TEXT = "Time's up!"
 
-    def __init__(self, key, title, entry, arguments, intro, grades, more):
+    def __init__(self, key, title, entry, arguments, intro, grades, knots):
         self.key, self.title, self.entry, self.arguments, self.intro = key, title, entry, arguments, intro
-        self.grades, self.more = grades, more       # the points of each round's target, then how much more after the last
-
-    def target(self, number):
-        past = number - len(self.grades)
-        return self.grades[number - 1] if past <= 0 else self.grades[-1] + self.more * past
+        self.grades, self.CLIMB, self.STEP = grades, knots, 5
 
     def goal(self, number):
         return f'{self.intro}\n\nScore {self.target(number):,} points in {self.SECONDS} seconds!'
 
     def write(self, script, run):
-        # Its meter marks the grade the round asks for. The library marks two fewer the first time a game is played in a
-        # session, and adds two to the grade it gives back, which nothing here reads.
-        words = dict(target=min(10, run.round + 2) + (0 if run.played else 2), seconds=self.SECONDS, intro=script.text(self.title),
+        # Its dial marks the first grade the round's target doesn't pass. The library marks two fewer the first time a game is
+        # played in a session, and adds two to the grade it gives back, which nothing here reads.
+        grade = min(10, 1 + sum(points < self.target(run.round) for points in self.grades))
+        words = dict(target=grade + (0 if run.played else 2), seconds=self.SECONDS, intro=script.text(self.title),
                      end=script.text(self.END_TEXT))
         script.call_library(self.entry, [words.get(arg, arg) if isinstance(arg, str) else arg for arg in self.arguments])
 
@@ -405,18 +413,22 @@ def _sequence(table):
     return ('target', -1, 0, 3, 'seconds', 'intro', 'end', ('lib', table), ('lib', 32423), 7, ('lib', 32424), 3)
 
 
-# Each game's own marks for its grades 3 to 10 in 40 s (the library's data at 32094, 32060 and 32003).
-RHYTHM_GRADES = (50, 90, 150, 225, 325, 425, 550, 825)
-FEVER_GRADES = (90, 165, 265, 390, 540, 750, 1000, 1300)
-SEQUENCE_GRADES = (85, 120, 170, 220, 270, 360, 450, 560)
+# Each game's own marks for its grades 1 to 10 in 40 s (the library's data at 32094, 32060 and 32003; its dial's steps).
+RHYTHM_GRADES = (15, 25, 50, 90, 150, 225, 325, 425, 550, 825)
+FEVER_GRADES = (15, 40, 90, 165, 265, 390, 540, 750, 1000, 1300)
+SEQUENCE_GRADES = (15, 45, 85, 120, 170, 220, 270, 360, 450, 560)
+SEQUENCE_CLIMB = ((1, 85), (3, 125), (6, 220), (10, 330), (16, 470))
 GAMES = {game.key: game for game in (
     EndlessGrid(), EndlessMemory(), EndlessReflex(), EndlessJewels(), EndlessDiss(),
     EndlessArena('rhythm', 'Rhythm', 31473, ('target', -1, 2, 1, -1, 'seconds', 'intro', 'end'),
-                 'Hit the good notes, not the bent ones.', RHYTHM_GRADES, 200),
+                 'Hit the good notes, not the bent ones.', RHYTHM_GRADES,
+                 ((1, 15), (3, 40), (6, 110), (10, 230), (16, 410))),
     EndlessArena('dj_fever', 'DJ Fever', 30244, ('target', -1, 0, 0, 'seconds', 'intro', 'end'), 'Catch the notes, not the rest.',
-                 FEVER_GRADES, 300),
-    EndlessArena('dance_steps', 'Dance Steps', 28903, _sequence(32426), 'Follow the steps in order.', SEQUENCE_GRADES, 100),
-    EndlessArena('beat_boxing', 'Beat Boxing', 28903, _sequence(32427), 'Follow the beats in order.', SEQUENCE_GRADES, 100),
+                 FEVER_GRADES, ((1, 15), (3, 30), (6, 80), (10, 210), (16, 540))),
+    EndlessArena('dance_steps', 'Dance Steps', 28903, _sequence(32426), 'Follow the steps in order.', SEQUENCE_GRADES,
+                 SEQUENCE_CLIMB),
+    EndlessArena('beat_boxing', 'Beat Boxing', 28903, _sequence(32427), 'Follow the beats in order.', SEQUENCE_GRADES,
+                 SEQUENCE_CLIMB),
     EndlessBubbles(), EndlessCatch())}
 
 

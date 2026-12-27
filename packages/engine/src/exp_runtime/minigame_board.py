@@ -108,7 +108,7 @@ def _bubbles(game):
 def _arena(session, name):
     arena = session.engine.nr_arena
     if arena is None:
-        return dict(kind='nr_arena', ready=False, screen=name)
+        return dict(kind='nr_arena', screen=name, options=None, ready=False, said=[], score=0)
     details = session.pending.details
     said = [b[0] if isinstance(b, (list, tuple)) else b for b in arena.bubbles if b]
     strip = sorted((p.index, p.value) for p in arena.popups if p.kind == 3 and p.count > 0)
