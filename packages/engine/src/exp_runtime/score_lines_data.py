@@ -1039,6 +1039,7 @@ VERDICTS = {
     '84_Spike_Must_Graduate.exp': {'6a9e68356ad99bab': 29},
     '85_Howards_Summer_Bummer.exp': {'91a6b8287d6ce6d9': 37},
     '8_1_Spirit_Quest_SHS08.exp': {'fc354a68ac7389bb': -1},
+    '8_2_Beach_House_SHS08.exp': {'0bfde9ccf6977801': -1},
     '8_From_Europe_With_Love.exp': {'9a9941c560b598a9': -1},
     '9_1_A_New_Year_SHS08.exp': {'a26d6611a892892a': -1},
     '9_2_Football_Tryouts_SHS08.exp': {'1dd83a872eaf7490': -1, '202791331a3d2d7f': -1},
