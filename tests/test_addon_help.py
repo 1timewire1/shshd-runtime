@@ -87,6 +87,15 @@ class StoryTokenTests(unittest.TestCase):
                          'Dance Steps\n\ntap the items on the ring to match the sequences up top.')
         self.assertEqual(addon_help.library_line('press ok to start', CONTROLLER), 'press A to start')
         self.assertEqual(addon_help.library_line('press ok to start', MOUSE), 'click to start')
+        for line, kind, shown in (                              # (its tutorials': v1.2.3 smoke test)
+                ("this is the game 'arena'.\npress ok to continue.", MOUSE, "this is the game 'arena'.\nclick to continue."),
+                ('press ok now!', TOUCH, 'tap now!'), ('press ok to finish tutorial.', CONTROLLER, 'press A to finish tutorial.'),
+                ('press ok to start practice.', MOUSE, 'click to start practice.'),
+                ("for example, you'd select the heart by pressing '2'.", TOUCH,
+                 "for example, you'd select the heart by tapping it."),
+                ("to get heart, skull, skull you'd press '2', '1', '3'.  (or '2', '3', '1')", CONTROLLER,
+                 "to get heart, skull, skull you'd pick the heart, then each skull.")):
+            self.assertEqual(addon_help.library_line(line, kind), shown)
         self.assertEqual(addon_help.library_line('your score: 40', MOUSE), 'your score: 40')
         self.assertEqual(addon_help.library_line('', MOUSE), '')
 

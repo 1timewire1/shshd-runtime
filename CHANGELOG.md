@@ -33,8 +33,8 @@
   four Story Corrections put one in ("4: Paige's Thanksgiving Party" and three others). The Android app's fonts have no
   accents, so the letter now shows without one.
 - On a phone, a scene label no longer covers "Enter your name" (The Bright Lights): it goes up with the box.
-- King of Diss's and Dancing Queen's music games say "Click to start" (or Tap, or Press A) and how to pick the items,
-  instead of the phone's OK and number keys, as New Rules' other stories already did.
+- King of Diss's and Dancing Queen's music games and their tutorials say "Click to start" (or Tap, or Press A) and how to
+  pick the items, instead of the phone's OK and number keys, as New Rules' other stories already did.
 - In High School Story's bubble rounds with a third target, the score bar no longer covers that target's word.
 - **Smoother pause menu and Play popup on Android**: both redrew what they cover every frame, and the pause menu got
   slower each time it was opened. On a Moto g54 they went from about 35-40 frames a second to 50-60. Changing Aspect

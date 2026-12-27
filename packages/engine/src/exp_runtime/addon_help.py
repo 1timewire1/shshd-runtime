@@ -88,11 +88,15 @@ def story(text, kind=None):
     return _STORY_TOKEN.sub(lambda match: fill('{' + match.group(1) + '}', kind or current_input()), text)
 
 
-# New Rules' minigame library names the phone's keys in two lines that a story's own copy has reworded (newrules.INPUT_EDITS).
+# New Rules' minigame library names the phone's keys in lines that a story's own copy has reworded (newrules.INPUT_EDITS).
 # King of Diss, Dancing Queen and the Endless games run beside the library itself, so its lines are put the same way as they
-# show (2026-12-25).
+# show (2026-12-25). Only they show the library's tutorials, so those lines are here alone (v1.2.3 smoke test).
 LIBRARY_LINES = (
-    ('press ok to start', '$[tap] to start'),
+    ('press ok', '$[tap]'),                     # (to start, to continue, to finish tutorial, now!)
+    ('you select an item by pressing the number key that corresponds to the item.',
+     'you select an item by $[tapping it|clicking it or pressing its number key|moving to it with the d-pad and pressing A].'),
+    ("you'd select the heart by pressing '2'.", "you'd select the heart by $[tapping it|clicking it or pressing '2'|moving to it and pressing A]."),
+    ("you'd press '2', '1', '3'.  (or '2', '3', '1')", "you'd $[tap|click|pick] the heart, then each skull."),
     ('use the number keys 1 to 6 to select the items in the sequences shown up top.',
      '$[tap|click|pick] the items on the ring to match the sequences up top.'),
 )
