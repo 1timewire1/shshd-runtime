@@ -51,6 +51,17 @@ class AppScreenTests(unittest.TestCase):
         rects = [rect for rect, _ in self.screens.buttons]
         self.assertTrue(all(0 <= r.left and r.right <= 768 and 0 <= r.top and r.bottom <= 1024 for r in rects))
 
+    def test_the_backup_question_names_mini_game_scores_only_while_they_are_offered(self):
+        from exp_runtime.desktop_app_hd import AppOptions
+        options = object.__new__(AppOptions)
+        options.app = SimpleNamespace(games_with_libraries=lambda: ['shs', 'cod'])
+        options.back_up()                               # (Mini-Games is left out of v1.2.3: v1.2.3 smoke test)
+        self.assertNotIn('mini-game', options.ask[1])
+        mini_games.offer(True)
+        self.addCleanup(mini_games.offer, False)
+        options.back_up()
+        self.assertIn('Decision Trees, mini-game scores and names of', options.ask[1])
+
     def minigames(self, *rows, **values):
         values.setdefault('replay_rows', lambda: [])
         return app(self.root, screen='minigames', library=None, shell=None, focus_command=None,

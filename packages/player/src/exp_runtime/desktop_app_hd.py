@@ -614,7 +614,8 @@ class AppOptions:
 
     def back_up(self):
         """Back Up Progress: one file for both games (the first button), or a file for each."""
-        self.ask = ('Back Up Progress', f'The saved games, Decision Trees, mini-game scores and names of {self.titles()}: in one file, '
+        scores = ', mini-game scores' if mini_games.offered() else ''
+        self.ask = ('Back Up Progress', f'The saved games, Decision Trees{scores} and names of {self.titles()}: in one file, '
                     'or a file for each game?', ('Combined', 'Separate'),
                     (lambda: self.start_back_up(True), lambda: self.start_back_up(False)))
 
