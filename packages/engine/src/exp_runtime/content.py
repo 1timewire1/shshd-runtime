@@ -4,6 +4,7 @@ APKs, IPAs and episode ZIPs/RARs are opened as data only. No supplied native cod
 is executed, and archive paths are never used as output paths. Imported files use
 content-derived names.
 """
+from collections import OrderedDict
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
 from functools import lru_cache
@@ -26,7 +27,7 @@ from zlib import error as ZlibError
 from .exp import ContentError, ExpArchive, LazyExpArchive, Metadata, MAX_PAYLOAD
 from .decode.bytecode import decode_program
 from .games import GAMES, PROFILES, SHS_ANDROID, SHS_IOS, game_id
-from .addons import IDENTIFIER as ADDON_IDENTIFIER, addon_record
+from .addons import IDENTIFIER as ADDON_IDENTIFIER, RESOURCE as ADDON_RESOURCE, addon_record, record_from_bytes
 from .episode_languages import import_fields as language_fields
 from .episode_info import import_fields as info_fields
 from .episode_split import import_fields as split_fields, split_record, table_name
@@ -796,43 +797,79 @@ def import_game(apk_path: Path, episode_paths: list[Path], destination: Path, hd
             external = list(external)
             for index, path in enumerate(external):
                 report(f'episode {index + 1} of {len(external)}')
-                data = path.read_bytes()
-                declared = addon_record(ExpArchive(data))
-                if declared is not None and declared[0] == 'provides':
-                    held_addons.append((data, path.name, {}))
+                size = _input_size(path)
+                if size > MAX_ADDON_BYTES:
+                    raise ContentError(f'{path.name} exceeds the supported size')
+                # An add-on is streamed in below, never held here: past MAX_PAYLOAD nothing else may be, and
+                # _install_episodes refuses it if it isn't one.
+                data = None if size > MAX_PAYLOAD else path.read_bytes()
+                declared = None if data is None else addon_record(ExpArchive(data))
+                if data is None or declared is not None and declared[0] == 'provides':
+                    held_addons.append((_LargeInput(path, size), path.name, {}))
                     continue
                 sha = digest(data)
                 episode_record(data, path.name, dict(file=f'content/{sha}.exp'))
                 if 'file' in records[sha]:
                     (staged / records[sha]['file']).write_bytes(data)
-        if not records:
-            raise ContentError('No episodes found; supply episode EXP files')
-        store = _store_listing(episode_paths, game=source_game)
-        manifest = dict(format='exp-content-library', version=1, game=source_game, profile=profile,
-                        episodes=list(records.values()))
-        manifest[kind] = dict(file=f'content/{apk_hash}.{kind}', sha256=apk_hash,
-                              **(dict(app=app_info) if kind == 'ipa' else dict(native_sha256=native_hash)))
-        if hd_ipa_manifest is not None:
-            manifest['hd_ipa'] = hd_ipa_manifest
-        if catalog.entries:
-            manifest['episode_catalog'] = catalog.to_data()
-        if store is not None:
-            sha = digest(store)
-            (staged / 'content' / f'{sha}.json').write_bytes(store)
-            manifest['store'] = dict(file=f'content/{sha}.json', sha256=sha)
-        (staged / 'library.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-        if music_apk is not None:
-            with ContentLibrary(staged) as library:
-                library.add_music_apk(music_apk)
-                manifest = library.manifest
-        if held_addons:
-            # An add-on among the first files (Bulk Import's cod_episodes holding CoD's `chslim`, the g54 pass 2026-11-19:
-            # the whole CoD import failed on it) goes in as Add Episodes adds one.
-            with ContentLibrary(staged) as library:
-                library._install_episodes(iter(held_addons))
-                manifest = library.manifest
+            if not records:
+                raise ContentError('No episodes found; supply episode EXP files')
+            store = _store_listing(episode_paths, game=source_game)
+            manifest = dict(format='exp-content-library', version=1, game=source_game, profile=profile,
+                            episodes=list(records.values()))
+            manifest[kind] = dict(file=f'content/{apk_hash}.{kind}', sha256=apk_hash,
+                                  **(dict(app=app_info) if kind == 'ipa' else dict(native_sha256=native_hash)))
+            if hd_ipa_manifest is not None:
+                manifest['hd_ipa'] = hd_ipa_manifest
+            if catalog.entries:
+                manifest['episode_catalog'] = catalog.to_data()
+            if store is not None:
+                sha = digest(store)
+                (staged / 'content' / f'{sha}.json').write_bytes(store)
+                manifest['store'] = dict(file=f'content/{sha}.json', sha256=sha)
+            (staged / 'library.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+            if music_apk is not None:
+                with ContentLibrary(staged) as library:
+                    library.add_music_apk(music_apk)
+                    manifest = library.manifest
+            if held_addons:
+                # An add-on among the first files (Bulk Import's cod_episodes holding CoD's `chslim`, the g54 pass 2026-11-19:
+                # the whole CoD import failed on it) goes in as Add Episodes adds one.
+                with ContentLibrary(staged) as library:
+                    library._install_episodes(iter(held_addons))
+                    manifest = library.manifest
         staged.rename(destination)
     return manifest
+
+
+class PackageReads:
+    """shshd-runtime: what was unzipped from a library's game packages, the most recently used `limit` bytes of it. Kept
+    without a limit, a long sitting held everything it had shown or played, up to the packages' own size (about 140 MB for
+    SHS with HD). What is asked every frame stays."""
+    LIMIT = 32 * 1024 * 1024
+
+    def __init__(self, limit=LIMIT):
+        self.limit, self.held = limit, 0
+        self._data, self._lock = OrderedDict(), threading.Lock()
+
+    def get(self, key, read):
+        with self._lock:
+            if key in self._data:
+                self._data.move_to_end(key)
+                return self._data[key]
+        data = read()                               # (outside the lock: the slow part)
+        with self._lock:
+            if key in self._data:                   # (another thread read it meanwhile)
+                return self._data[key]
+            self._data[key] = data
+            self.held += len(data)
+            while self.held > self.limit and len(self._data) > 1:
+                self.held -= len(self._data.popitem(last=False)[1])
+        return data
+
+    def clear(self):
+        with self._lock:
+            self._data.clear()
+            self.held = 0
 
 
 class ContentLibrary:
@@ -969,7 +1006,7 @@ class ContentLibrary:
             raise ContentError(f'Invalid imported {self.kind.upper()}: {error}') from error
         self.episodes = m['episodes']
         self.base_members = _resource_members(self.apk.namelist(), self.asset_root, self.game_id)
-        self._android_resource_cache = {}
+        self._package_reads = PackageReads()
         for name in self.apk.namelist() if self.kind == 'apk' else ():
             if re.fullmatch(r'assets/Assets/audio/(music/[1-9][0-9]*\.mp3|sfx/[1-9][0-9]*\.wav)', name):
                 stem = Path(name).stem
@@ -1019,7 +1056,6 @@ class ContentLibrary:
         self._twins = None
         self._sd_portraits = None
         self.hd_ipa, self.hd_members = None, {}
-        self._hd_resource_cache = {}
         if 'hd_ipa' in m:
             try:
                 hd_path = self._content_file(m['hd_ipa'], '.ipa')
@@ -1034,7 +1070,7 @@ class ContentLibrary:
                 relative = name.removeprefix(HD_RESOURCE_PREFIX)
                 if name.startswith(HD_RESOURCE_PREFIX) and re.fullmatch(r'(0|[1-9][0-9]*)', relative):
                     self.hd_members[int(relative)] = name
-        self.shs_hd_art, self.shs_hd_members, self._shs_hd_cache = None, {}, {}
+        self.shs_hd_art, self.shs_hd_members = None, {}
         if 'shs_hd_art' in m:
             self._open_shs_hd_art(m['shs_hd_art'])
 
@@ -1057,9 +1093,8 @@ class ContentLibrary:
         """A resource of the SHS HD bundle linked to a CoD library as an art source, or None."""
         if resource_id not in self.shs_hd_members:
             return None
-        if resource_id not in self._shs_hd_cache:
-            self._shs_hd_cache[resource_id] = _zip_read(self.shs_hd_art, self.shs_hd_members[resource_id])
-        return self._shs_hd_cache[resource_id]
+        return self._package_reads.get(('shs_hd', resource_id), lambda: _zip_read(self.shs_hd_art,
+                                                                                  self.shs_hd_members[resource_id]))
 
     def cod_hd_common(self) -> bytes | None:
         """CoD's common frames at HD density (cod/hd_art.COMMON_FRAMES): SHS HD's pack 155 with those frames in
@@ -1248,13 +1283,11 @@ class ContentLibrary:
         return self._cached_hd_read(resource_id)
 
     def _cached_hd_read(self, hd_id: int) -> bytes:
-        """`hd_id`'s bytes from the HD ipa, decompressed once and kept for the life of this library: the ipa's
+        """`hd_id`'s bytes from the HD ipa, decompressed once and kept while in use (PackageReads): the ipa's
         own content never changes mid-session, but callers that only check a resource's presence (an
         `available()` gate re-evaluated every frame, e.g. `HdFootballRenderer.available()`) would otherwise
         re-read and re-`zlib`-decompress it from the zip archive on every single call."""
-        if hd_id not in self._hd_resource_cache:
-            self._hd_resource_cache[hd_id] = _zip_read(self.hd_ipa, self.hd_members[hd_id])
-        return self._hd_resource_cache[hd_id]
+        return self._package_reads.get(('hd', hd_id), lambda: _zip_read(self.hd_ipa, self.hd_members[hd_id]))
 
     def _content_path(self, record: dict, suffix: str) -> Path:
         """shshd-runtime: an imported file's path, its name checked but not its bytes (`_content_file` hashes the whole file),
@@ -1460,8 +1493,9 @@ class ContentLibrary:
         if found is None:
             found = ()
             if 'file' in record:
-                try:
-                    declared = addon_record(ExpArchive(self._content_file(record, '.exp').read_bytes()))
+                from .exp import read_file_resource
+                try:        # (resource 4 alone, as episode_presentation reads 3: every episode's is asked for)
+                    declared = record_from_bytes(read_file_resource(self._content_path(record, '.exp'), ADDON_RESOURCE))
                 except (ContentError, OSError):
                     declared = None
                 if declared is not None and declared[0] == 'requires':
@@ -1700,15 +1734,14 @@ class ContentLibrary:
         actually decoded -- see Desktop._chrome_image. Cached: the package never
         changes while open.
         """
-        if resource_id not in self._android_resource_cache:
+        def read():
             try:
-                data = _zip_read(self.apk, self.base_members[resource_id])
+                return _zip_read(self.apk, self.base_members[resource_id])
             except KeyError:
                 if resource_id not in self.music_members:
                     raise ContentError(f'{self.kind.upper()} resource {resource_id} is missing') from None
-                data = _zip_read(self.music_apk, self.music_members[resource_id])
-            self._android_resource_cache[resource_id] = data
-        return self._android_resource_cache[resource_id]
+                return _zip_read(self.music_apk, self.music_members[resource_id])
+        return self._package_reads.get(('base', resource_id), read)
 
     @property
     def missing_music_ids(self):

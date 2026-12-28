@@ -302,7 +302,7 @@ class DialogueRenderer:
         if getattr(self.resources, 'shown_doubled', lambda _: False)(asset_id):
             return image, (width / 2, height / 2)
         try:
-            android_size = _decoded_size(self.resources.android_asset(asset_id))
+            android_size = self.android_size(asset_id)
             hd_art = width > android_size[0] or height > android_size[1]
             return image, ((width / 2, height / 2) if hd_art else (width, height))
         except (ContentError, pygame.error, OSError, AttributeError):
@@ -972,6 +972,14 @@ class DialogueRenderer:
             ball = faded(ball, round(255 * alpha))
             self.wide.blit(ball, ball.get_rect(center=center))
 
+    def android_size(self, asset_id):
+        """The size of the APK's own picture, worked out once: the package never changes while open, and an indicator on
+        screen asks each frame."""
+        sizes = self.__dict__.setdefault('_android_sizes', {})
+        if asset_id not in sizes:
+            sizes[asset_id] = _decoded_size(self.resources.android_asset(asset_id))
+        return sizes[asset_id]
+
     def chrome_image(self, asset_id, density=1):
         """Like self.image(), but normalized back to the Android apparent
         size for small UI icons that have no HD-scale compensation of their
@@ -993,7 +1001,7 @@ class DialogueRenderer:
         if image is None:
             return None
         try:
-            android_size = _decoded_size(self.resources.android_asset(asset_id))
+            android_size = self.android_size(asset_id)
         except (ContentError, pygame.error, OSError):
             return image
         size = round(android_size[0] * density), round(android_size[1] * density)
@@ -1037,7 +1045,7 @@ class DialogueRenderer:
                 else:
                     frame = ImagePack.parse(data).images[0]
                     image = pygame.image.frombytes(frame.pixels, (frame.width, frame.height), frame.mode).convert_alpha()
-                width, height = _decoded_size(self.resources.android_asset(asset_id))
+                width, height = self.android_size(asset_id)
                 size = round(width * k), round(height * k)
                 found = image if image.get_size() == size else pygame.transform.smoothscale(image, size)
             except (ContentError, pygame.error, OSError, ValueError, IndexError) as error:

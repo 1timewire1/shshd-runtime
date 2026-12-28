@@ -65,6 +65,7 @@ def stored(state, set_key, key):
 class NamePages:
     def __init__(self, app, shell):
         self.app, self.shell = app, shell
+        self._names = None                      # (key, names)
         self.typing = False                     # whether this page turned text input on
 
     @property
@@ -72,7 +73,15 @@ class NamePages:
         return self.shell.pause
 
     def names(self):
-        return offered(self.app.library, self.app.data_scope('edit_names'), self.app.state)
+        """The names listed, kept while the episodes, the game open and the names' tables stay the same: Options asks each
+        frame whether there are any, and the scope walks every episode."""
+        library, state, view = self.app.library, self.app.state, getattr(self.app, 'game_view', None)
+        key = None
+        if hasattr(library, 'episodes_key'):
+            key = id(library), library.episodes_key(), view and view['key'], id(state), tuple(state.name_sets)
+        if key is None or self._names is None or self._names[0] != key:
+            self._names = key, offered(library, self.app.data_scope('edit_names'), state)
+        return self._names[1]
 
     def rows(self):
         return [(ROW + f'{set_key or ""}:{key}', label, 'named', stored(self.app.state, set_key, key) or default or NOT_NAMED)

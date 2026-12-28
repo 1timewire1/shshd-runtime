@@ -38,7 +38,7 @@ An import can hold addons and the episodes that need them together, in any order
 
 **Staged and bulk imports** take addons as they take episodes: put them under `shs_episodes` or `cod_episodes`, in any subfolder
 ([staged_import.py](../packages/engine/src/exp_runtime/staged_import.py)). The library they go to is the one that folder fills, so
-`chslim` goes under `cod_episodes`. A library's first import and a bulk import hold each add-on whole in memory while they work.
+`chslim` goes under `cod_episodes`. Every import copies an add-on in as it reads it, never holding it whole.
 
 **Sync Devices** sends them with the episodes ([below](#sync-devices)). The iOS and Android builds take them the same way.
 

@@ -734,6 +734,7 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
         }
         NotificationCenter.default.addObserver(self, selector: #selector(suspend), name: UIApplication.willResignActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(memoryShort), name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(audioInterrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
         verifying = ProcessInfo.processInfo.arguments.contains("--self-test")
         if verifying { requests.append(["operation": "verify"]) }
@@ -769,6 +770,10 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
         lastFrame = CACurrentMediaTime()
         requests.append(["operation": "active", "active": true])
         frame()
+    }
+    /// iOS is short of memory: the runtime lets its kept pictures go (ios.Host, `memory`) before the next frame.
+    @objc private func memoryShort() {
+        if !requests.contains(where: { $0["operation"] as? String == "memory" }) { requests.append(["operation": "memory"]) }
     }
     @objc private func audioInterrupted(_ note: Notification) {
         guard let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }

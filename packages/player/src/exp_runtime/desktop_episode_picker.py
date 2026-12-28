@@ -44,7 +44,7 @@ LOAD_SAVE_LABEL = 'Load Save'       # ...and, with a game saved by Save Progress
 LOAD_SAVE_WIDTH = 130               # (narrower than the others, so the three fit the card's foot)
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
 from .graphics import faded
-from .episode_picker import EpisodeInfo
+from .episode_picker import EpisodeInfo, PREVIEWS_KEPT
 from .episode_thumbnails import BUNDLE
 from .hd_layout import HdLayouts
 from .hd_ui import HdUi
@@ -460,7 +460,7 @@ class HdEpisodePicker(HdUi):
         for index, line in enumerate(lines):
             self.text(layer, line, points, x - 10, y - 12 + index * (points + 4))
 
-    _faces = None                   # {record id: (preview, saved screenshot, the tile's face made of them)}
+    _faces = None                   # {record id: (preview, saved screenshot, the tile's face made of them)}, the last shown
 
     def tile_image(self, record):
         """The tile's face at 2x: the preview, or preview above / saved screenshot below the zigzag."""
@@ -471,9 +471,10 @@ class HdEpisodePicker(HdUi):
         if shot is None:
             return preview
         if self._faces is None:
-            self._faces = {}
+            self._faces = OrderedDict()
         cached = self._faces.get(record['id'])
         if cached is not None and cached[0] is preview and cached[1] is shot:
+            self._faces.move_to_end(record['id'])
             return cached[2]
         face = pygame.Surface((TILE[0] * S, TILE[1] * S), pygame.SRCALPHA)
         face.fill((0, 0, 0, 255))
@@ -485,7 +486,16 @@ class HdEpisodePicker(HdUi):
         window.blit(bottom_mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
         face.blit(window, (0, BOTTOM_MASK_TOP * S))
         self._faces[record['id']] = (preview, shot, face)
+        self._faces.move_to_end(record['id'])
+        while len(self._faces) > PREVIEWS_KEPT:
+            self._faces.popitem(last=False)
         return face
+
+    def release_pictures(self):
+        """Let the tiles' kept pictures go (a device short of memory): each is made again when it's shown."""
+        self.model.release_previews()
+        self._faces = None
+        self.__dict__.pop('_pieces', None)
 
     def draw_tile(self, layer, record, x, y):
         shadow = self.shadow()
@@ -515,7 +525,7 @@ class HdEpisodePicker(HdUi):
     # smoke test, 2026-12-12). (Not with pygame: its blend onto a see-through picture darkens part-transparent edges.)
     PIECE_ORIGIN = (-16, -20)                        # points from the tile's top left: its shadow and caption fit
     PIECE_SIZE = (TILE_STEP + 24, TILE[1] + 46)
-    PIECES_KEPT = 300
+    PIECES_KEPT = PREVIEWS_KEPT
 
     def draw_tile_piece(self, layer, record, x, y):
         from .trophy_icon import shown

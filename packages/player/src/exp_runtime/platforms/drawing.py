@@ -1005,6 +1005,13 @@ class ImageAPI:
                 cls._from_bytes_held -= len(cls._from_bytes.pop(oldest)[0])
         return kept[1].copy()
 
+    @classmethod
+    def release_kept(cls):
+        """Let `frombytes`' pictures go (a device short of memory)."""
+        with _CACHE_LOCK:
+            cls._from_bytes.clear()
+            cls._from_bytes_held = 0
+
     @staticmethod
     def load(source, namehint=''):
         try:
@@ -1048,7 +1055,16 @@ class FrameEncoder:
         self.drawn = {}             # an op node's drawing (size, ops with its sources' identifiers) -> its identifier
         self.kept = OrderedDict()   # pictures not shown in the last frame -> their pixels, least recently shown first
         self.pictures = {}          # every picture the host holds -> its pixels
+        self.dropped = set()        # pictures `release_kept` let go: the next frame tells the host
         self.token = object()
+
+    def release_kept(self):
+        """Let the pictures go that no frame shows now (a device short of memory); one shown again is sent again."""
+        self.dropped.update(self.kept)
+        self.previous -= set(self.kept)
+        for identifier in self.kept:
+            self.pictures.pop(identifier, None)
+        self.kept.clear()
 
     def encode(self, surface):
         nodes, visited, drawn, same = [], set(), {}, {}
@@ -1097,7 +1113,7 @@ class FrameEncoder:
         root = visit(surface.snapshot())[0]
         for identifier in [identifier for identifier in self.kept if identifier in visited]:
             del self.kept[identifier]           # (shown again: no longer only kept)
-        released = []
+        released, self.dropped = sorted(self.dropped - visited), set()
         for identifier in sorted(self.previous - visited):
             if identifier in self.pictures and identifier not in self.kept:
                 self.kept[identifier] = self.pictures[identifier]

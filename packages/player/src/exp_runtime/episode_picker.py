@@ -2,6 +2,7 @@
 
 Rows come from episode_index.py; this module binds them to a library, its release variants and its images.
 """
+from collections import OrderedDict
 from dataclasses import dataclass
 from io import BytesIO
 import logging
@@ -23,6 +24,7 @@ from .addon_features import game_table
 
 DSI_TAG, DSI_MARK = 'SHSDSI', 'DSi'     # the list view's tag for episodes with the DSi's backgrounds (dsi_mark)
 TILE_PIXELS = (216 * S, 290 * S)  # the 216 x 290 point tile at the menus' scale (hd_scale)
+PREVIEWS_KEPT = 80                # the tiles whose pictures stay in memory (each up to 1 MB): several screens of them
 
 
 @dataclass(frozen=True)
@@ -119,7 +121,7 @@ class PickerModel:
         self.by_id = {r['id']: r for r in self.records}
         self.position = {r['id']: (row, column) for row, entry in enumerate(self.rows)
                          for column, r in enumerate(entry.episodes)}
-        self._previews = {}
+        self._previews = OrderedDict()  # {record id: its picture}, the last PREVIEWS_KEPT asked for
         self._preview_lock = threading.Lock()
         self._wanted = {}               # {record id: record} for the background thread, the newest asked for first
         self._dsi_wanted, self._dsi_thread = {}, None     # episodes the DSi tag waits on (dsi_mark)
@@ -406,15 +408,21 @@ class PickerModel:
     def preview(self, record):
         """The episode's preview as a 432 x 580 surface: the app's own image, else the generated title card, else
         the app's placeholder, else a flat card."""
-        cached = self._previews.get(record['id'])
+        cached = self._kept_preview(record['id'])
         if cached is not None:
             return cached
         return self._keep_preview(record, self._decode_preview(record))
 
+    def _kept_preview(self, record_id):
+        cached = self._previews.get(record_id)
+        if cached is not None:
+            self._previews.move_to_end(record_id)
+        return cached
+
     def preview_soon(self, record):
         """preview(), without the wait: None until the background thread has it. A phone took 34 ms a tile, on the
         drawing thread a freeze of 200 ms at each new row."""
-        cached = self._previews.get(record['id'])
+        cached = self._kept_preview(record['id'])
         if cached is not None:
             return cached
         with self._preview_lock:
@@ -454,6 +462,8 @@ class PickerModel:
                 return
             self._wanted.pop(record_id, None)
             self._wanted[record_id] = record
+            while len(self._wanted) > PREVIEWS_KEPT:        # (tiles long scrolled past: asked for again if shown)
+                self._wanted.pop(next(iter(self._wanted)))
             if self._decoder is None:           # it ends when it runs out, so a picker left behind holds no thread
                 self._decoder = threading.Thread(target=self._decode_wanted, name='episode-previews', daemon=True)
                 self._decoder.start()
@@ -474,6 +484,8 @@ class PickerModel:
             with self._preview_lock:
                 if self._decoding == record_id:
                     self._decoded[record_id] = image
+                    while len(self._decoded) > PREVIEWS_KEPT:
+                        self._decoded.pop(next(iter(self._decoded)))
                 self._decoding = None
 
     def _decode_preview(self, record):
@@ -500,7 +512,16 @@ class PickerModel:
         else:
             image = image.convert()
         self._previews[record['id']] = image
+        self._previews.move_to_end(record['id'])
+        while len(self._previews) > PREVIEWS_KEPT:
+            self._previews.popitem(last=False)
         return image
+
+    def release_previews(self):
+        """Let every picture go (a device short of memory); a tile shown again reads its own."""
+        self._previews.clear()
+        with self._preview_lock:
+            self._decoded.clear()
 
     @staticmethod
     def _read(path):

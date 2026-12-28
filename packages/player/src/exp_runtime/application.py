@@ -35,7 +35,7 @@ from .animation_curves import ease_in_out
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
 from .desktop_pause_hd import HdPauseMenu
 from .desktop_menu import MenuRenderer
-from .episode_picker import PickerModel
+from .episode_picker import PickerModel, PREVIEWS_KEPT
 from . import episode_thumbnails, frame_log
 from .languages import TITLE_LANGUAGES
 from .launcher import APP_NAME
@@ -232,6 +232,22 @@ def size_text(size):
         if size >= scale:
             return f'{size / scale:.1f} {unit}'
     return f'{size} bytes'
+
+
+def progress_answer(app, name, library, kept, work):
+    """A question about every episode's progress (which are finished, when each was played), its answer kept while the
+    library's episodes and `kept`, the set or dict it is asked of, stay the same: a list sorted by one asks each frame.
+    The caller gets a copy of its own."""
+    if not hasattr(library, 'episodes_key') or not hasattr(app, '__dict__'):
+        return work()
+    answers = app.__dict__.setdefault('_progress_answers', {})
+    key = library.episodes_key()
+    held = answers.get((name, id(library)))
+    if held is None or held[0] != key or held[1] != kept:
+        if len(answers) > 24:                       # (libraries let go since)
+            answers.clear()
+        held = answers[name, id(library)] = key, kept.copy(), work()
+    return held[2].copy()
 
 
 def library_answer(method):
@@ -3249,6 +3265,8 @@ class Application:
             ids = [e['id'] for e in self.library.episodes]
             try:
                 present = {entry.name for entry in os.scandir(state.library.directory / 'saves')}
+            except FileNotFoundError:
+                present = set()                 # (nothing played yet: no folder)
             except (OSError, AttributeError):
                 present = None
             if present is not None:
@@ -3267,14 +3285,16 @@ class Application:
         (`carries`, `follows`: content.progress_ids): the lists show their play icon green (owner, 2026-11-19)."""
         library, state = library or self.library, state or self.state
         done = state.finished
-        return {e['id'] for e in library.episodes if e['id'] in done or done.intersection(progress_ids(e))}
+        return progress_answer(self, 'finished', library, done, lambda: {
+            e['id'] for e in library.episodes if e['id'] in done or done.intersection(progress_ids(e))})
 
     def trophy_ids(self, library=None, state=None):
         """C4: the library's episodes whose best-score trophy was earned (State.trophies), a newer copy by the copies it
         replaced (`carries`), as finished_ids."""
         library, state = library or self.library, state or self.state
         done = getattr(state, 'trophies', set())
-        return {e['id'] for e in library.episodes if e['id'] in done or done.intersection(progress_ids(e))}
+        return progress_answer(self, 'trophies', library, done, lambda: {
+            e['id'] for e in library.episodes if e['id'] in done or done.intersection(progress_ids(e))})
 
     def trophy_eligible(self, library=None):
         """C4: the library's episodes that can earn a best-score trophy (score_lines_data.TROPHY, by file name), for Show
@@ -3603,17 +3623,36 @@ class Application:
         played[record_id] = time.time()
         self._attempt(self.state.persist)
 
+    def release_memory(self):
+        """Let go of what is only kept to be quick (the device is short of memory): the lists' pictures, the episode
+        classes' and packages' reads, the line counts' sets. All of it is made again when it's asked for."""
+        release = getattr(self.picker, 'release_pictures', None)
+        if release is not None:
+            release()
+        self.shot_cache.clear()
+        library = self.library
+        if library is not None:
+            reads = getattr(library, '_package_reads', None)
+            if reads is not None:
+                reads.clear()
+            from .unread import release_counts
+            release_counts(library)
+        episode_thumbnails.release_episode_caches()         # (ends with a collection)
+
     def played_times(self, library=None, state=None):
         """F3: {library id: last played} of the library's episodes, a newer copy by the latest of the copies it replaced
         (`carries`, `follows`), as trophy_ids."""
         library, state = library or self.library, state or self.state
         played = getattr(state, 'played', {}) or {}
-        out = {}
-        for record in library.episodes:
-            times = [played[key] for key in (record['id'], *progress_ids(record)) if key in played]
-            if times:
-                out[record['id']] = max(times)
-        return out
+
+        def times():
+            out = {}
+            for record in library.episodes:
+                found = [played[key] for key in (record['id'], *progress_ids(record)) if key in played]
+                if found:
+                    out[record['id']] = max(found)
+            return out
+        return progress_answer(self, 'played', library, played, times)
 
     def airing_name(self):
         """The name of Now Airing's button: an add-on game's Story Order where its lists by kind have one (owner,
@@ -3670,6 +3709,8 @@ class Application:
             except (pygame.error, OSError):
                 return None
             cached = self.shot_cache[record['id']] = (stamp, image)
+            while len(self.shot_cache) > PREVIEWS_KEPT:
+                self.shot_cache.pop(next(iter(self.shot_cache)))
         return cached[1]
 
     def save_screenshot(self):

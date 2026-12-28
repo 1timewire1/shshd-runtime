@@ -98,10 +98,12 @@ def requires_bytes(requires):
 
 def addon_record(archive):
     """The archive's normalized record (see `normalize`), None without one. Raises ContentError for a malformed one."""
-    if RESOURCE not in archive.entries:
-        return None
-    data = archive.read(RESOURCE)
-    if not data.startswith(MAGIC):
+    return record_from_bytes(archive.read(RESOURCE)) if RESOURCE in archive.entries else None
+
+
+def record_from_bytes(data):
+    """Resource 4's bytes as its normalized record; None for no bytes, or another file's resource 4."""
+    if not data or not data.startswith(MAGIC):
         return None
     try:
         return normalize(json.loads(data[len(MAGIC):]))

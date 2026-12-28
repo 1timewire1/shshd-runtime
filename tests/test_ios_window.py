@@ -95,6 +95,29 @@ class IosWindowTests(unittest.TestCase):
             host.request(dict(operation='frame', elapsed=16, view_report=dict(app_state=1, root=dict(sublayers=3))))
         self.assertTrue(any('iOS view: {"app_state": 1, "root": {"sublayers": 3}}' in line for line in logged.output))
 
+    def test_a_memory_warning_lets_the_kept_pictures_go(self):
+        """iOS's memory warning reaches the host as `memory` (EXPRuntimeApp.swift); a picture shown again is sent again."""
+        host = self.host()
+        image, encoder = host.backend.image, host.encoder
+        host.request(dict(operation='frame', elapsed=16))
+        picture = image.frombytes(bytes(4 * 4 * 4), (4, 4), 'RGBA')
+        host.app.window.blit(picture, (0, 0))
+        encoder.encode(host.app.window)
+        encoder.encode(image.frombytes(bytes(range(16)), (2, 2), 'RGBA'))
+        kept = set(encoder.kept)
+        self.assertTrue(kept and image._from_bytes)
+        host.app.release_memory = lambda: self.released.append(1)
+        self.released = []
+        with self.assertLogs(level='WARNING') as logged:
+            sent = host.request(dict(operation='memory'))['frame']
+        self.assertEqual((self.released, image._from_bytes_held), ([1], 0))
+        self.assertTrue(any('memory warning' in line for line in logged.output))
+        self.assertTrue(kept <= set(sent['release']) | {node['id'] for node in sent['nodes']}, sent['release'])
+        self.assertFalse(kept & set(encoder.kept))
+        swift = (Path(__file__).resolve().parents[1] / 'ios' / 'EXPRuntime' / 'EXPRuntimeApp.swift').read_text('utf-8')
+        self.assertIn('didReceiveMemoryWarningNotification', swift)
+        self.assertIn('"operation": "memory"', swift)
+
     def test_the_hd_menus_draw_at_the_screens_resolution(self):
         """The window is the view's pixel size (Swift's first frame sends it): the HD menus' layers are 2x where the
         frame is shown well over its 768 x 1024 points (a Retina iPad, either way up; a phone), 1x where it is not."""

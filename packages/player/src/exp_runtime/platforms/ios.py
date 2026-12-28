@@ -447,6 +447,12 @@ class Host:
             if self.update_future is not None and not self.update_future.done():
                 self.update_future.set_result(message.get('payload'))
             self.update_future = None
+        elif operation == 'memory':
+            # iOS says memory is short, before it closes the app (it did three times: previews, skins, line counts).
+            logging.warning('iOS memory warning: the kept pictures are let go')
+            self.encoder.release_kept()
+            self.backend.image.release_kept()
+            self.app.guarded('memory', self.app.release_memory)
         elif operation == 'active':
             self.active(bool(message['active']))
         elif operation == 'close':

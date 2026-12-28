@@ -30,6 +30,7 @@ import logging
 import re
 import struct
 import threading
+from collections import OrderedDict
 from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
@@ -544,10 +545,46 @@ def _path(library, record):
     return Path(library.directory) / 'derived' / f'unread-{COUNT_VERSION}-{record["id"]}.bin'
 
 
+class _Counts:
+    """A library's counts, {record id: Count}: each kept as its file has it (`encode`: 7-17 KB), the last DECODED asked for
+    as their sets too (about 0.2 MB each). Its users hold `_lock`."""
+    DECODED = 32
+
+    def __init__(self):
+        self.packed, self.decoded = {}, OrderedDict()
+
+    def __contains__(self, record_id):
+        return record_id in self.packed
+
+    def __setitem__(self, record_id, count):
+        self.packed[record_id] = encode(count)
+        self._keep(record_id, count)
+
+    def get(self, record_id):
+        count = self.decoded.get(record_id)
+        if count is None and record_id in self.packed:
+            count = decode(self.packed[record_id])
+        if count is not None:
+            self._keep(record_id, count)
+        return count
+
+    def _keep(self, record_id, count):
+        self.decoded[record_id] = count
+        self.decoded.move_to_end(record_id)
+        while len(self.decoded) > self.DECODED:
+            self.decoded.popitem(last=False)
+
+
+def release_counts(library):
+    """Let the counts' sets go (a device short of memory): their packed form makes one again."""
+    with _lock:
+        _held(library).decoded.clear()
+
+
 def _held(library):
     held = getattr(library, '_unread_counts', None)
     if held is None:
-        held = {}
+        held = _Counts()
         try:
             library._unread_counts = held
         except AttributeError:

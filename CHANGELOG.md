@@ -22,6 +22,14 @@
 - **Josh dances behind the deck** in New Rules' musical arena games with Use X360 Arena Skin on, as in the X360's Diss
   Practice: Rhythm, DJ Fever and the stories' own music games. It needs the X360 animations add-on.
 
+### Changed
+
+- Less memory in a long sitting, on phones and iPad above all: only the last 80 episode pictures, the last 32 MB read from
+  the game's own files and the line counts in their packed form are kept. A first import copies a large add-on in as it
+  reads it. iPad and iPhone: when iOS says memory is short, the app lets go of what it only keeps to be quick.
+- With hundreds of episodes, Options and lists sorted by Trophies, Unread or Recently Played no longer go through every
+  episode each frame, and which add-ons episodes need is found without reading each file whole.
+
 ### Security
 
 - A story's link opens web pages only, on every platform. A post on Faceplace's wall handed its link to the computer as
