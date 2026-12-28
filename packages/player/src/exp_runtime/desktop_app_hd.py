@@ -179,8 +179,11 @@ class AppCard(HdPauseMenu):
         return self.button(layer, (left, top, *BUTTON_SIZE), orange=False, lit=lit, arrow=True)
 
     def wrap(self, text, points, width):
-        """`text` as lines of at most `width` points, broken at spaces."""
+        """`text` as lines of at most `width` points, broken at spaces; kept (the chooser asks for the same few each frame)."""
         font, lines = self.font(points), []
+        kept, key = self.__dict__.setdefault('_wrapped', {}), (text, width, id(font))
+        if key in kept:
+            return list(kept[key][1])
         for paragraph in text.split('\n'):
             line = ''
             for word in paragraph.split(' '):
@@ -191,6 +194,9 @@ class AppCard(HdPauseMenu):
                 else:
                     line = trial
             lines.append(line)
+        if len(kept) >= 200:
+            kept.clear()
+        kept[key] = font, tuple(lines)
         return lines
 
 
@@ -1639,12 +1645,17 @@ class AppScreens:
         lines above Normal (two at it), no larger than their longest word allows."""
         if menu_text.scale() <= 1:
             return TILE_POINTS, TILE_PITCH, 2, TILE_H
+        key = menu_text.scale(), width, tuple(title for _, title, _ in tiles)
+        kept = self.__dict__.get('_tile_text')            # (measured afresh each frame it took 8 ms on the g54)
+        if kept is not None and kept[0] == key:
+            return kept[1]
         words = [word for _, title, _ in tiles for word in title.split(' ')]
         with menu_text.at(menu_text.largest(lambda: max(
                 self.card.font(menu_text.small(TILE_POINTS)).size(word)[0] / S for word in words) <= width - 4)):
             points, pitch = menu_text.small(TILE_POINTS), menu_text.small(TILE_PITCH)
         lines = min(3, max(len(self.card.wrap(title, points, width - 4)) for _, title, _ in tiles))
-        return points, pitch, lines, TILE_H + max(0, round(lines * pitch - 2 * TILE_PITCH))
+        self._tile_text = key, (points, pitch, lines, TILE_H + max(0, round(lines * pitch - 2 * TILE_PITCH)))
+        return self._tile_text[1]
 
     def draw_tiles(self, app, layer, tiles, top, *, row=None):
         """The grid of `tiles` from `top`; returns the y under it. With `row` (the chooser's: (column width, scroll x,

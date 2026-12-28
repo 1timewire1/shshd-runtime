@@ -523,6 +523,10 @@ class HdEpisodeList(HdEpisodePicker):
         size = menu_text.px(TITLE_SIZE)
         if self.measure(title, size) <= width:
             return size, [title]
+        # (one just too long: a line a little smaller, down to the two lines' size, not that size at once)
+        for points in range(int(size), TWO_LINE_SIZE - 1, -1):
+            if self.measure(title, points) <= width:
+                return points, [title]
         size = min(size, TWO_LINE_SIZE)
         for points in (size, size - 2, size - 4):
             lines = self.wrap(title, points, width)

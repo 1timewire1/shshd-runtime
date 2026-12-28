@@ -7,6 +7,7 @@ os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 import pygame
 
 from exp_runtime import menu_text, text_size
+from exp_runtime.desktop_episode_list_hd import TITLE_SIZE
 import test_app_hd
 import test_episode_list_hd
 import test_pause_hd
@@ -87,6 +88,18 @@ class PageTests(unittest.TestCase):
                    for size, buttons in self.layouts('options').items()}
         self.assertTrue(heights['small'] < heights['normal'] < heights['large'] <= heights['extra_large'], heights)
 
+    def test_a_line_is_drawn_once_while_it_shows(self):
+        self.menu.scale = self.module.S
+        renders = []
+        font = SimpleNamespace(render=lambda text, _smooth, color: renders.append((text, color)) or pygame.Surface((4, 4)))
+        first = self.menu.kept_line(font, 'A line', (1, 2, 3))
+        self.assertIs(self.menu.kept_line(font, 'A line', (1, 2, 3)), first)
+        self.assertIsNot(self.menu.kept_line(font, 'A line', (9, 9, 9)), first)       # (another colour: Dark Mode)
+        for n in range(self.menu.LINES_KEPT):
+            self.menu.kept_line(font, str(n), (1, 2, 3))
+        self.assertEqual(len(self.menu._lines), self.menu.LINES_KEPT)
+        self.assertIsNot(self.menu.kept_line(font, 'A line', (1, 2, 3)), first)       # (dropped: drawn again)
+
     def test_a_word_wider_than_its_line_is_broken_and_keeps_its_link(self):
         font = SimpleNamespace(size=lambda text: (len(text) * 10 * self.module.S, 20))
         address = 'www.example.com/' + 'a' * 40
@@ -112,6 +125,10 @@ class EpisodeListTests(unittest.TestCase):
             self.assertLessEqual(len(lines), 2)
             self.assertTrue(all(self.list.measure(line, points) <= 430 for line in lines))
             self.assertEqual(self.list.title_lines('Prom Night', 430)[1], ['Prom Night'])
+        size = menu_text.px(TITLE_SIZE)                  # (one just too long shrinks by what it needs, on one line)
+        points, lines = self.list.title_lines('Prom Night', self.list.measure('Prom Night', size) - 4)
+        self.assertEqual(lines, ['Prom Night'])
+        self.assertTrue(size - 3 <= points < size, points)
 
     def test_a_new_size_lays_the_list_out_afresh(self):
         self.addCleanup(menu_text.set_size, 'normal')

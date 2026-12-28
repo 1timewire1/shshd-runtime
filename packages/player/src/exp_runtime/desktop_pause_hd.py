@@ -11,6 +11,7 @@ set had an iOS dark-mode tweak): rows alternate lavender-gray / pink down every 
 
 The layer is 2x supersampled (1536 x 2048) so the caller's resample stays sharp.
 """
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from functools import lru_cache
 import re
@@ -872,12 +873,28 @@ class HdPauseMenu:
     def text(self, layer, text, x, y, points, color=BLUE, *, center=False, font=None):
         if getattr(self, 'ui', None) is None:
             color = dark_mode.text_tone(color)
-        surface = (font or self.font(points)).render(text, True, color)
+        surface = self.kept_line(font or self.font(points), text, color)
         S = self.scale
         if center:
             x -= surface.get_width() / S / 2
         layer.blit(surface, (round(x * S), round(y * S)))
         return surface.get_height() / S
+
+    LINES_KEPT = 64                 # (a tall phone's help page shows about 40; a line is 0.1 to 0.3 MB)
+
+    def kept_line(self, font, text, color):
+        """`text` drawn, kept while it is among the last LINES_KEPT: a help page drew its 33 lines afresh each frame it scrolled
+        (31 fps on the g54, 2026-12-28), and the chooser its names and rows. Not to be drawn on."""
+        kept = self.__dict__.setdefault('_lines', OrderedDict())
+        key = id(font), text, tuple(color)
+        found = kept.get(key)
+        if found is None:
+            found = kept[key] = font, font.render(text, True, color)      # (with its font: an id is used again after it)
+            if len(kept) > self.LINES_KEPT:
+                kept.popitem(last=False)
+        else:
+            kept.move_to_end(key)
+        return found[1]
 
     def cap_offset(self, points, font=None):
         """Distance from a rendered line's top to the middle of its capitals."""
@@ -1660,7 +1677,8 @@ class HdPauseMenu:
                 # Each linked piece is underlined and tappable where it sits in its line (this player's own addition;
                 # a native text page's body never carries a link, see `LINK_PATTERN`).
                 prefix, spans = '', []              # [left, right, url]; a link's words join across their spaces
-                for index, word in enumerate(line):
+                linked = any(url is not None for word in line for _, url in word)
+                for index, word in enumerate(line if linked else ()):
                     if index:
                         prefix += ' '
                     for text, url in word:

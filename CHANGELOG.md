@@ -38,6 +38,7 @@
 - **Restore Progress** lists a backup made by a newer version greyed, with the reason, where it left it out.
 - When automatic saves keep failing (a full disk), the story says so. It was only written to the log.
 - An episode title too long for its row in a list takes two lines instead of ending in "...", at every size.
+- Help and information pages scroll about twice as smoothly on a phone.
 - A web address or folder path wider than a help or information page goes on to the next line.
 - In High School Story's look, the arrows, ticks and slider names on the blue rows of Options, and the file browser's names,
   are white (they were dark on dark). In Secret in the Shadows' look, the file browser's path can be read.
