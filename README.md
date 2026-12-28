@@ -153,7 +153,8 @@ Volume One are imported automatically.
   the right game and asks only when it can't tell.
 
 Select an episode in Play/Resume. Imported episodes and progress persist when
-you close the app. In Episodes On Demand, the button beside Back sorts the list
+you close the app. In the episode lists, the magnifier searches the titles. In Episodes On
+Demand, the button at the right sorts the list
 (Categories, A-Z, Recently Played, Reading Order, Trophies or Unread, each game
 its own), and a started episode shows how much of it you've read.
 

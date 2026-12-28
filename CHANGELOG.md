@@ -19,6 +19,10 @@
   help, questions and notices, the episode lists and info cards, the file browser and the game chooser's pages, in every look.
   Rows grow with their text, and a page or question that wouldn't fit at the size is drawn at the largest that does. Page
   titles, buttons and the main menu keep their size, and Small leaves the small print as it was. Each device keeps its own.
+- **Search** in the episode lists: the magnifier beside Back, in All Episodes and each game's Episodes On Demand and Now Airing.
+  Type part of a title, or a few words from it; capitals, accents and punctuation don't matter. What matches stays under its
+  own headings, in the list's sort. The x or Back brings the whole list back where it was. F opens it on a keyboard, and
+  Back / View / Share on a controller, which types on the on-screen keyboard.
 - **Edit Names** (Options › Data Management › Progress): the names you've typed that a game's other episodes use, such as
   The New Girl's or High School Story's player, listed with what each is now. Change one there instead of replaying the
   episode that asks; a paused story uses it from its next line. Each game has its own list, and a controller types with the

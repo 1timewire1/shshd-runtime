@@ -296,7 +296,8 @@ scrolled/resized pointer targets, and navigation back to the same list position.
 
 The categories above are the list's first sort, **Categories**. The sort button beside Back (2026-12-05,
 `episode_sorting.py`) also offers A-Z, Recently Played, Reading Order, Trophies and Unread, each game keeping its own;
-Reading Order's sources are in [EPISODE_READING_ORDER.md](EPISODE_READING_ORDER.md).
+Reading Order's sources are in [EPISODE_READING_ORDER.md](EPISODE_READING_ORDER.md). The magnifier beside it searches the titles
+([MAIN_MENU.md](MAIN_MENU.md), Search).
 
 Some EXPs hold several episodes behind a menu (a season's pack, a set). Split Packs (Data Management's Episodes page,
 v1.2.1) makes each story its own episode, with a category and place in the list (`pack_split.Story`); the survey of those packs and what was built

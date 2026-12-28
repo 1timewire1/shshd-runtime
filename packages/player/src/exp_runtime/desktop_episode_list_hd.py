@@ -44,6 +44,7 @@ from . import menu_text
 from .dark_mode import shade
 
 from .desktop_episode_picker import BACK_X, BUTTON_SIZE, BUTTON_Y, FRAME, HdEpisodePicker, S
+from .desktop_episode_search import CLOSE, HINT, KEY, NONE_FOUND, SEARCH, SearchableList
 from .desktop_main_hd import STRING_AIRING, STRING_DEMAND
 
 PANEL_MARGIN_X = 56
@@ -100,6 +101,10 @@ SORT_OPTION_WIDTH = 300         # the menu's own buttons
 SORT_COLUMN_GAP = 14            # six sorts (with Unread, ROADMAP 3.65) in two columns, this far apart and from the card's edges
 SORT_TICK_ROOM = 44             # a two-column button's label starts past the current sort's tick
 SORT_TITLE = 'Sort Episodes'
+# Search (ROADMAP 3.79; desktop_episode_search.py): the footer's magnifier, midway between Back and the sort button, and the
+# field over the rows
+SEARCH_BUTTON_WIDTH, SEARCH_BUTTON_CENTRE = 84, 365
+SEARCH_FIELD, SEARCH_GAP, SEARCH_TEXT = 52, 11, 24
 
 
 def sort_menu_rows(menu):
@@ -139,7 +144,7 @@ class EpisodeChoice:
             self.chosen.symmetric_difference_update({record_id})
 
 
-class HdEpisodeList(HdEpisodePicker):
+class HdEpisodeList(SearchableList, HdEpisodePicker):
     # Style, overridable like the tile grid's (desktop_cod_episodes.CodEpisodeList).
     TITLES = (STRING_DEMAND, STRING_AIRING)            # the card's title: by category / by airdate
     TITLE_COLOR, BORDER_COLOR = shade(PANEL_BORDER_COLOR, dark_mode.TITLE), PANEL_BORDER_COLOR
@@ -211,7 +216,12 @@ class HdEpisodeList(HdEpisodePicker):
         if self.card is not None:
             from .desktop_pause_hd import BORDER, FOOT, PANEL_W, PANEL_X
             top, header, bottom = self.card_layout()
-            return pygame.Rect(PANEL_X + BORDER, top + header + 1, PANEL_W - 2 * BORDER, bottom - FOOT - top - header - 1)
+            area = pygame.Rect(PANEL_X + BORDER, top + header + 1, PANEL_W - 2 * BORDER, bottom - FOOT - top - header - 1)
+            if self.search is not None:
+                area.top, area.height = area.top + self.search_height(), area.height - self.search_height()
+                if self.search.typing and self.search.keyboard is not None:
+                    area.height -= round(self.card.keys_height())
+            return area
         divider_y = PANEL_TOP + TITLE_HEIGHT
         return pygame.Rect(PANEL_MARGIN_X + PANEL_BORDER, divider_y + 2,
                            FRAME[0] - 2 * PANEL_MARGIN_X - 2 * PANEL_BORDER,
@@ -219,20 +229,24 @@ class HdEpisodeList(HdEpisodePicker):
 
     # ------------------------------------------------------------ layout
 
+    @staticmethod
+    def search_height():
+        """The search field's strip over the rows, in points."""
+        return menu_text.tall(SEARCH_FIELD) + 2 * SEARCH_GAP
+
     def entries(self):
         """[(top, height, row, record_or_None)] for every header and, if its row is expanded, its episodes; kept while
         the rows and what's folded stay the same (not while choosing: the tick lists filter by what they allow). All
         Episodes' 1,300 entries were built afresh two or three times a frame (owner, 2026-12-09: rough on the g54)."""
-        key = None
+        key, rows = None, self.shown_rows()
         if self.choosing is None:
-            rows = self.model.rows
-            key = (id(rows), len(rows), frozenset(self.expanded), menu_text.size())
+            key = (id(rows), len(rows), frozenset(self.expanded), self.finding(), menu_text.size())
             kept = self.__dict__.get('_entries')
             if kept is not None and kept[0] == key:
                 return kept[1]
         result, y = [], 0
         header_height, row_height = menu_text.tall(HEADER_HEIGHT), menu_text.tall(ROW_HEIGHT)
-        for row in self.model.rows:
+        for row in rows:
             episodes = self.row_episodes(row)
             if not episodes:
                 continue                # (only while choosing: a group with nothing to choose)
@@ -240,7 +254,7 @@ class HdEpisodeList(HdEpisodePicker):
                 result.append((y, header_height, row, None))
                 y += header_height
             # (an untitled group, an add-on game's flat On Demand list, has no header and so is never folded)
-            if row.key in self.expanded or not row.title:
+            if self.is_open(row):
                 for record in episodes:
                     result.append((y, row_height, row, record))
                     y += row_height
@@ -310,7 +324,11 @@ class HdEpisodeList(HdEpisodePicker):
 
     def pointer_up(self, point):
         command = super().pointer_up(point)
+        if command is not None and self.search is not None and pygame.touch_screen and command not in (SEARCH, CLOSE):
+            self.search.typing = False                  # (a tap on the list: a phone's keyboard goes)
         if command is not None and command[0] == 'toggle':
+            if self.finding():
+                return None                             # (what's found isn't folded)
             self.expanded.symmetric_difference_update({command[1]})
             self.clamp()
             return None
@@ -318,6 +336,11 @@ class HdEpisodeList(HdEpisodePicker):
             self.choosing.toggle(command[1])
             return None
         return command
+
+    def pointer_move(self, point):
+        super().pointer_move(point)
+        if self.search is not None and pygame.touch_screen and self.drag is not None and self.drag['mode'] is not None:
+            self.search.typing = False                  # (a finger scrolls the list: a phone's keyboard goes)
 
     def sortable(self):
         """Whether the footer has the sort button: On Demand's list of a game with sorts (PickerModel.sort), not a tick list
@@ -348,6 +371,7 @@ class HdEpisodeList(HdEpisodePicker):
     # ... and from a controller: its left face button, Backspace (gamepad.py), which the lists don't otherwise use
     # (owner, 2026-12-17; ROADMAP 3.74)
     SORT_BUTTON = pygame.K_BACKSPACE
+    SEARCH_KEYS = (pygame.K_f, pygame.K_TAB)        # Search: F, or a controller's Back / View / Share (gamepad.py)
 
     def key(self, key):
         if isinstance(self.alert, SortMenu):
@@ -360,10 +384,11 @@ class HdEpisodeList(HdEpisodePicker):
             return self.info_key()
         if key in (self.SORT_KEY, self.SORT_BUTTON) and self.sortable():
             return SORT_MENU
+        if key in self.SEARCH_KEYS and self.searchable():
+            return SEARCH
         if key not in (pygame.K_UP, pygame.K_DOWN, pygame.K_RETURN, pygame.K_SPACE):
             return None
-        episodes = [record for row in self.model.rows if row.key in self.expanded or not row.title
-                    for record in self.row_episodes(row)]
+        episodes = [record for row in self.shown_rows() if self.is_open(row) for record in self.row_episodes(row)]
         if (self.choosing is not None or self.locked is not None) and self.act_focus:
             # On the verb button: Enter presses it (a tick list's once something is ticked; a locked game's Add
             # Content always), Up goes back to the last row.
@@ -498,7 +523,7 @@ class HdEpisodeList(HdEpisodePicker):
                  else self.HEADER_COLOR)
         pygame.draw.rect(layer, color, (rect.x * S, rect.y * S, rect.width * S, rect.height * S))
         cx, cy = rect.x + 22, rect.centery
-        points = ([(cx - 5, cy - 3), (cx + 5, cy - 3), (cx, cy + 4)] if row.key in self.expanded
+        points = ([(cx - 5, cy - 3), (cx + 5, cy - 3), (cx, cy + 4)] if self.is_open(row)
                   else [(cx - 4, cy - 5), (cx - 4, cy + 5), (cx + 5, cy)])
         pygame.draw.polygon(layer, (255, 255, 255), [(round(px * S), round(py * S)) for px, py in points])
         title, size, small = row.title.upper(), menu_text.px(HEADER_TEXT), menu_text.small(COUNT_TEXT)
@@ -730,7 +755,8 @@ class HdEpisodeList(HdEpisodePicker):
         # percentage: ROADMAP 3.65).
         key = None
         if self.choosing is None and self.locked is None and not getattr(self.model.library, 'dsi_backgrounds', False):
-            key = (tuple(clip), self.scroll_y, self.keyboard and self.selected, frozenset(self.expanded), id(self.model),
+            key = (tuple(clip), self.scroll_y, self.keyboard and self.selected,
+                   (frozenset(self.expanded), self.search and self.search.words()), id(self.model),
                    id(self.saved), len(self.saved), id(self.finished), len(self.finished), id(self.trophies),
                    len(self.trophies), id(getattr(self, 'eligible', None)), self.show_trophies, id(self.card),
                    getattr(self.model, 'counted', 0), id(self.read_lines), dark_mode.on(), menu_text.size())
@@ -754,6 +780,9 @@ class HdEpisodeList(HdEpisodePicker):
                 else:
                     self.kept_row(layer, rows, record, rect, alternate)
             layer.set_clip(None)
+            if self.finding() and not self.shown_rows():
+                self.text(layer, NONE_FOUND, menu_text.px(TITLE_SIZE), list_rect.x, list_rect.y + 40,
+                          color=self.TEXT_ROW_COLOR, outline=False, width=list_rect.width, alpha=ROW_SUBTITLE_ALPHA)
             if key is not None and self.__dict__.get('_rows_last') == key:
                 self._rows = (key, layer.subsurface(clip).copy(), self.hits[first_hit:])
             self._rows_last = key
@@ -785,12 +814,66 @@ class HdEpisodeList(HdEpisodePicker):
                              pressed=self.pressed == SORT_MENU, width=SORT_BUTTON_WIDTH)
             if not dim:
                 self.hits.append((restore, SORT_MENU))
+        if self.searchable():
+            self.draw_search(layer, list_rect, restore.y, dim)
         if not dim:
             self.hits.append((back, ('back',)))
             if self.show_restore:
                 self.hits.append((restore, ('restore',)))
         self.draw_overlay(layer, strings)
         return layer
+
+    def draw_search(self, layer, area, button_y, dim):
+        """The footer's magnifier, and while a search is open its field over the rows (`area`) and a controller's keys under
+        them."""
+        button = pygame.Rect(SEARCH_BUTTON_CENTRE - SEARCH_BUTTON_WIDTH // 2, button_y, SEARCH_BUTTON_WIDTH, BUTTON_SIZE[1])
+        search = self.search
+        self.draw_button(layer, button.x, button.y, label=' ', width=button.width,
+                         pressed=self.pressed == SEARCH or (search is not None and search.typing))
+        ui = getattr(self, 'ui', None)
+        self.draw_magnifier(layer, button.centerx, button.centery - 1, 16,
+                            getattr(ui, 'PILL_TEXT', (255, 255, 255)) if ui is not None else (255, 255, 255))
+        hits = [(button, SEARCH)]
+        if search is not None:
+            card, ink = self.card, self.card.entry_ink()
+            strip = pygame.Rect(area.x, area.y - self.search_height(), area.width, self.search_height())
+            card.rect(layer, self.LIST_FILL, strip)
+            field = pygame.Rect(strip.x + 16, strip.y + SEARCH_GAP, strip.width - 32, strip.height - 2 * SEARCH_GAP)
+            card.rows_field(layer, field)
+            faint = tuple(round(a * .4 + b * .6) for a, b in zip(ink[:3], self.LIST_FILL[:3]))      # (a skin's rule may not show)
+            pygame.draw.rect(layer, faint, [v * S for v in field], max(1, 2 * S), border_radius=10 * S)
+            card.rect(layer, card.SEPARATOR_COLOR, (strip.x, strip.bottom - 1, strip.width, 1))
+            self.draw_magnifier(layer, field.x + 25, field.centery, 11, ink)
+            size, left, room = menu_text.px(SEARCH_TEXT), field.x + 46, field.width - 46 - 54
+            y = field.centery - card.cap_offset(size, self.font(size))
+            shown = search.query
+            while shown and self.measure(shown, size) > room:
+                shown = shown[1:]                       # (a long one's end, where the typing is)
+            self.text(layer, shown or HINT, size, left + (0 if shown else 4), y, color=ink, outline=False,
+                      alpha=255 if shown else 120)
+            if search.typing:
+                caret = left + (self.measure(shown, size) + 2 if shown else -2)
+                card.rect(layer, card.TITLE_COLOR, (caret, field.y + 11, 3, field.height - 22))
+            cross = pygame.Rect(field.right - 50, field.y, 50, field.height)
+            x, y, r = cross.centerx, cross.centery, 8
+            for a, b in (((x - r, y - r), (x + r, y + r)), ((x - r, y + r), (x + r, y - r))):
+                pygame.draw.line(layer, ink, (round(a[0] * S), round(a[1] * S)), (round(b[0] * S), round(b[1] * S)),
+                                 max(2, round(3 * S)))
+            hits += [(field, SEARCH), (cross, CLOSE)]
+            if search.typing and search.keyboard is not None:
+                card.draw_keys(layer, hits, area.bottom, search.keyboard, search.query, KEY)
+        if not dim:
+            self.hits.extend(hits)
+
+    @staticmethod
+    def draw_magnifier(layer, x, y, radius, color):
+        """A magnifying glass, its ring and handle centred on (x, y)."""
+        ring, width = radius * .72, max(2, round(radius * .3 * S))
+        cx, cy = x - radius * .25, y - radius * .25
+        pygame.draw.circle(layer, color, (round(cx * S), round(cy * S)), round(ring * S), width)
+        near, far = ring * .78, radius * 1.15
+        pygame.draw.line(layer, color, (round((cx + near) * S), round((cy + near) * S)),
+                         (round((cx + far) * S), round((cy + far) * S)), round(width * 1.3))
 
     def draw_message(self, layer):
         if isinstance(self.alert, SortMenu):

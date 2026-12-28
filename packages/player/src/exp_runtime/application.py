@@ -3634,7 +3634,7 @@ class Application:
             if wide:
                 self.picker.width = frame_shape.WIDE_MENU[0]
             if old is not None:
-                for name in ('selected', 'keyboard', 'popup', 'popup_focus', 'alert', 'bare', 'show_restore'):
+                for name in ('selected', 'keyboard', 'popup', 'popup_focus', 'alert', 'bare', 'show_restore', 'search'):
                     if hasattr(old, name):
                         setattr(self.picker, name, getattr(old, name))
                 if old.selected is not None:
@@ -4349,6 +4349,34 @@ class Application:
         with frame_log.section('flip'):
             flip_frame()
 
+    def open_list(self):
+        """The episode list on screen (a game's, or the chooser's), or None."""
+        if self.screen == 'picker':
+            return self.picker
+        choice = getattr(getattr(self, 'app_screens', None), 'choice', None) if self.screen == 'choice' else None
+        return None if choice is None else choice.picker
+
+    def search_tick(self):
+        """An episode list's search (desktop_episode_search): text input on while its field takes it, off under a message, a
+        window or a job."""
+        picker = Application.open_list(self)
+        kept = vars(self).get('search_input')
+        if kept is None:
+            if getattr(picker, 'search', None) is None:
+                return
+            from .desktop_episode_search import SearchInput
+            kept = self.search_input = SearchInput()
+        shell = self.shell
+        kept.tick(picker, bool(self.message or self.busy or self.update_prompt is not None
+                               or (shell is not None and shell.overlay_active)))
+
+    def search_command(self, command):
+        """The open list's search button, field, x or on-screen key."""
+        picker = Application.open_list(self)
+        picker.search_command(command)
+        if command == ('search',) and vars(self).get('search_input') is not None:
+            self.search_input.again()
+
     def open_name_pages(self):
         """Edit Names' pages (desktop_names.NamePages) once this game's menu has opened them, else None."""
         return getattr(getattr(self, 'shell', None), '__dict__', {}).get('_name_pages')
@@ -4408,6 +4436,11 @@ class Application:
                 self.shell.enter_main()
         self.buttons = []
 
+    def picker_covered(self):
+        """Whether the list on screen has a card over it: its info card, sort menu or New Game / Continue."""
+        picker = Application.open_list(self)
+        return bool(picker.alert or picker.popup)
+
     def back(self):
         if self.message:
             self.message = ''
@@ -4415,6 +4448,8 @@ class Application:
             self.shell.back()
         elif self.screen == 'picker' and self.shell is not None and self.shell.overlay_active:
             self.shell.close_window()
+        elif getattr(Application.open_list(self), 'search', None) is not None and not self.picker_covered():
+            Application.open_list(self).close_search()  # (the search first, then the list)
         elif self.screen == 'picker' and self.choice_kind is not None:
             self.leave_choice()
         elif self.app_options_open() and self.app_screens.options.step_back():
@@ -5468,6 +5503,7 @@ class Application:
         pages = Application.open_name_pages(self)
         if pages is not None:
             pages.tick()                    # Edit Names' field: text input on while it takes it
+        Application.search_tick(self)       # an episode list's search field: the same
         if self.job and self.job.done():
             job, kind = self.job, self.job_kind
             self.job = self.job_kind = None
@@ -5991,6 +6027,8 @@ class Application:
         command = None
         if self.shell is not None and self.shell.overlay_active:
             return self.shell_event(event)
+        if hasattr(picker, 'search_event') and picker.search_event(event):
+            return True
         if event.type == pygame.KEYDOWN:
             command = picker.key(event.key)
         elif event.type == pygame.MOUSEWHEEL:
@@ -6029,6 +6067,8 @@ class Application:
         picker, kind = self.picker, command[0]
         if kind == 'back':
             self.back()
+        elif kind in ('search', 'search_close', 'search_key'):
+            Application.search_command(self, command)
         elif kind == 'act' and self.choice_kind is not None and picker.choosing.can_act():
             self.choice_command()
         elif kind == 'restore':

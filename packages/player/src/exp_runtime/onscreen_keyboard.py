@@ -18,9 +18,9 @@ TOP, BOTTOM, LEFT, WIDTH = 246, 414, 8, 304     # the panel, in column units
 PAD, GAP = 7, 4
 
 
-def rows(allow_space=False):
+def rows(allow_space=False, shift=True):
     """The keys, row by row: QWERTY, as a console's keyboard (each row's width in key units: 10)."""
-    return [list('1234567890'), list('qwertyuiop'), list('asdfghjkl'), [SHIFT, *'zxcvbnm', ERASE],
+    return [list('1234567890'), list('qwertyuiop'), list('asdfghjkl'), [*([SHIFT] if shift else []), *'zxcvbnm', ERASE],
             [SPACE, DONE] if allow_space else [DONE]]
 
 
@@ -29,9 +29,9 @@ def widths(row):
     return [{SHIFT: 1.5, ERASE: 1.5, DONE: 4, SPACE: 6}.get(key, 1) for key in row]
 
 
-def geometry(allow_space=False):
+def geometry(allow_space=False, shift=True):
     """[(key, (x, y, w, h))] in column units, rows centred in the panel."""
-    grid = rows(allow_space)
+    grid = rows(allow_space, shift)
     unit = (WIDTH - 2 * PAD) / 10
     tall = (BOTTOM - TOP - 2 * PAD) / len(grid)
     keys = []

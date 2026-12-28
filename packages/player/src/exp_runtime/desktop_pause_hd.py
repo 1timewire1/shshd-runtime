@@ -1744,7 +1744,7 @@ class HdPauseMenu:
         save = ('pause_action', 'name_save')
         buttons.append((self.footer_action(layer, bottom, 'Save', lit=save in (state.focus, self.pressed)), save))
         if entry.keyboard is not None:
-            self.name_keys(layer, buttons, bottom + self.KEYS_GAP)
+            self.draw_keys(layer, buttons, bottom + self.KEYS_GAP, entry.keyboard, entry.draft, 'name_key')
 
     def entry_ink(self):
         color = self.TEXT_COLOR
@@ -1756,18 +1756,27 @@ class HdPauseMenu:
         inner = pygame.Rect(box.x + 2, box.y + 2, box.width - 4, box.height - 4)
         self.rect(layer, self.PAGE_BACKGROUND, inner, 8)
 
-    def name_keys(self, layer, buttons, top):
-        """The on-screen keyboard under the name page's card, as wide as the card, its keys in their own places."""
+    KEYS_BORDER = BLUE              # the on-screen keyboard's, as the card's
+
+    @staticmethod
+    def keys_height():
+        """How tall draw_keys' keyboard is, in points."""
+        from .onscreen_keyboard import BOTTOM, TOP, WIDTH
+        return (BOTTOM - TOP) * PANEL_W / WIDTH
+
+    def draw_keys(self, layer, buttons, top, keyboard, draft, command):
+        """The on-screen `keyboard` for `draft` from `top` down, as wide as the card, its keys in their own places, each
+        (`command`, its index): under the name page's card, and over a searched list's lower part (desktop_episode_search)."""
         from .onscreen_keyboard import BOTTOM, LEFT, TOP, WIDTH
-        keyboard, k = self.entry.keyboard, PANEL_W / WIDTH
+        k = PANEL_W / WIDTH
         place = lambda x, y, w, h: pygame.Rect(PANEL_X + (x - LEFT) * k, top + (y - TOP) * k, w * k, h * k)
-        self.rect(layer, BLUE if getattr(self, 'ui', None) is None else self.SEPARATOR_COLOR,
+        self.rect(layer, self.KEYS_BORDER if getattr(self, 'ui', None) is None else self.SEPARATOR_COLOR,
                   place(LEFT, TOP, WIDTH, BOTTOM - TOP), RADIUS)
         panel = place(LEFT, TOP, WIDTH, BOTTOM - TOP)
         self.rect(layer, self.PAGE_BACKGROUND, (panel.x + BORDER, panel.y + BORDER, panel.width - 2 * BORDER,
                                                 panel.height - 2 * BORDER), RADIUS - 4)
         ink = self.entry_ink()
-        for index, ((key, box), (label, enabled)) in enumerate(zip(keyboard.keys, keyboard.labels(self.entry.draft))):
+        for index, ((key, box), (label, enabled)) in enumerate(zip(keyboard.keys, keyboard.labels(draft))):
             box = place(*box)
             if index == keyboard.focus:
                 self.rect(layer, (255, 214, 102), box.inflate(8, 8), 11)
@@ -1780,7 +1789,7 @@ class HdPauseMenu:
                 surface.set_alpha(90)
             layer.blit(surface, (round(box.centerx * S - surface.get_width() / 2),
                                  round((box.centery - self.cap_offset(points)) * S)))
-            buttons.append((box, ('name_key', index)))
+            buttons.append((box, (command, index)))
 
     # -- dimming ----------------------------------------------------------
     @staticmethod

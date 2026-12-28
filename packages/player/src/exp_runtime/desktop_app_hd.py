@@ -1241,6 +1241,8 @@ class AppScreens:
         """The list's input, as the app's picker takes it: taps and drags, the wheel, keys; Back and the verb."""
         app, picker = self.app, self.choice.picker
         command = None
+        if hasattr(picker, 'search_event') and picker.search_event(event):
+            return True
         if event.type == pygame.KEYDOWN:
             command = picker.key(event.key)
         elif event.type == pygame.MOUSEWHEEL:
@@ -1253,6 +1255,9 @@ class AppScreens:
             command = picker.pointer_up(app.picker_point(event.pos))
         if command == ('back',) and picker.alert is not None and self.choice.kind == 'all':
             picker.alert = None                         # (the sort menu's back button)
+        elif command == ('back',) and getattr(picker, 'search', None) is not None:
+            app._click_sound()
+            picker.close_search()
         elif command == ('back',):
             app._click_sound()
             self.leave_choice()
@@ -1282,6 +1287,9 @@ class AppScreens:
         elif kind == 'sort':
             app._click_sound()
             choice.set_sort(command[1])
+        elif kind in ('search', 'search_close', 'search_key'):
+            app._click_sound()
+            app.search_command(command)
         elif kind == 'dismiss':
             picker.alert = None
         elif kind == 'info' and command[1] in choice.model.by_id:

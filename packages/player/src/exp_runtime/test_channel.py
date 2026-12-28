@@ -959,6 +959,16 @@ class Commands:
             return self._held_key(parts[0], float(parts[1]))
         return self._then_key(rest.strip())
 
+    def do_pad(self, rest):
+        """`pad BUTTON`: a controller's button pressed, by gamepad.BUTTONS' names (south, east, west, north, start, back, lb,
+        rb, up, down, left, right): the key it stands for, marked a controller's."""
+        from .gamepad import FACE_KEYS, OTHER_KEYS, key_event, menu_key
+        button = rest.strip().lower()
+        if button not in FACE_KEYS['south'] and button not in OTHER_KEYS:
+            return dict(ok=False, error=f'a button is one of {", ".join((*FACE_KEYS["south"], *OTHER_KEYS))}')
+        pygame.event.post(key_event(menu_key(button), button))
+        return self._settled(0.2)
+
     def _held_key(self, name, ms):
         code = KEYS.get(name)
         if code is None:
@@ -1626,7 +1636,7 @@ class Commands:
         self.app.command(found)
         return self._idle(600) if found[0] in ('file', 'folder') else self._settled(0.6)
 
-    PICKER_VERBS = ('tile', 'new', 'continue', 'load', 'delete', 'close', 'info', 'restore', 'back', 'sort')
+    PICKER_VERBS = ('tile', 'new', 'continue', 'load', 'delete', 'close', 'info', 'restore', 'back', 'sort', 'search')
 
     def do_picker(self, rest):
         """`picker`: the episode picker on screen (the tiles, Now Airing or On Demand): its rows, each episode's id,
@@ -1635,7 +1645,8 @@ class Commands:
         delete|close` presses the popup's New Game, Continue, Load Save (F6), Delete Save or back, `picker info TITLE|ID` its info
         button, `picker restore` the Restore button, `picker back` Back. `picker sort` presses On Demand's sort button
         (its menu opens: `window`), `picker sort categories|az|recent|reading|trophies|unread` picks that sort as the menu does (owner,
-        2026-12-05); the rows report each header's title, and `sort` names the list's sort."""
+        2026-12-05); the rows report each header's title, and `sort` names the list's sort. `picker search TEXT` types TEXT in
+        the list's search (opened if it isn't) in place of what's there, `picker search` closes it: the rows are then those found."""
         app = self.app
         chooser = getattr(getattr(app, 'app_screens', None), 'choice', None)
         if app.screen == 'choice' and getattr(chooser, 'kind', None) == 'all':
@@ -1656,12 +1667,13 @@ class Commands:
                      finished=r['id'] in getattr(app, 'finished', ()), info=bool(model.has_info(r)),
                      trophy=shown(mode, r['id'], trophies, eligible),     # (C4: what the row or tile draws)
                      read=percent(r, lines.get(r['id'])) if percent and app.picker_style != 'tile' else None)
-                for r in row.episodes]) for row in model.rows]
-            for row, shown_row in zip(rows, model.rows if hasattr(model, 'subtitle') else ()):
+                for r in row.episodes]) for row in self._list_rows(picker)]
+            for row, shown_row in zip(rows, self._list_rows(picker) if hasattr(model, 'subtitle') else ()):
                 for entry, record in zip(row['episodes'], shown_row.episodes):
                     entry['line'] = model.subtitle(record)          # (the row's second line: a sort's storyline...)
             return dict(ok=True, style=app.picker_style, rows=rows, selected=picker.selected,
-                        popup=picker.popup['id'][:12] if picker.popup else None, sort=getattr(model, 'sort', None))
+                        popup=picker.popup['id'][:12] if picker.popup else None, sort=getattr(model, 'sort', None),
+                        search=self._search_look(picker))
         if verb not in self.PICKER_VERBS:
             return dict(ok=False, error=f'picker is one of {", ".join(self.PICKER_VERBS)}')
         if verb == 'sort':
@@ -1676,6 +1688,8 @@ class Commands:
             return dict(result, sort=getattr(app.picker.model, 'sort', None))
         if self._window() is not None:
             return dict(ok=False, error='a window is open (`window`)')
+        if verb == 'search':
+            return (yield from self._search_list(picker, words[1] if len(words) > 1 else ''))
         if verb in ('new', 'continue', 'load', 'delete', 'close'):
             if not picker.popup:
                 return dict(ok=False, error='no New Game / Continue popup is open (`picker tile` on a saved episode)')
@@ -1702,9 +1716,30 @@ class Commands:
         result = yield from self._settled(0.8)
         return dict(result, pressed=list(command[:1]))
 
+    @staticmethod
+    def _list_rows(picker):
+        return picker.shown_rows() if hasattr(picker, 'shown_rows') else picker.model.rows
+
+    @staticmethod
+    def _search_look(picker):
+        search = getattr(picker, 'search', None)
+        return None if search is None else dict(text=search.query, typing=search.typing, keys=search.keyboard is not None)
+
+    def _search_list(self, picker, text):
+        """`picker search [TEXT]`, on a game's list or All Episodes."""
+        if not hasattr(picker, 'searchable') or not picker.searchable():
+            return dict(ok=False, error='this list has no search (All Episodes, Episodes On Demand or Now Airing)')
+        self.app.search_command(('search',) if text else ('search_close',))
+        if text:
+            picker.set_query('')
+            pygame.event.post(pygame.event.Event(pygame.TEXTINPUT, text=text))
+        result = yield from self._settled(0.4)
+        return dict(result, search=self._search_look(picker),
+                    found=sum(len(row.episodes) for row in self._list_rows(picker)))
+
     def _all_episodes(self, chooser, rest):
         """`picker` on the chooser's All Episodes (`press All Episodes`; ROADMAP 3.68): its rows (each episode's game and
-        second line too), `picker sort [reading|release|games|az]`, `picker info TITLE|ID` (its card), `picker tile TITLE|ID` (its game opens, the episode
+        second line too), `picker sort [reading|release|games|az]`, `picker search [TEXT]`, `picker info TITLE|ID` (its card), `picker tile TITLE|ID` (its game opens, the episode
         starts or its popup opens), `picker back`."""
         app, picker, model = self.app, chooser.picker, chooser.model
         screens = app.app_screens
@@ -1716,8 +1751,8 @@ class Commands:
                 dict(id=r['id'][:12], title=model.label(r), game=model.game(r['id']), line=model.subtitle(r),
                      saved=r['id'] in picker.saved, finished=r['id'] in picker.finished,
                      info=bool(model.has_info(r))) for r in row.episodes])
-                for row in model.rows]
-            return dict(ok=True, list='all_episodes', rows=rows, sort=model.sort,
+                for row in self._list_rows(picker)]
+            return dict(ok=True, list='all_episodes', rows=rows, sort=model.sort, search=self._search_look(picker),
                         menu=list(getattr(picker.alert, 'sorts', ()) or ()) or None)
         if verb == 'sort':
             if wanted and wanted not in model.sorts:
@@ -1728,8 +1763,10 @@ class Commands:
         if verb == 'back':
             screens.leave_choice()
             return (yield from self._settled(0.6))
+        if verb == 'search':
+            return (yield from self._search_list(picker, words[1] if len(words) > 1 else ''))
         if verb not in ('tile', 'info'):
-            return dict(ok=False, error='on All Episodes, picker is one of sort, tile, info, back')
+            return dict(ok=False, error='on All Episodes, picker is one of sort, search, tile, info, back')
         shown = [r for row in model.rows for r in row.episodes]
         found = ([r for r in shown if len(wanted) >= 6 and r['id'].startswith(wanted)]
                  or [r for r in shown if wanted and wanted in model.label(r).lower()])

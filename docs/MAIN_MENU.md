@@ -909,7 +909,16 @@ Date (by year, sourced dates only; the rest last, under their game) and A-Z; the
 `all_episodes_sort`. Each row's second line names its game; an episode with an info card has its info button. A tap
 opens the episode in its game as that game's own list would (`Application.open_from_all_episodes`): a new one starts, a
 saved one shows New Game / Continue. The test channel reaches it with `press All Episodes`, then `picker` (`picker sort
-reading|release|games|az`, `picker tile`, `picker info`, `picker back`).
+reading|release|games|az`, `picker search TEXT`, `picker tile`, `picker info`, `picker back`).
+
+**Search** (ROADMAP 3.79, owner 2026-12-28; `desktop_episode_search.py`): this player's own. The magnifier in the footer of the
+episode lists (All Episodes, Episodes On Demand, Now Airing and its Story Order / Recently Played; not the tick lists or a
+locked game's) opens a field over the rows. An episode stays when one of its titles (as shown, its others, its aliases) holds
+every word typed, each anywhere in it, compared without case, accents or punctuation; the sort and the headings stay, and
+folded groups show what matches. The x, Back or Escape closes it, back to the place the list was at; opening an episode or
+leaving the list forgets it, and sorting keeps it. On a touch screen a scroll or a tap on the list puts the keyboard away and
+a tap on the field brings it back. Opened with a controller, it draws the name entry's on-screen keyboard (without Shift)
+over the list's lower part.
 
 **Mini-Games** (ROADMAP 3.81, owner 2026-12-25; `arcade.py`, `desktop_app_hd.draw_minigames`), **off** since 2026-12-26 and
 left out of v1.2.3 (owner: it needs tuning; `mini_games.py`, [MINIGAMES.md](MINIGAMES.md) 8): a button under All Episodes
