@@ -136,6 +136,25 @@ class BulkImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ContentError, 'Nothing was imported'):
             import_bulk(archive_path, self.targets)
 
+    def test_an_archive_of_add_ons_says_how_to_add_it(self):
+        # (a tester's question, 2026-12-28: "holds no game files" didn't say where an add-on goes)
+        layouts = {'root': '', 'a folder': 'Add-ons/', 'the episodes folder': 'shs_episodes/'}
+        for where, prefix in layouts.items():
+            members = {'Addon.exp': episode('An add-on'), 'README.txt': b'notes'}
+            rar = self.root / 'addon.rar'
+            rar.write_bytes(rar5([(prefix + name, data) for name, data in members.items()]))
+            for path in (self.make_zip('addon.zip', prefix, members), rar):
+                with self.subTest(where=where, path=path.name):
+                    with self.assertRaises(ContentError) as caught:
+                        import_bulk(path, self.targets)
+                    self.assertIn(f'{path.name} holds episodes or add-ons, not a game. Import Surviving', str(caught.exception))
+                    self.assertIn('Options > Data Management > Add Content', str(caught.exception))
+        self.targets['shs'].mkdir(parents=True)
+        with self.assertRaisesRegex(ContentError, 'not a game. To add it, on the game chooser, open Options'), \
+                patch('exp_runtime.staged_import.extract_bulk') as extract:
+            import_bulk(self.make_zip('addon.zip', members={'Addon.exp': episode('An add-on')}), self.targets)
+        extract.assert_not_called()                             # (a large one is not unpacked first)
+
     def test_unsafe_paths_duplicates_and_archives_without_games_are_refused(self):
         for bad in ('../escape.apk', '/abs/game.apk', 'C:\\game.apk'):
             with self.subTest(bad=bad), self.assertRaisesRegex(ContentError, 'invalid path'):

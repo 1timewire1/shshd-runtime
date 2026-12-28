@@ -61,7 +61,7 @@ from .game_links import web_page
 from .updates import UPDATE_TITLE, UpdateCheck, opens_page, update_offer
 from .pointer import ButtonPress
 from .staged_import import (ARCHIVE_SUFFIXES, FONT_SUFFIXES, copy_fonts as copy_staged_fonts, discover as discover_staged_import,
-                            import_bulk, import_staged, not_fonts_text, staged_archive, staged_import_directory)
+                            add_content_text, import_bulk, import_staged, not_fonts_text, staged_archive, staged_import_directory)
 from .vm import VMError
 from .addon_features import game_table
 
@@ -5261,6 +5261,9 @@ class Application:
         if self.library is None and len(paths) == 1 and paths[0].suffix.lower() in ARCHIVE_SUFFIXES:
             self.start_bulk(paths[0], self.selected_game)
             return
+        if self.library is None and paths and all(path.suffix.lower() == '.exp' for path in paths):
+            raise ContentError(add_content_text(paths[0].name if len(paths) == 1 else f'This choice of {len(paths)} files',
+                                                bool(self.games_with_libraries())))
         if getattr(self, 'screen', None) == 'bulk':
             raise ContentError('Choose the one .zip or .rar file that holds your games.')
         if self.selected_game is None:

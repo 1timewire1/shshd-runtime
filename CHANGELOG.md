@@ -46,6 +46,8 @@
   Receiver First switch is gone.
 - **Restore Progress** lists a backup made by a newer version greyed, with the reason, where it left it out.
 - When automatic saves keep failing (a full disk), the story says so. It was only written to the log.
+- **Bulk Import**, given a file that holds only episodes or add-ons, says so and where to add it: Options › Data Management ›
+  Add Content, on the game chooser. It said only that the file held no game files.
 - An episode title too long for its row in a list takes two lines instead of ending in "...", at every size.
 - Help and information pages scroll about twice as smoothly on a phone.
 - A web address or folder path wider than a help or information page goes on to the next line.

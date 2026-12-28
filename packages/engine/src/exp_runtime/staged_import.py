@@ -344,16 +344,44 @@ def extract_bulk(archive, stage, progress=None):
     return stage
 
 
+def add_content_text(name, has_library):
+    """What an import of games says of a file that holds only episodes or add-ons: the way in that takes it (a tester's
+    question, 2026-12-28: "holds no game files" didn't say where an add-on's ZIP goes)."""
+    way = 'on the game chooser, open Options > Data Management > Add Content and choose it there.'
+    return f'{name} holds episodes or add-ons, not a game. ' + (
+        f'To add it, {way}' if has_library else f'Import Surviving High School or Cause of Death first. Then, {way}')
+
+
+def _only_episodes(names):
+    names = [name.lower() for name in names if _member_path(name)]
+    return any(name.endswith('.exp') for name in names) and not any(name.endswith(('.apk', '.ipa')) for name in names)
+
+
+def _zip_names(archive):
+    """A ZIP's member names, or [] for a RAR or one that can't be read (its extraction says why)."""
+    try:
+        with ZipFile(archive) as package:
+            return package.namelist()
+    except (BadZipFile, OSError, ValueError, NotImplementedError):
+        return []
+
+
 def import_bulk(archive, targets, progress=None):
     """A worker job: import every game a bulk archive holds into `targets` ({game: library directory}).
 
     A game whose library already exists is left as it is (and said so). Returns `import_staged`'s
     ({game: directory} imported, [ContentError, ...])."""
     archive = Path(archive)
+    has_library = any(Path(target).exists() for target in targets.values())
+    if archive.suffix.lower() == '.zip' and _only_episodes(_zip_names(archive)):    # (said before a large one is unpacked)
+        raise ContentError(add_content_text(archive.name, has_library))
     parent = Path(next(iter(targets.values()))).parent        # beside the libraries, so on the same drive
     parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.exp-bulk-', dir=parent) as temporary:
-        staged = discover(extract_bulk(archive, Path(temporary), progress))
+        folder = extract_bulk(archive, Path(temporary), progress)
+        if _only_episodes(path.relative_to(folder).as_posix() for path in folder.rglob('*') if path.is_file()):
+            raise ContentError(add_content_text(archive.name, has_library))
+        staged = discover(folder)
         if staged is None:
             raise ContentError(f'{archive.name} holds no game files. It needs the SHS Android APK or the Cause of '
                                'Death IPA, with the episode folders beside them')

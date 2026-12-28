@@ -51,6 +51,15 @@ class StagedImportOnStartupTests(unittest.TestCase):
             self.wait_for_import(app)
             self.assertTrue((self.root / 'library' / 'library.json').is_file())
 
+    def test_add_ons_chosen_where_a_game_is_wanted_say_how_to_add_them(self):
+        from exp_runtime.application import Application
+        addon = self.root / 'Addon.exp'
+        addon.write_bytes(archive({1: metadata('An add-on')}))
+        app = Application(self.root / 'library', audio=False, settings_path=scratch_settings(self))
+        app._attempt(lambda: app.import_paths([addon]))         # (as the file browser and a dropped file do)
+        self.assertIsNone(app.job)
+        self.assertRegex(app.message, r'Addon\.exp holds episodes or add-ons, not a game\..*Data Management > Add Content')
+
     def test_a_staged_font_is_copied_into_the_new_librarys_fonts_folder(self):
         self.make_staged_folder(with_font=True)
         with patch.dict(os.environ, {'SHS_IMPORT_DIR': str(self.root / 'import')}):
