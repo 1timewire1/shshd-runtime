@@ -14,8 +14,15 @@ def _is_int(value):
     return type(value) is int
 
 
+MAX_COORDINATE = 1e6                # (a picture placed at a number like 1e300, which JSON allows, can't be drawn)
+
+
+def _measure(value):
+    return type(value) in (int, float) and -MAX_COORDINATE <= value <= MAX_COORDINATE
+
+
 def _box(value):
-    return (isinstance(value, list) and len(value) == 4 and all(type(v) in (int, float) for v in value)
+    return (isinstance(value, list) and len(value) == 4 and all(map(_measure, value))
             and value[2] > 0 and value[3] > 0)
 
 
@@ -23,13 +30,13 @@ def read_spec(data):
     """The spec from its resource's bytes, checked; ValueError if it isn't one."""
     try:
         spec = json.loads(data)
-    except (ValueError, UnicodeDecodeError) as error:
+    except (ValueError, UnicodeDecodeError, RecursionError) as error:
         raise ValueError(f'Not a cutscene: {error}') from error
     if not isinstance(spec, dict) or spec.get('format') != FORMAT or spec.get('version') not in VERSIONS:
         raise ValueError('Not a cutscene')
     size, hold, skip = spec.get('size'), spec.get('hold'), spec.get('skip')
     shots, overlays, sounds = spec.get('shots'), spec.get('overlays', []), spec.get('sounds', [])
-    if (not isinstance(size, list) or len(size) != 2 or not all(_is_int(v) and v > 0 for v in size)
+    if (not isinstance(size, list) or len(size) != 2 or not all(_is_int(v) and 0 < v <= MAX_COORDINATE for v in size)
             or not _is_int(hold) or not _is_int(skip) or not 0 <= skip <= hold
             or not _is_int(spec.get('music', 0))
             or not isinstance(shots, list) or not shots or not isinstance(overlays, list) or not isinstance(sounds, list)):
@@ -67,7 +74,7 @@ def _check_fades(fades):
 
 
 def _is_point(value):
-    return isinstance(value, list) and len(value) == 2 and all(type(v) in (int, float) for v in value)
+    return isinstance(value, list) and len(value) == 2 and all(map(_measure, value))
 
 
 def _check_version_2(spec):
@@ -88,7 +95,7 @@ def _check_version_2(spec):
     above and below; with it the picture is the frame's own shape down to `widest`, 'crop' windows cropped about their
     centre and 'height' windows widened about their anchor, as narrower frames narrow them."""
     size, tallest = spec['size'], spec.get('tallest')
-    if (not isinstance(tallest, list) or len(tallest) != 2 or not all(_is_int(v) and v > 0 for v in tallest)
+    if (not isinstance(tallest, list) or len(tallest) != 2 or not all(_is_int(v) and 0 < v <= MAX_COORDINATE for v in tallest)
             or tallest[0] != size[0] or tallest[1] < size[1]):
         raise ValueError('A version 2 cutscene names its tallest frame, as wide as its size')
     widest = spec.get('widest')
@@ -103,7 +110,7 @@ def _check_version_2(spec):
         if 'anchor_to' in shot and not (fit == 'height' and _is_point(shot['anchor_to'])):
             raise ValueError('Invalid cutscene anchor_to')
         for key in ('min_width', 'min_width_to'):
-            if key in shot and not (fit == 'height' and type(shot[key]) in (int, float) and shot[key] > 0):
+            if key in shot and not (fit == 'height' and _measure(shot[key]) and shot[key] > 0):
                 raise ValueError(f'Invalid cutscene {key}')
     for overlay in spec.get('overlays', []):
         follow = overlay.get('follow')

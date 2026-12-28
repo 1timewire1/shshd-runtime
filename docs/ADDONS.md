@@ -716,7 +716,9 @@ Made by the library itself, never built or imported by hand (owner, 2026-12-05; 
 [SCHEMA.md](SCHEMA.md#split-episode-extension-shshd-runtime)). Where the game numbers a pack's art (`cod/split_art_data.py`, `shs/split_art_data.py`, from
 `tools/export_split_art.py`), its split episodes keep only their scripts and require this add-on, which holds each
 distinct piece once at a fixed number from 50000 on; a split episode's record maps its own art numbers to them. The
-numbers are the same in every library, so an import or a LAN sync merges two libraries' copies piece by piece. A pack
+numbers are the same in every library, so an import or a LAN sync merges two libraries' copies piece by piece. Both games' add-ons have this one id and count from
+50000, so an import checks each piece against the game's numbering and leaves out the other game's, and the chooser's Add
+Content goes by the pieces, not the id (`split_art.store_game`). A pack
 whose bytes differ from the numbered ones keeps whole copies. Splits made before their game shared its art are made
 again with it shared as their library opens (`pack_split.share_art`). It counts as part of the game: Data Management's
 Add-Ons page doesn't list it, Storage counts it with the episodes, and Sync and Export Episodes still carry it.

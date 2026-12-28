@@ -73,6 +73,24 @@
   takes away trophies and read lines it never held.
 - Saved games keep their exact times through a backup or a sync, so Continue opens the latest one also on the night the
   clocks change.
+- **Creator**: each new project gets a pack number of its own. Every new story was pack 30000, episode 1, so importing one
+  with a version number could replace somebody else's. Projects already made keep their number
+  ([CREATOR.md](docs/CREATOR.md#make-an-episode)).
+- **Add Content** on PC, Mac and Linux: "Replace Saved Episodes?" came up behind the file browser, so the import seemed to do
+  nothing. Closing the question with Back or Escape now answers No (the old copy and its saved game stay, and the rest is
+  added); it dropped the whole import without a word.
+- **Add Content** from the game chooser's list of a missing game: a newer version of an episode with a saved game ended the
+  import. It is added now, beside the old copy. On phones and iPad, cancelling the file picker there could send the next
+  import to the wrong game.
+- **Add Content** from the game chooser: split episodes of Surviving High School and Cause of Death, and the art they share,
+  could go to the other game when both have split packs. Each goes to its own, and art that isn't a game's is left out.
+- A newer version of an episode that is part of the game's own app file failed to import, or took that episode off the
+  lists. Both are listed now.
+- A file that isn't a font, or half of one, under a font's name closed the app without a message. An import leaves it out
+  and says so, and one already in a library's `fonts` folder is passed over.
+- Damaged add-ons, cutscenes and store listings (`mtxprods`) are refused with a message.
+- What an import, sync or restore unpacked, when the app was closed in the middle, is removed at a later start. It stayed for
+  good, as large as the files imported; on iPad and iPhone the Files app showed it as `Imports`.
 - Quitting from a page of the classic pause menu (libraries without SHS HD) saves the story.
 - An Undo save that couldn't be written (a full disk, or a virus scanner holding the file) no longer stops the story.
 - One-script episodes played to their end, such as O.M.G.! It's St. Patrick's Day!, no longer offer Continue, which opened

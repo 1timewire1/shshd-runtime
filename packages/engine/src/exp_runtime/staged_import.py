@@ -43,6 +43,7 @@ from pathlib import Path
 import re
 import shutil
 import stat
+import struct
 import sys
 import tempfile
 from zipfile import BadZipFile, ZipFile
@@ -138,12 +139,37 @@ def discover(directory):
     return StagedImport(apk, ipas.get('hd'), fonts, shs_folders, cod_ipa, cod_paths)
 
 
+def is_font(path):
+    """Whether a file is a whole TrueType/OpenType font: its table directory reads, and every table lies in the file (one
+    that was cut short, or is another file under a font's name, is not)."""
+    try:
+        data = Path(path).read_bytes()
+        at = struct.unpack_from('>I', data, 12)[0] if data[:4] == b'ttcf' else 0
+        if data[at:at + 4] not in (b'\0\1\0\0', b'OTTO', b'true'):
+            return False
+        count = struct.unpack_from('>H', data, at + 4)[0]
+        tables = [struct.unpack_from('>4sIII', data, at + 12 + 16 * index) for index in range(count)]
+    except (OSError, struct.error):
+        return False
+    # (a last table's length may count padding that isn't there)
+    return bool(tables) and all(offset < len(data) and offset + length <= len(data) + 3 for _tag, _sum, offset, length in tables)
+
+
+def not_fonts_text(names):
+    """What an import says of the files it left out because they are no fonts."""
+    return (f'{", ".join(names)} {"aren’t fonts" if len(names) > 1 else "isn’t a font"} this app can read and '
+            f'{"were" if len(names) > 1 else "was"} left out.')
+
+
 def copy_fonts(fonts, library):
     """Staged font files copied into a new library's `fonts/` folder, where vector_text.py's own
     `system_font_path` matches them by filename, the same as a player who copies one in by hand. One font
-    failing to copy (e.g. a permissions issue) does not undo what is otherwise a successful import."""
+    failing to copy (e.g. a permissions issue) does not undo what is otherwise a successful import. Returns the names of
+    those left out because they are no fonts."""
+    refused = [font.name for font in fonts if font.is_file() and not is_font(font)]
+    fonts = [font for font in fonts if font.name not in refused]
     if not fonts:
-        return
+        return refused
     fonts_dir = Path(library) / 'fonts'
     fonts_dir.mkdir(exist_ok=True)
     for font in fonts:
@@ -151,6 +177,7 @@ def copy_fonts(fonts, library):
             shutil.copyfile(font, fonts_dir / font.name)
         except OSError as error:
             logging.warning('Could not copy staged font %s: %s', font, error)
+    return refused
 
 
 def import_staged(staged, targets, progress=None):
@@ -176,7 +203,9 @@ def import_staged(staged, targets, progress=None):
             errors.append(error if isinstance(error, ContentError) else ContentError(str(error)))
             continue
         imported[game] = destination
-        copy_fonts(staged.fonts, destination)
+        refused = copy_fonts(staged.fonts, destination)
+        if refused and not_fonts_text(refused) not in map(str, errors):      # (both games get the same fonts: said once)
+            errors.append(ContentError(not_fonts_text(refused)))
         if game == 'cod' and staged.hd_ipa is not None:
             try:
                 with ContentLibrary(destination) as library:

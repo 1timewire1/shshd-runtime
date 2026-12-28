@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from exp_runtime.content import ContentLibrary, digest
+from font_file import FONT_FILE
 from test_content import FAKE_HD_EXECUTABLE, FAKE_NATIVE, archive, make_apk, make_hd_ipa, metadata
 from test_games import make_cod_ipa
 from test_vm import program
@@ -30,7 +31,7 @@ class StagedImportOnStartupTests(unittest.TestCase):
         staged.mkdir()
         make_apk(staged / 'game.apk', archive({1: metadata(), 25001: program(0x33).to_bytes()}))
         if with_font:
-            (staged / 'ArialRoundedMTBold.ttf').write_bytes(b'not a real font, the path alone matters here')
+            (staged / 'ArialRoundedMTBold.ttf').write_bytes(FONT_FILE)
         return staged
 
     def wait_for_import(self, app):
@@ -58,7 +59,7 @@ class StagedImportOnStartupTests(unittest.TestCase):
             self.wait_for_import(app)
             copied = self.root / 'library' / 'fonts' / 'ArialRoundedMTBold.ttf'
             self.assertTrue(copied.is_file())
-            self.assertEqual(copied.read_bytes(), b'not a real font, the path alone matters here')
+            self.assertEqual(copied.read_bytes(), FONT_FILE)
 
     def test_one_folder_sets_up_both_games_with_fonts_and_the_cod_art_source(self):
         staged = self.make_staged_folder(with_font=True)

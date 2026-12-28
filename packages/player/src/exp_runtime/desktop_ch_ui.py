@@ -137,7 +137,8 @@ class ChUi:
                 path = system_font_path(key, self.library)
                 found = pygame.font.Font(path, px) if path else pygame.font.Font(None, px)
             else:
-                found = pygame.font.Font(BytesIO(self.source.addon_resource(self.addon, key)), px)
+                from .vector_text import addon_face
+                found = addon_face(self.source.addon_resource(self.addon, key), px)
             self._fonts[(key, px)] = found
         return found
 

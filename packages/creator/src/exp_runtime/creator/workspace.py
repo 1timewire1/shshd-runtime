@@ -9,7 +9,7 @@ import threading
 import uuid
 
 from .compiler import compile_details
-from .model import (Project, ProjectError, atomic_write, project_from_record,
+from .model import (Project, ProjectError, atomic_write, new_project, project_from_record,
                     project_bytes, project_from_bytes, project_record, save_project, validate_structure)
 from .sharing import guard, session_info, snapshot, request, digest
 
@@ -61,12 +61,12 @@ class Workspace:
                 'assets': [{'id': a.id, 'name': a.name, 'embedded': a.data is not None, 'addon': a.addon,
                             'bytes': len(a.data) if a.data else 0} for a in project.assets]}
 
-    def create(self, name, title='Untitled episode', game='shs', pack_id=30000, episode_id=1):
+    def create(self, name, title='Untitled episode', game='shs', pack_id=None, episode_id=1):
         with self.lock:
             path = self.path(name, '.expproj')
             with guard(path):
                 if path.exists() or session_info(path): raise ProjectError('Project already exists')
-                project = Project(title=title, game=game, pack_id=pack_id, episode_id=episode_id)
+                project = new_project(title=title, game=game, pack_id=pack_id, episode_id=episode_id)
                 save_project(project, path)
             return self.describe(name)
 

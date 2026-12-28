@@ -32,6 +32,7 @@ bitmap fonts.
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from io import BytesIO
+import logging
 import math
 import os
 from pathlib import Path
@@ -98,6 +99,50 @@ FONTS_DIRECTORY = 'fonts'
 FONT_EXTENSIONS = ('.ttf', '.otf', '.ttc')
 
 
+def open_face(source, px):
+    """`source` (a font file's path or its bytes; None is pygame's own face) at `px`. A file that isn't a font, or one cut
+    short, opens as a Font whose line size, ascent or height then ends the app (audit IMP-17, 2026-12-28), while measuring
+    text with it only fails: so it is measured first, and raises pygame.error."""
+    font = pygame.font.Font(BytesIO(source) if isinstance(source, (bytes, bytearray)) else source, px)
+    font.size('A')
+    return font
+
+
+def addon_face(data, px):
+    """An add-on's face from its bytes, or pygame's own where they are missing or no font."""
+    if data is not None:
+        try:
+            return open_face(data, px)
+        except (pygame.error, OSError, ValueError) as error:
+            logging.warning('An add-on font could not be used: %s', error)
+    return pygame.font.Font(None, px)
+
+
+_USABLE = {}
+
+
+def usable_font(path):
+    """Whether the file at `path` is a whole font (staged_import.is_font) that draws (open_face), read once until it changes."""
+    try:
+        stat = os.stat(path)
+        key = str(path), stat.st_mtime_ns, stat.st_size
+        if key not in _USABLE:
+            if not pygame.font.get_init():
+                pygame.font.init()
+            from .staged_import import is_font
+            try:
+                if not is_font(path):
+                    raise ValueError('not a whole font')
+                open_face(str(path), REFERENCE_PX)
+                _USABLE[key] = True
+            except (pygame.error, ValueError) as error:
+                logging.warning('The font %s could not be used: %s', Path(path).name, error)
+                _USABLE[key] = False
+        return _USABLE[key]
+    except OSError:
+        return False
+
+
 def _library_font_path(library, families):
     """The first of `families` found as a same-named file in the player's own library (see the module
     docstring); None without a library, without a `fonts/` folder, or without a match."""
@@ -114,7 +159,7 @@ def _library_font_path(library, families):
         return None
     for family in families:
         found = by_stem.get(family.lower())
-        if found is not None:
+        if found is not None and usable_font(found):
             return str(found)
     return None
 
@@ -126,7 +171,7 @@ def system_font_path(role: str, library=None):
     variable, families, bold, italic = SYSTEM_FONTS[role]
     override = os.environ.get(variable)
     if override:
-        return override if os.path.isfile(override) else None
+        return override if os.path.isfile(override) and usable_font(override) else None
     supplied = _library_font_path(library, families)
     if supplied:
         return supplied
@@ -153,7 +198,7 @@ class FaceSource:
     def font(self, px):
         # Per instance: a Font is invalid once the font module is re-initialized.
         if px not in self._fonts:
-            self._fonts[px] = pygame.font.Font(self.path if self.path else BytesIO(self.data), px)
+            self._fonts[px] = open_face(self.path if self.path else self.data, px)
         return self._fonts[px]
 
     def reference(self):
@@ -616,7 +661,7 @@ def skin_font(library, name: str) -> BitmapFont:
                            if data else base)
             if slant and data:
                 cache[name] = replace(cache[name], slant=SKIN_SLANT)
-        except (pygame.error, OSError):
+        except (pygame.error, OSError, TypeError, ValueError):      # (a face or an outline that isn't one)
             cache[name] = base
     return cache[name]
 

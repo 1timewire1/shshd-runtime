@@ -59,16 +59,16 @@ from .game_links import web_page
 from .updates import UPDATE_TITLE, UpdateCheck, update_message
 from .pointer import ButtonPress
 from .staged_import import (ARCHIVE_SUFFIXES, FONT_SUFFIXES, copy_fonts as copy_staged_fonts, discover as discover_staged_import,
-                            import_bulk, import_staged, staged_archive, staged_import_directory)
+                            import_bulk, import_staged, not_fonts_text, staged_archive, staged_import_directory)
 from .vm import VMError
 from .addon_features import game_table
 
 
 def copy_fonts(library, fonts):
     """Add Content's fonts copied into the library's `fonts/`, as Bulk Import copies them (vector_text finds a font
-    there by its file name); how many are there now."""
-    copy_staged_fonts(list(fonts), library.directory)
-    return sum((library.directory / 'fonts' / font.name).is_file() for font in fonts)
+    there by its file name); (how many are there now, the names of those left out as no fonts)."""
+    refused = copy_staged_fonts(list(fonts), library.directory)
+    return sum((library.directory / 'fonts' / font.name).is_file() for font in fonts if font.name not in refused), refused
 
 
 ERRORS = (ContentError, SaveError, VMError, OSError, ValueError, pygame.error)
@@ -145,6 +145,43 @@ LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtvie
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
                   '.ended-', '.arcade-', '.dtview-')
 
+# What an import unpacks beside the libraries, for its length (staged_import.import_bulk, content.import_game, sort_content).
+SHARED_STAGES = ('.exp-bulk-', '.exp-import-', '.add-content-')
+STAGE_AGE_S = 3600
+
+
+def stale_stages(directories, age_s=STAGE_AGE_S):
+    """The working files an import, a sync or a restore left in or beside the libraries at `directories` when the app was
+    ended in the middle (audit IMP-11, PLAT-03): nothing removed them, and a bulk import's are as large as its archive. Only
+    those untouched for `age_s`: another program (the command line's importer) may be at work in the folder."""
+    found, before = [], time.time() - age_s
+    folders = {Path(directory): LIBRARY_STAGES for directory in directories}
+    for directory in list(folders):
+        folders.setdefault(directory.parent, SHARED_STAGES)
+    for folder, prefixes in folders.items():
+        try:
+            entries = list(os.scandir(folder))
+        except OSError:
+            continue
+        for entry in entries:
+            try:
+                if (entry.name.startswith(prefixes) and not entry.is_symlink()
+                        and entry.stat(follow_symlinks=False).st_mtime <= before):
+                    found.append(Path(entry.path))
+            except OSError:
+                pass
+    return found
+
+
+def remove_stages(paths):
+    import shutil
+    for path in paths:
+        try:
+            shutil.rmtree(path) if path.is_dir() else path.unlink(missing_ok=True)
+            logging.warning('Removed what an unfinished job left: %s', path.name)
+        except OSError as error:
+            logging.warning('Could not remove %s: %s', path.name, error)
+
 
 def remove_library(directory):
     """Delete a library's own parts, then its folder if nothing else is left in it. Returns how many files could not be
@@ -171,6 +208,11 @@ def remove_library(directory):
     except OSError:
         pass                                            # something of the player's own is there: it stays
     return len(left)
+
+
+def kept_text(count):
+    """What the chooser's Add Content adds to its notice for older copies kept for their saved games."""
+    return f' {count} older cop{"ies" if count != 1 else "y"} with a saved game kept beside the new.' if count else ''
 
 
 def disk_size(path):
@@ -362,6 +404,11 @@ class Application:
         self.menu_music_token = None
         self.menu_music_loaded = self.menu_music_paused = False
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='exp-content')
+        # (found before this start's own jobs make any, and removed before the first of them runs; on a phone the app alone
+        # uses its folders, so however new)
+        left = stale_stages([self.library_path(key) for key in GAMES], 0 if file_picker is not None else STAGE_AGE_S)
+        if left:
+            self.executor.submit(remove_stages, left)
         self.job = None
         self.job_kind = None
         self.job_title = ''                 # a Data Management job's busy card title (start_data_job)
@@ -1305,9 +1352,9 @@ class Application:
         fonts = [Path(p) for p in paths if Path(p).suffix.lower() in FONT_SUFFIXES]
         paths = [p for p in paths if Path(p).suffix.lower() not in FONT_SUFFIXES]
         if fonts:
-            self.fonts_added = copy_fonts(self.library, fonts)
+            self.fonts_added, self.fonts_refused = copy_fonts(self.library, fonts)
         elif replace_saved is None:                     # (a re-run after "Replace Saved Episodes?" keeps the count)
-            self.fonts_added = 0
+            self.fonts_added, self.fonts_refused = 0, []
         self.import_paths_pending = list(paths)
         self.job_kind = 'episodes'
         self.split_before = {record['id'] for record in self.library.episodes}
@@ -1331,6 +1378,11 @@ class Application:
         def keep():
             self.add_episode_files(paths, replace_saved=False)
         self.import_question = keep
+        if vars(self).get('screen') == 'browser':
+            # (the window is the menu's: behind the app's own file browser it couldn't be seen, and the import seemed to
+            # have done nothing; found 2026-12-28)
+            self.history = ['main']
+            self.show('main', remember=False)
         self.shell.confirm('Replace Saved Episodes?',
                            f'Newer versions replace {shown}, which ha{"ve" if count != 1 else "s"} a game in progress. '
                            'Replacing deletes those saved games and Decision Trees; a saved game only loads in the '
@@ -4771,7 +4823,11 @@ class Application:
         self.refresh_saves()
         pygame.display.set_caption(self.game_title)
 
-    def browse(self, kind):
+    def browse(self, kind, target=None):
+        """Choose files: on a phone with its own picker, else the player's file browser. `target`: where Add Content from the
+        chooser puts them (import_target). Each request names its own: a phone's picker says nothing when it is
+        cancelled, and the next import went where the cancelled one was meant to (audit MENU-7)."""
+        self.import_target = target
         if self.file_picker is not None:
             pygame.key.stop_text_input()
             self.file_picker(kind)
@@ -4917,10 +4973,8 @@ class Application:
                 parts.append(f'Skipped {len(paths)} for {GAMES[game].TITLE}: import that game first.')
             if skipped:
                 parts.append(f'Skipped {skipped} not placed.')
-            if kept:
-                parts.append(f'{kept} older cop{"ies" if kept != 1 else "y"} with a saved game kept beside the new.')
             self._chooser_games = None              # (the chooser's icons follow what came)
-            self.message = ' '.join(parts)
+            self.message = ' '.join(parts) + kept_text(kept)
         self.start_data_job('Adding Content', job, done)
 
     def import_paths(self, paths):
@@ -4936,12 +4990,15 @@ class Application:
             # library as a job, then back to the chooser, where the game now has its icon.
             def job(_):
                 with self.opened_library(target) as (library, state):
-                    return library.add_episodes(paths)
+                    # (an older copy with a saved game stays beside the new one, as sort_content's do: nothing here can
+                    # ask, and the question ended the import; audit REL-8)
+                    return library.add_episodes(paths, replace_saved=False), len(getattr(library, 'last_kept', ()))
 
-            def done(added):
+            def done(result):
+                added, kept = result
                 if self.app_screens is not None and self.app_screens.choice is not None:
                     self.app_screens.leave_choice()
-                self.message = f'Added {added} file{"s" if added != 1 else ""} to {GAMES[target].TITLE}.'
+                self.message = f'Added {added} file{"s" if added != 1 else ""} to {GAMES[target].TITLE}.{kept_text(kept)}'
             if self.screen == 'browser' and self.browser_return is not None:
                 self.leave_browser()
             self.start_data_job('Adding Content', job, done)
@@ -5181,7 +5238,7 @@ class Application:
                 self.query, self.scroll, self.focus = '', 0, None
                 pygame.key.stop_text_input()
             elif kind == 'browse':
-                self.browse(command[1])
+                self.browse(*command[1:])
             elif kind == 'up':
                 self.read_folder(self.folder.parent)
             elif kind == 'file':
@@ -5279,6 +5336,8 @@ class Application:
                     self.show('main' if self.shell is not None else 'episodes', remember=False)
                     self.message = (self.added_text(result) if result or getattr(self.library, 'last_older', None)
                                     or vars(self).get('fonts_added') else 'Library updated. No new episodes were added.')
+                    if vars(self).get('fonts_refused'):
+                        self.message += ' ' + not_fonts_text(self.fonts_refused)
                     if vars(self).get('fonts_added') and self.shell is not None:
                         # Owner, 2026-11-21: a new font is only read as the game opens, so the notice offers Reopen.
                         self.shell.confirm('Content Added', self.message, 'Reopen', self.reopen_game, decline='OK')

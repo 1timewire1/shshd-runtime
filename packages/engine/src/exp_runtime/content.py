@@ -2004,7 +2004,10 @@ class ContentLibrary:
                 revision = episode_revision(archive)
                 if revision is not None:
                     record['revision'] = revision
-                    copies = [r for r in records.values() if _same_episode(r, record) and not r.get('builtin')]
+                    # (never one inside the game's own APK or IPA: it has no file here, and nothing brings it back:
+                    # audit IMP-2, 2026-12-28)
+                    copies = [r for r in records.values() if _same_episode(r, record) and not r.get('builtin')
+                              and not is_bundled(r)]
                     newer = max(copies, key=lambda r: r.get('revision', 0), default=None)
                     if newer is not None and newer.get('revision', 0) > revision:
                         self.last_older.append(record)          # a newer copy is held: this one is left out
@@ -2119,7 +2122,8 @@ class ContentLibrary:
     def _merged_split_art(self, data, sha):
         """For `_install_episodes`: where `data` (bytes or an open archive) is a split art add-on (split_art.py) and the
         library holds another, the two merged (bytes), or False when it brings no piece the library's lacks; None for
-        any other input, or the library's first, which installs as it is."""
+        any other input, or the library's first, which installs as it is. Pieces that aren't this game's (the other
+        game's add-on, or one with pieces of both) are left out."""
         from . import split_art
         try:
             archive = data if isinstance(data, LazyExpArchive) else ExpArchive(data)
@@ -2129,11 +2133,14 @@ class ContentLibrary:
             return None                                 # (`_addon_entry` says what is wrong with it)
         record = next((a for a in self.addons if a['addon'] == split_art.ADDON), None)
         if record is None or not self.addon_on_hand(record):
-            return None
+            found = split_art.checked(archive, self.game_id)
+            if found is False:
+                logging.warning('Split Packs Art of another game was left out')
+            return found
         if record['sha256'] == sha:
             return False
         held = self.addon(split_art.ADDON)
-        found = split_art.merged(held[1], archive)
+        found = split_art.merged(held[1], archive, self.game_id)
         return False if found is None else found
 
     def _addon_entry(self, data, sha, name, addons):

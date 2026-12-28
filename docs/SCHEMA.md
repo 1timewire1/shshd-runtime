@@ -591,7 +591,8 @@ ships the numbering (`cod/split_art_data.py` and `shs/split_art_data.py`, from
 `tools/export_split_art.py --game`); it gives each distinct piece one number on every
 device, so the add-on that one library makes merges into another's piece by
 piece. Importing a `split-art` add-on adds the pieces the library's lacks
-instead of replacing it, and LAN sync asks for it whenever the two differ.
+instead of replacing it, and LAN sync asks for it whenever the two differ. A
+piece the game numbers otherwise, or the other game's, is left out.
 `variant` (`hd` or `standard`, SHS only, optional) is the release the pack's
 art is, which the episode's own pictures no longer tell; the library files the
 episode by it. A split made before its game shared the art (whole copies) is

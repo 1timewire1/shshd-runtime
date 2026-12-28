@@ -2,7 +2,8 @@
 library each .exp a player picks goes to, SHS's or CoD's.
 
 An add-on goes by its id (the built-in ones', those the libraries hold, or its manifest's `game`); an episode by the add-ons
-it requires, then its pack (a translated game's), then its title (each game's own release dates). Anything else (a Creator
+it requires, then its pack (a translated game's), then its title (each game's own release dates). Split Packs Art, which
+both games make under one id, goes by the pieces it holds, and a split episode by the pack it was split from. Anything else (a Creator
 story, say) is unknown, and the chooser asks which game it is for. Fonts, catalogs and store listings stay in each game's
 own Add Content.
 """
@@ -10,7 +11,9 @@ import json
 from pathlib import Path
 import shutil
 
+from . import split_art
 from .addons import addon_record
+from .episode_split import split_record
 from .exp import ContentError, ExpArchive, LazyExpArchive, MAX_PAYLOAD
 from .games import GAMES
 
@@ -32,7 +35,7 @@ def held_addons(directories):
         except (OSError, ValueError):
             continue
         for addon in manifest.get('addons', ()):
-            if isinstance(addon, dict) and isinstance(addon.get('addon'), str):
+            if isinstance(addon, dict) and isinstance(addon.get('addon'), str) and addon['addon'] != split_art.ADDON:
                 held[addon['addon']] = game
                 for superseded in addon.get('supersedes') or {}:
                     held.setdefault(superseded, game)
@@ -53,6 +56,20 @@ def _release_titles(game):
     return frozenset(RELEASE_DATES)
 
 
+def _split_game(archive):
+    """The game of the pack a split episode names (episode_split.py), or None."""
+    from .pack_split import tables
+    try:
+        record = split_record(archive)
+    except ContentError:
+        return None
+    if record is None:
+        return None
+    name = record['pack']['name']
+    found = [game for game in GAMES if name in tables(game)[0] or name in (split_art.table(game) or ({},))[0]]
+    return found[0] if len(found) == 1 else None
+
+
 def archive_game(archive, held=None):
     """'shs', 'cod' or None (unknown) for an open EXP archive. `held`: held_addons' {add-on id: game}."""
     from .addon_features import FEATURES, game_table
@@ -60,21 +77,26 @@ def archive_game(archive, held=None):
     record = addon_record(archive)
     if record is not None and record[0] == 'provides':
         provides = record[1]
+        if provides['id'] == split_art.ADDON:
+            return split_art.store_game(archive)
         for addon_id in (provides['id'], *(name for name, _revision in provides.get('supersedes') or ())):
             if addon_id in known:
                 return known[addon_id]
         if FEATURES in archive.entries:
             try:
                 game = json.loads(archive.read(FEATURES)).get('game')
-            except (ValueError, UnicodeError, AttributeError):
+            except (ValueError, UnicodeError, AttributeError, RecursionError):
                 game = None
-            if game in GAMES:
+            if isinstance(game, str) and game in GAMES:
                 return game
         return None
     if record is not None and record[0] == 'requires':
         for addon_id, _revision in record[1]:
             if addon_id in known:
                 return known[addon_id]
+    game = _split_game(archive)
+    if game is not None:
+        return game
     meta = archive.metadata()
     from .episode_index import NOVEL_PACK
     if meta.pack_id == NOVEL_PACK and 'shs' in GAMES:
@@ -118,7 +140,7 @@ def sort_content(paths, stage, held=None, progress=None):
                 record = addon_record(archive)
             except ContentError as error:
                 raise ContentError(f'{name}: {error}') from error
-            if record is not None and record[0] == 'provides' and game is not None:
+            if record is not None and record[0] == 'provides' and game is not None and record[1]['id'] != split_art.ADDON:
                 batch[record[1]['id']] = game
             if game is None and record is not None and record[0] == 'requires':
                 waiting.append((target, [addon_id for addon_id, _revision in record[1]]))

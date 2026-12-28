@@ -75,6 +75,9 @@ class Host:
         graphics.device_name = device_name          # Sync Devices' name for this device (not the socket's "localhost")
         graphics.touch_screen = True                # (Help says "tap": addon_help.fill)
         self.directory = Path(directory)
+        # Swift's copies of picked files, which go once their import is done: what is here now was left as the app was
+        # closed in the middle of one (audit PLAT-03). Never a player's original.
+        shutil.rmtree(self.directory / 'Imports', ignore_errors=True)
         # Backups (Back Up Progress, a sync's "before sync" one) and exported episodes in the app's Documents, which
         # the Files app shows: the default (home's Downloads, else home) is the app's container on iOS, where the app
         # may not write (iPad, 2026-11-19: Sync Devices with Back Up Receiver First failed, "Operation not permitted").

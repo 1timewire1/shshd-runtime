@@ -11,6 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from exp_runtime.content import ContentError, ContentLibrary, digest
 from exp_runtime.staged_import import extract_bulk, import_bulk, staged_archive
 from ios.probe.rar_fixture import rar4, rar5
+from font_file import FONT_FILE
 from test_content import FAKE_HD_EXECUTABLE, FAKE_NATIVE, archive, make_apk, make_hd_ipa, metadata
 from test_games import make_cod_ipa
 from test_vm import program
@@ -36,7 +37,7 @@ class BulkImportTests(unittest.TestCase):
         make_hd_ipa(source / 'hd.ipa', {311: b'HD portrait mask'})
         make_cod_ipa(source / 'cod.ipa', episode('A staged case'), free=True)
         self.members = {name: (source / name).read_bytes() for name in ('game.apk', 'hd.ipa', 'cod.ipa')}
-        self.members.update({'ArialRoundedMTBold.ttf': b'font bytes',
+        self.members.update({'ArialRoundedMTBold.ttf': FONT_FILE,
                              'shs_episodes/Set1/Extra.exp': episode('An extra story'),
                              'cod_episodes/Case.exp': episode('Another case'),
                              'cod_episodes/Burstly/burstly.cookies': b'device clutter, never extracted',
@@ -53,7 +54,7 @@ class BulkImportTests(unittest.TestCase):
     def check_both_games(self):
         for game, title in (('shs', 'An extra story'), ('cod', 'Another case')):
             library = self.targets[game]
-            self.assertEqual((library / 'fonts' / 'ArialRoundedMTBold.ttf').read_bytes(), b'font bytes')
+            self.assertEqual((library / 'fonts' / 'ArialRoundedMTBold.ttf').read_bytes(), FONT_FILE)
             with ContentLibrary(library) as opened:
                 self.assertEqual(opened.game_id, game)
                 self.assertIn(title, [t for e in opened.episodes for t in e['titles']])

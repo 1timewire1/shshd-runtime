@@ -73,12 +73,61 @@ def store_bytes(pieces):
     return encode_exp(resources)
 
 
-def merged(held, incoming):
-    """The add-on holding both archives' pieces (`held`'s where both have a number, which the fixed numbering makes the
-    same piece), or None when `incoming` brings none `held` lacks."""
-    new = [resource for resource in incoming.entries if resource >= FIRST and resource not in held.entries]
+# SHS's and CoD's add-ons have the same id and count from the same first number, so only the pieces themselves tell whose
+# one is (audit IMP-9, 2026-12-28): an exported SHS add-on went into CoD's library, its pieces under CoD's numbers.
+
+def _piece(archive, number):
+    return hashlib.sha256(archive.read(number)).hexdigest()[:16]
+
+
+def store_game(archive):
+    """The game a split art add-on was made for: the one that numbers its first piece only one game numbers; None when
+    neither does."""
+    pieces = {game: found[1] for game in GAMES if (found := table(game)) is not None}
+    for number in sorted(resource for resource in archive.entries if resource >= FIRST):
+        digest = _piece(archive, number)
+        games = [game for game, numbered in pieces.items() if numbered.get(number) == digest]
+        if len(games) == 1:
+            return games[0]
+    return None
+
+
+def fitting(archive, game):
+    """The numbers of an add-on's pieces that can be `game`'s: not a number the game has another piece at, nor another
+    game's piece. One that no game here numbers stays (a newer version's)."""
+    own = table(game)
+    if own is None:
+        return {resource for resource in archive.entries if resource >= FIRST}
+    others = [found[1] for other in GAMES if other != game and (found := table(other)) is not None]
+    fits = set()
+    for number in (resource for resource in archive.entries if resource >= FIRST):
+        digest = _piece(archive, number)
+        if own[1].get(number) == digest or (number not in own[1]
+                                            and not any(numbered.get(number) == digest for numbered in others)):
+            fits.add(number)
+    return fits
+
+
+def checked(archive, game):
+    """A library's first add-on, as `merged` checks a later one: None when it is `game`'s as it is, False when none of its
+    pieces are, else its bytes with only those."""
+    pieces = {resource for resource in archive.entries if resource >= FIRST}
+    fits = fitting(archive, game)
+    if fits == pieces:
+        return None
+    return store_bytes({number: archive.read(number) for number in fits}) if fits else False
+
+
+def merged(held, incoming, game=None):
+    """The add-on holding both archives' pieces that are `game`'s (`held`'s where both have a number, which the fixed
+    numbering makes the same piece), or None when `incoming` brings none `held` lacks."""
+    bring = fitting(incoming, game)
+    if bring <= set(held.entries) and table(game) is None:
+        return None
+    keep = fitting(held, game)                          # (one that took another game's pieces before gets its own back)
+    new = bring - keep
     if not new:
         return None
-    pieces = {resource: held.read(resource) for resource in held.entries if resource >= FIRST}
-    pieces.update((resource, incoming.read(resource)) for resource in new)
+    pieces = {number: held.read(number) for number in keep}
+    pieces.update((number, incoming.read(number)) for number in new)
     return store_bytes(pieces)

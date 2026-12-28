@@ -98,7 +98,8 @@ class CaseNotebook:
         key = (bold, px)
         if key not in self._fonts:
             data = self.library.addon_resource(self.addon, self.spec['bold' if bold else 'font'])
-            self._fonts[key] = pygame.font.Font(io.BytesIO(data), px) if data is not None else pygame.font.Font(None, px)
+            from .vector_text import addon_face
+            self._fonts[key] = addon_face(data, px)
         return self._fonts[key]
 
     # -- layout -------------------------------------------------------------------------------------------------------------

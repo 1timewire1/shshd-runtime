@@ -326,6 +326,16 @@ class AppQuestionTests(unittest.TestCase):
         self.app.shell.confirm.call_args[1]['cancel']()
         self.app.add_episode_files.assert_called_with(['a.exp'], replace_saved=False)
 
+    def test_the_question_is_asked_on_the_menu_not_behind_the_file_browser(self):
+        self.app.screen = 'browser'
+        self.Application.ask_replace_saved(self.app, self.error)
+        self.app.show.assert_called_once_with('main', remember=False)
+        self.app.shell.confirm.assert_called_once()
+        self.app.show.reset_mock()
+        self.app.screen = 'picker'                          # (a file dropped on a list: the window draws over it)
+        self.Application.ask_replace_saved(self.app, self.error)
+        self.app.show.assert_not_called()
+
     def test_the_import_counts_as_asking_until_its_window_goes(self):
         """The phones keep their copies of the picked files that long."""
         from types import SimpleNamespace

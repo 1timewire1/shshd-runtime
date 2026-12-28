@@ -6,6 +6,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
+from font_file import FONT_FILE
+
 
 class CustomWindowTests(unittest.TestCase):
     def test_a_window_of_this_players_own_carries_its_text_and_its_buttons_steps(self):
@@ -465,12 +467,12 @@ class LibraryActionTests(unittest.TestCase):
         """Owner, 2026-11-21: Add Content takes fonts too, as Bulk Import copies them."""
         app = self.app()
         font = self.root / 'trebucbd.ttf'
-        font.write_bytes(b'font')
+        font.write_bytes(FONT_FILE)
         jobs = []
         app.executor = SimpleNamespace(submit=lambda work, *args, **kwargs: jobs.append((work, args)) or 'job')
         app.library.add_episodes = Mock(return_value=0)
         app.add_episode_files([font])
-        self.assertEqual((app.library.directory / 'fonts' / 'trebucbd.ttf').read_bytes(), b'font')
+        self.assertEqual((app.library.directory / 'fonts' / 'trebucbd.ttf').read_bytes(), FONT_FILE)
         self.assertEqual(jobs[0][0](), 0)                                    # nothing for the library to read
         app.library.add_episodes.assert_not_called()
         self.assertEqual(app.added_text(0), 'Added 1 font. The font is used once the game is reopened.')
@@ -480,6 +482,11 @@ class LibraryActionTests(unittest.TestCase):
         self.assertEqual(jobs[1][1][0], [story])                             # the library gets the episode alone
         app.add_episode_files([story], replace_saved=True)                   # "Replace Saved Episodes?" runs again
         self.assertEqual(app.fonts_added, 1)
+        bad = self.root / 'letter.ttf'
+        bad.write_bytes(b'a letter')
+        app.add_episode_files([bad, font])
+        self.assertEqual((app.fonts_added, app.fonts_refused), (1, ['letter.ttf']))
+        self.assertFalse((app.library.directory / 'fonts' / 'letter.ttf').exists())
 
     def test_reopen_opens_the_same_game_again(self):
         """Add Content's font notice offers Reopen: the game's library closes and opens again, as Switch Game does."""

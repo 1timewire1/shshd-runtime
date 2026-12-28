@@ -23,7 +23,7 @@ from .cutscenes import blank_spec, cutscene_assets, read_project_spec, save_cuts
 from .assets import addon_asset_ids, image_png, import_library_image, player_library
 from .compiler import QUERY_NAMES, SHS_COLOURS, compile_project, export_project, export_native_slot
 from exp_runtime.cutscene_spec import read_spec
-from .model import (Choice, EMOTICONS, KINDS, OPERATORS, Node, Project, ProjectError,
+from .model import (Choice, EMOTICONS, KINDS, OPERATORS, Node, Project, ProjectError, new_project,
                     project_from_bytes, save_project, Character, is_audio, is_image, validate_structure)
 from .features import NAMES, parameters
 from .editing import Recovery, auto_layout, copy_nodes, paste_nodes
@@ -266,7 +266,7 @@ class Editor(QMainWindow):
     def __init__(self, project=None, path=None, *, discover_library=True):
         super().__init__()
         self.setWindowIcon(QIcon(str(Path(__file__).with_name('kiwi-hammer.svg'))))
-        self.project, self.path = project or Project(), Path(path) if path else None
+        self.project, self.path = project or new_project(), Path(path) if path else None
         self.live_editor = LiveEditor(self)
         self.saved_path = self.disk_revision = None
         if self.path is not None:
@@ -335,6 +335,8 @@ class Editor(QMainWindow):
         for widget, key, label in ((self.pack, 'pack_id', 'Pack'), (self.episode_id, 'episode_id', 'Episode')):
             widget.setRange(1 if key == 'episode_id' else 0, 32767)
             widget.valueChanged.connect(lambda value, key=key: self.set_project(key, value))
+            widget.setToolTip('A new project gets a pack number of its own. Give the episodes of a series the same pack, each '
+                              'with its own episode number: two with both the same are versions of one episode')
             project_row.addWidget(QLabel(label))
             project_row.addWidget(widget)
         # shshd-runtime: the episode's version (episode_version.py); 0 shows as None, an export without one.
@@ -1310,7 +1312,7 @@ class Editor(QMainWindow):
 
     def new(self):
         if self.confirm_saved():
-            self.replace_project(Project())
+            self.replace_project(new_project())
 
     def open(self):
         if not self.confirm_saved():

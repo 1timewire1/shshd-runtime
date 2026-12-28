@@ -117,7 +117,7 @@ def parse(data, game=None):
     """The manifest in `data` (JSON bytes), checked; raises ManifestError. With `game`, it must be that game's."""
     try:
         manifest = json.loads(data)
-    except (ValueError, UnicodeError) as error:
+    except (ValueError, UnicodeError, RecursionError) as error:
         raise ManifestError(f'not JSON: {error}') from error
     if not isinstance(manifest, dict) or manifest.get('version') != VERSION:
         raise ManifestError(f'version must be {VERSION}')

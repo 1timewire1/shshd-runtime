@@ -174,13 +174,22 @@ class LibraryFontTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.library = SimpleNamespace(directory=self.root)
+        # (a real face, pygame's own: a file that is no font is passed over)
+        self.face = Path(os.path.dirname(pygame.__file__), pygame.font.get_default_font()).read_bytes()
 
-    def _drop(self, filename, content=b'not a real font, the path alone is what matters here'):
+    def _drop(self, filename, content=None):
         fonts_dir = self.root / 'fonts'
         fonts_dir.mkdir(exist_ok=True)
         path = fonts_dir / filename
-        path.write_bytes(content)
+        path.write_bytes(self.face if content is None else content)
         return path
+
+    def test_a_supplied_file_that_is_no_font_leaves_it_to_the_os_search(self):
+        path = self._drop('arialroundedmtbold.ttf', b'not a font')
+        with mock.patch.object(self.vt.pygame.font, 'match_font', return_value='/os/fallback.ttf'):
+            self.assertEqual(self.vt.system_font_path('arial-rounded', self.library), '/os/fallback.ttf')
+            path.write_bytes(self.face)                     # (put right: read again)
+            self.assertEqual(self.vt.system_font_path('arial-rounded', self.library), str(path))
 
     def test_a_supplied_font_wins_over_the_os_search(self):
         path = self._drop('arialroundedmtbold.ttf')
@@ -194,7 +203,7 @@ class LibraryFontTests(unittest.TestCase):
     def test_an_env_override_still_wins_over_a_supplied_font(self):
         self._drop('arialroundedmtbold.ttf')
         override = self.root / 'override.ttf'
-        override.write_bytes(b'x')
+        override.write_bytes(self.face)
         os.environ['SHS_ARIAL_ROUNDED_FONT'] = str(override)
         self.addCleanup(os.environ.pop, 'SHS_ARIAL_ROUNDED_FONT', None)
         self.assertEqual(self.vt.system_font_path('arial-rounded', self.library), str(override))

@@ -24,6 +24,7 @@ import json
 import plistlib
 import re
 import struct
+import zlib
 from zipfile import BadZipFile, ZipFile
 
 from ..exp import ContentError
@@ -32,6 +33,7 @@ STORE_FORMAT = 'cod-mtxprods-products'
 STORE_VERSION = 1
 MAX_STORE_BYTES = 16 * 1024 * 1024
 MAX_PRODUCTS = 5000
+MAX_CONTENTS_BYTES = 1024 * 1024       # (a ZIP of a few KB can unpack to gigabytes)
 DROPPED_FIELDS = ('$class', 'granted')
 # Volume One is the base game, never a store product. Its description is the App Store listing's, supplied by the
 # owner (2026-10-15), and shown only when a store listing was imported, like every other description; price free.
@@ -123,6 +125,28 @@ def read_store(data):
     if len(data) > MAX_STORE_BYTES:
         raise ContentError('The store listing (mtxprods) is too large')
     try:
+        store = _read_store(data)
+        store_bytes(store)                  # (a field JSON can't hold is found here, not as the library is written)
+        return store
+    except ContentError:
+        raise
+    except Exception as error:              # (a damaged listing can go wrong in any of the parsers' own ways: audit IMP-18)
+        raise ContentError('Not a Cause of Death store listing (mtxprods)') from error
+
+
+def _contents(pack, sell):
+    """A product's `contents.bin`, out of its ZIP (binPack), parsed."""
+    try:
+        with ZipFile(BytesIO(pack)) as package:
+            if package.getinfo('contents.bin').file_size > MAX_CONTENTS_BYTES:
+                raise ContentError(f'Store product {sell} is too large')
+            return read_contents(package.read('contents.bin'))
+    except (BadZipFile, KeyError, EOFError, RuntimeError, NotImplementedError, zlib.error) as error:
+        raise ContentError(f'Store product {sell} has unreadable contents') from error
+
+
+def _read_store(data):
+    try:
         archive = plistlib.loads(data)
         objects = archive['$objects']
         top = objects[archive['$top']['root'].data]
@@ -143,12 +167,7 @@ def read_store(data):
             pack = fields.pop('binPack', None)
             if not isinstance(pack, bytes):
                 raise ContentError(f'Store product {sell} has no contents')
-            try:
-                with ZipFile(BytesIO(pack)) as package:
-                    contents = read_contents(package.read('contents.bin'))
-            except (BadZipFile, KeyError) as error:
-                raise ContentError(f'Store product {sell} has unreadable contents') from error
-            products[str(sell)] = dict(fields, binPack=base64.b64encode(pack).decode('ascii'), contents=contents)
+            products[str(sell)] = dict(fields, binPack=base64.b64encode(pack).decode('ascii'), contents=_contents(pack, sell))
             if len(products) > MAX_PRODUCTS:
                 raise ContentError('The store listing (mtxprods) has too many products')
     if not products:
@@ -222,6 +241,6 @@ def price_label(product):
         return None
     try:
         amount = float(product.get('itemPrice') or 0)
-    except ValueError:
+    except (TypeError, ValueError):
         return None
     return 'Free' if amount == 0 else f"{product.get('currency') or '$'}{amount:.2f}"

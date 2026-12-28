@@ -1031,9 +1031,9 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
         frame()
         copyQueue.async {
             let result: Result<[String], Error>
+            let parent = documents.appendingPathComponent(kind == "library" ? "SHSHD Runtime/libraries/imported" : "Imports")
+                .appendingPathComponent(UUID().uuidString)
             do {
-                let parent = documents.appendingPathComponent(kind == "library" ? "SHSHD Runtime/libraries/imported" : "Imports")
-                    .appendingPathComponent(UUID().uuidString)
                 try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
                 var paths: [String] = []
                 for (index, url) in urls.enumerated() {
@@ -1050,7 +1050,10 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
                     paths.append(destination.path)
                 }
                 result = .success(paths)
-            } catch { result = .failure(error) }
+            } catch {
+                result = .failure(error)
+                try? FileManager.default.removeItem(at: parent)     // (what was copied before the one that failed)
+            }
             for (url, scoped) in zip(urls, scopes) where scoped { url.stopAccessingSecurityScopedResource() }
             DispatchQueue.main.async {
                 switch result {

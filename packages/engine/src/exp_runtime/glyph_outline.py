@@ -87,7 +87,10 @@ class Outlines:
     def contours(self, code):
         """Closed contours of the glyph for character `code`, as lists of (x, y, on_curve) in font units."""
         glyph = self.cmap.get(code)
-        return [] if glyph is None else self._glyph(glyph, 0)
+        try:
+            return [] if glyph is None else self._glyph(glyph, 0)
+        except (struct.error, IndexError, ValueError):      # (a damaged face: the glyph as the font module draws it)
+            return []
 
     def _glyph(self, glyph, depth):
         start, end = self.offsets[glyph], self.offsets[glyph + 1]

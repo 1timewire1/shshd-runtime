@@ -399,7 +399,8 @@ class ClaireRoundRenderer:
     def font(self, bold, size):
         key = (bold, size)
         if key not in self._fonts:
-            self._fonts[key] = pygame.font.Font(io.BytesIO(self.addon(CHC, ROMIC_BOLD if bold else ROMIC)), max(6, size))
+            from .vector_text import addon_face
+            self._fonts[key] = addon_face(self.addon(CHC, ROMIC_BOLD if bold else ROMIC), max(6, size))
         return self._fonts[key]
 
     def drop_images(self):

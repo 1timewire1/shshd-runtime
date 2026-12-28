@@ -970,6 +970,11 @@ class HdShell:
     def close_window(self):
         if self.stage == 'sound':
             return                       # the question has to be answered
+        if self.stack.stack and self.stack.current == self.CONFIRM_MENU and self.declined is not None:
+            # Back is the question's No, where No does something: "Replace Saved Episodes?" closed so left the whole import
+            # undone without a word (audit IMP-15).
+            self.perform(self.DECLINE_ACTION)
+            return
         self.stack.pop()
         self.body_scroll = 0.0
         if self.stage == 'end' and not self.stack.stack:

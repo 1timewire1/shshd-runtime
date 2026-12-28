@@ -421,8 +421,7 @@ class AppOptions:
         elif kind == 'pause_action' and command[1] in EPISODE_LISTS:
             self.pick_game(command[1])
         elif kind == 'pause_action' and command[1] == 'add_episodes':
-            app.import_target = app.SORT_CONTENT        # (episodes, add-ons, ZIP/RAR: sorted to SHS's or CoD's)
-            app.command(('browse', 'episodes'))
+            app.command(('browse', 'episodes', app.SORT_CONTENT))   # (episodes, add-ons, ZIP/RAR: sorted to SHS's or CoD's)
         elif kind == 'pause_action' and command[1] == 'manage_addons':
             self.pick_addons()
         elif kind == 'pause_action' and command[1].startswith('pick_addons:'):
@@ -1256,8 +1255,7 @@ class AppScreens:
             app.message = picker.locked.get(command[1], '')
         elif command == ('act',) and self.choice.missing is not None:
             app._click_sound()
-            app.import_target = self.choice.game          # Add Content: into that game's library (Application.import_paths)
-            app.command(('browse', 'episodes'))
+            app.command(('browse', 'episodes', self.choice.game))   # Add Content: into that game's library (import_paths)
         elif command == ('act',) and picker.choosing.chosen:
             app._click_sound()
             self.choice_act()

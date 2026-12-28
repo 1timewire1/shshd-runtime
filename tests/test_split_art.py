@@ -124,7 +124,7 @@ class SharedArtTests(unittest.TestCase):
         # (its numbers once began at 26000 and met 26948, an add-on's features record: the add-on was refused)
         with ContentLibrary(self.target) as library:
             path = self.root / split_art.FILE
-            path.write_bytes(split_art.store_bytes({split_art.FIRST + n: b'piece %d' % n for n in range(1400)}))
+            path.write_bytes(split_art.store_bytes({split_art.FIRST + n: b'piece %d' % n for n in range(3, 1403)}))
             library.add_episodes([path])
             self.assertEqual(len(self.store(library)), 1400)
 

@@ -341,6 +341,13 @@ Translations' field keys; renaming a node renames its keys. In MCP: `project_upd
 
 ## Episode version
 
+A new project gets a **Pack** number of its own (13001–19999 or 24001–29999, clear of the
+games' own), as Episode 1. Two episodes with the same pack and episode
+number are versions of one episode to a player's library, so keep it for one story, or give the episodes of a series the
+same pack and their own episode numbers. Projects made before v1.2.3 were all pack 30000, episode 1, unless changed, and
+keep their numbers; change the pack before sharing one with a Version. MCP's `project_create` picks a number the same way
+when it is given none.
+
 **Version**, beside Pack and Episode, is the episode's version (None, or 1–65535; [SCHEMA.md](SCHEMA.md#episode-version-extension-shshd-runtime)). With one, importing a newer export replaces an older copy of the episode in a player's library instead of sitting beside it; an episode with a game in progress is asked about first. The `.expproj` keeps it as `episode_version` (projects saved before it have none), importing an export brings it back, and MCP's `project` edit takes it.
 
 ## Episode description

@@ -68,8 +68,10 @@ def create_server(root):
 
     @write_tool(name='project_create')
     def create_project(path: str, title: str = 'Untitled episode', game: str = 'shs',
-                       pack_id: int = 30000, episode_id: int = 1) -> dict:
-        """Create a project at a new .expproj path. Existing files are never replaced."""
+                       pack_id: int | None = None, episode_id: int = 1) -> dict:
+        """Create a project at a new .expproj path. Existing files are never replaced. Without pack_id it gets a pack number of
+        its own; give a series' episodes the same pack_id and their own episode_id: two episodes with both the
+        same are versions of one episode."""
         return workspace.create(path, title, game, pack_id, episode_id)
 
     @edit_tool(name='project_update')

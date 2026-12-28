@@ -6,6 +6,7 @@ import json
 import math
 import os
 from pathlib import Path
+import secrets
 import tempfile
 
 from exp_runtime.exp import ContentError
@@ -131,6 +132,21 @@ class Character:
     # shshd-runtime: who they are for Story UI's Surviving High School look over a Cause of Death story ('blue', 'pink',
     # 'gray'; None: not set, drawn gray), written to the episode's speaker key (GENDER_KEY_PLAN.md G4; owner, 2026-12-10).
     speaker_type: str | None = None
+
+
+# shshd-runtime: the pack numbers new projects get, one each (owner, 2026-12-28): two episodes with the same pack and episode
+# number are versions of one another (episode_version.py), so when every new story was pack 30000, episode 1, one with a
+# version number replaced another writer's in the library. Clear of the games' packs (up to 12000 in whole thousands, 20000
+# and 23345), the Creator's own test episodes (30998, 30999), the translations (31000-31999) and the novel (32000). A
+# project already made keeps its number, and a writer can give the episodes of a series one pack.
+NEW_PACKS = tuple(pack for pack in (*range(13000, 20000), *range(24000, 30000)) if pack % 100)
+
+
+def new_project(**fields):
+    """A Project not made before: with a pack number of its own, unless `fields` names one."""
+    if fields.get('pack_id') is None:
+        fields['pack_id'] = secrets.choice(NEW_PACKS)
+    return Project(**fields)
 
 
 @dataclass
