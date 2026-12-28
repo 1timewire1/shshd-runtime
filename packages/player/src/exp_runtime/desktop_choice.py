@@ -274,18 +274,19 @@ class ChoiceRenderer:
             page = None
             if game and getattr(game, 'hd', False) and self.hd() and self.hd_timer():
                 # SHSUIMenu::initActionMenu: the same menu, timed and scored.
-                page = self.hd_page(dict(details, timeout_ms=game.duration_ms), theme, has_portrait, scored=True)
+                page = self.fitting_page(self.hd_page, dict(details, timeout_ms=game.duration_ms), theme, has_portrait, scored=True)
             elif not game and self.hd() and self.hd_timer():
-                page = self.hd_page(details, theme, has_portrait)
+                page = self.fitting_page(self.hd_page, details, theme, has_portrait)
             elif game and getattr(game, 'hd', False) and self.cod():
-                page = self.cod_page(dict(details, timeout_ms=game.duration_ms), theme, has_portrait, scored=True)
+                page = self.fitting_page(self.cod_page, dict(details, timeout_ms=game.duration_ms), theme, has_portrait, scored=True)
             elif not game and self.cod():
-                page = self.cod_page(details, theme, has_portrait)
+                page = self.fitting_page(self.cod_page, details, theme, has_portrait)
             if page is None:
                 page = self.layout.page(details, theme=theme, has_portrait=has_portrait,
                                         text_history=getattr(session, 'bitmap_history', None),
                                         timer_panel=not self.hd_timer())
             self.cached_page, self.cached_details = page, details
+            self.fitted_scale = self.text_scale
             # The key before a density change (set_story_scale): the same choice laid out again, not a new one, keeps
             # its age (2026-11-18: a saved game's 3:4 screenshot at 9:20 drew the choice faded out, and so did the frame after).
             previous = self.cached_key if self.cached_key is not None else self.__dict__.pop('rescaled_key', None)
@@ -294,7 +295,32 @@ class ChoiceRenderer:
             if key != previous and (game is None or previous is None or previous[0] != key[0] or previous[3] is None):
                 self.age_ms = 0          # a new choice (or the quiz's first deal): it fades in, its labels fly on again
             self.cached_key = key
+        if self.fitted_scale is not None:
+            self.text_scale = self.fitted_scale         # (what the page on show is drawn at)
         return self.cached_page
+
+    fitted_scale = None
+    text_pitch = None       # how far apart lines sit, as a share of the game's own; None text_size.spacing's
+    # A text too long for one answer to show under it (hd_choice's `crowded`; no story of the games has one): the game's own
+    # size where Text Size made it larger, then smaller ones, their lines closer too in the end.
+    SMALLER = ((.85, None), (.7, None), (.6, .8), (.5, .65), (.4, .5), (.3, .4))
+
+    def fitting_page(self, make, details, theme, has_portrait, **options):
+        """`make`'s page (hd_page, cod_page) at the choice's size, or at the largest under it that leaves room for an answer."""
+        scale, self.text_pitch = self.text_scale, None
+        page = make(details, theme, has_portrait, **options)
+        if page is None or not page.crowded:
+            return page
+        for smaller, pitch in ((1, None), *self.SMALLER):
+            if smaller < scale:
+                self.text_scale, self.text_pitch = smaller, pitch
+                page = make(details, theme, has_portrait, **options)
+                if not page.crowded:
+                    break
+        return page
+
+    def pitch(self):
+        return text_size.spacing(self.text_scale) if self.text_pitch is None else self.text_pitch
 
     text_scale = 1      # Display's Text Size for the choice shown (text_size.py); 1 the game's own
 
@@ -316,7 +342,7 @@ class ChoiceRenderer:
         if scale == 1 or own is None or cap_height(own) is None:
             return name, own, lambda gap: gap
         font = self.text.font(text_size.sized_name(name, scale)) if size is None else text_size.sized_font(own, scale)
-        pitch = text_size.spacing(scale)
+        pitch = self.pitch()
         return (text_size.sized_name(name, scale), font,
                 lambda gap: (cap_height(own) + gap) * pitch - cap_height(font))
 
@@ -365,7 +391,7 @@ class ChoiceRenderer:
             title=FontMetrics(title, cap_height(title), TITLE_GAP / 2, descent(title)), title_font=title_font,
             description=FontMetrics(body, cap_height(body), body_gap(DESCRIPTION_GAP / 2)), description_font=body_name,
             option=FontMetrics(option, cap_height(option), option_gap(OPTION_GAP / 2)), color=color,
-            spacing=text_size.spacing(self.text_scale),
+            spacing=self.pitch(),
             option_color=color, scored=scored,
             detail=None if detail is None else FontMetrics(detail, cap_height(detail), detail_gap(OPTION_GAP / 2)),
             detail_color=tuple(round(c + (255 - c) * self.DETAIL_LIGHTEN) for c in color))
@@ -400,7 +426,7 @@ class ChoiceRenderer:
         if None in (cap_height(title), cap_height(body), cap_height(option), descent(title)):
             return None
         self.text.register(self.option_font(), option)
-        spacing = text_size.spacing(self.text_scale)
+        spacing = self.pitch()
         color = (180, 78, 78) if theme == 2 else (0, 0, 0)
         return hd_choice_page(
             BankLayouts(self.layout.bank), details, theme=theme, has_portrait=has_portrait,

@@ -574,22 +574,11 @@ class Host:
                 was_active = self.app.active
                 token = self.app.input_token()
                 with frame_log.section('events'):
-                    # One input per frame (Application.run's rule) drops the rest of the batch's input, never its
+                    # One input per frame (Application.deliver) drops the rest of the batch's input, never its
                     # window and app events: rotating sends focus lost then gained together, and dropping the second
                     # left the app inactive (no frames) after turning the phone.
-                    input_closed = False
-                    for event in gamepads.events() if gamepads else pygame.event.get():
-                        if event.type not in self.LIFECYCLE and event.type not in self.TOUCH:
-                            if input_closed:
-                                continue
-                        running = self.app.guarded('events', self.event, event, default=True) and not self.app.quit_requested
-                        if not running:
-                            break
-                        if event.type not in self.LIFECYCLE and (
-                                self.app.input_token() != token
-                                or (self.app.screen == 'game'
-                                    and self.app.game.screen_token != self.app.game._screen_token())):
-                            input_closed = True
+                    running = self.app.deliver(gamepads.events() if gamepads else pygame.event.get(), self.event, token,
+                                               quiet=self.LIFECYCLE | self.TOUCH)
                 if running:
                     # A resumed frame must not advance timers by the sleep duration.
                     with frame_log.section('tick'):

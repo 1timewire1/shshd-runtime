@@ -99,7 +99,8 @@ def expression_effects(expression, elapsed_ms, *, game, ios=False, flash_ms=None
 # Decompiled (`SHSUIDialog::tick`, `SHSUIDialog::setCurrentSpeaker`, `SHSPortraitLayer::changeExpression:`,
 # `SHSPortraitLayer::init`): a portrait first appears in the expression its character last showed (neutral, 0, for
 # a speaker who was not speaking on the previous line) and, when the line's own expression differs, changes to
-# it 1.0 s after the dialogue appeared. That crossfade is exp-runtime's shared model (`DialogueAnimation.expression_alphas`,
+# it when its counter reaches 1.0, which is on the dialog's first tick (dialogue_animation.IOS_EXPRESSION_MS; read as
+# a second until 2026-12-28, when these effects still waited for one). That crossfade is exp-runtime's shared model (`DialogueAnimation.expression_alphas`,
 # since v0.4.2: the new art in over 0.2 s from +0.4 s, the old out over 0.8 s from +0.6 s). This module keeps HD's
 # emotion effects: expressions 6 to 9 add one 0.65 s after the change, drawn between the housing (ring and disc) and
 # the art:
@@ -112,7 +113,6 @@ def expression_effects(expression, elapsed_ms, *, game, ios=False, flash_ms=None
 #
 # The direction of the starburst's rotation is assumed clockwise (the layer's coordinate flip is not decoded).
 
-EXPRESSION_CHANGE_MS = 1000        # SHSUIDialog::tick's counter
 EFFECT_DELAY_MS = 650
 BALL_FRAMES = {6: 41, 7: 43, 8: 44, 9: 45}
 STARBURST_FRAME = 42
@@ -133,9 +133,9 @@ def _bezier(t, x1, y1, x2, y2):
     return component((lo + hi) / 2, y1, y2)
 
 
-def starburst(age_ms):
-    """(scale, degrees) of the angry starburst, or None while it is not showing."""
-    t = age_ms - EXPRESSION_CHANGE_MS - EFFECT_DELAY_MS
+def starburst(changed_ms):
+    """(scale, degrees) of the angry starburst `changed_ms` after the face began to change, or None while it is not showing."""
+    t = changed_ms - EFFECT_DELAY_MS
     if not 50 <= t < 650:
         return None
     phase = t / 325
@@ -143,11 +143,12 @@ def starburst(age_ms):
     return .7 + .4 * _bezier(min(1., max(0., unit)), .5, .2, .8, .35), ROTATION_DEGREES * (t - 50) / 600
 
 
-def ball_alpha(expression, age_ms):
-    """Opacity of the emotion ball for `expression` (0 when it has none or is not showing)."""
+def ball_alpha(expression, changed_ms):
+    """Opacity of the emotion ball for `expression`, `changed_ms` after the face began to change (0 when it has none or is
+    not showing)."""
     if expression not in BALL_FRAMES:
         return 0.
-    t = age_ms - EXPRESSION_CHANGE_MS - EFFECT_DELAY_MS
+    t = changed_ms - EFFECT_DELAY_MS
     fade_in, fade_out = (500, 1000) if expression == 6 else (150, 850)
     if t < 0 or t >= fade_in + fade_out:
         return 0.

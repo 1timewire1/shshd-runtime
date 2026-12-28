@@ -13,6 +13,13 @@ from unicodedata import normalize
 from .exp import ContentError
 
 
+# shshd-runtime: what a font without these characters shows for them (BitmapFont.glyph): one character each, as a line's
+# letters are counted. The last four are Windows-1252's curly quotes, read as Latin-1.
+STAND_INS = {'\u00df': 's', '\u00e6': 'a', '\u00c6': 'A', '\u00f8': 'o', '\u00d8': 'O', '\u00f0': 'd', '\u00d0': 'D',
+             '\u00fe': 't', '\u00de': 'T', '\u00bf': '?', '\u00a1': '!', '\u00ab': '"', '\u00bb': '"', '\u00d7': 'x',
+             '\x91': "'", '\x92': "'", '\x93': '"', '\x94': '"'}
+
+
 class FontError(ContentError):
     pass
 
@@ -117,9 +124,11 @@ class BitmapFont:
             if code >= 0x20:
                 # shshd-runtime: the APK's fonts are plain ASCII, and a corrected or translated line can have an accented
                 # letter; without SHS HD's fonts it shows without the accent, rather than stopping the story.
-                plain = self.glyphs.get(ord(normalize('NFD', character)[0]))
-                if plain is not None:
-                    return plain
+                # So does one with no accent to drop (STAND_INS), and one with nothing like it shows as '?'.
+                for other in (normalize('NFD', character)[0], normalize('NFKD', character)[0], STAND_INS.get(character), '?'):
+                    plain = None if other is None else self.glyphs.get(ord(other))
+                    if plain is not None:
+                        return plain
                 raise FontError(f'{self.face}: no defined glyph for U+{ord(character):04X}') from None
             # Real HD episode dialogue (confirmed, not hypothetical: three
             # separate episodes) embeds low control-range bytes exactly

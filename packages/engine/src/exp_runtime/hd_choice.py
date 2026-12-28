@@ -220,6 +220,7 @@ class HdChoicePage:
     scored: bool = False        # setScored: the timed footer's score capsule (the rapid-fire quiz)
     timer_panel: None = None
     geometry: PanelGeometry = HD_GEOMETRY
+    crowded: bool = False       # the text leaves no room for one answer: lay it out smaller (desktop_choice.fitting_page)
 
     @property
     def box(self):
@@ -318,11 +319,19 @@ def hd_choice_page(layouts, details, *, theme, has_portrait, title: FontMetrics,
         if total > limit:
             return True
         return bool(g.bar_top) and int((g.screen_height - total) / 2) + total - description_height + drawn > g.bar_top
+    # shshd-runtime: one row always stays on show, whatever the text above it takes (native's loop leaves none, and nothing
+    # to tap, under a text of some hundreds of characters); `crowded` asks the caller for smaller text.
+    crowded = False
     while rows_height and overflows(rows_height):
+        if shown == 1:
+            crowded = True
+            break
         shown -= 1
         rows_height -= heights[shown]
     total = header_height + rows_height + footer_height + description_height
     top = int((g.screen_height - total) / 2)
+    if crowded:
+        top = max(0, top)
     if has_portrait and description_height < g.description_minimum:
         description_height = g.description_minimum
     body_top = top + header_height
@@ -386,7 +395,7 @@ def hd_choice_page(layouts, details, *, theme, has_portrait, title: FontMetrics,
                         footer, footer_top, footer_height, title_font, title_layout, title_origin,
                         description_layout, description_origin, description_font, tuple(rows), portrait, clip,
                         max(0, (sum(heights) - rows_height) / d), table, timer,
-                        tuple(argb(c) for c in ROW_COLORS.get(theme, ROW_COLORS[0])), scored, geometry=g)
+                        tuple(argb(c) for c in ROW_COLORS.get(theme, ROW_COLORS[0])), scored, geometry=g, crowded=crowded)
 
 
 # SHSMenu's label flights. Each cell holds two SHSLabels of the same text at alpha 0.5 (`getCellContentView`), which

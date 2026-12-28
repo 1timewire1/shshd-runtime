@@ -1,21 +1,19 @@
 import unittest
 
 from exp_runtime.dialogue_animation import DialogueAnimation, DialoguePortrait, ExpressionTransition
-from exp_runtime.portrait_effects import EXPRESSION_CHANGE_MS, ball_alpha, starburst
+from exp_runtime.portrait_effects import EFFECT_DELAY_MS, ball_alpha, starburst
 
 
 class TimelineTests(unittest.TestCase):
     def test_the_old_and_new_art_fade_on_their_own_tracks(self):
         # exp-runtime's shared model (since v0.6.0 its ExpressionTransition track, DialogueAnimation.expression_alphas):
-        # from the change at 1 s, the new art in over 0.2 s after 0.4 s, the old out over 0.8 s after 0.6 s.
-        for at, alphas in ((EXPRESSION_CHANGE_MS + 399, (255, 0)), (EXPRESSION_CHANGE_MS + 500, (255, 128)),
-                           (EXPRESSION_CHANGE_MS + 1000, (128, 255)), (EXPRESSION_CHANGE_MS + 1400, (0, 255))):
-            track = ExpressionTransition(DialoguePortrait(10, 2000, 2, 1, 0), DialoguePortrait(10, 2006, 2, 1, 6), 6,
-                                         at - EXPRESSION_CHANGE_MS)
+        # from the change, the new art in over 0.2 s after 0.4 s, the old out over 0.8 s after 0.6 s.
+        for at, alphas in ((399, (255, 0)), (500, (255, 128)), (1000, (128, 255)), (1400, (0, 255))):
+            track = ExpressionTransition(DialoguePortrait(10, 2000, 2, 1, 0), DialoguePortrait(10, 2006, 2, 1, 6), 6, at)
             self.assertEqual(track.alphas, alphas)
 
     def test_angry_starburst_runs_for_six_tenths_of_a_second_after_its_delay(self):
-        start = EXPRESSION_CHANGE_MS + 650
+        start = EFFECT_DELAY_MS
         self.assertIsNone(starburst(start + 49))
         scale, degrees = starburst(start + 50)
         self.assertAlmostEqual(scale, .7, delta=.05)
@@ -26,7 +24,7 @@ class TimelineTests(unittest.TestCase):
         self.assertIsNone(starburst(start + 650))
 
     def test_ball_fades_in_then_out_per_expression(self):
-        start = EXPRESSION_CHANGE_MS + 650
+        start = EFFECT_DELAY_MS
         self.assertEqual(ball_alpha(6, start - 1), 0)
         self.assertAlmostEqual(ball_alpha(6, start + 500), 1)
         self.assertAlmostEqual(ball_alpha(6, start + 1000), .5)
@@ -34,6 +32,30 @@ class TimelineTests(unittest.TestCase):
         self.assertAlmostEqual(ball_alpha(8, start + 150), 1)
         self.assertEqual(ball_alpha(8, start + 1000), 0)
         self.assertEqual(ball_alpha(3, start + 100), 0)
+
+    def test_the_effects_follow_the_face_change_wherever_the_build_puts_it(self):
+        # (2026-12 audit: they waited out Android's second on the iOS builds, whose faces change on the first tick)
+        from exp_runtime.dialogue_animation import EXPRESSION_MS, IOS_EXPRESSION_MS
+        for request in (IOS_EXPRESSION_MS, EXPRESSION_MS):
+            old, new = DialoguePortrait(10, 2000, 2, 1, 0), DialoguePortrait(10, 2006, 2, 1, 6)
+            motion = DialogueAnimation(10, new, initial_portrait=old, expression=6, expression_ms=request)
+            shown = []
+            for at in range(10, 4001, 10):
+                motion.tick(10)
+                since = motion.expression_changed_ms
+                self.assertEqual(since is None, at < request)
+                if since is not None and starburst(since) is not None:
+                    shown.append(at)
+            self.assertAlmostEqual(shown[0], request + EFFECT_DELAY_MS + 50, delta=10)
+            self.assertAlmostEqual(shown[-1], request + EFFECT_DELAY_MS + 650, delta=20)
+            self.assertIsNone(starburst(motion.expression_changed_ms))
+            self.assertEqual(ball_alpha(6, motion.expression_changed_ms), 0)
+
+    def test_a_line_whose_face_stays_has_no_effect_from_the_line_before(self):
+        old, new = DialoguePortrait(10, 2000, 2, 1, 0), DialoguePortrait(10, 2006, 2, 1, 6)
+        motion = DialogueAnimation(10, new, initial_portrait=new, expression=6, initial_expression=6, presentation_ms=2000)
+        motion.expression_transition = ExpressionTransition(old, new, 6, 900)
+        self.assertIsNone(motion.expression_changed_ms)
 
 
 if __name__ == '__main__':

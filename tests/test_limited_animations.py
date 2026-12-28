@@ -107,8 +107,8 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(motion_.displayed_portrait, motion_.portrait)
         self.assertEqual(motion_.expression_alphas, (0, 255))
         from exp_runtime.portrait_effects import ball_alpha, starburst
-        self.assertIsNone(starburst(motion_.age_ms))
-        self.assertEqual(ball_alpha(6, motion_.age_ms), 0.)
+        self.assertIsNone(starburst(motion_.expression_changed_ms))
+        self.assertEqual(ball_alpha(6, motion_.expression_changed_ms), 0.)
         motion_.tick(16)                                                # (no transition starts later either)
         self.assertEqual(motion_.expression_alphas, (0, 255))
 

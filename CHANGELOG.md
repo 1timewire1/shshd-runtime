@@ -97,6 +97,23 @@
 - Timed choices, word quizzes, word grids and football: time the app spent standing still, such as while its window is
   dragged on Windows, no longer comes off the clock. A choice could run out before it was seen.
 - Switching away with "Exit Game?", "Locked" or another window open in a story pauses the music, as it does without one.
+- In Surviving High School's own look, an angry speaker's red burst and the colored glow of a strong emotion start with the
+  change of face, as in SHS HD. They came a second late.
+- PC, Mac and Linux: switching to another window, closing the app's, or letting a key go, right after a click or key press
+  that changed the screen, could go unnoticed: the music played on and a timed choice ran out behind the other window, or a
+  mini-game's cursor kept moving.
+- A choice whose question is very long always shows an answer to pick, in smaller text when it has to. None could show, and
+  the title ran off the top.
+- Libraries without SHS HD: a character their fonts don't have, such as "ß" or "¿", shows as the nearest one or a "?". It
+  stopped the story.
+- Phones: **Show Read Lines** changes the line on screen at once.
+- SD Portraits and the other portrait options also change the faces on Faceplace and in looks with a square portrait at once.
+- Saved games made as a scene change faded into a mini-game, or closed over a cutscene, and in the instant a New Rules ring
+  stopped on its first slot, open again.
+- An episode that opens SHS '11's Memory or Reflex or BREW's catch game with numbers it can't be played with stops with a
+  reason. It closed the app or left a save that wouldn't open.
+- In a story shown in another language, Choice Hints, Show Unseen Counts and Skip Ahead no longer change the wording of the
+  next line, and a character the scripts can't hold no longer stops it.
 - iPad and iPhone: a sound that can't be played, such as an add-on's OGG, or any during a call, stopped the game with "Audio
   unavailable" each time. It is skipped now, as on the other platforms. The Creator says an OGG may be silent there.
 - iPad and iPhone: the app could stop while episode previews were being drawn, when two parts of it used the same pictures

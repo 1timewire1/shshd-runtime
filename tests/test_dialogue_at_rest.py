@@ -37,9 +37,10 @@ class AtRestTests(unittest.TestCase):
 
     def test_the_effects_are_over_by_then(self):
         from exp_runtime.portrait_effects import ball_alpha, starburst
+        over = EXPRESSION_END_MS - EXPRESSION_MS          # (at_rest waits for the crossfade's clock to reach it)
         for expression in (6, 7, 8, 9):
-            self.assertEqual(ball_alpha(expression, REST_AGE_MS), 0)
-        self.assertIsNone(starburst(REST_AGE_MS))
+            self.assertEqual(ball_alpha(expression, over), 0)
+        self.assertIsNone(starburst(over))
 
     def test_a_running_expression_track_or_relationship_is_not_at_rest(self):
         from exp_runtime.dialogue_animation import ExpressionTransition
@@ -109,6 +110,13 @@ class RendererTests(unittest.TestCase):
             renderer.autoplay = False
             renderer.continue_progress = lambda _: 1
             self.assertNotEqual(self.rest(renderer), on)
+
+    def test_show_read_lines_redraws_the_kept_line(self):
+        with patch.object(self.module, 'REUSE_AT_REST', True):
+            renderer = self.renderer()
+            full = self.rest(renderer)
+            renderer.read_softly = True
+            self.assertNotEqual(self.rest(renderer), full)
 
     def test_a_portrait_setting_redraws_the_kept_line(self):
         # SD Portraits switched mid-line on the g54 kept the old picture until the next line (2026-11-25).

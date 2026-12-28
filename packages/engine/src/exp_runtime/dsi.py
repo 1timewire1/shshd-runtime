@@ -17,6 +17,7 @@ Which backgrounds an episode can show is read from its scripts without running t
 background services (11, 34, 35, 86) are given, and every title card's picture (8). A background chosen at run time from a
 variable isn't counted.
 """
+from copy import copy
 import json
 import logging
 from pathlib import Path
@@ -223,6 +224,16 @@ class Translation:
         self.words = table.get('words', {})
         self.language = language
         self.previous = ''
+        self.table = table
+
+    def view(self):
+        """The same tables with a place (`previous`) of its own."""
+        view = copy(self)
+        view.previous = ''
+        return view
+
+    def __deepcopy__(self, memo):
+        return copy(self)           # (a preview's copy of the engine: the tables are large, and never change)
 
     def _entry(self, found, remember):
         entry = self.context.get(found, {}).get(self.previous) or self.lines.get(found) or self.menu.get(found)

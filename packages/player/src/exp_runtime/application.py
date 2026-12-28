@@ -2625,6 +2625,27 @@ class Application:
         elif self.check_updates:
             self.updates.start()
 
+    # What a frame's events may still press or type on a screen they weren't meant for. The rest are always delivered: a key or
+    # button let go, the window's own (closed, no longer in front).
+    PRESSES = frozenset(('KEYDOWN', 'TEXTINPUT', 'TEXTEDITING', 'MOUSEBUTTONDOWN', 'MOUSEMOTION', 'MOUSEWHEEL', 'FINGERDOWN',
+                         'FINGERMOTION'))
+
+    def deliver(self, events, handle, token, *, quiet=frozenset()):
+        """One frame's events to `handle` (the computers' loop and Android's); False to stop running. One input a frame: once
+        one has changed the screen since `token` (input_token), a queued click or key is not passed on to the new one.
+        `quiet`: the types that never count as that input, and always arrive."""
+        presses = {getattr(pygame, name, None) for name in self.PRESSES} - quiet
+        closed = False
+        for event in events:
+            if closed and event.type in presses:
+                continue
+            if not self.guarded('events', handle, event, default=True) or self.quit_requested:
+                return False
+            if event.type not in quiet and (self.input_token() != token or (
+                    self.screen == 'game' and self.game.screen_token != self.game._screen_token())):
+                closed = True
+        return True
+
     def input_token(self):
         return self.screen, self.message, self.update_prompt
 
@@ -5987,13 +6008,7 @@ class Application:
                     self.guarded('render', self.render)
                 token = self.input_token()
                 with frame_log.section('events'):
-                    for event in gamepads.events() if gamepads else pygame.event.get():
-                        running = self.guarded('events', self.handle_event, event, default=True) and not self.quit_requested
-                        # Do not deliver a queued click to a newly opened screen.
-                        if not running or self.input_token() != token:
-                            break
-                        if self.screen == 'game' and self.game.screen_token != self.game._screen_token():
-                            break
+                    running = self.deliver(gamepads.events() if gamepads else pygame.event.get(), self.handle_event, token)
                 if running:
                     with frame_log.section('tick'):
                         self.guarded('tick', self.tick,

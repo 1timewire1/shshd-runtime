@@ -1261,6 +1261,7 @@ class DesktopTests(unittest.TestCase):
             ui.on_settings = lambda: saved.append(ui.hires_portraits)
             ui.images[26200] = None
             caches = [DialogueRenderer.portrait, DialogueRenderer.hd_portrait, DialogueRenderer._portrait_parts,
+                      DialogueRenderer.portrait_group, DialogueRenderer._window_portrait,
                       CharacterPickerRenderer.portrait, HdCharacterPickerRenderer.portrait]
             with contextlib.ExitStack() as stack:
                 cleared = [stack.enter_context(mock.patch.object(cache, 'cache_clear')) for cache in caches]

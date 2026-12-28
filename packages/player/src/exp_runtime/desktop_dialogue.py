@@ -952,17 +952,20 @@ class DialogueRenderer:
         old = motion.initial_portrait
         if portrait is None or old is None or old.expression == portrait.expression or not self.hd_chrome():
             return                                 # only an expression change brings its effect
+        changed_ms = motion.expression_changed_ms
+        if changed_ms is None:
+            return
         k = self.scale
         cx, cy = self._portrait_rect(portrait.mode).center
         center = round(cx * k) + self.margin, round((cy - 5) * k)
-        burst = starburst(motion.age_ms) if portrait.expression == 6 else None
+        burst = starburst(changed_ms) if portrait.expression == 6 else None
         if burst is not None:
             scale, degrees = burst
             image = self.frame_native(155, STARBURST_FRAME)
             size = round(image.get_width() / 2 * k * scale), round(image.get_height() / 2 * k * scale)
             image = pygame.transform.rotate(pygame.transform.smoothscale(image, size), -degrees)
             self.wide.blit(image, image.get_rect(center=center))
-        alpha = ball_alpha(portrait.expression, motion.age_ms)
+        alpha = ball_alpha(portrait.expression, changed_ms)
         if alpha > 0:
             size = round(BALL_UNITS * k)
             ball = pygame.transform.smoothscale(self.frame_native(155, BALL_FRAMES[portrait.expression]), (size, size))
@@ -1728,7 +1731,8 @@ class DialogueRenderer:
                           or (not self.autoplay and self.has_hd_bundle() and self.continue_progress(session) < 1))  # the pill's own clock
         if not REUSE_AT_REST or not self.still:
             return None
-        return key, id(motion), theme, None if duet is None else duet.character_id, id(self.wide), self.autoplay
+        return (key, id(motion), theme, None if duet is None else duet.character_id, id(self.wide), self.autoplay,
+                self.read_softly)
 
     read_softly = False             # G2: Extras' Show Read Lines (Desktop.show_read_lines)
     _soft = None                    # (its text layer, kept while the canvas keeps its size)

@@ -3936,6 +3936,7 @@ class Desktop:
     def _drop_portraits(self):
         self.images.clear()
         cached = [DialogueRenderer.portrait, DialogueRenderer.hd_portrait, DialogueRenderer._portrait_parts,
+                  DialogueRenderer.portrait_group, DialogueRenderer._window_portrait,
                   CharacterPickerRenderer.portrait, HdCharacterPickerRenderer.portrait]
         if HdWordRenderer is not None:
             cached.append(HdWordRenderer.portrait_image)

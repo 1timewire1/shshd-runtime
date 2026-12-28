@@ -185,6 +185,13 @@ class MemoryGame:
         return cls(rounds=[list(r) for r in rounds], target=target, clock_ms=seconds * 1000, total_ms=seconds * 1000, tutorial=tutorial,
                    phase=GOAL if tutorial else NEXT, phase_ms=NEXT_MS if not tutorial else 0)
 
+    @classmethod
+    def checked(cls, rounds, seconds, target, *, tutorial=False):
+        """`opened` for a script's numbers: ValueError where the game cannot be played (service 219)."""
+        if target <= 0 or seconds < 0 or not rounds or not all(r[1] for r in rounds):
+            raise ValueError(f'Memory cannot be played: target {target}, {seconds} seconds, {len(rounds)} rounds, or one with no word')
+        return cls.opened(rounds, seconds, target, tutorial=tutorial)
+
     @property
     def best_result(self):
         return 1 if self.grid else 2
@@ -427,6 +434,13 @@ class ReflexGame:
     def opened(cls, rounds, seconds, target, *, tutorial=False):
         return cls(rounds=[list(r) for r in rounds], target=target, clock_ms=seconds * 1000, total_ms=seconds * 1000,
                    tutorial=tutorial, phase=GOAL if tutorial else ENTER, row=list(rounds[0]) if tutorial else [])
+
+    @classmethod
+    def checked(cls, rounds, seconds, target, *, tutorial=False):
+        """`opened` for a script's numbers: ValueError where the game cannot be played (service 220)."""
+        if target <= 0 or seconds < 0 or not rounds:
+            raise ValueError(f'Reflex cannot be played: target {target}, {seconds} seconds, {len(rounds)} rounds')
+        return cls.opened(rounds, seconds, target, tutorial=tutorial)
 
     @property
     def result(self):

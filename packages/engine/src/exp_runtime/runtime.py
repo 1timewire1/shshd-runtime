@@ -1258,7 +1258,7 @@ class Session:
                 program = self.resources.program(request.args[0])
                 self.nest_stack.append((self.scene, self.vm))
                 deadline -= self.vm.steps_executed
-                self.vm = KiwiVM(program, stack_capacity=len(self.vm._stack))
+                self.vm = KiwiVM(program, stack_capacity=len(self.vm._stack), linked=self.vm.linked)
                 self.scene = request.args[0]
                 continue
             if request.kind == StopKind.HALT and self.nest_stack:
@@ -2914,7 +2914,8 @@ class Session:
                     program = saved(entry['scene'], entry.get('script_sha256')) if saved else None
                     if program is None:
                         raise SaveError('Saved nested script does not match the loaded script')
-                session.nest_stack.append((entry['scene'], KiwiVM.from_snapshot(program, entry['vm'])))
+                session.nest_stack.append((entry['scene'],
+                                           KiwiVM.from_snapshot(program, entry['vm'], linked=session.vm.linked)))
             library_view = session.engine.dt_view          # the library's own tree, read when the session was made
             engine_state = dict(state['engine'])
             saved_view = dict(engine_state['dt_view'])
@@ -3358,10 +3359,11 @@ class Session:
                 if transition.phase == 1:
                     if kind not in (None, 'vm_pause'):
                         raise SaveError('Scene transition is waiting on an already prepared UI')
-                elif kind not in ('dialogue', 'choice', 'presentation', 'message_panel',
-                                'text_input', 'character_picker', 'word_game', 'vm_pause', 'loading'):
-                    # ('loading': a fade into a loading screen, The Prince Plot Part 1 in HD; a save there was set aside
-                    # as corrupt. Found by the Story Corrections walk, 2026-12-16)
+                elif (kind in (None, 'finished', 'episode_exit', 'unhandled_yield') if transition.phase == 3 else
+                      kind not in ('dialogue', 'choice', 'presentation', 'message_panel', 'text_input', 'character_picker',
+                                   'word_game', 'vm_pause', 'loading', 'cutscene')):
+                    # Phase 3 fades in whatever screen comes next (_reveal_transition: a loading screen, any mini-game, a
+                    # cutscene); 4 closes over the screen answered. A save during one it missed was set aside as corrupt.
                     raise SaveError('Scene transition has no pending UI')
                 if transition.phase == 4:
                     expected = {0}

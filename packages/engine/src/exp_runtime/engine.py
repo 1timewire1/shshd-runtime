@@ -27,7 +27,7 @@ GRID_PART_SCORE = 224
 HINT_MARK_SOUNDS = frozenset((7990, 7991, 7992, 7993))
 from .x360_puzzle import JewelPuzzle, X360_PUZZLE
 from .story_object_services import STORY_OBJECT, STORY_OBJECT_ROW
-from .brew_catch import BREW_CATCH, CatchGame, ITEM_WORDS, MAX_ITEMS
+from .brew_catch import ANGLED, BREW_CATCH, CatchGame, ITEM_WORDS, MAX_ITEMS, ORBIT, SIDEWAYS
 from .claire_round_services import CLAIRE_ROUND
 from .claire_rounds import ClaireRound
 from .claire_round_style import open_round
@@ -35,6 +35,7 @@ from .shadows_rounds import ShadowsRound
 from .hss_bubbles import HSS_BUBBLES, BubbleGame
 from .shs11_games import MemoryGame, REFLEX_ROUND_WORDS, ReflexGame, ROUND_WORDS, SHS11_MEMORY, SHS11_REFLEX
 from .cutscene import CUTSCENE, Cutscene
+from .episode_languages import latin1
 from .game_state import GameState
 from .character_picker import CharacterPicker
 from .scene_badge import SceneBadge
@@ -576,7 +577,16 @@ class EngineState:
         """shshd-runtime: the DSiWare add-on's translation this episode shows (`translation_source`, dsi.Translation): in
         the HD presentation only (owner, 2026-11-15: SD's bitmap fonts have no accents), for `language` or the one picked."""
         source = self.translation_source
-        return None if source is None or self.hd_version is None else source(language)
+        found = None if source is None or self.hd_version is None else source(language)
+        if found is None or not hasattr(found, 'view'):
+            return found
+        # The episode's one table, read through this engine's own view: which line came last is this copy of the story's,
+        # not a preview's (Choice Hints, unseen counts, Skip Ahead run copies ahead on the same resources).
+        views = self.__dict__.setdefault('_translation_views', {})
+        view = views.get(found.language)
+        if view is None or view.table is not found.table:
+            view = views[found.language] = found.view()
+        return view
 
     def _made_fix(self, text):
         """A line the script made from corrected parts (`made_fixes`) shown corrected, a thought's or an emphasised
@@ -766,7 +776,8 @@ class EngineState:
     @staticmethod
     def write_text(vm: KiwiVM, address: int, text: str):
         """FUN_00056b78: complete packed words, including NUL and zero padding."""
-        data = text.split('\0', 1)[0].encode('latin-1') + b'\0'
+        # (shshd-runtime: a text from outside the script, as a translation's, may hold a character the VM's bytes can't)
+        data = latin1(text.split('\0', 1)[0]).encode('latin-1') + b'\0'
         if len(data) % 2:
             data += b'\0'
         addresses = [signed16(address + i) for i in range(len(data) // 2)]
@@ -1480,14 +1491,21 @@ class EngineState:
                     found = translation.words.get(word.lower(), {}).get(translation.language)
                     word = found.upper() if found else word
                 rounds.append([self.resolve_text(vm, cue), word, *numbers])
-            self.shs11_memory = MemoryGame.opened(rounds, args[0], args[1], tutorial=self.shs11_tutorial_due('shs11_tutorial_seen', MemoryGame.KIND))
+            try:
+                self.shs11_memory = MemoryGame.checked(
+                    rounds, args[0], args[1], tutorial=self.shs11_tutorial_due('shs11_tutorial_seen', MemoryGame.KIND))
+            except ValueError as error:
+                return EngineAction('unhandled_yield', request, False, dict(reason=str(error)))
             return EngineAction('shs11_memory', request, False, _shs11_details(args[4]))
         if y == SHS11_REFLEX:                                   # (likewise)
             need(5)
             rounds = [[signed16(vm.read_word(args[3] + REFLEX_ROUND_WORDS * k + i)) for i in range(REFLEX_ROUND_WORDS)]
                       for k in range(args[2])]
-            self.shs11_reflex = ReflexGame.opened(rounds, args[0], args[1],
-                                                  tutorial=self.shs11_tutorial_due('shs11_reflex_tutorial_seen', ReflexGame.KIND))
+            try:
+                self.shs11_reflex = ReflexGame.checked(
+                    rounds, args[0], args[1], tutorial=self.shs11_tutorial_due('shs11_reflex_tutorial_seen', ReflexGame.KIND))
+            except ValueError as error:
+                return EngineAction('unhandled_yield', request, False, dict(reason=str(error)))
             return EngineAction('shs11_reflex', request, False, _shs11_details(args[4]))
         if y == CLAIRE_ROUND:                                   # (likewise): the round's key (claire_round_services.round_key)
             need(1)
@@ -1535,6 +1553,9 @@ class EngineState:
             mode, target, interval, speed, spread, chance, angle, sprite = (signed16(v) for v in args[:8])
             if sprite not in sizes or any(item[1] not in sizes for item in items):
                 raise VMError('A catch game shows a picture with no size')
+            if mode not in (ANGLED, SIDEWAYS, ORBIT) or target <= 0 or interval <= 0 or (mode == ORBIT and spread <= 0):
+                return EngineAction('unhandled_yield', request, False, dict(
+                    reason=f'A catch game cannot be played: kind {mode}, target {target}, {interval} ms, spread {spread}'))
             self.brew_catch = CatchGame.opened(mode, target, interval, speed, spread, chance, angle, sprite, items, sizes, self.random)
             return EngineAction('brew_catch', request, False)
         if y == 3:

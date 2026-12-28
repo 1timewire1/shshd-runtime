@@ -376,6 +376,15 @@ class DialogueAnimation:
         return 255, 0
 
     @property
+    def expression_changed_ms(self):
+        """How long ago this line's expression began to change, on its crossfade's own clock; None before it has (or when
+        it doesn't: a track carried over from the last line is not this line's change)."""
+        track = self.expression_transition
+        if track is None or self.initial_expression == self.expression or self.presentation_ms < self.expression_ms:
+            return None
+        return track.elapsed_ms
+
+    @property
     def expression_portraits(self):
         track = self.expression_transition
         return (track.previous, track.portrait) if track else (self.initial_portrait, self.portrait)

@@ -3,6 +3,7 @@ from io import BytesIO
 import importlib.util
 import os
 from pathlib import Path
+from dataclasses import replace
 import unittest
 from zipfile import ZipFile
 
@@ -49,6 +50,14 @@ class FontTests(unittest.TestCase):
                          layout_text(self.font, 'AV', 100, self.style).width)
         with self.assertRaisesRegex(FontError, 'no defined glyph'):
             self.font.glyph('\u00d1')         # (its plain letter isn't there either)
+
+    def test_a_character_with_no_plain_letter_shows_as_its_nearest_or_a_question_mark(self):
+        # (2026-12 audit: a translated line's sharp s, or an opening question mark, stopped the story)
+        letters = {ord(c): replace(self.font.glyph('A'), code=ord(c)) for c in 'saoA?!"\''}
+        font = replace(self.font, glyphs=letters)
+        for shown, as_ in (('\u00df', 's'), ('\u00e6', 'a'), ('\u00f8', 'o'), ('\u00bf', '?'), ('\u00a1', '!'),
+                           ('\u00ab', '"'), ('\x92', "'"), ('\u00aa', 'a'), ('\u00a9', '?'), ('Q', '?')):
+            self.assertEqual(font.glyph(shown).code, ord(as_), shown)
 
     def test_low_control_bytes_degrade_to_an_invisible_space_width_gap(self):
         # Real HD episode dialogue embeds bytes like U+0019 exactly where

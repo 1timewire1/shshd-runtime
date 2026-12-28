@@ -329,7 +329,7 @@ class NRArena:
                     self.target_slot += step
                 self.direction = -step
                 self.target_slot %= len(self.slots) or 1
-                self.target_angle = 360 - self.target_slot * 360 // max(1, len(self.slots))
+                self.target_angle = (360 - self.target_slot * 360 // max(1, len(self.slots))) % 360
             button = 3 if bits == 8 else 2
         if not self.no_highlight and button != -1:
             self.button_ms[button] = 0
@@ -469,7 +469,8 @@ class NRArena:
                 self.shake_base = self.ring_size
             self.shake_ms = max(0, v1)
         elif prop == 723:
-            self.item_kind = v1
+            if v1 in (PORTRAIT, PICTURE, TEXT):         # (another number is no kind the library has: a save refuses it)
+                self.item_kind = v1
         elif prop == 724:
             self.set_item(slot, v1)
         elif prop == 725:
@@ -543,6 +544,8 @@ class NRArena:
 
     def _set_motion(self, mode: int) -> None:
         """740 (`method_434`): the arrows show in the stepped mode only."""
+        if mode not in MOTIONS:
+            return
         self.motion = mode
         if mode == 2:
             self.direction = 0

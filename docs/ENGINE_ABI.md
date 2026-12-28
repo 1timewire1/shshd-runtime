@@ -684,7 +684,8 @@ Service **223** (`script`) runs scene script `script` to its end and then return
 call into another scene would if SHS had one. The caller's frames wait on a stack that saves keep (save version 39). Fall '06's
 nest runner uses it for the events BREW runs inside another (service 37), one after another, as the decompiled '08 engine
 does (`FUN_0000af08`). It takes exactly one argument and nests at most 16 deep (`NESTED_SCRIPT_DEPTH`); the inner script's end
-(a halt) resumes the caller with 0. Native players and upstream exp-runtime
+(a halt) resumes the caller with 0. A linked segment (New Rules' mini-game library) runs beside the inner script too, with its
+data as first loaded; the caller's own copy waits with it. Native players and upstream exp-runtime
 stop at it as an unknown service. [BREW.md](BREW.md) has the season driver around it. The Creator's **Run due events** and **Run a scene and come back** nodes use it too ([CREATOR.md](CREATOR.md#calendars)).
 
 ## 5.6a The word grid's part score (shshd-runtime service 224)
