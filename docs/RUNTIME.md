@@ -529,6 +529,22 @@ flip, then the tick and event handling, with the screen, menu stage and pending 
 render less those parts. Without the variable nothing is timed or written. The 2026-10-21 measurements and what
 is still slow are in CHANGELOG.md ("Smoother menus").
 
+### Safety net and log (this fork)
+
+`safety.py`. Each host makes its calls into the app (one input, the tick, the drawing) through `Application.guarded`, so an
+error of a type no narrower handler lists becomes a message, or stops the story on "Playback paused". Rules:
+
+- An error of the app's own (`ERRORS`) shows its words; anything else shows a plain sentence, its traceback in the log.
+- A story stopped in a step (not in its drawing) is marked `session.broken`: `MenuState.checkpoint` and the autosave leave
+  its last save alone. Main Menu lets a stopped story go, so Continue reads the save afresh.
+- A tick or drawing that fails `RESCUE_AFTER` frames in a row gives way to the game chooser, and after `CLOSE_AFTER` the
+  error goes on and the app ends, logged. Inputs never count: a player may tap a bad row at will.
+- The iOS self-test sets `raise_errors`. The test channel's `state` has `caught`, the number of errors caught so far.
+- `shshd-runtime.log` is in the data folder (iOS: Documents): warnings and errors, 2 MB, the one before kept as
+  `.log.old`. It can name episodes and files; nothing sends it.
+
+Keep catching known errors where they happen: the net is for what was missed, and it ends the player's step.
+
 ### Test channel (this fork)
 
 Set `SHSHD_TEST_CHANNEL` to a port before launching to let a script drive the running app (`test_channel.py`; owner,

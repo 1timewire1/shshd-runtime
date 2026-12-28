@@ -1015,6 +1015,8 @@ class MenuState:
     def checkpoint(self, session):
         if getattr(session, 'arcade', None) is not None:
             return None             # (an Endless mini-game keeps its own run: arcade.py)
+        if getattr(session, 'broken', False) is True:
+            return None             # (stopped halfway through a step by an unexpected error: its last save stays)
         self.keep_trophies(session)
         path = session.save(self.save_path(session.resources.record['id'], automatic=True))
         self.selected = session.resources.record['id']

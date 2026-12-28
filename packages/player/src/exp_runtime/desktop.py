@@ -87,6 +87,7 @@ from .runtime import SaveError, Session
 from .skip_ahead import can_skip, skip_ahead
 from .replays import ReplayKeeper
 from .undo import chain_for, is_stop
+from .safety import STORY_KEPT, STORY_STOPPED
 from . import quest_journal
 from .minigames import MINIGAMES
 from .choice_hints import (ARENA_RESULTS, arena_outcomes, arena_skip_options, brew_catch_outcomes,  # noqa: F401 (options: re-exported)
@@ -1057,6 +1058,24 @@ class Desktop:
         finally:
             self._sync_vibration()
 
+    def stop(self, text='', *, broken=False):
+        """The safety net's stop (Application.guarded): "Playback paused" over whatever was open. `text` is shown when it
+        says something to a player. `broken`: nobody expected the error, so the story may have stopped halfway through a
+        step; nothing saves it from here (MenuState.checkpoint), and the last save stays the one to continue."""
+        self.error = text or STORY_STOPPED
+        if broken:
+            self.session.broken = True
+        # What is open would take the taps meant for the page's buttons.
+        self.menu_open = self.pause_closing = False
+        self.panels_open, self.panels_progress, self.overlay_progress = False, 0.0, 0.0
+        self.host_prompt = self.notebook = self.fade = None
+        if self.notice_stack is not None:
+            self.notice_stack.clear()
+        if self.tree_zoom.showing or self.tree_zoom.tab is not None:
+            self.tree_zoom.close(instantly=True)
+        self.tree_drag = self.wall_drag = self.choice_drag = None
+        self.press.cancel()
+
     def _sync_vibration(self):
         """exp-runtime v0.6.0's device vibration (graphics.vibrate: the iOS backend; nothing on a desktop). This fork's
         simulated buzz is separate (`_buzz`, from service 82's serial)."""
@@ -1238,7 +1257,7 @@ class Desktop:
                 song.set_volume(self.music_volume)
                 song.play()
                 self.pause_song = song
-            except (AttributeError, ContentError, pygame.error) as error:
+            except (AttributeError, ContentError, pygame.error, OSError, ValueError) as error:
                 logging.warning('Menu music cannot be played: %s', error)
             return
         if not self.menu_open:
@@ -1436,7 +1455,7 @@ class Desktop:
                         self._channel_sound.stop()
                     self._channel_sound = sound
                 sound.play()
-        except (ContentError, pygame.error) as error:
+        except (ContentError, pygame.error, OSError, ValueError) as error:      # (OSError: a library on a drive gone away)
             logging.warning('Sound %s cannot be played: %s', assets, error)
 
     _channel_sound = None               # the last of a translated pack's one-channel sounds (TRANSLATED_ONE_SOUND_CHANNEL)
@@ -3235,7 +3254,12 @@ class Desktop:
         y = panel_top + 18 - self.scroll
         if self.error:
             y = self._text('Playback paused', 24, y, 432, font=self.heading, color=ACCENT)
-            y = self._text(self.error, 24, y + 16, 432)
+            broken = getattr(self.session, 'broken', False) is True or self.session.pending is None
+            y = self._text(STORY_STOPPED, 24, y + 16, 432)
+            if self.on_main_menu is not None and getattr(self.session, 'arcade', None) is None and broken:
+                y = self._text(STORY_KEPT, 24, y + 12, 432)
+            if self.error != STORY_STOPPED:         # (an error with words of its own: a missing add-on, a script's)
+                y = self._text(self.error, 24, y + 16, 432, font=self.small, color=MUTED)
         elif action is None:
             y = self._text('Loading…', 24, y, 432)
         elif action.name == 'presentation':
@@ -3269,10 +3293,18 @@ class Desktop:
         pygame.draw.rect(self.canvas, PANEL, (0, 640, 480, 80))
         if action and action.name in ('dialogue', 'presentation') and not self.error:
             self._button('Continue  ›', pygame.Rect(310, 650, 148, 44), ('continue',), small=True)
-        self._button('Save', pygame.Rect(22, 650, 83, 44), ('save',), small=True)
-        self._button('Load', pygame.Rect(115, 650, 83, 44), ('load',), small=True)
+        if self.error and self.on_main_menu is not None:
+            # The way out for a finger or a mouse (UI-1 of the 2026-12 audit: the page had none, and the menu Escape
+            # opens took no taps). A stopped story can't be saved, so Save goes; Load is there when a game was kept.
+            if self.save_kept():
+                self._button('Load Progress', pygame.Rect(22, 650, 148, 44), ('load',), small=True)
+            self._button('Main Menu', pygame.Rect(310, 650, 148, 44), ('main_menu',), small=True)
+        else:
+            self._button('Save', pygame.Rect(22, 650, 83, 44), ('save',), small=True)
+            self._button('Load', pygame.Rect(115, 650, 83, 44), ('load',), small=True)
         message = (self.message if pygame.time.get_ticks() < self.message_until
-                  else 'F5 save · F9 load · Esc menu · Tab panels')
+                  else '' if pygame.input_kind() == 'touch'
+                  else 'Esc menu' if self.error else 'F5 save · F9 load · Esc menu · Tab panels')
         self._text(message, 22, 700, 450, font=self.small, color=MUTED)
         self._present()
 
@@ -6112,7 +6144,8 @@ class Desktop:
                 self.grid_last_point = None if phase == 'up' else (x, y)
                 self._attempt(lambda: self.session.grid_pointer(phase, index))
             return True
-        if self.menu_open and self.pause_hd.available() and self._pause_mouse(event):
+        # (stopped by an error, the menu drawn is the classic one: _present)
+        if self.menu_open and self.pause_hd.available() and not self.error and self._pause_mouse(event):
             return True
         if self.menu_open and event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_F5, pygame.K_F9):

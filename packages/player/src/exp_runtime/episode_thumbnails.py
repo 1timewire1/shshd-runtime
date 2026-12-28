@@ -228,8 +228,8 @@ def generate(library, record):
     path = thumbnail_path(library, record)
     try:
         image = capture_title_card(library, record)
-    except (ContentError, pygame.error, OSError, ValueError, KeyError, AttributeError, RecursionError) as error:
-        logging.warning('No preview for %s: %s', record['titles'][0], error)
+    except Exception as error:      # noqa: BLE001 -- one episode's picture never ends the job (IMP-7: a TypeError did)
+        logging.warning('No preview for %s: %s: %s', record['titles'][0], type(error).__name__, error)
         return None
     if image is None:
         return False

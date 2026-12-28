@@ -40,7 +40,7 @@ class IosWindowTests(unittest.TestCase):
         def drop_log():
             logger = logging.getLogger()
             for handler in list(logger.handlers):
-                if getattr(handler, 'ios_runtime_log', False):
+                if getattr(handler, 'runtime_log', False):
                     logger.removeHandler(handler)
         self.addCleanup(drop_log)
         return host

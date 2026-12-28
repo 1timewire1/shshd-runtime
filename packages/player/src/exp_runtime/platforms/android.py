@@ -562,7 +562,7 @@ class Host:
                     profiler.enable()
                 if self.app.skip_elapsed:           # Application.run's: the picker's Continue, a long load
                     elapsed, self.app.skip_elapsed = 0, False
-                self.poll()
+                self.app.guarded('files', self.poll)
                 self.resize()
                 was_active = self.app.active
                 token = self.app.input_token()
@@ -575,7 +575,7 @@ class Host:
                         if event.type not in self.LIFECYCLE and event.type not in self.TOUCH:
                             if input_closed:
                                 continue
-                        running = self.event(event) and not self.app.quit_requested
+                        running = self.app.guarded('events', self.event, event, default=True) and not self.app.quit_requested
                         if not running:
                             break
                         if event.type not in self.LIFECYCLE and (
@@ -586,13 +586,13 @@ class Host:
                 if running:
                     # A resumed frame must not advance timers by the sleep duration.
                     with frame_log.section('tick'):
-                        self.app.tick(elapsed if was_active and self.app.active else 0)
+                        self.app.guarded('tick', self.app.tick, elapsed if was_active and self.app.active else 0)
                     if self.app.test_channel is not None:             # (test_channel.py: debug builds only)
                         self.app.test_channel.poll(self.app)
                     self.panels_orientation(elapsed if self.app.active else 0)
                     if self.app.active:
                         with frame_log.section('render'):
-                            self.app.render()
+                            self.app.guarded('render', self.app.render)
                     else:
                         time.sleep(.05)
                 if frame_log.LOG is not None:
@@ -612,5 +612,9 @@ class Host:
 
 
 def main():
-    logging.basicConfig(level=logging.INFO)
+    from .. import safety
+    from ..launcher import user_data_directory
+    logging.basicConfig(level=logging.INFO)             # (logcat)
+    safety.install_log(user_data_directory())
+    safety.install_hooks()
     Host().run()

@@ -50,7 +50,7 @@ from .runtime import NewerSaveError, SaveError, Session
 from .settings import AppSettings
 from . import frame_shape
 from . import dark_mode
-from . import mini_games
+from . import mini_games, safety
 from . import text_size
 from . import motion as ui_motion
 from .frame_shape import CHOICES as ASPECT_RATIOS
@@ -4198,6 +4198,61 @@ class Application:
             self.message = str(error)
             logging.warning('%s', error)
 
+    # -- the safety net (safety.py) ----------------------------------------------------------------------------------
+
+    raise_errors = False        # (the iOS self-test: an error there is the test's failure, not the player's message)
+    caught = 0                  # errors the net has caught since the app started (the test channel's `state`)
+
+    def guarded(self, where, work, *args, default=None):
+        """A host's call into the app, `work(*args)`, which no error ends: it becomes a message, or stops the story on its
+        "Playback paused" page. Returns `default` then. A frame's call that keeps failing gives up its screen for the
+        game chooser, and at last the app (safety.RESCUE_AFTER, CLOSE_AFTER). `where` 'events' is one input, which the
+        player may repeat at will: it never counts."""
+        failing = self.__dict__.setdefault('_failing', {})
+        try:
+            result = work(*args)
+        except Exception as error:
+            if self.raise_errors:
+                raise
+            count = failing[where] = 1 if where == 'events' or self.busy else failing.get(where, 0) + 1
+            if count > safety.CLOSE_AFTER:
+                raise
+            self._caught(where, error, count)
+            return default
+        failing.pop(where, None)
+        return result
+
+    def _caught(self, where, error, count):
+        self.caught += 1
+        # (the same error at each frame is one report, not sixty a second)
+        report = (where, type(error).__name__, str(error))
+        if report != self.__dict__.get('_reported'):
+            self._reported = report
+            logging.error('Caught in %s (%s): %s: %s', where, self.screen, *report[1:], exc_info=error)
+        known = isinstance(error, ERRORS) and str(error)
+        if count == safety.RESCUE_AFTER:
+            self.rescue()
+        elif self.screen == 'game' and self.game is not None:
+            # (a picture that can't be drawn leaves the story itself whole: it can still be saved where it is)
+            self.game.stop(str(error) if known else '', broken=not known and where != 'render')
+        elif count < safety.RESCUE_AFTER:
+            self.message = str(error) if known else safety.UNEXPECTED
+
+    def rescue(self):
+        """The screen can't be drawn, or its clock run: back to the game chooser, which needs no game's content."""
+        logging.error('Giving up the %s screen', self.screen)
+        if self.sync is not None:
+            self.sync.stop()
+            self.sync = None
+        try:
+            self.show_game_chooser()
+        except Exception:                               # the library itself can't be let go of: without it, then
+            logging.exception('The library could not be closed')
+            self.game = self.library = self.shell = self.selected_game = self.game_view = None
+            self.renderer = MenuRenderer()
+            self.screen, self.history, self.transition_from = 'games', [], None
+        self.message = safety.RESCUED
+
     def _click_sound(self):
         self.ui_sound('CLICK_SOUND')
 
@@ -4241,7 +4296,7 @@ class Application:
                     self.menu_music.load(BytesIO(self.library.read_asset(resource)))
                     self.menu_music.play()
                     self.menu_music_loaded = True
-                except (ContentError, pygame.error, ValueError) as error:
+                except (ContentError, pygame.error, OSError, ValueError) as error:
                     logging.warning('Menu music cannot be played: %s', error)
         paused = not self.active
         if self.menu_music_loaded and paused != self.menu_music_paused:
@@ -4445,7 +4500,8 @@ class Application:
             self.unsaved_entry = False
         self.autosave_age = 0
         session = self.game.session if self.game else None
-        if session is None or session.episode_ended or session.pending is None or plays_arcade(self.game):
+        if (session is None or session.episode_ended or session.pending is None or plays_arcade(self.game)
+                or getattr(session, 'broken', False) is True):
             return None
         try:
             path = self.state.checkpoint(session)
@@ -4455,6 +4511,9 @@ class Application:
             return path
         except ERRORS as error:
             logging.warning('Automatic save failed: %s', error)
+            return None
+        except Exception:                               # (the story itself goes on: the next minute tries again)
+            logging.exception('Automatic save failed')
             return None
 
     def minigame_playing(self):
@@ -4583,7 +4642,37 @@ class Application:
         self.game = None
         episode_thumbnails.release_episode_caches()
 
+    def _leave_stopped(self):
+        """Main Menu from a story an error stopped: it is let go, not kept for Resume, so Continue opens its last save
+        afresh and not the same stopped page. Nothing is drawn or photographed on the way: that may be what failed."""
+        arcade = plays_arcade(self.game)
+        if self.audio:
+            pygame.mixer.music.stop()
+            pygame.mixer.stop()
+        self.game.active = False
+        try:
+            self.game.release_art()
+        except Exception:
+            logging.exception('The stopped story could not let go of its art')
+        self.drop_game()
+        if arcade:
+            self.show_minigames()
+            return
+        self.history = []
+        self.show('main', remember=False)
+        if self.shell is not None and self.shell.stage != 'flash':
+            self.play_menu_music()
+        self.refresh_saves()
+        pygame.display.set_caption(self.game_title)
+
     def return_to_menu(self, pause_box=None):
+        if isinstance(getattr(self.game, 'error', None), str):
+            session = self.game.session
+            whole = (getattr(session, 'broken', False) is not True and session.pending is not None
+                     and not session.episode_ended and not plays_arcade(self.game))
+            if not whole or self._attempt(lambda: self.state.checkpoint(session)) is not None:
+                self._leave_stopped()
+                return                          # (else the save failed, a full disk: the live story is kept, as below)
         # The menu's song the pause menu was playing carries on in the main menu (Desktop.take_pause_song). It is taken
         # first: anything that renders the game now (the screenshot, the music sync) would start fading it, since the
         # pause menu has closed.
@@ -5160,6 +5249,12 @@ class Application:
             except ERRORS as error:
                 self.message = str(error)
                 logging.warning('%s job: %s', kind, error)
+            except Exception as error:                      # (nobody expected it: VM-02 of the 2026-12 audit)
+                if self.raise_errors:
+                    raise
+                self.caught += 1
+                self.message = safety.UNEXPECTED
+                logging.error('%s job: %s: %s', kind, type(error).__name__, error, exc_info=error)
         self.flush_drops()
         if vars(self).get('split_offer_pending') and self.split_offer_due():
             self.offer_split()
@@ -5762,8 +5857,8 @@ class Application:
             try:
                 self.state.checkpoint(self.game.session)
                 self.save_screenshot()
-            except ERRORS as error:
-                logging.error('Automatic checkpoint failed: %s', error)
+            except Exception as error:                      # (closing goes on whatever it was)
+                logging.error('Automatic checkpoint failed: %s', error, exc_info=not isinstance(error, ERRORS))
         if self.library:
             self.library.close()
         pygame.quit()
@@ -5780,11 +5875,11 @@ class Application:
                 if self.skip_elapsed:
                     elapsed, self.skip_elapsed = 0, False
                 with frame_log.section('render'):
-                    self.render()
+                    self.guarded('render', self.render)
                 token = self.input_token()
                 with frame_log.section('events'):
                     for event in gamepads.events() if gamepads else pygame.event.get():
-                        running = self.handle_event(event) and not self.quit_requested
+                        running = self.guarded('events', self.handle_event, event, default=True) and not self.quit_requested
                         # Do not deliver a queued click to a newly opened screen.
                         if not running or self.input_token() != token:
                             break
@@ -5792,7 +5887,8 @@ class Application:
                             break
                 if running:
                     with frame_log.section('tick'):
-                        self.tick(elapsed if self.test_channel is None else self.test_channel.elapsed(elapsed))
+                        self.guarded('tick', self.tick,
+                                     elapsed if self.test_channel is None else self.test_channel.elapsed(elapsed))
                     if self.test_channel is not None:
                         self.test_channel.poll(self)
                         running = not self.quit_requested       # (the channel's `quit`)
@@ -5856,6 +5952,9 @@ def main(argv=None):
     unknown = [key for key, _ in args.game_library if key not in GAMES]
     if unknown:
         parser.error(f'unknown game for --game-library: {unknown[0]}')
+    from .launcher import user_data_directory
+    safety.install_log(user_data_directory())
+    safety.install_hooks()
     Application(args.library, audio=not args.no_audio, game_key=args.game,
                 game_libraries=dict(args.game_library)).run()
 

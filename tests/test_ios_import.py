@@ -40,7 +40,7 @@ class IosImportTests(unittest.TestCase):
     def drop_log_handlers():
         logger = logging.getLogger()
         for handler in list(logger.handlers):
-            if getattr(handler, 'ios_runtime_log', False):
+            if getattr(handler, 'runtime_log', False):
                 logger.removeHandler(handler)
 
     def test_the_copy_shows_as_busy_until_the_import_arrives(self):

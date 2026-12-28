@@ -695,6 +695,8 @@ class Commands:
         window = self._window()
         if window is not None:
             out['window'] = self._window_words(window)
+        if getattr(app, 'caught', 0):
+            out['caught'] = app.caught                          # errors the safety net caught (safety.py): look in `log`
         if game is None:
             return out
         session = game.session

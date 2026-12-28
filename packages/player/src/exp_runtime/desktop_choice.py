@@ -1432,7 +1432,11 @@ class ChoiceRenderer:
             if self.hint_job is None or self.hint_job[0] != self.cached_key:
                 from copy import deepcopy
                 real = getattr(session, 'real_session', session)     # (Disable Choice Timer's stand-in)
-                copy = deepcopy(real, {id(real.resources): real.resources, id(real.vm.program): real.vm.program})
+                try:
+                    copy = deepcopy(real, {id(real.resources): real.resources, id(real.vm.program): real.vm.program})
+                except Exception:       # noqa: BLE001 -- as a preview that fails: the choice goes on without hints
+                    self.hints, self.hint_key = (), self.cached_key
+                    return
                 copy.ephemeral = True
                 self.hint_job = (self.cached_key, submit_hint(preview_choices, copy))
             elif self.hint_job[1].done():

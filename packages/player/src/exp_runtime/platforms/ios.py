@@ -14,6 +14,7 @@ import time
 from types import SimpleNamespace
 
 from ..launcher import APP_NAME, install_dev_modules
+from ..safety import install_log
 
 # With the test channel's hidden settings key, the data folder's dev-modules load first (test_channel.py): before the
 # drawing backend, so it can be one of them (this module itself is the only one that can't).
@@ -23,8 +24,6 @@ from .drawing import Backend, FrameEncoder  # noqa: E402 -- after dev-modules
 
 _host = None
 _verifying = False
-LOG_NAME = 'shshd-runtime.log'
-LOG_LIMIT = 2 * 1024 * 1024
 
 
 def device_name(machine=None):
@@ -36,43 +35,6 @@ def device_name(machine=None):
         if machine.startswith(kind):
             return kind
     return 'iOS device'
-
-
-def install_log(directory):
-    """The runtime's log in the app's Documents (UIFileSharingEnabled: the Files app shows it under On My iPad), so a
-    tester can send what went wrong. One file, started afresh once it passes LOG_LIMIT; warnings and errors only."""
-    import logging
-
-    class LogFile(logging.Handler):
-        """Appends each record and closes the file again: warnings are rare, and nothing stays open."""
-        def __init__(self, path):
-            super().__init__(logging.WARNING)
-            self.path = path
-            self.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s'))
-
-        def emit(self, record):
-            try:
-                with open(self.path, 'a', encoding='utf-8') as stream:
-                    stream.write(self.format(record) + '\n')
-            except OSError:
-                pass
-
-    path = Path(directory) / LOG_NAME
-    try:
-        if path.is_file() and path.stat().st_size > LOG_LIMIT:
-            path.replace(path.with_suffix('.log.old'))
-    except OSError:
-        pass
-    root = logging.getLogger()
-    for handler in list(root.handlers):
-        if getattr(handler, 'ios_runtime_log', False):          # one log at a time: the newest host's
-            root.removeHandler(handler)
-    handler = LogFile(path)
-    handler.ios_runtime_log = True
-    root.addHandler(handler)
-    if root.level > logging.WARNING or root.level == logging.NOTSET:
-        root.setLevel(logging.WARNING)
-    return path
 
 
 def hd_scale_for(view_size):
@@ -468,8 +430,8 @@ class Host:
                     raise ValueError(f'Choose one {APP_NAME} library folder')
                 self.app._attempt(lambda: self.app.open_library(paths[0], remember=True))
             else:
-                self.app._attempt(lambda: self.app.import_paths(paths))
                 self.staging.extend(paths)
+                self.app.guarded('import', self.app._attempt, lambda: self.app.import_paths(paths))
         elif operation == 'message':
             self._end_copying()
             logging.warning('iOS host: %s', message['text'])
@@ -490,10 +452,11 @@ class Host:
         if 'now' in message:
             # Touch times (Swift's clock) to pygame's: this frame's ticks are Swift's `now`.
             self.clock_offset = self.backend.ticks - float(message['now'])
-        self.handle_events(message.get('events', ()))
+        self.app.raise_errors = _verifying or operation.startswith('verify')       # (its self-test fails on an error)
+        self.app.guarded('events', self.handle_events, message.get('events', ()))
         for event in self.backend.take_posted():    # (events the app posted itself: the test channel's keys)
-            self.app.handle_event(event)
-        self.app.tick(elapsed)
+            self.app.guarded('events', self.app.handle_event, event)
+        self.app.guarded('tick', self.app.tick, elapsed)
         if self.app.test_channel is not None:        # (test_channel.py: the hidden settings key)
             self.app.test_channel.poll(self.app)
         if self.staging and not self.app.busy and not self.app.import_asked:
@@ -516,7 +479,7 @@ class Host:
             self.staging.clear()
         from .. import graphics
         graphics.native_controls = []        # this frame's controls only (controls)
-        self.app.render()
+        self.app.guarded('render', self.app.render)
         stamp = self._input_stamp()
         if stamp != self.input_stamp:
             self.input_stamp = stamp

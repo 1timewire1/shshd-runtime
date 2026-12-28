@@ -24,6 +24,11 @@
 
 ### Fixed
 
+- An error nobody expected no longer closes the app. It shows a message and the app stays open; in a story it stops on
+  "Playback paused", which has a Main Menu button now, so a finger or a mouse can leave it as well as the keyboard. A story
+  stopped halfway through a step isn't saved over: Continue goes back to its last save. A menu that can't be drawn at all
+  gives way to the game chooser. What went wrong is written to `shshd-runtime.log` in the app's data folder on every
+  platform, not only on iPad and iPhone; it stays on the device.
 - With Limited Animations on, a save could refuse to load ("Save file was corrupt"), and Undo with it: one made just after
   Skip Ahead, or in the first moment of a line whose speaker changes expression. Saves made that way load now as well.
 - Split Packs: Holiday Special and Paige's Nightmare After Christmas, left at their first title card, ended at the next tap
