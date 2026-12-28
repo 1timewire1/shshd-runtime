@@ -85,14 +85,12 @@ class PickerModel:
             from .cod import episodes as cod
             self.cod = cod
             try:
-                listing = library.store_listing()
-            except (ContentError, OSError, ValueError) as error:
-                logging.warning('Store listing unavailable: %s', error)
-                listing = None
-            if listing is not None:
                 # 1.4.7's store listing, when imported: each episode's description and price (cod/store.py).
                 from .cod.store import Store
-                self.store = Store(listing)
+                listing = library.store_listing()
+                self.store = Store(listing) if listing is not None else None
+            except (ContentError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+                logging.warning('Store listing unavailable: %s', error)
             self.rows = (cod.build_airing_rows(self.records) if chronological
                          else cod.build_rows(self.records, library.catalog, bundled=is_bundled))
             self._categories = cod.category_labels(self.records, library.catalog, bundled=is_bundled)

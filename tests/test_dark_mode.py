@@ -85,6 +85,22 @@ class ColourTests(unittest.TestCase):
                 self.assertTrue(self.mode.dark())
             self.assertFalse(self.mode.dark())
 
+    def test_the_highlighted_row_stands_out_from_the_rows_in_the_dark(self):
+        # Audit UI-2: a dark row at 85% was all but the same colour (1.07:1).
+        from exp_runtime.desktop_hd_menu import HdMenuWindows
+        from exp_runtime.desktop_pause_hd import FOCUS_SHADE, HdPauseMenu, lit_row
+        pause, window = HdPauseMenu.__new__(HdPauseMenu), HdMenuWindows.__new__(HdMenuWindows)
+        for rows in (pause.ROW_COLORS, window.ROW_FILLS):
+            for row in rows:                            # off: as it always was
+                self.assertEqual(lit_row(pause, row), tuple(round(c * FOCUS_SHADE) for c in row))
+        with self.mode.dark_mode():
+            for rows in (pause.ROW_COLORS, window.ROW_FILLS):
+                for row in rows:
+                    self.assertGreaterEqual(contrast(lit_row(pause, row), row), 1.5)
+            self.assertGreaterEqual(contrast(pause.LABEL_COLOR, lit_row(pause, rows[0])), 4.5)
+            pause.ui = object()                         # a skin's own rows
+            self.assertEqual(lit_row(pause, (100, 100, 100)), (85, 85, 85))
+
     def test_a_tone_not_in_the_tables_passes_through(self):
         with self.mode.dark_mode():
             self.assertEqual(self.mode.text_tone((41, 104, 221)), self.mode.TITLE)

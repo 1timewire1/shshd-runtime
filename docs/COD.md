@@ -663,7 +663,9 @@ twin store (`hd_twins/`, the same store SHS uses).
   rest of the SHS library for the same fingerprint. About 17 s for the 64 pictures. A picture the map places in A New
   Start 2 or 3 is also found in those sets' split episodes (Split Packs), without that scan.
 - **Rebuilds:** when the map version changes, or when a build that missed pictures sees the SHS library's HD episode
-  count change (the SHS library newly found, or more episodes imported).
+  count change (the SHS library newly found, or more episodes imported). Also when CoD episodes were added since the last
+  build, which `source.json` lists (`cod_searched`): only those are read, a few seconds. A store from before that list
+  counts every episode as new, once.
 
 **What each picture gets.** The changes are fitted to the player's own CoD picture and applied to the HD picture,
 Pillow only:

@@ -184,7 +184,8 @@ class BuildTests(unittest.TestCase):
         levelled = store.twin(self.cod_levels)
         self.assertEqual(image_size(levelled), (96, 144))                     # recreated: a new JPEG at HD size
         self.assertNotEqual(levelled, self.hd[1])
-        self.assertEqual(store.source(), {'map': 'v1', 'missing': 0, 'shs_hd_episodes': 2})
+        self.assertEqual(store.source(), {'map': 'v1', 'missing': 0, 'shs_hd_episodes': 2,
+                                          'cod_searched': ['one.exp']})
         self.assertFalse(hd_twins.due(cod, 2, self.map))
         self.assertTrue(hd_twins.due(cod, 2, SimpleNamespace(VERSION='v2', TWINS={})))
 
@@ -199,6 +200,37 @@ class BuildTests(unittest.TestCase):
         cod_again.store = cod.store
         hd_twins.build(cod_again, shs_again, self.map)
         self.assertEqual(cod.twin_store().twin(self.cod[3]), self.hd[3])
+
+    def test_an_episode_added_later_gets_its_hd_backgrounds_read_alone(self):
+        # Audit PKG-1: nothing the player added to Cause of Death made the build due again.
+        whole, shs = self.libraries()
+        cod = CodLibrary(self.root, {1050: self.cod[0]}, {'one.exp': {26000: self.cod_levels}}, shs_hd_bank={1050: self.hd[0]})
+        self.assertEqual(hd_twins.build(cod, shs, self.map), 2)
+        self.assertFalse(hd_twins.due(cod, 2, self.map))
+        cod.episodes.append(dict(id='two.exp', name='two.exp'))
+        cod._episodes['two.exp'] = {26001: self.cod[2], 26002: self.cod[3]}
+        self.assertTrue(hd_twins.due(cod, 2, self.map))
+        opened, open_episode = [], cod.open_episode
+        cod.open_episode = lambda key: opened.append(key) or open_episode(key)
+        self.assertEqual(hd_twins.build(cod, shs, self.map), 4)
+        self.assertEqual((opened, cod.twin_store().twin(self.cod[3])), (['two.exp'], self.hd[3]))
+        self.assertFalse(hd_twins.due(cod, 2, self.map))
+        cod.episodes.append(dict(id='three.exp', name='three.exp'))         # every picture held: nothing to look for
+        self.assertFalse(hd_twins.due(cod, 2, self.map))
+
+    def test_an_added_episode_whose_hd_picture_is_not_there_waits_for_the_shs_library(self):
+        cod, shs = self.libraries(with_last=False)
+        late = cod._episodes['one.exp'].pop(26002)
+        hd_twins.build(cod, shs, self.map)
+        self.assertEqual(cod.twin_store().source()['missing'], 0)
+        cod.episodes.append(dict(id='two.exp', name='two.exp'))
+        cod._episodes['two.exp'] = {26002: late}
+        hd_twins.build(cod, shs, self.map)
+        self.assertEqual(cod.twin_store().source()['missing'], 1)
+        self.assertFalse(hd_twins.due(cod, 2, self.map))
+        self.assertTrue(hd_twins.due(cod, 3, self.map))
+        hd_twins.build(cod, ShsLibrary({'a.exp': {26003: self.hd[3]}, 'b.exp': {}, 'c.exp': {}}), self.map)
+        self.assertEqual(cod.twin_store().twin(late), self.hd[3])           # the earlier episode looked in again
 
     def test_a_hinted_pack_split_into_its_stories_is_read_from_its_split_episodes(self):
         cod, _ = self.libraries()

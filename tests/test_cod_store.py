@@ -6,6 +6,7 @@ import plistlib
 import struct
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -105,6 +106,16 @@ class StoreListingTests(unittest.TestCase):
         with self.assertRaises(ContentError):
             read_store(b'not a plist')
 
+    def test_tables_that_name_each_other_many_times_are_refused(self):
+        # Audit PKG-2: a few hundred bytes were walked a thousand million times.
+        objects = ['$null', {'$class': UID(2), 'NS.objects': [UID(6)]}, {'$classname': 'NSArray'},
+                   {'$classname': 'NSDictionary'}, 'key', 'leaf', {'$class': UID(3), 'NS.keys': [UID(4)], 'NS.objects': [UID(7)]},
+                   *({'$class': UID(2), 'NS.objects': [UID(target)] * 300} for target in (8, 9, 10, 5))]
+        data = plistlib.dumps({'$archiver': 'NSKeyedArchiver', '$version': 100000, '$objects': objects,
+                               '$top': {'root': UID(1)}}, fmt=plistlib.FMT_BINARY)
+        with patch('exp_runtime.cod.store.MAX_VALUES', 20_000), self.assertRaisesRegex(ContentError, 'too large'):
+            read_store(data)
+
     def test_an_episode_takes_its_on_demand_product_else_its_only_one(self):
         store = Store(read_store(mtxprods(products())))
         paid = store.product({'name': 'Case.exp'})
@@ -181,6 +192,10 @@ class StoreImportTests(unittest.TestCase):
             builtin = next(r for r in model.records if r.get('builtin') == 'volume-one')
             self.assertEqual((model.info(builtin).description, model.info(builtin).price),
                              (VOLUME_ONE_DESCRIPTION, 'Free'))
+            for odd in ({'format': 'x'}, dict(library.store_listing(), products={'1': {}})):
+                with patch.object(library, 'store_listing', lambda odd=odd: odd):
+                    model = PickerModel(library)                    # (an odd stored listing: no info cards, not a crash)
+                    self.assertFalse(any(model.has_info(r) for r in model.records))
 
 
 if __name__ == '__main__':

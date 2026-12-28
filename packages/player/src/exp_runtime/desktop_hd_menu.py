@@ -25,7 +25,7 @@ from . import graphics as pygame
 from . import dark_mode
 from .dark_mode import shade
 
-from .desktop_pause_hd import FOCUS_SHADE
+from .desktop_pause_hd import lit_row
 from .hd_ui import HdUi, S, FRAME, BLUE
 from .menu_engine import ENGINE, NO_STRING, QUEUE
 from .ui_assets import Rect
@@ -186,7 +186,7 @@ class HdMenuWindows(HdUi):
             fill = pygame.Surface((clip.width, round(row.height * S)), pygame.SRCALPHA)
             color = self.ROW_FILLS[index % 2]
             if pressed == ('item', row.action.id):
-                color = tuple(round(c * FOCUS_SHADE) for c in color)
+                color = lit_row(self, color)
             fill.fill((*color, FILL_ALPHA))
             layer.blit(fill, (clip.x, round((top + row.top) * S)))
         layer.set_clip(None)

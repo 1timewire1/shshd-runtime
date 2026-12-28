@@ -3751,7 +3751,7 @@ class Application:
         """Whether the library's twin store still has to be built (or rebuilt) from the shipped twin map: an SHS
         library with HD episodes whose store did not come from this map version. A v1.0.0 library (no store) gets
         it on its next open; no re-import is needed (the HD episodes it holds are the source). Cause of Death's
-        (cod/hd_twins.py): a new map, or a build that missed pictures while the SHS library has changed since."""
+        (cod/hd_twins.py): a new map, a build that missed pictures while the SHS library has changed since, or CoD episodes added."""
         cod_map = self.cod_twin_map()
         if cod_map is not None:
             from .cod.hd_twins import due, shs_hd_episodes_listed

@@ -33,6 +33,7 @@ STORE_FORMAT = 'cod-mtxprods-products'
 STORE_VERSION = 1
 MAX_STORE_BYTES = 16 * 1024 * 1024
 MAX_PRODUCTS = 5000
+MAX_VALUES = 1_000_000        # references followed in one listing (a real one: a few thousand)
 MAX_CONTENTS_BYTES = 1024 * 1024       # (a ZIP of a few KB can unpack to gigabytes)
 DROPPED_FIELDS = ('$class', 'granted')
 # Volume One is the base game, never a store product. Its description is the App Store listing's, supplied by the
@@ -96,21 +97,26 @@ def read_contents(data):
     return dict(name=name, unknown=unknown, categories=categories, files=files)
 
 
-def _resolve(objects, value, depth=0):
+def _resolve(objects, value, spent, depth=0):
+    """`value` with its references followed. `spent`: [how many values so far], shared by a listing's calls: tables that name
+    each other any number of times made a file of a few KB take minutes and gigabytes (audit PKG-2)."""
+    spent[0] += 1
+    if spent[0] > MAX_VALUES:
+        raise ContentError('The store listing (mtxprods) is too large')
     if depth > 32:
         raise ContentError('Store listing nests too deeply')
     if isinstance(value, plistlib.UID):
         if value.data >= len(objects):
             raise ContentError('Invalid store listing reference')
-        return _resolve(objects, objects[value.data], depth + 1)
+        return _resolve(objects, objects[value.data], spent, depth + 1)
     if isinstance(value, dict) and '$class' in value:
-        cls = _resolve(objects, value['$class'], depth + 1)
+        cls = _resolve(objects, value['$class'], spent, depth + 1)
         name = cls.get('$classname') if isinstance(cls, dict) else None
         if 'NS.keys' in value:
-            return {_resolve(objects, k, depth + 1): _resolve(objects, v, depth + 1)
+            return {_resolve(objects, k, spent, depth + 1): _resolve(objects, v, spent, depth + 1)
                     for k, v in zip(value['NS.keys'], value['NS.objects'])}
         if 'NS.objects' in value:
-            return [_resolve(objects, v, depth + 1) for v in value['NS.objects']]
+            return [_resolve(objects, v, spent, depth + 1) for v in value['NS.objects']]
         for key in ('NS.string', 'NS.time', 'NS.data'):
             if key in value:
                 return value[key]
@@ -153,17 +159,17 @@ def _read_store(data):
         entries = top['NS.objects']
     except (plistlib.InvalidFileException, ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
         raise ContentError('Not a Cause of Death store listing (mtxprods)') from error
-    products = {}
+    products, spent = {}, [0]
     for entry in entries:
         resolved = objects[entry.data] if isinstance(entry, plistlib.UID) and entry.data < len(objects) else None
         if not (isinstance(resolved, dict) and 'NS.keys' in resolved):
             continue                       # the user record and the id lists
-        table = _resolve(objects, entry)
+        table = _resolve(objects, entry, spent)
         for sell, product in table.items():
             if not (isinstance(product, dict) and product.get('$class') == 'EAMTX_MTXProduct'):
                 continue
             # Resolve the product's own fields (its dict above kept them as references).
-            fields = {k: _resolve(objects, v) for k, v in product.items() if k not in DROPPED_FIELDS}
+            fields = {k: _resolve(objects, v, spent) for k, v in product.items() if k not in DROPPED_FIELDS}
             pack = fields.pop('binPack', None)
             if not isinstance(pack, bytes):
                 raise ContentError(f'Store product {sell} has no contents')
@@ -224,7 +230,7 @@ class Store:
     @staticmethod
     def _preference(product):
         # The On Demand (paid) copy first, then text without the store's lost characters, then the earliest.
-        return (product.get('freeItem') == '1', '�' in product.get('desc', ''), product.get('releaseDate') or 0)
+        return (product.get('freeItem') == '1', '�' in str(product.get('desc') or ''), product.get('releaseDate') or 0)
 
     def product(self, record):
         """The store product for a library episode (by its filename or an alias), or None."""

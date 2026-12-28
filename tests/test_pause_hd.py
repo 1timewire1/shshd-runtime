@@ -471,6 +471,63 @@ class HdPauseTests(unittest.TestCase):
                              ('Now Airing', f'Custom copy, version {self.module.VERSION}.'))
             self.assertEqual(self.menu.text_lines('demand'), ('Episodes On Demand', ''))
 
+    def test_the_pause_options_and_help_lists_scroll_once_too_tall_for_the_frame(self):
+        # Audit UI-4: from ten rows the card ran off the frame at 3:4, and from eleven its Back button with it.
+        import pygame
+        module, menu, state = self.module, self.menu, self.menu.state
+        self.settings.update(dict.fromkeys(('skip_ahead_row', 'undo_row', 'save_row', 'load_row', 'history_row'), True))
+        self.assertNotIn(('pause_scroll',), [c for _, c in self.commands()])                 # nine rows fit whole
+        self.assertIsNone(menu.scroll_area)
+        self.settings['journal_row'] = True
+        with patch.object(module.HdPauseMenu, 'help_order', lambda _self: [f'help:{i}' for i in range(12)]), \
+                patch.object(module.HdPauseMenu, 'help_label', lambda _self, page, _strings: page):
+            for screen, last, count in (('pause', ('main_menu',), 10), ('help', ('pause_open', 'help:11'), 12)):
+                state.screen, state.scroll, state.focus = screen, 0., None
+                buttons = self.commands()
+                hits = dict((command, rect) for rect, command in buttons)
+                area = hits[('pause_scroll',)]
+                self.assertEqual((buttons[0][1], area.top), (('pause_scroll',), module.TALL[0] + module.HEADER))
+                self.assertLessEqual(area.bottom + module.FOOT, module.TALL[1])
+                self.assertEqual(state.max_scroll, count * module.ROW - area.height)
+                self.assertEqual(hits[last].height, 0)                      # scrolled out: no pointer reaches it
+                if screen == 'help':
+                    self.assertLessEqual(hits[('pause_back',)].bottom, module.TALL[1])
+                state.focus = last
+                hits = dict((command, rect) for rect, command in self.commands())
+                self.assertEqual((state.scroll, hits[last].height), (state.max_scroll, module.ROW))
+                menu.key(pygame.K_UP)
+                self.assertNotIn(state.focus, (last, None))                 # a row, not the page, moves
+
+    def test_the_menus_message_reads_on_the_card_clear_of_the_back_button(self):
+        # Audit UI-8: white on the light card, "Progress saved" couldn't be read from eight rows, or on History.
+        self.settings.update(dict.fromkeys(('skip_ahead_row', 'undo_row', 'save_row', 'load_row', 'history_row'), True))
+        S = self.module.S
+        for screen in ('pause', 'controls'):
+            self.menu.state.screen = screen
+            plain, _ = self.menu.layout(self.settings)
+            told, buttons = self.menu.layout(self.settings, message='That choice is too far back to go to.')
+            back = next((rect.top for rect, command in buttons if command == ('pause_back',)), 1000)
+            changed = [(x, y) for y in range(0, told.get_height(), 2) for x in range(0, told.get_width(), 2)
+                       if told.get_at((x, y)) != plain.get_at((x, y))]
+            self.assertTrue(changed)
+            self.assertLess(max(y for _, y in changed) / S, back)
+            left, top = min(x for x, _ in changed), min(y for _, y in changed)
+            self.assertLess(max(told.get_at((left + 20 * S, top + 6 * S))[:3]), 60)       # its own dark band
+            self.assertTrue(any(min(told.get_at(place)[:3]) > 240 for place in changed))
+
+    def test_the_arrow_keys_pass_a_link_that_wraps_onto_a_second_line(self):
+        # Audit UI-3: the walk stayed at the first of a link's two pieces, and the links after it were out of reach.
+        import pygame
+        body = f'[{"A long answer that wraps " * 5}](rewind:1)\n\n[Second](rewind:2)\n\n[Third](rewind:3)'
+        with patch.object(self.module, 'HELP_TEXT_OVERRIDES', {'controls': ('History', body)}):
+            self.menu.state.screen = 'controls'
+            self.assertGreater([c for _, c in self.commands()].count(('pause_link', 'rewind:1')), 1)
+            reached = []
+            for _ in range(4):
+                self.menu.key(pygame.K_RIGHT)
+                reached.append(self.menu.state.focus)
+        self.assertEqual(reached, [('pause_back',)] + [('pause_link', f'rewind:{i}') for i in (1, 2, 3)])
+
     def test_a_url_in_override_text_becomes_a_tappable_pause_link(self):
         overrides = {'controls': ('Controls', 'Join us: https://discord.gg/example and have fun.')}
         with patch.object(self.module, 'HELP_TEXT_OVERRIDES', overrides):

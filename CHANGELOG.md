@@ -211,6 +211,16 @@
 - The **corner button** that opens the Decision Tree and Faceplace no longer covers the end of the name entry's title, or a
   tall choice such as Football Star's four-answer quiz questions, where it also took taps meant for the box. It is a
   little smaller, and on a phone it and the Faceplace alert sit higher, just below the status bar.
+- The pause menu's own messages ("Progress saved", "Save failed", "That choice is too far back to go to") were white on the
+  white card once the menu had eight rows, and always on History. They have a dark band of their own now.
+- Pause, Options and Help & About scroll when they have too many rows for the screen, as the option pages do. With ten rows
+  at 3:4 the card ran off the top and bottom, and with more its Back button went with it.
+- History and other text pages: Right and Tab (or a controller) stopped at the first link that wraps onto a second line, so
+  the answers below it couldn't be reached that way.
+- **Cause of Death**: episodes added after its HD backgrounds were first made get theirs too, by themselves. They kept the
+  standard ones until Rebuild HD Art. Libraries that already have such episodes catch up once, after the update.
+- A Cause of Death store listing (`mtxprods`) made to be slow could hold an import for minutes and fill the memory. It is
+  refused now, and an odd one already in a library costs the info cards, not the episode picker.
 
 ## 1.2.2 (shshd-runtime)
 

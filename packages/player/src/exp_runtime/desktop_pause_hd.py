@@ -545,6 +545,14 @@ class PauseState:
     focus: tuple | None = None      # the command the arrow keys have highlighted
 
 
+def lit_row(menu, color):
+    """A row's `color` under the keys' highlight (or a press): darker; in Dark Mode, whose rows are near black, the lists'
+    selected colour (audit UI-2). A skin (`menu.ui`) has rows of its own."""
+    if dark_mode.on() and getattr(menu, 'ui', None) is None:
+        return dark_mode.SELECTED
+    return tuple(round(c * FOCUS_SHADE) for c in color)
+
+
 class HdPauseMenu:
     main_menu = False               # the main menu's copy: the longer Help & About list
     journal_label = JOURNAL_LABEL   # the row of a story's journal (CoD's: a case journal)
@@ -1031,7 +1039,7 @@ class HdPauseMenu:
     def rows_body(self, layer, top, height, color=None, *, lit=False):
         color = color or self.ROW_COLORS[0]
         if lit:
-            color = tuple(round(c * FOCUS_SHADE) for c in color)
+            color = lit_row(self, color)
         self.rect(layer, self.see_through(color), (PANEL_X + BORDER, top, PANEL_W - 2 * BORDER, height))
         self.rect(layer, self.SEPARATOR_COLOR, (PANEL_X + BORDER, top, PANEL_W - 2 * BORDER, 1))
 
@@ -1115,6 +1123,53 @@ class HdPauseMenu:
     # runs taller, showing more lines.
     frame_height = FRAME[1]
 
+    def list_page(self, layer, buttons, title, rows, focus, *, back=True):
+        """A card of plain rows, [(label, command)], centred: Pause, Options, Help & About. Rows too many for the frame (ten at
+        3:4) scroll in a text page's bounds, as a page of options does; the card ran off the frame, its Back button with it
+        (audit UI-4). Returns the foot's rule."""
+        height = HEADER + ROW * len(rows) + FOOT
+        scrolling = height > self.frame_height
+        top = (self.frame_height - height) / 2
+        top, bottom = self.page_bounds() if scrolling else (top, top + height)
+        body = self.panel(layer, top, bottom, title)
+        area = pygame.Rect(PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, bottom - FOOT - body)
+        if scrolling:
+            state = self.state
+            self.scroll_area, self.scroll_rows = area, True
+            state.max_scroll = max(0., ROW * len(rows) - area.height)
+            for i, (_, command) in enumerate(rows):
+                if command == focus:            # The row the arrow keys reached comes into view.
+                    state.scroll = min(max(state.scroll, (i + 1) * ROW - area.height), i * ROW)
+            state.scroll = max(0., min(state.max_scroll, state.scroll))
+            body -= state.scroll
+            layer.set_clip(pygame.Rect(area.x * S, area.y * S, area.width * S, area.height * S))
+            buttons.append((area, ('pause_scroll',)))       # (under the rows: a press scrolls once it moves)
+        for i, (label, command) in enumerate(rows):
+            y = body + i * ROW
+            self.row(layer, y, label, background=self.row_color(i), lit=focus == command)
+            rect = pygame.Rect(PANEL_X, y, PANEL_W, ROW)
+            buttons.append((rect.clip(area) if scrolling else rect, command))
+        if scrolling:
+            layer.set_clip(None)
+            self.rect(layer, self.SEPARATOR_COLOR, (area.x, area.y, area.width, 1))
+        if back:
+            buttons.append((self.back_button(layer, bottom, lit=focus == ('pause_back',)), ('pause_back',)))
+        return bottom - FOOT
+
+    def message_line(self, layer, message, buttons):
+        """The menu's one-line message ("Progress saved") on a dark band of its own near the frame's foot: white on the card,
+        which reaches there from eight rows and on History, it couldn't be read (audit UI-8). Over a
+        page's Back button, not on it."""
+        lines = self.wrapped(message, 22, 540)
+        pitch, width = 28, max(self.font(22).size(line)[0] for line in lines) / self.scale
+        height = pitch * len(lines) + 20
+        back = next((rect.top for rect, command in buttons if command == ('pause_back',)), None)
+        top = (self.frame_height - 58 if back is None else back - 24) - height
+        pygame.draw.rect(layer, (24, 27, 36), [round(v * self.scale) for v in (384 - width / 2 - 22, top, width + 44, height)],
+                         border_radius=round(14 * self.scale))
+        for index, line in enumerate(lines):
+            self.text(layer, line, 384, top + 10 + pitch * (index + .5) - self.cap_offset(22), 22, (255, 255, 255), center=True)
+
     def screen_layout(self, settings, host_rows=(), *, message=''):
         """The current screen alone, at rest: `layout`'s (layer, buttons)."""
         layer = pygame.Surface((FRAME[0] * S, round(self.frame_height * S)), pygame.SRCALPHA).convert_alpha()
@@ -1139,28 +1194,12 @@ class HdPauseMenu:
             entries += [(strings[10], ('pause_open', 'options')), (strings[120], ('pause_open', 'help')),
                         (settings.get('leave_label') or strings[9], ('main_menu',))]     # (an Endless run's: Mini-Games)
             entries += list(host_rows)
-            height = HEADER + ROW * len(entries) + FOOT
-            top = (self.frame_height - height) / 2
-            body = self.panel(layer, top, top + height, strings[8])
-            for i, (label, command) in enumerate(entries):
-                y = body + i * ROW
-                self.row(layer, y, label, background=self.row_color(i), lit=focus == command)
-                buttons.append((pygame.Rect(PANEL_X, y, PANEL_W, ROW), command))
-            bottom_rule = body + len(entries) * ROW
+            bottom_rule = self.list_page(layer, buttons, strings[8], entries, focus, back=False)
         elif state.screen == 'options':
             # The categories that have rows here, laid out as Help & About's list is.
-            categories = [(category, label) for category, label in OPTION_CATEGORIES
+            categories = [(label, ('pause_open', 'options:' + category)) for category, label in OPTION_CATEGORIES
                           if self.option_rows(category, settings, strings)]
-            height = HEADER + ROW * len(categories) + FOOT
-            top = (self.frame_height - height) / 2
-            body = self.panel(layer, top, top + height, strings[10])
-            for i, (category, label) in enumerate(categories):
-                y = body + i * ROW
-                command = ('pause_open', 'options:' + category)
-                self.row(layer, y, label, background=self.row_color(i), lit=focus == command)
-                buttons.append((pygame.Rect(PANEL_X, y, PANEL_W, ROW), command))
-            bottom_rule = top + height - FOOT
-            buttons.append((self.back_button(layer, top + height, lit=focus == ('pause_back',)), ('pause_back',)))
+            bottom_rule = self.list_page(layer, buttons, strings[10], categories, focus)
         elif state.screen == NAME_PAGE and self.entry is not None:
             self.name_page(layer, buttons)
         elif (state.screen.startswith(('options:', 'choice:')) or state.screen in DATA_TITLES
@@ -1317,17 +1356,8 @@ class HdPauseMenu:
                 buttons.append((self.footer_action(layer, bottom, action[1],
                                                    lit=focus == command or self.pressed == command), command))
         elif state.screen == 'help':
-            order = self.help_order()
-            height = HEADER + ROW * len(order) + FOOT
-            top = (self.frame_height - height) / 2
-            body = self.panel(layer, top, top + height, strings[120])
-            for i, page in enumerate(order):
-                y = body + i * ROW
-                self.row(layer, y, self.help_label(page, strings), background=self.row_color(i),
-                         lit=focus == ('pause_open', page))
-                buttons.append((pygame.Rect(PANEL_X, y, PANEL_W, ROW), ('pause_open', page)))
-            bottom_rule = top + height - FOOT
-            buttons.append((self.back_button(layer, top + height, lit=focus == ('pause_back',)), ('pause_back',)))
+            pages = [(self.help_label(page, strings), ('pause_open', page)) for page in self.help_order()]
+            bottom_rule = self.list_page(layer, buttons, strings[120], pages, focus)
         else:
             self.text_page(layer, buttons)
         if self.scroll_area is None:
@@ -1335,7 +1365,7 @@ class HdPauseMenu:
         if bottom_rule is not None:
             self.rect(layer, self.SEPARATOR_COLOR, (PANEL_X + BORDER, bottom_rule, PANEL_W - 2 * BORDER, 1))
         if message:
-            self.text(layer, message, 384, self.frame_height - 90, 22, (255, 255, 255), center=True)
+            self.message_line(layer, message, buttons)
         self.buttons = buttons
         return layer, buttons
 
@@ -1355,7 +1385,11 @@ class HdPauseMenu:
             return None
         # (a text page's links too, those in view: Up and Down scroll the page, Left / Right / Tab reach them; ROADMAP
         # 3.74, 2026-12-17: only a tap opened one)
-        targets = [command for command in commands if command[0] != 'pause_scroll']
+        # A link over two lines is two buttons and one stop: the walk stayed at its first (audit UI-3).
+        targets = []
+        for command in commands:
+            if command[0] != 'pause_scroll' and command not in targets:
+                targets.append(command)
         focus = state.focus if state.focus in targets else None
         if focus is not None and focus[0] == 'pause_slider' and key in (pygame.K_LEFT, pygame.K_RIGHT):
             return 'pause_volume', focus[1], VOLUME_STEP if key == pygame.K_RIGHT else -VOLUME_STEP

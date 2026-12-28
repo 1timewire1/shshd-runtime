@@ -511,7 +511,11 @@ menu's entrance and exit transitions. SHS HD's `SHSEngine::notifyNewMenu`
   phone's bars) and its rows scroll between the header and the footer, as a text page's lines do: a drag anywhere on them
   (a press scrolls once it moves 8 points, `DRAG_SLOP`; else it is a tap on its row), the wheel, Page Up / Down. The arrow
   keys still step row by row, scrolling the highlighted one into view. The host's own controls (iOS's UISwitches and
-  UISliders) are placed on whole rows only. A page that fits is laid out as before.
+  UISliders) are placed on whole rows only. A page that fits is laid out as before. The lists of Pause, Options and Help &
+  About do the same from the row that no longer fits the frame, the tenth at 3:4 (`HdPauseMenu.list_page`, 2026-12-28).
+- **The pause menu's message** ("Progress saved", up 3.5 seconds) is white on a dark band of its own, near the frame's foot
+  or, on a page with a Back button, above it (`message_line`, 2026-12-28).
+- **A link over two lines** is two buttons with one command, and one stop for the arrow keys.
 - **Choice pages** (owner, 2026-11-09). An option that is one of a few values (General's Preferred Language and Start In,
   the Controller page's Confirm Button and Word Grid Controls) shows its current value under its name, in smaller
   letters as the episode lists' airdates, with a `>`. Its row slides in a page of the values, the current one ticked;

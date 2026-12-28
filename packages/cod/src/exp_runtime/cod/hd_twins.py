@@ -112,11 +112,19 @@ def _hd_sources(shs_library, cod_library):
     return episode, bank
 
 
-def cod_pictures(cod_library, wanted):
+def searched_ids(cod_library):
+    """What a build looks for CoD pictures in, by id: the episodes, and the split art add-on."""
+    from ..split_art import ADDON
+    held = cod_library.addon(ADDON) if hasattr(cod_library, 'addon') else None
+    return [record['id'] for record in cod_library.episodes] + ([held[0]['id']] if held is not None else [])
+
+
+def cod_pictures(cod_library, wanted, searched=None):
     """{CoD fingerprint: bytes} for the `wanted` fingerprints, from the CoD library's bundle and episodes, and the
-    shared art add-on that split episodes read their packs' art from (split_art.py)."""
+    shared art add-on that split episodes read their packs' art from (split_art.py). `searched`: the ids (searched_ids) an
+    earlier build looked in, left out with the bundle."""
     found = {}
-    for resource_id in sorted(getattr(cod_library, 'base_members', ())):
+    for resource_id in sorted(getattr(cod_library, 'base_members', ())) if searched is None else ():
         try:
             data = cod_library.android_asset(resource_id)
         except Exception:
@@ -127,11 +135,13 @@ def cod_pictures(cod_library, wanted):
     for record in [*cod_library.episodes, None]:
         if len(found) == len(wanted):
             break
+        if searched is not None and record is not None and record['id'] in searched:
+            continue
         try:
             if record is None:
                 from ..split_art import ADDON
                 held = cod_library.addon(ADDON) if hasattr(cod_library, 'addon') else None
-                if held is None:
+                if held is None or searched is not None and held[0]['id'] in searched:
                     break
                 archive = held[1]
             else:
@@ -192,13 +202,19 @@ def shs_hd_episodes_listed(directory):
 
 
 def due(cod_library, shs_hd_episodes, twin_map):
-    """Whether the CoD library's store has to be (re)built: a new map, or a build that missed pictures while the SHS
+    """Whether the CoD library's store has to be (re)built: a new map, a build that missed pictures while the SHS
     library has changed since (`shs_hd_episodes`, its HD episode count, differs: more episodes, or the library newly
-    found)."""
-    source = cod_library.twin_store().source()
+    found), or CoD episodes added since (audit PKG-1). A store from before the searched ones were noted counts them all as
+    new, once."""
+    store = cod_library.twin_store()
+    source = store.source()
     if source.get('map') != twin_map.VERSION:
         return True
-    return bool(source.get('missing')) and source.get('shs_hd_episodes') != shs_hd_episodes
+    if source.get('missing') and source.get('shs_hd_episodes') != shs_hd_episodes:
+        return True
+    if all(key in store.index for key in twin_map.TWINS):
+        return False
+    return not set(searched_ids(cod_library)) <= set(source.get('cod_searched') or ())
 
 
 def build(cod_library, shs_library, twin_map, progress=None):
@@ -207,7 +223,12 @@ def build(cod_library, shs_library, twin_map, progress=None):
     the pictures handled. Runs off the UI thread (the app's preview job)."""
     store = cod_library.twin_store()
     wanted = {key: entry for key, entry in twin_map.TWINS.items() if key not in store.index}
-    cod = cod_pictures(cod_library, set(wanted)) if wanted else {}
+    # Only the episodes added since the last build are read, unless the map or the SHS library changed too.
+    source, shs_count, holds = store.source(), shs_hd_episode_count(shs_library), searched_ids(cod_library)
+    searched = source.get('cod_searched')
+    added = (isinstance(searched, list) and set(holds) - set(searched) and source.get('map') == twin_map.VERSION
+             and not (source.get('missing') and source.get('shs_hd_episodes') != shs_count))
+    cod = cod_pictures(cod_library, set(wanted), set(searched) if added else None) if wanted else {}
     episode, bank = _hd_sources(shs_library, cod_library)
     hd_found = {}
     for key, (hd_key, _, _, _, hint) in wanted.items():
@@ -219,7 +240,7 @@ def build(cod_library, shs_library, twin_map, progress=None):
     lost = {entry[0] for key, entry in wanted.items() if key in cod and entry[0] not in hd_found}
     if lost and shs_library is not None:
         hd_found.update(scan_shs(shs_library, lost))   # the hinted episode is not this player's: look in the rest
-    pictures, missing = {}, 0
+    pictures, missing = {}, int(source.get('missing') or 0) if added else 0
     for done, (key, (hd_key, width, height, effect, hint)) in enumerate(sorted(wanted.items())):
         if progress is not None:
             progress(done, len(wanted))
@@ -243,7 +264,7 @@ def build(cod_library, shs_library, twin_map, progress=None):
         store.add_pictures(pictures)
     store.directory.mkdir(parents=True, exist_ok=True)
     (store.directory / 'source.json').write_text(json.dumps(
-        {'map': twin_map.VERSION, 'missing': missing, 'shs_hd_episodes': shs_hd_episode_count(shs_library)}),
+        {'map': twin_map.VERSION, 'missing': missing, 'shs_hd_episodes': shs_count, 'cod_searched': holds}),
         encoding='utf-8')
     logging.info('CoD HD art: %d pictures in the store, %d not found', len(store.index), missing)
     return len(store.index)

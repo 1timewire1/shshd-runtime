@@ -1039,7 +1039,8 @@ changes; light art (box pieces, the popup card, name entry, the alert's card) is
 `dark_mode.face`, and story text by `dark_mode.ink`, only inside a `darkened()` block. A Story UI skin never changes.
 The ring round a speaker's portrait turns with the box in dialogue and choices (`DialogueRenderer.ring_frame`; owner,
 2026-12-26): it lies whole over the box while that opens and is cut to its edge once open, which white on white hides and
-white on dark did not. Faceplace's faces keep their white ring.
+white on dark did not. Faceplace's faces keep their white ring. The row the keys highlight in a menu or a window takes the
+lists' selected blue (`desktop_pause_hd.lit_row`): 85% of its colour, the light look's, can't be told from a dark row.
 
 **Text Size (this fork).** Display's Text Size (Normal by default; `text_size.py`, owner 2026-12-25) draws what a story says
 at 0.85, 1.2 or 1.4 of the games' own size, in SHS HD's and Cause of Death's own looks. At Normal every use is skipped. A

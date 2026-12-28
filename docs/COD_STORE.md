@@ -139,7 +139,8 @@ info card finds its own entry. The owner's listing keeps 462 KB of JSON.
   - the same places in a bulk .zip / .rar (extraction keeps it);
   - Add Content or a drop onto a CoD library, alone or with episodes. An existing library can gain one later.
 - **Validation:** the file must be an NSKeyedArchiver plist of at most 16 MiB, with 1-5000 products. Each product's
-  `binPack` must be a ZIP whose `contents.bin` parses exactly. Otherwise the import stops with an error and the
+  `binPack` must be a ZIP whose `contents.bin` parses exactly, and no more than a million references are followed in all
+  (a real listing has a few thousand; tables can name each other any number of times). Otherwise the import stops with an error and the
   library is unchanged.
 - **Replacing:** two different listings in one batch are refused. A new listing replaces the library's.
 
