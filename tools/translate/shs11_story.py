@@ -1051,7 +1051,7 @@ def translate(res, story, twin_archive, italian=None):
                                          s.push(NARRATOR), s.push(-1), s.call(72, 2)))
         resources[FIRST_SCRIPT + script - story.scripts[0]] = rewriter.finish().to_bytes()
     resources[ADDON_RECORD] = requires_bytes([(shs11.ADDON_ID, shs11.STORIES_NEED)])
-    resources[VERSION_RECORD] = version_bytes(LOOPS_VERSION if loops else STORY_VERSION)
+    resources[VERSION_RECORD] = version_bytes(max(STORY_VERSION, LOOPS_VERSION if loops else 0))
     if italian is not None:
         import shs11_italian
         italian_res, italian_gamelib, english_gamelib = italian

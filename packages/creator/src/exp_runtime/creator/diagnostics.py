@@ -3,7 +3,7 @@ from collections import deque
 
 from ..game_links import web_page
 from .compiler import compile_details, validate_node
-from .features import text_fields, parameters
+from .features import language_conflicts, text_fields, parameters
 from .graph import edges
 from .model import ProjectError, validate_structure
 
@@ -34,7 +34,7 @@ def diagnose(project):
                           field=f'characters.{character.id}.{field}', suggestion='Import that image or clear the reference.')
         for node in project.nodes:
             try: validate_node(project, node, nodes, assets, characters)
-            except (ProjectError, TypeError, ValueError, KeyError) as error:
+            except (ProjectError, TypeError, ValueError, KeyError, AttributeError, IndexError) as error:
                 if not any(i['node_id'] == node.id and i['code'] == 'missing_target' for i in issues):
                     field = ('text' if node.kind in ('dialogue', 'choice') and not node.text.strip() else
                              'character' if node.character and node.character not in characters else 'params')
@@ -46,7 +46,7 @@ def diagnose(project):
             for field, expression in expressions:
                 if expression:
                     try: parse(expression)
-                    except (ProjectError, TypeError, ValueError) as error:
+                    except (ProjectError, TypeError, ValueError, AttributeError) as error:
                         issue('invalid_expression', error, node=node.id, field=field,
                               suggestion='Use integers, variable names, arithmetic, comparisons and and/or/not.')
             link = parameters(node).get('url') if node.kind in ('open_url', 'faceplace_link') else ''
@@ -79,6 +79,21 @@ def diagnose(project):
                 for key in translations.keys() - texts.keys():
                     issue('unused_translation', f'{language}: unknown translation key', field=key, severity='warning',
                           suggestion='Remove or rename this translation to match a current field key.')
+            for language, key, shown, other in language_conflicts(project):
+                # (the player finds a line by its words, so one of the two would show the other's: audit CRE-2)
+                issue('shared_translation', f'{language}: {shown!r} is also translated another way ({other}). Played in the '
+                      'language the player picks, both places show one of the two; exported in it, each shows its own.',
+                      node=next((n.id for n in project.nodes if key.startswith(f'node.{n.id}.')), None), field=key,
+                      severity='warning', suggestion="Give both the same translation, or change one line's words.")
+            grown = {}
+            for node in project.nodes:
+                if node.kind == 'append_text' and isinstance(parameters(node).get('key'), str):
+                    grown[parameters(node)['key']] = grown.get(parameters(node)['key'], 0) + len(node.text)
+            for key, length in grown.items():
+                if length > 1000:
+                    issue('long_stored_text', f'The pieces appended to {key!r} come to {length} characters. A stored text stops '
+                          'the story once an append takes it past 1,023.', field='params.key', severity='warning',
+                          suggestion='Clear it with Set text on the way, or keep the pieces in more than one text.')
             for key, (original, corrected) in project.corrections.items():
                 # Story Corrections the episode carries (resource 11): each fixes its field's text as written.
                 node_id = next((n.id for n in project.nodes if key.startswith(f'node.{n.id}.')), None)
@@ -94,7 +109,7 @@ def diagnose(project):
                     except UnicodeError:
                         issue('text_encoding', 'Corrected text cannot be encoded in native Latin-1', node=node_id,
                               field=key, suggestion='Use Latin-1 characters in the correction.')
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, AttributeError):
             pass  # Invalid structured tables already have a node diagnostic.
     if project.game == 'cod' and not project.native and (project.speaker_names
                                                          or any(c.speaker_type for c in project.characters)):
@@ -115,7 +130,7 @@ def diagnose(project):
                   suggestion='Connect this node or remove it if it is no longer needed.')
     compilation = None
     try: compilation = compile_details(project)
-    except (ProjectError, TypeError, ValueError, KeyError) as error:
+    except (ProjectError, TypeError, ValueError, KeyError, AttributeError, IndexError) as error:
         if not any(i['severity'] == 'error' for i in issues):
             issue('compile_error', error, suggestion='Correct the compiler error before export; no output was written.')
     result = dict(valid=not any(i['severity'] == 'error' for i in issues), issues=issues,

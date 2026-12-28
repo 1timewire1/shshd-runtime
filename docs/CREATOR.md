@@ -43,7 +43,8 @@ The selected choice connects to two dialogue paths. Its inspector sets a
    two to eight answers, optional numeric enable conditions, a timer with an
    explicit default, and optional native random ordering. Start-node selection
    is independent of card order.
-4. Save an editable `.expproj` document. **Validate** compiles in memory.
+4. Save an editable `.expproj` document. **Validate** compiles in memory: it shows
+   the first error, or lists what to check in a story that can go out.
    **Export EXP** produces an episode for the player's usual EXP/ZIP/RAR import.
    Unfinished graphs can be saved; invalid exports never replace an older file.
 
@@ -65,7 +66,7 @@ The selected choice connects to two dialogue paths. Its inspector sets a
 | Default expression, character art, rename character | Mid-episode character changes: the expression used by default (5), a new portrait base (72), a new name that may contain `$KEY` (49) |
 | Choose a look | Native portrait picker (78) over 1–5 characters; the chosen look's portrait can pass to another character (73, 72) |
 | Vibrate | Native vibration request (82); the desktop plays a buzz |
-| Append text | Append to a stored text with native concatenation (47, 25, 46) through a per-script scratch text of 1023 characters |
+| Append text | Append to a stored text with native concatenation (47, 25, 46) through a per-script scratch text of 1023 characters; an append past that stops the story there. **Validate** warns when a text's pieces come to more than 1,000 |
 | Loading screen, open a link | SHS's 3 s Loading overlay (91); a link the original apps leave the game for and this runtime offers (100). The player opens `https://` and `http://` addresses only (App Store `itms://` ones as their web page); Validate warns about any other, here and in a Faceplace link |
 | Survey | SHS only. Uploads answers to a poll (9) with HD's recovered frame; offline the player gets a local receipt and the results stay 0 |
 | Faceplace, post, link / photo | SHS HD only. Enable or clear the wall, default `$USR`, name/face chosen (113, 114, 118–120); posts from a character with an expression (115); a link (116) or photo with caption (117) under the newest post |
@@ -294,8 +295,8 @@ replacing the one there, so an episode can use it and **Preview in player** has 
 **Move to add-on…** beside the asset buttons moves an episode's embedded pictures and sounds into an add-on, and the
 episode takes them from it by reference: it gets small, and other episodes can share the files. A file keeps its number
 when the add-on has it free (or the same file); otherwise it takes a free one and the episode's references follow it. A
-character's own five-face set becomes a look in the add-on, and the character takes the look. Cutscenes stay, and the
-report says what stayed and why. Undo puts the files back in the episode (they stay in the add-on folder too).
+character's own five-face set becomes a look in the add-on, and the character takes the look. Cutscenes stay, follow a
+file that takes a new number, and the report says what stayed and why. Undo puts the files back in the episode (they stay in the add-on folder too).
 
 In MCP: `addon_create`, `addon_get`, `addon_check`, `addon_add_files`, `addon_change_file` (rename, replace, remove,
 mirror), `addon_set` (identity, tag, flag, frame and side backdrops, title music and look, ambience, slice, icon),
@@ -599,7 +600,8 @@ player's **Preferred Language** (English, Français, Italiano, Deutsch,
 Español: Options › General; until 2026-11-18 a Story Language of its own) shows the story
 in it where the episode has it, in the HD presentation, as SHS '11's Italian is shown. One export plays
 in all its languages; `--language` only picks the one compiled. Missing
-translations fall back to the authored text, field by field; Diagnostics warns
+translations fall back to the authored text, field by field. The player finds a line by its words, whatever their case
+and punctuation, so two lines with the same words show one translation: Validate warns when theirs differ; Diagnostics warns
 about text in any language that Latin-1 can't hold. Story
 text uses Latin-1; title metadata uses UTF-8. Translated grid alphabets and
 words must still agree.

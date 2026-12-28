@@ -221,6 +221,16 @@
   standard ones until Rebuild HD Art. Libraries that already have such episodes catch up once, after the update.
 - A Cause of Death store listing (`mtxprods`) made to be slow could hold an import for minutes and fill the memory. It is
   refused now, and an odd one already in a library costs the info cards, not the episode picker.
+- **Creator: Validate** lists what to check in a story that can go out, such as a correction whose line changed. The
+  window only ever showed errors.
+- **Creator, long texts and translations**: Append text past 1,023 characters stops the story at that step. It wrote over
+  the scene's other texts first. Validate warns of pieces that come to more, and of two lines with the same words
+  translated differently, which a player in that language sees as one. SHS '11 Memory's words now play in the language picked.
+- **Creator, files**: a save cut short no longer loses or half-writes a file of an add-on folder, and a damaged one is
+  named rather than dropped at the next change. Moving a picture or sound to an add-on takes the episode's cutscenes
+  along when its number changes. A damaged WAV is refused with a message.
+- **Creator, assistants (MCP)**: a wrongly shaped table or project gets a message, not a failure without one; one
+  damaged sound no longer stops the list of files; and a playtest keeps every variable's value at a story's end.
 
 ## 1.2.2 (shshd-runtime)
 

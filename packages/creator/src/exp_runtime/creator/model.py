@@ -2,12 +2,14 @@
 from dataclasses import asdict, dataclass, field, fields
 import base64
 import binascii
+import io
 import json
 import math
 import os
 from pathlib import Path
 import secrets
 import tempfile
+import wave
 
 from exp_runtime.exp import ContentError
 
@@ -38,6 +40,18 @@ def is_image(data: bytes) -> bool:
 
 def is_mp3(data: bytes) -> bool:
     return data.startswith(b'ID3') or len(data) > 1 and data[0] == 0xff and data[1] & 0xe0 == 0xe0
+
+
+def damaged_wav(data: bytes) -> bool:
+    """Whether a WAV has no sound to read: cut short in its header, or with no sample rate. One of a kind Python doesn't
+    read (compressed, or with a longer header) isn't."""
+    try:
+        with wave.open(io.BytesIO(data)) as sound:
+            return sound.getframerate() <= 0
+    except wave.Error as error:
+        return 'unknown format' not in str(error)
+    except EOFError:
+        return True
 
 
 def is_audio(data: bytes) -> bool:
@@ -208,6 +222,8 @@ class Project:
             raise ProjectError('Choose an MP3 or WAV file')
         if len(data) > MAX_ASSET_BYTES:
             raise ProjectError('Audio exceeds the EXP resource size limit')
+        if data[:4] == b'RIFF' and damaged_wav(data):
+            raise ProjectError('This WAV file is damaged. Export it again from the program it came from.')
         used = {asset.id for asset in self.assets}
         resource = next((i for i in range(26000, 32768) if i not in used), None)
         if resource is None:
@@ -294,6 +310,8 @@ def _validate_addons(project):
         raise ProjectError('Invalid episode options')
     if not project.addons:
         return
+    if not all(isinstance(entry, dict) for entry in project.addons):
+        raise ProjectError('Invalid add-on entry')
     primaries = [entry for entry in project.addons if entry.get('primary')]
     if len(primaries) > 1:
         raise ProjectError('Only one add-on can be the primary')
@@ -600,7 +618,7 @@ def project_from_record(data):
         project = _construct(Project, data)
         validate_structure(project)
         return project
-    except (KeyError, TypeError, ValueError, UnicodeError, binascii.Error, RecursionError) as error:
+    except (KeyError, TypeError, ValueError, UnicodeError, binascii.Error, RecursionError, AttributeError) as error:
         raise ProjectError(f'Cannot read episode project: {error}') from error
 
 

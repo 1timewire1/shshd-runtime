@@ -22,6 +22,8 @@ from pathlib import Path
 import re
 import zlib
 
+from .model import atomic_write
+
 ADDON_JSON, FEATURES_JSON, CREATOR_JSON = 'addon.json', 'features.json', '_creator.json'
 SPEAKERS_JSON = 'speaker_types.json'      # its people's types (addon_pack.speaker_key; GENDER_KEY_PLAN.md G2)
 SPEAKER_PARTS = ('looks', 'pictures', 'names')
@@ -219,8 +221,9 @@ class AddonFolder:
             if NUMBERED.fullmatch(file.name) and int(NUMBERED.fullmatch(file.name).group(1)) == number:
                 try:
                     return json.loads(file.read_text(encoding='utf-8'))
-                except ValueError:
-                    return None
+                except ValueError as error:
+                    # (read as none, the next change deleted it, and the looks or Help pages with it: audit CRE-8)
+                    raise AddonFolderError(f'{file.name}: not JSON: {error}') from error
         return None
 
     # -- what it is ----------------------------------------------------------------------------------------------------
@@ -858,31 +861,35 @@ class AddonFolder:
         return manifest
 
     def save(self):
-        """addon.json, features.json, _creator.json and the written specs."""
-        about = dict(self.about, game=self.game)
-        (self.path / ADDON_JSON).write_text(json.dumps(about, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-        (self.path / FEATURES_JSON).write_text(json.dumps(self.full_manifest(), ensure_ascii=False, indent=1) + '\n',
-                                               encoding='utf-8')
+        """addon.json, features.json, _creator.json and the written specs. Each file is replaced whole, and only when it
+        changed: a save cut short (a full disk, a power cut) keeps the one before it (audit CRE-8)."""
+        from .addon_rounds import ROUNDS_JSON
+        text = lambda value: (json.dumps(value, ensure_ascii=False, indent=1) + '\n').encode('utf-8')
+        self._replace(ADDON_JSON, text(dict(self.about, game=self.game)))
+        self._replace(FEATURES_JSON, text(self.full_manifest()))
         if self.speakers:
-            (self.path / SPEAKERS_JSON).write_text(json.dumps(self.speakers, ensure_ascii=False, indent=1) + '\n',
-                                                   encoding='utf-8')
+            self._replace(SPEAKERS_JSON, text(self.speakers))
         elif (self.path / SPEAKERS_JSON).is_file():
             (self.path / SPEAKERS_JSON).unlink()
         if self.rounds:
-            from .addon_rounds import ROUNDS_JSON
-            (self.path / ROUNDS_JSON).write_text(json.dumps(self.rounds, ensure_ascii=False, indent=1) + '\n',
-                                                 encoding='utf-8')
+            self._replace(ROUNDS_JSON, text(self.rounds))
         entries = {str(n): {'kind': e.kind, 'name': e.name} for n, e in sorted(self.entries.items())}
-        (self.path / CREATOR_JSON).write_text(json.dumps({'version': 1, 'entries': entries}, ensure_ascii=False,
-                                                         indent=1) + '\n', encoding='utf-8')
+        self._replace(CREATOR_JSON, text({'version': 1, 'entries': entries}))
         specs = self.specs()
         for number, name in ((LOOKS_SPEC, 'looks.json'), (TITLE_SPEC, 'title.json'), (ICON_SPEC, 'icons.json'),
                              (SKIN_SPEC, 'skin.json'), (HELP_SPEC, 'help.json')):
-            for old in self.path.glob(f'{number}*'):
-                if NUMBERED.fullmatch(old.name) and int(NUMBERED.fullmatch(old.name).group(1)) == number:
-                    old.unlink()
+            name = f'{number} {name}'
             if number in specs:
-                (self.path / f'{number} {name}').write_bytes(specs[number])
+                self._replace(name, specs[number])
+            for old in list(self.path.glob(f'{number}*')):      # (one a script wrote under another name)
+                match = NUMBERED.fullmatch(old.name)
+                if match and int(match.group(1)) == number and (number not in specs or old.name.lower() != name.lower()):
+                    old.unlink()
+
+    def _replace(self, name, data):
+        path = self.path / name
+        if not path.is_file() or path.read_bytes() != data:
+            atomic_write(path, data)
 
     # -- checking, packing, installing ---------------------------------------------------------------------------------
     def resources(self):

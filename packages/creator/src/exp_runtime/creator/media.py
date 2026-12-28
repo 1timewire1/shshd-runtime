@@ -46,7 +46,8 @@ def inspect_asset(data):
                     result['duration_ms'] = round(sound.getnframes() * 1000 / sound.getframerate())
             else:
                 result.update(json.loads(worker(dict(mode='audio_info', data=base64.b64encode(data).decode()))))
-        except (ValueError, wave.Error) as error: result['preview_error'] = str(error)
+        except (ValueError, wave.Error, EOFError, ZeroDivisionError) as error:     # (a damaged WAV: audit CRE-9)
+            result['preview_error'] = str(error) or 'The WAV file is cut short'
         return result
     if data.startswith(b'kiwi'):
         result['type'] = 'script'; return result

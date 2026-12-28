@@ -23,7 +23,7 @@ from test_vm import program
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'translate'))
 
 PNG = b'\x89PNG\r\n\x1a\n' + b'picture'
-WAV = b'RIFF\x24\0\0\0WAVEfmt ' + b'sound'
+WAV = (b'RIFF\x28\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x80\x3e\0\0\x02\0\x10\0data' + bytes(4))
 SPEC = b'{"format": "shshd-cutscene", "version": 1, "size": [20, 40], "hold": 100, "skip": 0, "shots": [{"image": 26010, "start": 0, "end": 0, "from": [0, 0, 20, 40], "to": [0, 0, 20, 40]}]}'
 
 

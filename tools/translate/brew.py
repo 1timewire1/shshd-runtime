@@ -3722,26 +3722,31 @@ def _translate(archive_resources, name, spec, pack, episode, suffix, card, calen
     if catch_late:
         needs = max(needs, CATCH_LATE_REVISION)
     resources[ADDON_RECORD] = requires_bytes([(ADDON_ID, needs)])
-    resources[VERSION_RECORD] = version_bytes(OWN_FACE_26505_VERSION if face_26505 else
-                                              FIXED_ICONS_VERSION if story_title in EVENT_ICON_FIXES else STORY_VERSION)
+    # The highest of the reasons that apply, so none can take a rebuilt story's version down (audit TRN-1)
+    versions = [STORY_VERSION]
+    if face_26505:
+        versions.append(OWN_FACE_26505_VERSION)
+    if story_title in EVENT_ICON_FIXES:
+        versions.append(FIXED_ICONS_VERSION)
     if catch_late:
-        resources[VERSION_RECORD] = version_bytes(CATCH_LATE_VERSION)
+        versions.append(CATCH_LATE_VERSION)
     if name == 'monkey.exp':
-        resources[VERSION_RECORD] = version_bytes(FUNKY_MONKEY_VERSION)
+        versions.append(FUNKY_MONKEY_VERSION)
     if name == 'clsc_073_Hollywood.exp':
         # The Surviving Hollywood demo's art, while `shshw` is there and "Hollywood Art" is on (shw.py; owner, 2026-11-13)
         import shw
         resources[PRESENTATION_RECORD] = presentation_bytes(shw.preview_art(spec))
-        resources[VERSION_RECORD] = version_bytes(shw.PREVIEW_VERSION)
+        versions.append(shw.PREVIEW_VERSION)
     player_key = PLAYER_NAME_KEYS.get((pack, episode))
     if player_key is not None:
         # The player's name kept apart by the lead's gender (presentation name_keys; owner, 2026-11-18)
         resources[PRESENTATION_RECORD] = presentation_bytes(dict(name_keys={'$USR': player_key}))
-        resources[VERSION_RECORD] = version_bytes(NAME_KEYS_VERSION)
+        versions.append(NAME_KEYS_VERSION)
     if calendar == 'season':
-        resources[VERSION_RECORD] = version_bytes(SEASON_VERSION)
+        versions.append(SEASON_VERSION)
     if input_edited:                    # (its instructions in this player's words: Fall '06, a season, was SEASON_VERSION)
-        resources[VERSION_RECORD] = version_bytes(INPUT_VERSION)
+        versions.append(INPUT_VERSION)
+    resources[VERSION_RECORD] = version_bytes(max(versions))
     resources[1] = Metadata(pack, episode, (title + suffix,) * 5).to_bytes()
     return encode_exp(resources)
 

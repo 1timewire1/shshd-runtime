@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from exp_runtime.exp import ExpArchive
 from .compiler import VARIABLE_OWNER, compile_details
 from .model import ProjectError
+from .playtest import ENDS
 
 
 # The engine's open mini-games (and cutscene) whose whole state the debugger reports.
@@ -63,6 +64,7 @@ class DebugSession:
         self.paused = False
         self._skip = None
         self._step = True
+        self._held = {}         # a story of several scenes: its variables as its script last stopped (`state`)
         original_run = self.session.vm.run
         def run(budget=100000):
             for _ in range(budget):
@@ -78,7 +80,8 @@ class DebugSession:
                     self.visited.add(node)
                     self.trace.append(node)
                     del self.trace[:-500]
-                if result.kind != StopKind.BUDGET: return result
+                if result.kind != StopKind.BUDGET: break
+            if self.compilation.shared_variables: self._held = self._shared_values()
             return result
         self.session.vm.run = run
         try: self.resume(step=True)
@@ -106,11 +109,13 @@ class DebugSession:
         entries = self.locations.get(session.scene, {})
         before = [location for location in entries if location <= pc]
         node = entries[max(before)] if before else None
-        values = {}
-        for name, address in self.compilation.variables.items():
-            values[name] = (session.engine.numbers.get(session.engine.number_key(VARIABLE_OWNER, address), 0)
-                           if self.compilation.shared_variables else session.vm.data[address])
         pending = session.pending
+        if not self.compilation.shared_variables:
+            values = {name: session.vm.data[address] for name, address in self.compilation.variables.items()}
+        elif pending is not None and pending.name in ENDS:
+            values = dict(self._held)       # (the end empties the engine's numbers, as the game's does: audit CRE-11)
+        else:
+            values = self._shared_values()
         return {'node': node, 'scene': session.scene, 'pc': pc, 'variables': values,
                 'text_variables': dict(session.engine.strings),
                 'action': pending.name if pending else None,
@@ -119,6 +124,11 @@ class DebugSession:
                               if is_dataclass(value := getattr(session.engine, name, None))},
                 'stack': list(session.vm.stack), 'result': session.vm.result,
                 'pending_arguments': list(session.vm.pending.args) if session.vm.pending else []}
+
+    def _shared_values(self):
+        engine = self.session.engine
+        return {name: engine.numbers.get(engine.number_key(VARIABLE_OWNER, address), 0)
+                for name, address in self.compilation.variables.items()}
 
     @contextmanager
     def plain(self):

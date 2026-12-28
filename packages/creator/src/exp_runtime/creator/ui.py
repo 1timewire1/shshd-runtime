@@ -306,7 +306,7 @@ class Editor(QMainWindow):
             ('Save as…', self.save_as, QKeySequence.StandardKey.SaveAs),
             ('Undo', self.undo, QKeySequence.StandardKey.Undo),
             ('Redo', self.redo, QKeySequence.StandardKey.Redo),
-            ('Validate', self.validate, None), ('Export EXP…', self.export, None),
+            ('Validate', self.check, None), ('Export EXP…', self.export, None),
             ('Original app export…', self.export_original, None),
             ('Preview in player', self.preview, None),
             ('Import EXP…', self.import_exp, None), ('Debug…', self.debug, None),
@@ -1385,6 +1385,19 @@ class Editor(QMainWindow):
                     QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
                 return None
         return destination
+
+    def check(self):
+        """Validate, pressed: the first error, or what the story can go out with but its author should know (the warnings
+        only an assistant's `project_validate` showed; 2026-12-28)."""
+        if not self.validate():
+            return
+        from .diagnostics import diagnose
+        warnings = [f'{issue["node_id"]}: {issue["message"]}' if issue['node_id'] else issue['message']
+                    for issue in diagnose(self.project)['issues'] if issue['severity'] == 'warning']
+        if warnings:
+            more = f'\n\n…and {len(warnings) - 12} more.' if len(warnings) > 12 else ''
+            QMessageBox.information(self, 'Validate', 'Ready to export, with things to check:\n\n'
+                                    + '\n\n'.join(warnings[:12]) + more)
 
     def validate(self):
         try:

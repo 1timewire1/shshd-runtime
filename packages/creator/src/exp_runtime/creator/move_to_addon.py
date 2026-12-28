@@ -8,7 +8,7 @@ changes but the asset. When the add-on's number is taken by another file (a seco
 the file takes a free number of its kind, and the project's references follow it: in nodes (`asset`, `portrait`, their
 parameters' pictures and sounds), characters, emoticons and optional art. A file whose number also turns up anywhere
 else in the project stays embedded, and the report says so, rather than risk a reference left behind. Cutscene specs stay
-embedded: they name other files by number.
+embedded: they name other files by number, and follow a file that takes a new one.
 
 A character's own five-face set becomes a look in the add-on (its faces portraits there), and the character takes the
 look: an add-on's five faces are a look, which the player reads from any add-on the episode needs (content.py
@@ -17,6 +17,7 @@ look: an add-on's five faces are a look, which the player reads from any add-on 
 from dataclasses import asdict
 
 from .addon_folder import GENERATED
+from .cutscenes import read_project_spec, spec_bytes
 from .model import Asset, ProjectError, is_audio, is_image
 
 # Node parameters that hold a picture or sound's number (music, sound, journal_updated, Reflex rounds' icons, the catch
@@ -121,6 +122,20 @@ def renumber(project, old, new, *, dry_run=False):
     return count
 
 
+def _renumber_cutscenes(project, old, new):
+    """Point the project's own cutscenes (their shots, overlays and sounds) at `new` where they name `old`."""
+    for asset in project.assets:
+        spec = read_project_spec(asset)
+        if spec is None:
+            continue
+        named = [(item, key) for part, key in (('shots', 'image'), ('overlays', 'image'), ('sounds', 'sound'))
+                 for item in spec.get(part, ()) if item.get(key) == old]
+        for item, key in named:
+            item[key] = new
+        if named:
+            asset.data = spec_bytes(spec)
+
+
 def _faces_to_looks(project, folder, ids, report):
     """Each character's own five-face set (all embedded, and in `ids` when given) as a look in the add-on: its faces go in
     as portraits, the character's portrait becomes the look, and faces nothing else names leave the project."""
@@ -202,6 +217,7 @@ def move_to_addon(project, folder, ids=None):
             folder.add(kind, asset.data, _suffix(asset.data), asset.name, number=new)
         if new != number:
             renumber(project, number, new)
+            _renumber_cutscenes(project, number, new)       # (they went on naming the old number: audit CRE-10)
         index = project.assets.index(asset)
         project.assets[index] = Asset(new, asset.name, None, folder.addon_id)
         taken.discard(number)

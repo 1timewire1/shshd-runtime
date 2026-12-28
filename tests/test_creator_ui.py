@@ -18,6 +18,30 @@ class CreatorUITests(unittest.TestCase):
         from qt_app import qt_app
         cls.app = qt_app()
 
+    def test_validate_lists_what_to_check_and_export_asks_nothing(self):
+        from exp_runtime.creator.model import Node, Project
+        from exp_runtime.creator.ui import Editor, QMessageBox
+        project = Project(title='T', start='a', nodes=[
+            Node('a', text='Right.', next='b'), Node('b', text='Right!', next='end'), Node('end', 'end')])
+        editor = Editor(project, discover_library=False)
+        try:
+            with patch.object(QMessageBox, 'information') as shown, patch.object(QMessageBox, 'warning') as errors:
+                editor.check()
+                shown.assert_not_called()
+                project.locales['fr'] = {'node.a.text': 'A droite.', 'node.b.text': 'Exact !'}
+                editor.check()
+                self.assertIn("b: fr: 'Right!'", shown.call_args.args[2])
+                self.assertTrue(editor.validate())
+                shown.assert_called_once()                  # (Export and Preview only need it to compile)
+                errors.assert_not_called()
+                project.nodes[0].next = 'nowhere'
+                editor.check()
+                errors.assert_called_once()
+                shown.assert_called_once()
+        finally:
+            editor.dirty = False
+            editor.close()
+
     def test_edit_connect_undo_save_export_and_reopen_without_changing_literal_text(self):
         from PySide6.QtCore import Qt
         from PySide6.QtTest import QTest

@@ -48,6 +48,8 @@ def import_exp(data, *, game='shs'):
     record = authoring_record(archive)
     if record and record.get('project'):
         document = record['project']
+        if not isinstance(document, dict) or not all(isinstance(asset, dict) for asset in document.get('assets') or ()):
+            raise ProjectError('The episode carries a project that cannot be read')
         declared = _declared_addons(archive)
         if document.get('episode_version') is None:
             from exp_runtime.episode_version import episode_revision

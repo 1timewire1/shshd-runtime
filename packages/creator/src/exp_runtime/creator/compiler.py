@@ -48,6 +48,7 @@ TEXT_KEY_KINDS = {'input': 'result', 'text_branch': 'variable', 'set_text': 'key
 # Append text concatenates in VM memory (service 25 writes packed words): one scratch text per script, which holds at
 # most TEXT_BUFFER_WORDS * 2 - 1 characters. Native writes past it unchecked.
 TEXT_BUFFER_WORDS = 512
+TEXT_BUFFER = ('text_buffer',)          # its label, which the code takes its address by
 # What a failed survey upload shows: the offline runtime replaces exactly this response with its local receipt
 # (exp_runtime.shs.survey.CONNECTION_ERROR).
 SURVEY_FAILURE = 'Connection failed. Please try again later.'
@@ -402,7 +403,11 @@ def validate_node(project, node, nodes, assets, characters):
         rounds = p['rounds']
         if p['tutorial'] not in (0, 1) or not 0 <= p['bonus'] <= 10:
             raise ProjectError('Diss Battle tutorial is 0 or 1, and its bonus 0 to 10')
-        if not rounds or any(not str(r.get('target', '')).strip() or len(r.get('words', ())) != 4
+        if not isinstance(rounds, list) or not all(
+                isinstance(r, dict) and isinstance(r.get('target'), str) and isinstance(r.get('words'), list)
+                and all(isinstance(w, str) for w in r['words']) for r in rounds):
+            raise ProjectError(f'{label}: a Diss Battle round is {{target: a word, words: four words}}')
+        if not rounds or any(not r['target'].strip() or len(r['words']) != 4
                              or len({w.strip().lower() for w in r['words']}) != 4 or not all(w.strip() for w in r['words'])
                              for r in rounds):
             raise ProjectError('Each Diss Battle round needs a target and four different words: the rhyme, then three wrong ones')
@@ -719,7 +724,14 @@ def validate(project: Project):
                                      and not is_image(assets[resource].data)):
             raise ProjectError(f'The {name} emoticon needs an imported image')
     for node in project.nodes:
-        validate_node(project, node, nodes, assets, characters)
+        try:
+            validate_node(project, node, nodes, assets, characters)
+        except (AttributeError, KeyError, TypeError, ValueError, IndexError) as error:
+            if isinstance(error, ProjectError):
+                raise
+            # (a table of the wrong shape, which only an assistant's edit or one by hand can make: audit CRE-4)
+            raise ProjectError(f'{node.label or node.id}: a field of this {node.kind} node has the wrong kind of value '
+                               f'({error})') from error
     record = presentation_record(project)
     owned = set(record.get('duet', ())) | {record.get('narration_theme')} | {record.get('portrait_effects', {}).get('key')}
     for node in project.nodes:
@@ -771,7 +783,7 @@ class _Assembler:
         self.strings = {}
         self.code = []
         self.labels = {}
-        self.text_buffer = None     # Append text's scratch text, allocated once per script on first use
+        self.text_buffer = False    # Append text's scratch text, one per script that has such a node (`finish`)
 
     def text(self, value):
         if value not in self.strings:
@@ -810,6 +822,10 @@ class _Assembler:
         self.jump(target)
 
     def finish(self):
+        if self.text_buffer:
+            # Last in the script's data, so a text too long for it runs off the end, which stops the story at the Append text
+            # node; before the scene's other texts, it wrote over those and the story stopped a pass later (audit CRE-1).
+            self.labels[TEXT_BUFFER] = self.table([0] * TEXT_BUFFER_WORDS)
         if len(self.words) // 2 >= 0x7000 or len(self.code) > 32767:
             raise ProjectError('Episode exceeds the native single-script memory/instruction limit; split the episode')
         code = bytearray()
@@ -1297,8 +1313,8 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
                 elif p['width']: asm.call(103, p['type'], text('text'), p['width'])
                 else: asm.call(102, p['type'], text('text'))
             elif kind == 'append_text':
-                if asm.text_buffer is None: asm.text_buffer = asm.table([0] * TEXT_BUFFER_WORDS)
-                buffer, key = asm.text_buffer, asm.text(text_key(p['key']))
+                asm.text_buffer = True
+                buffer, key = TEXT_BUFFER, asm.text(text_key(p['key']))
                 asm.emit(0x1a, 0); store_word(buffer)                      # empty the scratch text
                 asm.call(47, key, asm.text(''), -1)                        # the stored text, in slot 0
                 asm.call(25, buffer, 0x7ff5); asm.call(25, buffer, text('text'))

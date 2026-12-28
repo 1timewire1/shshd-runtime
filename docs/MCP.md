@@ -298,6 +298,8 @@ it by label or index: an outcome finishes the game with that result, Play
 plays it. A cutscene's one option skips it to its end. Scenario steps take the
 same `press` and `skip` actions (`value` is the cell, key code or option).
 
+A story's end keeps its variables' last values in the state, whether it has one scene or several.
+
 `playtest_run_scenario` executes a declarative `scenario` with up to 200 steps
 and 200 assertions. For example, adapt the IDs to your graph:
 

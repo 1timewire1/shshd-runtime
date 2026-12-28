@@ -35,6 +35,12 @@ NAMED_VERSION = 3                       # 2: named lines without a portrait as t
 TITLE_FIXES = (('ANDY Cannelloni', 'Andy Cannelloni'),)
 
 
+def story_version(edited=False, named=False):
+    """A story's version: the highest of the reasons that apply, so a change to every story moves the named ones too (they
+    kept 3 when the twin switches made the rest 4: audit TRN-1)."""
+    return max(STORY_VERSION, INPUT_VERSION if edited else 0, NAMED_VERSION if named else 0)
+
+
 def shown_title(title):
     """`title` as the menus show it (TITLE_FIXES)."""
     for old, new in TITLE_FIXES:
@@ -594,8 +600,7 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
     looped = any(number == episode.download_id for number, *_ in TAIL_CALL_LOOPS)
     edited = any(new.encode('latin-1') in struct.pack(f'>{len(program.main_words)}H', *program.main_words)
                  for program in episode.scripts.values() for _, new in INPUT_EDITS)
-    resources[VERSION_RECORD] = version_bytes(INPUT_VERSION if edited else NAMED_VERSION if report.owner_named or looped
-                                              else STORY_VERSION)
+    resources[VERSION_RECORD] = version_bytes(story_version(edited, report.owner_named or looped))
     # The tag tells the importer this is a New Rules story, which the picker never hides as its smartphone version.
     resources[1] = Metadata(PACK_ID, episode.download_id, (shown_title(episode.title) + TITLE_SUFFIX,) * 5).to_bytes()
     return encode_exp(resources), report

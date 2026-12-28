@@ -248,7 +248,7 @@ class CharacterChangeTests(unittest.TestCase):
     def test_embedded_music_and_sound_effects(self):
         from exp_runtime.creator.native import import_exp
         from exp_runtime.exp import ExpArchive
-        mp3, wav = b'ID3\x04\0\0\0\0\0\0' + b'\xff\xfb\x90\x00' * 8, b'RIFF\x24\0\0\0WAVEfmt ' + bytes(28)
+        mp3, wav = b'ID3\x04\0\0\0\0\0\0' + b'\xff\xfb\x90\x00' * 8, b'RIFF\x24\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x80\x3e\0\0\x02\0\x10\0data' + bytes(4)
         p = sequence(Node('music', 'music'), Node('sound', 'sound'), Node('say', text='Listen'))
         song, effect = p.add_audio('Theme.mp3', mp3), p.add_audio('Door.wav', wav)
         p.nodes[0].params, p.nodes[1].params = {'resource': song.id, 'loop': True}, {'resource': effect.id}

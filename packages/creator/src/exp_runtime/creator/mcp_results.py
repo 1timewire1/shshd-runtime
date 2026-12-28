@@ -27,7 +27,7 @@ def register(server, workspace, annotations):
                     with workspace.lock:
                         result = fn(*args, **kwargs)
                     return result if isinstance(result, CallToolResult) else response(result)
-                except (ProjectError, ValueError, KeyError, TypeError, OSError) as error:
+                except (ProjectError, ValueError, KeyError, TypeError, OSError, AttributeError, EOFError, ArithmeticError) as error:
                     from .sharing import SharingError
                     message = str(error)
                     stale = 'changed;' in message.lower()

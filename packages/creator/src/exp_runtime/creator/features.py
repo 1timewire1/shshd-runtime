@@ -4,6 +4,7 @@ Defaults are authored examples, not extracted game content. They are shared
 by the editor and the API; validation never fills in an unknown native call.
 """
 from copy import deepcopy
+import re
 
 NAMES = dict(dialogue='Dialogue', choice='Choice', background='Background', set='Set variable',
              branch='Condition', music='Music', sound='Sound effect', stop_audio='Stop audio',
@@ -216,41 +217,65 @@ def description_record(project):
     return own, others, project.price.strip() or None
 
 
+def language_entries(project):
+    """(code, table, entry, field key, shown, target) of every field translated in a language other than the export's: the
+    table and the entry of the languages record (`languages_record`) the player finds `target` by."""
+    from exp_runtime.episode_languages import GRID, STORY_LANGUAGES, line_key
+    fields = text_fields(project)
+    names = {f'character.{character.id}.name' for character in project.characters}
+    memory = tuple(f'node.{node.id}.param.rounds.' for node in project.nodes if node.kind == 'shs11_memory')
+    for code in STORY_LANGUAGES:
+        if code == project.language:
+            continue
+        own = project.locales.get(code, {})
+        for key, original in fields.items():
+            target, shown = own.get(key), translated(project, key, original)
+            if not target or not shown or key in ('title', 'description'):
+                continue
+            if key in names:
+                yield code, 'menu', line_key(shown), key, shown, target
+            elif memory and key.startswith(memory) and key.endswith('.word'):
+                yield code, 'words', shown.lower(), key, shown, target      # (as Memory asks for it: engine.SHS11_MEMORY)
+            elif GRID.fullmatch(shown):
+                yield code, 'words', shown, key, shown, target
+            elif line_key(shown):
+                yield code, 'lines', line_key(shown), key, shown, target
+
+
+def language_conflicts(project):
+    """[(code, field key, shown, the other field's translation)]: fields whose words the record can't tell from an earlier
+    field's, translated differently (more than in case and punctuation). The player shows one translation for both."""
+    plain = lambda text: ' '.join(re.findall(r'\w+', text.casefold()))
+    first, found = {}, []
+    if not project.native:
+        for code, table, entry, key, shown, target in language_entries(project):
+            other = first.setdefault((code, table, entry), target)
+            if plain(other) != plain(target):
+                found.append((code, key, shown, other))
+    return found
+
+
 def languages_record(project):
     """The episode's own translations (resource 6, exp_runtime.episode_languages; owner, 2026-11-17): every language of
     the project's Translations but the one it's exported in, so one file plays in all of them, picked by the player's
     "Story Language". Each field's text as compiled (the export language's) maps to its translation: names in `menu`, a
     word grid's words and letters in `words`, the title in `titles`, everything else a line. A field left empty falls
     back to the compiled text, as it does in a single-language export. None when there's nothing to carry."""
-    from exp_runtime.episode_languages import GRID, STORY_LANGUAGES, line_key
+    from exp_runtime.episode_languages import STORY_LANGUAGES
     if project.native:
         return None
-    fields = text_fields(project)
-    names = {f'character.{character.id}.name' for character in project.characters}
     languages = [code for code in STORY_LANGUAGES if code != project.language
                  and any(value for value in project.locales.get(code, {}).values())]
     if not languages:
         return None
-    lines, menu, words, titles = {}, {}, {}, {}
-    for code in languages:
-        own = project.locales[code]
-        for key, original in fields.items():
-            target = own.get(key)
-            shown = translated(project, key, original)
-            if not target or not shown or target == shown:
-                continue
-            if key == 'title':
-                titles[code] = target
-            elif key == 'description':
-                continue                            # (resource 8's own: description_record)
-            elif key in names:
-                menu.setdefault(line_key(shown), {})[code] = target
-            elif GRID.fullmatch(shown):
-                words.setdefault(shown, {})[code] = target
-            elif line_key(shown):
-                lines.setdefault(line_key(shown), {})[code] = target
-    record = dict(setting='story_language', languages={code: STORY_LANGUAGES[code] for code in languages},
-                  lines=lines, menu=menu, words=words)
+    tables = dict(lines={}, menu={}, words={})
+    for code, table, entry, _key, shown, target in language_entries(project):       # (the description: resource 8's own)
+        if target != shown:
+            tables[table].setdefault(entry, {})[code] = target
+    titles = {code: project.locales[code]['title'] for code in languages
+              if project.locales[code].get('title') and project.title
+              and project.locales[code]['title'] != translated(project, 'title', project.title)}
+    record = dict(setting='story_language', languages={code: STORY_LANGUAGES[code] for code in languages}, **tables)
     if titles:
         record['titles'] = titles
     return record
