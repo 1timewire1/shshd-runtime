@@ -13,6 +13,7 @@ Commands are the SD screens' (`Application.command`): this only draws, and lists
 from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
+import logging
 import time
 
 from . import graphics as pygame
@@ -702,7 +703,8 @@ class AppOptions:
         """A backup's row: each game it holds that has a library here is backed up as it is now, then restored."""
         import shutil
         import tempfile
-        from .progress_bundle import bundle_options, restore_bundle, set_member
+        from .application import ERRORS
+        from .progress_bundle import bundle_options, check_bundle, newer_copies, restore_bundle, restored_player, set_member
         app = self.app
         path, manifest = self.restore_choices[key]
         have = app.games_with_libraries()
@@ -718,29 +720,38 @@ class AppOptions:
 
         def job(_):
             folder = Path(tempfile.mkdtemp(prefix='shshd-restore-'))
-            results, options = [], {}
+            results, options, failed = [], {}, None
             try:
-                for game in games:
+                app.progress_text = 'Checking the backup...'
+                bundles = {game: set_member(path, game, folder) for game in games}
+                for game, bundle in bundles.items():
+                    check_bundle(bundle, game)          # (every game's, before the first one's library changes: SYNC-18)
+                for game, bundle in bundles.items():
                     app.progress_text = GAMES[game].TITLE
-                    bundle = set_member(path, game, folder)
                     restored_options = bundle_options(bundle) or {}
                     with app.opened_library(game) as (library, state):
                         kept = {key: current[key] for key in restored_options if key in current}
                         app.back_up_progress(library, app.player_data(state), note='before restore',
                                              options=kept or None)
-                        restored, player = restore_bundle(library.directory, bundle, game)
-                        app.restore_player(state, player)
-                        here = {record['id'] for record in library.episodes}
+                        into = newer_copies(library.episodes)
+                        restored, player = restore_bundle(library.directory, bundle, game, into)
+                        app.restore_player(state, restored_player(restored, player))
+                        here = {record['id'] for record in library.episodes} | set(into)
                     saved = [entry.get('id') for entry in restored.get('saved', ())]
                     results.append((game, sum(1 for key in saved if key in here), sum(1 for key in saved if key not in here)))
                     options.update(restored_options)
+            except ERRORS as error:
+                if not results:
+                    raise
+                logging.warning('Restore stopped at %s: %s', game, error)
+                failed = f'{GAMES[game].TITLE} was not restored: {error}'
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
-            return results, options
+            return results, options, failed
 
         def done(result):
             from .menu import accepted_preferences
-            results, options = result
+            results, options, failed = result
             accepted = accepted_preferences(options)
             if accepted:
                 app.settings.set_preferences(accepted)
@@ -749,7 +760,9 @@ class AppOptions:
                      for game, restored, waiting in results]
             if missing:
                 lines.append(f'{" and ".join(missing)} has no library here and was skipped.')
-            self.notice('Progress Restored', ' '.join(lines))
+            if failed:
+                lines.append(failed)
+            self.notice('Restore Not Finished' if failed else 'Progress Restored', ' '.join(lines))
 
         when = app.backup_when(manifest)
         skipped = f' {" and ".join(missing)} has no library here and is skipped.' if missing else ''
@@ -759,7 +772,7 @@ class AppOptions:
             count = sum(manifest.get('saved', {}).values())
             text = (f'The {count} episode{"s" if count != 1 else ""} in the backup from {when} get their saved games and '
                     f'Decision Trees back, and {titles}\'s names go back to the backup\'s. Every other episode keeps its '
-                    f'progress. The current progress is backed up first.{skipped}')
+                    f'progress, and trophies and finished marks stay. The current progress is backed up first.{skipped}')
         else:
             scores = ', mini-game scores' if manifest.get('mini_games') else ''
             text = (f'The saved games, Decision Trees{scores} and names of {titles} will be replaced by the backup\'s from '
@@ -2178,7 +2191,8 @@ class AppScreens:
                      else {'previews': 'Preparing episodes', 'data': getattr(app, 'job_title', '')}.get(
                          app.job_kind, 'Importing content'))
             line = app.progress_text or 'Checking and copying your files...'
-            self.window(layer, title, line, (), (), note=None if app.job_kind in ('previews', 'data') else IMPORT_NOTE,
+            cancel = getattr(app, 'can_cancel_job', bool)()
+            self.window(layer, title, line, ('Cancel',) if cancel else (), (('cancel_job',),) if cancel else (), note=None if app.job_kind in ('previews', 'data') else IMPORT_NOTE,
                         spinner=True)
         elif app.message:
             self.window(layer, app.game_title, app.message, ('OK',), (('dismiss',),))

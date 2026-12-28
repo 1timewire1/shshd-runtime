@@ -168,6 +168,8 @@ class SyncFlow:
         self.stage = None               # the receiver's folder for what arrives
         self.provider = None            # the sender's SendProvider (its folder holds the bundles it packed)
         self.pending = {}               # game -> (names data, options) for the UI thread to apply, from the receiver
+        self.came = []                  # what the receiver has synced so far, as sentences
+        self.stale = None               # a stage still being read when the app closed
         self.result = None              # (title, message) of the last sync's notice (the test channel's `sync status`)
 
     # -- pages --------------------------------------------------------------------------------------------------
@@ -368,40 +370,75 @@ class SyncFlow:
         """The busy card's job: the session's own progress until it ends, or until a question this person has not
         answered comes (a whole library: the job ends, so the window can show)."""
         while not session.finished and not (session.status == 'confirm_full' and session._answer is None):
-            self.app.progress_text = (session.progress if session.status == 'transfer' else '') or \
-                f'Waiting for {session.peer or "the other device"}...'
+            self.app.progress_text = ('Cancelling...' if session.cancelled and not session.changing else
+                                      (session.progress if session.status == 'transfer' else '') or
+                                      f'Waiting for {session.peer or "the other device"}...')
             time.sleep(0.1)
         return session
+
+    def cancellable(self):
+        """Whether the busy card offers Cancel: not while this device's library is being changed (audit SYNC-5)."""
+        session = self.current()
+        return session is not None and not (session.finished or session.changing or session.cancelled)
+
+    def cancel(self):
+        self.current().cancel()
 
     def finished(self, session):
         """How it went: the receiver applies the names and options on this thread, then both show a notice."""
         ui = self.ui
         ui.close()                              # the other person said no first
-        pending, self.pending = self.pending, {}
         received = isinstance(session, lan_sync.ReceiveSession)
+        left_out = getattr(self.provider, 'left_out', 0)
+        partly = ' '.join(self.came) or session.partly or ('The saved games were synced.' if self.pending else '')
+        self.came = []
         self.stop()
         if ui.screen() in (FIND_PAGE, RECEIVE_PAGE):
             # Its search or waiting room closed with the session: the page before it (the g54 and the PC, 2026-11-19:
             # a receiver listed after a send did nothing, and Receive said "waiting" while nothing listened).
             ui.menu.back()
-        app = self.app
-        if session.status == 'done':
-            for game, (player, options, sent) in pending.items():
-                with open_library(app, game) as (library, state):
-                    from .data_scope import sent_scope
-                    self.apply(player, options, state, sent_scope(library, sent))
-            if app.library is not None:
-                if received:
-                    app.game = None             # (a game left for the main menu would hide what came: see delete_save)
-                app.refresh_saves()
-                app.picker = None
-            self.result = ('Sync Complete', session.message or 'Done.')
-            ui.notify(*self.result)
-            if received and app.library is not None:
-                app.prepare_previews()          # the episodes that came (the picker's previews)
+        app, done = self.app, session.status == 'done'
+        # Whatever became of the rest, the names and marks of saved games that are in go in with them, and a story left for
+        # the main menu goes (it would hide what came, and its next save replace it: see delete_save) (audit SYNC-6).
+        changed = done or bool(partly)
+        trouble = self.settle()
+        if app.library is not None and changed:
+            if received:
+                app.drop_game()
+            app.refresh_saves()
+            app.picker = None
+        message = session.message or ('Done.' if done else lan_sync.LOST)
+        if left_out:
+            trouble.append(f'{left_out} damaged file{"s" if left_out != 1 else ""} on this device could not be sent: Verify '
+                           f'Library, in Data Management, finds {"them" if left_out != 1 else "it"}.')
+        if done:
+            self.result = ('Sync Complete', ' '.join([message, *trouble]))
+        elif partly:
+            self.result = ('Sync Not Finished', ' '.join([partly, f'The rest was not: {message}', *trouble]))
         else:
-            self.result = ('Sync Failed', session.message or lan_sync.LOST)
-            ui.notify(*self.result)
+            self.result = ('Sync Failed', message)
+        ui.notify(*self.result)
+        if received and changed and app.library is not None:
+            app.prepare_previews()              # the episodes that came (the picker's previews)
+
+    def settle(self):
+        """The names, marks and options that came with saved games now in place, put in (on the UI thread); what couldn't be,
+        as sentences. The app closing calls it too: a sync being applied then is finished first."""
+        from .application import ERRORS
+        from .data_scope import sent_scope
+        pending, self.pending = self.pending, {}
+        trouble = []
+        for game, (player, options, sent) in pending.items():
+            try:
+                with open_library(self.app, game) as (library, state):
+                    self.apply(player, options, state, sent_scope(library, sent))
+            except ERRORS as error:
+                logging.warning('Sync: the names and marks could not be saved: %s', error)
+                trouble.append(f'The names and marks could not be saved: {error}')
+        stale, self.stale = self.stale, None
+        if stale is not None:
+            shutil.rmtree(stale, ignore_errors=True)
+        return trouble
 
     def apply(self, player, options, state=None, scope=None):
         """A received bundle's names (merged: the sender's win, the receiver's others stay), warp lock, finished episodes
@@ -442,6 +479,8 @@ class SyncFlow:
             from .menu import read_lines
             for key, lines in read_lines(player).items():
                 state.read_lines.setdefault(key, set()).update(lines)
+        if hasattr(state, 'adopt_older'):
+            state.adopt_older()             # (an older build's, for the copy here that took its place)
         # Saved before the options: persist also writes `state`'s shared preferences, read when it was opened, so after
         # them it put the old ones back (the chooser, or another game's bundle; the PC from the g54, 2026-11-19).
         state.persist()
@@ -504,6 +543,8 @@ class SyncFlow:
             hold_multicast(False)
         if self.receiver is not None:
             self.receiver.stop()
+            if self.receiver.session is not None and self.receiver.session.changing:
+                self.stage, self.stale = None, self.stage   # (the app closing as they're applied: `settle` removes it)
         if self.session is not None and not self.session.finished:
             self.session.cancel()
         self.finder = self.receiver = self.session = None
@@ -548,6 +589,8 @@ class SendProvider:
 
     scope = None                        # (a game's: data_scope.DataScope; set by __init__)
     receiver_takes = frozenset()        # what the receiver says it takes beyond v1.2.2 (ReceiveHost.TAKES; SendSession sets it)
+
+    left_out = 0                        # files of this library that are damaged or gone, so not sent
 
     def __init__(self, app, categories, games=None, scope=None):
         self.app, self.categories = app, set(categories)
@@ -668,6 +711,8 @@ class SendProvider:
                 records = {record['id']: record for record in library.episodes}
                 for index, key in enumerate(wanted.get(game) or ()):
                     record = records[key]
+                    if not self.sound(library, record):
+                        continue
                     name = Path(record.get('name') or key + '.exp').name
                     items.append(('episode', f'{game}/{index}/{name if name.lower().endswith(".exp") else name + ".exp"}',
                                   library.directory / record['file']))
@@ -675,9 +720,23 @@ class SendProvider:
                 held = {addon['id']: addon for addon in library.addons}
                 for index, key in enumerate((addons or {}).get(game) or (), len(wanted.get(game) or ())):
                     addon = held[key]
+                    if not self.sound(library, addon):
+                        continue
                     items.append(('episode', f'{game}/{index}/{Path(addon.get("name") or key + ".exp").name}',
                                   library.directory / addon['file']))
         return items
+
+    def sound(self, library, record):
+        """Whether an episode's or add-on's file is what was imported: the receiver refused every one sent for a damaged
+        one, at every sync (audit SYNC-22, 2026-12-28)."""
+        from .content import file_digest
+        try:
+            if file_digest(library.directory / record['file']) == record.get('sha256', record['id']):
+                return True
+        except OSError as error:
+            logging.warning('Sync: %s', error)
+        self.left_out += 1
+        return False
 
     def library_items(self, game):
         return library_files(self.app.library_path(game))
@@ -707,7 +766,8 @@ class ReceiveHost:
 
     def want(self, game, offered):
         with open_library(self.app, game) as (library, _):
-            have = {record['id'] for record in library.episodes}
+            from .content import progress_ids
+            have = {key for record in library.episodes for key in (record['id'], *progress_ids(record))}     # (older builds too)
         return [key for key in offered if key not in have]
 
     def want_addons(self, game, offered):
@@ -725,16 +785,17 @@ class ReceiveHost:
         return wanted
 
     def apply(self, hello, stage, games):
-        messages = []
+        messages = self.flow.came = []
         for game in games:
             with open_library(self.app, game) as (library, state):
-                parts = self.apply_game(hello, stage / game, library, state)
+                parts, notes = self.apply_game(hello, stage / game, library, state)
             if not parts:
                 listed = 'nothing needed to change.'
             else:
                 # Shown on both devices, so it names neither side.
                 listed = ', '.join(parts[:-1]) + ' and ' + parts[-1] if len(parts) > 1 else parts[0]
                 listed += f' {"were" if len(parts) > 1 or not parts[0].startswith("1 ") else "was"} synced.'
+            listed = ' '.join([listed, *notes])
             sent = hello.get('scope') if isinstance(hello.get('scope'), dict) else {}
             if sent.get('title') and str(sent.get('key', '')).startswith(game):
                 messages.append(f'{sent["title"]}: {listed}')      # (a game's sync names the game: ROADMAP 3.69)
@@ -742,14 +803,48 @@ class ReceiveHost:
                 messages.append(f'{GAMES[game].TITLE}: {listed}' if len(games) > 1 else listed[0].upper() + listed[1:])
         return ' '.join(messages)
 
+    @staticmethod
+    def take_episodes(library, folder, saved):
+        """The episodes and add-ons sent, imported: (how many episodes, how many add-ons, the older copies replaced, the
+        sent ones older than those here, those that couldn't be read). One the importer refuses is left out, not the rest
+        with it (audit SYNC-22)."""
+        from .content import ContentError
+        came = [0, 0, [], [], 0]
+
+        def take(paths):
+            # (a newer version replaces an older copy, except one with a game in progress, here or in the bundle: nobody's
+            # there to ask)
+            added = library.add_episodes(paths, replace_saved=False, saved=saved)
+            addons = getattr(library, 'last_addons_added', 0) if added else 0
+            came[0] += added - addons
+            came[1] += addons
+            came[2].extend(getattr(library, 'last_replaced', ()))
+            came[3].extend(getattr(library, 'last_older', ()))
+        try:
+            take([folder])
+        except ContentError as error:
+            files = sorted(path for path in folder.rglob('*') if path.is_file())
+            if len(files) < 2:
+                raise
+            logging.warning('Sync: %s; taking the files one by one', error)
+            for path in files:
+                try:
+                    take([path])
+                except ContentError as reason:
+                    logging.warning('Sync: left out %s: %s', path.name, reason)
+                    came[4] += 1
+        return came
+
     def apply_game(self, hello, stage, library, state):
-        """One game's bundle and episodes, from `stage`; what was synced, as phrases."""
+        """One game's bundle and episodes, from `stage`; what was synced, as phrases, and sentences on what was not."""
         from .data_scope import sent_scope
-        from .progress_bundle import (bundle_options, bundle_owners, bundle_saved_games, merge_bundle, overwritten,
-                                      restore_part)
+        from .progress_bundle import (bundle_options, bundle_owners, bundle_saved_games, check_bundle, merge_bundle,
+                                      newer_copies, overwritten, restore_part)
         app = self.app
-        parts = []
+        parts, notes = [], []
         bundle = stage / 'progress.zip'
+        if bundle.is_file():
+            check_bundle(bundle, library.game_id)           # (read through before anything here changes)
         sent = hello.get('scope')                           # a sync from inside a game: that game's alone (3.69)
         if isinstance(sent, dict):
             # Its episodes may not be here yet, and their saves are the game's too: until
@@ -761,16 +856,18 @@ class ReceiveHost:
         # own older save took the place of the one just sent, and the message said it was synced.)
         episodes, came, replaced = stage / 'episodes', [], ()
         if episodes.is_dir() and any(episodes.rglob('*.exp')):
-            # (a newer version replaces an older copy, except one with a game in progress, here or in the bundle: nobody's
-            # there to ask)
-            added = library.add_episodes([episodes], replace_saved=False,
-                                         saved=bundle_saved_games(bundle) if bundle.is_file() else ())
-            replaced = getattr(library, 'last_replaced', ())
-            addons = getattr(library, 'last_addons_added', 0) if added else 0
-            if added - addons or not addons:
-                came.append(f'{added - addons} episode{"s" if added - addons != 1 else ""}')
+            added, addons, replaced, older, bad = self.take_episodes(
+                library, episodes, bundle_saved_games(bundle) if bundle.is_file() else ())
+            if added or not (addons or older or bad):
+                came.append(f'{added} episode{"s" if added != 1 else ""}')
             if addons:
                 came.append(f'{addons} add-on{"s" if addons != 1 else ""}')
+            if older:
+                notes.append(f'{len(older)} episode{"s were" if len(older) != 1 else " was"} older than the receiving '
+                             f"device's and left out.")
+            if bad:
+                notes.append(f'{bad} damaged file{"s were" if bad != 1 else " was"} left out.')
+        into = newer_copies(library.episodes)               # (an older build's saves go to the copy here that carries it)
         if bundle.is_file():
             options = bundle_options(bundle)
             if hello.get('backup'):
@@ -778,16 +875,16 @@ class ReceiveHost:
                 # a game's sync keeps the game's (a backup of its own) and no options (its own settings stay in Options).
                 if scope is not None:
                     app.back_up_progress(library, app.player_data(state, scope), note='before sync',
-                                         keep=overwritten(bundle), scope=scope)
+                                         keep=overwritten(bundle, into), scope=scope)
                 else:
                     kept = {key: getattr(state, key) for key in (options or {}) if hasattr(state, key)}
-                    app.back_up_progress(library, app.player_data(state), note='before sync', keep=overwritten(bundle),
+                    app.back_up_progress(library, app.player_data(state), note='before sync', keep=overwritten(bundle, into),
                                          options=kept or None)
             if scope is not None:
                 manifest, player = restore_part(library.directory, bundle, library.game_id, scope.owns,
-                                                scope.owns_mini_game)
+                                                scope.owns_mini_game, merge=True, into=into)
             else:
-                manifest, player = merge_bundle(library.directory, bundle, library.game_id)
+                manifest, player = merge_bundle(library.directory, bundle, library.game_id, into)
             for record in replaced:                             # (an older copy the import took out: nothing of it stays)
                 library.forget_episode_files(record)
             self.flow.pending[library.game_id] = (player, options, sent)
@@ -800,7 +897,7 @@ class ReceiveHost:
                 parts.append('the names')
             if options:
                 parts.append('the options')
-        return parts + came
+        return parts + came, notes
 
     def install(self, game, folder):
         """A whole library sent: its parts moved where this game's library belongs (library.json last, so one cut

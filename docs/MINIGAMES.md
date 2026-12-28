@@ -650,6 +650,8 @@ Endless' scores and the replays go with a game's progress (`minigame_progress.py
   leaves the device's alone. Damaged ones are refused before anything changes.
 - **Sync** (with Saved Games & Trees) adds and never takes away: the better best of the two devices, the run left partway with
   the higher total, and the kept games the receiver lacks. So a "before sync" backup needn't hold any.
+  A run played to its end stays ended: each device remembers the seeds of its last 20 (`ended` in the scores), so the other's
+  copy of it doesn't come back.
 - **Older versions.** v1.2.2 and earlier refuse files they don't know. A bundle with mini-games is version 3
   (`progress_bundle.MINI_GAMES_VERSION`), which they leave out of their Restore list; one without is the same as before. In a
   sync the receiver's hello says what it takes (`takes`, `ReceiveHost.TAKES`), and an older one, which says nothing, is

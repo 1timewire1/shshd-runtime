@@ -292,7 +292,7 @@ class SyncTests(LibraryCase):
         saves, backup, parts = self.receive(old, '{"at": 3}', new, {new: '{"at": 5}'})
         self.assertEqual(saves, {digest(new): '{"at": 5}'})
         self.assertEqual(backup, {f'saves/{digest(new)}.shs-auto.json': '{"at": 3}'})
-        self.assertEqual(parts, ['1 saved game', '1 episode'])
+        self.assertEqual(parts, (['1 saved game', '1 episode'], []))
         self.assertEqual(list(self.ids()), [digest(new)])
 
     def test_an_older_copy_stays_for_a_save_the_sync_brings(self):

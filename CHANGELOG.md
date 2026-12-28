@@ -56,6 +56,23 @@
 - A damaged Decision Tree file cost the episode its saved game and kept it from starting. The tree is set aside
   (`.corrupt`) and begins again, and the saved game stays. A damaged Undo save or tree scene says so instead of stopping the
   story, and leaves the others.
+- **Sync Devices** can be cancelled: its waiting card has a Cancel button (Escape, Back or a controller's B too) until this
+  device's own library starts to change, and the other device is told. A sender could wait for good for a device that had
+  gone quiet, and closing the app then hung on Windows.
+- **Sync Devices**: when a sync fails after part of it arrived, the names and marks that belong to the saved games go in with
+  them, and the notice says what was synced and what was not. A device short of space says so.
+- **Sync Devices**: one damaged episode no longer fails the whole sync. The sender leaves it out and says so, and the
+  receiver leaves out one it can't read.
+- **Sync Devices**: a saved game from an older build of an episode continues in the newer build the receiver has, when their
+  scripts are the same, and the older build is no longer sent again at each sync.
+- **Sync Devices**: something else on the network that isn't this app could end Receive's waiting, or hold it up.
+- **Restore Progress** of a "before sync" backup, which undoes a sync, keeps the trophies, finished marks and read lines
+  earned since. It gives back the replaced saved games and the names.
+- **Restore Progress**: a damaged backup is refused before anything changes, with a message. It could stop halfway, or leave
+  the game chooser's restore of both games with only the first done. Inside a game, a backup from before v1.2.0 no longer
+  takes away trophies and read lines it never held.
+- Saved games keep their exact times through a backup or a sync, so Continue opens the latest one also on the night the
+  clocks change.
 - Quitting from a page of the classic pause menu (libraries without SHS HD) saves the story.
 - An Undo save that couldn't be written (a full disk, or a virus scanner holding the file) no longer stops the story.
 - One-script episodes played to their end, such as O.M.G.! It's St. Patrick's Day!, no longer offer Continue, which opened

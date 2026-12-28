@@ -7,6 +7,7 @@ two bests, so neither side loses a score.
 
 `owner` tests say whose go: an episode id, or ENDLESS (SHS's own, whichever game's art a mini-game uses)."""
 import json
+from lzma import LZMAError
 import re
 from zipfile import BadZipFile
 import zlib
@@ -15,6 +16,8 @@ from .arcade import ArcadeStore
 from .mini_games import offered
 from .replays import FOLDER, SUFFIX, ReplayStore
 
+# What a damaged member of a ZIP raises as it's read (RuntimeError: one with a password, or packed some other way).
+DAMAGED = (BadZipFile, zlib.error, LZMAError, EOFError, RuntimeError)
 DATA = 'mini_games.json'
 ENDLESS = '*endless'
 MEMBER = re.compile(re.escape(FOLDER) + r'/([a-z0-9]+)' + re.escape(SUFFIX))
@@ -47,6 +50,8 @@ def read(bundle):
         data = json.loads(bundle.read(DATA))
     except KeyError:
         return None
+    except DAMAGED as error:            # (RecursionError, a RuntimeError, among them: nested too deep)
+        raise ValueError('The mini-game scores are damaged') from error
     if not isinstance(data, dict) or not all(isinstance(data.get(key), dict) for key in ('endless', 'replays')):
         raise ValueError('The mini-game scores are damaged')
     return data
@@ -58,7 +63,7 @@ def check(bundle):
     for name in filter(MEMBER.fullmatch, bundle.namelist()):
         try:
             bundle.read(name)
-        except (BadZipFile, OSError, zlib.error) as error:
+        except (*DAMAGED, OSError) as error:
             raise ValueError(f'{name} is damaged') from error
 
 

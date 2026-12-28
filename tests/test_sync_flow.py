@@ -85,7 +85,7 @@ class SyncFlowTests(unittest.TestCase):
             flow = SyncFlow(app)
             flow.ui = Mock()
             flow.ui.screen.return_value = page
-            flow.finished(SimpleNamespace(status='failed', message='The other device said no.'))
+            flow.finished(SimpleNamespace(status='failed', message='The other device said no.', partly=''))
             self.assertEqual(flow.ui.menu.back.called, backed, page)
             flow.ui.notify.assert_called_with('Sync Failed', 'The other device said no.')
 

@@ -984,8 +984,10 @@ CoD's colours (`cod/hd_art.positional_frames`).
       **Restore Progress** lists that game's eight newest backups. In a game it restores that game alone, from its own
       backups or its part of a whole library's (marked "whole library"); every other game keeps its progress. Choosing one asks first, backs up the current
       progress (a "before restore" backup, which is also how a restore is undone), and then replaces the progress
-      with the backup's. The bundle is checked whole before anything changes: its game, and every file's path. A
-      swap that fails puts the library's own progress back.
+      with the backup's. The bundle is checked whole before anything changes (`check_bundle`: its game, and every
+      file's path, size and contents; the chooser's, every game's first). A swap that fails puts the library's own
+      progress back. An older build's progress goes to the copy here that carries it (`newer_copies`), and what a
+      backup says nothing of (trophies, before v1.2.0) stays as it is.
 
       **Sync Devices** (owner, 2026-10-30) sends a game's progress to another device on the same network
       (`lan_sync.py` moves the files, `sync_flow.py` is the app's side). In a game it sends that game alone (sync
@@ -1006,6 +1008,12 @@ CoD's colours (`cod/hd_art.positional_frames`).
         "before sync" backup that holds the options too. Restore Progress puts options back when a backup has them.
         Such a backup holds only the episodes the sync replaced (its manifest says `partial`), so restoring it merges
         (owner, 2026-11-19): those episodes get their saves and trees back, and every other episode's progress stays.
+        The names go back too; trophies, finished marks, play times and read lines earned since stay (owner, 2026-12-28).
+      - **When it goes wrong:** the busy card has Cancel until the receiver starts applying what came, and either side's
+        cancel is told to the other. While it applies, the receiver says every few seconds that it's working (`WORKING`, only
+        to a sender whose hello `takes` it), so a sender knows a slow one from a gone one; it waits for a v1.2.2 receiver
+        until cancelled. Names and marks of saved games that are in go in whatever becomes of the rest, and the notice is
+        then "Sync Not Finished". Damaged episodes are left out on both sides and mentioned.
       - **A missing game:** a sent game the receiver has no library of is named after the sync, with the size of the
         sender's library of it, and both people are asked again. Yes sends that whole library (its
         `LIBRARY_PARTS`), installed where the game's library belongs; no keeps what was already synced.

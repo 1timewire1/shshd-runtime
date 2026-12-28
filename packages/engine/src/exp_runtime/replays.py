@@ -80,7 +80,7 @@ class ReplayStore:
 
     @staticmethod
     def good(key, entry):
-        if not (isinstance(entry, dict) and key.isalnum() and entry.get('kind') in KINDS
+        if not (isinstance(entry, dict) and key.isalnum() and isinstance(entry.get('kind'), str) and entry['kind'] in KINDS
                 and all(type(entry.get(k)) is str for k in ('record', 'place', 'name'))):
             return False
         best = entry.get('best')

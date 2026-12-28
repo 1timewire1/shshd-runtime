@@ -21,7 +21,8 @@ payload when the header names one. The conversation (a sync is of one game or of
     receiver -> want    {episodes: {game: [id]}, addons: {game: [id]}}          (episodes and addons sent)
     sender   -> item    {kind, name, index, count, size} + payload, for each item; then end {}
                         (names start with their game: "shs/progress.zip", "cod/3/Volume_8.exp")
-    receiver -> result  {ok, message, missing}
+    receiver -> working {}, every WORKING_S while it applies them (only to a sender whose hello `takes` it)
+    receiver -> result  {ok, message, missing}          (or {ok: false} while the items come: it can't take them)
   and when the receiver lacks a game's library, that library can follow whole (both people asked again):
     sender   -> full    {games, size}
     both     -> confirm {ok}
@@ -30,17 +31,21 @@ payload when the header names one. The conversation (a sync is of one game or of
 
 `code` (four digits from both nonces) is shown on both screens, so each person can see they paired the right devices.
 
+Either side may end it with `cancel` between frames. What a peer sends to be shown goes through `peer_words`.
+
 A device on another protocol isn't listed, and is told to update if it connects by address (VERSION).
 """
 import re
 from dataclasses import dataclass, field
+import errno
 import hashlib
+import io
 import json
 import logging
 import os
 from pathlib import Path
 import secrets
-import select
+import shutil
 import socket
 import struct
 import threading
@@ -61,9 +66,16 @@ SCAN_WORKERS = 32
 CONNECT_S = 5.0
 IDLE_S = 30.0                   # a peer silent this long (outside the confirmations) is gone
 CONFIRM_S = 300.0               # how long a person has to answer the confirmation
+WORKING_S = 5.0                 # how often a receiver says it's still applying; a sender it told so waits IDLE_S for each
+STEP_S = 0.25                   # how soon a read notices this side was cancelled (Windows won't wake one that waits)
+PART_S = 2.0                    # how long the side that ends a sync waits for the other to hear of it
 MAX_HEADER = 1 << 20
+MAX_FIRST = 1 << 16             # ...of a stranger's first frame (a probe or a hello)
+SPARE = 50 << 20                # free space a receiver keeps
+FINISH = 4 << 20                # a sender cancelled with no more than this left of a file sends it, so the reason can follow
 MAX_ITEM = 1 << 31
 CHUNK = 1 << 16
+WORKING = 'working'             # (in a hello's `takes`: this side knows the frame)
 CATEGORIES = ('progress', 'names', 'options', 'episodes')
 
 # The short reasons a failed sync gives (owner: "a short error explaining why").
@@ -72,6 +84,20 @@ DECLINED = 'The other device said no.'
 CANCELLED = 'Sync was cancelled.'
 CANCELLED_THERE = 'Sync was cancelled on the other device.'
 VERSION = 'The other device has a different version of SHSHD Runtime; update both to the same version.'
+NO_SPACE = 'The receiving device does not have enough free space.'
+STOPPED_WAITING = 'Everything was sent, but this device stopped waiting for the other one to finish.'
+NO_ANSWER = 'Everything was sent, but the connection was lost before the other device had finished.'
+
+
+def peer_words(text, limit=400):
+    """What another device sent to be shown, as one short line: a stranger's long text put the notice's OK button off the
+    screen (audit SYNC-2, 2026-12-28)."""
+    text = ' '.join(''.join(c if c.isprintable() else ' ' for c in str(text)[:limit * 4]).split())
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + '\N{HORIZONTAL ELLIPSIS}'
+
+
+def _port(value):
+    return type(value) is int and 0 < value < 65536
 
 
 def _addon_entry(entry):
@@ -119,16 +145,15 @@ def probe(address, port=PORT, *, timeout=PROBE_S, reply_timeout=PROBE_REPLY_S):
     """Ask `address` whether a receiver of this protocol waits on `port`: its Device, or None."""
     try:
         with socket.create_connection((address, port), timeout=timeout) as sock:
-            sock.settimeout(reply_timeout)
             channel = Channel(sock)
             channel.send(dict(type='probe', app=APP, protocol=PROTOCOL))
-            here = channel.header()
+            here = channel.header(MAX_FIRST, seconds=reply_timeout)
     except (OSError, SyncError):
         return None
     if (here.get('type') != 'here' or here.get('app') != APP or here.get('protocol') != PROTOCOL
-            or not isinstance(here.get('port'), int) or not isinstance(here.get('name'), str)):
+            or not _port(here.get('port')) or not isinstance(here.get('name'), str)):
         return None
-    return Device(here['name'][:40], str(here.get('game', '')), address, here['port'], ttl=SCAN_TTL_S)
+    return Device(peer_words(here['name'], 40), str(here.get('game', '')), address, here['port'], ttl=SCAN_TTL_S)
 
 
 def pairing_code(sender_nonce, receiver_nonce):
@@ -139,10 +164,13 @@ def pairing_code(sender_nonce, receiver_nonce):
 # -- frames ---------------------------------------------------------------------------------------------------------
 
 class Channel:
-    """Frames over a connected socket (see the module docstring)."""
+    """Frames over a connected socket (see the module docstring), for one thread at a time. `stopped` (an Event) ends its
+    reads and its long sends: CANCELLED. `idle` is how long a read waits for the peer (None: for good)."""
 
-    def __init__(self, sock):
-        self.sock = sock
+    def __init__(self, sock, stopped=None):
+        self.sock, self.stopped = sock, stopped or threading.Event()
+        self.idle = IDLE_S
+        self.whole = True               # nothing half sent: another frame may follow
 
     def send(self, header, payload=None, *, progress=None):
         """Send `header`; with `payload` (bytes, or a Path streamed from disk) its `size` is set and the payload follows.
@@ -151,56 +179,117 @@ class Channel:
         if payload is not None:
             header['size'] = payload.stat().st_size if isinstance(payload, Path) else len(payload)
         data = json.dumps(header).encode()
+        self.sock.settimeout(IDLE_S)
+        self.whole = False
         self.sock.sendall(struct.pack('>I', len(data)) + data)
-        if payload is None:
-            return
-        if isinstance(payload, Path):
-            sent = 0
-            with payload.open('rb') as stream:
+        if payload is not None:
+            left = header['size']
+            with payload.open('rb') if isinstance(payload, Path) else io.BytesIO(payload) as stream:
                 for block in iter(lambda: stream.read(CHUNK), b''):
+                    if self.stopped.is_set() and left > FINISH:
+                        raise SyncError(CANCELLED)
+                    self.turned_down()
+                    self.sock.settimeout(IDLE_S)
                     self.sock.sendall(block)
-                    sent += len(block)
+                    left -= len(block)
                     if progress:
-                        progress(sent)
-        else:
-            self.sock.sendall(payload)
-            if progress:
-                progress(len(payload))
+                        progress(header['size'] - left)
+        self.whole = True
 
-    def _exactly(self, count):
-        data = bytearray()
-        while len(data) < count:
-            block = self.sock.recv(min(CHUNK, count - len(data)))
+    def waiting(self):
+        """Whether the peer sent something (or closed the connection) that hasn't been read."""
+        self.sock.settimeout(0)
+        try:
+            self.sock.recv(1, socket.MSG_PEEK)
+        except BlockingIOError:
+            return False
+        except OSError as error:
+            raise SyncError(LOST) from error
+        return True
+
+    def turned_down(self):
+        """Raise what a receiver says while it's being sent files: it was cancelled there, or can't take them."""
+        if self.waiting():
+            header = self.header()
+            if header['type'] == 'cancel':
+                raise SyncError(CANCELLED_THERE)
+            raise SyncError(peer_words(header.get('message') or LOST) if header['type'] == 'result' else LOST)
+
+    def part(self, header):
+        """A last frame to the peer, if it can still take one, then wait a moment for it to go: closed with its files still
+        coming in, the connection would be reset and the reason with it."""
+        if self.whole:
+            try:
+                self.sock.settimeout(PART_S)
+                self.sock.sendall(struct.pack('>I', len(data := json.dumps(header).encode())) + data)
+                self.sock.shutdown(socket.SHUT_WR)
+            except OSError:
+                pass
+
+    def drain(self):
+        until = time.monotonic() + PART_S
+        try:
+            while (left := until - time.monotonic()) > 0:
+                self.sock.settimeout(left)
+                if not self.sock.recv(CHUNK):
+                    return
+        except OSError:
+            pass
+
+    def _recv(self, count, until=None):
+        """Some of the next `count` bytes; SyncError once the peer is gone, silent for `idle`, or past `until`."""
+        limits = [limit for limit in (until, None if self.idle is None else time.monotonic() + self.idle) if limit is not None]
+        while True:
+            if self.stopped.is_set():
+                raise SyncError(CANCELLED)
+            left = min(limits) - time.monotonic() if limits else STEP_S
+            if left <= 0:
+                raise SyncError(LOST)
+            self.sock.settimeout(min(left, STEP_S))
+            try:
+                block = self.sock.recv(min(CHUNK, count))
+            except socket.timeout:
+                continue
+            except OSError as error:
+                raise SyncError(LOST) from error
             if not block:
                 raise SyncError(LOST)
-            data += block
+            return block
+
+    def _exactly(self, count, until=None):
+        data = bytearray()
+        while len(data) < count:
+            data += self._recv(count - len(data), until)
         return bytes(data)
 
-    def header(self):
-        (length,) = struct.unpack('>I', self._exactly(4))
-        if length > MAX_HEADER:
+    def header(self, most=MAX_HEADER, seconds=None):
+        """The next frame's header, of at most `most` bytes; with `seconds`, all of it within that time (a stranger's)."""
+        until = None if seconds is None else time.monotonic() + seconds
+        (length,) = struct.unpack('>I', self._exactly(4, until))
+        if length > most:
             raise SyncError(LOST)
         try:
-            header = json.loads(self._exactly(length))
-        except ValueError as error:
+            header = json.loads(self._exactly(length, until))
+        except (ValueError, RecursionError) as error:       # (nested deep enough: it ended the receiver's thread)
             raise SyncError(LOST) from error
         if not isinstance(header, dict) or not isinstance(header.get('type'), str):
             raise SyncError(LOST)
         return header
 
     def payload(self, header, target=None):
-        """The payload a header announced: as bytes, or written to `target` (a Path) when one is given."""
+        """The payload a header announced: as bytes, or written to `target` (a Path) when one is given. An OSError is this
+        device's own (its disk's); the connection's are SyncErrors."""
         size = header.get('size', 0)
         if not isinstance(size, int) or not 0 <= size <= MAX_ITEM:
             raise SyncError(LOST)
         if target is None:
             return self._exactly(size)
+        if shutil.disk_usage(target.parent).free < size + SPARE:
+            raise OSError(NO_SPACE)
         with target.open('wb') as stream:
             left = size
             while left:
-                block = self.sock.recv(min(CHUNK, left))
-                if not block:
-                    raise SyncError(LOST)
+                block = self._recv(left)
                 stream.write(block)
                 left -= len(block)
         return target
@@ -208,7 +297,7 @@ class Channel:
     def expect(self, kind):
         header = self.header()
         if header['type'] == 'cancel':
-            raise SyncError(header.get('message') or CANCELLED)
+            raise SyncError(CANCELLED_THERE)
         if header['type'] != kind:
             raise SyncError(LOST)
         return header
@@ -311,12 +400,12 @@ class Finder:
                     return
                 try:
                     beacon = json.loads(data)
-                except ValueError:
+                except (ValueError, RecursionError):
                     continue
                 if (not isinstance(beacon, dict) or beacon.get('app') != APP or beacon.get('protocol') != PROTOCOL
-                        or not isinstance(beacon.get('port'), int) or not isinstance(beacon.get('name'), str)):
+                        or not _port(beacon.get('port')) or not isinstance(beacon.get('name'), str)):
                     continue
-                device = Device(beacon['name'][:40], str(beacon.get('game', '')), address, beacon['port'])
+                device = Device(peer_words(beacon['name'], 40), str(beacon.get('game', '')), address, beacon['port'])
                 with self.lock:
                     self.found[device.key] = device
         finally:
@@ -340,7 +429,12 @@ class Finder:
 
 class Session:
     """One side of a sync, run on its own thread. The app polls `status` ('connecting', 'confirm', 'transfer', 'done',
-    'failed'), `peer`, `code`, `progress` (a short line) and `message`, and answers with `confirm(ok)` / `cancel()`."""
+    'failed'), `peer`, `code`, `progress` (a short line) and `message`, and answers with `confirm(ok)` / `cancel()`.
+    `partly` is what was synced before one that failed later; `changing`, whether it's changing this device's library,
+    which a cancel waits for."""
+
+    partly = ''
+    changing = False
 
     def __init__(self, name, app_version):
         self.name, self.app_version = name, app_version
@@ -362,20 +456,13 @@ class Session:
         self._answered.set()
 
     def cancel(self):
-        """End it from this side: the other side is told why first, then this session's thread lets go (were it let go
-        first, it could close the connection before the message went, and the other side would read a lost one)."""
+        """End it from this side. Its own thread sees it within STEP_S (Channel), tells the other side, and lets go."""
         self._cancelled.set()
-        channel = self.channel
-        if channel is not None:
-            try:
-                channel.send(dict(type='cancel', message=CANCELLED_THERE))
-            except OSError:
-                pass
-            try:
-                channel.sock.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
         self._answered.set()
+
+    @property
+    def cancelled(self):
+        return self._cancelled.is_set()
 
     @property
     def finished(self):
@@ -386,19 +473,28 @@ class Session:
             self.message = self._run() or ''
             self.status = 'done'
         except SyncError as error:
-            self.message, self.status = (CANCELLED if self._cancelled.is_set() else str(error)), 'failed'
-        except (OSError, socket.timeout) as error:
+            self._fail(str(error))
+        except OSError as error:
             logging.warning('Sync: %s', error)
-            self.message, self.status = (CANCELLED if self._cancelled.is_set() else LOST), 'failed'
+            self._fail(LOST)
         except Exception as error:              # the app's own step failed: its message is the reason
             logging.exception('Sync failed')
-            self.message, self.status = str(error) or LOST, 'failed'
+            self._fail(str(error) or LOST)
         finally:
             if self.channel is not None:
+                if self.status == 'failed':
+                    self.channel.drain()
                 try:
                     self.channel.sock.close()
                 except OSError:
                     pass
+
+    def _fail(self, message):
+        if self.cancelled:
+            message = message if message == STOPPED_WAITING else CANCELLED
+            if self.channel is not None:
+                self.channel.part(dict(type='cancel', message=CANCELLED_THERE))
+        self.message, self.status = message, 'failed'
 
     def _confirm(self, channel, status='confirm', *, strict=True):
         """Both people answer (`status` while they think: 'confirm', or 'confirm_full' for a whole library); a no on
@@ -407,12 +503,21 @@ class Session:
         self._answer = None
         self._answered.clear()
         self.status = status
-        channel.sock.settimeout(CONFIRM_S)
+        channel.idle = CONFIRM_S
+        try:
+            return self._both_answer(channel, strict)
+        finally:
+            channel.idle = IDLE_S
+
+    def _both_answer(self, channel, strict):
         deadline, peer = time.monotonic() + CONFIRM_S, None
         while not self._answered.wait(0.2):
             if time.monotonic() > deadline:
-                raise SyncError(CANCELLED)
-            if peer is None and select.select([channel.sock], [], [], 0)[0]:
+                if strict:
+                    raise SyncError(CANCELLED)
+                self._answer = False            # (a whole library nobody answered about: as a No, what came first stands)
+                break
+            if peer is None and channel.waiting():
                 peer = channel.expect('confirm')
                 if not peer.get('ok'):
                     if strict:
@@ -432,7 +537,6 @@ class Session:
             return False
         if peer is None:
             peer = channel.expect('confirm')
-        channel.sock.settimeout(IDLE_S)
         self.status = 'transfer'
         if not peer.get('ok'):
             if strict:
@@ -443,7 +547,7 @@ class Session:
     def _hello(self, header):
         if header.get('protocol') != PROTOCOL:
             raise SyncError(VERSION)
-        self.peer = str(header.get('name', ''))[:40] or 'Another device'
+        self.peer = peer_words(header.get('name', ''), 40) or 'Another device'
 
 
 class SendSession(Session):
@@ -465,15 +569,14 @@ class SendSession(Session):
 
     def _run(self):
         sock = socket.create_connection((self.address, self.port), timeout=CONNECT_S)
-        sock.settimeout(IDLE_S)
-        channel = self.channel = Channel(sock)
+        channel = self.channel = Channel(sock, self._cancelled)
         channel.send(dict(type='hello', protocol=PROTOCOL, app=self.app_version, name=self.name, games=self.games,
-                          categories=self.categories, backup=self.backup, nonce=self.nonce,
+                          categories=self.categories, backup=self.backup, nonce=self.nonce, takes=[WORKING],
                           **(dict(scope=self.scope) if self.scope else {})))
         reply = channel.expect('hello')
         self._hello(reply)
         if reply.get('error'):
-            raise SyncError(str(reply['error']))
+            raise SyncError(peer_words(reply['error']))
         taken = [game for game in reply.get('games', ()) if game in self.games]
         takes = reply.get('takes') if isinstance(reply.get('takes'), list) else ()
         self.provider.receiver_takes = frozenset(word for word in takes if isinstance(word, str))
@@ -491,11 +594,12 @@ class SendSession(Session):
         self.progress = 'Packing...'
         self.send_items(channel, self.provider.items(taken, wanted, wanted_addons) if taken else [])
         result = self.result(channel)
-        message = str(result.get('message', ''))
+        message = peer_words(result.get('message', ''))
         missing = [game for game in result.get('missing', ()) if game in self.games]
         if not missing:
             return message
         # The receiver lacks these games' libraries: offered whole, both people asked again.
+        self.partly = message
         size = sum(self.provider.library_size(game) for game in missing)
         self.full = (missing, size)
         channel.send(dict(type='full', games=missing, size=size))
@@ -503,21 +607,37 @@ class SendSession(Session):
             return message
         self.send_items(channel, [('library', f'{game}/{path}', file) for game in missing
                                   for path, file in self.provider.library_items(game)])
-        return ' '.join(part for part in (message, str(self.result(channel).get('message', ''))) if part)
+        return ' '.join(part for part in (message, peer_words(self.result(channel).get('message', ''))) if part)
 
     def send_items(self, channel, items):
         for index, (kind, name, payload) in enumerate(items):
+            if self.cancelled:
+                raise SyncError(CANCELLED)
+            channel.turned_down()       # (cancelled there as this side packed: sending first would lose what it said)
             self.progress = f'Sending {index + 1} of {len(items)}'
             channel.send(dict(type='item', kind=kind, name=name, index=index, count=len(items)), payload)
         channel.send(dict(type='end'))
 
     def result(self, channel):
         self.progress = 'Waiting for the other device...'
-        channel.sock.settimeout(None)               # the receiver applies everything before it answers
-        result = channel.expect('result')
-        channel.sock.settimeout(IDLE_S)
+        # The receiver applies everything before it answers, saying so all the while. One from before 2026-12-28 doesn't: it
+        # is waited for until this side is cancelled (audit SYNC-5: that waited for good, and nothing could stop it).
+        channel.idle = IDLE_S if WORKING in self.provider.receiver_takes else None
+        try:
+            while True:
+                result = channel.header()
+                if result['type'] != WORKING:
+                    break
+        except SyncError as error:
+            raise SyncError(STOPPED_WAITING if self.cancelled else NO_ANSWER) from error
+        finally:
+            channel.idle = IDLE_S
+        if result['type'] == 'cancel':
+            raise SyncError(CANCELLED_THERE)
+        if result['type'] != 'result':
+            raise SyncError(LOST)
         if not result.get('ok'):
-            raise SyncError(str(result.get('message') or LOST))
+            raise SyncError(peer_words(result.get('message') or LOST))
         return result
 
 
@@ -542,16 +662,8 @@ class ReceiveSession(Session):
         self.full = None                # (games, bytes) of the whole libraries offered after the sync
 
     def _run(self):
-        self.sock.settimeout(IDLE_S)
-        channel = self.channel = Channel(self.sock)
-        if self.first is not None:
-            if self.first['type'] == 'cancel':
-                raise SyncError(self.first.get('message') or CANCELLED)
-            if self.first['type'] != 'hello':
-                raise SyncError(LOST)
-            hello = self.hello = self.first
-        else:
-            hello = self.hello = channel.expect('hello')
+        channel = self.channel = Channel(self.sock, self._cancelled)
+        hello = self.hello = self.first if self.first is not None else channel.expect('hello')
         if hello.get('protocol') != PROTOCOL:
             channel.send(dict(type='hello', protocol=PROTOCOL, app=self.app_version, name=self.name,
                               nonce=self.nonce, error=VERSION))
@@ -563,7 +675,7 @@ class ReceiveSession(Session):
         taken = [game for game in taken if game in offered]
         missing = [game for game in missing if game in offered]
         channel.send(dict(type='hello', protocol=PROTOCOL, app=self.app_version, name=self.name, nonce=self.nonce,
-                          games=taken, missing=missing, takes=list(getattr(self.host, 'TAKES', ())),
+                          games=taken, missing=missing, takes=[*getattr(self.host, 'TAKES', ()), WORKING],
                           **(dict(error=error) if error else {})))
         if error:
             raise SyncError(error)
@@ -582,6 +694,7 @@ class ReceiveSession(Session):
                              missing=missing)
         if not missing:
             return message
+        self.partly = message
         offer = channel.expect('full')
         games = [game for game in offer.get('games', ()) if game in missing]
         self.full = (games, int(offer.get('size', 0)))
@@ -599,22 +712,55 @@ class ReceiveSession(Session):
             if header['type'] == 'end':
                 return
             if header['type'] == 'cancel':
-                raise SyncError(header.get('message') or CANCELLED)
+                raise SyncError(CANCELLED_THERE)
             if header['type'] != 'item' or (header.get('kind') == 'library') != library:
                 raise SyncError(LOST)
             self.progress = f'Receiving {header.get("index", 0) + 1} of {header.get("count", 0)}'
-            channel.payload(header, self._target(header, games))
+            try:
+                channel.payload(header, self._target(header, games))
+            except OSError as error:            # (this device's disk: the sender is told, and stops)
+                logging.warning('Sync: %s', error)
+                message = NO_SPACE if error.errno == errno.ENOSPC else str(error)
+                channel.part(dict(type='result', ok=False, message=message))
+                raise SyncError(message) from error
 
     def reply(self, channel, work, **extra):
-        """Run `work` (the host's apply / install) and tell the sender how it went; returns its message."""
+        """Run `work` (the host's apply / install) and tell the sender how it went, and until then that it goes on; returns
+        its message."""
+        ended = threading.Event()
+        takes = self.hello.get('takes')
+        beat = None
+        if isinstance(takes, list) and WORKING in takes:
+            beat = threading.Thread(target=self._keep_saying, args=(channel, ended), name='sync-working', daemon=True)
+            beat.start()
+        self.changing = True
         try:
-            message = work()
+            message, failure = work(), None
         except Exception as error:
             logging.exception('Sync: applying failed')
-            channel.send(dict(type='result', ok=False, message=str(error) or LOST))
-            raise SyncError(str(error) or LOST) from error
-        channel.send(dict(type='result', ok=True, message=message, **extra))
+            message, failure = str(error) or LOST, error
+        finally:
+            self.changing = False
+            ended.set()
+            if beat is not None:
+                beat.join()
+        try:
+            channel.send(dict(type='result', ok=failure is None, message=message, **(extra if failure is None else {})))
+        except OSError as error:
+            if failure is None and extra.get('missing'):
+                raise
+            logging.warning('Sync: the sender has gone: %s', error)     # (what it sent is in all the same)
+        if failure is not None:
+            raise SyncError(message) from failure
         return message
+
+    @staticmethod
+    def _keep_saying(channel, ended):
+        try:
+            while not ended.wait(WORKING_S):
+                channel.send(dict(type=WORKING))
+        except OSError:
+            pass
 
     def _target(self, header, games):
         """Where an item lands in the stage: under its game (one this sync takes). An episode is `<n>/<file>.exp`: a
@@ -678,19 +824,21 @@ class Receiver:
                 if self.session is not None and not self.session.finished:
                     sock.close()
                     continue
-                # The first frame: a sender's probe is answered and let go; anything else starts the session.
+                # The first frame, all of it within PROBE_REPLY_S: a sender's probe is answered and let go, its hello starts the
+                # session, and nothing else (a stranger's) ends the wait (audit SYNC-1 and SYNC-2).
+                first = None
                 try:
-                    sock.settimeout(PROBE_REPLY_S)
-                    first = Channel(sock).header()
+                    channel = Channel(sock)
+                    first = channel.header(MAX_FIRST, seconds=PROBE_REPLY_S)
+                    if first['type'] == 'probe':
+                        channel.send(dict(type='here', app=APP, protocol=PROTOCOL, name=self.name, game=self.game,
+                                          port=self.port))
                 except (OSError, SyncError):
-                    sock.close()
-                    continue
-                if first['type'] == 'probe':
-                    try:
-                        Channel(sock).send(dict(type='here', app=APP, protocol=PROTOCOL, name=self.name,
-                                                game=self.game, port=self.port))
-                    except OSError:
-                        pass
+                    pass
+                except Exception:
+                    logging.exception('Sync: a stranger\'s connection')
+                    first = None
+                if first is None or first['type'] != 'hello':
                     sock.close()
                     continue
                 self.beacon.stop()

@@ -432,6 +432,9 @@ GAMES = {game.key: game for game in (
     EndlessBubbles(), EndlessCatch())}
 
 
+ENDED = 20          # how many ended runs are remembered, for a sync with a device that still has one of them
+
+
 @dataclass
 class ArcadeRun:
     """How a run stands: its round, the total of the rounds before it, its deal and how far through it the rounds have got."""
@@ -562,6 +565,11 @@ class ArcadeStore:
     def run(self, key):
         return self._numbers(self.games.get(key, {}).get('run'), seed=0, round=2, total=0, dealt=0)
 
+    def ended(self, key):
+        """The seeds of the last runs that ended here, or on a device this one synced with."""
+        seeds = self.games.get(key, {}).get('ended')
+        return [seed for seed in seeds if type(seed) is int] if isinstance(seeds, list) else []
+
     def keep_best(self, key, number, total):
         """Keep the run as the best if it is: by its total, then its round. Whether it was."""
         self.read()
@@ -578,7 +586,8 @@ class ArcadeStore:
 
     def take(self, games, *, merge):
         """A backup's scores in place of these, or with `merge` (a sync's) in with them: the better best of the two, and the
-        run left partway with the higher total."""
+        run left partway with the higher total. A run played to its end on either device, or given up for a new one there, is
+        over on both (`ended`; audit MINI-3, 2026-12-28: it came back at every sync)."""
         if not games and (merge or not self.games):
             return
         if not merge:
@@ -589,6 +598,14 @@ class ArcadeStore:
             best, mine = other.best(key), self.best(key)
             run, left = other.run(key), self.run(key)
             entry = self.games.setdefault(key, {})
+            ended = [*other.ended(key), *self.ended(key)]
+            if ended:
+                entry['ended'] = list(dict.fromkeys(ended))[-ENDED:]
+            if left is not None and left['seed'] in ended:
+                left = None
+                del entry['run']
+            if run is not None and run['seed'] in ended:
+                run = None
             if best is not None and (mine is None or (best['total'], best['round']) > (mine['total'], mine['round'])):
                 entry['best'] = best
             if run is not None and (left is None or run['total'] > left['total']):
@@ -600,6 +617,9 @@ class ArcadeStore:
         entry = self.games.setdefault(key, {})
         if run == entry.get('run'):
             return
+        kept = self.run(key)
+        if kept is not None and (run is None or run['seed'] != kept['seed']):
+            entry['ended'] = [*self.ended(key), kept['seed']][-ENDED:]
         if run is None:
             del entry['run']
         else:

@@ -86,9 +86,11 @@ class BundleTests(unittest.TestCase):
                             self.assertEqual(state.resume_path('a').name, newer)
 
     def test_a_date_no_calendar_has_is_left_out(self):
-        from exp_runtime.progress_bundle import _dated
-        self.assertFalse(_dated(type('Info', (), {'date_time': (1980, 0, 0, 0, 0, 0)})()))
-        self.assertTrue(_dated(type('Info', (), {'date_time': (2026, 12, 27, 1, 2, 4)})()))
+        from datetime import datetime
+        from exp_runtime.progress_bundle import OLDEST, _dates
+        none, real = (type('Info', (), {'date_time': when, 'filename': 'saves/a'})()
+                      for when in ((1980, 0, 0, 0, 0, 0), (2026, 12, 27, 1, 2, 4)))
+        self.assertEqual(_dates([none, real]), {none: OLDEST, real: int(datetime(2026, 12, 27, 1, 2, 4).timestamp()) * 10 ** 9})
 
     def test_a_bundle_carries_the_progress_files_and_names_and_restores_them_whole(self):
         source = library_folder(self.root / 'one', {'a.shs-auto.json': 'A', 'a.shs-shot.jpg': 'pic', 'b.shs-save.json': 'B'})

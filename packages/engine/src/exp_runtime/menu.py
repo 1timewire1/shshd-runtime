@@ -275,7 +275,7 @@ def read_played(data):
     if not isinstance(played, dict):
         return {}
     return {key: float(when) for key, when in played.items()
-            if isinstance(key, str) and type(when) in (int, float) and when > 0}
+            if isinstance(key, str) and type(when) in (int, float) and 0 < when < 1e11}     # (not one no float holds)
 
 
 def read_lines(data):
@@ -999,6 +999,11 @@ class MenuState:
                     table.setdefault(new, set()).update(table.pop(old))
                     moved = True
         return moved
+
+    def adopt_older(self):
+        """adopt_carried for every episode: after a sync or a restored backup, whose lines may be an older build's."""
+        for record in getattr(self.library, 'episodes', ()):
+            self.adopt_carried(record)
 
     def adopt_split(self, progress):
         """Packs split into episodes (pack_split.apply; owner, 2026-12-05: progress moves): each (old record, new record,

@@ -355,7 +355,7 @@ class SyncTests(Library):
         host = self.host(self.flow(other))
         host.app = SimpleNamespace(back_up_progress=Mock())
         parts = host.apply_game(dict(categories=['episodes']), stage, other, SimpleNamespace())
-        self.assertEqual(parts, ['1 episode', '1 add-on'])
+        self.assertEqual(parts, (['1 episode', '1 add-on'], []))
         self.assertEqual([a['addon'] for a in other.addons], ['packs'])
         record = next(r for r in other.episodes if r['titles'][0] == 'Needs it')
         self.assertEqual(other.open_episode(record['id']).missing_addons(), [])
@@ -380,14 +380,15 @@ class ReplacedProgressTests(unittest.TestCase):
         from exp_runtime import lan_sync
         from exp_runtime.sync_flow import SyncFlow
         flow = SyncFlow.__new__(SyncFlow)
-        flow.pending = {}
+        flow.pending, flow.came, flow.stale, flow.provider = {}, [], None, None
         ui = Mock()
         app = SimpleNamespace(library=object(), game=object(), refresh_saves=Mock(), picker=object(), prepare_previews=Mock())
+        app.drop_game = lambda: setattr(app, 'game', None)
         flow.app = app
         flow.stop = Mock()
         type(flow).ui = property(lambda self: ui)
         session = lan_sync.ReceiveSession.__new__(lan_sync.ReceiveSession)
-        session.status, session.message = 'done', 'Synced.'
+        session.status, session.message, session.partly = 'done', 'Synced.', ''
         flow.finished(session)
         self.assertIsNone(app.game)
         app.refresh_saves.assert_called_once()

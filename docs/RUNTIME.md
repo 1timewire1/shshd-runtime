@@ -691,7 +691,7 @@ Sync Devices runs by command too (owner, 2026-11-19: the device passes drove it 
 Receiver; `sync devices [SECONDS]` lists the receivers found, `sync choose NAME|N` connects, `sync answer yes|no` answers
 the open question (the code, or a whole library), `sync wait [SECONDS]` lasts until the sync ends or asks this device
 something, and `sync status` reports the page, the session (status, peer, code, progress), whether a question is open
-and the last result's notice; `sync ok` closes that notice and `sync stop` leaves Sync. Two copies of the app on one
+and the last result's notice; `sync ok` closes that notice, `sync cancel` presses the busy card's Cancel, and `sync stop` leaves Sync. Two copies of the app on one
 computer (`SHSHD_SYNC_LOOPBACK=1`, `SHSHD_DEVICE_NAME`, play-sync-test.ps1) sync this way with no window shown.
 
 The main menu's Options and Data Management, and a story's pause menu, run by name too (owner, 2026-11-21: no

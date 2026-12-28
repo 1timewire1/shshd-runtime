@@ -708,6 +708,23 @@ class Application:
         self.progress_text = 'Starting...'
         self.job = self.executor.submit(work, self.library)
 
+    def can_cancel_job(self):
+        """Whether the busy card has a Cancel button: a sync's, until it changes this device's library."""
+        return bool(self.busy and self.sync is not None and self.sync.cancellable())
+
+    def busy_event(self, event):
+        """Input under the busy card: Cancel's button, and Escape (Android's Back, a controller's B) for it."""
+        if not self.can_cancel_job():
+            return
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            self.command(('cancel_job',))
+        elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            point = self.picker_point(event.pos)
+            buttons = self.shell_prompt if self.screen == 'main' and self.shell is not None else self.buttons
+            if any(rect.collidepoint(point) and command == ('cancel_job',) for rect, command in buttons):
+                self._click_sound()
+                self.command(('cancel_job',))
+
     def storage_text(self, library):
         """Storage's page: what each part of the library takes on disk, and what its drive has free."""
         self.progress_text = 'Measuring...'
@@ -1717,8 +1734,8 @@ class Application:
         if partial(manifest):
             # A sync's backup holds only what the sync replaced: those episodes go back, the others stay (owner).
             text = (f'The episodes of {title} in the backup from {when} get their saved games and Decision Trees back, '
-                    f'and {title}\'s names go back to the backup\'s. Every other episode keeps its progress. Your '
-                    f'current progress of {title} is backed up first.')
+                    f'and {title}\'s names go back to the backup\'s. Every other episode keeps its progress, '
+                    f'and trophies and finished marks stay. Your current progress of {title} is backed up first.')
         else:
             scores = ', mini-game scores' if manifest.get('mini_games') else ''
             text = (f'The saved games, Decision Trees{scores} and names of {title} will be replaced by the backup\'s from '
@@ -1730,17 +1747,20 @@ class Application:
         sync's "before sync" one), then the backup's put in place. With a game's `scope` (Restore in a game), that game's
         progress alone, backed up as its own and restored from the backup's part of it (progress_bundle.restore_part);
         the options, every game's, stay. Returns (manifest, player data, its options, the scope)."""
-        from .progress_bundle import bundle_options, restore_bundle, restore_part
+        from .progress_bundle import bundle_options, check_bundle, newer_copies, restore_bundle, restore_part
+        check_bundle(path, library.game_id)             # (a damaged one: said, before anything is written)
+        into = newer_copies(library.episodes)
         if scope is not None and not scope.whole:
             self.back_up_progress(library, player, note='before restore', scope=scope)
             self.progress_text = 'Restoring...'
-            return (*restore_part(library.directory, path, library.game_id, scope.owns, scope.owns_mini_game), None, scope)
+            return (*restore_part(library.directory, path, library.game_id, scope.owns, scope.owns_mini_game,
+                                  into=into), None, scope)
         restored = bundle_options(path)
         self.back_up_progress(library, player, note='before restore',
                               options={key: options[key] for key in restored if key in options}
                               if restored and options else None)
         self.progress_text = 'Restoring...'
-        return (*restore_bundle(library.directory, path, library.game_id), restored, None)
+        return (*restore_bundle(library.directory, path, library.game_id, into), restored, None)
 
     # -- Delete Library (step 5) -------------------------------------------------------------------------------------
 
@@ -1917,6 +1937,8 @@ class Application:
                 lines = state.read_lines.setdefault(key, set())
                 lines.clear()
                 lines.update(restored.get(key, ()))
+        if hasattr(state, 'adopt_older'):
+            state.adopt_older()             # (an older build's, for the copy here that took its place)
         state.persist()
 
     @staticmethod
@@ -1925,7 +1947,8 @@ class Application:
         game; owner, 2026-12-09, ROADMAP 3.69): its names tables and stores replaced (in place: a live game shares
         them), its episodes' marks, played times and lines read replaced, Football Star's warp lock for SHS itself;
         every other game's stay. A backup from before each add-on game had its own names is split first, as the
-        library was (MenuState.split_names)."""
+        library was (MenuState.split_names). What a backup says nothing of stays, as in restore_player: one from before
+        v1.2.0 took the game's trophies and lines read away (audit SYNC-17)."""
         from types import SimpleNamespace
         from .menu import MenuState, read_lines, read_played, read_trophies
         backup = SimpleNamespace(library=state.library, names=kept_names(player.get('names'))[0],
@@ -1934,28 +1957,33 @@ class Application:
                                  names_split=player.get('names_split') is True)
         MenuState.split_names(backup)
         for key in scope.name_keys(state):
+            if ('names' if key is None else 'name_sets') not in player and key not in backup.name_sets:
+                continue
             table = state.names if key is None else state.name_sets.setdefault(key, {})
             table.clear()
             table.update(backup.names if key is None else backup.name_sets.get(key, {}))
         if hasattr(state, 'stores'):
             for key in scope.store_keys(state):
+                if 'stores' not in player and key not in backup.stores:
+                    continue
                 table = state.stores.setdefault(key, {})
                 table.clear()
                 table.update(backup.stores.get(key, {}))
         owned = scope.owns_id
-        finished = {key for key in player.get('finished') or () if isinstance(key, str)}
-        state.finished = {key for key in state.finished if not owned(key)} | {key for key in finished if owned(key)}
-        if hasattr(state, 'trophies'):
+        if isinstance(player.get('finished'), list):
+            finished = {key for key in player['finished'] if isinstance(key, str)}
+            state.finished = {key for key in state.finished if not owned(key)} | {key for key in finished if owned(key)}
+        if hasattr(state, 'trophies') and ('trophies' in player or 'chapter_trophies' in player):
             trophies, chapters = read_trophies(player)
             state.trophies = {key for key in state.trophies if not owned(key)} | {key for key in trophies if owned(key)}
             state.chapter_trophies = dict({key: value for key, value in state.chapter_trophies.items() if not owned(key)},
                                           **{key: value for key, value in chapters.items() if owned(key)})
             state.settle_trophies()
-        if hasattr(state, 'played'):
+        if hasattr(state, 'played') and 'played' in player:
             restored = read_played(player)
             state.played = dict({key: value for key, value in state.played.items() if not owned(key)},
                                 **{key: value for key, value in restored.items() if owned(key)})
-        if hasattr(state, 'read_lines'):
+        if hasattr(state, 'read_lines') and 'read_lines' in player:
             restored = read_lines(player)
             for key in {key for key in set(state.read_lines) | set(restored) if owned(key)}:
                 lines = state.read_lines.setdefault(key, set())     # (in place: a paused episode keeps its own set)
@@ -1963,10 +1991,14 @@ class Application:
                 lines.update(restored.get(key, ()))
         if scope.base and 'warp_unlocked' in player:
             state.warp_unlocked = bool(player['warp_unlocked'])
+        if hasattr(state, 'adopt_older'):
+            state.adopt_older()
         state.persist()
 
     def progress_restored(self, result):
+        from .progress_bundle import newer_copies, restored_player
         manifest, player, options, scope = result if len(result) == 4 else (*result, None)
+        player = restored_player(manifest, player)      # (a sync's backup: the names, not the marks)
         if options:
             self.apply_options(options)
         state = self.state
@@ -1979,7 +2011,7 @@ class Application:
         self.drop_game()                # (a game left for the main menu would hide what came back: see delete_save)
         self.refresh_saves()
         self.picker = None
-        here = {record['id'] for record in self.library.episodes}
+        here = {record['id'] for record in self.library.episodes} | set(newer_copies(self.library.episodes))
         saved = [entry.get('id') for entry in manifest.get('saved', ())]
         if scope is not None and not scope.whole:
             saved, here = [key for key in saved if scope.owns_id(key)], here & scope.ids
@@ -3978,7 +4010,8 @@ class Application:
             self.app_screens = AppScreens(self)
         canvas = self.app_screens.draw(self)
         self.present_frame(canvas, side_art=False)
-        self.buttons = self.app_screens.buttons if self.ready or self.message or self.update_prompt else []
+        self.buttons = (self.app_screens.buttons if self.ready or self.message or self.update_prompt or self.can_cancel_job()
+                        else [])
         self.buttons_in_frame = True
         with frame_log.section('flip'):
             flip_frame()
@@ -4068,7 +4101,10 @@ class Application:
 
     def render_shell(self):
         canvas = self.shell.render()
-        if self.busy:
+        if self.can_cancel_job():
+            rects = self.shell.windows.draw_prompt(HdShell.frame_area(canvas), self.busy_title(), self.progress_text, ('Cancel',))
+            self.shell_prompt = [(rects[0], ('cancel_job',))]
+        elif self.busy:
             # Only a Data Management job has a title of its own; the others (the first run's episode previews, an
             # import) are named here.
             self.shell.main.draw_busy(HdShell.frame_area(canvas), self.busy_title(),
@@ -4950,6 +4986,10 @@ class Application:
     def command(self, command):
         kind = command[0]
         self.cancel_pointer()
+        if kind == 'cancel_job':
+            if self.can_cancel_job():
+                self.sync.cancel()
+            return
         if (self.busy or self.main_exit_ms is not None and self.transition_source == 'main'
                 and self.transition_age < self.transition_duration):
             return
@@ -5592,6 +5632,7 @@ class Application:
             self.dropping = False
             self.flush_drops()
         if self.busy:
+            self.busy_event(event)
             return True
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             if self.screen == 'picker' and self.picker and (self.picker.popup or self.picker.alert) and not self.message:
@@ -5860,6 +5901,8 @@ class Application:
         # Worker must finish its atomic publication before its ZIP is closed (previews: the one being drawn only).
         self.stop_previews()
         self.executor.shutdown(wait=True)
+        if self.sync is not None:
+            self.sync.settle()                  # (a sync that was being applied: its names and marks go in as well)
         if self.game and (self.screen == 'game' or self.paused_menu):   # (the classic pause menu's pages are screens)
             try:
                 self.state.checkpoint(self.game.session)

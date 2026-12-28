@@ -1562,11 +1562,12 @@ class ContentLibrary:
         return any(path.is_file() and not _finished_save(path)
                    for path in (saves / (record['id'] + suffix) for suffix in ('.shs-auto.json', '.shs-save.json')))
 
-    def _same_scripts(self, old, archive):
+    def _same_scripts(self, old, archive, path=None):
         """shshd-runtime: whether a held copy's scripts are byte for byte the ones in `archive` (the same KiWi resources,
-        the same bytes), so a save made in it plays on in the new build. False when its file can't be read."""
+        the same bytes), so a save made in it plays on in the new build. False when its file (`path`, for one still being
+        imported) can't be read."""
         try:
-            held = ExpArchive((self.directory / old['file']).read_bytes())
+            held = ExpArchive((path or self.directory / old['file']).read_bytes())
         except (OSError, KeyError, ContentError):
             return False
         def scripts(source):
@@ -1887,7 +1888,7 @@ class ContentLibrary:
         copies remade with the same scripts (a split episode whose art went into the shared add-on: pack_split.share_art),
         which carry the old one as an update with the same scripts does. A copy replaced by one with other scripts
         hands the new one its marks but not its saves (`follows`; `last_followed`)."""
-        self.last_replaced, self.last_kept, self.last_older = [], [], []
+        self.last_replaced, self.last_kept, self.last_older, self.last_adopted = [], [], [], []
         self.last_carried = []                  # (old copy, new) whose scripts are the same: its progress moves over
         self.last_followed = []                 # (old copy, new) the old one was replaced by: its marks follow (follows)
         self._importing_manifests = {}          # add-on id -> the manifest of one this import brings (_addon_entry)
@@ -2004,8 +2005,20 @@ class ContentLibrary:
                 if revision is not None:
                     record['revision'] = revision
                     copies = [r for r in records.values() if _same_episode(r, record) and not r.get('builtin')]
-                    if any(r.get('revision', 0) > revision for r in copies):
+                    newer = max(copies, key=lambda r: r.get('revision', 0), default=None)
+                    if newer is not None and newer.get('revision', 0) > revision:
                         self.last_older.append(record)          # a newer copy is held: this one is left out
+                        # shshd-runtime (audit SYNC-21, 2026-12-28): the newer one takes its marks, and with the same scripts
+                        # its saves, as when the older was here first; a sync's went under an id nothing opened.
+                        waiting = stage / (newer['id'] + '.exp') if newer in additions else None
+                        same = self._same_scripts(newer, archive, waiting)
+                        known = (_following(dict(newer, carries=sorted({*newer.get('carries', ()), sha})), record) if same
+                                 else _following(newer, record, own=True))
+                        records[newer['id']] = known
+                        if newer in additions:
+                            additions[additions.index(newer)] = known
+                        if same:
+                            self.last_adopted.append((record, known))
                         continue
                     for old in copies:
                         if old['id'] in keep:
@@ -2091,6 +2104,13 @@ class ContentLibrary:
             for old, new in self.last_carried:                      # ...whose scripts the new one has unchanged
                 self.move_episode_files(old, new)
                 (self.directory / old['file']).unlink(missing_ok=True)
+            if self.last_adopted:                                   # an older build's saves that waited here for its episode
+                from .progress_bundle import member_episode, progress_files
+                holding = {member_episode(name) for name, _ in progress_files(self.directory)}
+                for old, new in self.last_adopted:
+                    if old['id'] in holding and new['id'] not in holding:
+                        self.move_episode_files(old, new)
+                        holding.add(new['id'])
             self._store = None
             self.catalog = catalog
             self.last_addons_added = len(addon_additions)

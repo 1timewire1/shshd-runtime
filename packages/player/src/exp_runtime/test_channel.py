@@ -2077,12 +2077,18 @@ class Commands:
                 window.press(len(window.buttons) - 1)
             yield from self._settled(0.5)
             return dict(ok=True, sync=self._sync_status())
+        if verb == 'cancel':
+            if not app.can_cancel_job():
+                return dict(ok=False, error='the busy card has no Cancel now', sync=self._sync_status())
+            app.command(('cancel_job',))
+            yield from self._until(lambda: flow.result is not None, 10, quiet=True)
+            return dict(ok=True, sync=self._sync_status())
         if verb == 'stop':
             flow.stop()
             return dict(ok=True, sync=self._sync_status())
         if verb == 'status':
             return dict(ok=True, sync=self._sync_status())
-        return dict(ok=False, error='sync is one of receive, send, devices, choose, answer, wait, status, ok, stop')
+        return dict(ok=False, error='sync is one of receive, send, devices, choose, answer, wait, status, ok, cancel, stop')
 
     @staticmethod
     def _in_the_way(window):
