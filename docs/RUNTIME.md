@@ -204,10 +204,11 @@ Imported episodes/catalogs persist independently of the source archive.
 The existing batch validation, content deduplication and save preservation
 apply to every input form; a failed batch does not partially publish episodes.
 
-Archive paths are never used as output paths. Selected members reject parent
+An episode archive's paths are never used as output paths (Bulk Import unpacks to a
+staging folder at its members' own paths, checked first). Selected members reject parent
 traversal, absolute/drive paths, links, duplicate normalized names, encryption
 and oversized data. Limits are 10,000 entries, 64 MiB per EXP and 2 GiB total
-unpacked data; catalogs retain their own smaller limit. RAR streams stage
+unpacked data; an add-on may be up to 8 GiB and is outside that total; catalogs retain their own smaller limit. RAR streams stage
 selected members to numbered temporary files, cleaned on success or failure.
 RAR's total includes ignored members because a solid decoder may unpack them.
 
@@ -336,7 +337,7 @@ the Android original alone. Two disjoint id ranges are eligible, per
 `<26000` asset load, not a separate opt-in call) transparently prefer
 `hd_asset()`'s result when it returns something, so this upgrade reaches
 every background/portrait/mask consumer without per-call-site changes. See
-`legacy/findings.md`, "HD chrome assets may be directly usable after all"
+the owner's old findings log, "HD chrome assets may be directly usable after all"
 and "53% ... questioned and checked properly" for how this was verified.
 Audited live across the real 195-episode HD library: HD background
 coverage went from 53% to 100% of episodes with an HD ipa imported (1315
@@ -1269,9 +1270,9 @@ Timers count active foreground time. Saving preserves the remaining interval;
 time spent with the application closed or unfocused does not consume it. Music
 pauses while the pause menu is open, the window is unfocused, or the live
 episode is in the main menu. Resuming that live episode keeps the stream's
-position; both focus and menu holds must clear before it resumes. Version-22
-host checkpoints capture playback position and fades; older/headless saves
-without that state start the requested cue at its native offset.
+position; both focus and menu holds must clear before it resumes. The save
+format has room for the playback position and fades (version 22), but this
+fork's player doesn't fill it: a loaded game starts its cue at the cue's own start.
 Implemented dialogue/title/mini-game animation clocks and modeled random streams
 are serialized. Other native animation and panel-lifecycle state remains partial;
 newly modeled fields will require explicit save migrations.

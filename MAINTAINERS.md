@@ -248,8 +248,9 @@ with the release date. Keep the root and all six component `pyproject.toml`
 versions and exact component dependency pins, `uv.lock`, both Xcode
 `MARKETING_VERSION` settings in `ios/EXPRuntime.xcodeproj/project.pbxproj`, the
 About page's `VERSION` in `packages/player/src/exp_runtime/desktop_pause_hd.py`,
-the README's install pins and the intended release tag consistent. The macOS bundle and command-line iOS
-build read the package version; direct Xcode builds use the project settings.
+the install pins in the README and docs/SDK.md, the version docs/DISTRIBUTION.md
+names and the intended release tag consistent. The command-line iOS
+build reads the package version; direct Xcode builds use the project settings.
 The workflow publishes player and creator downloads, the Android APK, the
 unsigned IPA and all seven wheels with their checksums to GitHub Releases
 after the four desktop builds, the iOS and Android builds and the isolated

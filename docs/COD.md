@@ -371,7 +371,7 @@ These handlers do not require library reimport.
 
 The shared KiWi decoder accepted the 420 scripts in the 103 supplied external
 EXPs. Removing byte-identical EXP copies leaves 80 archives and 368 scripts,
-using 39 distinct service numbers. After adding the native service-100 default,
+using 39 distinct service numbers (the 74 original episodes use 41, counted 2026-12-28). After adding the native service-100 default,
 each observed number has a handler. This does not establish support for every
 argument variant, conditional minigame mode, branch or complete story route.
 Optional original-content tests import Volume One, render its opening through
@@ -1001,12 +1001,14 @@ CoD's colours (`cod/hd_art.positional_frames`).
         Receiver First. Then **Find Receiver** lists the receivers heard on the network.
       - **Receive from Another Device:** a page showing this device's name and address while it waits.
       - **Pairing:** once connected, each device asks its person "Send to X?" / "Receive from X?" with the same
-        four-digit code on both screens. A no on either side ends both at once.
+        four-digit code on both screens. A no on either side ends both at once. The code shows that the two devices are
+        talking to each other; it isn't a password, and the transfer isn't encrypted, so sync on a network you trust.
       - **What goes:** for each sent game the receiver has a library of (open or not), the episodes it lacks and a
         progress bundle. The receiver merges the bundle: each
         episode in it replaces that episode's saves and tree there, and every other episode's progress stays. The
         sender's names win, and the receiver's other names stay. Options are applied, except those that stay per
-        device (`DEVICE_OPTIONS`: the vibration switches and the controller settings).
+        device (`DEVICE_OPTIONS`: the vibration switches, the controller settings, Limited Animations, Dark Mode and Text
+        Size). Finished marks, trophies and read lines are joined: what either device had, both then have.
       - **Back Up Receiver First:** what would be replaced goes first into the receiver's backups folder, as a
         "before sync" backup that holds the options too. Restore Progress puts options back when a backup has them.
         Such a backup holds only the episodes the sync replaced (its manifest says `partial`), so restoring it merges
@@ -1023,7 +1025,7 @@ CoD's colours (`cod/hd_art.positional_frames`).
       - **Result:** both devices show the result, or the short reason it failed.
 
       Discovery is a UDP beacon from the receiver (port 47915), and the transfer runs over TCP (port 47914, or any
-      free port). The sender also probes each address of its network on port 47914 (`lan_sync.probe`, protocol 3; owner,
+      free port). The sender also probes each address of its network on port 47914 (`lan_sync.probe`; owner,
       2026-11-19), since iOS blocks an app's broadcasts without Apple's multicast entitlement: an iPhone or iPad finds
       receivers, and is found, that way, after the player allows Local Network access (the app's own reason,
       `NSLocalNetworkUsageDescription`). An iOS device calls itself "iPad" or "iPhone". Each side lists only receivers

@@ -118,7 +118,7 @@ class ArcadeGame:
     uses = ()                       # add-ons it plays fuller with (its own sounds) where the library has them
     pack = 0
     LOCATIONS = ()                  # the backgrounds its rounds go through
-    # Its targets (`climb`): what players of four levels score at rounds 3, 6, 10 and 15, about where each one's run ends
+    # Its targets (`climb`): what players of four levels score at rounds 3, 6, 10 and 16, about where each one's run ends
     # (tools/endless_players.py, docs/MINIGAMES.md 8).
     CLIMB, STEP = ((1, 100), (2, 200)), 10
 
@@ -147,7 +147,7 @@ class ArcadeGame:
 
 
 class EndlessGrid(ArcadeGame):
-    """Word Grid: two words of a theme on a board, against the clock; a word adds time, so a round lasts while it goes well."""
+    """Word Grid: two words of a theme on a board, against the clock: a word adds time to the board's own clock, and the round's only runs down."""
     key, title, ENGINE = 'word_grid', 'Word Grid', 'word_grid'
     LOCATIONS = (1054, 1093, 1120, 1114, 1090, 1036)
     SECONDS = 45

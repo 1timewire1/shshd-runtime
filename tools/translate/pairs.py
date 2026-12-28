@@ -23,7 +23,8 @@ def lines_of(programs):
     return {norm(text) for program in programs for _, text in strings(program) if len(text) >= 25}
 
 
-# The packs this fork's translations use (BREW 31000-31200, New Rules 31300, X360 31400, the novel 31500, SHS '11 31600):
+# The packs this fork's translations use (BREW 31000-31200, New Rules 31300, X360 31400, Claire Hart 31500, SHS '11
+# 31600, High School Story 31650, Surviving Hollywood 31700, the DSi 31800, Secret in the Shadows 31900):
 # never a twin, and never evidence for casing, which must learn from the smartphone episodes alone. (Only New Rules' own
 # pack was left out until 2026-11-06, so BREW's stories in a library turned "mathematics" into a class name.)
 TRANSLATED_PACKS = range(31000, 32000)

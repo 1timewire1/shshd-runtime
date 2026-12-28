@@ -4,7 +4,7 @@ A pack holding several stories becomes one episode per story: a season set with 
 3, A New Start 2 and 3), or an episode with a side story on its opening menu (7: A Fallon Family Christmas and The
 Christmas Curse...). Each split episode is the pack's own file without the other stories' scripts, and a split record
 (episode_split.py, resource 9) saying which of the pack's menus it answers and where its story ends, so it plays the
-pack's scripts byte for byte: a save made in the pack plays on in it (ContentLibrary.same_content).
+pack's scripts byte for byte: a save made in the pack plays on in it (EpisodeResources.same_content).
 
 `PACKS` is the table, made by playing every pack through: for each pack, the digest of its menu script (a pack is only
 split when its scripts are the ones the table was made from) and its stories. One story may have several copies: a

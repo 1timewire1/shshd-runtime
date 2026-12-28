@@ -114,7 +114,9 @@ data or uninstall if you want to retain them. Options → Data Management backs 
 progress and exports episodes into the app's external files folder
 (`Android/data/<package>/files`), which a computer can reach over USB, and Sync
 Devices sends them to another device. No broad storage permission is requested. Internet
-access supports the existing optional update check.
+access supports the optional update check (Options > General > Check for Updates),
+whose Yes opens the release page in the phone's browser. Versions up to 1.2.2 never
+found an update on Android; their players have to be told.
 
 Touch uses SDL's primary-finger mouse mapping, including drags and scrolling.
 Android Back follows the existing Escape/menu behavior.
@@ -142,17 +144,14 @@ A face that is missing is drawn in Android's Roboto instead.
 
 ## Side panels
 
-The story tree and Faceplace panels need the screen's width, so turning them on
-in portrait turns the app to landscape (`OrientationBridge`), without locking
-it: once the phone is held sideways the app follows the phone (even with
-auto-rotate off), and turning it back to portrait for 0.7 s switches the panels
-off and gives rotation back to the user's setting (as on iPad). Only a screen
-more than 1.2 times taller than wide counts as portrait here, so a near-square
-one (a foldable's inner screen) keeps its panels however it is held. The app
-otherwise follows the phone's rotation.
+The app follows the phone's rotation. The story tree and Faceplace panels open
+beside the game where there is room for them (landscape), and behind the corner
+button where there isn't (portrait). Until 2026-11-12 turning them on in portrait
+turned the app to landscape through `OrientationBridge`; only the test channel's
+`orient` uses that now.
 
 SDL asks for its own orientation whenever the window is remade (on every
-rotation), so the host has it ask for landscape while the panels hold it and
+rotation), so while the bridge holds one, the host has SDL ask for landscape and
 the bridge asks again for its own afterwards. pygame's own resize handling is
 off: it re-made the window surface on Android's UI thread, which crashed SDL on
 rotation; the host re-makes it on SDL's thread.

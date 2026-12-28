@@ -43,7 +43,7 @@ contains the player archive with its `.sha256` checksum;
 extract the outer artifact ZIP and
 then the app archive (or sign the IPA). The simulator report is a separate
 `ios-simulator-verification` artifact and is not a release download.
-These artifacts expire after 30 days. GitHub requires
+These artifacts expire after 30 days (the Android APK after 7). GitHub requires
 sign-in and repository read access for [Actions artifact downloads](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
 
 The owner can publish a version by pushing a tag such as `v1.0.0`. The tag
@@ -251,8 +251,8 @@ fail the job, and come after the player's archive is uploaded, with time limits,
 up. The Creator's archive is an artifact of its own, `desktop-creator-<target>`; a target whose Creator didn't build or
 failed its smoke test has none, and the release
 attaches whichever `shshd-runtime-creator-<tag>-<target>` archives passed, beside the player's, without requiring them.
-To add a missing one later, rerun the release with **Run workflow** and the tag run's ID (`release_run_id`) once a run
-has built it.
+To add a missing one later, rerun that desktop job in the tag's own run (its release jobs follow), or then use
+**Run workflow** with that run's ID (`release_run_id`): only the tag's own run is accepted.
 
 The smoke test extracts the archive and, from a separate folder:
 
@@ -269,7 +269,8 @@ accepted as it is).
 
 ## Third-party notices
 
-Both apps carry `THIRD_PARTY_NOTICES.txt` (decision 2), written at build time by `tools/notices.py`: every Python package
+Both desktop apps, the player and the Creator, carry `THIRD_PARTY_NOTICES.txt` (decision 2; the Android and iOS apps
+don't yet), written at build time by `tools/notices.py`: every Python package
 the app's own packages require in the build environment, followed through, with its version, licence and the licence texts
 it ships, then Python, PyInstaller's bootloader and the native libraries with their own terms (SDL, Qt under the LGPL with
 its source, libarchive). The packaging step refuses an app without it.

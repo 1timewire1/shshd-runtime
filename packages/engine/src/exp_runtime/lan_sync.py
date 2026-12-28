@@ -2,7 +2,7 @@
 another on the same network. This module only finds the other device and moves files; the app decides what is sent
 and what a receiver does with it.
 
-**Finding each other.** The receiver listens on TCP PORT (or any free port, if that one is taken) and announces itself
+**Finding each other.** The receiver listens on TCP PORT (or any free port, if that one is taken: an iPhone or iPad won't find it there) and announces itself
 with a small UDP beacon to the network's broadcast addresses every BEACON_S. The sender listens for beacons on
 DISCOVERY_PORT (an Android host holds a multicast lock meanwhile), and also asks each address of its own network on
 PORT directly (`probe` -> `here` {app, protocol, name, game, port}, then the connection closes): iOS blocks an app's
@@ -12,7 +12,8 @@ broadcasts without Apple's multicast entitlement, so an iPhone or iPad is found,
 **A connection** carries frames: a 4-byte big-endian length, a JSON header of that length, then `size` bytes of
 payload when the header names one. The conversation (a sync is of one game or of both, owner 2026-10-30):
 
-    sender   -> hello   {protocol, app, name, games, categories, backup, nonce}
+    sender   -> hello   {protocol, app, name, games, categories, backup, nonce, scope?}
+                        scope: the one game a sync from inside a game sends (its key, title and packs)
     receiver -> hello   {protocol, app, name, nonce, games, missing, takes?, error?}
                         games: those it takes (it has their library); missing: those it lacks; takes: what it takes
                         that a device before it wouldn't (the app's words; none from v1.2.2); an error ends it

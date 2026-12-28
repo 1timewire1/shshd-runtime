@@ -29,8 +29,8 @@ The width fields are `state+0x518e8` (name label `+0x130`) and
 inset or the proposed new string's ink bounds. Consequently a final accepted
 character can cross the threshold. `00085b54` selects font registry entry 8
 for the name, confirmed in ARM instructions where the decompiler loses that
-argument. The cursor is registry entry 12. These details supersede the
-initial approximations in `CONTINUING.md`; the caller's constant 20 is not
+argument. The cursor is registry entry 12. These details supersede
+upstream's first approximations; the caller's constant 20 is not
 the interactive length limit.
 
 Backspace removes the final byte. Return with nonempty text sets the submit

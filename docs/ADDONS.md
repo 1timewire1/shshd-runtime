@@ -38,7 +38,7 @@ An import can hold addons and the episodes that need them together, in any order
 
 **Staged and bulk imports** take addons as they take episodes: put them under `shs_episodes` or `cod_episodes`, in any subfolder
 ([staged_import.py](../packages/engine/src/exp_runtime/staged_import.py)). The library they go to is the one that folder fills, so
-`chslim` goes under `cod_episodes`.
+`chslim` goes under `cod_episodes`. A library's first import and a bulk import hold each add-on whole in memory while they work.
 
 **Sync Devices** sends them with the episodes ([below](#sync-devices)). The iOS and Android builds take them the same way.
 
@@ -616,7 +616,7 @@ python tools/translate/claire_rounds_check.py OUT_DIR/CH_Classic_Rounds.exp CLAI
 | 26960– | The Roboto, Roboto Condensed and Roboto Slab faces |
 | 27001–27787 | Each scene's sprite pack (`claire_rounds.encode_sprite_pack`): every object's normal then found sprite, Classic's own PNG files after an index (the add-on's 16-bit IDs can't give the 78,577 sprites one each). Repacking them into true-colour atlas pages was tried first and more than doubled the add-on (2.4 GB) |
 
-About 1.1 GB, built in under a minute.
+About 844 MB, built in under a minute.
 
 A group with no normal sprite is no object (KeepersCottage's Handbell). Story objects are resolved as `chc`'s round lines are
 (`Mirror.round_items`), then to the scene's object by its normal sprite: 983 in all; E014's Flyer and E125's Snowman Toy have no
@@ -864,7 +864,7 @@ the older copy ([Revisions and rebuilding](#revisions-and-rebuilding)). Your epi
 
 `features.json` (resource 26948), version 1. Every part but `version` and `game` is optional, and each becomes the entry a
 built-in game has in its profile's table of the same meaning (`addon_features.py`). A built-in game's own entries always win,
-so an addon can't change one. Claire Hart's two games are declared this way too, by the CoD profile (`ADDON_MANIFESTS`
+so an addon can't change a value one has; it can add a switch a built-in pack doesn't set. Claire Hart's two games are declared this way too, by the CoD profile (`ADDON_MANIFESTS`
 in `cod/profile.py`, the `chc` and `ch2` manifests), and are built-in in the same sense.
 
 ```json

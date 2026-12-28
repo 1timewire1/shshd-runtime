@@ -167,7 +167,7 @@ ART_KEPT = 128
 
 
 def night(image):
-    """`image` (a box piece, a popup card) recoloured by `face`, kept while `image` lives in its own cache."""
+    """`image` (a box piece, a popup card) recoloured by `face`, kept until ART_KEPT newer ones push it out."""
     if image is None:
         return None
     from . import graphics as pygame

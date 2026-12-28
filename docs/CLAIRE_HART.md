@@ -11,8 +11,8 @@ the game.
 
 **In the library:** 107 cases, pack 31500, entry *case × 10* (10–1070), tagged CH in their own category, Claire Hart. Each needs
 the [`chc` add-on](ADDONS.md#chc-claire-hart-classic) (455 MB); the
-[`chcrounds` add-on](ADDONS.md#chcrounds-claire-hart-classic-rounds) (1.1 GB) is optional. The tester zips
-carry them: the cases with `chc` inside, and the rounds add-on on its own. Large add-ons stream to disk as they import.
+[`chcrounds` add-on](ADDONS.md#chcrounds-claire-hart-classic-rounds) (844 MB) is optional. The tester zips
+carry them: the cases with `chc` inside, and the rounds add-on on its own. Added to a library that exists, a large add-on streams to disk; a library's first import and a bulk import read it whole.
 
 | | |
 | --- | --- |

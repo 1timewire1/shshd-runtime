@@ -51,14 +51,14 @@ All rows derive from `native-yield-dispatcher.c`. Additional evidence is in `nat
 | 11 (`0b`) | a1, a2 | Sets panel background base a2, variant a1 through `FUN_000a92f4`, then requests speaker-side alignment. | 0 | C (background and pan) |
 | 12 (`0c`) | none required by case | Explicit native default/no-op path; ordinary completion still removes the supplied argument frame. | 0 | C (SHS: native default; CoD stops) |
 | 13 (`0d`) | optional negative mode, text, character, optional override | Dialogue path; raw text reference is subsequently substituted by the panel. Section 4 describes argument positions. | pending | P |
-| 14 (`0e`) | none required by case; supplied words ignored | Explicit native default path, verified in Android and SHS iOS; ordinary completion removes the supplied frame without changing panel/game state. | 0 | C |
+| 14 (`0e`) | none required by case; supplied words ignored | Explicit native default path, verified in Android and SHS iOS; ordinary completion removes the supplied frame without changing panel/game state. | 0 | C (SHS; CoD stops) |
 | 15 (`0f`) | optional negative prefix, then T(speaker), T(body); extra words ignored | Named dialogue in panel mode 3; prefix is skipped without applying service-13 text styling. Shares presentation and callback with 76. [Contract](STORY_SERVICES.md#shs-service-15). | 0 on acknowledgement | P |
 | 16 (`10`) | a1 | Queues a screen-transition selector at scene `+0x1c1c`. Title, message and dialogue panels (8/13/33/65/76) consume it on final acknowledgement; selector 20 draws a libc random bit for transition 1/2. Other panel paths remain partial. | 0 | C (queue; callbacks partial) |
 | 17 (`11`) | T(1), T(2), T(3) | Text input: title, prompt, initial value; UI factory type 15, same as 40. | string handle 0x7ff5 | P |
 | 18 (`12`) | none required by case | Explicit native default/no-op path; ordinary completion still removes the supplied argument frame. | 0 | C (zero args) |
 | 19 (`13`) | none required by case | Explicit native default/no-op path; ordinary completion still removes the supplied argument frame. | 0 | C (SHS: native default; CoD stops) |
 | 20 (`14`) | none required by case | Explicit native default/no-op path; ordinary completion still removes the supplied argument frame. | 0 | C (SHS: native default; CoD stops) |
-| 21 (`15`) | none required by case; supplied words ignored | Same verified Android/SHS iOS default completion as 14; no panel, score or random effect. | 0 | C |
+| 21 (`15`) | none required by case; supplied words ignored | Same verified Android/SHS iOS default completion as 14; no panel, score or random effect. | 0 | C (SHS; CoD stops) |
 | 22 (`16`) | destination a1, format t(2), values... | Formats `%d` / `%s` into packed VM memory via `FUN_0009f838`; destination capacity is caller-managed. | 0 | C (SHS: `my_sprintf`; CoD stops) |
 | 23 (`17`) | none required by case | Explicit native default/no-op path; ordinary completion still removes the supplied argument frame. | 0 | C (SHS: native default; CoD stops) |
 | 24 (`18`) | t(1), t(2) | String equality through `FUN_0009f56c` / `FUN_0005edd8`. | 0 / 1 | C |
@@ -76,7 +76,7 @@ All rows derive from `native-yield-dispatcher.c`. Additional evidence is in `nat
 | 36 (`24`) | t(1) | Sets a panel text field through `FUN_000aa028`. | 0 | C (SHS: dialogue title; CoD stops) |
 | 37 (`25`) | t(1) | Sets dialogue text through `FUN_000a9f84`, starts display, and waits. | pending | P (SHS: dialogue text, waits; CoD stops) |
 | 38 (`26`) | a1, a2 | Panel operation `FUN_000a927c(panel3,a1,a2,0,-1,-1,-1,-1)`; semantics partial. | 0 | C (SHS: status icons; CoD stops) |
-| 39 (`27`) | none read; supplied arguments ignored | Closes dialogue panel 3 through `FUN_000a7cd0`, setting its removal flag at +0x0c. Completes without a UI callback. See [STORY_SERVICES.md](STORY_SERVICES.md#dialogue-panel-close-service-39). | 0 | C |
+| 39 (`27`) | none read; supplied arguments ignored | Closes dialogue panel 3 through Android's `FUN_000a7cd0`, setting its removal flag at +0x0c. (CoD 1.4.7 has no case 39: it would answer 0 and close nothing. No original CoD episode calls it.) Completes without a UI callback. See [STORY_SERVICES.md](STORY_SERVICES.md#dialogue-panel-close-service-39). | 0 | C |
 | 40 (`28`) | T(1), T(2), T(3) | Text input, same as 17. | string handle 0x7ff5 | P |
 | 41 (`29`) | none required by case | Explicit native default/no-op path; ordinary completion still removes the supplied argument frame. | 0 | C (SHS: native default; CoD stops) |
 | 42 (`2a`) | none required by case | Explicit native default/no-op path; ordinary completion still removes the supplied argument frame. | 0 | C (SHS: native default; CoD stops) |
@@ -124,7 +124,7 @@ All rows derive from `native-yield-dispatcher.c`. Additional evidence is in `nat
 | 84 (`54`) | none read here | Audio helper `FUN_000a31bc`; detailed effect unresolved. | 0 | C (SHS: resume music; CoD stops) |
 | 85 (`55`) | none read here | Scene helper `FUN_0007b494`; effect unresolved. | 0 | C (SHS: no-op; CoD stops) |
 | 86 (`56`) | a1, a2, a3 flag | If a3==0, invokes `FUN_0007b488`, then background helper `FUN_000a92f4(panel,a1,a2)`. | 0 | C (background/pan; flag effect unresolved) |
-| 87 (`57`) | none read here | Reads scene field `+0x264` and narrows to a word; meaning unresolved. | word | C (SHS: 0; CoD stops) |
+| 87 (`57`) | none read here | Reads scene field `+0x264` and narrows to a word; meaning unresolved. SHS HD reads `GameModel+0x260`, which only a save load ever writes, so the runtime answers 0. | word | C (SHS: 0; CoD stops) |
 | 88 (`58`) | T(1) | Queues substituted notification in panel-3 `+0xf0`; next dialogue consumes it. Original notice font, portrait-relative letter motion, length-based fade and tap dismissal; see [notification contract](STORY_SERVICES.md#dialogue-notifications-service-88). | 0 | C |
 | 89 (`59`) | none | Sets a one-shot flag for the next dialogue. Shared presentation uses the recovered iOS hold/scale/rotation and +400 ms reveal delay; older saves retain the Android rotation. [Timing](UI_FIDELITY.md#shake-and-reveal-input). | 0 | C |
 | 90 (`5a`) | icon a1, optional T(2) when a2!=-1 | Nonblocking scene badge: -1 removes it; otherwise icon/text, layout 67 and 200 ms entrance. `FUN_0007b97c`. | 0 | C |
@@ -353,7 +353,7 @@ menu resume. An authored WAV checks that the real mixer holds its position
 while paused and continues without reloading. Optional player-content tests
 decode and start all eleven cues with the desktop mixer.
 
-`FUN_000a92f4(panel, base, variant)` leaves the background node unchanged for base -2, hides it for -1, and otherwise uses base+variant for variants 1/2 when that asset exists, falling back to base. Services 11/34 pass `(a2,a1)`, 35 passes `(a3,a2)`, and 86 passes `(a1,a2)`. A replacement node starts centered; the helper then requests speaker-side alignment, as does dialogue presentation. Service 97 supplies automatic/fixed policy. The shared renderer implements the 250 ms move and saves its clock; see [background panning](UI_FIDELITY.md#background-panning). Native panel existence checks, transitions, and flag-dependent side effects are only partially modeled.
+`FUN_000a92f4(panel, base, variant)` leaves the background node unchanged for base -2, hides it for -1 (the runtime keeps the background for any negative base: see the comment at service 11 in `engine.py`), and otherwise uses base+variant for variants 1/2 when that asset exists, falling back to base. Services 11/34 pass `(a2,a1)`, 35 passes `(a3,a2)`, and 86 passes `(a1,a2)`. A replacement node starts centered; the helper then requests speaker-side alignment, as does dialogue presentation. Service 97 supplies automatic/fixed policy. The shared renderer implements the 250 ms move and saves its clock; see [background panning](UI_FIDELITY.md#background-panning). Native panel existence checks, transitions, and flag-dependent side effects are only partially modeled.
 
 ## 4. Presentation and remaining structured arguments
 
@@ -587,9 +587,10 @@ Ordinary choices and service-71 scores execute distinct actual New Girl branches
 Football and word/picture grids have recovered models, desktop input and saved
 random replay. LIFO loading and JSON save migration are tested. Service 99 is a
 verified native stub; service 91 now gates execution through the native loading
-timer and continues into Football Star's first match. Remaining blockers include
-other state/panel services, native save/resource extensions, audio and outstanding
-mini-game presentation. The corpus's presence of a service does not prove the
+timer and continues into Football Star's first match. What is left: other
+state/panel services and native save/resource extensions. (Music, with its pause-menu
+hand-off, and the mini-games' screens are built: `music_stream.py`,
+[MINIGAMES.md](MINIGAMES.md).) The corpus's presence of a service does not prove the
 Android helper matches its original iOS semantics.
 
 ## 5.1 New Rules' minigame arena (shshd-runtime services 200–213)

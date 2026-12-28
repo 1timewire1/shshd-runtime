@@ -6,7 +6,8 @@ any answer. They form a chain, one file each, beside the episode's autosave. Und
 answered, the game just lost. Pressed while sitting at that very point, it deletes it and loads the one before (owner).
 Either way the chain then ends where it lands, so a new path never meets saves made on the old one. In a mini-game
 under way (not at its skip prompt), Undo restarts that game from its own save instead (owner, 2026-11-06: `restart`). The chain is kept
-until the episode ends or is started over, and isn't synced or backed up.
+until the episode ends or is started over (as a story opens, `settle` drops the saves that aren't from its own past), and
+isn't synced or backed up.
 
 A save is the whole game (Session.snapshot), randomness included, so a random pick comes out as it did; the story tree
 isn't part of it (as with every save), so scenes already seen stay seen.

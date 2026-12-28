@@ -8,7 +8,7 @@ A scope says which episodes are the game's (`keep`), whose progress is its (`ids
 older copies' `progress_ids`, and Football Star's shared tree for the base game), which progress files are its
 (`owns`), and which names tables and game stores (`name_keys`, `store_keys`). Progress kept for an episode the library
 doesn't hold ("waiting" for it: a backup or sync of an episode not imported here) is no game's: only the whole scope
-holds it (owner, 2026-12-09).
+holds it (owner, 2026-12-09). (In a sync, `sent_scope` gives it to the game it was sent for.)
 """
 from dataclasses import dataclass, field
 import re

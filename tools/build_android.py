@@ -142,7 +142,8 @@ def build_command(source, sdk, ndk, arches=ARCHES, icons=None, version=None, rel
             f'--local-recipes={ROOT / "android/recipes"}',
             f'--private={source}', f'--storage-dir={ROOT / "build/android/p4a"}',
             f'--sdk-dir={sdk}', f'--ndk-dir={ndk}', '--android-api=35', '--ndk-api=24',
-            # The iOS app's name and identifier; the project's version (Android's versionCode follows from it).
+            # The iOS app's name and identifier; the project's version (Android's versionCode follows from it and
+            # from --ndk-api, so lowering that would make every later APK older than the last).
             '--package=org.shshd.runtime', '--name=SHSHD Runtime', f'--version={version or project_version()}',
             # Portrait first; landscape for the side panels (platforms/android.py, OrientationBridge).
             '--orientation=portrait', '--orientation=landscape', '--orientation=landscape-reverse',

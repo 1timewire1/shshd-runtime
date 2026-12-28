@@ -593,7 +593,7 @@ channel (`endless GAME [new]`).
 - **Curves** (2026-12-27, replacing the first ones by eye). `tools/endless_players.py` plays every game from what its screen
   shows, at four levels (casual, regular, good, expert: how long each takes to see, find and reach, and how often it slips).
   Each level scores much the same in every round, so where a run ends is where the targets pass that score: `CLIMB` puts
-  them at a casual player's middle score at round 3, a regular one's at 6, a good one's at 10 and an expert's near 15,
+  them at a casual player's middle score at round 3, a regular one's at 6, a good one's at 10 and an expert's near 16,
   with a straight line between and on past the last.
 
   | Game | Round 1 | 3 | 6 | 10 | 16 | What else a round changes |

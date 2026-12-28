@@ -98,7 +98,7 @@ Yes acts.
   opens the release page, where the new APK is, in the phone's browser, and the
   app stays open.
 
-**Options → Update checks** defaults to On. It is accessible from the game
+**Options → Check for Updates** defaults to On. It is accessible from the game
 chooser even before importing assets and persists in the app's `settings.json`,
 outside either game's library. Turning it off prevents checks on later launches
 and ignores an already pending response. Re-enabling it starts a check if none

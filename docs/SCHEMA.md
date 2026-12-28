@@ -318,7 +318,7 @@ The standalone runtime uses the strict `content.ExpArchive` reader:
 | Metadata | All five length-prefixed UTF-8 titles are read |
 | Resource lookup | Exact numeric IDs and aliases; grouped fallback and EXPD remain unsupported |
 | Input validation | Rejects unknown flags, malformed extents, conflicting sizes and partial overlaps; decoded payloads are bounded |
-| Bytecode | Lossless KiWi decoding and actual VM control flow; linked execution remains unsupported |
+| Bytecode | Lossless KiWi decoding and actual VM control flow; a linked program runs for New Rules' mini-game library ([VM_SPEC.md](VM_SPEC.md) 2.3), other links are unsupported |
 | Writing | Built-in Football Star extraction emits literal records; general recompression and grouped/EXPD writing are unverified |
 
 The earlier heuristic extractor and Ren'Py converter remain in the original

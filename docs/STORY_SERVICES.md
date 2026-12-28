@@ -995,7 +995,9 @@ through `FUN_0008d43c`, using string bank 13 entries 31 and 35 ("Loading" and
 The dispatcher reads `stack[SP - argc]` without checking the argument count.
 For a nonempty frame this is its first argument; for a zero-word frame it is
 the retained stack cell at SP. There is no implicit zero or supplied argument
-in the latter case. Uninitialized backing remains an explicit runtime error.
+in the latter case. A cell nothing has written this session reads as 0 here
+(`loading.py`, `retained_word`): *The Great Float Caper* reaches one, and the
+story goes on either way.
 Other supplied words are ignored by this service, but completion removes the
 entire encoded frame.
 
