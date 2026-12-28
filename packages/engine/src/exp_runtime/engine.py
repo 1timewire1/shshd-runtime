@@ -640,7 +640,8 @@ class EngineState:
         DSiWare add-on has (a save keeps the line as shown, and the language can change before it's loaded)."""
         from .dsi import LANGUAGE_OFF, LANGUAGES
         forms = {self.substitute(text, display=False), self.substitute(text)}
-        if self.correction_table:       # (Story Corrections: a save made with it on loads with it off, and back)
+        # (Story Corrections: a save made with it on loads with it off, and back; it also names a $KEY no episode stored)
+        if self.correction_table or '$' in text:
             forms.add(self.substitute(text, corrected=not self.corrections_on))
         if self.translation_source is not None:
             languages = getattr(self.translation_source, 'languages', LANGUAGES)

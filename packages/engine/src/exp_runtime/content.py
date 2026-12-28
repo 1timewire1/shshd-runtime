@@ -574,9 +574,18 @@ def finished_save(text):
         pending = saved.get('pending')
         name = pending.get('name') if isinstance(pending, dict) else None
         scene_loads = saved.get('scene_loads', 0)
-        return name == 'episode_exit' or (name == 'finished' and type(scene_loads) is int and scene_loads > 0)
+        return name == 'episode_exit' or (name == 'finished' and type(scene_loads) is int and scene_loads > 0
+                                          or ran_to_its_end(saved))
     except (ValueError, AttributeError):
         return False
+
+
+def ran_to_its_end(saved):
+    """shshd-runtime: whether a save waits at the end of a one-script story that was played (Session.episode_ended): it says so
+    (`ended`), or it has a History (a build before `ended`: its Continue opened the dead last scene for good)."""
+    pending = saved.get('pending')
+    return (isinstance(pending, dict) and pending.get('name') == 'finished'
+            and (saved.get('ended') is True or bool(saved.get('history'))))
 
 
 @contextmanager
@@ -2167,6 +2176,7 @@ class ContentLibrary:
     def close(self):
         from .addon_features import deactivate
         deactivate(self)
+        self.closed = True              # (the background counts stop: unread.py)
         self.apk.close()
         if self.music_apk is not None:
             self.music_apk.close()

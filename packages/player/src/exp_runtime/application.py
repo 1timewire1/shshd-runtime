@@ -1256,7 +1256,8 @@ class Application:
                 self.start_data_job(EPISODE_CHOICES[kind][3],
                                     lambda library: (work(library, chosen), self.addons_needed(library, chosen)), self.exported)
                 return
-            self.start_data_job(EPISODE_CHOICES[kind][3], lambda library: work(library, chosen), self.choice_done)
+            self.start_data_job(EPISODE_CHOICES[kind][3], lambda library: work(library, chosen),
+                                lambda result: self.choice_done_for(kind, chosen, result))
         if kind == 'delete_episodes':
             self.shell.confirm('Delete Episodes?', f'{count} will be deleted from {self.data_title(kind)}, with their saved '
                                'games and Decision Trees. Add Content brings one back from its file.', 'Delete', run)
@@ -1378,6 +1379,11 @@ class Application:
         episode_thumbnails.release_game_caches()
         self.refresh_saves()
         self.picker = None
+
+    def choice_done_for(self, kind, chosen, result):
+        if kind == 'reset_trees' and self.game is not None and self.game.session.resources.record['id'] in chosen:
+            self.drop_game()        # (a story left for Resume holds the old tree, and would write it back: audit SAVE-9)
+        self.choice_done(result)
 
     def choice_done(self, result):
         self.refresh_saves()
@@ -2562,6 +2568,13 @@ class Application:
     @property
     def paused_menu(self):
         return bool(self.game and self.game.menu_open and 'game' in self.history)
+
+    @property
+    def saves_on_leaving(self):
+        """Whether a phone's host saves the story as the app is left: not one left for the main menu (saved then) while
+        a Restore, a Sync or another job may be replacing its saves (audit SAVE-10)."""
+        return self.game is not None and (self.screen == 'game' or self.paused_menu
+                                          or not self.busy and self.sync is None)
 
     def choose_game(self, key, *, played=True):
         """Open a game: SHS or CoD (`shs`, `cod`), or an add-on game its library holds (`shs/nr`: game_chooser.py),
@@ -4499,7 +4512,7 @@ class Application:
                 or getattr(session, 'broken', False) is True):
             return None
         try:
-            path = self.state.checkpoint(session)
+            path = self.state.checkpoint(session, check=screenshot)     # (as the app is left; not each minute's)
             if screenshot:
                 self.save_screenshot()
             self.refresh_saves(only=session.resources.record['id'])     # (its own save alone changed)
@@ -5536,8 +5549,8 @@ class Application:
         if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWFOCUSGAINED):
             self.active = event.type == pygame.WINDOWFOCUSGAINED
             self.cancel_pointer()
-            if event.type == pygame.WINDOWFOCUSLOST and self.screen == 'game':
-                self.autosave(screenshot=True, only_if_unsaved=True)      # applicationWillResignActive: -> SHSEngine::onExit
+            if event.type == pygame.WINDOWFOCUSLOST and (self.screen == 'game' or self.paused_menu):
+                self.autosave(screenshot=self.screen == 'game', only_if_unsaved=True)      # applicationWillResignActive: -> SHSEngine::onExit
             self._sync_menu_music()
         if (self.screen != 'game' and self.main_exit_ms is not None and self.transition_source == 'main'
                 and self.transition_age < self.transition_duration):
@@ -5853,10 +5866,11 @@ class Application:
         # Worker must finish its atomic publication before its ZIP is closed (previews: the one being drawn only).
         self.stop_previews()
         self.executor.shutdown(wait=True)
-        if self.game and self.screen == 'game':
+        if self.game and (self.screen == 'game' or self.paused_menu):   # (the classic pause menu's pages are screens)
             try:
                 self.state.checkpoint(self.game.session)
-                self.save_screenshot()
+                if self.screen == 'game':
+                    self.save_screenshot()
             except Exception as error:                      # (closing goes on whatever it was)
                 logging.error('Automatic checkpoint failed: %s', error, exc_info=not isinstance(error, ERRORS))
         if self.library:

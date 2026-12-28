@@ -117,16 +117,39 @@ class DTNode:
                     copy.__dict__[key] = deepcopy(value, memo)
         return memo[id(self)]
 
+    # (to_dict, from_dict and find walk the branch with their own stack, as the copy above does: a tree as deep as a long
+    # story's scenes, or a looping script's, ran past Python's recursion limit; audit VM-15.)
     def to_dict(self) -> dict:
+        made = self._own_dict()
+        stack = [(self, made)]
+        while stack:
+            node, data = stack.pop()
+            for key, child in node.children.items():
+                data['children'][str(key)] = child._own_dict()
+                stack.append((child, data['children'][str(key)]))
+        return made
+
+    def _own_dict(self) -> dict:
         return dict(node_type=self.node_type, lower_label=self.lower_label, exw=self.exw,
                     result_index=self.result_index, exit_label=self.exit_label, condition=self.condition, uid=self.uid, script=self.script, primary=self.primary, serial=self.serial,
                     choice_labels={str(key): value for key, value in self.choice_labels.items()},
                     result_labels={str(key): value for key, value in self.result_labels.items()},
                     **(dict(deltas=[list(delta) for delta in self.deltas]) if self.deltas is not None else {}),
-                    children={str(key): child.to_dict() for key, child in self.children.items()})
+                    children={})
 
     @staticmethod
     def from_dict(data: dict) -> 'DTNode':
+        root = DTNode._from_own_dict(data)
+        stack = [(root, data)]
+        while stack:
+            node, data = stack.pop()
+            for key, child in data.get('children', {}).items():
+                node.children[int(key)] = made = DTNode._from_own_dict(child)
+                stack.append((made, child))
+        return root
+
+    @staticmethod
+    def _from_own_dict(data: dict) -> 'DTNode':
         node = DTNode(data['node_type'], data['lower_label'], data['exw'],
                      result_index=data.get('result_index'), exit_label=data.get('exit_label', ''),
                      condition=data.get('condition', 0), uid=data.get('uid', 0), script=data.get('script', 0),
@@ -137,7 +160,6 @@ class DTNode:
         node.result_labels = {int(key): value for key, value in data.get('result_labels', {}).items()}
         if 'result_labels' not in data and node.exit_label and node.result_index is not None:
             node.result_labels[node.result_index] = node.exit_label       # a tree from before every taken result was kept
-        node.children = {int(key): DTNode.from_dict(child) for key, child in data.get('children', {}).items()}
         return node
 
 
@@ -187,13 +209,14 @@ class DTView:
 
     def clear_flags(self, node: 'DTNode') -> None:
         """`DTNode::clearFlags`: nothing active; the way to the current scene (and the scene itself) on the path."""
-        node.active = node.path = False
-        for child in node.children.values():
-            self.clear_flags(child)
-            if child.path:
-                node.path = True
-        if node is self.current:
-            node.path = True
+        order, stack = [], [node]
+        while stack:
+            here = stack.pop()
+            order.append(here)
+            stack.extend(here.children.values())
+        for here in reversed(order):            # (the children before their parent)
+            here.active = False
+            here.path = here is self.current or any(child.path for child in here.children.values())
 
     def sweep_forward(self, start: 'DTNode | None') -> None:
         """`DTNode::sweepForward`: from `start`, follow each scene's last result, marking the chain active and the part of it
@@ -231,14 +254,12 @@ class DTView:
         """The node that owns these ids -- the primary one, which is the first node created with them: `DTNode::find_prototype`
         (a repeat of the ids elsewhere in the tree is not it, wherever it falls in the walk)."""
         node = start if start is not None else self.root
-        if node is None:
-            return None
-        if node.primary and (node.uid, node.script) == (uid, script):
-            return node
-        for index in sorted(node.children):
-            found = self.find(uid, script, node.children[index])
-            if found is not None:
-                return found
+        stack = [node] if node is not None else []
+        while stack:
+            node = stack.pop()
+            if node.primary and (node.uid, node.script) == (uid, script):
+                return node
+            stack.extend(node.children[index] for index in sorted(node.children, reverse=True))
         return None
 
     def add_node(self, node_type: int, lower_label: str, exw: int, uid: int = 0, script: int = 0, state=None) -> DTNode:

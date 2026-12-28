@@ -392,6 +392,9 @@ class StubApp:
     def command(self, command):
         self.commands.append(command)
 
+    def _attempt(self, operation):
+        return operation()
+
     def play_asset(self, asset_id):
         self.played.append(asset_id)
 

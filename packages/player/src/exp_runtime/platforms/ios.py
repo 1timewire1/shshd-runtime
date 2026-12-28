@@ -356,7 +356,7 @@ class Host:
         self.app.handle_event(SimpleNamespace(type=b.WINDOWFOCUSGAINED if value else b.WINDOWFOCUSLOST))
         if not value:
             b.mixer.stop()
-            if self.app.game:
+            if self.app.saves_on_leaving:
                 def checkpoint():
                     self.app.game.capture_audio()
                     return self.app.state.checkpoint(self.app.game.session)

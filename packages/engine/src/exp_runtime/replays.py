@@ -18,7 +18,7 @@ from .arcade import END_EPISODE, FIRST_SCRIPT, LINE_CHOICE, Script, write_json
 from .games import GAMES
 from .nr_arena import TEXT
 from .randomness import NativeRandom, Random48
-from .runtime import SaveError, Session
+from .runtime import SaveError, Session, read_packed_save
 from .vm import KiwiVM
 
 FOLDER, FILE = 'replays', 'index.json'
@@ -116,10 +116,7 @@ class ReplayStore:
         self.write()
 
     def state(self, key):
-        try:
-            return json.loads(gzip.decompress(self.path(key).read_bytes()))
-        except (OSError, ValueError, EOFError) as error:
-            raise SaveError(f'Cannot play it again: {error}') from error
+        return read_packed_save(self.path(key))
 
     def keep_best(self, key, value, text):
         """Keep a play as the game's best if it is. Whether it was."""

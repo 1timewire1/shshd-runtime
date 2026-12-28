@@ -6,7 +6,7 @@ import unittest
 from exp_runtime.dialogue import BODY_FONT, EMPHASIS_FONT, dialogue_styles
 from exp_runtime.fonts import Glyph, TextStyle, layout_text
 from exp_runtime.ios_fonts import IOSFont
-from exp_runtime.runtime import SaveError, Session
+from exp_runtime.runtime import Session
 from exp_runtime.speaker_names import SpeakerNames, outline_speaker_label
 from test_label_layout import authored_dialogue
 from test_runtime import Resources, answer_screen, host_call, text_words
@@ -193,13 +193,9 @@ class OutlineDialogueTests(unittest.TestCase):
             self.assertEqual(current['version'], 53)
             self.assertEqual(Session.from_snapshot(resources, current).snapshot(), current)
             current['pending']['details']['page_end'] -= 1
-            if game == 'cod':
-                # (CoD's Story UI skins lay the page out, so a page of another layout reflows: smoke test 2026-12-03)
-                self.assertEqual(Session.from_snapshot(resources, deepcopy(current)).pending.details['page_end'],
-                                 current['pending']['details']['page_end'] + 1)
-                continue
-            with self.assertRaisesRegex(SaveError, 'page does not match'):
-                Session.from_snapshot(resources, current)
+            # (a page of another layout reflows: smoke test 2026-12-03 for Story UI's skins, 2026-12-28 for every game)
+            self.assertEqual(Session.from_snapshot(resources, deepcopy(current)).pending.details['page_end'],
+                             current['pending']['details']['page_end'] + 1)
 
 
 if __name__ == '__main__':

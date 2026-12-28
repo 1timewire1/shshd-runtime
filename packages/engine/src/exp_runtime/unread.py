@@ -588,6 +588,8 @@ def known(library, record):
         found = decode(_path(library, record).read_bytes())
     except (OSError, ValueError):
         return None
+    if not found.lines:
+        return None             # (a count that failed once, kept as one by earlier builds: it is made again)
     with _lock:
         held[record['id']] = found
     return found
@@ -627,6 +629,8 @@ def request(library, record):
 def _count_wanted(library, state):
     while True:
         with _lock:
+            if getattr(library, 'closed', False):
+                state['wanted'].clear()             # (its game was left: an episode in its package can't be read now)
             if not state['wanted']:
                 state['worker'] = None
                 return
@@ -647,7 +651,7 @@ def made(library):
 def measure(library, record):
     """Count an episode (on a background thread: about 70 ms on a PC) and keep it. An episode that can't be read counts
     as nothing, which no row shows."""
-    if not counted(record):
+    if not counted(record) or getattr(library, 'closed', False):
         return None
     try:
         pack = record.get('pack_id') or 0
@@ -657,10 +661,10 @@ def measure(library, record):
                                bracketed=bracket_rule(pack), split=split_of(resources))
     except Exception as error:      # (a damaged or missing file: no mark)
         logging.warning('Unread: %s not counted: %s', record.get('name'), error)
-        found = Count(frozenset(), frozenset())
+        found = Count(frozenset(), frozenset())         # (held, so it isn't tried over and over, but never kept)
     with _lock:
         _held(library)[record['id']] = found
-    if getattr(library, 'remember_checks', False):
+    if found.lines and getattr(library, 'remember_checks', False):
         path = _path(library, record)
         try:
             path.parent.mkdir(exist_ok=True)

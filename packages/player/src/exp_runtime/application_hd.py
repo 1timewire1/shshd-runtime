@@ -321,7 +321,9 @@ class HdShell:
             if age >= time:
                 self.fade = None
                 if kind == 'out':
-                    then()                  # may replace this shell (a game switch): nothing more to do here
+                    # May replace this shell (a game switch): nothing more to do here. A failure (a held story that
+                    # can't be saved) is a message on this menu, which shows again.
+                    self.app._attempt(then)
                     return
             else:
                 self.fade = (kind, age, then, time)

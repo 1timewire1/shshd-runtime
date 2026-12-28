@@ -545,6 +545,23 @@ error of a type no narrower handler lists becomes a message, or stops the story 
 
 Keep catching known errors where they happen: the net is for what was missed, and it ends the player's step.
 
+### Saves that must load again (this fork, 2026-12-28)
+
+- `MenuState.checkpoint` loads a new autosave back before it replaces the last one (`Session.save_fault`: a copy that writes
+  nothing). One that would be refused is kept beside it as `.corrupt`, logged, and the last save stays. The autosave each minute
+  skips it (`check=False`: about 10 ms on a PC, a stalled frame on a phone).
+- A saved dialogue page whose end differs from today's layout is laid out again from its read offset, in every game. It used
+  to be refused where no Story UI skin existed. Speaker name fonts are still checked strictly.
+- Packed saves (the tree's scenes, Undo's, replays') are read by `read_packed_save`, which turns every kind of damage into
+  `SaveError`. A tree file that can't be read becomes `<name>.corrupt`.
+- `ended: true` (an optional top-level key, only at the end of a story that never loaded a second script) lets
+  `episode_ended`, `resume_path` and `has_saved_game` tell such an end from a first script that halted before any input.
+  Without the key, a `finished` save that has a History counts as ended. v1.2.2 ignores it. `ended_saves.json`'s entries end
+  with `ENDED_RULE`; a "not ended" from an older rule is worked out again.
+- `Application.saves_on_leaving` is what the phone hosts ask before saving as the app is left: not a story held behind the
+  main menu while a job or Sync runs.
+- One step of a story may make `MOST_TREE_CALLS` (250) story tree calls; Football Star's busiest script holds 123.
+
 ### What imported content may reach (this fork)
 
 Episodes, add-ons and archives can come from anyone, so nothing in them may name a place on the player's device:

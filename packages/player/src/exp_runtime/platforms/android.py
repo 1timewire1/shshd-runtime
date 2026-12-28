@@ -537,7 +537,7 @@ class Host:
             self.app.handle_event(pygame.event.Event(pygame.WINDOWFOCUSGAINED if active else pygame.WINDOWFOCUSLOST))
         if not active and not was_backgrounded:
             # Persist even an existing save, then stop one-shot sound effects.
-            if self.app.game:
+            if self.app.saves_on_leaving:
                 self.app._attempt(lambda: self.app.state.checkpoint(self.app.game.session))
             if pygame.mixer.get_init():
                 pygame.mixer.stop()

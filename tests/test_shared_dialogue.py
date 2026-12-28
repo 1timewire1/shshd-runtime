@@ -254,14 +254,13 @@ class SharedDialogueTests(unittest.TestCase):
             with self.assertRaisesRegex(SaveError, 'page does not match'):
                 Session.from_snapshot(session.resources, current)
 
-    def test_apk_pages_and_current_ipa_font_history_remain_strictly_validated(self):
+    def test_an_apk_page_reflows_and_current_ipa_font_history_remains_strictly_validated(self):
         apk = self.session(kind='apk')
         old = apk.snapshot()
         old['version'] = 14
         self.assertEqual(Session.from_snapshot(apk.resources, old).dialogue_page(), apk.dialogue_page())
         old['pending']['details']['page_end'] -= 1
-        with self.assertRaisesRegex(SaveError, 'page does not match'):
-            Session.from_snapshot(apk.resources, old)
+        self.assertEqual(Session.from_snapshot(apk.resources, old).dialogue_page(), apk.dialogue_page())      # (2026-12-28)
         ipa = self.session()
         bad = ipa.snapshot()
         bad['engine']['speaker_names']['fonts']['PajamaHip26']['lines'] += 1

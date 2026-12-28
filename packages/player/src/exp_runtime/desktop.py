@@ -7388,7 +7388,7 @@ class Desktop:
         if self._undo_was_on is None:
             opened = self._undo_for(session)                    # (the story just opened: only its own past's saves stay)
             if opened is not None:
-                self._attempt(lambda: opened.settle(session))
+                self._undo_attempt(lambda: opened.settle(session))
         self._undo_was_on = self.undo
         if not self.undo:
             self._drop_stale_undo(session)
@@ -7397,7 +7397,7 @@ class Desktop:
         if chain is None:
             return
         if switched_on and not session.episode_ended and not session.transitioning:
-            self._attempt(lambda: chain.record(session, force=True))
+            self._undo_attempt(lambda: chain.record(session, force=True))
             self._undo_seen = session.pending
             return
         if session.episode_ended:
@@ -7410,7 +7410,15 @@ class Desktop:
             return
         self._undo_seen = action
         self._undo_arrived = (action, session.answered)
-        self._attempt(lambda: chain.record(session))
+        self._undo_attempt(lambda: chain.record(session))
+
+    def _undo_attempt(self, work):
+        """Undo's saves are a convenience: one that fails (a virus scanner holding the new file, a full disk) is logged and
+        the story goes on, as with the tree's (audit SAVE-13: it stopped on "Playback paused" until the app restarted)."""
+        try:
+            work()
+        except OSError as error:
+            logging.warning('Undo: could not keep a save: %s', error)
 
     def _drop_stale_undo(self, session):
         """Allow Undo off: at the first new stop the story reaches, the chain's saves go (they'd skip what was played

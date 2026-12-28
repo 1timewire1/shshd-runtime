@@ -141,13 +141,24 @@ class WordGame:
             self.fly_on_ms = max(0, self.fly_on_ms - elapsed_ms)
         return self.duration_ms > 0 and self.remaining_ms < 0 and self.selected < 0
 
+    @property
+    def over(self):
+        return self.duration_ms > 0 and self.remaining_ms < 0 and self.selected < 0
+
+    def settle_clocks(self):
+        """The game over: its clocks, which end up to a frame (HD: a selection) past zero, back where `validate` takes them.
+        Its score can wait out a scene change's fade, and a save made then was refused (audit MGS-1)."""
+        self.remaining_ms = max(self.remaining_ms, 0)
+        self.refresh_remaining_ms = max(self.refresh_remaining_ms, self.refresh_ms - self.duration_ms)
+
     def validate(self):
         # (Two bad entries, as `deal` allows for BREW's word games: a save made in one must load, Undo's and the autosave alike.)
         rows = 3 if self.three_words else 4
         if ((len(self.good) < 2 or len(self.bad) < 2) and not self.three_words or self.duration_ms <= 0
                 or self.duration_ms > 32767 or not -32768 <= self.refresh_ms <= 32767
                 or not (-self.HD_SELECT_MS if self.hd else 0) <= self.remaining_ms <= self.duration_ms
-                or not self.refresh_ms - self.duration_ms <= self.refresh_remaining_ms <= self.refresh_ms
+                or not (self.refresh_ms - self.duration_ms - (self.HD_SELECT_MS if self.hd else 0)
+                        <= self.refresh_remaining_ms <= self.refresh_ms)
                 or len(self.options) != rows or len(self.weights) != rows
                 or sum(w == 1 for w in self.weights) not in ((len(self.good),) if self.three_words else (1, 2))
                 or any(w not in (-1, 1) for w in self.weights)

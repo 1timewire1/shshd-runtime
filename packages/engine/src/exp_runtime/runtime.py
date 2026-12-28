@@ -10,8 +10,9 @@ from pathlib import Path
 import tempfile
 from types import UnionType
 from typing import get_args, get_origin, get_type_hints
+import zlib
 
-from .content import ContentError, EpisodeResources, digest, presentation_feature
+from .content import ContentError, EpisodeResources, digest, presentation_feature, ran_to_its_end
 from .games import GAMES, game_id
 from .engine import POLL_WAIT_MS, EngineAction, EngineState
 from .dialogue_animation import (DialogueAnimation, DialoguePortrait, DialogueHistory,
@@ -76,6 +77,12 @@ def _history_entry(entry):
         return (entry[0] == 'answer' and isinstance(point, list) and len(point) == 4 and type(point[0]) is int
                 and isinstance(point[1], str) and type(point[2]) is int and type(point[3]) is int)
     return True
+
+
+# Story tree calls (services 102-112) one step of a story may make before its next screen: far past any story's few. Each
+# writes the tree's file, so a script looping on one stood still for gigabytes of writes and then overran Python's own
+# stack, long before the 50,000-call stop (audit VM-15).
+MOST_TREE_CALLS = 250
 
 
 class SaveError(ValueError):
@@ -148,16 +155,27 @@ def _typed_value(value, annotation, *, state_types=None):
     return deepcopy(value)
 
 
+def read_packed_save(path) -> dict:
+    """A gzipped JSON save (a tree scene's, Undo's, a replay's), or SaveError for one that can't be read, however it is
+    damaged: cut short (EOFError), a changed bit (zlib.error), another file (OSError), not a save at all."""
+    try:
+        data = json.loads(gzip.decompress(Path(path).read_bytes()))
+    except (OSError, ValueError, EOFError, zlib.error, RecursionError) as error:
+        raise SaveError(f'Cannot read the saved game: {error}') from error
+    if not isinstance(data, dict):
+        raise SaveError('Cannot read the saved game: it is not one')
+    return data
+
+
 def _title_forms(engine, vm, args):
     """A title card's details as shown, with Story Corrections either way (a save keeps the card as shown, and the
-    switch can change before it's loaded; 2026-12-16)."""
+    switch can change before it's loaded; 2026-12-16): its lines, and a default name for a $KEY no episode stored."""
     forms = [engine.title_details(vm, args)]
-    if engine.correction_table:
+    engine.corrections_on = not engine.corrections_on
+    try:
+        forms.append(engine.title_details(vm, args))
+    finally:
         engine.corrections_on = not engine.corrections_on
-        try:
-            forms.append(engine.title_details(vm, args))
-        finally:
-            engine.corrections_on = not engine.corrections_on
     return forms
 
 
@@ -443,8 +461,8 @@ class Session:
         self.pending: EngineAction | None = None
         self.remaining_ms: int | None = None
         self.scene_loads = 0
-        # Inputs this session has answered (not saved): a first script's HALT ends the episode only after the story ran
-        # (episode_ended).
+        # Inputs this session has answered (a save says only that a story ended by it, `ended`): a first script's HALT ends
+        # the episode only after the story ran (episode_ended).
         self.answered = 0
         self.nest_stack = []
         self._load_dt_view()
@@ -514,14 +532,22 @@ class Session:
     durable = True      # forced to disk after every write; a bulk run (tree_explorer) turns it off
 
     def _load_dt_view(self) -> None:
+        path = self.dt_view_path
         try:
-            data = json.loads(self.dt_view_path.read_text(encoding='utf-8'))
-        except (OSError, ValueError):
-            return
-        try:
-            self.engine.dt_view = DTView.from_dict(data)
-        except (KeyError, TypeError, AttributeError):
-            pass  # Corrupt or foreign file: keep playing with an empty tree.
+            self.engine.dt_view = DTView.from_dict(json.loads(path.read_text(encoding='utf-8')))
+        except OSError:
+            return                          # (none yet)
+        except (KeyError, TypeError, AttributeError, ValueError, RecursionError) as error:
+            # A damaged or foreign file: the story plays on with an empty tree, whose next scene writes a new file. The old
+            # one is kept beside it, as a save that can't be loaded is. (A wrong key's ValueError went on, and the episode's
+            # good save was taken for the damaged file: audit SAVE-11.)
+            logging.warning('The story tree %s cannot be read, and is set aside: %s', path.name, error)
+            self.engine.dt_view = DTView()
+            if not self.ephemeral:
+                try:
+                    path.replace(path.with_name(path.name + '.corrupt'))
+                except OSError as failed:
+                    logging.warning('Could not set the story tree aside: %s', failed)
 
     def _save_dt_view(self) -> None:
         if self.ephemeral:
@@ -539,7 +565,7 @@ class Session:
                 if self.durable:
                     os.fsync(stream.fileno())
             temporary.replace(path)
-        except OSError as error:        # (a file a virus scanner holds: the story goes on, and the next scene writes it)
+        except (OSError, RecursionError) as error:      # (a file a virus scanner holds: the story goes on, and the next scene writes it)
             logging.warning('Could not save the story tree: %s', error)
         finally:
             if temporary is not None:
@@ -562,8 +588,8 @@ class Session:
         if self._tree_serials is None:
             try:
                 names = self.tree_files(self.resources)[1].glob('*.json.gz')
-                self._tree_serials = {int(path.name.split('.')[0]) for path in names}
-            except (OSError, ValueError, AttributeError):
+                self._tree_serials = {int(path.name[:-8]) for path in names if path.name[:-8].isdecimal()}
+            except (OSError, AttributeError):
                 self._tree_serials = set()
         return self._tree_serials
 
@@ -576,7 +602,7 @@ class Session:
         """`SHSEngine::saveGameFile("tree_<serial>.sav")` at the end of `addNode`: the whole game as it is now."""
         if self.ephemeral or node is None or not node.serial:
             return
-        path = self._tree_state_path(node.serial)
+        path, temporary = self._tree_state_path(node.serial), None
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             # No screen is pending yet, so the previous screen's animation is not part of this point. Nor is the tree
@@ -595,6 +621,11 @@ class Session:
             temporary.replace(path)
         except (OSError, AttributeError) as error:
             logging.warning('Could not save tree node %s: %s', node.serial, error)
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
             return
         self.tree_serials().add(node.serial)
 
@@ -641,11 +672,7 @@ class Session:
         names and `$USR`; the message wall is emptied. Returns the new session, run to its next input."""
         if not self.has_tree_state(node):
             raise SaveError('There is no saved game for that scene')
-        try:
-            state = json.loads(gzip.decompress(self._tree_state_path(node.serial).read_bytes()))
-        except (OSError, ValueError) as error:
-            raise SaveError(f'Cannot read the saved game of that scene: {error}') from error
-        restored = Session.from_snapshot(self.resources, state)
+        restored = Session.from_snapshot(self.resources, read_packed_save(self._tree_state_path(node.serial)))
         live, engine = self.engine, restored.engine
         view = live.dt_view
         # `installStateData` sets Football Star's 67 tracked variables; another episode's scene save already holds its state.
@@ -948,6 +975,7 @@ class Session:
         kind = self.pending.name
         game = getattr(self.engine, kind)
         if kind == 'word_game':
+            game.settle_clocks()
             if not self._complete_choice(game.score):
                 return self.pending
         else:
@@ -1210,6 +1238,7 @@ class Session:
         if max_steps < 1 or max_events < 1:
             raise ValueError('Execution budgets must be positive')
         self._remember_round_stars()                    # (before a script's exit clears the engine's numbers: I1)
+        tree_calls = 0
         deadline = self.vm.steps_executed + max_steps
         for _ in range(max_events):
             remaining = deadline - self.vm.steps_executed
@@ -1253,6 +1282,9 @@ class Session:
                     except ValueError as error:
                         raise VMError(str(error)) from error
                 if action.name in ('dt_add_node', 'dt_add_result', 'dt_save'):
+                    tree_calls += 1
+                    if tree_calls > MOST_TREE_CALLS:
+                        raise VMError('The script adds to the story tree over and over, with no screen between')
                     # Real native behavior: every addNode/addResult call
                     # auto-saves its own tree_<serial>.sav immediately, not
                     # just at the next regular checkpoint.
@@ -2419,7 +2451,10 @@ class Session:
                     history=[list(entry) for entry in self.history[-HISTORY_SIZE:]],
                     # (5.16) A bonus the setting opened stays one: its praise cut, its hints left out, no trophy. An
                     # older build ignores it.
-                    **({'bonus_forced': True} if self.bonus_forced else {}))
+                    **({'bonus_forced': True} if self.bonus_forced else {}),
+                    # A one-script story's end, told from a first script's HALT with nothing answered (episode_ended): an
+                    # older build ignores it, and offers Continue there as it did (audit SAVE-15).
+                    **({'ended': True} if self.episode_ended and not self.episode_exited and not self.scene_loads else {}))
 
     def _saved_details(self):
         """The pending action's details as a save keeps them. A dialogue page the display laid out its own way (extra rows,
@@ -2474,7 +2509,7 @@ class Session:
 
     @classmethod
     def from_snapshot(cls, resources: EpisodeResources, state: dict):
-        skin_reflowed = False               # (the dialogue page laid out again in another Story UI skin: below)
+        reflowed = False                    # (the dialogue page laid out again, otherwise than saved: below)
         try:
             # Version 46 joins the two lines that branched from 42: the Claire Hart branch's 43 (story-object pictures)
             # and 44 (hidden-object rounds), and v1.1.1's 45 (Text Animation). Each step below fills in what its own
@@ -2928,6 +2963,8 @@ class Session:
             if not 0 <= engine.random.state <= 0xffffffff:
                 raise SaveError('Invalid native random generator state')
             if engine.word_game is not None:
+                if engine.word_game.over:
+                    engine.word_game.settle_clocks()        # (saved so by v1.2.2 and before: audit MGS-1)
                 engine.word_game.validate()
             if engine.nr_arena is not None:
                 try:
@@ -2988,6 +3025,8 @@ class Session:
             if not 0 <= engine.choice_ms <= 250:
                 raise SaveError('Invalid choice entrance clock')
             if engine.word_grid is not None:
+                if engine.word_grid.phase in (5, 7):
+                    engine.word_grid.transition = None      # (saved so by v1.2.2 and before: audit MGS-2)
                 engine.word_grid.validate()
             if engine.football is not None:
                 engine.football.validate()
@@ -3234,15 +3273,11 @@ class Session:
                     # IPA placement/metrics. Keep the read offset and reflow
                     # that page once without executing the pending VM call.
                     if state['version'] >= 10 and not reflow_ipa and session.pending.details['page_end'] != saved_end:
-                        from .addon_features import story_ui_skins
-                        from .game_look import look_resources
-                        # (the other game's library's skins too, and its own look: game_look.py)
-                        if not story_ui_skins(game_id(resources)) and look_resources(resources) is resources:
-                            raise SaveError('Saved dialogue page does not match its layout')
-                        # (Story UI's skin lays the page out: one changed since the save reflows the page from its read
-                        # offset, as an old IPA save's does. Smoke test 2026-12-03: a sequel case saved in its own skin
-                        # was set aside as corrupt once Story UI was another)
-                        skin_reflowed = True
+                        # Laid out otherwise now: another Story UI skin (smoke test 2026-12-03: a sequel case saved in its
+                        # own was set aside as corrupt), a font added since, or an older build's line breaks (2026-12-28: a
+                        # good save from September refused for good, one word further on). The page reflows from its read
+                        # offset, as an old IPA save's does.
+                        reflowed = True
                     if state['version'] < 4:
                         session.pending.details['initial_expression'] = session.pending.details['expression']
                         engine.dialogue_animation = DialogueAnimation.start(
@@ -3282,7 +3317,7 @@ class Session:
                         raise SaveError('Dialogue expression does not match its portrait history')
             if session.pending and session.pending.name == 'dialogue':
                 details = session.pending.details
-                if skin_reflowed and motion is not None:
+                if reflowed and motion is not None:
                     # (the reflowed page's reveal: as far as it had got, a finished one finished)
                     motion.text_length = session._typed_length(details)
                     motion.revealed = motion.text_length if motion.complete else min(motion.revealed, motion.text_length)
@@ -3360,6 +3395,8 @@ class Session:
             session.history = [list(entry) for entry in history[-HISTORY_SIZE:]]
             if session.scene_loads < 0:
                 raise SaveError('Invalid scene transition count')
+            # (also a save from before `ended` was written, whose History shows its story ran)
+            session.answered = int(ran_to_its_end(state))
             if (game_id(resources) == 'shs' and state['version'] < 3 and session.pending and session.pending.name == 'unhandled_yield'
                     and session.pending.request.yield_id in (71, 94, 96)):
                 session.pending = engine.dispatch(session.vm, resource_exists=resources.exists)
@@ -3433,6 +3470,15 @@ class Session:
                 temporary.unlink(missing_ok=True)
         return path
 
+    def save_fault(self):
+        """What stops a save made now from being loaded again, or None: MenuState.checkpoint asks before it replaces the last
+        one. (Its own copy, which writes nothing.)"""
+        try:
+            _SaveCheck.from_snapshot(self.resources, json.loads(json.dumps(self.snapshot())))
+        except (SaveError, VMError, ContentError, OSError) as error:
+            return error
+        return None
+
     @classmethod
     def load(cls, resources: EpisodeResources, path: Path):
         try:
@@ -3444,3 +3490,10 @@ class Session:
             if isinstance(error, SaveError):
                 raise
             raise SaveError(f'Cannot load save: {error}') from error
+
+
+class _SaveCheck(Session):
+    """A session loaded only to see that its save loads (Session.save_fault): it never writes the story tree's files."""
+
+    def __init__(self, resources, *, start_script=25001):
+        super().__init__(resources, start_script=start_script, ephemeral=True)

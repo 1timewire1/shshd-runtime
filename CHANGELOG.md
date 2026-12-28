@@ -37,6 +37,23 @@
   stopped halfway through a step isn't saved over: Continue goes back to its last save. A menu that can't be drawn at all
   gives way to the game chooser. What went wrong is written to `shshd-runtime.log` in the app's data folder on every
   platform, not only on iPad and iPhone; it stays on the device.
+- Saved games that couldn't be opened again ("Save file was corrupt"), though nothing was wrong with them: one made as a
+  word quiz ran out of time right before a change of scene, or as a word grid's two clocks ran out together; one made on a
+  line that shows a name never entered, once Story Corrections was switched; and one from an older version whose line would
+  wrap differently now. Such saves open now. As the app is left, a save that couldn't be opened again no longer takes the
+  place of the one before it.
+- A damaged Decision Tree file cost the episode its saved game and kept it from starting. The tree is set aside
+  (`.corrupt`) and begins again, and the saved game stays. A damaged Undo save or tree scene says so instead of stopping the
+  story, and leaves the others.
+- Quitting from a page of the classic pause menu (libraries without SHS HD) saves the story.
+- An Undo save that couldn't be written (a full disk, or a virus scanner holding the file) no longer stops the story.
+- One-script episodes played to their end, such as O.M.G.! It's St. Patrick's Day!, no longer offer Continue, which opened
+  their dead last scene.
+- **Reset Decision Tree** for a story left for the main menu: the old tree came back when the story was continued.
+- Phones and iPad: switching away from the app during a Restore or Sync could save the story left for the main menu over
+  the one coming in.
+- An episode whose lines couldn't be counted once (its game closed meanwhile) never showed its percent read again. It is
+  counted again now.
 - With Limited Animations on, a save could refuse to load ("Save file was corrupt"), and Undo with it: one made just after
   Skip Ahead, or in the first moment of a line whose speaker changes expression. Saves made that way load now as well.
 - Split Packs: Holiday Special and Paige's Nightmare After Christmas, left at their first title card, ended at the next tap

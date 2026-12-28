@@ -54,7 +54,7 @@ class AutosaveTests(unittest.TestCase):
         self.tick(59000)
         self.app.state.checkpoint.assert_not_called()
         self.tick(1500)
-        self.app.state.checkpoint.assert_called_once_with(self.app.game.session)
+        self.app.state.checkpoint.assert_called_once_with(self.app.game.session, check=False)
         self.assertEqual(self.app.autosave_age, 0)
         self.app.save_screenshot.assert_not_called()                 # only leaving the app photographs the game
         self.tick(30000)
@@ -70,7 +70,7 @@ class AutosaveTests(unittest.TestCase):
             self.app.state.checkpoint.assert_not_called()
             self.app.game.session.pending = SimpleNamespace(name='dialogue')
             self.tick(16)                                             # the game over: saved at once
-            self.app.state.checkpoint.assert_called_once_with(self.app.game.session)
+            self.app.state.checkpoint.assert_called_once_with(self.app.game.session, check=False)
             self.assertEqual(self.app.autosave_age, 0)
             self.app.state.checkpoint.reset_mock()
 

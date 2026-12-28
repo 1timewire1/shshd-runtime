@@ -349,7 +349,7 @@ class LifecycleTests(unittest.TestCase):
         self.pg = pygame
         self.host = Host.__new__(Host)
         self.host.app = SimpleNamespace(active=True, game=SimpleNamespace(session=object()),
-                                        state=SimpleNamespace(checkpoint=Mock()))
+                                        state=SimpleNamespace(checkpoint=Mock()), saves_on_leaving=True)
         def handle(event):
             if event.type in (pygame.WINDOWFOCUSGAINED, pygame.WINDOWFOCUSLOST):
                 self.host.app.active = event.type == pygame.WINDOWFOCUSGAINED

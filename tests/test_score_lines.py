@@ -192,7 +192,7 @@ class KeepingTests(unittest.TestCase):
         from test_shared_settings import library
         shelf = library(self.root, 'shs', music_volume=50)
         state = MenuState(shelf)
-        live = SimpleNamespace(trophies={WHOLE}, resources=SimpleNamespace(record={'id': 'e1', 'name': 'x.exp'}),
+        live = SimpleNamespace(trophies={WHOLE}, pending=SimpleNamespace(name='dialogue'), resources=SimpleNamespace(record={'id': 'e1', 'name': 'x.exp'}),
                                save=lambda path: path)
         state.checkpoint(live)
         self.assertEqual(json.loads((shelf.directory / 'player.json').read_text(encoding='utf-8'))['trophies'], ['e1'])

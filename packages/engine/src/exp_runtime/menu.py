@@ -30,6 +30,7 @@ EPISODE_ROW_HEIGHT = 42
 # resume_path's answers kept between launches (MenuState.remember_ended), in the library's folder beside player.json:
 # not under saves/, so Back Up, Restore and Sync leave it alone.
 ENDED_CACHE = 'ended_saves.json'
+ENDED_RULE = 2          # raised when what counts as an ended save grows (2: a one-script story's end, audit SAVE-15)
 
 
 @dataclass(frozen=True)
@@ -757,8 +758,9 @@ class MenuState:
                 if key in self.ended_saves:
                     return None if self.ended_saves[key] else path
                 known = self._ended_disk().get(path.name)
-                if (isinstance(known, list) and len(known) == 3 and known[:2] == [stat.st_mtime_ns, stat.st_size]
-                        and type(known[2]) is bool):
+                # (a "not ended" from before ENDED_RULE is worked out again: a one-script story's end was among them)
+                if (isinstance(known, list) and len(known) >= 3 and known[:2] == [stat.st_mtime_ns, stat.st_size]
+                        and type(known[2]) is bool and (known[2] or known[3:] == [ENDED_RULE])):
                     ended = known[2]            # (checked at an earlier launch, the file unchanged since)
                 else:
                     saved = json.loads(path.read_text(encoding='utf-8'))
@@ -768,7 +770,7 @@ class MenuState:
                         # A validated terminal checkpoint masks older progress.
                         # Keep the manual slot available for an explicit load.
                         ended = Session.from_snapshot(self.library.open_episode(episode), saved).episode_ended
-                    self._ended_disk()[path.name] = [stat.st_mtime_ns, stat.st_size, ended]
+                    self._ended_disk()[path.name] = [stat.st_mtime_ns, stat.st_size, ended, ENDED_RULE]
                     self._ended_dirty = True
                 self.ended_saves[key] = ended
                 if ended:
@@ -783,7 +785,7 @@ class MenuState:
         return path
 
     def _ended_disk(self):
-        """ENDED_CACHE's entries: {save file name: [mtime_ns, size, ended]}, {} when it is missing or unreadable."""
+        """ENDED_CACHE's entries: {save file name: [mtime_ns, size, ended, ENDED_RULE]}, {} when it is missing or unreadable."""
         if self._ended_known is None:
             try:
                 data = json.loads((self.library.directory / ENDED_CACHE).read_text(encoding='utf-8'))
@@ -1012,13 +1014,22 @@ class MenuState:
             if complete(name, chapters):
                 self.trophies.add(record_id)
 
-    def checkpoint(self, session):
+    def checkpoint(self, session, *, check=True):
+        """Write the episode's autosave. With `check` (leaving a story or the app; the save each minute goes without: about
+        10 ms on a PC, several times that on a phone), a save that this build could not load again never takes the place of
+        the one before, which stays the one to continue; the new one is kept beside it as `.corrupt`."""
         if getattr(session, 'arcade', None) is not None:
             return None             # (an Endless mini-game keeps its own run: arcade.py)
-        if getattr(session, 'broken', False) is True:
-            return None             # (stopped halfway through a step by an unexpected error: its last save stays)
+        if getattr(session, 'broken', False) is True or session.pending is None:
+            return None             # (stopped halfway through a step by an error: its last save stays)
         self.keep_trophies(session)
-        path = session.save(self.save_path(session.resources.record['id'], automatic=True))
+        path = self.save_path(session.resources.record['id'], automatic=True)
+        fault = session.save_fault() if check and path.is_file() and isinstance(session, Session) else None
+        if fault is not None:
+            logging.error('The new save cannot be loaded again, so the one before is kept: %s', fault)
+            session.save(path.with_name(path.name + '.corrupt'))
+        else:
+            session.save(path)
         self.selected = session.resources.record['id']
         self.persist()
         return path

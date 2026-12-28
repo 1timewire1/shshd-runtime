@@ -571,7 +571,9 @@ class WordGrid(GameState):
                 self.remaining_ms = max(0, self.remaining_ms - dt)
             if not self.tutorial or self.problem.timed_tutorial:
                 self.round_ms -= dt
-                if self.round_ms <= 0:
+                # (both clocks out on one frame: the game is over, and no next board comes in under "Time's up", which
+                # a save refused; audit MGS-2)
+                if self.round_ms <= 0 and self.remaining_ms > 0:
                     self.complete_round(False, random)
             if self.remaining_ms <= 0:
                 self.phase, self.phase_ms = 5, 4200

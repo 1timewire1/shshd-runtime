@@ -17,8 +17,9 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
+import zlib
 
-from .runtime import HISTORY_SIZE, SaveError, Session
+from .runtime import HISTORY_SIZE, SaveError, Session, read_packed_save
 from .skip_ahead import ENDS, PASSES
 
 SUFFIX = '.shs-undo'
@@ -91,14 +92,15 @@ class UndoChain:
         asks every frame)."""
         if self._known is None:
             try:
-                numbers = sorted(int(path.name.split('.')[0]) for path in self.folder.glob('*.json.gz'))
-            except (OSError, ValueError):
+                numbers = sorted(int(path.name[:-8]) for path in self.folder.glob('*.json.gz')
+                                 if path.name[:-8].isdecimal())         # (not a player's own "copy of 3.json.gz")
+            except OSError:
                 numbers = []
             latest = None
             if numbers:
                 try:
                     latest = self._read(numbers[-1]).get('point')
-                except (OSError, ValueError, EOFError):
+                except SaveError:
                     latest = None
             self._known = (numbers, latest)
         return self._known
@@ -110,8 +112,7 @@ class UndoChain:
         return self.folder / f'{number}.json.gz'
 
     def _read(self, number):
-        with gzip.open(self._path(number), 'rt', encoding='utf-8') as stream:
-            return json.load(stream)
+        return read_packed_save(self._path(number))
 
     def _latest_point(self):
         return self._state()[1]
@@ -134,7 +135,7 @@ class UndoChain:
                 continue
             try:
                 points[number] = self._point_of(number)
-            except (OSError, ValueError, EOFError):
+            except (OSError, ValueError, EOFError, zlib.error):
                 continue
         self._points = points
         return dict(points)
@@ -208,7 +209,7 @@ class UndoChain:
                                              [entry['vm']['steps_executed'] for entry in save.get('nested') or ()]
                                              + [save['vm']['steps_executed']]),
                                     [list(entry) for entry in save.get('history', [])])
-                except (OSError, ValueError, EOFError, KeyError, IndexError, TypeError, AttributeError):
+                except (SaveError, KeyError, IndexError, TypeError, AttributeError):
                     read[number] = None
             return read[number]
 
@@ -249,9 +250,7 @@ class UndoChain:
     def _load(self, session, number):
         try:
             return Session.from_snapshot(session.resources, self._read(number)['save'])
-        except (OSError, ValueError, EOFError, KeyError) as error:
-            if isinstance(error, SaveError):
-                raise
+        except KeyError as error:
             raise SaveError(f'Cannot undo: {error}') from error
 
     def restart(self, session):
