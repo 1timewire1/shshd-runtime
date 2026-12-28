@@ -277,6 +277,22 @@ class ProbeTests(unittest.TestCase):
             stranger.sendall(b'GET / HTTP/1.0\r\n\r\n')
         self.assertIsNotNone(lan_sync.probe('127.0.0.1', receiver.port))  # and it still answers
 
+    def test_receive_opened_again_at_once_waits_on_the_same_port(self):
+        """On Linux, Android and Apple systems the connections just closed held it, and an iPad never finds another one
+        (2026-12-27; Windows doesn't hold it, so there this passed before too)."""
+        def receiver(port):
+            made = Receiver(self.root / 'stage', name='iPad', app_version='1.1.0', game='shs', host=Host(), port=port,
+                            bind='127.0.0.1', beacon_addresses=['127.0.0.1'], discovery_port=free_port())
+            self.addCleanup(made.stop)
+            return made
+        first = receiver(free_port())
+        self.assertIsNotNone(lan_sync.probe('127.0.0.1', first.port))
+        first.stop()
+        first.thread.join()
+        again = receiver(first.port)
+        self.assertEqual(again.port, first.port)
+        self.assertNotEqual(receiver(first.port).port, first.port)       # (two waiting at once still get one each)
+
     def test_a_finder_lists_a_receiver_its_probes_find_without_any_beacon(self):
         receiver = self.receiver()
         receiver.beacon.stop()                                         # as on iOS: no beacon reaches anyone

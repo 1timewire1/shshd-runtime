@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 import logging
+import os
 from pathlib import Path
 import secrets
 import select
@@ -646,6 +647,11 @@ class Receiver:
         self.stage, self.name, self.app_version, self.host = Path(stage), name, app_version, host
         self.game = game
         self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if os.name != 'nt':
+            # The last sync's connections, just closed, hold the port up to a minute on phones, iPads and Macs: Receive
+            # opened again took another port, which an iPad never finds (2026-12-27). (On Windows they don't, and there
+            # this would let two programs share it.)
+            self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             self.server.bind((bind, port))
         except OSError:
