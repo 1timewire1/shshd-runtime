@@ -120,6 +120,11 @@ def check_native_export(project):
     if used:
         raise ProjectError(f'This episode can\'t be exported for an original app, because it uses {" and ".join(used)}. Only SHSHD '
                            'Runtime has that: the original apps would stop or skip it, and packing can\'t bring it along.')
+    for node in project.nodes:
+        if any(option.condition.strip() for option in node.options):
+            # (service 3's flag clears the row before the one it adds there, ENGINE_ABI.md 4.6: audit HD-1)
+            raise ProjectError(f'{node.label or node.id}: an option has a condition. The original apps would hide the option above '
+                               'it instead. Put a Branch before two choices, one with the option and one without.')
     if project.addons and project.native:
         raise ProjectError('This imported episode needs add-ons, and which of their resources its scripts read can\'t be told, so '
                            'they can\'t be packed in. It can\'t be exported for an original app.')

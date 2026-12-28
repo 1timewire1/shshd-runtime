@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import zipfile
 
 
@@ -184,9 +185,9 @@ def scratch_data_env(env, folder):
     return env
 
 
-def creator_checks(command, stage, env):
+def creator_checks(command, stage, env, patience=60):
     """The frozen Creator (`command`: its executable, as a list): it finds the player's data folder (a scratch one), its MCP
-    server answers over stdio, and its media worker runs inside it."""
+    server answers over stdio (within `patience` seconds), and its media worker runs inside it."""
     scratch = stage / 'scratch-data'
     scratch.mkdir()
     answer = subprocess.run([*command, '--data-folder'], cwd=stage, env=scratch_data_env(env, scratch), check=True,
@@ -201,13 +202,18 @@ def creator_checks(command, stage, env):
         protocolVersion='2025-06-18', capabilities={}, clientInfo=dict(name='smoke-test', version='1')))) + '\n'
     process = subprocess.Popen([*command, '--mcp', '--workspace', str(workspace)], cwd=stage, env=env,
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    overdue = threading.Timer(patience, process.kill)       # (readline waits for ever: audit BLD-8)
+    overdue.start()
     try:
         process.stdin.write(request)
         process.stdin.flush()
         line = process.stdout.readline()
     finally:
+        overdue.cancel()
         process.kill()
         process.communicate(timeout=30)
+    if not line:
+        raise ValueError(f'The Creator\'s MCP server gave no answer in {patience} seconds')
     reply = json.loads(line)
     if reply.get('result', {}).get('serverInfo', {}).get('name') != 'SHSHD Runtime Creator':
         raise ValueError(f'The Creator\'s MCP server did not answer: {line[:300]!r}')

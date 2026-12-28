@@ -655,6 +655,7 @@ a replacement for an existing episode slot:
 The original apps can't read add-ons or run this runtime's own mechanics, so:
 
 - **A project using a mechanic is blocked,** with the explanation of which: the translated mini-games, the X360 games, SHS '11's games, the BREW catch game, storyboard cutscenes or story-object pictures, including an imported episode whose scripts call them.
+- **A choice option with a condition is blocked,** because the original apps hide the option above it instead ([ENGINE_ABI.md](ENGINE_ABI.md#46-services-14-ordinary-choices)). Put a Branch before two choices.
 - **A project that only takes pictures and sounds from add-ons is blocked with an offer** to pack them into the `.exp`, from the selected library. Your project stays as it is. Headlessly, that's `--pack-addons --library PATH`.
 
 [Presentation features](#shshd-runtime-presentation) aren't blocked: other apps ignore them and show the episode as they do.

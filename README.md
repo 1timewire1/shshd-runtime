@@ -59,8 +59,9 @@ artifact. Extract the artifact ZIP, then the app archive inside it.
 
 Builds include a SHA-256 checksum. macOS builds use ad-hoc signing and are not
 notarized; Windows builds are unsigned, so the first launch needs one extra
-step: on macOS, right-click the app and choose **Open** (or run
-`xattr -dr com.apple.quarantine "SHSHD Runtime.app"`); on Windows, choose **More
+step. On macOS, try to open the app once, then choose **Open Anyway** in **System
+Settings → Privacy & Security** (macOS 14 and earlier: right-click the app and
+choose **Open**), or run `xattr -dr com.apple.quarantine "SHSHD Runtime.app"`. On Windows, choose **More
 info → Run anyway**. See [distribution](docs/DISTRIBUTION.md#first-launch)
 for CI triggers and packaging. Each app comes with `THIRD_PARTY_NOTICES.txt`,
 the open-source components it bundles and their licences.

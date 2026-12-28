@@ -508,8 +508,64 @@ class SigningTests(unittest.TestCase):
             properties.write_text('keystore=missing.jks\nalias=shshd\nstore_password=secret\n')
             with self.assertRaises(ValueError):
                 module.read_signing(properties)
-        with self.assertRaises(SystemExit):                     # an unsigned release APK does not install
-            module.main(['--release'])
+        for wrong in (['--release'],                            # an unsigned release APK does not install
+                      ['--unsigned'], ['--release', '--unsigned', '--signing', 'x'], ['--sign', 'x.apk'],
+                      ['--sign', 'x.apk', '--signing', 'x', '--build']):
+            with self.subTest(wrong), patch('sys.stderr'), self.assertRaises(SystemExit):
+                module.main(wrong)
+
+    def test_the_release_key_signs_apart_from_the_build(self):
+        """The workflow's two steps (audit BLD-4): a build without the key, then only its APK signed, and refused with any
+        certificate but the one earlier builds carry."""
+        spec = importlib.util.spec_from_file_location('build_android', Path(__file__).resolve().parents[1]
+                                                       / 'tools/build_android.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        command = module.build_command(Path('source'), Path('sdk'), Path('ndk'), release=True, sign=False)
+        self.assertIn('--release', command)
+        self.assertNotIn('--sign', command)
+        ours = module.CERTIFICATE.read_text().strip()
+        self.assertRegex(ours, r'\A[0-9a-f]{64}\Z')
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            (root / 'sdk/build-tools/35.0.0').mkdir(parents=True)
+            (root / 'sdk/build-tools/35.0.0/apksigner').write_text('')
+            unsigned = root / 'shshd-release-unsigned-1.2.3.apk'
+            signing = dict(keystore=root / 'release.jks', alias='a', store_password='secret', key_password='secret')
+
+            def files():
+                return sorted(path.name for path in root.glob('*.apk*'))
+            for found in ('0' * 64, ''):
+                unsigned.write_bytes(b'apk')
+                module.checksum(unsigned)
+                printed = SimpleNamespace(stdout=f'Signer #1 certificate SHA-256 digest: {found}\n')
+                with self.subTest(found), patch.object(module.subprocess, 'run', return_value=printed), \
+                        self.assertRaisesRegex(ValueError, 'could not install over'):
+                    module.sign_release(unsigned, signing, root / 'sdk')
+                self.assertEqual(files(), [unsigned.name, unsigned.name + '.sha256'])
+            printed = SimpleNamespace(stdout=f'Signer #1 certificate SHA-256 digest: {ours}\n')
+            with patch.object(module.subprocess, 'run', return_value=printed):
+                signed = module.sign_release(unsigned, signing, root / 'sdk')
+            self.assertEqual(files(), ['shshd-release-1.2.3.apk', 'shshd-release-1.2.3.apk.sha256'])
+            with self.assertRaisesRegex(ValueError, 'not an unsigned'):
+                module.sign_release(signed, signing, root / 'sdk')
+
+    def test_only_the_signing_job_sees_the_key_and_actions_are_pinned(self):
+        root = Path(__file__).resolve().parents[1]
+        workflows = {path.name: path.read_text(encoding='utf-8') for path in (root / '.github/workflows').glob('*.yml')}
+        for name, text in workflows.items():
+            for line in text.splitlines():
+                if 'uses:' in line and './.github/' not in line:
+                    with self.subTest(name, line=line.strip()):
+                        self.assertRegex(line, r'uses: [\w./-]+@[0-9a-f]{40} # v')
+        build, sign = workflows['android-builds.yml'].split('\n  apk:\n')
+        self.assertEqual([line.strip() for line in build.splitlines() if 'secrets.' in line],
+                         ["HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}"])
+        for thirds in ('pip ', 'setup-', 'cache/', '--build'):
+            self.assertNotIn(thirds, sign)
+        for line in (root / 'android/build-requirements.txt').read_text().splitlines():
+            if line and not line.startswith('#'):
+                self.assertRegex(line, r'==[\d.]+$|@[0-9a-f]{40}$')
 
 
 class RecipeCacheTests(unittest.TestCase):

@@ -1132,7 +1132,7 @@ class EngineState:
             self.music_id = -1
             # SHSSoundManager::stopMusic(short, true) (SHS HD case 0x51 -> 00053424, CoD 1.4.7 00046a10 / 1.3.4 00042d70):
             # 0 stops at once, 0xffff means 1000 ms and any other value is the fade in ms (-[SHSSound setFadeTime:]
-            # divides it by 1000.0). Other negative shorts would never finish natively; they stop at once here. SHS
+            # divides it by 1000.0). Another negative short ends before it starts, so its first tick stops it; at once here. SHS
             # Android's 000a3260 ignores the argument, so SHS without its HD build stops at once.
             fade = args[0] & 0xffff
             fades = self.game_key == 'cod' or self.hd_version is not None

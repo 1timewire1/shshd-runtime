@@ -103,7 +103,7 @@ jobs:
     name: ${{ matrix.target }}
     if: github.event_name != 'workflow_dispatch' || inputs.release_run_id == ''
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 45              # (6 to 13 before; the Creator's limits, 25, on top)
     strategy:
       fail-fast: false
       matrix:
@@ -193,33 +193,43 @@ jobs:
           uv run --locked --extra build python tools/package_desktop.py
           --target "$EXP_TARGET" --label "$EXP_BUILD_LABEL" --smoke-test
 
+      - name: Upload player archives and checksums
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: desktop-${{ matrix.target }}
+          path: dist/downloads/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
       # The standalone episode creator (owner, 2026-11-17, decision 4): on version tags and manual runs only, and never
       # holding the player up. A failed build or smoke test leaves that target without a Creator download; the release
-      # attaches whichever Creator archives passed.
+      # attaches whichever Creator archives passed. Its steps come after the player's upload and have time limits: one
+      # that never ended took the job, the player's download and so the release with it (audit BLD-8).
       - name: Build the standalone episode creator
         id: creator-build
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         continue-on-error: true
+        timeout-minutes: 10
         run: uv run --locked --extra build --extra creator --extra creator-mcp python tools/build_desktop.py --creator
 
       - name: Package, audit and test the creator download
         id: creator-package
         if: steps.creator-build.outcome == 'success'
         continue-on-error: true
+        timeout-minutes: 10
         run: >-
           uv run --locked --extra build --extra creator --extra creator-mcp python tools/package_desktop.py
           --creator --target "$EXP_TARGET" --label "$EXP_BUILD_LABEL" --smoke-test
 
-      - name: Drop a creator download that failed its test
-        if: steps.creator-package.outcome == 'failure'
-        shell: bash
-        run: rm -f dist/downloads/shshd-runtime-creator-*
-
-      - name: Upload player archives and checksums
+      - name: Upload the creator archive and checksum
+        if: steps.creator-package.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: desktop-${{ matrix.target }}
-          path: dist/downloads/*
+          name: desktop-creator-${{ matrix.target }}      # (the release collects desktop-*)
+          path: dist/downloads/shshd-runtime-creator-*
           if-no-files-found: error
           compression-level: 0
           retention-days: 30

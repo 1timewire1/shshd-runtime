@@ -12,7 +12,7 @@ from exp_runtime.creator import Asset, Node, ProjectError, compile_project
 from exp_runtime.creator.addons import (AddonsNeeded, check_native_export, copy_addon_asset, drop_unused_addons, mechanics, pack_addons,
                                         use_addon_asset)
 from exp_runtime.creator.compiler import export_native_slot
-from exp_runtime.creator.model import VERSION, project_from_record, project_record
+from exp_runtime.creator.model import Choice, Project, VERSION, project_from_record, project_record
 from exp_runtime.creator.native import import_exp
 from exp_runtime.creator.preview import preview_resources
 from exp_runtime.exp import ExpArchive
@@ -228,6 +228,17 @@ class NativeExportTests(Library):
                 self.assertIn(named, str(caught.exception))
                 self.assertIn('Only SHSHD Runtime', str(caught.exception))
                 self.assertFalse(destination.exists())
+
+    def test_an_option_with_a_condition_cant_go_to_the_original_apps(self):
+        # (Their service 3 hides the option above it instead: ENGINE_ABI.md 4.6, audit HD-1.)
+        project = Project(title='T', start='ask', nodes=[
+            Node('ask', 'choice', text='Which?', options=[Choice('One', 'end'), Choice('Two', 'end', condition='x == 1')]),
+            Node('end', 'end')])
+        compile_project(project)
+        with self.assertRaisesRegex(ProjectError, 'ask: an option has a condition'):
+            check_native_export(project)
+        project.nodes[0].options[1].condition = ''
+        check_native_export(project)
 
     def test_an_imported_episodes_scripts_are_read_for_our_services(self):
         for service, named in ((205, 'minigame arena'), (216, 'X360 mini-games'), (218, 'storyboard cutscenes')):

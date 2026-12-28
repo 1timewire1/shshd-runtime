@@ -496,6 +496,14 @@ pipe-delimited field is empty if its content is whitespace; other fields are
 not trimmed by the inspected helper. Disabling an incremental option prevents
 player selection.
 
+**Which option a cleared flag hides.** Both original apps clear the flag of the
+option added *before* the one the call adds: SHS HD's `SHSUIMenu::addMenuItem`
+(`00046c4c`) and Android's `FUN_000ae6c8` take the row count from before the
+add, less one. The runtime hides the option the call adds, on purpose: every
+call in the original SHS and Cause of Death episodes passes 1, so only stories
+made for this runtime use the flag, and they mean this option. The Creator
+refuses an option with a condition in an original app's export.
+
 For a nonzero shuffle flag, `FUN_000aeee4` visits rows `i = 0..N-1`, draws
 `j = native_random.next() % N`, and swaps labels and return mappings at `i/j`.
 Every draw uses the **full** list size, including self-swaps; this is not

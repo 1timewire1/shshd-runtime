@@ -17,8 +17,8 @@ tests without game content, builds the player, audits its bundle
 and tests the extracted desktop downloads. It also calls the reusable
 [iOS workflow](../.github/workflows/ios-builds.yml), which verifies the shared
 engine and native presentation in a simulator before packaging the unsigned
-device app. The desktop and iOS workflows pin third-party actions to verified
-commit hashes; the Android APK workflow uses version tags.
+device app. Every workflow pins third-party actions to commit hashes, and the
+Android build its Python tools to exact versions.
 
 The Python packaging job builds all component wheels and source archives,
 then checks isolated pip installs on Python 3.10 and 3.14. Its
@@ -247,7 +247,9 @@ to interpret references to private evidence snapshots.
 The desktop jobs also build **SHSHD Runtime Creator** (owner, 2026-11-17; upstream's `EXP Runtime Creator`, renamed:
 bundle id `org.shshd.creator`, the kiwi-and-hammer icon), but only on version tags and manual **Run workflow** runs
 (decision 4): `tools/build_desktop.py --creator`, then `tools/package_desktop.py --creator --smoke-test`. Those steps never
-fail the job. A target whose Creator didn't build or failed its smoke test has its archive dropped, and the release
+fail the job, and come after the player's archive is uploaded, with time limits, so one that hangs can't hold the release
+up. The Creator's archive is an artifact of its own, `desktop-creator-<target>`; a target whose Creator didn't build or
+failed its smoke test has none, and the release
 attaches whichever `shshd-runtime-creator-<tag>-<target>` archives passed, beside the player's, without requiring them.
 To add a missing one later, rerun the release with **Run workflow** and the tag run's ID (`release_run_id`) once a run
 has built it.
@@ -277,8 +279,9 @@ its source, libarchive). The packaging step refuses an app without it.
 The desktop apps are unsigned (decision 3: macOS builds are ad-hoc signed, not notarized; Windows builds aren't signed).
 The first time each app opens:
 
-- **macOS:** right-click (or Control-click) the app and choose **Open**, then **Open** again. Or, in Terminal:
-  `xattr -dr com.apple.quarantine "/Applications/SHSHD Runtime.app"` (and the same for `SHSHD Runtime Creator.app`).
+- **macOS 15 and later:** open the app once (it is refused), then open **System Settings → Privacy & Security**, scroll
+  down to the message about the app and choose **Open Anyway**. macOS 15 took away the older way round, right-clicking the
+  app and choosing **Open**, which still works on **macOS 14 and earlier**. Or, on any of them, in Terminal: `xattr -dr com.apple.quarantine "/Applications/SHSHD Runtime.app"` (and the same for `SHSHD Runtime Creator.app`).
 - **Windows:** SmartScreen says it protected your PC: choose **More info**, then **Run anyway**.
 - **Linux:** nothing extra; keep the folder together and run the executable inside.
 

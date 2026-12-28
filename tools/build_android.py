@@ -1,16 +1,20 @@
-"""Stage only owned runtime sources, optionally build the APK: debug, or a release signed with the release key."""
+"""Stage only owned runtime sources, optionally build the APK: debug, a release signed with the release key, or an unsigned one
+to sign afterwards (--sign), away from the build."""
 import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENTS = ('formats', 'engine', 'player', 'shs', 'cod')
+# The release key's certificate, by its SHA-256 digest (public: every signed APK shows it).
+CERTIFICATE = ROOT / 'android/release-certificate.sha256'
 
 
 def prepare_recipe_cache(storage):
@@ -131,7 +135,7 @@ def render_icons(directory):
     return directory
 
 
-def build_command(source, sdk, ndk, arches=ARCHES, icons=None, version=None, release=False):
+def build_command(source, sdk, ndk, arches=ARCHES, icons=None, version=None, release=False, sign=True):
     return [sys.executable, '-m', 'pythonforandroid.toolchain', 'apk',
             '--bootstrap=sdl2', '--dist-name=shshd', *(f'--arch={arch}' for arch in arches),
             '--requirements=python3,pygame_ce,pillow,pyjnius,android,libbz2,liblzma,libarchive',
@@ -149,7 +153,7 @@ def build_command(source, sdk, ndk, arches=ARCHES, icons=None, version=None, rel
             '--permission=CHANGE_WIFI_MULTICAST_STATE',
             # A release build is signed by python-for-android from the P4A_RELEASE_* environment (signing_env): --sign
             # adds the Gradle signing config that reads it (without it, shshd-release-unsigned).
-            *(('--release', '--sign') if release else ('--debug',)),
+            *((('--release', '--sign') if sign else ('--release',)) if release else ('--debug',)),
             *((f'--icon={icons / "icon.png"}', f'--icon-fg={icons / "icon_foreground.png"}',
                f'--icon-bg={icons / "icon_background.png"}', f'--presplash={icons / "icon_background.png"}',
                '--presplash-color=#{:02x}{:02x}{:02x}'.format(*ICON_BACKGROUND)) if icons else ())]
@@ -183,19 +187,60 @@ def signing_env(signing):
             'P4A_RELEASE_KEYALIAS_PASSWD': signing['key_password']}
 
 
-def resign(apk, signing, sdk):
-    """A debug build signed with the release key (apksigner, the newest build-tools'): it stays debuggable for
-    development and installs over a tester's release build. Passwords go through the environment, not the
-    command line."""
+def apksigner(sdk):
+    """The newest build-tools' apksigner."""
     tools = sorted(Path(sdk).glob('build-tools/*/apksigner'), key=lambda p: [int(n) for n in p.parent.name.split('.')
                                                                             if n.isdigit()])
     if not tools:
         raise RuntimeError(f'No apksigner under {sdk}/build-tools')
+    return str(tools[-1])
+
+
+def resign(apk, signing, sdk):
+    """`apk` signed with the release key: a debug build stays debuggable for development and installs over a tester's
+    release build. Passwords go through the environment, not the command line."""
+    tool = apksigner(sdk)
     env = dict(os.environ, SHSHD_STORE_PASSWORD=signing['store_password'], SHSHD_KEY_PASSWORD=signing['key_password'])
-    subprocess.run([str(tools[-1]), 'sign', '--ks', str(signing['keystore']), '--ks-key-alias', signing['alias'],
+    subprocess.run([tool, 'sign', '--ks', str(signing['keystore']), '--ks-key-alias', signing['alias'],
                     '--ks-pass', 'env:SHSHD_STORE_PASSWORD', '--key-pass', 'env:SHSHD_KEY_PASSWORD', str(apk)],
                    env=env, check=True)
-    subprocess.run([str(tools[-1]), 'verify', str(apk)], check=True)
+    subprocess.run([tool, 'verify', str(apk)], check=True)
+
+
+def certificates(apk, sdk):
+    """The SHA-256 digests of the certificates `apk` is signed with (Android compares them when it updates an app)."""
+    report = subprocess.run([apksigner(sdk), 'verify', '--print-certs', str(apk)], check=True, capture_output=True, text=True)
+    return sorted(set(re.findall(r'certificate SHA-256 digest: ([0-9a-f]{64})', report.stdout)))
+
+
+def checksum(apk):
+    apk.with_suffix(apk.suffix + '.sha256').write_text(f'{hashlib.sha256(apk.read_bytes()).hexdigest()}  {apk.name}\n')
+
+
+def sign_release(unsigned, signing, sdk):
+    """The unsigned release build `unsigned` signed as `shshd-release-<version>.apk`, which takes its place. Refused, and
+    nothing left behind, unless the certificate is the one every earlier build carries: another could not install over
+    them (a fork with a key of its own puts its certificate's digest in CERTIFICATE)."""
+    unsigned = Path(unsigned)
+    if '-unsigned' not in unsigned.name:
+        raise ValueError(f'{unsigned.name} is not an unsigned release build')
+    signed = unsigned.with_name(unsigned.name.replace('-unsigned', '', 1))
+    shutil.copy2(unsigned, signed)
+    try:
+        resign(signed, signing, sdk)
+        found, expected = certificates(signed, sdk), CERTIFICATE.read_text().split()
+        if found != expected:
+            raise ValueError(f'The APK is signed with certificate {", ".join(found) or "none"}, not {", ".join(expected)} '
+                             f'({CERTIFICATE.name}): it could not install over the builds players have')
+    except BaseException:
+        signed.unlink()
+        raise
+    finally:
+        signed.with_suffix(signed.suffix + '.idsig').unlink(missing_ok=True)      # (apksigner's v4 signature, for adb only)
+    checksum(signed)
+    for path in (unsigned, unsigned.with_suffix(unsigned.suffix + '.sha256')):
+        path.unlink(missing_ok=True)
+    return signed
 
 
 def main(argv=None):
@@ -208,9 +253,22 @@ def main(argv=None):
     parser.add_argument('--signing', type=Path,
                         help='The release key (a properties file, see read_signing). With a debug build, the APK is '
                              're-signed with it, so it installs over a release build')
+    parser.add_argument('--unsigned', action='store_true', help='Leave the release build for --sign, on its own')
+    parser.add_argument('--sign', type=Path, metavar='APK',
+                        help='Only sign this unsigned release build with --signing, and check its certificate')
     args = parser.parse_args(argv)
-    if args.release and not args.signing:
-        parser.error('--release needs --signing: an unsigned release APK does not install')
+    if args.sign:
+        if not args.signing or args.build or args.release or args.unsigned:
+            parser.error('--sign takes the APK and --signing only')
+        sdk = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT')
+        if not sdk:
+            parser.error('Set ANDROID_HOME; see docs/ANDROID_APP.md')
+        print(f'APK: {sign_release(args.sign, read_signing(args.signing), sdk)}')
+        return
+    if args.unsigned and (not args.release or args.signing):
+        parser.error('--unsigned goes with --release, and without --signing')
+    if args.release and not (args.signing or args.unsigned):
+        parser.error('--release needs --signing (or --unsigned, to sign it afterwards): an unsigned release APK does not install')
     signing = read_signing(args.signing) if args.signing else None
     source = stage(ROOT / 'build/android/source')
     print(f'Staged runtime sources: {source}', flush=True)
@@ -226,9 +284,10 @@ def main(argv=None):
     output = ROOT / 'dist/android'
     output.mkdir(parents=True, exist_ok=True)
     icons = render_icons(ROOT / 'build/android/icons')
-    env = dict(os.environ, **signing_env(signing)) if args.release else None
+    env = dict(os.environ, **signing_env(signing)) if args.release and signing else None
     earlier = {path: path.stat().st_mtime_ns for path in output.glob('*.apk')}
-    subprocess.run(build_command(source, sdk, ndk, tuple(args.arch or ARCHES), icons, release=args.release),
+    subprocess.run(build_command(source, sdk, ndk, tuple(args.arch or ARCHES), icons, release=args.release,
+                                 sign=not args.unsigned),
                    cwd=output, check=True, env=env)
     # This build's APKs only: an earlier build's (the other kind, another version) stays as it was.
     apks = sorted(path for path in output.glob('*.apk') if earlier.get(path) != path.stat().st_mtime_ns)
@@ -238,8 +297,7 @@ def main(argv=None):
         for path in apks:
             resign(path, signing, sdk)
     for path in apks:
-        (path.with_suffix(path.suffix + '.sha256')).write_text(
-            f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n')
+        checksum(path)
         print(f'APK: {path}')
 
 

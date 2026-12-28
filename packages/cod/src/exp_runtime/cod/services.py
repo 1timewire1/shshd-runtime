@@ -61,7 +61,8 @@ def dispatch(engine, vm, *, resource_exists=None):
         # CoD 1.4.7's syscall (00036a3c, case 100 at 00037fb4) saves the game and passes its first argument to
         # CSEngine::exitAndShowURL (UIApplication openURL); a non-zero second word also sets scene flag +0x1f. As with
         # SHS's links (engine.py), the link is kept for the host to offer behind "Exit Game?" (Desktop._answer) and the
-        # call completes with R=0; the save and the flag are not modelled.
+        # call completes with R=0. The save and the flag are not modelled: in 1.4.7 the flag ended the episode after
+        # the Halloween special's second offer, where the story goes on here, as in 1.3.4 (owner, 2026-12-28).
         try:
             text = engine.read_text(vm, args[0])
         except VMError:

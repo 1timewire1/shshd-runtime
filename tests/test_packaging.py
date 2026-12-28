@@ -87,6 +87,31 @@ class PackagingTests(unittest.TestCase):
                    QT_QPA_PLATFORM='offscreen')
         creator_checks([sys.executable, '-m', 'exp_runtime.creator'], self.root, env)
 
+    def test_a_creator_whose_mcp_server_never_answers_is_given_up_on(self):
+        # (audit BLD-8: on a tag it held the job, and the player's download with it, until the job's own limit)
+        from tools.package_desktop import creator_checks
+        script = self.root / 'creator.py'
+        script.write_text('import json, os, sys, time\n'
+                          'if "--data-folder" in sys.argv:\n'
+                          '    root = os.environ.get("LOCALAPPDATA") if sys.platform == "win32" else None\n'
+                          '    root = root or os.environ["HOME" if sys.platform == "darwin" else "XDG_DATA_HOME"]\n'
+                          '    print(json.dumps({"data": os.path.join(root, "SHSHD Runtime")}))\n'
+                          'else:\n'
+                          '    time.sleep(60)\n', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'no answer in 0.5 seconds'):
+            creator_checks([sys.executable, str(script)], self.root, dict(os.environ), patience=0.5)
+
+    def test_the_players_download_goes_up_before_the_creator_is_built(self):
+        text = (Path(__file__).resolve().parents[1] / '.github/workflows/desktop-builds.yml').read_text(encoding='utf-8')
+        steps = text[text.index('\n  build:\n'):text.index('\n  release-source:\n')].split('\n      - name: ')
+        names = [step.split('\n')[0] for step in steps]
+        self.assertLess(names.index('Upload player archives and checksums'),
+                        names.index('Build the standalone episode creator'))
+        for step in steps:
+            if 'creator' in step.split('\n')[0]:
+                self.assertIn('continue-on-error: true', step)
+                self.assertIn('timeout-minutes:', step)
+
     def test_the_scratch_data_folder_is_the_platforms_root(self):
         env = scratch_data_env({}, Path('S'))
         key = 'LOCALAPPDATA' if sys.platform == 'win32' else 'HOME' if sys.platform == 'darwin' else 'XDG_DATA_HOME'

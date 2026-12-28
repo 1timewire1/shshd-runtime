@@ -288,8 +288,9 @@ queued cue. A sound that is already fading keeps its fade. `tick` (`00042ffc`)
 starts a cue queued by `playMusic` only once the faded sound has stopped, and
 `playMusic` of the fading cue itself removes the fade. The desktop follows
 these rules for both games (SHS HD's case 0x51 makes the same call; see
-ENGINE_ABI.md, "Music"; the fade time is playback state and is not saved). Negative shorts other than -1 would make the native fade never finish.
-The runtime stops at once for these instead (unverified in scripts). The iOS
+ENGINE_ABI.md, "Music"; the fade time is playback state and is not saved). A negative short other than -1 puts the fade's end before
+its start, and `getFadeLevel` (`00045c94`) looks at the end first, so the music stops at the next tick natively. The
+runtime stops it at once. No script passes one. The iOS
 host fades the same way (its `music_volume` command).
 
 exp-runtime v0.6.0 models CoD's scene blinds and black fades in the session (selectors 1, 2, 6 and 20,
@@ -1361,9 +1362,11 @@ function by function, with the decompiler's renaming normalised.
   `endGame` flag that `runScript09` checks to end the game when the current
   script finishes instead of returning to a caller. It then calls
   `SHSEngine::saveGame` and `CSEngine::exitAndShowURL`, and the script
-  continues. All four supplied calls pass -1 from the top-level script 25001,
-  whose end already ends the episode, so the visible difference is the link
-  opening. The runtime keeps 1.3.4's local continuation and offers the link
+  continues. All four supplied calls pass -1 from the top-level script 25001.
+  For two of them the script's end already ends the episode. The Halloween
+  special's second offer schedules the story's next script, so 1.4.7 ended the
+  episode there, after the App Store opened, and 1.3.4 went on with the story.
+  The runtime goes on, as 1.3.4 does (owner, 2026-12-28), and offers the link
   behind CoD's own "Exit Game?" alert ("The Exit Game? prompt" above).
 - **Unchanged:** the quiz, choice and timeout code (`setReturnValue`
   `0003cb88`; +0x98 is still written only by `loadElement`), the quiz sounds

@@ -82,8 +82,10 @@ from v1.2.1 carry over: no re-import needed.
 ## Downloads
 
 - **Windows, macOS, Linux:** `shshd-runtime-<version>-<platform>` archives. Unzip
-  and run SHSHD Runtime. Builds are unsigned (macOS: ad-hoc signed, not notarized): the first time, right-click
-  the app and choose Open on macOS, or More info, Run anyway on Windows.
+  and run SHSHD Runtime. Builds are unsigned (macOS: ad-hoc signed, not notarized), so the first launch
+  is refused. On macOS, open System Settings, Privacy & Security, scroll down to the message about SHSHD Runtime and
+  choose Open Anyway (macOS 14 and earlier: right-click the app and choose Open). On Windows, choose More info, Run
+  anyway.
 - **Episode Creator:** `shshd-runtime-creator-<version>-<platform>` archives, for the platforms whose build passed.
   Its first launch is the same as the player's.
 - **Android:** `shshd-runtime-<version>-android.apk`, for Android 7.0 or newer. Sideload it; it isn't on the Play

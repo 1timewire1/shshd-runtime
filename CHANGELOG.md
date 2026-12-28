@@ -231,6 +231,12 @@
   along when its number changes. A damaged WAV is refused with a message.
 - **Creator, assistants (MCP)**: a wrongly shaped table or project gets a message, not a failure without one; one
   damaged sound no longer stops the list of files; and a playtest keeps every variable's value at a story's end.
+- **Creator: Original app export** refuses a choice option with a condition, and says why: the original apps would hide the
+  option above it instead.
+- **First launch on macOS 15 and later**: the README and the release notes give the steps that work there (Privacy &
+  Security, Open Anyway). Right-clicking the app and choosing Open only works up to macOS 14.
+- Builds: the Android release key is used in a job of its own, which runs none of the build's third-party code and refuses
+  an APK that couldn't update the ones players have. A Creator build that hangs no longer holds up a release.
 
 ## 1.2.2 (shshd-runtime)
 

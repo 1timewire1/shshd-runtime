@@ -25,6 +25,13 @@ secrets: `ANDROID_KEYSTORE_BASE64` (the keystore, base64), `ANDROID_KEY_ALIAS`,
 workflow builds a debug APK signed with the runner's own development key. It is
 intended for sideloading, not Play Store publication.
 
+The build and the signing are separate jobs. **APK build** runs the tests and
+python-for-android, with other people's code in it, and never sees the key; it
+leaves an unsigned release build. **APK** signs that with the Android SDK's
+`apksigner` and refuses it unless its certificate is the one in
+`android/release-certificate.sha256`, the one every earlier build carries. A
+fork with a release key of its own puts its certificate's SHA-256 digest there.
+
 1. Push the changes to a repository you control. The workflow runs on pushes
    to `master` that touch the app. Forks may need Actions enabled first.
 2. Open **Actions → Android APK** and select the latest run. Once the workflow
@@ -69,6 +76,8 @@ export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
 python tools/build_android.py --build                 # arm64-v8a and x86_64
 python tools/build_android.py --build --arch x86_64   # the emulator only
 python tools/build_android.py --build --release --signing signing.properties
+python tools/build_android.py --build --release --unsigned     # the workflow's two steps: build, then sign
+python tools/build_android.py --signing signing.properties --sign dist/android/shshd-release-unsigned-<version>.apk
 ```
 
 `--signing` names a properties file beside the release keystore
