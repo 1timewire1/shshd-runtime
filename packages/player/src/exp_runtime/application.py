@@ -4377,6 +4377,16 @@ class Application:
         if command == ('search',) and vars(self).get('search_input') is not None:
             self.search_input.again()
 
+    def place_text_input(self, pages=None):
+        """While a menu's field is up, where SDL is told its text is, as a story tells it (Desktop._sync_text_input): left at the
+        window's corner, under a phone's status bar, Android moves the whole app down by the bar's height to show it (g54,
+        2026-12-28); left where a story's box was, it could move it up under the keyboard."""
+        area = getattr(self, 'viewport', None)
+        if area is not None and (getattr(pages, 'entry', None) is not None
+                                 or getattr(Application.open_list(self), 'search', None) is not None):
+            pygame.key.set_text_input_rect(pygame.Rect(area.x + area.width // 10, area.y + area.height // 5,
+                                                       area.width * 4 // 5, max(1, area.height // 20)))
+
     def open_name_pages(self):
         """Edit Names' pages (desktop_names.NamePages) once this game's menu has opened them, else None."""
         return getattr(getattr(self, 'shell', None), '__dict__', {}).get('_name_pages')
@@ -5501,6 +5511,7 @@ class Application:
         if getattr(self, 'sync', None) is not None:
             self.sync.tick()                # in a game's menus or the chooser's Options
         pages = Application.open_name_pages(self)
+        Application.place_text_input(self, pages)
         if pages is not None:
             pages.tick()                    # Edit Names' field: text input on while it takes it
         Application.search_tick(self)       # an episode list's search field: the same

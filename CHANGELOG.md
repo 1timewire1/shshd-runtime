@@ -76,6 +76,8 @@
 
 ### Fixed
 
+- Episode lists: a button tapped while the list still glides answers, instead of only stopping the list.
+- Android: the app no longer moves down by the status bar's height while the keyboard is up in Edit Names.
 - One damaged entry in a game's saved names or options costs that entry alone, not every name (or the trophies and finished
   marks with them), and names brought by a Sync or a backup are checked the same way. The app says so and keeps a copy of the file beside it.
 - A damaged app settings file is kept as a copy, and the app says its options are back to their defaults. A file from a newer

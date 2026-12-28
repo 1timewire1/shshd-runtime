@@ -322,6 +322,11 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
 
     # ------------------------------------------------------------ input
 
+    def pointer_down(self, point):
+        super().pointer_down(point)
+        if self.drag['caught'] and not self.list_area().collidepoint(point):
+            self.drag['caught'], self.pressed = False, self.command_at(point)       # (only rows glide: a button answers)
+
     def pointer_up(self, point):
         command = super().pointer_up(point)
         if command is not None and self.search is not None and pygame.touch_screen and command not in (SEARCH, CLOSE):
@@ -859,7 +864,7 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
             for a, b in (((x - r, y - r), (x + r, y + r)), ((x - r, y + r), (x + r, y - r))):
                 pygame.draw.line(layer, ink, (round(a[0] * S), round(a[1] * S)), (round(b[0] * S), round(b[1] * S)),
                                  max(2, round(3 * S)))
-            hits += [(field, SEARCH), (cross, CLOSE)]
+            hits += [(field, SEARCH), (pygame.Rect(cross.x, strip.y, strip.right - cross.x, strip.height), CLOSE)]
             if search.typing and search.keyboard is not None:
                 card.draw_keys(layer, hits, area.bottom, search.keyboard, search.query, KEY)
         if not dim:

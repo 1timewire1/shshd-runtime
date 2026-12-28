@@ -30,6 +30,10 @@ class MatchingTests(unittest.TestCase):
         self.assertFalse(matches(['emma', 'zoe'], ["Emma's Café", 'Zoe']))     # (one title holds them all)
         self.assertTrue(matches(['ball'], ['Football Season']))
 
+    def test_plain_ascii_goes_the_short_way_to_the_same_words(self):
+        for title in ("Pre-Season: Emma's `Big` Day (Part 2)!", '  A_B/c\t9 ', ''):
+            self.assertEqual(plain(title), plain(title + ' \u2014'))
+
     def test_the_field_takes_no_double_space_and_a_line_of_text(self):
         self.assertEqual(accepted('', '  ab\n  c'), 'ab c')
         self.assertEqual(accepted('ab ', ' c'), 'c')
@@ -114,6 +118,15 @@ class SearchTests(unittest.TestCase):
         self.list.search_command(CLOSE)
         self.assertIsNone(self.list.search)
 
+    def test_a_gliding_list_is_caught_by_its_rows_but_its_buttons_answer(self):
+        self.list.draw(backdrop=False)
+        for at, answer in ((next(rect.center for rect, command in self.list.hits if command == SEARCH), SEARCH),
+                           (next(rect.center for rect, command in self.list.hits if command[0] == 'tile'), None)):
+            self.list.fling.velocity = (1.,)
+            self.list.pointer_down(at)
+            self.assertFalse(self.list.fling.moving)
+            self.assertEqual(self.list.pointer_up(at), answer)
+
     def test_a_found_group_does_not_fold(self):
         self.search('e1')
         self.list.draw(backdrop=False)
@@ -188,6 +201,18 @@ class SearchTests(unittest.TestCase):
             taker.again()
             taker.tick(None)                # (another screen, which turned it off itself: a story may want it on)
         self.assertEqual(calls, ['on', 'off', 'on', 'on'])
+
+    def test_the_field_is_placed_below_a_status_bar(self):
+        placed = []
+        app = SimpleNamespace(screen='picker', picker=self.list, app_screens=None, viewport=pygame.Rect(0, 0, 1080, 2400))
+        with mock.patch.object(pygame.key, 'set_text_input_rect', placed.append):
+            Application.place_text_input(app)
+            self.assertEqual(placed, [])
+            self.search('e')
+            Application.place_text_input(app)
+            self.list.close_search()
+            Application.place_text_input(app, SimpleNamespace(entry=object()))      # (Edit Names' field)
+        self.assertEqual(placed, [pygame.Rect(108, 480, 864, 120)] * 2)
 
     def test_back_closes_the_search_before_the_list(self):
         left = []

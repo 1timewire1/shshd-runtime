@@ -6,6 +6,7 @@ word of it, in the list's own order and under their own headers, folded groups i
 it, and the list is as it was. A finger scrolling the list (or Enter) puts a phone's keyboard away, a tap on the field brings
 it back. A controller opens it with Back / View / Share and types on the on-screen keyboard (onscreen_keyboard.py), drawn over
 the list's lower part. The search isn't kept: a list opens whole."""
+import functools
 import unicodedata
 
 from . import graphics as pygame
@@ -19,9 +20,17 @@ LONGEST = 40                            # characters
 HINT, NONE_FOUND = 'Search titles', 'No episodes found.'
 
 
+PLAIN = {code: None if chr(code) in "'`" else chr(code).lower() if chr(code).isalnum() else ' ' for code in range(128)}
+
+
+@functools.lru_cache(maxsize=8192)
 def plain(text):
-    """`text` as titles are compared: no case, accents or punctuation ("Men's" is "mens", "Pre-Season" "pre season")."""
-    text = unicodedata.normalize('NFKD', str(text)).casefold()
+    """`text` as titles are compared: no case, accents or punctuation ("Men's" is "mens", "Pre-Season" "pre season").
+    Kept: All Episodes compares over a thousand titles at each letter (60-90 ms of a g54's frame before, 2026-12-28)."""
+    text = str(text)
+    if text.isascii():
+        return ' '.join(text.translate(PLAIN).split())
+    text = unicodedata.normalize('NFKD', text).casefold()
     text = ''.join(c for c in text if not unicodedata.combining(c) and c not in "'’‘`")
     return ' '.join(''.join(c if c.isalnum() else ' ' for c in text).split())
 
