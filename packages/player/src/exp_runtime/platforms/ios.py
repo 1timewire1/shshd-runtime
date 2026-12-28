@@ -465,6 +465,8 @@ class Host:
         self.app.guarded('events', self.handle_events, message.get('events', ()))
         for event in self.backend.take_posted():    # (events the app posted itself: the test channel's keys)
             self.app.guarded('events', self.app.handle_event, event)
+        if self.app.test_channel is not None:
+            elapsed = self.app.test_channel.elapsed(elapsed)            # (none while it holds the app)
         self.app.guarded('tick', self.app.tick, elapsed)
         if self.app.test_channel is not None:        # (test_channel.py: the hidden settings key)
             self.app.test_channel.poll(self.app)

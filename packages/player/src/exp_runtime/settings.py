@@ -47,7 +47,8 @@ class AppSettings:
         self.backup_folder = self.export_folder = None
         # Hidden (no menu row; owner, 2026-11-12): the test channel's port (test_channel.py). On iOS, where an app gets
         # no environment from its launch, this is how the channel is switched on: the file is in the app's Documents,
-        # which only a computer with the device on its cable can write.
+        # which a computer writes over the cable, and the Files app shows. A computer's app doesn't take it, nor an
+        # Android release build (channel_gate.channel_key_port).
         self.test_channel = None
         # Hidden (2026-11-27, for timing on the g54): how Choice Hints' worker shares the frames (desktop_choice.WORKER_MODES):
         # "touch" (the default) or "frames" (frames first all the time, the worker running only between them).
@@ -203,6 +204,12 @@ class AppSettings:
         game = self.last_game if self.start_in == 'auto' else self.start_in
         parts = split(game) if isinstance(game, str) else None
         return game if parts is not None and has_library(parts[0]) else None
+
+    def forget_test_channel(self):
+        """The chooser's Reset Settings: the test channel stays off from the next start."""
+        if self.test_channel is not None:
+            self.test_channel = None
+            self._write()
 
     def _write(self, **changes):
         values = dict(check_for_updates=self.check_for_updates, preferences=self.preferences,

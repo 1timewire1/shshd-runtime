@@ -329,8 +329,8 @@ class Application:
         self.settings = AppSettings(settings_path)
         mini_games.offer(self.settings.mini_games)
         self.shape_window()             # a picked shape opens the window at it (General's Aspect Ratio)
-        # shshd-runtime: a script's way in (test_channel.py), only when SHSHD_TEST_CHANNEL names a port: debug builds only
-        # on Android, where only `run-as` can set it.
+        # shshd-runtime: a script's way in (test_channel.py), only when SHSHD_TEST_CHANNEL names a port, or on a phone or
+        # an iPad the hidden settings key does; on Android, debug builds alone (channel_gate.py).
         from .launcher import user_data_directory
         from . import test_channel
         self.test_channel = test_channel.from_environment(user_data_directory() / 'test-shots', self.settings.test_channel)
@@ -4118,6 +4118,7 @@ class Application:
             self.app_screens = AppScreens(self)
         canvas = self.app_screens.draw(self)
         self.present_frame(canvas, side_art=False)
+        self.channel_note()
         self.buttons = (self.app_screens.buttons if self.ready or self.message or self.update_prompt or self.can_cancel_job()
                         else [])
         self.buttons_in_frame = True
@@ -4200,6 +4201,24 @@ class Application:
             fitted = canvas if canvas.get_size() == size else pygame.transform.smoothscale(canvas, size)
             self.window.blit(fitted, self.viewport)
 
+    test_channel = None
+    _channel_note = None            # (the window's size, the drawing backend's Surface) -> channel_note's picture
+
+    def channel_note(self):
+        """While the test channel is on, every menu says so in its corner (audit TC-4; owner, 2026-12-28): a setting left on
+        by mistake lets other programs on the device drive the app. Not in a story, whose screen is the story's."""
+        if self.test_channel is None:
+            return
+        key = self.window.get_size(), pygame.Surface
+        if self._channel_note is None or self._channel_note[0] != key:
+            size = max(12, round(min(key[0]) / 40))
+            text = pygame.font.Font(pygame.font.match_font('arial', bold=True), size).render('Test channel on', True, (255, 255, 255))
+            note = pygame.Surface((text.get_width() + size, text.get_height() + size // 2), pygame.SRCALPHA)
+            note.fill((176, 32, 32, 215))
+            note.blit(text, (size // 2, size // 4))
+            self._channel_note = key, note
+        self.window.blit(self._channel_note[1], (0, 0))
+
     def _backdrop_strips(self, width, height):
         """The window's parts outside the frame's viewport (present_frame's): left and right of it, or above and below."""
         v = self.viewport
@@ -4236,6 +4255,7 @@ class Application:
                 pygame.draw.rect(area, (255, 214, 102), (ring.x * S, ring.y * S, ring.w * S, ring.h * S), 3 * S,
                                  border_radius=12 * S)
         self.present_frame(canvas)
+        self.channel_note()
         with frame_log.section('flip'):
             flip_frame()
 
@@ -5545,6 +5565,7 @@ class Application:
         if under:
             self.shell.draw_overlay(canvas)
         self.present_frame(canvas)
+        self.channel_note()
         with frame_log.section('flip'):
             flip_frame()
 
@@ -5595,6 +5616,7 @@ class Application:
         with frame_log.section('present'):
             self.window.fill((8, 12, 20))
             self.window.blit(pygame.transform.smoothscale(canvas, size), self.viewport)
+        self.channel_note()
         with frame_log.section('flip'):
             flip_frame()
 

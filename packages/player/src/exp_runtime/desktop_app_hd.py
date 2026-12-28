@@ -462,6 +462,7 @@ class AppOptions:
         app = self.app
         app.settings.set_preferences(preference_defaults())
         app.settings.clear_per_game()
+        app.settings.forget_test_channel()
         app.settings.set_start_in('auto')
         app.settings.set_aspect_ratio(None)
         getattr(app, 'shape_window', lambda: None)()

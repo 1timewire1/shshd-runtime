@@ -29,6 +29,9 @@
   link shows Connection Error now, as a choice's already did, and the Creator's Validate points it out.
 - Windows: a Bulk Import archive made to do harm could write files of the kinds it takes onto another drive. Every file
   stays in the import's own folder now, and an archive with such a path is refused.
+- The hidden setting that lets a testing script drive the app no longer works on a computer, nor in Android's release
+  builds. On an iPad or iPhone, where testing needs it, every menu says "Test channel on" while it is, and the game
+  chooser's Reset Settings turns it off. It has always been off unless someone sets it.
 
 ### Fixed
 

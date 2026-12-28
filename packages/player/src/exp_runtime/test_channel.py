@@ -1,16 +1,20 @@
 """A test channel (shshd-runtime; owner, 2026-11-06): drive the running app from a script, by state rather than by screen taps.
 
-Off unless the environment variable SHSHD_TEST_CHANNEL names a port, or the hidden `test_channel` key of the app's
-settings.json does (AppSettings.test_channel). On Android the variable comes from the app's `p4a_env_vars.txt`, which
-only `run-as` can write, and `run-as` works only on a debuggable build. On iOS an app gets no environment from its
-launch, so the settings key switches it on: the file is in the app's Documents, which a computer writes over the cable
-(File Sharing). It listens on 127.0.0.1 only; from a PC, `adb forward tcp:PORT tcp:PORT` (Android) or usbmux's
+Off unless the environment variable SHSHD_TEST_CHANNEL names a port, or, on a phone or an iPad, the hidden `test_channel`
+key of the app's settings.json does (channel_gate.py; owner, 2026-12-28: a computer's app takes only the variable).
+On Android both need a debug build: the variable comes from the app's `p4a_env_vars.txt`, which only `run-as` can write.
+On iOS an app gets no environment from its launch, so the settings key switches it on: the file is in the app's
+Documents, which a computer writes over the cable (File Sharing) and the Files app shows too. While it's on, every menu
+says so (Application.channel_note), and the game chooser's Reset Settings takes the key away. It listens on 127.0.0.1
+only; from a PC, `adb forward tcp:PORT tcp:PORT` (Android) or usbmux's
 forwarding (iOS: pymobiledevice3) reaches it over the cable (tools/test_channel.py is the client, `--adb` / `--ios`).
+A `hold on` lasts as long as the connection that sent it.
 With the channel switched on, the app also loads modules from its data folder's `dev-modules` first
 (launcher.install_dev_modules): a changed module tried without a new build.
 
-One command a line, one JSON reply a line. Commands run on the app's own thread, between frames, as input would, so
-nothing here races the game. A command that takes time (`run-until`, `wait`) is stepped once a frame and replies when
+One command a line, one JSON reply a line; a connection whose first line is no command is closed. Commands run on the
+app's own thread, between frames, as input would, so nothing here races the game. `cancel` (from any connection) ends
+the command still running. A command that takes time (`run-until`, `wait`) is stepped once a frame and replies when
 it's done, so real clocks (fades, timers) run as in play.
 
     ping                        the app is up
@@ -195,6 +199,7 @@ def _keys():
 
 KEYS = _keys()
 REPLY_TIMEOUT_S = 300
+LONGEST_WAIT_S = 3600           # `wait`, `run-until`...: an hour (`cancel` ends one sooner)
 HANG_S = 15                     # the app's thread silent this long: its stacks are written (_watch)
 SLOW_MS = 100
 # `set` switches the open story keeps under another name ({settings key: story attribute}; smoke test, 2026-12-12)
@@ -205,16 +210,19 @@ TEXT_KEYS = ('text', 'title', 'prompt', 'speaker', 'options', 'story_photo', 'st
 
 LOG_LINES = 1000
 MAX_FILE_BYTES = 256 * 1024 * 1024
+MAX_LINE = MAX_FILE_BYTES * 4 // 3 + 4096       # a command's longest line: the largest `put` (TC-11)
+MAX_CONNECTIONS = 8
 
 
 def from_environment(directory, port=None):
     """The channel the environment asks for (SHSHD_TEST_CHANNEL=port), else the hidden settings key's `port`, or None.
     `directory` is where shots go."""
-    value = os.environ.get('SHSHD_TEST_CHANNEL', '') or ('' if port is None else str(port))
-    if not value.isdigit():
+    from .channel_gate import channel_port
+    port = channel_port(port)
+    if port is None:
         return None
     try:
-        return TestChannel(int(value), Path(directory))
+        return TestChannel(port, Path(directory))
     except OSError as error:
         logging.warning('Test channel could not start: %s', error)
         return None
@@ -254,10 +262,14 @@ def _log_host_errors():
 
 
 class TestChannel:
+    cancelled = None                    # the job `cancel` ended, until `poll` lets it go
+    holder = None                       # the connection whose `hold on` it is
+
     def __init__(self, port, directory):
         self.directory = directory
         self.held = False                                   # the app's clock waits for `step` (`hold on`)
         self.requests = queue.Queue()
+        self.places = threading.BoundedSemaphore(MAX_CONNECTIONS)
         self.job = None                 # (generator, reply queue) of a command still running
         self.frames = None              # frame times (ms) since `timing on`, or None
         self.slow = []                  # frames of SLOW_MS or more since `timing on`: (ms, command, what showed after)
@@ -267,15 +279,20 @@ class TestChannel:
         self.profiler = None            # a cProfile.Profile while `profile on`
         self.last = time.perf_counter()
         self.log = collections.deque(maxlen=LOG_LINES)     # the app's log lines since the channel opened (`log`)
-        logging.getLogger().addHandler(_LogLines(self.log))
         self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.server.bind(('127.0.0.1', port))
-        self.server.listen(2)
+        # On Windows SO_REUSEADDR lets a second program listen on a port in use, and SO_EXCLUSIVEADDRUSE lets none (TC-9).
+        self.server.setsockopt(socket.SOL_SOCKET, getattr(socket, 'SO_EXCLUSIVEADDRUSE', socket.SO_REUSEADDR), 1)
+        try:
+            self.server.bind(('127.0.0.1', port))
+            self.server.listen(2)
+        except OSError:
+            self.server.close()
+            raise
+        logging.getLogger().addHandler(_LogLines(self.log))
         threading.Thread(target=self._serve, daemon=True, name='test-channel').start()
         threading.Thread(target=self._watch, daemon=True, name='test-channel-watchdog').start()
         _log_host_errors()
-        logging.info('Test channel listening on 127.0.0.1:%s', port)
+        logging.warning('Test channel listening on 127.0.0.1:%s', port)
 
     def _watch(self):
         """A hang's Python stacks: when the app's thread stops polling for HANG_S, every thread's stack goes to the log
@@ -307,22 +324,49 @@ class TestChannel:
                 connection, _ = self.server.accept()
             except OSError:
                 return
+            if not self.places.acquire(blocking=False):
+                connection.close()
+                continue
             threading.Thread(target=self._talk, args=(connection,), daemon=True).start()
 
     def _talk(self, connection):
-        with connection, connection.makefile('rw', encoding='utf-8', newline='\n') as stream:
-            for line in stream:
-                line = line.strip()
-                if not line:
-                    continue
-                reply = queue.Queue()
-                self.requests.put((line, reply))
-                try:
-                    answer = reply.get(timeout=REPLY_TIMEOUT_S)
-                except queue.Empty:
-                    answer = dict(ok=False, error='timed out')
-                stream.write(json.dumps(answer, ensure_ascii=False, default=str) + '\n')
-                stream.flush()
+        try:
+            with connection, connection.makefile('rw', encoding='utf-8', newline='\n') as stream:
+                known = False
+                for line in iter(lambda: stream.readline(MAX_LINE), ''):
+                    if len(line) == MAX_LINE:
+                        return                          # (no end to it: never held whole; TC-11)
+                    line = line.strip()
+                    if not line:
+                        continue
+                    if not known and not Commands.known(line):
+                        return                          # (not a script of ours: a web page's request, say; TC-2)
+                    known = True
+                    if line == 'cancel':
+                        self.cancelled = self.job       # (`poll` lets it go: it takes no other command meanwhile)
+                        answer = dict(ok=True, cancelled=self.cancelled is not None)
+                    else:
+                        answer = self._ask(line, connection)
+                    stream.write(json.dumps(answer, ensure_ascii=False, default=str) + '\n')
+                    stream.flush()
+        except (OSError, ValueError):                   # (it went away mid-line, or sent no text)
+            pass
+        finally:
+            self.places.release()
+            if self.holder is connection:               # (its `hold on` goes with it: TC-12)
+                self.holder, self.held = None, False
+
+    def _ask(self, line, connection):
+        reply = queue.Queue()
+        self.requests.put((line, reply))
+        try:
+            answer = reply.get(timeout=REPLY_TIMEOUT_S)
+        except queue.Empty:
+            reply.late = True                           # (one not begun yet is let go: it ran minutes later)
+            return dict(ok=False, error='timed out')
+        if line.split()[0] == 'hold' and answer.get('ok'):
+            self.holder = connection if answer.get('held') else None
+        return answer
 
     # -- the app's side (its own thread, once a frame) ----------------------------------------------------------------
 
@@ -346,6 +390,11 @@ class TestChannel:
         self.last = now
         if self.job is not None:
             generator, reply = self.job
+            if self.cancelled is self.job:
+                self.job = self.cancelled = None
+                generator.close()
+                reply.put(dict(ok=False, error='cancelled'))
+                return
             try:
                 next(generator)
             except StopIteration as done:
@@ -363,7 +412,9 @@ class TestChannel:
                                else self.requests.get_nowait())
             except queue.Empty:
                 return
-            self.command = line
+            if getattr(reply, 'late', False):
+                continue
+            self.command = line[:80]                    # (`timing` keeps it with each slow frame)
             try:
                 result = Commands(self, app).run(line)
                 if self.held and hasattr(result, '__next__') and line.startswith('step'):
@@ -649,6 +700,11 @@ def _mach_footprint():
     return dict(resident_mb=info[2] / 2**20, resident_peak_mb=info[3] / 2**20, footprint_mb=info[18] / 2**20)
 
 
+def _file_name(word):
+    """A file's name from a command's word: no folder in it (TC-10)."""
+    return ''.join(c for c in word if c.isalnum() or c in '-_') or 'shot'
+
+
 class Commands:
     def __init__(self, channel, app):
         self.channel, self.app = channel, app
@@ -656,6 +712,11 @@ class Commands:
     @property
     def game(self):
         return self.app.game if getattr(self.app, 'screen', None) == 'game' else None
+
+    @classmethod
+    def known(cls, line):
+        name = line.split()[0]
+        return name == 'cancel' or hasattr(cls, 'do_' + name.replace('-', '_'))
 
     def run(self, line):
         name, _, rest = line.partition(' ')
@@ -1164,7 +1225,7 @@ class Commands:
         episodes, progress, sync, or a screen name (options:marks, data:episodes, choice:start_in). On the main menu,
         its Options; in a story, the pause menu's (it opens first; Data Management is the main menu's only)."""
         page = rest.strip().lower()
-        from .desktop_pause_hd import DATA_TITLES, PAGES
+        from .desktop_pause_hd import CHOICE_LABELS, DATA_TITLES, OPTION_CATEGORIES, PAGES
         if page and page not in self.PAGE_NAMES and page not in PAGES and page not in ('options', 'pause', 'help', 'player') \
                 and ':' not in page:
             # (iPad, 2026-12-11: `options back` opened a page named "back", and drawing it stopped the app)
@@ -1186,6 +1247,15 @@ class Commands:
         else:
             pause = self._main_options().pause
         target = self.PAGE_NAMES.get(page, page) if page and page != 'options' else 'options'
+        kind, _, name = target.partition(':')
+        if (kind == 'options' and name and name not in dict(OPTION_CATEGORIES)
+                or kind == 'choice' and name not in CHOICE_LABELS):
+            return dict(ok=False, error=f'no page {target!r}')
+        if ':' in target and kind not in ('options', 'choice', 'data'):
+            try:                                            # (a page with no text of its own stopped the app as it was drawn; TC-7)
+                pause.text_lines(target)
+            except (KeyError, IndexError, ValueError):
+                return dict(ok=False, error=f'no page {target!r}')
         if target.startswith('data:') and not any(target in pages for pages in (
                 DATA_TITLES, getattr(pause, 'row_pages', ()), getattr(pause, 'text_pages', ()))):
             # (Edit Names, Restore Progress: their own row fills them in; drawn without, they stopped the app)
@@ -2117,8 +2187,14 @@ class Commands:
         path = Path(rest.strip())
         if not path.exists():
             return dict(ok=False, error=f'no file {rest!r}')
-        self.app.import_paths([path])
-        return self._idle(600)
+        def run():
+            # (one asked for while the app is busy was dropped, and the reply read as if it had been done; TC-8)
+            waited = yield from self._idle(600)
+            if self.app.busy:
+                return dict(waited, ok=False, error='the app is busy')
+            self.app.import_paths([path])
+            return (yield from self._idle(600))
+        return run()
 
     def _idle(self, seconds):
         """A job: until the app is free (no import or other work) or a window asks something; then the state."""
@@ -2472,7 +2548,7 @@ class Commands:
         if only.startswith('save '):
             # `profile off save NAME`: the whole profile as NAME.prof beside the shots (pstats' own file), for `get` and
             # a computer's pstats: every caller and callee, not only the costliest rows
-            path = channel.directory / f'{only.split()[1]}.prof'
+            path = channel.directory / f'{_file_name(only.split()[1])}.prof'
             path.parent.mkdir(parents=True, exist_ok=True)
             stats.dump_stats(str(path))
             return dict(ok=True, path=str(path), get=f'{path.parent.name}/{path.name}')
@@ -2499,7 +2575,7 @@ class Commands:
     def do_shot(self, rest):
         words = rest.split()
         inline = 'inline' in words[1:]
-        name = ''.join(c for c in (words[0] if words else 'shot') if c.isalnum() or c in '-_') or 'shot'
+        name = _file_name(words[0] if words else 'shot')
         path = self.channel.directory / f'{name}.png'
         path.parent.mkdir(parents=True, exist_ok=True)
         window = self._window_picture()
@@ -3037,6 +3113,8 @@ class Commands:
     def do_put(self, rest):
         name, _, data = rest.partition(' ')
         path = self._data_path(name)
+        if not name or path.is_dir():
+            return dict(ok=False, error=f'a file to write, not a folder: {name!r}')
         payload = base64.b64decode(data.strip(), validate=True)
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_name(path.name + '.part')
@@ -3083,6 +3161,8 @@ class Commands:
     def _until(self, done, seconds, step=None, every=0.0, quiet=False):
         """A job: a frame at a time until `done()` or `seconds` pass (calling `step()` at most every `every` s), then the
         state."""
+        if not 0 <= seconds <= LONGEST_WAIT_S:              # (`nan` too: it never passed, and held the channel; TC-6)
+            raise ValueError(f'a time from 0 to {LONGEST_WAIT_S} seconds')
         end, last_step = time.perf_counter() + seconds, 0.0
         while True:
             if done():

@@ -145,13 +145,15 @@ class IosWindowTests(unittest.TestCase):
         import socket
         import threading
         import time
+        from unittest import mock
         from PIL import Image
         from exp_runtime.desktop import Desktop
         with socket.socket() as probe:
             probe.bind(('127.0.0.1', 0))
             port = probe.getsockname()[1]
         (self.root / 'settings.json').write_text(json.dumps(dict(version=1, check_for_updates=False, test_channel=port)))
-        host = self.host()
+        with mock.patch('exp_runtime.channel_gate.sys.platform', 'ios'):  # (a computer doesn't take the key)
+            host = self.host()
         self.assertTrue(host.app.fixed_window)
         Desktop._widen_for_panels(SimpleNamespace(fixed_window=True))      # no window change at all
         self.assertIsNotNone(host.app.test_channel)

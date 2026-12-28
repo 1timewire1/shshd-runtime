@@ -317,7 +317,8 @@ class TestChannelTests(unittest.TestCase):
         port = free_port()
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop('SHSHD_TEST_CHANNEL', None)
-            channel = self.module.from_environment(self.temporary.name, port)
+            with mock.patch('exp_runtime.channel_gate.sys.platform', 'ios'):
+                channel = self.module.from_environment(self.temporary.name, port)
         self.addCleanup(channel.server.close)
         self.assertEqual(channel.server.getsockname()[1], port)
         from exp_runtime.settings import AppSettings
@@ -356,7 +357,8 @@ class TestChannelTests(unittest.TestCase):
             self.addCleanup(lambda: sys.path.__setitem__(slice(None), before))
             broken = data / 'dev-modules' / 'exp_runtime' / 'broken_mod.py'
             broken.write_text("text = '" + chr(10) + "'" + chr(10), encoding='utf-8')     # an unterminated string
-            self.assertTrue(launcher.install_dev_modules())
+            with mock.patch('exp_runtime.channel_gate.sys.platform', 'ios'):      # (a computer doesn't take the key)
+                self.assertTrue(launcher.install_dev_modules())
             self.assertEqual(sys.path[0], str(data / 'dev-modules'))
             self.assertFalse(broken.exists())                       # set aside, so the app's own module loads
             self.assertTrue(broken.with_name('broken_mod.py.broken').exists())
@@ -386,7 +388,8 @@ class TestChannelTests(unittest.TestCase):
         copy.write_text('X = 2' + chr(10), encoding='utf-8')
         (data / 'settings.json').write_text(json.dumps(dict(version=1, check_for_updates=False, test_channel=free_port())),
                                             encoding='utf-8')
-        with mock.patch.object(launcher, 'user_data_directory', lambda: data):
+        with mock.patch.object(launcher, 'user_data_directory', lambda: data), \
+                mock.patch('exp_runtime.channel_gate.sys.platform', 'ios'):
             self.assertTrue(launcher.install_dev_modules())
         self.assertIs(sys.modules['exp_runtime.probe_early'], early)        # the same module object, as GAMES holds it
         self.assertEqual(early.X, 2)

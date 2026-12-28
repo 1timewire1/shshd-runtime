@@ -710,15 +710,35 @@ Options page (`page`), and shows a window in words (a game's own windows carry s
 the words); `run-until` stops when the story ends (`ended`); `game` lets go of a story kept for Resume, as the main
 menu's switch button does.
 
+**Who can switch it on** (`channel_gate.py`; owner, 2026-12-28). Any program on the device can talk to an open channel,
+so it is off for every player, and one test decides for the channel and for `dev-modules` alike. The port is a number
+from 1024 to 65535; anything else leaves it off, with a line in the log.
+
+| App | `SHSHD_TEST_CHANNEL` | settings.json's hidden `test_channel` |
+| --- | --- | --- |
+| Windows, macOS, Linux | yes | no |
+| Android, a debug build | yes | yes |
+| Android, a release build | no | no |
+| iOS | (an app gets no environment from its launch) | yes, in the normal app too |
+
+While it is on, every menu says "Test channel on" in its corner (`Application.channel_note`; a story's screen doesn't,
+but pictures of menus carry it) and the log has a warning. The game chooser's Reset Settings takes the key away.
+
 `tools/test_channel.py` is the client. On Android, `--adb SERIAL --enable` writes the variable into the app's
-`p4a_env_vars.txt` with `run-as`, so only a debuggable build can have it (a release build never listens); an update
-resets that file. `--adb` forwards the port over USB. An iOS app gets no environment from its launch, so the channel
-also opens for a hidden `test_channel` port in the app's settings.json (kept by the app's own writes): `--ios --enable`
-sets it through the app's Documents (File Sharing, with pymobiledevice3), and `--ios` forwards the port over usbmux.
+`p4a_env_vars.txt` with `run-as`; an update resets that file. `--adb` forwards the port over USB. On iOS `--ios --enable`
+sets the key (kept by the app's own writes) through the app's Documents (File Sharing, with pymobiledevice3), and `--ios`
+forwards the port over usbmux. If the settings can't be read it stops and changes nothing; `--fresh` writes new ones,
+for an app never opened. `--disable` switches it off on either device, from the app's next start.
 `--shot NAME OUT`, `--put LOCAL REMOTE` and `--get REMOTE OUT` move pictures and files through the channel itself.
-With the channel switched on by the settings key, the data folder's `dev-modules` (as `exp_runtime/NAME.py`) goes first
+With the channel switched on by the settings key (a phone or an iPad), the data folder's `dev-modules` (as `exp_runtime/NAME.py`) goes first
 on the module path from the next start (`launcher.install_dev_modules`): a module `put` there is tried on a device
-without a new build, and `ping` names the folder while it's in use. Without the variable or the key nothing listens.
+without a new build, and `ping` names the folder while it's in use (the log warns too). Without the variable or the key
+nothing listens.
+
+A connection whose first line is no command is closed without a word (a web page's request ran the lines of its body).
+`cancel`, from any connection, ends the command still running; no wait is longer than an hour. A command whose reply timed
+out (5 minutes) before it began is dropped; one already running, such as a long import, goes on. A `hold on` ends with
+its connection. Eight connections at once, and a line no longer than the largest `put` (256 MB of file).
 
 ## Resource and execution boundaries
 

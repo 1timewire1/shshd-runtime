@@ -42,8 +42,10 @@ def install_dev_modules():
         settings = json.loads((user_data_directory() / 'settings.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return False
-    if type(settings.get('test_channel') if isinstance(settings, dict) else None) is not int or not folder.is_dir():
+    from .channel_gate import channel_key_port
+    if not folder.is_dir() or channel_key_port(settings.get('test_channel') if isinstance(settings, dict) else None) is None:
         return False
+    logging.warning('Test channel: modules load from %s first', DEV_MODULES)
     # A copy that doesn't compile would stop the app before its window draws (on the iPad: a black screen and no
     # channel to fix it with, 2026-11-12): it is set aside as NAME.py.broken, and the app's own module loads.
     for path in folder.rglob('*.py'):
