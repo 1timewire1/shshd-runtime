@@ -319,7 +319,7 @@ class LibraryMenuTests(unittest.TestCase):
         state.path.write_text(json.dumps(data))
         restored = MenuState(self.library)
         self.assertFalse(restored.choice_hints)
-        self.assertIn('Invalid player preferences', restored.warning)
+        self.assertIn('1 damaged entry', restored.warning)
 
     def test_the_hd_backdrop_switch_defaults_on_and_survives_reopen(self):
         state = MenuState(self.library)
@@ -340,9 +340,9 @@ class LibraryMenuTests(unittest.TestCase):
         restored = MenuState(self.library)
         self.assertEqual((restored.autoplay, restored.disable_choice_timer), (True, True))
         data = json.loads(state.path.read_text())
-        data['autoplay'] = 'yes'                                 # not a bool: the whole file is refused, as before
+        data['autoplay'] = 'yes'                                 # not a bool: that option alone goes back to its default
         state.path.write_text(json.dumps(data))
-        self.assertIn('Invalid player preferences', MenuState(self.library).warning)
+        self.assertIn('1 damaged entry', MenuState(self.library).warning)
 
     def test_skip_promos_defaults_off_survives_reopen_and_takes_the_two_switches_it_replaced(self):
         state = MenuState(self.library)
@@ -360,9 +360,9 @@ class LibraryMenuTests(unittest.TestCase):
         data['skip_promos'] = ['ad_intros', 'next']              # a saved Ad Intros reads as the kind it joined
         state.path.write_text(json.dumps(data))
         self.assertEqual(MenuState(self.library).skip_promos, ['next', 'surveys'])
-        data['skip_promos'] = 'store'                            # not a list: the whole file is refused
+        data['skip_promos'] = 'store'                            # not a list: that option alone goes back to its default
         state.path.write_text(json.dumps(data))
-        self.assertIn('Invalid player preferences', MenuState(self.library).warning)
+        self.assertIn('1 damaged entry', MenuState(self.library).warning)
 
     def test_hires_portraits_default_on_and_survive_reopen(self):
         state = MenuState(self.library)
@@ -413,7 +413,7 @@ class LibraryMenuTests(unittest.TestCase):
         state.path.write_text(json.dumps(data))
         invalid = MenuState(self.library)
         self.assertEqual(invalid.title_language, 'en')
-        self.assertIn('Invalid player preferences', invalid.warning)
+        self.assertIn('1 damaged entry', invalid.warning)
 
     def test_translated_selectors_and_read_only_cli_title_override(self):
         from exp_runtime.cli import main

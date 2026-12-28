@@ -42,7 +42,7 @@ from .launcher import APP_NAME
 from .games import GAMES, game_id, has_translated_minigames
 from .ui_sound import UiSounds
 from .music_stream import FADE_MS
-from .menu import (EPISODE_HEADER_HEIGHT, EPISODE_ROW_HEIGHT, MenuState,
+from .menu import (EPISODE_HEADER_HEIGHT, EPISODE_ROW_HEIGHT, MenuState, kept_names, kept_store, kept_tables,
                    SHARED_PREFERENCES, accepted_preferences, default_library, group_episodes, preference_defaults,
                    remember_library, shared_preference)
 from .minigames import MINIGAMES
@@ -141,7 +141,7 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 # already has a library. Nothing was imported.", the iPad, 2026-11-22).
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
                  'hd_twins', 'sd_portraits', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
-                 'player.json.corrupt', 'arcade.json', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
+                 'player.json.corrupt', 'player.json.newer', 'arcade.json', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
                   '.ended-', '.arcade-', '.dtview-')
 
@@ -244,14 +244,8 @@ def stores_data(stores):
     return {key: {str(k): v for k, v in table.items()} for key, table in stores.items() if table}
 
 
-def stores_from(data):
-    """player.json's (or a backup's, a sync's) `stores` read back: {set: {key: value}}, what isn't a number left out."""
-    result = {}
-    for key, table in (data or {}).items():
-        if isinstance(table, dict):
-            result[str(key)] = {int(k): v for k, v in table.items()
-                                if isinstance(k, str) and k.lstrip('-').isdigit() and type(v) is int}
-    return result
+# A story's pause menu whose option can't be written: it holds until the app closes.
+NOT_SAVED = "That option couldn't be saved, so it won't be kept."
 
 
 def plays_arcade(game):
@@ -422,6 +416,7 @@ class Application:
                     self.screen = 'bulk'
         if self.screen == 'setup' and self.selected_game is None:
             self.selected_game = default_game
+        self.message = ' '.join(filter(None, (self.settings.warning, self.message)))
         if self.check_updates and self.settings.check_for_updates:
             self.updates.start()
 
@@ -670,16 +665,8 @@ class Application:
                     setattr(self.state, key, value)
         if part in ('game', 'both'):
             self.reset_game_settings(defaults)
+        self.apply_every_option()
         self.state.persist()
-        self.apply_hires_portraits()
-        self.apply_ms3_characters()
-        self.apply_java_look()
-        self.apply_brew_08_backgrounds()
-        self.apply_hollywood_art()
-        self.apply_dsi()
-        self.apply_ch_portraits()
-        self.sync_controller()
-        self.menu_music_changed()
         from .data_scope import possessive
         own = possessive(self.data_title('reset_settings'))
         return 'Settings Reset', {'game': f'{own} own settings are back to their defaults.',
@@ -1861,16 +1848,24 @@ class Application:
         from .languages import with_preferred
         for key, value in accepted_preferences(with_preferred(options)).items():
             setattr(self.state, key, value)
+        self.apply_every_option()
         self.state.persist()
-        self.apply_hires_portraits()
-        self.apply_ms3_characters()
-        self.apply_java_look()
-        self.apply_brew_08_backgrounds()
-        self.apply_hollywood_art()
-        self.apply_dsi()
-        self.apply_ch_portraits()
+
+    # The options with a method of their own (`apply_...`), which carries one to the open library and to a story left for the
+    # main menu. A story's other options are copied to it as it's entered again (start).
+    APPLIED = ('hires_portraits', 'ms3_characters', 'java_look', 'brew_08_backgrounds', 'hollywood_art', 'dsi', 'ch_portraits',
+               'sd_portraits', 'sd_tints', 'story_corrections', 'restore_sd_scenes', 'claire_powerups', 'claire_round_style',
+               'unlimited_hints', 'ch_dialogue')
+
+    def apply_every_option(self):
+        """Every option as the menu state now has it, in force at once: after Reset Settings, a sync or a restored backup
+        (audit MENU-1, 2026-12-28: SD Portraits and the tints stayed as they were in the stories until the game was opened
+        again, and On Demand kept its titles in the old Preferred Language)."""
+        for name in self.APPLIED:
+            getattr(self, 'apply_' + name)()
         self.sync_controller()
         self.menu_music_changed()
+        self.picker = None
 
     sync = None                     # LAN sync's flow (sync_flow.SyncFlow), once Sync Devices is used
 
@@ -1887,10 +1882,9 @@ class Application:
         names, name_sets = player.get('names'), player.get('name_sets')
         if isinstance(names, dict):
             state.names.clear()
-            state.names.update({str(key): str(value) for key, value in names.items()})
+            state.names.update(kept_names(names)[0])        # (what the app can read back: audit SYNC-15, 2026-12-28)
         if isinstance(name_sets, dict):
-            restored = {str(key): {str(k): str(v) for k, v in table.items()}
-                        for key, table in name_sets.items() if isinstance(table, dict)}
+            restored = kept_tables(name_sets)
             for table in state.name_sets.values():      # (in place: a live session shares its game's table)
                 table.clear()
             for key, table in restored.items():
@@ -1899,7 +1893,7 @@ class Application:
         if isinstance(player.get('stores'), dict) and hasattr(state, 'stores'):
             for table in state.stores.values():
                 table.clear()
-            for key, table in stores_from(player['stores']).items():
+            for key, table in kept_tables(player['stores'], kept_store).items():
                 state.stores.setdefault(key, {}).update(table)
         if hasattr(state, 'split_names'):
             # A backup from before each add-on game had its own names table is split as the library was (ROADMAP 3.69).
@@ -1934,12 +1928,9 @@ class Application:
         library was (MenuState.split_names)."""
         from types import SimpleNamespace
         from .menu import MenuState, read_lines, read_played, read_trophies
-        names = player.get('names') if isinstance(player.get('names'), dict) else {}
-        sets = player.get('name_sets') if isinstance(player.get('name_sets'), dict) else {}
-        backup = SimpleNamespace(library=state.library, names={str(k): str(v) for k, v in names.items()},
-                                 name_sets={str(key): {str(k): str(v) for k, v in table.items()}
-                                            for key, table in sets.items() if isinstance(table, dict)},
-                                 stores=stores_from(player['stores']) if isinstance(player.get('stores'), dict) else {},
+        backup = SimpleNamespace(library=state.library, names=kept_names(player.get('names'))[0],
+                                 name_sets=kept_tables(player.get('name_sets')),
+                                 stores=kept_tables(player.get('stores'), kept_store),
                                  names_split=player.get('names_split') is True)
         MenuState.split_names(backup)
         for key in scope.name_keys(state):
@@ -2613,8 +2604,7 @@ class Application:
             skin = own_skin(self.library.game_id, self.game_view['packs'])
             backdrop = own_backdrop(self.library.game_id, self.game_view['sub'])
         self.state.use_game(self.chooser_key, skin, backdrop, self.own_title_tune())
-        if self.library is not None:
-            self.library.ch_dialogue = self.state.ch_dialogue
+        self.apply_ch_dialogue()
 
     def addon_rows(self):
         """The add-on rows the main menu's Options may show for the game open (game_chooser.addon_rows)."""
@@ -4599,10 +4589,14 @@ class Application:
         self.state.arena_skin = self.game.arena_skin
         self.state.music_volume = round(self.game.music_volume * 100)
         self.state.sound_volume = round(self.game.sound_volume * 100)
-        self.state.persist()
-        if self.game.aspect_ratio != self.settings.aspect(self.fixed_window):
-            self.settings.set_aspect_ratio(self.game.aspect_ratio)     # the pause menu's General: this device's own
-            self.shape_window()
+        try:
+            self.state.persist()
+            if self.game.aspect_ratio != self.settings.aspect(self.fixed_window):
+                self.settings.set_aspect_ratio(self.game.aspect_ratio)     # the pause menu's General: this device's own
+                self.shape_window()
+        except OSError as error:            # (a full disk stopped the story: the option holds until the app closes)
+            logging.warning('Could not save the options: %s', error)
+            self.game._notice(NOT_SAVED)
 
     def unlock_warp_if_football_finished(self):
         """`SHSEngine::invokeEndOfGameMenu`: at the end of the episode with id 0 (Football Season) the tree's lock (+0x6490a) is cleared,

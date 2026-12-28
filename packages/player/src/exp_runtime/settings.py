@@ -9,6 +9,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import shutil
 import tempfile
 
 from .frame_shape import CHOICES as ASPECT_RATIOS, default as default_aspect
@@ -33,6 +34,7 @@ FOLDERS = ('backup_folder', 'export_folder')
 class AppSettings:
     def __init__(self, path=None):
         self.path = Path(path) if path is not None else user_data_directory() / 'settings.json'
+        self.warning = ''               # what the app tells the player about this file, once it's open
         self.check_for_updates = True
         self.preferences = {}           # shared game preferences (MenuState checks each value as it reads it)
         self.start_in = 'auto'
@@ -56,18 +58,30 @@ class AppSettings:
         self.all_episodes_sort = None
         try:
             data = json.loads(self.path.read_text(encoding='utf-8'))
-            if (not isinstance(data, dict) or data.get('version') != 1
-                    or type(data.get('check_for_updates')) is not bool):
+            version = data.get('version') if isinstance(data, dict) else None
+            if type(version) is not int or version < 1:
                 raise ValueError('Invalid application settings')
-            self.check_for_updates = data['check_for_updates']
         except FileNotFoundError:
             return
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, RecursionError) as error:
             # A damaged/unreadable preference must not silently re-enable
             # networking the player may have disabled.
             self.check_for_updates = False
             logging.warning('Could not read application settings: %s', error)
+            # (Until 2026-12-28 nothing was said, and the next change wrote the defaults over the only copy; audit SAVE-6.)
+            self.warning = "The app's settings were damaged and are back to their defaults. Check for Updates is off."
+            self._keep_copy('.corrupt')
             return
+        if type(data.get('check_for_updates')) is bool:
+            self.check_for_updates = data['check_for_updates']
+        else:
+            self.check_for_updates = False              # (the same: never on again by damage; the rest is read)
+            logging.warning('Damaged update preference in the application settings')
+            self.warning = "Part of the app's settings was damaged, so Check for Updates is off."
+            self._keep_copy('.corrupt')
+        if version > 1:
+            self.warning = "The app's settings come from a newer version. What this one doesn't know was left out."
+            self._keep_copy('.newer')
         # The rest is optional (older files have only the update check); a damaged value is left at its default.
         if isinstance(data.get('preferences'), dict):
             # (Skip Promos' value is a list of its kinds' names: menu.shared_preference checks it as it is read)
@@ -100,6 +114,14 @@ class AppSettings:
         from .episode_sorting import ALL_EPISODES_SORTS
         if data.get('all_episodes_sort') in ALL_EPISODES_SORTS:
             self.all_episodes_sort = data['all_episodes_sort']
+
+    def _keep_copy(self, suffix):
+        """The file as it is, kept beside it before the next change writes over it."""
+        try:
+            logging.warning('Kept a copy of the settings: %s',
+                            shutil.copyfile(self.path, self.path.with_name(self.path.name + suffix)))
+        except OSError as error:
+            logging.warning('Could not keep a copy of %s: %s', self.path, error)
 
     def set_all_episodes_sort(self, sort):
         """The All Episodes list's sort, remembered (ROADMAP 3.68)."""

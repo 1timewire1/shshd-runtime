@@ -555,20 +555,39 @@ class HdShell:
         """Whether the "SHS HD Backdrop" switch has a backdrop to show: SHS HD's own collage (resource 10)."""
         return True
 
+    def keep(self, **values):
+        """Options' new values, saved. One that can't be written (a full disk, a folder that's read-only) says so and goes
+        back to what it was, so a row never shows what isn't kept (audit MENU-2, 2026-12-28). Whether they were kept."""
+        state = self.app.state
+        before = {key: getattr(state, key) for key in values}
+        for key, value in values.items():
+            setattr(state, key, value)
+        try:
+            state.persist()
+        except OSError as error:
+            for key, value in before.items():
+                setattr(state, key, value)
+            self.app.message = f"That option couldn't be saved: {error.strerror or error}"
+            logging.warning('Could not save %s: %s', ', '.join(values), error)
+            return False
+        return True
+
     def set_volume(self, which, value):
         value = min(1.0, max(0.0, value))
         state = self.app.state
         key = 'music_volume' if which == 'music' else 'sound_volume'
         changed = round(value * 100) != getattr(state, key)
-        setattr(state, key, round(value * 100))
-        state.persist()
+        if not changed:
+            return
+        if not self.keep(**{key: round(value * 100)}):
+            self.drag = None                        # (let go of: every further step would say it again)
+            return
         self.app.menu_music_changed()
-        if changed:
-            # `SHSWidgetMenu::sliderChanged` previews (ui_sound.py), as in the pause menu (desktop.Desktop._set_volume).
-            if which == 'music' and state.music and value > 0:
-                self.app.ui_sound('MUSIC_SLIDER_SOUND', volume=value, when_idle=True)
-            elif which != 'music':
-                self.app.ui_sound('SOUND_SLIDER_SOUND', when_idle=True)
+        # `SHSWidgetMenu::sliderChanged` previews (ui_sound.py), as in the pause menu (desktop.Desktop._set_volume).
+        if which == 'music' and state.music and value > 0:
+            self.app.ui_sound('MUSIC_SLIDER_SOUND', volume=value, when_idle=True)
+        elif which != 'music':
+            self.app.ui_sound('SOUND_SLIDER_SOUND', when_idle=True)
 
     def choose(self, key, value):
         """A value picked on an option's choice page (desktop_pause_hd.CHOICE_NAMES)."""
@@ -577,64 +596,29 @@ class HdShell:
             self.app._attempt(lambda: self.app.settings.set_start_in(value))
         elif key == 'aspect_ratio':
             self.app._attempt(lambda: self.app.set_aspect_ratio(value))
-        elif key == 'preferred_language':
-            state.preferred_language = value
-            state.persist()
-            self.app.picker = None                      # the pickers' captions follow the language
-            self.app.apply_dsi()                        # ...and the add-ons' stories (the library and a paused episode)
-        elif key in ('controller_confirm', 'grid_controls', 'text_animation', 'text_size', 'autoplay_speed'):
-            setattr(state, key, value)
-            self.app._attempt(state.persist)
-            if key == 'controller_confirm':
-                self.app.sync_controller()
-        elif key == 'title_music':
-            state.title_music = value
-            self.app._attempt(state.persist)
-            self.app.play_menu_music()                  # the new tune at once, from its start
         elif key == 'backdrop':
             from .menu import backdrop_parts
-            state.hd_backdrop, state.ch_backdrop = backdrop_parts(value)    # (the side art follows at once)
-            self.app._attempt(state.persist)
-            if self.app.game is not None:
-                self.app.game.hd_backdrop, self.app.game.ch_backdrop = state.hd_backdrop, state.ch_backdrop
-        elif key == 'ch_dialogue':
-            state.ch_dialogue = value
-            self.app._attempt(state.persist)
-            self.app.apply_ch_dialogue()
-        elif key == 'bonus_scenes':
-            state.bonus_scenes = value
-            self.app._attempt(state.persist)
-            self.app.apply_bonus_scenes()
-        elif key == 'skip_ahead':
-            state.skip_ahead = value
-            self.app._attempt(state.persist)
-            self.app.apply_skip_ahead()
-        elif key == 'show_trophies':
-            state.show_trophies = value
-            self.app._attempt(state.persist)
-            self.app.apply_show_trophies()
-        elif key == 'sd_portraits':
-            state.sd_portraits = value
-            self.app._attempt(state.persist)
-            self.app.apply_sd_portraits()
-        elif key == 'claire_powerups':
-            state.claire_powerups = value
-            self.app._attempt(state.persist)
-            self.app.apply_claire_powerups()
-        elif key == 'claire_round_style':
-            state.claire_round_style = value
-            self.app._attempt(state.persist)
-            self.app.apply_claire_round_style()
-        elif key == 'title_look':
-            state.title_look = value                    # (the menu's art follows it at once: HdUi.look_source)
-            self.app._attempt(state.persist)
+            hd, ch = backdrop_parts(value)              # (the side art follows at once)
+            if self.keep(hd_backdrop=hd, ch_backdrop=ch) and self.app.game is not None:
+                self.app.game.hd_backdrop, self.app.game.ch_backdrop = hd, ch
         elif key == 'dsi_backgrounds' and value in DSI_BACKGROUNDS_NAMES:
             # Extras' DSi Backgrounds: Off, or on with its pixels Sharp or Smooth (desktop_pause_hd.DSI_BACKGROUNDS_NAMES).
-            state.dsi_backgrounds = value != 'off'
-            if value != 'off':
-                state.dsi_pixels = value
-            self.app._attempt(state.persist)
-            self.app.apply_dsi()
+            if self.keep(dsi_backgrounds=value != 'off', dsi_pixels=value if value != 'off' else state.dsi_pixels):
+                self.app.apply_dsi()
+        elif key in self.CHOSEN and self.keep(**{key: value}):
+            if key == 'preferred_language':
+                self.app.picker = None                  # the pickers' captions follow the language
+                self.app.apply_dsi()                    # ...and the add-ons' stories (the library and a paused episode)
+            elif self.CHOSEN[key]:
+                getattr(self.app, self.CHOSEN[key])()
+
+    # An option picked on a choice page -> what carries it further at once, if anything (the menu's own look follows the
+    # state as it's drawn: HdUi.look_source). Title Screen Music's plays the new tune from its start.
+    CHOSEN = dict(preferred_language=None, controller_confirm='sync_controller', grid_controls=None, text_animation=None,
+                  text_size=None, autoplay_speed=None, title_music='play_menu_music', ch_dialogue='apply_ch_dialogue',
+                  bonus_scenes='apply_bonus_scenes', skip_ahead='apply_skip_ahead', show_trophies='apply_show_trophies',
+                  sd_portraits='apply_sd_portraits', claire_powerups='apply_claire_powerups',
+                  claire_round_style='apply_claire_round_style', title_look=None)
 
     def toggle(self, which):
         if which.startswith('sync_'):
@@ -646,8 +630,8 @@ class HdShell:
             self.app.ui_sound('CLICK_SOUND')
             return
         state = self.app.state
-        setattr(state, which, not getattr(state, which))
-        state.persist()
+        if not self.keep(**{which: not getattr(state, which)}):
+            return
         if which in ('limited_animations', 'dark_mode'):
             self.app.apply_limited_animations()
         if which == 'hires_portraits':
@@ -1031,47 +1015,21 @@ class HdShell:
             # Skip Promos' page: the kind picked switches, and the page stays (desktop_pause_hd.MULTI_CHOICES).
             from .promo_lines import toggled
             state = self.app.state
-            state.skip_promos = toggled(state.skip_promos, command[2])
-            self.app._attempt(state.persist)
-            if self.app.game is not None:
+            if self.keep(skip_promos=toggled(state.skip_promos, command[2])) and self.app.game is not None:
                 self.app.game.skip_promos = state.skip_promos
         elif kind == 'pause_cycle' and len(command) > 2:
             self.choose(command[1], command[2])
             self.pause.back()                           # a choice page: back to its option's page
-        elif kind == 'pause_cycle' and command[1] == 'preferred_language':
-            state = self.app.state
-            self.choose('preferred_language', TITLE_LANGUAGES[(TITLE_LANGUAGES.index(state.preferred_language) + 1)
-                                                              % len(TITLE_LANGUAGES)])
-        elif kind == 'pause_cycle' and command[1] == 'controller_confirm':
-            state = self.app.state
-            state.controller_confirm = 'east' if state.controller_confirm == 'south' else 'south'
-            self.app._attempt(state.persist)
-            self.app.sync_controller()
-        elif kind == 'pause_cycle' and command[1] == 'grid_controls':
-            state = self.app.state
-            state.grid_controls = 'hold' if state.grid_controls == 'tap' else 'tap'
-            self.app._attempt(state.persist)
-        elif kind == 'pause_cycle' and command[1] == 'autoplay_speed':
-            from .menu import AUTOPLAY_SPEEDS
-            state = self.app.state
-            current = state.autoplay_speed if state.autoplay_speed in AUTOPLAY_SPEEDS else 'normal'
-            state.autoplay_speed = AUTOPLAY_SPEEDS[(AUTOPLAY_SPEEDS.index(current) + 1) % len(AUTOPLAY_SPEEDS)]
-            self.app._attempt(state.persist)
-        elif kind == 'pause_cycle' and command[1] == 'text_size':
-            sizes, state = tuple(text_size.SIZES), self.app.state
-            state.text_size = sizes[(sizes.index(state.text_size) + 1) % len(sizes)]
-            self.app._attempt(state.persist)
-        elif kind == 'pause_cycle' and command[1] == 'text_animation':
+        elif kind == 'pause_cycle' and command[1] in ('preferred_language', 'controller_confirm', 'grid_controls',
+                                                      'autoplay_speed', 'text_size', 'text_animation', 'skip_ahead'):
+            # A row stepped to its next value
             from .dialogue_animation import TEXT_ANIMATIONS
-            state = self.app.state
-            state.text_animation = TEXT_ANIMATIONS[(TEXT_ANIMATIONS.index(state.text_animation) + 1) % len(TEXT_ANIMATIONS)]
-            self.app._attempt(state.persist)
-        elif kind == 'pause_cycle' and command[1] == 'skip_ahead':
-            from .menu import SKIP_AHEAD_MODES
-            state = self.app.state
-            state.skip_ahead = SKIP_AHEAD_MODES[(SKIP_AHEAD_MODES.index(state.skip_ahead) + 1) % len(SKIP_AHEAD_MODES)]
-            self.app._attempt(state.persist)
-            self.app.apply_skip_ahead()
+            from .menu import AUTOPLAY_SPEEDS, SKIP_AHEAD_MODES
+            values = dict(preferred_language=TITLE_LANGUAGES, controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'),
+                          autoplay_speed=AUTOPLAY_SPEEDS, text_size=tuple(text_size.SIZES), text_animation=TEXT_ANIMATIONS,
+                          skip_ahead=SKIP_AHEAD_MODES)[command[1]]
+            current = getattr(self.app.state, command[1])
+            self.choose(command[1], values[(values.index(current if current in values else values[0]) + 1) % len(values)])
         elif kind == 'pause_cycle' and command[1] in ('backup_folder', 'export_folder'):
             self.app.choose_folder(command[1])
         elif kind == 'pause_cycle' and command[1] == 'aspect_ratio':
@@ -1192,13 +1150,13 @@ class HdShell:
             return
         if number == 0:                                   # "Play with sound?" -> No
             state.music = state.sound = False
-            state.persist()
+            self.app._attempt(state.persist)     # (not saved: it holds until the app closes)
         elif number in (2, 3):                            # Yes
             state.music = state.sound = True
-            state.persist()
+            self.app._attempt(state.persist)
         elif number == 4:                                 # "Continue playing your music?" -> Yes: keep the other app's
             state.music, state.sound = False, True
-            state.persist()
+            self.app._attempt(state.persist)
         elif number == 1:                                 # the answer is in: on to the EA flash
             self.stack.clear()
             self.stage, self.flash_age = 'flash', 0.0
@@ -1213,7 +1171,7 @@ class HdShell:
             self.stack.queue(self.ENABLE_MENU if state.logging_disabled else self.DISABLE_MENU)
         elif number in (19, 20):
             state.logging_disabled = number == 19
-            state.persist()
+            self.app._attempt(state.persist)
         elif number == 18:                                # "Exit Game?" -> Yes: open the link in the browser
             self.stack.clear()
             if self.link:

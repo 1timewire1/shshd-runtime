@@ -135,7 +135,7 @@ class StoreFileTests(unittest.TestCase):
             self.assertEqual((again.store_for(hss), again.store_for(smartphone)), ({7: 2}, {7: -3}))
             data['stores'] = {'new_rules': {'seven': 2}}
             (Path(directory) / 'player.json').write_text(json.dumps(data), encoding='utf-8')
-            self.assertIn('Invalid saved stores', MenuState(library).warning)
+            self.assertIn('1 damaged entry', MenuState(library).warning)
 
     def test_reset_names_and_choices_empties_the_stores_in_place(self):
         from exp_runtime.application import Application
@@ -153,7 +153,9 @@ class StoreFileTests(unittest.TestCase):
             self.assertIn('choices', text)
 
     def test_backups_and_syncs_carry_the_stores(self):
-        from exp_runtime.application import stores_data, stores_from
+        from exp_runtime.application import stores_data
+        from exp_runtime.menu import kept_store, kept_tables
+        stores_from = lambda data: kept_tables(data, kept_store)
         stores = {'hss': {7: 2, -4: 1}, '': {}}
         data = stores_data(stores)
         self.assertEqual(data, {'hss': {'7': 2, '-4': 1}})              # (empty tables left out)

@@ -32,6 +32,15 @@
 
 ### Fixed
 
+- One damaged entry in a game's saved names or options costs that entry alone, not every name (or the trophies and finished
+  marks with them), and names brought by a Sync or a backup are checked the same way. The app says so and keeps a copy of the file beside it.
+- A damaged app settings file is kept as a copy, and the app says its options are back to their defaults. A file from a newer
+  version is read as far as this one knows it, with a copy kept.
+- Reset Settings, a Sync and a restored backup reach the stories at once: SD Portraits, SD Background Tints and the Claire Hart
+  round options could stay as they were until the game was opened again.
+- An option that can't be saved (a full disk) goes back to what it was, with a message. Changing one in a story's pause menu
+  no longer stops the story.
+- Two stored names made of each other can no longer freeze the app.
 - PC, Mac and Linux: the app opens once at a time. A second copy opened by accident saved its settings, names, trophies and
   read lines over the first one's; it says the app is already open and closes now.
 - An error nobody expected no longer closes the app. It shows a message and the app stays open; in a story it stops on

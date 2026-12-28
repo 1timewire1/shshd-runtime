@@ -545,6 +545,18 @@ error of a type no narrower handler lists becomes a message, or stops the story 
 
 Keep catching known errors where they happen: the net is for what was missed, and it ends the player's step.
 
+### Names, options and their files (this fork, 2026-12-28)
+
+- `player.json` and `settings.json` are read entry by entry. What can't be kept is left out (`menu.kept_names`, `kept_store`,
+  `kept_tables`; `PLAYER_FILE_CHECKS` for the options), counted in `warning`, and the file is copied to `.corrupt` first. The
+  same functions check what Sync and Restore bring, and what `persist` writes, so the app never writes what it can't read.
+- A `version` above 1 is read as far as it's known and copied to `.newer`.
+- Stored keys needn't start with `$` (Secret in the Shadows' journal, `Love Machine`): only their length is limited. A line its
+  names would make longer than `engine.MAX_TEXT` raises `VMError`.
+- `Application.apply_every_option` carries every option to the open library and a story left for the main menu. A new option the
+  library reads needs its `apply_` method in `Application.APPLIED`; a test compares it with what `open_library` sets.
+- `HdShell.keep` saves an option or puts the old value back. The start windows' answers (sound, usage sharing) hold without it.
+
 ### One copy at a time (this fork, 2026-12-28)
 
 `single_copy.py`, desktop only (`application.main`). The running copy holds a system lock on `shshd-runtime.lock` in its data

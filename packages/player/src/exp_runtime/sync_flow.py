@@ -408,20 +408,19 @@ class SyncFlow:
         (added to the receiver's) and options (those this app knows, outside DEVICE_OPTIONS), into `state` (the open
         library's by default). With a game's `scope` (a sync sent from inside a game; ROADMAP 3.69), that game's part
         alone: its names tables and stores, its episodes' marks, its own settings for its options."""
+        from .menu import kept_names, kept_store, kept_tables
         app = self.app
         state = state if state is not None else app.state
         if scope is not None and not scope.whole:
             player = self.scoped(player, state, scope)
         names, name_sets = player.get('names'), player.get('name_sets')
         if isinstance(names, dict):
-            state.names.update({str(key): str(value) for key, value in names.items()})
+            state.names.update(kept_names(names)[0])     # (what the app can read back: audit SYNC-15)
         if isinstance(name_sets, dict):
-            for key, table in name_sets.items():
-                if isinstance(table, dict):
-                    state.name_sets.setdefault(str(key), {}).update({str(k): str(v) for k, v in table.items()})
+            for key, table in kept_tables(name_sets).items():
+                state.name_sets.setdefault(key, {}).update(table)
         if isinstance(player.get('stores'), dict) and hasattr(state, 'stores'):
-            from .application import stores_from
-            for key, table in stores_from(player['stores']).items():       # (the sender's values win, as names do)
+            for key, table in kept_tables(player['stores'], kept_store).items():       # (the sender's values win, as names do)
                 state.stores.setdefault(key, {}).update(table)
         if hasattr(state, 'split_names'):
             state.split_names()             # (an older sender's case journals go to their game's table: ROADMAP 3.69)
@@ -496,6 +495,7 @@ class SyncFlow:
         app._attempt(lambda: app.settings.set_game_preferences(scope.key, values))
         if app.library is not None and getattr(app, 'chooser_key', None) == scope.key:
             app.use_game_preferences()
+            app.apply_every_option()
 
     def stop(self):
         """Leave sync: the ear, the waiting room and any session closed, the receiver's stage removed."""

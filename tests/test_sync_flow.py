@@ -115,7 +115,7 @@ class SyncFlowTests(unittest.TestCase):
         app = app_with(self.root, finished={'k'})
         app.settings = SimpleNamespace(set_game_preferences=Mock())
         app._attempt = lambda operation: operation()
-        app.chooser_key, app.use_game_preferences = 'shs/nr', Mock()
+        app.chooser_key, app.use_game_preferences, app.apply_every_option = 'shs/nr', Mock(), Mock()
         app.state.name_set = lambda record: 'nr'
         scope = DataScope(key='shs/nr', title='New Rules', whole=False, keep=lambda record: True, records=({'id': 'n'},),
                           ids=frozenset({'n'}), packs=frozenset({31300}))
@@ -130,6 +130,7 @@ class SyncFlowTests(unittest.TestCase):
         key, values = app.settings.set_game_preferences.call_args.args
         self.assertEqual((key, values.get('title_music'), 'autoplay' in values), ('shs/nr', 'nr', False))
         app.use_game_preferences.assert_called_once()
+        app.apply_every_option.assert_called_once()                              # (in force in the open library too)
 
     def test_a_receiver_takes_the_games_it_has_names_those_it_lacks_and_wants_only_what_it_lacks(self):
         app = app_with(self.root)

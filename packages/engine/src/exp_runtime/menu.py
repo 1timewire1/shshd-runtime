@@ -120,6 +120,51 @@ def manifest_key(value):
 
 MAX_NAMES = 4096               # player.json `names`: far more keys than the whole library writes
 MAX_STORE = 4096                # numbers in one game's store (HSS_HU_PLAN.md H2)
+# (Short: the message window shows four lines, and the app's own settings may have one to add. The log names the copy kept.)
+NEWER_FILE = "This game's names and options come from a newer version. What this one doesn't know was left out."
+
+
+def _is_bool(value):
+    return type(value) is bool
+
+
+# player.json's options whose damage is counted (the others are checked as they're read, and just left at their defaults)
+PLAYER_FILE_CHECKS = dict({key: _is_bool for key in (
+    'music', 'sound', 'choice_hints', 'skip_minigames', 'skip_ad_intros', 'skip_upsell_intros', 'autoplay',
+    'disable_choice_timer', 'vibration')},
+    skip_promos=lambda value: isinstance(value, list), selected=lambda value: isinstance(value, (str, type(None))),
+    order=lambda value: value in ('episode', 'title'), title_language=lambda value: value in TITLE_LANGUAGES)
+
+
+def kept_names(table):
+    """A names table (player.json's, another device's, a backup's) as this app keeps one, and how many entries it left out:
+    what isn't text, an empty or overlong key, an overlong value, and any past MAX_NAMES."""
+    if not isinstance(table, dict):
+        return {}, 1
+    good = {}
+    for key, value in table.items():
+        if len(good) < MAX_NAMES and isinstance(key, str) and isinstance(value, str) and 0 < len(key) <= 255 \
+                and len(value) <= 32767:
+            good[key] = value
+    return good, len(table) - len(good)
+
+
+def kept_store(table):
+    """The same for a game's store: {key: number}, its keys text in JSON."""
+    if not isinstance(table, dict):
+        return {}, 1
+    good = {}
+    for key, value in table.items():
+        if len(good) < MAX_STORE and type(value) is int and re.fullmatch('-?[0-9]{1,5}', str(key)) \
+                and -32768 <= int(key) <= 32767:
+            good[int(key)] = value
+    return good, len(table) - len(good)
+
+
+def kept_tables(tables, keep=kept_names):
+    """Every table of a `name_sets` or (kept_store) `stores`, what can't be kept left out."""
+    return {key: keep(table)[0] for key, table in tables.items() if isinstance(key, str) and isinstance(table, dict)} \
+        if isinstance(tables, dict) else {}
 
 # The preferences both games share (owner, 2026-10-29): Options' switches, sliders and the Preferred Language,
 # kept app-wide (the player's settings.AppSettings) as well as in each library's player.json. Game data stays per
@@ -354,21 +399,18 @@ class MenuState:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding='utf-8'))
-                if (not isinstance(data, dict) or data.get('version') != 1
-                        or type(data.get('music')) is not bool or type(data.get('sound')) is not bool
-                        or type(data.get('choice_hints', False)) is not bool
-                        or type(data.get('skip_minigames', False)) is not bool
-                        or type(data.get('skip_ad_intros', False)) is not bool
-                        or type(data.get('skip_upsell_intros', False)) is not bool
-                        or not isinstance(data.get('skip_promos', []), list)
-                        or type(data.get('autoplay', False)) is not bool
-                        or type(data.get('disable_choice_timer', False)) is not bool
-                        or type(data.get('vibration', False)) is not bool
-                        or not isinstance(data.get('selected'), (str, type(None)))
-                        or data.get('order', 'episode') not in ('episode', 'title')
-                        or data.get('title_language', 'en') not in TITLE_LANGUAGES):
+                version = data.get('version') if isinstance(data, dict) else None
+                if type(version) is not int or version < 1:
                     raise ValueError('Invalid player preferences')
-                self.music, self.sound, self.selected = data['music'], data['sound'], data['selected']
+                newer, left_out = version > 1, 0
+                # A damaged option goes back to its default and the rest is read (audit SAVE-5, 2026-12-28: the whole file
+                # was refused, its names, trophies and finished marks with it).
+                for key, good in PLAYER_FILE_CHECKS.items():
+                    if key in data and not good(data[key]):
+                        del data[key]
+                        left_out += 1
+                self.music, self.sound = data.get('music', self.music), data.get('sound', self.sound)
+                self.selected = data.get('selected')
                 self.order = data.get('order', 'episode')
                 for key in ('music_volume', 'sound_volume'):
                     if type(data.get(key)) is int and 0 <= data[key] <= 100:
@@ -489,33 +531,29 @@ class MenuState:
                 self.skip_promos = list(migrated(data))     # (a file from before Skip Promos: its two switches)
                 self.autoplay = data.get('autoplay', False)
                 self.disable_choice_timer = data.get('disable_choice_timer', False)
-                names = data.get('names', {})
-                if (not isinstance(names, dict) or len(names) > MAX_NAMES
-                        or any(not isinstance(k, str) or not isinstance(v, str) or not 0 < len(k) <= 255
-                               or len(v) > 32767 for k, v in names.items())):
-                    raise ValueError('Invalid saved names')
+                # (entry by entry: one bad name used to empty every game's names and stores; audit SAVE-5, 2026-12-28)
+                names, bad = kept_names(data.get('names', {}))
                 self.names.update(names)
-                sets = data.get('name_sets', {})
-                if not isinstance(sets, dict) or any(
-                        not isinstance(table, dict) or len(table) > MAX_NAMES
-                        or any(not isinstance(k, str) or not isinstance(v, str) or not 0 < len(k) <= 255
-                               or len(v) > 32767 for k, v in table.items()) for table in sets.values()):
-                    raise ValueError('Invalid saved name sets')
-                self.name_sets.update({key: dict(table) for key, table in sets.items()})
-                stores = data.get('stores', {})
-                if not isinstance(stores, dict) or any(
-                        not isinstance(table, dict) or len(table) > MAX_STORE
-                        or any(not isinstance(k, str) or not k.lstrip('-').isdigit() or not -32768 <= int(k) <= 32767
-                               or type(v) is not int for k, v in table.items()) for table in stores.values()):
-                    raise ValueError('Invalid saved stores')
-                self.stores.update({str(key): {int(k): v for k, v in table.items()} for key, table in stores.items()})
+                left_out += bad
+                for table, keep, into in ((data.get('name_sets', {}), kept_names, self.name_sets),
+                                          (data.get('stores', {}), kept_store, self.stores)):
+                    if not isinstance(table, dict):
+                        left_out += 1
+                        continue
+                    for key, entries in table.items():
+                        into[key], bad = keep(entries)
+                        left_out += bad
                 self.names_split = data.get('names_split') is True
-            except (ValueError, OSError) as error:
+                if newer:
+                    self.warning = NEWER_FILE
+                    self._keep_copy('.newer')
+                elif left_out:
+                    self.warning = (f'{left_out} damaged entr{"ies" if left_out != 1 else "y"} in the saved names and options '
+                                    f'{"were" if left_out != 1 else "was"} left out.')
+                    self._keep_copy('.corrupt')
+            except (ValueError, OSError, RecursionError) as error:
                 self.warning = f'Could not read preferences: {error}'
-                try:                            # (the names, trophies and lines read in it: the next save writes over it)
-                    shutil.copyfile(self.path, self.path.with_name(self.path.name + '.corrupt'))
-                except OSError as failed:
-                    logging.warning('Could not keep a copy of %s: %s', self.path, failed)
+                self._keep_copy('.corrupt')     # (the names, trophies and lines read in it: the next save writes over it)
         try:
             self.split_names()                  # (once per library: each add-on game its own names table)
         except Exception as error:              # (a manifest that can't be read: the tables stay as they were)
@@ -534,6 +572,14 @@ class MenuState:
             default = next((e for e in library.episodes if (e.get('pack_id'), e.get('episode_id')) == preferred),
                            library.episodes[0])
             self.selected = max(saved)[1] if saved else default['id']
+
+    def _keep_copy(self, suffix):
+        """The preferences file as it is, kept beside it before the next save writes over it."""
+        try:
+            logging.warning('Kept a copy of the preferences: %s',
+                            shutil.copyfile(self.path, self.path.with_name(self.path.name + suffix)))
+        except OSError as error:
+            logging.warning('Could not keep a copy of %s: %s', self.path, error)
 
     def _preference_defaults(self):
         """Every preference at its default (Data Management's Reset Settings takes the shared ones from here:
@@ -838,9 +884,10 @@ class MenuState:
                     skip_sound_prompt=self.skip_sound_prompt, controller_confirm=self.controller_confirm,
                     grid_controls=self.grid_controls, text_animation=self.text_animation,
                     limited_animations=self.limited_animations, dark_mode=self.dark_mode, text_size=self.text_size,
-                    names=self.names,      # in the order written: replacement walks the table in that order
-                    name_sets=self.name_sets, names_split=self.names_split,
-                    stores={key: {str(k): v for k, v in table.items()} for key, table in self.stores.items() if table})
+                    # In the order written: replacement walks the table in that order. (As they can be read back: a script
+                    # may store under any text, an empty one too.)
+                    names=kept_names(self.names)[0], name_sets=kept_tables(self.name_sets), names_split=self.names_split,
+                    stores={key: table for key, table in kept_tables(self.stores, kept_store).items() if table})
         temporary = None
         try:
             with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=self.library.directory,

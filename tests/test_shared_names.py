@@ -111,7 +111,7 @@ class SharedNamesTests(unittest.TestCase):
 
 
 class PlayerFileTests(unittest.TestCase):
-    def test_names_persist_in_player_json_and_bad_tables_are_refused(self):
+    def test_names_persist_in_player_json_and_a_bad_entry_is_left_out(self):
         with tempfile.TemporaryDirectory() as directory:
             record = dict(id='a' * 64, pack_id=5, episode_id=9, titles=['t'] * 5, name='x.exp')
             library = SimpleNamespace(directory=Path(directory), episodes=[record], select=lambda selector: record,
@@ -128,7 +128,7 @@ class PlayerFileTests(unittest.TestCase):
             path.write_text(json.dumps(data), encoding='utf-8')
             again = MenuState(library)
             self.assertEqual(again.names, {})
-            self.assertIn('Invalid saved names', again.warning)
+            self.assertIn('1 damaged entry', again.warning)
 
     def test_a_translated_games_names_are_its_own_and_persist(self):
         # New Rules' Dancing Queen and the smartphone Homecoming Queen both write `$Emily`: each game keeps its own.

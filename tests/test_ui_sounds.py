@@ -164,6 +164,7 @@ class MainMenuUiSoundTests(unittest.TestCase):
                 state = SimpleNamespace(sound=False, music=True, sound_volume=100, music_volume=100,
                                         choice_hints=True, persist=Mock())
                 shell = SimpleNamespace(app=Mock(state=state))
+                shell.keep = lambda **values: HdShell.keep(shell, **values)
                 HdShell.toggle(shell, 'choice_hints')
                 HdShell.toggle(shell, 'sound')
                 self.assertEqual(shell.app.ui_sound.call_args_list,      # ui_sound itself obeys the Sound switch

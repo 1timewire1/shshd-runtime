@@ -52,6 +52,8 @@ from .dt_state import CLEARED_WITH_CHARACTER, read_state
 from .dtview_faceplace import DTView, FaceplaceToast, FaceplaceWall
 from .vm import KiwiVM, StopKind, VMError, VMStop, signed16
 
+MAX_TEXT = 32767         # the longest text a line's names may make of it (a stored name's own limit)
+
 
 # How long the poll's "Loading / Please wait..." bar shows before the failed download returns 0 to the script (the app waits for the
 # network to fail, which takes as long as it takes; this is a fixed stand-in).
@@ -718,6 +720,10 @@ class EngineState:
                         value = self._twin(value)
                     if key in value:
                         raise VMError(f'self-referencing text substitution {key!r}')
+                    # shshd-runtime (audit VM-03, 2026-12-28): two names made of several of each other are a new, longer
+                    # text each round, which the check for a repeat never sees: it filled the memory.
+                    if len(text) + text.count(key) * (len(value) - len(key)) > MAX_TEXT:
+                        raise VMError('text substitution too long')
                     text = text.replace(key, value)
                     changed = True
             if not changed:
