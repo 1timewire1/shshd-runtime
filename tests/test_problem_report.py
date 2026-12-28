@@ -53,6 +53,20 @@ class ContentsTests(unittest.TestCase):
         state = SimpleNamespace(names={'$USR': 'Pat', '$X': ''}, name_sets={'nr': {'$Date': 'Sam'}})
         self.assertEqual(problem_report.typed_names(state), {'Pat': '$USR', 'Sam': '$Date'})
 
+    def test_the_stories_own_words_and_names_stay_readable(self):
+        own = {'$ZOE': 'Zoe', '$BREWNAME1': 'You', '$BREWNAME2': 'Bus Stop', '$his': 'his', '$x': 'Her', '$DPTS': '95', '$USR': 'Jenny'}
+        self.assertEqual(problem_report.typed_names(SimpleNamespace(names=own, name_sets={}), {('$USR', 'Jenny')}), {})
+        typed = {'$ZOE': 'Pat', '$USR': 'Jane', '$CAT_NAME': 'Rex '}
+        self.assertEqual(problem_report.typed_names(SimpleNamespace(names=typed, name_sets={}), {('$USR', 'Jenny')}),
+                         {'Pat': '$ZOE', 'Jane': '$USR', 'Rex': '$CAT_NAME'})
+
+    def test_every_games_default_names_are_known(self):
+        from exp_runtime.games import GAMES
+        for game_id, game in GAMES.items():
+            found = problem_report.default_names(SimpleNamespace(game_id=game_id))
+            self.assertEqual(len(found) > 0, bool(getattr(game, 'PLAYER_NAMES', {})), game_id)
+        self.assertEqual(problem_report.default_names(None), set())
+
     def test_the_report_tells_where_the_story_is_without_the_names(self):
         session = SimpleNamespace(
             resources=SimpleNamespace(record=dict(titles=['An Episode'], id='ab' * 32, pack_id=5, episode_id=2)), scene=7,

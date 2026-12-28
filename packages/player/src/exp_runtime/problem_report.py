@@ -55,10 +55,30 @@ def scrubbed(text):
     return EMAILS.sub('<email>', ADDRESSES.sub('<address>', text))
 
 
-def typed_names(state):
-    """{name: its key} of the names the player typed, in any of the games' tables."""
+# What the stories keep in the names' tables themselves (reference NAMES_MAP): their bookkeeping, and words, not names.
+STORY_KEYS = ('$BREW', '$SHW')
+STORY_WORDS = {'you', 'he', 'him', 'his', 'she', 'her', 'hers', 'they', 'them', 'their', 'guy', 'girl', 'boy', 'man', 'woman'}
+
+
+def typed_names(state, defaults=()):
+    """{name: its key} of the names the player may have typed, in any of the games' tables. A game's own ("Zoe" for $ZOE;
+    `defaults`: (key, name) pairs) and the words the stories keep there stay readable; anything in doubt counts as typed."""
     tables = [getattr(state, 'names', None) or {}, *(getattr(state, 'name_sets', None) or {}).values()]
-    return {value: key for table in tables for key, value in table.items() if isinstance(value, str) and len(value) > 1}
+    found = {}
+    for table in tables:
+        for key, value in table.items():
+            value = value.strip() if isinstance(value, str) else ''
+            if not (len(value) < 2 or key.startswith(STORY_KEYS) or value.lower() in STORY_WORDS or value.lower() == key[1:].lower()
+                    or (key, value) in defaults or not any(char.isalpha() for char in value)):
+                found[value] = key
+    return found
+
+
+def default_names(library):
+    """(key, name) of the names the open game gives its characters where the player typed none."""
+    from .games import GAMES
+    listed = getattr(GAMES.get(getattr(library, 'game_id', None)), 'PLAYER_NAMES', {})
+    return {(key, default) for names in listed.values() for key, default, _label in names}
 
 
 def without_names(text, names):
@@ -152,7 +172,7 @@ def _tried(what, work, default):
 def build(app, folder, comment='', picture=None):
     """The report, as it is sent. `picture`: a JPEG's bytes, or None. `folder`: the app's data folder (its log's)."""
     game, library = getattr(app, 'game', None), getattr(app, 'library', None)
-    names = _tried('names', lambda: typed_names(getattr(app, 'state', None)), {})
+    names = _tried('names', lambda: typed_names(getattr(app, 'state', None), default_names(library)), {})
     story = _tried('place in the story', lambda: story_place(game, names), {}) if game is not None else {}
     window = _tried('window size', lambda: list(app.window.get_size()), None)
     report = dict(v=1, id=uuid.uuid4().hex, time=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
