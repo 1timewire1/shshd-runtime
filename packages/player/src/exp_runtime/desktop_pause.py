@@ -73,15 +73,16 @@ class PauseRenderer:
         # SHSWidgetMenu::solveMetrics centers the system menu in 480 pixels;
         # UIKit heightForRowAtIndexPath returns 44 for these ordinary rows.
         header, footer = self.bank.layouts[33].height, self.bank.layouts[36].height
-        top = (480 - header - 44 * len(entries) - footer) // 2
+        high = min(44, (480 - header - footer) // len(entries))         # (this player's rows can be more than fit at 44)
+        top = (480 - header - high * len(entries) - footer) // 2
         self.canvas.fill((0, 0, 0, 0))
         self.layout(33, Rect(9, top, 302, header))
         heading = self.bank.rectangle(33, 2, Rect(9, top, 302, header))
         self.label(self.strings[9] if title is None else title, heading, 'ArialRoundedMTBold28', 28, center=True)
         buttons = []
         for index, (label, command) in enumerate(entries):
-            y = top + header + index * 44
-            row = Rect(9, y, 302, 44)
+            y = top + header + index * high
+            row = Rect(9, y, 302, high)
             # Native table cells occupy the 296px interior. Stretching their
             # art to the 302px outer box painted over its three-pixel borders.
             color = row_colors.get(command) if row_colors else None
@@ -91,16 +92,16 @@ class PauseRenderer:
             else:
                 color = ((170, 225, 249, 243) if pressed == command else
                          (255, 242, 255, 239) if index % 2 else (239, 239, 249, 239))
-            pygame.draw.rect(self.canvas, color, (12, y, 296, 44))
+            pygame.draw.rect(self.canvas, color, (12, y, 296, high))
             edge = self.art.frame(16, 74)
             for x, source in ((9, 0), (308, 299)):
                 border = edge.subsurface((source, 0, 3, 1))
-                self.canvas.blit(pygame.transform.scale(border, (3, 44)), (x, y))
+                self.canvas.blit(pygame.transform.scale(border, (3, high)), (x, y))
             image = self.art.frame(16, 75)
             self.canvas.blit(pygame.transform.scale(image, (296, 1)), (12, y))
-            self.label(label, Rect(27, y + 3, 266, 38), 'ArialRoundedMTBold14', 14)
+            self.label(label, Rect(27, y + 3, 266, high - 6), 'ArialRoundedMTBold14', 14)
             buttons.append((pygame.Rect(row.x, row.y, row.width, row.height), command))
-        self.layout(36, Rect(9, top + header + 44 * len(entries), 302, footer), frames={74, 79})
+        self.layout(36, Rect(9, top + header + high * len(entries), 302, footer), frames={74, 79})
         if closing:
             pass
         elif self.ios:
