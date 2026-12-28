@@ -35,6 +35,30 @@ TABLES = ('lines', 'context', 'menu', 'words')
 OFF = 'off'
 
 
+# A translation's text is Windows-1252 in the games it comes from, and the engine lays out Latin-1 alone: a line with one
+# of these stopped the story (14 lines of SHS '11's Italian end in the one-character ellipsis; found 2026-12-27).
+LATIN1 = {'\u0153': 'oe', '\u0152': 'OE', '\u2026': '...', '\u2019': "'", '\u2018': "'", '\u201c': '"', '\u201d': '"',
+          '\u2013': '-', '\u2014': '-', '\u20ac': 'EUR'}
+
+
+def latin1(text):
+    """`text` in the characters the engine draws (a character with no stand-in becomes `?`)."""
+    if text.isascii():
+        return text
+    for character, written in LATIN1.items():
+        text = text.replace(character, written)
+    return text.encode('latin-1', 'replace').decode('latin-1')
+
+
+def drawable(value):
+    """A table's texts through latin1, its keys as they are."""
+    if isinstance(value, str):
+        return latin1(value)
+    if isinstance(value, dict):
+        return {key: drawable(entry) for key, entry in value.items()}
+    return [drawable(entry) for entry in value] if isinstance(value, list) else value
+
+
 def _texts(value, codes, where):
     if not isinstance(value, dict) or not value or not set(value) <= codes or not all(
             isinstance(text, str) for text in value.values()):
@@ -79,7 +103,7 @@ def normalize(record):
 
 def languages_bytes(record):
     """Resource 6's payload for `record` (format and version added)."""
-    record = normalize(dict(record, format=FORMAT, version=VERSION))
+    record = drawable(normalize(dict(record, format=FORMAT, version=VERSION)))
     return MAGIC + gzip.compress(json.dumps(record, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), mtime=0)
 
 
@@ -91,7 +115,7 @@ def episode_languages(archive):
     if not data.startswith(MAGIC):
         return None
     try:
-        return normalize(json.loads(gzip.decompress(data[len(MAGIC):])))
+        return drawable(normalize(json.loads(gzip.decompress(data[len(MAGIC):]))))
     except (ValueError, UnicodeError, RecursionError, OSError, EOFError) as error:
         raise ContentError(f'Invalid episode languages record: {error}') from error
 

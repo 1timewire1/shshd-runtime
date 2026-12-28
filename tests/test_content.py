@@ -256,6 +256,20 @@ class ImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ContentError, 'Invalid content path'):
             ContentLibrary(target)
 
+    def test_an_episode_cannot_name_a_file_outside_the_library(self):
+        """Another device's library arrives with its list as sent: deleting that "episode" deleted the file it named."""
+        target = self.root / 'library'
+        episode = self.root / 'second.exp'
+        episode.write_bytes(archive({1: metadata('Another episode'), 25001: program(0x33).to_bytes()}))
+        manifest = import_game(self.apk, [episode], target)
+        record = next(e for e in manifest['episodes'] if e['name'] == 'second.exp')
+        for path in ('../second.exp', str(episode), 'library.json', f"content/{'0' * 64}.exp", None):
+            with self.subTest(path=path):
+                record['file'] = path
+                (target / 'library.json').write_text(json.dumps(manifest))
+                with self.assertRaisesRegex(ContentError, 'Invalid episode entry'):
+                    ContentLibrary(target)
+
     def test_corrupt_lazy_asset_reports_content_error(self):
         target = self.root / 'library'
         import_game(self.apk, [], target)

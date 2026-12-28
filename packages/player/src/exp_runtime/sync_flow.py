@@ -241,8 +241,8 @@ class SyncFlow:
     def choose(self, key):
         """A receiver's row: connect, and send once both people have said yes."""
         index = int(key.split(':', 1)[1])
-        if index >= len(self.devices):
-            return
+        if index >= len(self.devices) or self.finder is None:
+            return          # (no finder: a row pressed again while the first press connects)
         device = self.devices[index]
         self.finder.stop()
         self.finder = None
@@ -745,11 +745,32 @@ class ReceiveHost:
     def apply_game(self, hello, stage, library, state):
         """One game's bundle and episodes, from `stage`; what was synced, as phrases."""
         from .data_scope import sent_scope
-        from .progress_bundle import bundle_options, merge_bundle, overwritten, restore_part
+        from .progress_bundle import (bundle_options, bundle_owners, bundle_saved_games, merge_bundle, overwritten,
+                                      restore_part)
         app = self.app
         parts = []
         bundle = stage / 'progress.zip'
-        scope = sent_scope(library, hello.get('scope'))     # a sync from inside a game: that game's alone (3.69)
+        sent = hello.get('scope')                           # a sync from inside a game: that game's alone (3.69)
+        if isinstance(sent, dict):
+            # Its episodes may not be here yet, and their saves are the game's too: until
+            # 2026-12-27 they were dropped, and counted as synced.
+            sent = dict(sent, owners=bundle_owners(bundle) if bundle.is_file() else [])
+        scope = sent_scope(library, sent)
+        # The episodes first: a newer build of one held here takes the old copy's saves over (move_episode_files), so the
+        # sent ones must come after, and the backup see what they replace. (After the merge, until 2026-12-27, the device's
+        # own older save took the place of the one just sent, and the message said it was synced.)
+        episodes, came, replaced = stage / 'episodes', [], ()
+        if episodes.is_dir() and any(episodes.rglob('*.exp')):
+            # (a newer version replaces an older copy, except one with a game in progress, here or in the bundle: nobody's
+            # there to ask)
+            added = library.add_episodes([episodes], replace_saved=False,
+                                         saved=bundle_saved_games(bundle) if bundle.is_file() else ())
+            replaced = getattr(library, 'last_replaced', ())
+            addons = getattr(library, 'last_addons_added', 0) if added else 0
+            if added - addons or not addons:
+                came.append(f'{added - addons} episode{"s" if added - addons != 1 else ""}')
+            if addons:
+                came.append(f'{addons} add-on{"s" if addons != 1 else ""}')
         if bundle.is_file():
             options = bundle_options(bundle)
             if hello.get('backup'):
@@ -767,9 +788,11 @@ class ReceiveHost:
                                                 scope.owns_mini_game)
             else:
                 manifest, player = merge_bundle(library.directory, bundle, library.game_id)
-            self.flow.pending[library.game_id] = (player, options, hello.get('scope'))
+            for record in replaced:                             # (an older copy the import took out: nothing of it stays)
+                library.forget_episode_files(record)
+            self.flow.pending[library.game_id] = (player, options, sent)
             if 'progress' in hello.get('categories', ()):
-                count = len(manifest.get('saved', ()))
+                count = sum(1 for entry in manifest.get('saved', ()) if scope is None or scope.owns_id(entry['id']))
                 parts.append(f'{count} saved game{"s" if count != 1 else ""}')
                 if manifest.get('mini_games'):
                     parts.append('the mini-game scores')
@@ -777,16 +800,7 @@ class ReceiveHost:
                 parts.append('the names')
             if options:
                 parts.append('the options')
-        episodes = stage / 'episodes'
-        if episodes.is_dir() and any(episodes.rglob('*.exp')):
-            # (a newer version replaces an older copy, except one with a game in progress: nobody's there to ask)
-            added = library.add_episodes([episodes], replace_saved=False)
-            addons = getattr(library, 'last_addons_added', 0) if added else 0
-            if added - addons or not addons:
-                parts.append(f'{added - addons} episode{"s" if added - addons != 1 else ""}')
-            if addons:
-                parts.append(f'{addons} add-on{"s" if addons != 1 else ""}')
-        return parts
+        return parts + came
 
     def install(self, game, folder):
         """A whole library sent: its parts moved where this game's library belongs (library.json last, so one cut

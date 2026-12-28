@@ -56,6 +56,40 @@ class BundleTests(unittest.TestCase):
         with ZipFile(self.root / 'set.zip') as bundle:
             self.assertIn('shs.zip', bundle.namelist())
 
+    def test_restored_and_synced_saves_keep_their_dates_so_continue_opens_the_newer(self):
+        # (2026-12-27: written fresh in name order, the Save Progress slot always looked newer than the autosave)
+        import os
+        import time
+        from types import SimpleNamespace
+        from exp_runtime.menu import MenuState
+        from exp_runtime.progress_bundle import merge_bundle, restore_part
+        hour = int(time.time()) - 3600
+        for newer, older in (('a.shs-auto.json', 'a.shs-save.json'), ('a.shs-save.json', 'a.shs-auto.json')):
+            source = library_folder(self.root / newer / 'from', {newer: '{"at": "new"}', older: '{"at": "old"}'})
+            os.utime(source / 'saves' / older, (hour, hour))
+            os.utime(source / 'saves' / newer, (hour + 600, hour + 600))
+            bundle = self.root / newer / 'one.zip'
+            write_bundle(source, 'shs', {}, {}, bundle)
+            for how in (restore_bundle, merge_bundle, lambda *args: restore_part(*args, lambda name: True)):
+                for refuses in (False, True):                           # (a phone's storage may not take a date)
+                    target = library_folder(tempfile.mkdtemp(dir=self.root) + '/to', {})
+                    with patch('os.utime', side_effect=PermissionError) if refuses else patch('time.gmtime', time.gmtime):
+                        how(target, bundle, 'shs')
+                    state = MenuState(SimpleNamespace(directory=target, episodes=[dict(id='a', titles=['A'])], game_id='shs',
+                                                      select=lambda key: dict(id=key)))
+                    dates = {name: (target / 'saves' / name).stat().st_mtime_ns for name in (newer, older)}
+                    with self.subTest(newer=newer, refuses=refuses):
+                        if refuses:
+                            self.assertGreaterEqual(dates[newer], dates[older])
+                        else:
+                            self.assertAlmostEqual(dates[newer] / 1e9, hour + 600, delta=2)
+                            self.assertEqual(state.resume_path('a').name, newer)
+
+    def test_a_date_no_calendar_has_is_left_out(self):
+        from exp_runtime.progress_bundle import _dated
+        self.assertFalse(_dated(type('Info', (), {'date_time': (1980, 0, 0, 0, 0, 0)})()))
+        self.assertTrue(_dated(type('Info', (), {'date_time': (2026, 12, 27, 1, 2, 4)})()))
+
     def test_a_bundle_carries_the_progress_files_and_names_and_restores_them_whole(self):
         source = library_folder(self.root / 'one', {'a.shs-auto.json': 'A', 'a.shs-shot.jpg': 'pic', 'b.shs-save.json': 'B'})
         player = dict(names={'$USR': 'Zoe'}, name_sets={'nr': {'$Emily': 'Em'}}, warp_unlocked=True, music=False)

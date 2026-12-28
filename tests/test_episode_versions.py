@@ -35,7 +35,7 @@ class RecordTests(unittest.TestCase):
                                                  5: b'SHSHD-EPISODE\0{nope'})))
 
 
-class ImportTests(unittest.TestCase):
+class LibraryCase(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -64,6 +64,8 @@ class ImportTests(unittest.TestCase):
         with ContentLibrary(self.target) as library:
             return {e['id']: e.get('revision') for e in library.episodes if e['pack_id'] == 31000}
 
+
+class ImportTests(LibraryCase):
     def test_a_copy_without_a_version_keeps_the_old_behaviour(self):
         self.add(episode(text=b'one'))
         self.add(episode(text=b'two'))
@@ -254,6 +256,57 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(([r['id'] for r in library.last_kept], len(self.ids())), ([old], 2))
 
 
+class SyncTests(LibraryCase):
+    """A sync that brings a build of an episode this device holds in another (sync_flow.ReceiveHost.apply_game)."""
+
+    def receive(self, held, held_save, sent, saves):
+        """This device's library with `held` and its save, after a sync of `sent` and `saves` ({EXP: save text}).
+        Returns (the saves by their episode's EXP, what the backup made first would hold, the phrases)."""
+        from types import SimpleNamespace
+        from exp_runtime.progress_bundle import progress_files, write_bundle
+        from exp_runtime.sync_flow import ReceiveHost
+        self.add(held)
+        mine = self.target / 'saves'
+        mine.mkdir(exist_ok=True)
+        if held_save is not None:
+            (mine / f'{digest(held)}.shs-auto.json').write_text(held_save, encoding='utf-8')
+        sender, stage, backup = self.root / 'sender', self.root / 'stage', {}
+        (sender / 'saves').mkdir(parents=True)
+        for data, text in saves.items():
+            (sender / 'saves' / f'{digest(data)}.shs-auto.json').write_text(text, encoding='utf-8')
+        write_bundle(sender, 'shs', {}, {}, stage / 'progress.zip')
+        (stage / 'episodes' / '0').mkdir(parents=True)
+        (stage / 'episodes' / '0' / 'sent.exp').write_bytes(sent)
+
+        def back_up(library, player, *, keep, **_):
+            backup.update({name: path.read_text(encoding='utf-8') for name, path in progress_files(library.directory) if keep(name)})
+        app = SimpleNamespace(back_up_progress=back_up, player_data=lambda state: {})
+        with ContentLibrary(self.target) as library:
+            parts = ReceiveHost(SimpleNamespace(app=app, pending={})).apply_game(
+                dict(categories=['progress', 'episodes'], backup=True), stage, library, SimpleNamespace())
+        return {path.name.split('.')[0]: path.read_text(encoding='utf-8') for path in mine.glob('*.json')}, backup, parts
+
+    def test_the_sent_save_stays_over_the_one_a_newer_build_carries(self):
+        """The device's own older save took the place of the sent one, which the message counted (2026-12-27)."""
+        old, new = episode(1), episode(2, data=b'a new picture')
+        saves, backup, parts = self.receive(old, '{"at": 3}', new, {new: '{"at": 5}'})
+        self.assertEqual(saves, {digest(new): '{"at": 5}'})
+        self.assertEqual(backup, {f'saves/{digest(new)}.shs-auto.json': '{"at": 3}'})
+        self.assertEqual(parts, ['1 saved game', '1 episode'])
+        self.assertEqual(list(self.ids()), [digest(new)])
+
+    def test_an_older_copy_stays_for_a_save_the_sync_brings(self):
+        old, new = episode(1), episode(2, text=b'two')
+        saves, _, parts = self.receive(old, None, new, {old: '{"at": 5}'})
+        self.assertEqual((saves, set(self.ids())), ({digest(old): '{"at": 5}'}, {digest(old), digest(new)}))
+
+    def test_an_older_copy_goes_with_its_finished_save(self):
+        old, new = episode(1), episode(2, text=b'two')
+        done = '{"pending": {"name": "episode_exit"}, "scene_loads": 2}'
+        saves, _, parts = self.receive(old, None, new, {old: done, new: '{"at": 1}'})
+        self.assertEqual((saves, list(self.ids())), ({digest(new): '{"at": 1}'}, [digest(new)]))
+
+
 class AppQuestionTests(unittest.TestCase):
     def setUp(self):
         import os
@@ -272,6 +325,27 @@ class AppQuestionTests(unittest.TestCase):
         self.app.add_episode_files.assert_called_with(['a.exp'], replace_saved=True)
         self.app.shell.confirm.call_args[1]['cancel']()
         self.app.add_episode_files.assert_called_with(['a.exp'], replace_saved=False)
+
+    def test_the_import_counts_as_asking_until_its_window_goes(self):
+        """The phones keep their copies of the picked files that long."""
+        from types import SimpleNamespace
+        asked = self.Application.import_asked.fget
+        shell = SimpleNamespace(CONFIRM_MENU=1000, stack=SimpleNamespace(stack=[]), declined=None)
+
+        def confirm(title, text, verb, action, cancel=None):
+            shell.declined = cancel
+            shell.stack.stack.append(shell.CONFIRM_MENU)
+        shell.confirm = confirm
+        app = SimpleNamespace(shell=shell, import_question=None, import_paths_pending=['a.exp'], add_episode_files=Mock())
+        self.assertFalse(asked(app))
+        self.Application.ask_replace_saved(app, self.error)
+        self.assertTrue(asked(app))
+        shell.stack.stack.clear()                           # closed without an answer
+        self.assertFalse(asked(app))
+        confirm('Delete?', '', 'Delete', None, cancel=Mock())       # another question is not the import's
+        self.assertFalse(asked(app))
+        app.shell = None
+        self.assertFalse(asked(app))
 
     def test_a_menu_without_a_confirmation_window_keeps_them(self):
         self.app.shell = None

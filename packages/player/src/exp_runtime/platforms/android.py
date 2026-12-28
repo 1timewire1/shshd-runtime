@@ -233,8 +233,8 @@ class Host:
             shutil.rmtree(path.parent, ignore_errors=True)
 
     def poll(self):
-        # Content import is asynchronous; never remove its source mid-job.
-        if self.imported and not self.app.busy:
+        # Content import is asynchronous; never remove its source mid-job, nor while the import asks a question.
+        if self.imported and not self.app.busy and not self.app.import_asked:
             self.remove_staged(self.imported)
             self.imported = []
         if self.app.busy and self.app.job_kind != 'copying':

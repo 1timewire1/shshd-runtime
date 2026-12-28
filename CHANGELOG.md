@@ -30,6 +30,19 @@
   when opened again. They start their stories now, from saves already made too.
 - iOS: the app no longer closes when another device drops a connection it is still writing to, as during Sync Devices.
   iOS ends an app for that unless it is told not to; it is an ordinary failed connection now, as on PC and Android.
+- SHS '11 in Italian: 14 lines, in all five stories, stopped the story where they came up. They show now, with nothing to
+  import again.
+- **Manage Add-Ons**: after the only add-on listed was deleted, its page stayed open, and Details or Delete there closed
+  the app. Deleting it goes back to Data Management now.
+- **Sync Devices** from inside a game, to a device without that game: the episodes came, and their saved games were left
+  out though the message counted them. They come with the episodes now.
+- **Sync Devices**, when it also brought a newer build of an episode saved on both devices: the receiver kept its own save
+  and said the sender's was synced. The sender's comes now, and the backup made first has the one it replaces.
+- **Sync Devices** on Android, iPad, iPhone and Mac: Receive opened again within a minute of a sync could wait where an
+  iPad or iPhone never finds it.
+- **Sync Devices**: pressing a receiver twice while it connected closed the app.
+- A library from another device (Sync Devices, Open Library) whose list names a file outside its own `content` folder for an
+  episode is refused. Deleting or updating that episode would have deleted the file it named.
 - A damaged `player.json` (names, trophies, read lines) is kept as `player.json.corrupt` instead of being written over.
 - A bundle's chapter menu keeps its trophy marks after Undo, Load Progress and Load Save.
 - Undo no longer jumps forward, or into another playthrough. It could after Load Progress with Allow Undo off, Load Save,
@@ -37,6 +50,8 @@
   ones from its own past.
 - Opening a game and going straight back to the game chooser, before its menu music had loaded, could close the app
   (phones above all, where the song takes longer).
+- Phones and iPad: adding a newer version of an episode with a game in progress failed whichever way "Replace Saved
+  Episodes?" was answered. The app had already dropped its copy of the picked file while it asked.
 - Smoother on phones: messages (instructions, results, The End) and the start of the Xbox 360 prototype's Jewel Puzzle.
 - On a tall phone, a save made on a very long line (one that needs a second bubble even there) could not be loaded
   again. It now saves properly, and such saves made before this load too.
@@ -71,6 +86,14 @@
 - **Series Finale** and **Queen of Hearts** played before the episodes that ask for their names showed the names' codes
   (`$ZOE`, `$ALLISON`, `$USR`) in their lines. They show the game's own names now, with Story Corrections on, as does a line
   in Battle of the Schools: Girl that spelled its code differently.
+- **Restore Progress and Sync Devices**: an episode with both an autosave and a Save Progress slot continued from the slot
+  afterwards, even when the autosave was further on, and the next autosave then replaced the newer game. Saves keep their
+  own dates now, so Continue opens the newer one, from older backups too.
+- **Delete Library** left the library's folder behind once a story had been played or SD Portraits used, and
+  importing that game again then said it already had a library.
+- On a computer, switching windows started the one-minute autosave clock over, so switching often could put the next
+  autosave off for as long as you kept at it.
+- A Decision Tree file another program is holding (a virus scanner, for one) no longer stops the story.
 - The **corner button** that opens the Decision Tree and Faceplace no longer covers the end of the name entry's title, or a
   tall choice such as Football Star's four-answer quiz questions, where it also took taps meant for the box. It is a
   little smaller, and on a phone it and the Faceplace alert sit higher, just below the status bar.

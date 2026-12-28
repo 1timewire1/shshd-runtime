@@ -496,7 +496,7 @@ class Host:
         self.app.tick(elapsed)
         if self.app.test_channel is not None:        # (test_channel.py: the hidden settings key)
             self.app.test_channel.poll(self.app)
-        if not self.app.busy and self.staging:
+        if self.staging and not self.app.busy and not self.app.import_asked:
             # Swift copied imports into a disposable, app-owned directory.
             # Never remove a selected original or a library being played.
             imports = (self.directory / 'Imports').resolve()

@@ -746,7 +746,7 @@ class MenuState:
         return self.stores.setdefault(self.name_set(record, resources) or '', {})
 
     def resume_path(self, episode):
-        paths = [self.save_path(episode, automatic=auto) for auto in (False, True)]
+        paths = [self.save_path(episode, automatic=auto) for auto in (True, False)]     # (dated alike: the autosave)
         path = max((p for p in paths if p.is_file()), key=lambda p: p.stat().st_mtime_ns, default=None)
         if path is not None:
             try:

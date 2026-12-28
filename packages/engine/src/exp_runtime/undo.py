@@ -67,6 +67,19 @@ def leads_to(before, now):
     return len(now) >= HISTORY_SIZE and any(before[cut:] == now[:len(before) - cut] for cut in range(1, len(before)))
 
 
+def out_of_sight(now):
+    """Whether the last stop of a story whose History is `now` may be further back than History goes: it's full and has no
+    answer in it (one would have a save, whose own History would lead to it: up to the line before its question, so an
+    answer among the two oldest entries says nothing). A long read, not another playthrough."""
+    return len(now) >= HISTORY_SIZE and not any(entry[0] == 'answer' for entry in now[2:])
+
+
+def progress(scene_loads, steps):
+    """How far a playthrough has got, to compare two points of one: the scenes loaded, then the steps run by each script
+    waiting on another (outermost first) and by the one running."""
+    return [scene_loads, *steps]
+
+
 @dataclass
 class UndoChain:
     folder: Path
@@ -176,31 +189,55 @@ class UndoChain:
     def settle(self, session):
         """As a story opens: the saves that aren't from its own past go (2026-12-27: with Allow Undo off, or after a Sync,
         Load Save or a crash before the next autosave, the story opened could be another playthrough's or an earlier
-        point of this one, and Undo went *forward* to where the chain was). A save belongs when its History leads to
-        the session's; each one's past holds the saves before it, so the last that belongs is searched for by halves."""
+        point of this one, and Undo went *forward* to where the chain was). The last save no later than the story as
+        opened is searched for by halves, and stays with all before it if its History leads to the session's, or if it's
+        too far back for History to say (`out_of_sight`). Otherwise the story is another playthrough's: only what the two
+        share stays, unless that's just the episode's very first stop and the story is long past it."""
         numbers = self.numbers()
         now = [list(entry) for entry in getattr(session, 'history', ())]
-        reached = (session.scene_loads, session.vm.steps_executed)
+        reached = progress(session.scene_loads, [vm.steps_executed for _scene, vm in session.nest_stack]
+                           + [session.vm.steps_executed])
+        read = {}
+
+        def kept(number):
+            """A save's (progress, History), or None for one that can't be read."""
+            if number not in read:
+                try:
+                    save = self._read(number)['save']
+                    read[number] = (progress(save.get('scene_loads', 0),
+                                             [entry['vm']['steps_executed'] for entry in save.get('nested') or ()]
+                                             + [save['vm']['steps_executed']]),
+                                    [list(entry) for entry in save.get('history', [])])
+                except (OSError, ValueError, EOFError, KeyError, IndexError, TypeError, AttributeError):
+                    read[number] = None
+            return read[number]
+
+        def past(number):
+            return kept(number) is not None and kept(number)[0] <= reached
 
         def belongs(number):
-            try:
-                kept = self._read(number)
-                before = [list(entry) for entry in kept['save'].get('history', [])]
-                if before == now:               # (nothing between them left a line: a mini-game, a name typed)
-                    return (kept['save'].get('scene_loads', 0), kept['point'][3]) <= reached
-                return leads_to(before, now)
-            except (OSError, ValueError, EOFError, KeyError, IndexError, TypeError, AttributeError):
-                return False
-        if not numbers or belongs(numbers[-1]):
+            return past(number) and leads_to(kept(number)[1], now)
+
+        def first_not(test, high):
+            """How many of the first `high` saves pass `test`, which the earlier ones do and the later ones don't."""
+            low = 0
+            while low < high:
+                middle = (low + high) // 2
+                if test(numbers[middle]):
+                    low = middle + 1
+                else:
+                    high = middle
+            return low
+        if not numbers:
             return
-        low, high = 0, len(numbers) - 1                 # numbers[:low] belong, numbers[high:] don't
-        while low < high:
-            middle = (low + high) // 2
-            if belongs(numbers[middle]):
-                low = middle + 1
-            else:
-                high = middle
-        for number in numbers[low:]:
+        keep = len(numbers) if past(numbers[-1]) else first_not(past, len(numbers) - 1)
+        if keep and not belongs(numbers[keep - 1]) and not out_of_sight(now):
+            keep = first_not(belongs, keep - 1)
+            if keep and len(now) >= HISTORY_SIZE and not kept(numbers[keep - 1])[1]:
+                keep = 0        # (only the episode's first stop is left, far behind: Undo would throw the story back to it)
+        if keep == len(numbers):
+            return
+        for number in numbers[keep:]:
             self._path(number).unlink(missing_ok=True)
         self._known = self._points = None
 

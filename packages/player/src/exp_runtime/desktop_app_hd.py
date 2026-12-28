@@ -602,7 +602,7 @@ class AppOptions:
                     return work(library)
             app.start_data_job(title, run, done)
         host = SimpleNamespace(rows=self.menu.show_rows, text=self.menu.show_text, notice=self.notice, confirm=self.confirm,
-                               job=job, deleted=lambda: None)
+                               job=job, deleted=lambda: None, leave=self.menu.open)
         self.addon_pages = AddonPages(app, host)
         self.addon_pages.open()
 

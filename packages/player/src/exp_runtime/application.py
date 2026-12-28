@@ -139,10 +139,10 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 # half-written copies: left behind, they kept a deleted library's folder, and Bulk Import took it for a library ("...
 # already has a library. Nothing was imported.", the iPad, 2026-11-22).
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
-                 'hd_twins', 'fonts', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
-                 'arcade.json', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
+                 'hd_twins', 'sd_portraits', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
+                 'player.json.corrupt', 'arcade.json', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
-                  '.ended-', '.arcade-')
+                  '.ended-', '.arcade-', '.dtview-')
 
 
 def remove_library(directory):
@@ -1321,13 +1321,27 @@ class Application:
         if self.shell is None:
             self.add_episode_files(paths, replace_saved=False)
             return
+
+        def keep():
+            self.add_episode_files(paths, replace_saved=False)
+        self.import_question = keep
         self.shell.confirm('Replace Saved Episodes?',
                            f'Newer versions replace {shown}, which ha{"ve" if count != 1 else "s"} a game in progress. '
                            'Replacing deletes those saved games and Decision Trees; a saved game only loads in the '
                            'version it was made in. No keeps the old cop'
                            f'{"ies" if count != 1 else "y"} beside the new.', 'Replace',
                            lambda: self.add_episode_files(paths, replace_saved=True),
-                           cancel=lambda: self.add_episode_files(paths, replace_saved=False))
+                           cancel=keep)
+
+    import_question = None      # what the last "Replace Saved Episodes?" does on No: that window's mark
+
+    @property
+    def import_asked(self):
+        """Whether "Replace Saved Episodes?" is still up. Either answer reads the picked files again, so a phone's host
+        keeps its copies of them until then (they went as the question opened, and both answers failed)."""
+        shell = self.shell
+        return (shell is not None and self.import_question is not None and shell.CONFIRM_MENU in shell.stack.stack
+                and shell.declined is self.import_question)
 
     def exported(self, result):
         """Export Episodes is done: its notice, or the offer of the addons those episodes need."""
@@ -1340,7 +1354,7 @@ class Application:
         """What desktop_addons needs of this game's menu."""
         shell = self.shell
         return SimpleNamespace(rows=shell.pause.show_rows, text=shell.pause.show_text, notice=shell.notify, confirm=shell.confirm,
-                               job=self.start_data_job, deleted=self.addon_deleted)
+                               job=self.start_data_job, deleted=self.addon_deleted, leave=shell.pause.open)
 
     def addon_pages(self):
         """The Add-Ons page of the open game's menu. Each game has its own shell and pause menu, and this app outlives them: a page
@@ -4425,11 +4439,11 @@ class Application:
         """The app's own saving: every 60 s of play (`onTick`), and once when the app is left (`onExit`, from
         `applicationWillResignActive:` and `applicationWillTerminate:`, only while `+0x649ce` is set, which entering the game sets
         and this clears). Returns the saved path or None; a failure is logged, never shown."""
-        self.autosave_age = 0
         if only_if_unsaved:
             if not self.unsaved_entry:
-                return None
+                return None             # (nothing saved: the minute runs on. It started over at each switch of windows)
             self.unsaved_entry = False
+        self.autosave_age = 0
         session = self.game.session if self.game else None
         if session is None or session.episode_ended or session.pending is None or plays_arcade(self.game):
             return None

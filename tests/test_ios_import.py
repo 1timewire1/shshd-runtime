@@ -59,6 +59,22 @@ class IosImportTests(unittest.TestCase):
         self.assertNotEqual(host.app.job_kind, 'copying')       # the import itself ran: here, a refusal
         self.assertTrue(host.app.message)
 
+    def test_the_picked_files_stay_while_the_import_asks_a_question(self):
+        """"Replace Saved Episodes?" reads the picked files again on either answer."""
+        from unittest.mock import PropertyMock, patch
+        from exp_runtime.application import Application
+        host = self.host(self.root)
+        picked = host.directory / 'Imports' / 'one' / '0' / 'episode.exp'
+        picked.parent.mkdir(parents=True)
+        picked.write_bytes(b'authored test data')
+        host.staging = [picked]
+        frame = dict(operation='frame', elapsed=16)
+        with patch.object(Application, 'import_asked', new_callable=PropertyMock, return_value=True):
+            host.request(frame)
+        self.assertTrue(picked.exists())
+        host.request(frame)
+        self.assertFalse(picked.exists())
+
     def test_a_failed_copy_is_shown_and_logged(self):
         root = self.root
         host = self.host(root)

@@ -23,6 +23,8 @@ from pathlib import Path
 import re
 import threading
 
+from .episode_languages import drawable
+
 ADDON = 'shsdsi'
 SPEC = 26000
 # Background services: (the argument holding the base, the one holding the variant), as engine.Engine reads them.
@@ -202,7 +204,7 @@ def text_table(library):
     cached = library.__dict__.get('_dsi_text')
     if cached is None or cached[0] != cache_key:
         try:
-            table = json.loads(found[1].read(value['text']))
+            table = drawable(json.loads(found[1].read(value['text'])))
         except (KeyError, ValueError, OSError) as error:
             logging.warning('The DSiWare add-on has no readable translations: %s', error)
             table = None

@@ -36,6 +36,21 @@ class RecordTests(unittest.TestCase):
             setting='shs11_language', names={'it': 'Italiano'}, titles={'it': 'Scambio culturale'})))
         self.assertIsNone(languages.episode_languages(ExpArchive(encode_exp({25001: b'x'}))))
 
+    def test_a_character_the_engine_cannot_draw_never_stops_a_line(self):
+        """SHS '11's Italian, as shipped, ends 14 lines in the one-character ellipsis, and each stopped its story
+        (2026-12-27): an episode written before the fix reads right, and one is written right."""
+        record = dict(RECORD, format=languages.FORMAT, version=languages.VERSION,
+                      lines={'in english': {'it': 'In italiano\u2026 perch\u00e9?'}, 'oh': {'it': '\u4e00'}},
+                      ui={'it': {'memory': {'time_up': 'L\u2019ora\u2026'}}})
+        old = languages.MAGIC + gzip.compress(json.dumps(record).encode())
+        for payload in (old, languages.languages_bytes(record)):
+            found = languages.episode_languages(ExpArchive(encode_exp({languages.RESOURCE: payload})))
+            text = Translation(found, 'it').line('In English?')
+            self.assertEqual(text, 'In italiano... perch\u00e9?')
+            text.encode('latin-1')
+            self.assertEqual(found['lines']['oh'], {'it': '?'})
+            self.assertEqual(found['ui']['it']['memory']['time_up'], "L'ora...")
+
     def test_a_malformed_record_is_refused_and_plays_in_its_own_language(self):
         for bad in (dict(RECORD, setting='dsi_language'), dict(RECORD, languages={'off': 'Off'}),
                     dict(RECORD, lines={'x': {'fr': 'y'}}), dict(RECORD, extra=1)):

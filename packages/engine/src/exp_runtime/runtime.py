@@ -539,9 +539,14 @@ class Session:
                 if self.durable:
                     os.fsync(stream.fileno())
             temporary.replace(path)
+        except OSError as error:        # (a file a virus scanner holds: the story goes on, and the next scene writes it)
+            logging.warning('Could not save the story tree: %s', error)
         finally:
             if temporary is not None:
-                temporary.unlink(missing_ok=True)
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     # -- the story tree's per-node saves and warping --------------------------------------------------------------
 

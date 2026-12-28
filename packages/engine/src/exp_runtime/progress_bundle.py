@@ -13,6 +13,7 @@ to play again go as minigame_progress.py's own members.
 """
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -61,6 +62,31 @@ def progress_files(directory):
                       if path.is_file()]
     # An episode's undo chain (undo.py, saves/<id>.shs-undo/) is this device's working state: never synced or backed up.
     return [(name, path) for name, path in files if MEMBER.fullmatch(name) and '.shs-undo/' not in name]
+
+
+def _unpack(bundle, members, stage):
+    """Write a bundle's progress files under `stage`, each with its own date. Continue opens the newer of an episode's
+    autosave and Save Progress slot by their dates: all dated as written, the slot always looked newer, and the next
+    autosave replaced the game further on (2026-12-27). Written oldest first, for storage that won't take a date."""
+    dates = {info: datetime(*info.date_time).timestamp() for info in members if _dated(info)}
+    now = datetime.now().timestamp()
+    for info in sorted(members, key=lambda info: (dates.get(info, 0), not info.filename.endswith(SAVE_SUFFIXES[1]))):
+        target = stage / info.filename
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(bundle.read(info))
+        if info in dates:
+            try:
+                os.utime(target, (now, min(dates[info], now)))
+            except OSError:
+                pass
+
+
+def _dated(info):
+    try:
+        datetime(*info.date_time).timestamp()
+    except (OSError, OverflowError, ValueError):
+        return False                    # (a date no calendar has, or one this system can't count)
+    return True
 
 
 def saved_ids(names):
@@ -200,6 +226,27 @@ def overwritten(path):
         return replaced_by([name for name in bundle.namelist() if MEMBER.fullmatch(name)])
 
 
+def bundle_owners(path):
+    """The ids whose progress a bundle holds: its saves' and trees' episodes (member_episode), its kept mini-games'."""
+    with ZipFile(path) as bundle:
+        owners = {member_episode(name) for name in bundle.namelist() if MEMBER.fullmatch(name)}
+        try:
+            mini = minigame_progress.read(bundle)
+        except ValueError:
+            mini = None                 # (damaged: _checked refuses the bundle, with a message)
+    owners.update(entry.get('record') for entry in (mini or {}).get('replays', {}).values() if isinstance(entry, dict))
+    return sorted(owner for owner in owners if isinstance(owner, str))
+
+
+def bundle_saved_games(path):
+    """The ids a bundle holds a game in progress of (ContentLibrary.has_saved_game: not one saved at its episode's end)."""
+    from .content import finished_save
+    with ZipFile(path) as bundle:
+        return {member_episode(name) for name in bundle.namelist()
+                if name.endswith(('.shs-auto.json', '.shs-save.json')) and MEMBER.fullmatch(name)
+                and not finished_save(bundle.read(name).decode('utf-8', 'replace'))}
+
+
 def merge_bundle(directory, path, game):
     """Merge a bundle (LAN sync): for each episode it holds progress for, the library's saved games of that episode are
     replaced by the bundle's (all of them: the automatic checkpoint, the manual slot, the picture), and likewise its
@@ -210,10 +257,7 @@ def merge_bundle(directory, path, game):
         replaced = replaced_by([info.filename for info in members])
         stage = Path(tempfile.mkdtemp(prefix='.merge-', dir=directory))
         try:
-            for info in members:
-                target = stage / info.filename
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(bundle.read(info))
+            _unpack(bundle, members, stage)
             for name, file in progress_files(directory):
                 if replaced(name):
                     file.unlink()
@@ -252,10 +296,7 @@ def restore_bundle(directory, path, game):
     with ZipFile(path) as bundle:
         stage = Path(tempfile.mkdtemp(prefix='.restore-', dir=directory))
         try:
-            for info in members:
-                target = stage / info.filename
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(bundle.read(info))
+            _unpack(bundle, members, stage)
             old = stage / '.old'
             old.mkdir()
             try:
@@ -293,10 +334,7 @@ def restore_part(directory, path, game, owns, mini_games=lambda owner_id: False)
         replaced = replaced_by([info.filename for info in members]) if merging else (lambda name: True)
         stage = Path(tempfile.mkdtemp(prefix='.restore-', dir=directory))
         try:
-            for info in members:
-                target = stage / info.filename
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(bundle.read(info))
+            _unpack(bundle, members, stage)
             for name, file in progress_files(directory):
                 if owns(name) and replaced(name):
                     file.unlink()
