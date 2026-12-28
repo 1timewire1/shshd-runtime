@@ -562,12 +562,20 @@ def _finished_save(path):
     try:
         if path.stat().st_size > 8 * 1024 * 1024:
             return False
-        saved = json.loads(path.read_text(encoding='utf-8'))
+        return finished_save(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return False
+
+
+def finished_save(text):
+    """shshd-runtime: whether a saved game's text is a save made at its episode's end; False for one that can't be read."""
+    try:
+        saved = json.loads(text)
         pending = saved.get('pending')
         name = pending.get('name') if isinstance(pending, dict) else None
         scene_loads = saved.get('scene_loads', 0)
         return name == 'episode_exit' or (name == 'finished' and type(scene_loads) is int and scene_loads > 0)
-    except (OSError, ValueError, AttributeError):
+    except (ValueError, AttributeError):
         return False
 
 
@@ -1747,7 +1755,7 @@ class ContentLibrary:
             self.manifest, self.music_apk, self.music_members = updated, retained, members
             return len(members)
 
-    def add_episodes(self, paths: list[Path], progress=None, *, replace_saved=None, keep=()) -> int:
+    def add_episodes(self, paths: list[Path], progress=None, *, replace_saved=None, keep=(), saved=()) -> int:
         """Validate a batch before atomically publishing an expanded manifest.
 
         Content is copied under its hash; existing content and saves are never
@@ -1758,7 +1766,8 @@ class ContentLibrary:
         shshd-runtime: a versioned episode (episode_version.py) replaces the
         library's older copies of itself instead (`_install_episodes`);
         `replace_saved` answers whether one with a saved game goes too; ids
-        in `keep` (the episode being played) always stay.
+        in `keep` (the episode being played) always stay, and those in
+        `saved` count as having one (a sync's, whose saves come after).
         """
         with _episode_inputs(paths, game=self.game_id) as (candidates, catalog):
             store = _store_listing(paths, game=self.game_id)
@@ -1775,7 +1784,8 @@ class ContentLibrary:
                         raise ContentError(f'{path.name} exceeds the supported size')
                     # Past MAX_PAYLOAD only an add-on may go: streamed by _install_episodes, never held whole.
                     yield (_LargeInput(path, size) if size > MAX_PAYLOAD else path.read_bytes()), path.name, {}
-            return self._install_episodes(episodes(), catalog=catalog, store=store, replace_saved=replace_saved, keep=keep)
+            return self._install_episodes(episodes(), catalog=catalog, store=store, replace_saved=replace_saved, keep=keep,
+                                          saved=saved)
 
     def store_listing(self):
         """The imported store listing (CoD's mtxprods products, cod/store.py) as data, or None."""
@@ -1858,7 +1868,7 @@ class ContentLibrary:
         return sum(1 for e in lost if (self.directory / e['file']).is_file())
 
     def _install_episodes(self, episodes, *, catalog=None, drop=(), store=None, replace_saved=None, keep=(),
-                          carried=None) -> int:
+                          saved=(), carried=None) -> int:
         """shshd-runtime: an episode with a version (episode_version.py) replaces the library's copies of the same episode
         (pack, episode number, release) that have none or an older or equal one (a rebuild at the same version, as an
         addon's), and is itself left out if a newer copy is held (owner, 2026-11-06). A copy being replaced that has a
@@ -2001,7 +2011,7 @@ class ContentLibrary:
                             self.last_carried.append((old, record))
                             del records[old['id']]
                             continue
-                        if self.has_saved_game(old) and replace_saved is not True:
+                        if (self.has_saved_game(old) or old['id'] in saved) and replace_saved is not True:
                             (asking if replace_saved is None else self.last_kept).append(old)
                             continue
                         del records[old['id']]

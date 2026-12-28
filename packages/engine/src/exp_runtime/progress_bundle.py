@@ -238,6 +238,15 @@ def bundle_owners(path):
     return sorted(owner for owner in owners if isinstance(owner, str))
 
 
+def bundle_saved_games(path):
+    """The ids a bundle holds a game in progress of (ContentLibrary.has_saved_game: not one saved at its episode's end)."""
+    from .content import finished_save
+    with ZipFile(path) as bundle:
+        return {member_episode(name) for name in bundle.namelist()
+                if name.endswith(('.shs-auto.json', '.shs-save.json')) and MEMBER.fullmatch(name)
+                and not finished_save(bundle.read(name).decode('utf-8', 'replace'))}
+
+
 def merge_bundle(directory, path, game):
     """Merge a bundle (LAN sync): for each episode it holds progress for, the library's saved games of that episode are
     replaced by the bundle's (all of them: the automatic checkpoint, the manual slot, the picture), and likewise its

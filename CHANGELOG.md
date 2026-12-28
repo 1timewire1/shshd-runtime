@@ -36,6 +36,8 @@
   the app. Deleting it goes back to Data Management now.
 - **Sync Devices** from inside a game, to a device without that game: the episodes came, and their saved games were left
   out though the message counted them. They come with the episodes now.
+- **Sync Devices**, when it also brought a newer build of an episode saved on both devices: the receiver kept its own save
+  and said the sender's was synced. The sender's comes now, and the backup made first has the one it replaces.
 - **Sync Devices**: pressing a receiver twice while it connected closed the app.
 - A library from another device (Sync Devices, Open Library) whose list names a file outside its own `content` folder for an
   episode is refused. Deleting or updating that episode would have deleted the file it named.

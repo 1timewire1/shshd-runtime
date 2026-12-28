@@ -725,7 +725,7 @@ class LibraryActionTests(unittest.TestCase):
         before = {path.name: path.read_bytes() for path in (directory / 'saves').iterdir()}
         app.state.finished = set()
 
-        def add(paths, replace_saved=None):
+        def add(paths, **options):
             app.library.episodes.append(record)
             app.library.last_addons_added = 0
             return 1
