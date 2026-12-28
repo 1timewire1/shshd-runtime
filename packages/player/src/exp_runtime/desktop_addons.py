@@ -2,7 +2,7 @@
 details, Export and Delete. The game's menu and the chooser's differ only in how they ask and open the library, which `host` gives:
     host.rows(screen, title, rows, parent), host.text(screen, title, body, parent), host.notice(title, text),
     host.confirm(title, text, verb, action), host.job(title, work, done), where work(library) runs off the UI thread, and
-    host.deleted(), after a delete, for what the app keeps of the library.
+    host.deleted(), after a delete, for what the app keeps of the library, and host.leave(screen), back to a page of the menu's own.
 """
 
 ROOT = 'options:data'
@@ -41,15 +41,19 @@ class AddonPages:
                                            supersedes=sorted(record.get('supersedes', ())))
         return summaries
 
-    def _listed(self, summaries):
+    def _listed(self, summaries, *, deleted=False):
         self.summaries = summaries
         if not summaries:
+            if deleted:
+                self.host.leave(ROOT)       # (the deleted add-on's page stayed up, and its rows closed the app: 2026-12-27)
             self.host.notice('No Add-Ons', 'This library has no add-ons. Add Content imports one from its file.')
             return
         self.host.rows(PAGE, 'Add-Ons', [(ROW + key, summary['title']) for key, summary in summaries.items()], ROOT)
 
     def command(self, key):
-        """A row of these pages; whether it was one."""
+        """A row of these pages; whether it was one. An add-on no longer listed has nothing to open."""
+        if key.startswith((ROW, DETAILS, EXPORT, DELETE)) and key.split(':', 1)[1] not in self.summaries:
+            return True
         if key.startswith(ROW):
             addon = key[len(ROW):]
             # (A pack's name can be too long for a page's title, so it's in the row.)
@@ -97,7 +101,7 @@ class AddonPages:
 
     def _deleted(self, count):
         self.host.deleted()
-        self.open()
+        self.host.job('Reading add-ons', self._read, lambda summaries: self._listed(summaries, deleted=True))
 
 
 def export_offer(app, host, result, library_job):

@@ -32,6 +32,8 @@
   iOS ends an app for that unless it is told not to; it is an ordinary failed connection now, as on PC and Android.
 - SHS '11 in Italian: 14 lines, in all five stories, stopped the story where they came up. They show now, with nothing to
   import again.
+- **Manage Add-Ons**: after the only add-on listed was deleted, its page stayed open, and Details or Delete there closed
+  the app. Deleting it goes back to Data Management now.
 - **Sync Devices** from inside a game, to a device without that game: the episodes came, and their saved games were left
   out though the message counted them. They come with the episodes now.
 - **Sync Devices**: pressing a receiver twice while it connected closed the app.

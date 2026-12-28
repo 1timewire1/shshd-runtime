@@ -183,7 +183,7 @@ class AppTests(Library):
 
     def pages(self, app):
         self.export_folder(app)
-        host = SimpleNamespace(rows=Mock(), text=Mock(), notice=Mock(), confirm=Mock(), deleted=Mock(),
+        host = SimpleNamespace(rows=Mock(), text=Mock(), notice=Mock(), confirm=Mock(), deleted=Mock(), leave=Mock(),
                                job=lambda title, work, done: done(work(self.library)))
         return AddonPages(app, host), host
 
@@ -235,6 +235,18 @@ class AppTests(Library):
         self.assertEqual(self.library.addons, [])
         host.deleted.assert_called_once()
         self.assertEqual(host.notice.call_args.args[0], 'No Add-Ons')
+        # The page of the add-on just deleted is left (its rows closed the app), and a late tap on one does nothing.
+        host.leave.assert_called_once_with('options:data')
+        host.confirm.reset_mock()
+        host.text.reset_mock()
+        for row in ('addon:', 'addon_details:', 'addon_export:', 'addon_delete:'):
+            self.assertTrue(pages.command(row + self.held['id']))
+        host.confirm.assert_not_called()
+        host.text.assert_not_called()
+        # A library with none to begin with says so where the player is.
+        host.leave.reset_mock()
+        pages.open()
+        host.leave.assert_not_called()
 
     def test_deleting_lets_go_of_the_live_game(self):
         app = self.app()

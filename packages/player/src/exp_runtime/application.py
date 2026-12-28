@@ -1354,7 +1354,7 @@ class Application:
         """What desktop_addons needs of this game's menu."""
         shell = self.shell
         return SimpleNamespace(rows=shell.pause.show_rows, text=shell.pause.show_text, notice=shell.notify, confirm=shell.confirm,
-                               job=self.start_data_job, deleted=self.addon_deleted)
+                               job=self.start_data_job, deleted=self.addon_deleted, leave=shell.pause.open)
 
     def addon_pages(self):
         """The Add-Ons page of the open game's menu. Each game has its own shell and pause menu, and this app outlives them: a page
