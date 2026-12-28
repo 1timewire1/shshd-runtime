@@ -32,6 +32,8 @@
 
 ### Fixed
 
+- PC, Mac and Linux: the app opens once at a time. A second copy opened by accident saved its settings, names, trophies and
+  read lines over the first one's; it says the app is already open and closes now.
 - An error nobody expected no longer closes the app. It shows a message and the app stays open; in a story it stops on
   "Playback paused", which has a Main Menu button now, so a finger or a mouse can leave it as well as the keyboard. A story
   stopped halfway through a step isn't saved over: Continue goes back to its last save. A menu that can't be drawn at all

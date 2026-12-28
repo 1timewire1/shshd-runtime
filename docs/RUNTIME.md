@@ -545,6 +545,14 @@ error of a type no narrower handler lists becomes a message, or stops the story 
 
 Keep catching known errors where they happen: the net is for what was missed, and it ends the player's step.
 
+### One copy at a time (this fork, 2026-12-28)
+
+`single_copy.py`, desktop only (`application.main`). The running copy holds a system lock on `shshd-runtime.lock` in its data
+folder; a second one waits up to 3 seconds (the first may be closing), then shows a system message box and ends without
+opening anything. The system drops the lock when a copy ends, a crash included. Copies with their own data folders (the Sync
+test's two players) don't meet, `--smoke-test` and the Creator's previews don't ask, and a folder that can't be locked never
+keeps the app shut.
+
 ### Saves that must load again (this fork, 2026-12-28)
 
 - `MenuState.checkpoint` loads a new autosave back before it replaces the last one (`Session.save_fault`: a copy that writes

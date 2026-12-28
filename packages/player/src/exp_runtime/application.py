@@ -5969,8 +5969,18 @@ def main(argv=None):
     from .launcher import user_data_directory
     safety.install_log(user_data_directory())
     safety.install_hooks()
-    Application(args.library, audio=not args.no_audio, game_key=args.game,
-                game_libraries=dict(args.game_library)).run()
+    from . import single_copy
+    try:
+        lock = single_copy.hold(user_data_directory())
+    except single_copy.AlreadyOpen:
+        single_copy.tell()
+        return
+    try:
+        Application(args.library, audio=not args.no_audio, game_key=args.game,
+                    game_libraries=dict(args.game_library)).run()
+    finally:
+        if lock is not None:
+            lock.close()
 
 
 if __name__ == '__main__':
