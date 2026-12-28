@@ -208,6 +208,12 @@ class ChUiTests(unittest.TestCase):
                 self.assertEqual(renderer.footer_text, 'Tap to go on')
                 middle = renderer.canvas.get_at((renderer.canvas.get_width() // 2, renderer.canvas.get_height() // 2))
                 self.assertGreater(middle.a, 200)                        # (the panel drawn mid-frame)
+                from exp_runtime.desktop_ch_ui import ChUi
+                with mock.patch.object(ChUi, 'wrap', autospec=True, side_effect=ChUi.wrap) as wrapped, \
+                        mock.patch.object(CodMessageRenderer, 'strings', lambda self: strings):
+                    renderer.draw(None, SimpleNamespace(engine=session.engine, text_scale=1.4))
+                self.assertEqual(round(wrapped.call_args.args[2] / (renderer.SKIN_BODY * renderer.SKIN_POINT), 3),
+                                 round(1.4 * wrapped.call_args.args[3] / (renderer.WIDTH * renderer.K - 4 * renderer.SKIN_PAD), 3))
             else:
                 self.assertEqual(buttons, 'CoD')                          # (revision 1: CoD's own panel)
 
@@ -445,10 +451,47 @@ class ChChoiceTests(unittest.TestCase):
         _, buttons = renderer.draw_hd(None, self.session(details), page, 0, None, None, False, focus=1)
         self.assertEqual([command for _, command in buttons], [('choose', 0), ('choose', 1), ('choose', 2), ('menu',)])
         self.assertEqual([(r.x, r.y, r.w, r.h) for r, _ in buttons[:3]], [(23, 150 + 44 * i, 274, 44) for i in range(3)])
-        self.assertIn(('ch', 'Out', (540, 80), True, 'Open till 5'), renderer._labels)   # (lit, with its detail line)
-        self.assertIn(('ch', 'Home', (540, 80), False, None), renderer._labels)
+        self.assertIn(('ch', 'Out', (540, 80), True, 'Open till 5', 1), renderer._labels)   # (lit, with its detail line)
+        self.assertIn(('ch', 'Home', (540, 80), False, None, 1), renderer._labels)
         self.assertGreater(renderer.canvas.get_at((320, 120 * 2)).a, 200)       # (the panel under the description)
         self.assertEqual(renderer.overlay.get_at((320, (282 + 30) * 2)).a, 0)   # (no timer on an untimed choice)
+
+    def test_text_size_sets_the_answers_and_the_question(self):
+        # Owner, 2026-12-28: an add-on's look takes Text Size; a quiz keeps its own.
+        from exp_runtime.desktop_ch_ui import ChUi
+        details = dict(title='Pick', text='Which?', options=['A', 'B', 'C'], timeout_ms=0)
+        page, asked = self.page(), []
+        renderer = self.renderer(page, details)
+        session = self.session(details)
+        session.text_scale = 1.4
+        self.assertEqual([renderer.scale_for(session, details, game) for game in (None, object())], [1.4, 1])
+        self.assertEqual(renderer.scale_for(session, dict(details, panel_limit=300), None), 1)
+        fit = ChUi.fit
+
+        def noted(self, words, px, *room):
+            asked.append(px)
+            return fit(self, words, px, *room)
+        with mock.patch.object(ChUi, 'fit', noted):
+            for scale in (1, 1.4):
+                renderer.text_scale = scale
+                renderer.draw_hd(None, session, page, 0, None, None, False)
+        self.assertEqual([round(px, 3) for px in asked], [28] * 4 + [39.2] * 4)       # (the question and three answers)
+
+    def test_an_answer_keeps_off_a_rows_rim(self):
+        # High School Story's rows have a white rim and a shadow under it: an answer of two lines ran over its foot.
+        from exp_runtime.desktop_ch_ui import ChUi
+        resources, _ = a_chc()
+        ui = ChUi.of(resources)
+        self.assertEqual(ui.row_edges(80, .6), (0, 0))                          # (a plain band)
+        art = pygame.Surface((100, 100), pygame.SRCALPHA)
+        art.fill((255, 255, 255, 255), (0, 0, 100, 90))
+        art.fill((40, 60, 140, 255), (0, 10, 100, 70))
+        rimmed = ChUi(resources.library, dict(ui.spec, ui=dict(ui.ui, row={'picture': 1, 'slice': [9, 0, 9, 0]})))
+        rimmed._pictures[1] = art
+        self.assertEqual(rimmed.row_edges(50, .6), (5, 10))
+        sliced = ChUi(resources.library, dict(ui.spec, ui=dict(ui.ui, row={'picture': 1, 'slice': [9, 20, 9, 20]})))
+        sliced._pictures[1] = art
+        self.assertEqual(sliced.row_edges(50, .6), (6, 12))
 
     def test_choice_hints_read_on_the_dark_rows(self):
         # Owner, g54, 2026-11-22: CoD's pastel hints washed out to one grey-green on the skin. Each kind takes its own
@@ -557,6 +600,27 @@ class ChScreenTests(unittest.TestCase):
             menu.resources = SimpleNamespace(library=None, dialogue_skin=lambda: None)
             self.assertIsNone(menu.skin())
             self.assertNotIn('LABEL_COLOR', menu.__dict__)
+
+    def test_a_larger_question_raises_the_name_panel(self):
+        from exp_runtime.desktop_ch_ui import ChUi
+        from exp_runtime.desktop_input import InputRenderer
+        resources, _ = a_chc()
+        renderer = InputRenderer.__new__(InputRenderer)
+        renderer.scale, ui = 2, ChUi.of(resources)
+
+        def asked(prompt, scale, title='Your Name'):
+            return renderer.skin_prompt(ui, SimpleNamespace(
+                pending=SimpleNamespace(details=dict(title=title, prompt=prompt)), text_scale=scale), 260)
+        self.assertEqual(asked('Who?', 1), (28, ['Who?'], 0))
+        px, lines, raised = asked('Who?', 1.4)
+        self.assertEqual((round(px, 3), lines), (39.2, ['Who?']))
+        self.assertEqual(raised, (ui.pitch(px) - ui.pitch(28)) / 2)
+        px, lines, raised = asked('a question of many words ' * 12, 1.4)        # (no taller than its room, or the skin's own)
+        self.assertLess(px, 39)
+        self.assertGreaterEqual(px, 28)
+        titled = ChUi(resources.library, dict(ui.spec, ui=dict(ui.ui, panel=dict(ui.ui['panel'], text_as_title=True))))
+        ui = titled
+        self.assertEqual(asked('Who?', 1.4, title='')[0], 28)                    # (asked in the title: the title's size)
 
     def test_text_entry_keeps_its_field_and_the_refused_name_takes_the_popup(self):
         from exp_runtime.desktop_input import ALERT_RECT, InputRenderer

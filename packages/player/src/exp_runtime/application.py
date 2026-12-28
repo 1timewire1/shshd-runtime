@@ -4871,19 +4871,6 @@ class Application:
         return (self.state is not None and not self.state.warp_unlocked and self.library is not None
                 and any(record.get('builtin') == 'football-star' for record in self.library.episodes))
 
-    def look_keeps_text_size(self):
-        """Whether the game open tells its stories in an add-on's own look, which Text Size doesn't change yet (audit UI-5)."""
-        library, view = self.library, self.game_view
-        if not hasattr(library, 'episodes_key') or not hasattr(library, 'addons'):
-            return False
-        key = id(library), library.episodes_key(), getattr(library, 'ch_dialogue', None), view and view['key']
-        if self._own_look is None or self._own_look[0] != key:
-            from .content import skinned
-            self._own_look = key, skinned(library, tuple(view['packs']) if view else ())
-        return self._own_look[1]
-
-    _own_look = None
-
     def unlock_warp(self):
         """Extras' Unlock Warping: the lock Football Season clears, cleared now (the caller shows menu 29). False when
         there was none."""

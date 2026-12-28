@@ -25,6 +25,7 @@ from functools import lru_cache
 from . import graphics as pygame
 from . import dark_mode
 from . import motion as ui_motion
+from . import text_size
 from .addon_help import prompt
 
 from .content import ContentError
@@ -281,9 +282,15 @@ class HdMessageRenderer:
         unit = self.SKIN_POINT * S                              # layer pixels a skin point
         s = self.SKIN_ART * unit
         width = self.WIDTH * self.K * S
-        lines = ui.wrap(panel.text, self.SKIN_BODY * unit, width - 2 * self.SKIN_PAD * unit)
-        pitch = ui.pitch(self.SKIN_BODY * unit)
         header, footer = ui.header_height(s), ui.footer_height(s)
+        room = self.SCREEN[1] * self.K * S * .92 - header - footer - 24 * unit
+        scale = text_size.of(session)
+        while True:                             # (Display's Text Size: a long message as large as the screen holds)
+            body = self.SKIN_BODY * scale * unit
+            lines, pitch = ui.wrap(panel.text, body, width - 2 * self.SKIN_PAD * unit), ui.pitch(body)
+            if scale <= 1 or pitch * len(lines) <= room:
+                break
+            scale = max(1, scale - .05)
         height = max(self.MIN_HEIGHT * self.K * S, header + 12 * unit + pitch * len(lines) + 12 * unit + footer)
         x0, _ = self.frame_point(self.left, 0)
         rect = pygame.Rect(round(x0 * S), 0, round(width), round(height))
@@ -299,7 +306,7 @@ class HdMessageRenderer:
         y = rect.y + header + 12 * unit
         for line in lines:
             if line:
-                ui.text(layer, line, self.SKIN_BODY * unit, ui.TEXT, topleft=(rect.x + self.SKIN_PAD * unit, y))
+                ui.text(layer, line, body, ui.TEXT, topleft=(rect.x + self.SKIN_PAD * unit, y))
             y += pitch
         strings = self.strings()
         ready, wait, hint_ready, hint_wait = self.LABELS
@@ -317,7 +324,7 @@ class HdMessageRenderer:
 
     def draw_own(self, target, session):
         panel = session.engine.message_panel
-        self.text_scale = getattr(getattr(session, 'real_session', session), 'text_scale', 1)
+        self.text_scale = text_size.of(session)
         layer = self.canvas
         self.pending_background = self.background(session)
         title_alpha = default_ease(min(1., panel.elapsed_ms / 250)) if self.TITLE_FADE and not ui_motion.reduced() else 1.

@@ -512,8 +512,6 @@ class HdShell:
         from .vector_text import sizable
         if sizable(getattr(self.app, 'library', None)):
             settings['text_size'] = text_size.NAMES.get(getattr(state, 'text_size', 'normal'), 'Normal')
-            if self.app.look_keeps_text_size():
-                settings['text_size_note'] = text_size.OWN_LOOK
         settings['text_animation'] = TEXT_ANIMATION_NAMES.get(state.text_animation, TEXT_ANIMATION_NAMES['letters'])
         settings['autoplay_speed'] = AUTOPLAY_SPEED_NAMES.get(getattr(state, 'autoplay_speed', 'normal'),
                                                               AUTOPLAY_SPEED_NAMES['normal'])

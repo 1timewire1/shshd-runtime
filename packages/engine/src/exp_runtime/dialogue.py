@@ -94,6 +94,7 @@ SKIN_NARRATION = 'CHRomicBoldItalic16'
 SKIN_RING_RADIUS = 64                   # the ring picture's 128 units, opaque to its edge, centred on the housing
 SKIN_RING_CLEAR = 4
 SKIN_RING_ROWS = 8
+SKIN_RING_ROOM = 90                     # Text Size: about what the ring takes of the rows beside it (skin_ring_insets)
 # A narrator's ring is smaller, to tell narration from speech besides its missing name tab (owner, 2026-11-20); its
 # text wraps around it in turn, so narration keeps nearly CoD's own lines.
 SKIN_NARRATION_RING = 0.8
@@ -221,9 +222,13 @@ def narrator_height(lines, style, skin=None, scale=1):
     if not skin:
         return round(height)
     step = style.height + style.gap
-    below = ((skin.get('narrator') or {}).get('outset') or (0, 0, 0, 0))[3]
-    needed = (HD_NARRATOR_TOP - HD_NARRATOR_BOX_TOP) + step * lines - style.gap + SKIN_NARRATION_CLEAR - below
+    needed = (HD_NARRATOR_TOP - HD_NARRATOR_BOX_TOP) + step * lines - style.gap + SKIN_NARRATION_CLEAR - skin_foot(skin)
     return round(max(height, step * lines - 2, needed))
+
+
+def skin_foot(skin):
+    """How far below its box a skin's narrator frame reaches, units; 0 without a skin."""
+    return ((skin or {}).get('narrator', {}).get('outset') or (0, 0, 0, 0))[3]
 
 
 HD_NARRATOR_BOX_TOP = 96                # (the narration box's top: layout, below)
@@ -307,12 +312,14 @@ class DialogueLayout:
         names = set(NAME_FONTS.values()) | {DEFAULT_FONT}
         if skin:
             faces = skin.get('font_names') or {}
-            names |= {faces.get('body', SKIN_BODY), faces.get('narration', SKIN_NARRATION), faces.get('name', SKIN_NAME)}
+            own = [faces.get('body', SKIN_BODY), faces.get('narration', SKIN_NARRATION)]
+            names |= {*own, faces.get('name', SKIN_NAME)}
         else:
-            names |= {BODY_FONT, NARRATOR_FONT}
-            size = text_size.scale()
-            if size != 1:
-                names |= {self.sized(BODY_FONT, size)[0], self.sized(NARRATOR_FONT, size)[0]}
+            own = [BODY_FONT, NARRATOR_FONT]
+            names |= set(own)
+        size = text_size.scale()
+        if size != 1:
+            names |= {self.sized(name, size)[0] for name in own}
         for name in sorted(names):
             self.font(name)
 
@@ -437,7 +444,7 @@ class DialogueLayout:
         (speaker or narrator) moves up by `up`, so in a taller frame it sits nearer the middle as the choice does (owner,
         2026-11-11), as far as the room above it in the column allows (DIALOGUE_TOP_ROOM). Only where it is drawn: the
         page's text is the same. `text_scale` (Session.text_scale: Display's Text Size): the body's size, 1 the game's own; a
-        larger one may hold a row or two more, the bubble growing upward as for `extra_rows`. A skin's text keeps its own."""
+        larger one may hold a row or two more, the bubble growing upward as for `extra_rows`. A skin's text too, clear of its ring at every size."""
         from .game_look import look_details, look_theme
         colors = None
         details = look_details(self.resources, details)     # (the other game's look: its speaker types, game_look.py)
@@ -464,13 +471,12 @@ class DialogueLayout:
         skin_fonts = (skin or {}).get('font_names') or {}      # (a skin's own faces: the sequel's Roboto; else Romic's)
         skin_body = (skin_fonts.get('narration', SKIN_NARRATION) if mode == 4 or narration
                      else skin_fonts.get('body', SKIN_BODY))
-        face, size = ((skin_body, 1) if skin else
-                      self.sized(NARRATOR_FONT if mode == 4 or narration else BODY_FONT, text_scale))
+        own_name = skin_body if skin else NARRATOR_FONT if mode == 4 or narration else BODY_FONT
+        face, size = self.sized(own_name, text_scale)
         font = self.font(face)
         cap = 0                     # (Text Size: the game's own capitals, for text_size.sized_style)
         if size != 1:
             from .vector_text import cap_height as own_cap
-            own_name = NARRATOR_FONT if mode == 4 or narration else BODY_FONT
             own_font, room = self.font(own_name), self.bank.rectangle(17, 8).width
             cap = own_cap(own_font) or 0
             if mode == 4:
@@ -478,7 +484,7 @@ class DialogueLayout:
             elif duet is not None:
                 room -= 2 * (80 - self.bank.rectangle(17, 0x30).width / 2 * (1 - DUET_RING_SCALE))
             elif mode in (1, 2):
-                room -= 80                      # (the row beside the portrait)
+                room -= 80 if not skin else SKIN_RING_ROOM      # (the row beside the portrait)
             size = text_size.fitting(own_font, details['text'], room, size)
             face = text_size.sized_name(own_name, size)
             font = self.font(face)
@@ -544,7 +550,7 @@ class DialogueLayout:
             own = getattr(font, 'cap_height', None)
             if own is None:
                 from .vector_text import cap_height as vector_cap_height
-                own = vector_cap_height(self.font(NARRATOR_FONT) if size != 1 else font)
+                own = vector_cap_height(self.font(own_name) if size != 1 else font)
             body_style = replace(body_style, height=own if own is not None else 16, gap=9)
             body_style = text_size.sized_style(body_style, cap, size)
             measured = layout_text(font, sizing_text, 220, body_style)
@@ -554,7 +560,7 @@ class DialogueLayout:
             width = max(120, (int(measured.width) + 2) // 2 * 2)
             height = (int(measured.height) + 5) // 2 * 2
             if size > 1:
-                height = min(height, NARRATOR_BOTTOM - top - 5)
+                height = min(height, NARRATOR_BOTTOM - skin_foot(skin) - top - 5)
             box = Rect(25, top - 5, width + 10, height + 10)
             origin = (30, top)
             body_width = width
@@ -585,7 +591,8 @@ class DialogueLayout:
                 # face overflowed the box; owner, HSS's You're All That, 2026-12-08)
                 measured = layout_text(font, sizing_text, HD_NARRATOR_WRAP, body_style, switch_fonts=switch_fonts)
                 lines = max(1, len(measured.lines))
-                while size > 1 and lines > 1 and HD_NARRATOR_BOX_TOP + narrator_height(lines, body_style, skin, size) > NARRATOR_BOTTOM:
+                while (size > 1 and lines > 1 and HD_NARRATOR_BOX_TOP + narrator_height(lines, body_style, skin, size)
+                       > NARRATOR_BOTTOM - skin_foot(skin)):
                     lines -= 1                  # (the rest is the next page's)
                 right = dialogue_offset[0]
                 box = Rect(-6 + right, HD_NARRATOR_BOX_TOP, math.ceil(measured.width) + 6,
@@ -612,7 +619,7 @@ class DialogueLayout:
                 # CoD's vector text (the SHS HD art source) is still CoD's own iPhone CSFont, so it takes the
                 # iPhone branch below, not SHS HD's photo-fitted one.
                 from .vector_text import cap_height as vector_cap_height
-                cap_height = vector_cap_height(self.font(NARRATOR_FONT if narration else BODY_FONT) if size != 1 else font)
+                cap_height = vector_cap_height(self.font(own_name) if size != 1 else font)
             if skin and cap_height is not None:
                 body_style = replace(body_style, height=cap_height, gap=10)       # (emphasis by colour: no switch font)
             elif narration and cap_height is not None:

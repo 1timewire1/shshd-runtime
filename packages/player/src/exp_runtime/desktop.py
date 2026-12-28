@@ -5211,9 +5211,7 @@ class Desktop:
         promos = promo_settings(getattr(self, 'skip_promos', ()), shs=resources is None or game_id(resources) != 'cod')
         return dict(**promos, vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
                     aspect_ratio=ASPECT_NAMES[self.aspect_ratio],
-                    **(dict(text_size=text_size.NAMES[text_size.size()],
-                            **(dict(text_size_note=text_size.OWN_LOOK)
-                               if getattr(resources, 'dialogue_skin', lambda: None)() is not None else {}))
+                    **(dict(text_size=text_size.NAMES[text_size.size()])
                        if sizable(getattr(getattr(self.session, 'resources', None), 'library', None)) else {}),
                     text_animation=TEXT_ANIMATION_NAMES.get(getattr(self, 'text_animation', 'letters'), TEXT_ANIMATION_NAMES['letters']),
                     **({'device_vibration': self.device_vibration_enabled} if pygame.supports_vibration() else {}),

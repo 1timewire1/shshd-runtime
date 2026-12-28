@@ -1043,12 +1043,16 @@ white on dark did not. Faceplace's faces keep their white ring. The row the keys
 lists' selected blue (`desktop_pause_hd.lit_row`): 85% of its colour, the light look's, can't be told from a dark row.
 
 **Text Size (this fork).** Display's Text Size (Normal by default; `text_size.py`, owner 2026-12-25) draws what a story says
-at 0.85, 1.2 or 1.4 of the games' own size, in SHS HD's and Cause of Death's own looks. At Normal every use is skipped. A
+at 0.85, 1.2 or 1.4 of the games' own size, in SHS HD's and Cause of Death's own looks and every Story UI skin. At Normal
+every use is skipped. A
 sized face is a name of its own (`ArialRoundedMTBold16*1.2`), so the layout and the renderer load the same one. Capitals
 start where the game's do; larger rows open up with the text, Small keeps the game's rows (the portrait's line insets are
 for them). A bubble may hold one row more at Large and two at Extra Large, growing upward as in a taller frame; narration
 grows down to 421 units, then pages. A word too long for the row beside a portrait holds the size back, never under
-Normal. A Story UI skin, quizzes and picture-font libraries keep their size. The size is the display's: a save keeps HD's own
+Normal. In a skin (owner, 2026-12-28) the lines clear its ring at every size (`skin_ring_insets`), its panel's question and
+answers scale with the rows laid out for them, and a message or a name's question is as large as its room holds; its titles,
+names and buttons keep their size. An answer keeps off its row's rim and shadow, measured from the art (`ChUi.row_edges`:
+High School Story's). Quizzes and picture-font libraries keep their size. The size is the display's: a save keeps HD's own
 page, with its animation fitted to it (`DialogueAnimation.fit`), so it loads at any size and in any build.
 
 **Limited Animations (this fork).** Display's Limited Animations (off by default; `motion.reduced()`, owner

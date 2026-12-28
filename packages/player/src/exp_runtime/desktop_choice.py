@@ -350,12 +350,8 @@ class ChoiceRenderer:
     text_scale = 1      # Display's Text Size for the choice shown (text_size.py); 1 the game's own
 
     def scale_for(self, session, details, game):
-        """The size this choice is laid out at: a quiz, the app's own long prompts (`panel_limit`) and a Story UI skin keep
-        theirs."""
-        scale = getattr(getattr(session, 'real_session', session), 'text_scale', 1)
-        if scale == 1 or game is not None or details.get('panel_limit') or self.ch_ui(None) is not None:
-            return 1
-        return scale
+        """The size this choice is laid out at: a quiz and the app's own long prompts (`panel_limit`) keep theirs."""
+        return 1 if game is not None or details.get('panel_limit') else text_size.of(session)
 
     def sized(self, name, size=None):
         """(the face's name, the face, its FontMetrics' gap maker) at the choice's Text Size; `size` for a face at a size of
@@ -761,7 +757,7 @@ class ChoiceRenderer:
                      else None)
             unseen = self.unseen_key == self.cached_key if self.show_unseen else None     # (Show Unseen Counts' arrival)
             rest = (id(page), scroll, downs, hints, unseen, id(self.wide), k, timed, game is not None and game.score, id(ui),
-                    dark_mode.on())
+                    dark_mode.on(), self.text_scale)
             if rest == self.__dict__.get('_rest_key') and self.__dict__.get('_rest_buttons') is not None:
                 if game is not None or timed:
                     self._overlay_clear()
@@ -1102,7 +1098,7 @@ class ChoiceRenderer:
         top = self.skin_y(page, page.top + page.header_height) * k
         height = page.description_height / g.density * k
         if text:
-            px, lines = ui.fit(text, self.SKIN_TEXT * k, right - left, height - 6 * k)
+            px, lines = ui.fit(text, self.SKIN_TEXT * self.text_scale * k, right - left, height - 6 * k)
             pitch = ui.pitch(px)
             y = top + height / 2 - pitch * (len(lines) - 1) / 2
             for line in lines:
@@ -1151,9 +1147,9 @@ class ChoiceRenderer:
                 buttons.append((hit, ('choose', row.index)))
         if page.max_scroll:
             if scroll > .5:
-                self.draw_hd_more(table, up=True, colour=self.SKIN_TEAL, chevron=ui.GOLD)
+                self.draw_hd_more(table, up=True, colour=ui.panel_colour(self.SKIN_TEAL), chevron=ui.GOLD)
             if scroll < page.max_scroll - .5:
-                self.draw_hd_more(table, up=False, colour=self.SKIN_TEAL, chevron=ui.GOLD)
+                self.draw_hd_more(table, up=False, colour=ui.panel_colour(self.SKIN_TEAL), chevron=ui.GOLD)
         self.canvas.set_clip(None)
         return buttons
 
@@ -1166,19 +1162,23 @@ class ChoiceRenderer:
         under it, flying on as CoD's two labels do."""
         from .hd_choice import label_offsets
         k = self.scale
-        key = ('ch', words, band.size, lit, detail)
+        key = ('ch', words, band.size, lit, detail, self.text_scale)
         cache = self.__dict__.setdefault('_labels', {})
         if key not in cache:
             if len(cache) > 32:
                 cache.clear()
             label = pygame.Surface(band.size, pygame.SRCALPHA).convert_alpha()
             label.fill((0, 0, 0, 0))
-            small = self.SKIN_OPTION * self.SKIN_DETAIL * k
+            size = self.SKIN_OPTION * self.text_scale * k
+            small = size * self.SKIN_DETAIL
+            above, below = ui.row_edges(band.height, self.SKIN_ART * k)
             room = band.height - 4 * k - (ui.pitch(small) if detail else 0)
-            px, lines = ui.fit(words, self.SKIN_OPTION * k, band.width - 16 * k, room)
+            if above or below:                    # (its lines' ink on the row's face: a line's pitch is 1.3 of its size)
+                room = min(room, room - above - below + 2 * k + .3 * size)
+            px, lines = ui.fit(words, size, band.width - 16 * k, room)
             pitch = ui.pitch(px)
             block = pitch * len(lines) + (ui.pitch(small) if detail else 0)
-            y = band.height / 2 - block / 2 + pitch / 2
+            y = (band.height + above - below) / 2 - block / 2 + pitch / 2
             colour = ui.ROW_LIT_TEXT if lit else ui.ROW_TEXT
             for line in lines:
                 if line:

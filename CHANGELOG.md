@@ -10,11 +10,10 @@
   box. Buttons, borders, portraits, scenes and title screens keep their colours, and so do add-on looks (Story UI).
   One switch for every game, kept on its device by Sync. Off draws every screen as before.
 - **Text Size** (Options › Display): Small, Normal, Large or Extra Large for what a story says: dialogue, narration,
-  choices, messages and name entry's question, in Surviving High School's and Cause of Death's own looks and the
-  translated games that use them. The box grows upward for larger text, and a line too long for it takes another tap, as
+  choices, messages and name entry's question, in every look: Surviving High School's, Cause of Death's and the add-ons'
+  (Claire Hart's and High School Story's). The box grows upward for larger text, and a line too long for it takes another tap, as
   before. It changes the line on screen at once, each device keeps its own, and saves work at any size. Normal draws
-  every screen as before. Names, menus, mini-games and add-on looks (Story UI) keep their size, and libraries without
-  SHS HD's fonts don't have it.
+  every screen as before. Names, menus and mini-games keep their size, and libraries without SHS HD's fonts don't have it.
 - **Edit Names** (Options › Data Management › Progress): the names you've typed that a game's other episodes use, such as
   The New Girl's or High School Story's player, listed with what each is now. Change one there instead of replaying the
   episode that asks; a paused story uses it from its next line. Each game has its own list, and a controller types with the
@@ -33,7 +32,8 @@
   Receiver First switch is gone.
 - **Restore Progress** lists a backup made by a newer version greyed, with the reason, where it left it out.
 - When automatic saves keep failing (a full disk), the story says so. It was only written to the log.
-- **Text Size** says on its page when the game or story is in an add-on's look, which keeps its own size.
+- In High School Story's look, an answer of two or more lines keeps off its row's white rim, and the fade over a long list
+  of answers is the panel's cream, not teal.
 - **Choice Hints** no longer rest on colour alone: a marked answer's edge is a wider tab with a mark on it, pointing up for a
   good answer, down for a bad one, or a diamond for one that does some of both.
 - Prompts name the button as the controller in use has it marked: A or B, or Cross or Circle on a PlayStation one, and

@@ -1,8 +1,8 @@
 """shshd-runtime: Display's Text Size (owner, 2026-12-25; ROADMAP 3.78, reference/TEXT_SIZE_PLAN.md).
 
 What a story says (dialogue, narration, choices, messages, name entry's question) drawn smaller or larger than the game's
-own. Normal is the game's own and changes nothing: every use below is skipped at 1. Only the player's own looks take it (SHS
-HD's and Cause of Death's, in vector text); a Story UI skin lays out its own text, and a picture font can't be enlarged.
+own. Normal is the game's own and changes nothing: every use below is skipped at 1. SHS HD's and Cause of Death's looks take
+it, and every Story UI skin (owner, 2026-12-28), all in vector text; a picture font can't be enlarged.
 
 The size is the display's, not the story's: a session carries it (Session.text_scale) for the line on screen, and a save keeps
 the game's own page, so it loads at any size, on any device and in any build.
@@ -12,9 +12,6 @@ import re
 
 SIZES = {'small': .85, 'normal': 1, 'large': 1.2, 'extra_large': 1.4}
 NAMES = {'small': 'Small', 'normal': 'Normal', 'large': 'Large', 'extra_large': 'Extra Large'}
-# Said on the size's page where the game open, or the story, has an add-on's look of its own (content.skinned): the row
-# stays there, as it is one setting for every game.
-OWN_LOOK = "This game's own look keeps its text size. Your choice is used in Surviving High School's and Cause of Death's."
 # Rows a speaker's bubble may hold past what its box fits at that size (it grows upward), so larger text splits fewer lines.
 ROWS = {1.2: 1, 1.4: 2}
 MARK = '*'                          # a sized face's name: 'ArialRoundedMTBold16*1.2'
@@ -74,6 +71,11 @@ def sized_style(style, cap, scale):
         return style
     height = style.height + cap * (scale - 1)
     return replace(style, height=height, gap=(style.height + style.gap) * spacing(scale) - height)
+
+
+def of(session):
+    """The size `session`'s text is drawn at (Session.text_scale; the test channel's stand-in holds the real one)."""
+    return getattr(getattr(session, 'real_session', session), 'text_scale', 1)
 
 
 def rows(extra_rows, scale):

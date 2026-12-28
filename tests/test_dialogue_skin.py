@@ -49,22 +49,6 @@ class SkinChoiceTests(unittest.TestCase):
         self.assertEqual(skin_entry('cod', 'usertest', 31900), skin_entry('cod', 'auto', 31900))   # ...read as Auto without it
         self.assertIsNone(skin_entry('shs', 'classic', 31500))          # (SHS has no Claire Hart skin)
 
-    def test_text_size_knows_the_games_whose_look_keeps_its_own(self):
-        # Audit UI-5: the choice changed nothing in a game drawn in an add-on's look, without a word.
-        from types import SimpleNamespace
-        from unittest.mock import patch
-        from exp_runtime import addon_features, content
-        held = SimpleNamespace(addon=lambda name: name if name == 'chc' else None)
-        library = SimpleNamespace(game_id='cod', ch_dialogue='auto')
-        with patch.object(addon_features, 'skin_source', lambda library, custom: held):
-            self.assertTrue(content.skinned(library, (31500,)))
-            self.assertFalse(content.skinned(library, (31900,)))         # (its add-on isn't here)
-            self.assertFalse(content.skinned(library))                   # CoD's own episodes
-            library.ch_dialogue = 'classic'
-            self.assertTrue(content.skinned(library))                    # (one look for every game)
-            library.ch_dialogue = 'off'
-            self.assertFalse(content.skinned(library, (31500,)))
-
     def test_the_setting_is_kept_and_named(self):
         from exp_runtime.desktop_pause_hd import ADDON_CHOICES, CH_DIALOGUE_NAMES
         from exp_runtime.menu import SHARED_PREFERENCES
@@ -186,6 +170,67 @@ class SkinTabTests(unittest.TestCase):
 
     def test_the_faces_are_romic_bold_and_narration_slanted(self):
         self.assertEqual((SKIN_BODY, SKIN_NAME, SKIN_NARRATION), ('CHRomicBold16', 'CHRomicBold18', 'CHRomicBoldItalic16'))
+
+
+class SkinTextSizeTests(unittest.TestCase):
+    """Owner, 2026-12-28: Text Size changes an add-on's look too."""
+
+    def layout(self):
+        from dataclasses import replace
+        from exp_runtime import text_size
+        from test_label_layout import authored_dialogue
+        layout = authored_dialogue(outline=True)
+        plain, layout.skin = layout.font, lambda: SPEC
+
+        def font(name):
+            own, scale = text_size.split_name(name)
+            face = plain(own)
+            return face if scale == 1 else replace(face, glyphs={
+                code: replace(g, width=g.width * scale, height=g.height * scale, advance=g.advance * scale)
+                for code, g in face.glyphs.items()})
+        layout.font = font
+        layout.sized = lambda name, scale: (text_size.sized_name(name, scale), scale)
+        return layout
+
+    def pages(self, layout, scale, mode):
+        details = dict(text='a line of speech that goes on for a while ' * 6, speaker='' if mode == 4 else 'Claire',
+                       presentation_mode=mode, theme=1, emphasis_theme=1)
+        found, at = [], 0
+        while at < len(details['text'].rstrip()):
+            found.append(layout.page(details, at, text_scale=scale))
+            self.assertGreater(found[-1].end, at)
+            at = found[-1].end
+        return found
+
+    def test_a_skins_lines_are_drawn_at_the_size_clear_of_its_ring(self):
+        from unittest.mock import patch
+        with patch('exp_runtime.vector_text.cap_height', lambda font: getattr(font, 'cap_height', None)):
+            layout, first = self.layout(), {}
+            for mode in (1, 2, 3, 4):
+                for scale in (.85, 1, 1.2, 1.4):
+                    page = first[mode, scale] = self.pages(layout, scale, mode)[0]
+                    self.assertEqual(page.text_scale, scale)
+                    self.assertTrue(page.body_font.startswith(SKIN_NARRATION if mode == 4 else SKIN_BODY))
+                    self.assertEqual(page.body_font.endswith(f'*{scale}'), scale != 1)
+                    if page.portrait is None:
+                        continue
+                    cx, cy = page.portrait.x + page.portrait.width / 2, page.portrait.y + page.portrait.height / 2
+                    for g in page.body.glyphs:
+                        x, y = page.body_origin[0] + g.x, page.body_origin[1] + g.y
+                        near = min(max(cx, x), x + g.glyph.width), min(max(cy, y), y + g.glyph.height)
+                        self.assertGreater((near[0] - cx) ** 2 + (near[1] - cy) ** 2, 62 ** 2, (mode, scale))
+            for mode in (1, 2, 3):                              # (larger text: a taller bubble, growing upward)
+                self.assertLess(first[mode, 1.4].box.y, first[mode, 1].box.y)
+
+    def test_a_larger_narration_keeps_its_frame_off_the_bottom_bar(self):
+        from exp_runtime.dialogue import NARRATOR_BOTTOM, skin_foot
+        from unittest.mock import patch
+        self.assertEqual([skin_foot(None), skin_foot({}), skin_foot(SPEC)], [0, 0, 10])
+        with patch('exp_runtime.vector_text.cap_height', lambda font: getattr(font, 'cap_height', None)):
+            layout = self.layout()
+            layout.resources.library.game_id = 'cod'
+            for page in self.pages(layout, 1.4, 4):
+                self.assertLessEqual(page.box.y + page.box.height + 10, NARRATOR_BOTTOM)
 
 
 class SkinOptionTests(unittest.TestCase):

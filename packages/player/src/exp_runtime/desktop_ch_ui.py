@@ -355,6 +355,38 @@ class ChUi:
                                                    [(0, h, 'grow')], s)
         return found
 
+    EDGE = 120                              # how unlike a row's middle (its channels' differences summed) its edge is
+
+    def row_edges(self, height, s):
+        """(top, bottom): the pixels of a row `height` tall that its art spends on an edge or a shadow, which its text keeps
+        clear of; (0, 0) for a band whose edges are thin lines (Classic's, the sequel's). High School Story's rows have a
+        white rim with a shadow under it, and an answer of two lines ran over its foot (2026-12-28)."""
+        entry = self.ui['row']
+        if self._row_edges is None:
+            picture = self.picture(entry['picture'])
+            w, h = picture.get_size()
+            column = [picture.get_at((w // 2, y)) for y in range(h)]
+            middle = column[h // 2]
+            face = [y for y, p in enumerate(column) if sum(abs(a - b) for a, b in zip(p, middle)) < self.EDGE]
+            above, below = face[0], h - 1 - face[-1]
+            self._row_edges = (above, below, h) if above + below > h / 8 else (0, 0, h)
+        above, below, tall = self._row_edges
+        # (as `_nine` lays the art: a sliced edge keeps its scale, a row stretched whole takes its share of the height)
+        k = s if entry['slice'][1] or entry['slice'][3] else height / tall
+        return above * k, below * k
+
+    _row_edges = None
+
+    def panel_colour(self, usual):
+        """The panel's middle, for the fade over rows scrolled out of it: `usual` (Classic's teal) unless this skin's panel
+        is plainly another colour (High School Story's is cream)."""
+        if self._panel_colour is None:
+            picture, p = self.picture(self.ui['panel']['picture']), self.ui['panel']
+            self._panel_colour = tuple(picture.get_at((p['size'][0] // 2, sum(p['rows']) // 2)))[:3]
+        return self._panel_colour if sum(abs(a - b) for a, b in zip(self._panel_colour, usual)) > 60 else usual
+
+    _panel_colour = None
+
     def row_end(self):
         """Art pixels at a row's right end that its controls keep clear of (the spec's row `end`: User Test's tags end in an
         arrow), 0 for a plain band."""

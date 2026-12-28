@@ -2420,19 +2420,6 @@ def skin_entry(game, choice, pack):
     return skins.get(choice)
 
 
-def skinned(library, packs=()):
-    """shshd-runtime: whether stories of any of `packs` (none: every story here) draw in an add-on's look of their own, a
-    dialogue skin the library holds, by Story UI's choice: such a look keeps its own text size."""
-    from .addon_features import skin_source
-    for pack in packs or (None,):
-        entry = skin_entry(library.game_id, getattr(library, 'ch_dialogue', 'auto'), pack)
-        if entry is not None:
-            source = skin_source(library, entry[4] if len(entry) > 4 else None)
-            if source is not None and source.addon(entry[0]) is not None:
-                return True
-    return False
-
-
 def feature_pack(resources):
     """shshd-runtime: the pack whose settings that need an add-on's pictures and sounds an episode has (the profile's tables
     of translated packs: frame backdrop, relationship icons, answer-feedback music, the add-ons' switches): an episode made

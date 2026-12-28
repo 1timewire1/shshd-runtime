@@ -520,10 +520,9 @@ class InputRenderer:
         bank = self.resources.dialogue_layout().bank
         layouts = BankLayouts(bank)
         prompt_node = bank.rectangle(46, 23)
-        px = self.SKIN_PROMPT * k
-        lines = ui.wrap(details['prompt'], px, prompt_node.width * k) if details['prompt'] else []
+        px, lines, raised = self.skin_prompt(ui, session, prompt_node.width)
         # CoD's panel grows up by the prompt's extra lines (_draw_cod); the same here, by Romic's pitch.
-        ox, oy = (320 - COD_BOX_WIDTH) / 2, COD_TOP - HD_CAP_HEIGHT * 16 - max(0, len(lines) - 1) * ui.pitch(px) / k
+        ox, oy = (320 - COD_BOX_WIDTH) / 2, COD_TOP - HD_CAP_HEIGHT * 16 - raised
         prompt = layouts.rectangle(46, 23, (ox, oy))
         field = layouts.rectangle(46, 34, (ox, oy))
         name = layouts.rectangle(46, 44, (ox, oy))
@@ -537,13 +536,12 @@ class InputRenderer:
         prompt, field and name), the panel round them in the skin, as _draw_cod_skinned does CoD's."""
         k = self.scale
         details = session.pending.details
-        px = self.SKIN_PROMPT * k
         frame_x = (HD_FRAME_WIDTH - HD_BOX_WIDTH) / 2
         rect = self.hd.rectangle
         width = rect(46, 23, (0, 0))[2]
-        lines = ui.wrap(details['prompt'], px, width * k) if details['prompt'] else []
+        px, lines, raised = self.skin_prompt(ui, session, width)
         # (as _draw_hd's: the panel grows up by the prompt's extra lines, here by the skin face's pitch)
-        frame_y = (HD_CENTER_Y - HD_CAP_HEIGHT * 32) / 2 - max(0, len(lines) - 1) * ui.pitch(px) / k
+        frame_y = (HD_CENTER_Y - HD_CAP_HEIGHT * 32) / 2 - raised
         ox, oy = frame_x + FRAME_TO_COLUMN[0], frame_y + FRAME_TO_COLUMN[1]
         prompt, field, name = (rect(46, node, (ox, oy)) for node in (23, 34, 44))
         s = self.SKIN_ART * k
@@ -554,6 +552,25 @@ class InputRenderer:
         panel = pygame.Rect(round(left), round(top), round(right - left), round(bottom - top))
         self.pending_background_origin = HD_BACKGROUND_ORIGIN
         return self._draw_entry_skinned(ui, target, details, cursor_visible, panel, prompt, lines, px, field, name)
+
+    SKIN_PROMPT_ROOM = 150                      # Text Size: the units a larger question may take over its field
+
+    def skin_prompt(self, ui, session, width):
+        """(pixel size, lines, how many units the panel is raised for them) of the question, `width` units across, in
+        Display's Text Size: as large as SKIN_PROMPT_ROOM holds, never under the skin's own for that. A question asked in
+        the panel's title (`text_as_title`) keeps the title's size."""
+        k, details = self.scale, session.pending.details
+        prompt, own = details['prompt'], self.SKIN_PROMPT * self.scale
+        titled = not details['title'] and ui.ui.get('panel', {}).get('text_as_title')
+        scale = 1 if titled else text_size.of(session)
+        while True:
+            px = own * scale
+            lines = ui.wrap(prompt, px, width * k) if prompt else []
+            tall = ui.pitch(px) * len(lines)
+            if scale <= 1 or tall <= self.SKIN_PROMPT_ROOM * k:
+                # (the first line stands in the panel's own room, at the skin's own size)
+                return px, lines, max(0, tall - ui.pitch(own)) / k
+            scale = max(1, scale - .05)
 
     def _draw_entry_skinned(self, ui, target, details, cursor_visible, rect, prompt, lines, px, field, name):
         """The skinned panel at `rect` (canvas pixels) with the title, the prompt's `lines` from `prompt`'s top, the field

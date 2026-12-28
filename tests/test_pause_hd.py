@@ -48,11 +48,11 @@ class HdPauseTests(unittest.TestCase):
         layer, buttons = self.menu.layout(self.settings)
         self.assertEqual([command for _, command in buttons],
                          [('pause_action', 'restore:0'), ('pause_action', 'restore_newer'), ('pause_back',)])
-        self.settings['text_size'] = 'Large'
+        self.settings['controller_confirm'] = 'A'
         self.menu.state = type(self.menu.state)()
-        self.menu.state.screen = 'choice:text_size'
+        self.menu.state.screen = 'choice:controller_confirm'
         plain = self.commands()
-        self.settings['text_size_note'] = 'Two lines about the look. ' * 3
+        self.settings['controller_confirm_note'] = 'Two lines about the button. ' * 3
         noted = self.commands()
         self.assertEqual([command for _, command in noted], [command for _, command in plain])
         self.assertGreater(noted[0][0].y, plain[0][0].y)            # (the note is over the rows)
