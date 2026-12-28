@@ -97,6 +97,15 @@ class CreatorAutomationTests(unittest.TestCase):
         self.assertTrue(all(i['suggestion'] for i in result['issues']))
         self.assertTrue(diagnose(Project())['valid'])
 
+    def test_a_link_the_player_will_not_open_is_pointed_out(self):
+        for kind in ('open_url', 'faceplace_link'):
+            for url, said in (('C:\\x.exe', True), ('ghostharvest://x', True), ('https://example.com', False),
+                              ('itms://itunes.apple.com/app/id1', False)):
+                with self.subTest(kind=kind, url=url):
+                    p = Project(nodes=[Node('n', kind, text='Look', params={'url': url})], start='n')
+                    found = [i for i in diagnose(p)['issues'] if i['code'] == 'link_not_a_web_page']
+                    self.assertEqual([(i['node_id'], i['severity']) for i in found], [('n', 'warning')] if said else [])
+
     def test_schemas_cover_kinds_and_examples(self):
         from exp_runtime.creator.model import KINDS
         self.assertEqual({r['kind'] for r in node_schema()['kinds']}, set(KINDS))

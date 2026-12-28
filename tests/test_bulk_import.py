@@ -148,6 +148,34 @@ class BulkImportTests(unittest.TestCase):
             import_bulk(self.root / 'broken.zip', self.targets)
         self.assertFalse(any(p.name.startswith('.exp-bulk-') for p in (self.root / 'libraries').iterdir()))
 
+    def test_a_drive_or_device_further_in_a_path_is_refused_on_windows(self):
+        # (security, audit IMP-1: `wrap/D:/x.zip` was written to the other drive, over a file already there)
+        from exp_runtime import staged_import
+        bad = ('wrap/D:/keep.zip', 'wrap/D:keep.zip', 'wrap\\D:\\Backups\\keep.zip', 'wrap/x.exp:hidden.exp', 'wrap/NUL.exp',
+               'com1/x.exp')
+        with patch.object(staged_import, 'WINDOWS', True):
+            for name in bad:
+                with self.subTest(name=name), self.assertRaisesRegex(ContentError, 'invalid path'):
+                    import_bulk(self.make_zip(members={**self.members, name: b'x'}), self.targets)
+            for name in ('wrap/Console.exp', 'wrap/8: Nothing I read.txt'):
+                staged_import._member_path(name)
+        with patch.object(staged_import, 'WINDOWS', False):         # (a plain name on a Mac or a phone)
+            self.assertEqual(staged_import._member_path('wrap/Part 2: Home.exp'), 'wrap/Part 2: Home.exp')
+        self.assertFalse(any(path.exists() for path in self.targets.values()))
+
+    def test_nothing_is_written_outside_the_stage_whatever_the_name(self):
+        from exp_runtime import staged_import
+        stage = self.root / 'stage'
+        stage.mkdir()
+        extraction = staged_import._Extraction(self.root / 'games.zip', stage)
+        # (another drive's name replaces the path; the stage's own drive's stays inside it)
+        other = 'D:' if stage.resolve().drive.upper() != 'D:' else 'E:'
+        for name in ('../out.exp', '../stage2/out.exp', *((f'wrap/{other}/out.exp', other + 'out.exp') if os.name == 'nt' else ())):
+            with self.subTest(name=name), patch.object(staged_import, '_member_path', return_value=name), \
+                    self.assertRaisesRegex(ContentError, 'invalid path'):
+                extraction.add(name, 1, lambda output: output.write(b'x'))
+        self.assertEqual([path.name for path in self.root.rglob('*.exp') if path.name == 'out.exp'], [])
+
     def test_too_little_disk_space_is_reported_before_extracting(self):
         with patch('exp_runtime.staged_import.shutil.disk_usage', return_value=SimpleNamespace(free=1024)), \
                 self.assertRaisesRegex(ContentError, 'GB free'):

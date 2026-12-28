@@ -10,6 +10,16 @@ from unittest.mock import Mock, patch
 from exp_runtime.platforms.android import Host
 
 
+class LinkTests(unittest.TestCase):
+    def test_a_link_nothing_opens_is_logged_and_said_so(self):
+        host = Host.__new__(Host)
+        host.intent, host.uri, host.activity = Mock(), Mock(), Mock()
+        self.assertTrue(host.open_url('https://example.invalid/'))
+        host.activity.startActivity.side_effect = RuntimeError('ActivityNotFoundException')
+        with self.assertLogs(level='WARNING'):
+            self.assertIs(host.open_url('https://example.invalid/'), False)
+
+
 class ImportTests(unittest.TestCase):
     def host(self):
         host = Host.__new__(Host)

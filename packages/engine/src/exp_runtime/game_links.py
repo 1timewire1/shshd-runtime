@@ -22,6 +22,22 @@ LINKS = (
 STORE_ID = re.compile(r'(?:itunes|apps)\.apple\.com/.*?\bid(\d+)', re.I)
 
 
+# An address a browser opens, with a host and no control characters. An App Store link (itms://) becomes its web page.
+WEB_PAGE = re.compile(r'https?://[^\s/\\][^\x00-\x1f\x7f]*', re.I)
+ITUNES = re.compile(r'itms(-apps)?://itunes\.apple\.com/', re.I)
+STORE_SCHEME = re.compile(r'itms(-apps)?://', re.I)
+
+
+def web_page(link):
+    """The web address a story's `link` opens, or '' for anything else. A story's links come from whoever wrote it, and the
+    system's opener takes far more than web pages: on Windows a program's or a network folder's path runs or opens it.
+    Every link goes through here before it reaches the system."""
+    page = (link or '').strip()
+    if STORE_SCHEME.match(page):
+        page = STORE_SCHEME.sub('https://', ITUNES.sub('https://apps.apple.com/', page, count=1), count=1)
+    return page if WEB_PAGE.fullmatch(page) else ''
+
+
 def store_id(link):
     """The App Store / iBooks id in `link`, or None."""
     match = STORE_ID.search(link or '')

@@ -124,6 +124,38 @@ class WallConfirmTests(unittest.TestCase):
         self.assertEqual(self.ui.notice_stack.stack, [self.ui.exit_menu])
         self.assertEqual(self.ui.wall_link, 'http://example.invalid/pogo')
 
+    def test_a_wall_link_that_is_no_web_page_opens_nothing(self):
+        # (security, audit CRE-6: a story from someone else could have a tap run a program on a Windows PC)
+        self.ui.connection_menu = self.ui.exit_menu         # (this fixture's data has no Connection Error window)
+        for link in ('C:\\Windows\\System32\\calc.exe', '\\\\server\\share\\x.exe', 'file:///C:/x.exe', 'ms-settings:', 'x.bat',
+                     'https:///C:/x.exe', 'http://a\nfile:///C:/x.exe', ''):
+            for direct in (False, True):
+                with self.subTest(link=link, direct=direct), \
+                        patch('exp_runtime.desktop.webbrowser.open', return_value=True) as opened, \
+                        patch.object(self.ui, 'notice_stack', None if direct else self.ui.notice_stack):
+                    self.ui._wall_link(link)
+                    if not direct:
+                        self.assertEqual((self.ui.notice_stack.stack, self.ui.wall_link), ([self.ui.connection_menu], ''))
+                        self.ui._wall_perform(self.ui.exit_action)          # (Yes, had it been "Exit Game?")
+                        self.ui.notice_stack.clear()
+                    else:
+                        self.assertEqual(self.ui.message, 'Connection Error')
+                    with self.assertLogs(level='WARNING'):
+                        self.ui._open_link(link)                            # (nor by any other way to the opener)
+                    opened.assert_not_called()
+
+    def test_a_store_link_on_the_wall_opens_its_web_page(self):
+        with patch('exp_runtime.desktop.webbrowser.open', return_value=True) as opened:
+            self.ui._wall_link('itms://itunes.apple.com/us/app/id42')
+            self.ui._wall_perform(self.ui.exit_action)
+        opened.assert_called_once_with('https://apps.apple.com/us/app/id42')
+
+    def test_a_phone_with_nothing_to_open_a_link_only_logs_it(self):
+        self.ui.url_opener = lambda url: False
+        with self.assertLogs(level='WARNING') as log:
+            self.ui._open_link('https://example.invalid/')
+        self.assertIn('failed to open URL', log.output[0])
+
     def test_over_the_screen_the_window_takes_the_taps_ahead_of_the_panels(self):
         # (v1.1.1 check, 2026-11-22: with the panels over the screen, as on a phone, the window they raised was drawn
         # under them and could not be tapped until they closed.)

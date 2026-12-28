@@ -215,6 +215,14 @@ class NetTests(unittest.TestCase):
         self.app.state.checkpoint.assert_not_called()
         self.app.show.assert_called_once_with('main', remember=False)
 
+    def test_a_menus_link_opens_web_pages_only(self):
+        with patch('exp_runtime.application.webbrowser.open', return_value=True) as opened:
+            with self.assertLogs(level='WARNING'):
+                self.app.open_url('C:\\Windows\\System32\\calc.exe')
+            opened.assert_not_called()
+            self.app.open_url('https://example.invalid/')
+        opened.assert_called_once_with('https://example.invalid/')
+
     def test_a_story_whose_drawing_failed_is_saved_where_it_is(self):
         game, session = self.story()
         self.app.show, self.app.refresh_saves, self.app.state = Mock(), Mock(), Mock()

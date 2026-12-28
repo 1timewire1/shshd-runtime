@@ -66,7 +66,7 @@ The selected choice connects to two dialogue paths. Its inspector sets a
 | Choose a look | Native portrait picker (78) over 1–5 characters; the chosen look's portrait can pass to another character (73, 72) |
 | Vibrate | Native vibration request (82); the desktop plays a buzz |
 | Append text | Append to a stored text with native concatenation (47, 25, 46) through a per-script scratch text of 1023 characters |
-| Loading screen, open a link | SHS's 3 s Loading overlay (91); a link the original apps leave the game for and this runtime offers (100) |
+| Loading screen, open a link | SHS's 3 s Loading overlay (91); a link the original apps leave the game for and this runtime offers (100). The player opens `https://` and `http://` addresses only (App Store `itms://` ones as their web page); Validate warns about any other, here and in a Faceplace link |
 | Survey | SHS only. Uploads answers to a poll (9) with HD's recovered frame; offline the player gets a local receipt and the results stay 0 |
 | Faceplace, post, link / photo | SHS HD only. Enable or clear the wall, default `$USR`, name/face chosen (113, 114, 118–120); posts from a character with an expression (115); a link (116) or photo with caption (117) under the newest post |
 | Decision Tree, tree scene, tree result | SHS HD only. Enable the episode's tree, joins and accumulators (101, 112, 108); scenes by type 1202–1223 with an optional width or Football Star branch test (102, 103, 111); results with an optional exit label (106, 107) |

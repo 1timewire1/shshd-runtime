@@ -55,6 +55,7 @@ from . import text_size
 from . import motion as ui_motion
 from .frame_shape import CHOICES as ASPECT_RATIOS
 from .game_chooser import RECENTLY_PLAYED, wide_scene_packs
+from .game_links import web_page
 from .updates import UPDATE_TITLE, UpdateCheck, update_message
 from .pointer import ButtonPress
 from .staged_import import (ARCHIVE_SUFFIXES, FONT_SUFFIXES, copy_fonts as copy_staged_fonts, discover as discover_staged_import,
@@ -3892,12 +3893,6 @@ class Application:
         else:
             self.menu_sound.set_volume(self.state.music_volume / 100 * level)
 
-    def open_url(self, url):
-        try:
-            webbrowser.open(url)
-        except webbrowser.Error as error:
-            logging.warning('Cannot open %s: %s', url, error)
-
     def single_episode(self):
         """The one episode of an add-on game that has only one (User Test; owner, 2026-11-28), else None: its main menu has
         Play/Resume alone, which starts it, or with a save asks New Game or Continue (play_single)."""
@@ -5167,12 +5162,17 @@ class Application:
         self._attempt(perform)
 
     def open_url(self, url):
-        if self.url_opener is not None:
-            self.url_opener(url)
-        else:
-            import webbrowser
-            if not webbrowser.open(url):
-                self.message = f'Open this page in your browser: {url}'
+        """A menu's or help page's link (an add-on writes its own help), for web pages only (game_links.web_page)."""
+        page = web_page(url)
+        if not page:
+            logging.warning("not a web page, so not opened: '%s'", url)
+            return
+        try:
+            opened = self.url_opener(page) is not False if self.url_opener is not None else webbrowser.open(page)
+        except webbrowser.Error:
+            opened = False
+        if not opened:
+            self.message = f'Open this page in your browser: {page}'
 
     def dismiss_update(self):
         self.update_prompt = None

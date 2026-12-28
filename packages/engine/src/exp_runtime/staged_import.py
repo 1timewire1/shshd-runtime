@@ -197,6 +197,12 @@ def staged_archive(directory):
     return archives[0] if archives else None
 
 
+WINDOWS = os.name == 'nt'
+# A part Windows doesn't take as a plain name: with a colon it names another drive's folder (joined to a path it replaces
+# the path) or a file's hidden stream; the devices' names open the device. Fine as names anywhere else.
+WINDOWS_NAME = re.compile(r'[^:]*:.*|(?:con|prn|aux|nul|com\d|lpt\d)\s*(?:\..*)?', re.I | re.S)
+
+
 def _member_path(name):
     """An archive member's safe relative path, or None for a member the import does not use."""
     normalized = name.replace('\\', '/')
@@ -207,6 +213,8 @@ def _member_path(name):
     if (not parts or any(part.casefold() == '__macosx' for part in parts) or parts[-1].startswith('._')
             or not (parts[-1].lower().endswith(BULK_SUFFIXES) or parts[-1].lower() in STORE_NAMES)):
         return None
+    if WINDOWS and any(WINDOWS_NAME.fullmatch(part) for part in parts):
+        raise ContentError(f'The archive holds an invalid path: {name}')
     return '/'.join(parts)
 
 
@@ -232,6 +240,9 @@ class _Extraction:
             self.progress(f'Unpacking {self.count} of {self.members} files' if self.members
                           else f'Unpacking file {self.count}')
         target = self.stage.joinpath(*relative.split('/'))
+        # (whatever the name was, nothing is written outside the stage: abspath resolves it as the system would)
+        if not Path(os.path.abspath(target)).is_relative_to(os.path.abspath(self.stage)):
+            raise ContentError(f'The archive holds an invalid path: {name}')
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open('wb') as output:
             copy(output)

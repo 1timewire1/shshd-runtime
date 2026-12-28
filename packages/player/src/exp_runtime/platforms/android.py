@@ -384,7 +384,14 @@ class Host:
             self.multicast.release()
 
     def open_url(self, url):
-        self.activity.startActivity(self.intent(self.intent.ACTION_VIEW, self.uri.parse(url)))
+        """Open a web page in the phone's browser; False where nothing on the phone opens it (Java's
+        ActivityNotFoundException, which would otherwise end the story)."""
+        try:
+            self.activity.startActivity(self.intent(self.intent.ACTION_VIEW, self.uri.parse(url)))
+        except Exception as error:                      # noqa: BLE001 -- whatever Java raises
+            logging.warning('Could not open %s: %s', url, error)
+            return False
+        return True
 
     def event(self, event):
         import pygame

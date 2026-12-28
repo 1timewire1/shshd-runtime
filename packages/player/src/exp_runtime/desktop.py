@@ -68,6 +68,7 @@ from . import text_size
 from . import motion as ui_motion
 from .desktop_badge_hd import HdSceneBadge
 from .ad_intro import has_links
+from .game_links import web_page
 from .hd_choice import SELECT_MS, TRANSITION_MS, panel_alpha
 from .hd_ui import FRAME as HD_FRAME, S as HD_S
 from .menu_engine import BACK, CUSTOM_MENUS, ENGINE, MenuEngineData, MenuEngineError, MenuStack
@@ -159,10 +160,6 @@ PANEL = (23, 29, 45)
 # shshd-runtime: a tap on a dialogue line or page in its first CONTINUE_GUARD_MS is ignored, so a double click or tap
 # that advanced the last line does not also finish (or skip) the next one (owner, 2026-10-25; this player's own).
 CONTINUE_GUARD_MS = 250
-
-
-# Links a browser can open (an App Store link's itms:// becomes its web page in _offer_link).
-WEB_LINK = re.compile(r'(https?|itms(-apps)?)://', re.I)
 
 
 OPAQUE_ENOUGH = 250
@@ -1574,15 +1571,8 @@ class Desktop:
             link, finished = probe
             if self._hd_choice_drawn():
                 self.choice_held = dict(action=self.session.pending, index=value[0] if value else None)
-            if not WEB_LINK.match(link):
-                # An app's own scheme (CoD's Halloween special: `ghostharvest://crosspromotion`, to unlock a ghost in
-                # Ghost Harvest) has nothing to open here: the Connection Error window, and the choice stays up (owner's
-                # choice, 2026-10-21).
-                self.wall_link = ''
-                if self.notice_stack is not None:
-                    self.notice_stack.queue(self.connection_menu)
-                else:
-                    self._notice('Connection Error')
+            if not web_page(link):
+                self._refuse_link()             # (the choice stays up)
                 return
             found = self._game_link(link)
             if found is not None:
@@ -1668,11 +1658,23 @@ class Desktop:
         else:
             opened()
 
-    def _offer_link(self, link):
-        """Open a script's link in the browser, behind the app's "Exit Game?" confirmation as the wall's links are. An
-        App Store link (`itms://`) becomes its web page."""
-        url = re.sub(r'^itms(-apps)?://itunes\.apple\.com/', 'https://apps.apple.com/', link)
+    def _refuse_link(self):
+        """A link with no web page behind it: the Connection Error window. An app's own scheme (CoD's Halloween special:
+        `ghostharvest://crosspromotion`, to unlock a ghost in Ghost Harvest; owner's choice, 2026-10-21), or a path on this
+        computer, which a story must never open."""
+        self.wall_link = ''
         if self.notice_stack is not None:
+            self.notice_stack.queue(self.connection_menu)
+        else:
+            self._notice('Connection Error')
+
+    def _offer_link(self, link):
+        """Open a link in the browser, behind the app's "Exit Game?" confirmation: a script's, a help page's or a post's on
+        Faceplace's wall. An App Store link (`itms://`) becomes its web page."""
+        url = web_page(link)
+        if not url:
+            self._refuse_link()
+        elif self.notice_stack is not None:
             self.wall_link = url
             self.notice_stack.queue(self.exit_menu)
         else:
@@ -6584,11 +6586,7 @@ class Desktop:
         if found is not None:
             self._offer_game(found)         # (ROADMAP 3.67: Faceplace's CoD and Pogo Games posts)
             return
-        if self.notice_stack is not None:
-            self.wall_link = url
-            self.notice_stack.queue(self.exit_menu)
-        else:
-            self._open_link(url)
+        self._offer_link(url)
 
     def _wall_perform(self, number):
         """`SHSEngine::doMenuEngineAction` action 18 ("Exit Game?" -> Yes; CoD: menu 16's action 24): the only action menu 17's two buttons
@@ -7286,12 +7284,13 @@ class Desktop:
                 return
 
     def _open_link(self, url):
-        """`UIApplication openURL:` -- the system's handler for the link."""
-        if self.url_opener is not None:
-            self.url_opener(url)
-            return
+        """`UIApplication openURL:` -- the system's handler for the link, for web pages only (game_links.web_page)."""
+        page = web_page(url)
         try:
-            opened = webbrowser.open(url)
+            if page and self.url_opener is not None:
+                opened = self.url_opener(page) is not False
+            else:
+                opened = bool(page) and webbrowser.open(page)
         except webbrowser.Error:
             opened = False
         if not opened:

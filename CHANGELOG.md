@@ -22,6 +22,14 @@
 - **Josh dances behind the deck** in New Rules' musical arena games with Use X360 Arena Skin on, as in the X360's Diss
   Practice: Rhythm, DJ Fever and the stories' own music games. It needs the X360 animations add-on.
 
+### Security
+
+- A story's link opens web pages only, on every platform. A post on Faceplace's wall handed its link to the computer as
+  written, so an episode made to do harm could have a tap, and a Yes to "Exit Game?", start a program on Windows. Such a
+  link shows Connection Error now, as a choice's already did, and the Creator's Validate points it out.
+- Windows: a Bulk Import archive made to do harm could write files of the kinds it takes onto another drive. Every file
+  stays in the import's own folder now, and an archive with such a path is refused.
+
 ### Fixed
 
 - An error nobody expected no longer closes the app. It shows a message and the app stays open; in a story it stops on

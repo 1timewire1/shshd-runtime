@@ -1,6 +1,7 @@
 """Recoverable authoring diagnostics using the same checks as EXP compilation."""
 from collections import deque
 
+from ..game_links import web_page
 from .compiler import compile_details, validate_node
 from .features import text_fields, parameters
 from .graph import edges
@@ -48,6 +49,11 @@ def diagnose(project):
                     except (ProjectError, TypeError, ValueError) as error:
                         issue('invalid_expression', error, node=node.id, field=field,
                               suggestion='Use integers, variable names, arithmetic, comparisons and and/or/not.')
+            link = parameters(node).get('url') if node.kind in ('open_url', 'faceplace_link') else ''
+            if isinstance(link, str) and link.strip() and not web_page(link):
+                issue('link_not_a_web_page', 'The player opens web pages only, so it shows Connection Error for this link.',
+                      node=node.id, field='params.url', severity='warning',
+                      suggestion='Start the address with https:// or http://.')
             if node.kind == 'choice' and node.options and all(o.condition for o in node.options):
                 issue('conditional_choices', 'Every answer has a condition; some states may offer no enabled answer.',
                       node=node.id, field='options', severity='warning', suggestion='Add an unconditional answer or test all relevant states.')

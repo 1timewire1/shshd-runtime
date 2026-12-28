@@ -545,6 +545,17 @@ error of a type no narrower handler lists becomes a message, or stops the story 
 
 Keep catching known errors where they happen: the net is for what was missed, and it ends the player's step.
 
+### What imported content may reach (this fork)
+
+Episodes, add-ons and archives can come from anyone, so nothing in them may name a place on the player's device:
+
+- **Links** (services 100, 116, 117, an add-on's help pages) go through `game_links.web_page` before the system's opener,
+  which on Windows would start a program from its path. Only `http(s)://` addresses, and App Store links as their web page,
+  come back from it; anything else shows Connection Error. Call it in any new code that opens a link.
+- **Files** are written under names the app makes (hashes, numbers) wherever it can. A bulk import keeps its archive's own
+  paths, so `staged_import._member_path` refuses the unsafe ones and `_Extraction.add` checks that each file lands inside the
+  stage. Test a new check with a drive name in the middle of the path (`wrap/D:/x.exp`): on Windows it replaces the path.
+
 ### Test channel (this fork)
 
 Set `SHSHD_TEST_CHANNEL` to a port before launching to let a script drive the running app (`test_channel.py`; owner,
