@@ -2,6 +2,7 @@
 import asyncio
 from importlib.util import find_spec
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -48,7 +49,7 @@ class CreatorMCPMinigameTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as directory:
             save_project(project('x360_leash'), Path(directory) / 'leash.expproj')
             params = StdioServerParameters(command=sys.executable,
-                args=['-m', 'exp_runtime.creator.mcp_server', '--workspace', directory])
+                args=['-m', 'exp_runtime.creator.mcp_server', '--workspace', directory], env=dict(os.environ))
             async with stdio_client(params) as (read, write):
                 async with ClientSession(read, write) as client:
                     await client.initialize()
@@ -87,7 +88,7 @@ class CreatorMCPMinigameTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as directory:
             save_project(story(), Path(directory) / 'term.expproj')
             params = StdioServerParameters(command=sys.executable,
-                args=['-m', 'exp_runtime.creator.mcp_server', '--workspace', directory])
+                args=['-m', 'exp_runtime.creator.mcp_server', '--workspace', directory], env=dict(os.environ))
             async with stdio_client(params) as (read, write):
                 async with ClientSession(read, write) as client:
                     await client.initialize()
@@ -126,7 +127,7 @@ class CreatorMCPTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as directory:
             async def check():
                 params = StdioServerParameters(command=sys.executable,
-                    args=['-m', 'exp_runtime.creator.mcp_server', '--workspace', directory])
+                    args=['-m', 'exp_runtime.creator.mcp_server', '--workspace', directory], env=dict(os.environ))
                 async with stdio_client(params) as (read, write):
                     async with ClientSession(read, write) as client:
                         info = await client.initialize()

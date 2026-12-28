@@ -1377,9 +1377,13 @@ class EngineState:
                 self.scene_badge = None
             else:
                 previous = self.scene_badge
-                self.scene_badge = SceneBadge(args[0], text, previous.blue if previous else text == 'Free Time',
-                                             previous.elapsed_ms if previous else 0)
-                self.scene_badge.validate()
+                badge = SceneBadge(args[0], text, previous.blue if previous else text == 'Free Time',
+                                   previous.elapsed_ms if previous else 0)
+                try:
+                    badge.validate()
+                except ValueError as error:         # (before it's stored: audit VM-09)
+                    raise VMError(f'yield 90 at pc {request.pc}: {error}') from error
+                self.scene_badge = badge
             return complete('set_scene_badge', asset_id=args[0], text=text)
         if y == 8:
             need(4)

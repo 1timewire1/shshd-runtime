@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import unittest
+from own_library import LIBRARY
 from unittest.mock import patch
 
 from exp_runtime.engine import EngineAction
@@ -179,9 +180,9 @@ class SurveyTests(unittest.TestCase):
                 Session.from_snapshot(r, saved)
             self.assertEqual(saved, original)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content required')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content required')
     def test_original_surveys_allow_declining_and_recover_submission_without_skipping_the_ending(self):
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             for name, pc in (('44_Green_With_Kenji.exp', 882), ('10_1_300s_A_Crowd.exp', 559)):
                 with self.subTest(episode=name):
                     if name not in {e['name'] for e in lib.episodes}:
@@ -217,14 +218,16 @@ class SurveyTests(unittest.TestCase):
                     s.tick(1000)
                     self.assertEqual(s.answer().name, 'episode_exit')
 
-    @unittest.skipUnless(importlib.util.find_spec('pygame') and Path('.shs-library/library.json').is_file(),
+    @unittest.skipUnless(importlib.util.find_spec('pygame') and (LIBRARY / 'library.json').is_file(),
                          'desktop extra and user content required')
     def test_receipt_render_pause_focus_input_gate_and_save_restore(self):
         os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
         import pygame
         from exp_runtime.desktop import Desktop
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
+            if not any(e['name'] == '44_Green_With_Kenji.exp' for e in lib.episodes):
+                self.skipTest('44_Green_With_Kenji.exp unavailable')
             r = lib.open_episode('44_Green_With_Kenji.exp')
             s = original_survey(r)
             for _ in range(10):

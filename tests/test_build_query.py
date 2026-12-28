@@ -3,6 +3,7 @@ import copy
 import json
 from pathlib import Path
 import unittest
+from own_library import LIBRARY
 from unittest.mock import patch
 
 from exp_runtime.engine import EngineAction, EngineState
@@ -126,10 +127,10 @@ class BuildQueryTests(unittest.TestCase):
         self.assertEqual(restored.snapshot(), fresh.snapshot())
         self.assertFalse(restored.engine.dialogue_animation.changed)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'player content is absent')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'player content is absent')
     def test_original_football_call_returns_zero_and_executes_its_conditional_branch(self):
         from exp_runtime.content import ContentLibrary
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             r = library.open_episode('Football Star')
             vm = KiwiVM(r.program(25001))
             vm.pc = 221  # Isolated original PUSH and reported call; no game-state fabrication.

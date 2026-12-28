@@ -142,6 +142,16 @@ def render_icons(directory):
     return directory
 
 
+def version_code(version):
+    """Android's own number for a build, which must grow with every release or the phone refuses the update. It is what
+    python-for-android made for every build up to v1.2.2 ("10", its lowest Android version 24, two digits a part:
+    1.2.2 is 102410202), given here because it would drop if --ndk-api ever did (audit BLD-1)."""
+    parts = version.split('.')
+    if len(parts) != 3 or not all(part.isascii() and part.isdigit() and int(part) < 100 for part in parts):
+        raise ValueError(f'{version}: the Android version number takes three parts, each under 100')
+    return 102400000 + sum(int(part) * place for part, place in zip(parts, (10000, 100, 1)))
+
+
 def build_command(source, sdk, ndk, arches=ARCHES, icons=None, version=None, release=False, sign=True):
     return [sys.executable, '-m', 'pythonforandroid.toolchain', 'apk',
             '--bootstrap=sdl2', '--dist-name=shshd', *(f'--arch={arch}' for arch in arches),
@@ -149,9 +159,9 @@ def build_command(source, sdk, ndk, arches=ARCHES, icons=None, version=None, rel
             f'--local-recipes={ROOT / "android/recipes"}',
             f'--private={source}', f'--storage-dir={ROOT / "build/android/p4a"}',
             f'--sdk-dir={sdk}', f'--ndk-dir={ndk}', '--android-api=35', '--ndk-api=24',
-            # The iOS app's name and identifier; the project's version (Android's versionCode follows from it and
-            # from --ndk-api, so lowering that would make every later APK older than the last).
+            # The iOS app's name and identifier; the project's version, and Android's number for it.
             '--package=org.shshd.runtime', '--name=SHSHD Runtime', f'--version={version or project_version()}',
+            f'--numeric-version={version_code(version or project_version())}',
             # Portrait first; landscape for the side panels (platforms/android.py, OrientationBridge).
             '--orientation=portrait', '--orientation=landscape', '--orientation=landscape-reverse',
             # VIBRATE: General's Vibration, the phone's own vibrator (platforms/android.Host.find_vibrator). The Wi-Fi and

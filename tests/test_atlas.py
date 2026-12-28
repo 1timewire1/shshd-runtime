@@ -1,6 +1,7 @@
 from pathlib import Path
 import struct
 import unittest
+from own_library import LIBRARY
 from dataclasses import replace
 
 from exp_runtime.atlas import AtlasFont, AtlasFrame, SpriteAtlas
@@ -79,9 +80,9 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual(replace(font, style=255).text_height(('A', 'B')), 19)
         with self.assertRaises(UIAssetError): font.wrap('A', 7)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').exists(), 'user library absent')
+    @unittest.skipUnless((LIBRARY / 'library.json').exists(), 'user library absent')
     def test_original_grid_and_football_atlases(self):
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             r=lib.open_episode('The_New_Girl.exp')
             for asset,count in [(290,154),(446,48),(496,1),(499,1),(502,1),(522,1)]:
                 atlas=SpriteAtlas.parse(r.read_asset(asset))

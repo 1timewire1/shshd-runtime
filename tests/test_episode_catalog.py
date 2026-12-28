@@ -5,6 +5,7 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+from own_library import LIBRARY
 from unittest.mock import patch
 
 from exp_runtime.content import ContentError, ContentLibrary, ExpArchive, digest, import_game
@@ -411,7 +412,7 @@ class GameCatalogImportTests(unittest.TestCase):
                     app.close()
 
 
-@unittest.skipUnless(importlib.util.find_spec('pygame') and Path('.shs-library/library.json').is_file(),
+@unittest.skipUnless(importlib.util.find_spec('pygame') and (LIBRARY / 'library.json').is_file(),
                      'desktop extra or user artwork is unavailable')
 class CatalogBrowserTests(unittest.TestCase):
     def test_collapse_search_navigation_and_scrolled_hit_targets(self):
@@ -420,7 +421,7 @@ class CatalogBrowserTests(unittest.TestCase):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
         os.environ['SDL_AUDIODRIVER'] = 'dummy'
         with tempfile.TemporaryDirectory() as directory:
-            root, source = Path(directory), Path('.shs-library').resolve()
+            root, source = Path(directory), LIBRARY.resolve()
             (root / 'library.json').write_bytes((source / 'library.json').read_bytes())
             (root / 'content').symlink_to(source / 'content', target_is_directory=True)
             app = Application(root, audio=False, check_updates=False, settings_path=scratch_settings(self))

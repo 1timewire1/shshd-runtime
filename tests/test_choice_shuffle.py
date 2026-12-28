@@ -2,6 +2,7 @@ import copy
 import json
 from pathlib import Path
 import unittest
+from own_library import LIBRARY
 from unittest.mock import patch
 
 from exp_runtime.engine import EngineAction, EngineState
@@ -164,7 +165,7 @@ class ChoiceShuffleTests(unittest.TestCase):
                 Session.from_snapshot(r, saved)
             self.assertEqual(saved, original)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content required')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content required')
     def test_both_new_girl_versions_recover_the_reported_scene_and_continue(self):
         from exp_runtime.content import ContentLibrary
 
@@ -175,7 +176,7 @@ class ChoiceShuffleTests(unittest.TestCase):
                                     dict(reason='Native randomized option order is not implemented'))
             return dispatch(engine, vm, **kwargs)
 
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             for selector, pc in (('The_New_Girl.exp', 1465), ('SHS_The_New_Girl.exp', 1478)):
                 with self.subTest(episode=selector):
                     if selector not in {entry['name'] for entry in lib.episodes}:

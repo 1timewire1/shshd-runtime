@@ -2,7 +2,7 @@ import copy
 import json
 from pathlib import Path
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.content import ContentLibrary
 from exp_runtime.randomness import Random48
 from exp_runtime.runtime import SaveError, Session
@@ -140,9 +140,9 @@ class WordGameTests(unittest.TestCase):
         self.assertEqual(restored.pending.name, 'word_game')
         self.assertEqual(restored.engine.word_game.options, s.engine.word_game.options)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').exists(), 'user library absent')
+    @unittest.skipUnless((LIBRARY / 'library.json').exists(), 'user library absent')
     def test_new_girl_success_and_failure_use_original_branches(self):
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             r = lib.open_episode('The_New_Girl.exp'); s = Session(r); s.advance()
             for _ in range(100):
                 if s.pending.name == 'word_game': break

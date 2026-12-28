@@ -8,6 +8,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from own_library import LIBRARY
 from unittest.mock import Mock, patch
 import wave
 
@@ -118,6 +119,15 @@ os._exit(0)
             graphics.pause_music(True)
         native.assert_called_once_with(True)
         pygames.pause.assert_not_called()
+        # Where SDL_mixer can't be reached, pygame's own call, which once hung: said in the log, once (audit PLAT-07).
+        with patch.object(graphics, '__getattr__', lambda name: SimpleNamespace(music=pygames), create=True), \
+                patch('exp_runtime.platforms.sdl_audio.pause_music', return_value=False), \
+                patch.object(graphics, '_pause_told', False), self.assertLogs(level='WARNING') as log:
+            graphics.pause_music(True)
+            graphics.pause_music(False)
+        self.assertEqual(len(log.output), 1)
+        pygames.pause.assert_called_once_with()
+        pygames.unpause.assert_called_once_with()
 
     def test_pygames_stream_takes_a_file_and_a_hosts_mixer_the_bytes(self):
         from exp_runtime.music_stream import CueFiles, cue_source
@@ -347,120 +357,6 @@ class MusicCueTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
 class MusicPlaybackTests(unittest.TestCase):
-    @unittest.skip("exp-runtime's own desktop audio handoff and saved playheads; this fork's music is music_stream.py's")
-    def test_loading_saved_effects_waits_for_menu_without_overwriting_the_save(self):
-        from exp_runtime.platforms.drawing import Mixer
-        from exp_runtime.music_state import MusicPlayback, SoundPlayback
-        ui, resources = self.make_ui(music=8201, repeat=1, game='cod')
-        resources.library.kind = 'ipa'
-        ui.session.engine.music_playback = MusicPlayback(8201, True, 14987)
-        ui.session.engine.sound_playback = [SoundPlayback(28001, 1723)]
-        ui.session = Session.from_snapshot(resources, ui.session.snapshot())
-        before = ui.session.snapshot()
-        mixer = Mixer()
-        with patch('pygame.mixer.music', mixer.music), patch('exp_runtime.graphics.play_sound', mixer.play_sound):
-            ui.audio_wait = True
-            ui._sync_audio(); ui.capture_audio(); ui.tick(999)
-            self.assertEqual(ui.session.snapshot(), before)
-            self.assertFalse(any(c['kind'] == 'music_play' for c in mixer.commands))
-            ui.audio_wait = False
-            ui._sync_audio()
-            self.assertIn(dict(kind='music_play', start=14.987, loops=-1), mixer.commands)
-            self.assertIn(dict(kind='music_play', track='effect:1', start=1.723, loops=0), mixer.commands)
-
-    @unittest.skip("exp-runtime's own desktop audio handoff and saved playheads; this fork's music is music_stream.py's")
-    def test_ipa_pause_fades_and_restores_music_and_effects_from_saved_playheads(self):
-        from exp_runtime.platforms.drawing import Mixer
-        from exp_runtime.music_state import SoundPlayback
-        for game in ('shs', 'cod'):
-            with self.subTest(game=game):
-                ui, resources = self.make_ui(music=8201, repeat=1, game=game)
-                resources.library.kind = 'ipa'
-                mixer = Mixer()
-                with patch('pygame.mixer.music', mixer.music), patch('exp_runtime.graphics.play_sound', mixer.play_sound):
-                    ui._sync_audio()
-                    ui.session.engine.sound_ids = [8001, 28001]
-                    ui.session.engine.sound_serial += 1
-                    ui._sync_audio()
-                    mixer.positions.update(music=4321, **{'effect:1': 71, 'effect:2': 132})
-                    ui.menu_open = True
-                    ui._sync_audio()
-                    saved = ui.session.snapshot()
-                    self.assertEqual(saved['engine']['music_playback']['position_ms'], 4000)
-                    self.assertEqual(ui.session.engine.sound_playback, [SoundPlayback(8001, 0), SoundPlayback(28001, 0)])
-                    self.assertEqual(Session.from_snapshot(resources, saved).snapshot(), saved)
-                    ui.tick(50)
-                    self.assertIn(dict(kind='music_volume', volume=.95), mixer.commands)
-                    self.assertIn(dict(kind='music_volume', track='effect:1', volume=.5), mixer.commands)
-                    ui.tick(50)
-                    self.assertFalse(mixer.playing.get('effect:1'))
-                    self.assertTrue(mixer.playing['music'])
-                    ui.active = False
-                    ui._sync_audio(); ui.tick(5000)
-                    self.assertEqual(ui.music_fade_ms, 900)
-                    ui.active = True
-                    ui._sync_audio(); ui.tick(900)
-                    self.assertFalse(mixer.playing.get('music'))
-                    ui.capture_audio()
-                    self.assertEqual(ui.session.snapshot(), saved)  # Do not save the outgoing fade instead.
-                    ui.menu_open = False
-                    mixer.commands.clear()
-                    ui._sync_audio()
-                    self.assertIn(dict(kind='music_play', start=4., loops=-1), mixer.commands)
-                    self.assertIn(dict(kind='music_play', track='effect:3', start=0., loops=0), mixer.commands)
-                    self.assertIn(dict(kind='music_play', track='effect:4', start=0., loops=0), mixer.commands)
-                    self.assertFalse(ui.audio_stored)
-                    self.assertEqual(ui.session.snapshot(), saved)
-                    invalid = ui.session.snapshot()
-                    invalid['engine']['sound_playback'][0]['position_ms'] = -1
-                    with self.assertRaises(SaveError):
-                        Session.from_snapshot(resources, invalid)
-
-    @unittest.skip("exp-runtime's own desktop audio handoff and saved playheads; this fork's music is music_stream.py's")
-    def test_ipa_main_menu_waits_for_story_and_menu_fades_before_restoring(self):
-        from exp_runtime.application import Application
-        from exp_runtime.platforms.drawing import Mixer
-        for game in ('shs', 'cod'):
-            with self.subTest(game=game):
-                ui, resources = self.make_ui(music=8201, repeat=1, game=game)
-                resources.library.kind = 'ipa'
-                resources.record['id'] = 'authored-episode'
-                app = Application(audio=False, game_key=game, directory=Path('/no-authored-library'), check_updates=False, settings_path=scratch_settings(self))
-                self.addCleanup(app.close)
-                app.library, app.selected, app.game = resources.library, resources.record['id'], ui
-                resources.library.read_asset = resources.read_asset
-                resources.library.close = Mock()
-                app.state = Mock(music=True, sound=True)
-                app.state.title.return_value = 'Authored'
-                app.screen = 'game'
-                app.audio = True
-                app.refresh_saves = Mock()
-                app.show = Mock(side_effect=lambda screen, **_: setattr(app, 'screen', screen))
-                mixer = Mixer()
-                app.menu_music = mixer.menu_music
-                with patch('pygame.mixer.music', mixer.music), patch('pygame.mixer.stop'), \
-                        patch('exp_runtime.graphics.play_sound', mixer.play_sound):
-                    ui._sync_audio()
-                    mixer.positions['music'] = 4321
-                    app.return_to_menu()
-                    app._sync_menu_music()
-                    self.assertFalse(app.menu_music_loaded)
-                    app._tick_menu_audio(999)
-                    self.assertFalse(app.menu_music_loaded)
-                    app._tick_menu_audio(1)
-                    self.assertTrue(app.menu_music_loaded)
-                    app.start()
-                    self.assertEqual(app.menu_music_fade_ms, 1000)
-                    self.assertTrue(ui.audio_stored)
-                    mixer.commands.clear()
-                    app._tick_menu_audio(999); ui._sync_audio()
-                    self.assertFalse(any(c['kind'] == 'music_play' for c in mixer.commands))
-                    app._tick_menu_audio(1); ui._sync_audio()
-                    self.assertIn(dict(kind='music_play', start=4., loops=-1), mixer.commands)
-                    self.assertFalse(app.menu_music_loaded)
-                    self.assertFalse(ui.audio_stored)
-                app.audio = False
-                app.game = app.state = app.library = None
 
     def test_decoded_effect_seek_preserves_sample_boundaries_and_paused_clock(self):
         import pygame
@@ -485,89 +381,6 @@ class MusicPlaybackTests(unittest.TestCase):
         player.stop()
         self.assertFalse(player.get_busy())
         self.assertFalse(Sound(BytesIO(sample.getvalue()), 2000).get_busy())
-
-    @unittest.skip("exp-runtime's own desktop audio handoff and saved playheads; this fork's music is music_stream.py's")
-    def test_ios_background_checkpoint_captures_playhead_without_advancing_story(self):
-        from types import SimpleNamespace
-        import pygame
-        from exp_runtime.platforms.ios import Host
-        ui, _ = self.make_ui(music=8201, repeat=1, game='cod')
-        host = Host.__new__(Host)
-        host.last_active = True
-        host.backend = SimpleNamespace(WINDOWFOCUSGAINED=pygame.WINDOWFOCUSGAINED,
-                                       WINDOWFOCUSLOST=pygame.WINDOWFOCUSLOST, mixer=Mock())
-        checkpoints = []
-        host.app = SimpleNamespace(game=ui, handle_event=ui.handle_event,
-                                   _attempt=lambda operation: operation(),
-                                   state=SimpleNamespace(checkpoint=lambda session: checkpoints.append(session.snapshot())))
-        with patch('pygame.mixer.music') as music, patch('exp_runtime.graphics.music_position', return_value=4321):
-            music.get_busy.return_value = True
-            ui._sync_audio()
-            before = ui.session.snapshot()
-            host.active(False)
-            host.active(False)  # Duplicate lifecycle notifications must not overwrite it.
-            self.assertEqual(len(checkpoints), 1)
-            playback = checkpoints[0]['engine']['music_playback']
-            self.assertEqual(playback['position_ms'], 4321)
-            self.assertTrue(playback['repeat'])
-            self.assertFalse(playback['finished'])
-            before['engine']['music_playback'] = playback
-            self.assertEqual(checkpoints[0], before)
-            music.pause.assert_called_once()
-            host.active(True)
-            music.unpause.assert_called_once()
-            self.assertEqual(len(checkpoints), 1)
-
-    @unittest.skip("exp-runtime's own desktop audio handoff and saved playheads; this fork's music is music_stream.py's")
-    def test_save_restores_actual_outgoing_playhead_fade_and_queued_cue(self):
-        from exp_runtime.music_state import MusicPlayback
-        ui, resources = self.make_ui(music=8201, repeat=1, game='cod')
-        with patch('pygame.mixer.music') as music, patch('exp_runtime.graphics.music_position', return_value=4237):
-            music.get_busy.return_value = True
-            ui._sync_audio()
-            ui.session.engine.music_id = 8202
-            ui._sync_audio(); ui._tick_music(350)
-            ui.capture_audio()
-            self.assertEqual(ui.session.engine.music_playback, MusicPlayback(8201, 1, 4237, 650, 1000, False))
-            saved = ui.session.snapshot()
-            ui.session = Session.from_snapshot(resources, saved)
-            ui.music_restore_pending = True
-            ui._sync_audio()
-            music.play.assert_called_with(loops=-1, start=4.237)
-            music.set_volume.assert_called_with(.65)
-            ui._tick_music(649)
-            self.assertEqual(ui.music_playing, (8201, 1))
-            ui._tick_music(1)
-            self.assertEqual(ui.music_playing, (8202, 1))
-            music.play.assert_called_with(loops=-1, start=0)
-            self.assertEqual(resources.read_asset.call_args.args, (8202,))
-            for field, value in (('position_ms', -1), ('fade_ms', 1001), ('finished', 1)):
-                state = ui.session.snapshot()
-                state['engine']['music_playback'][field] = value
-                with self.subTest(field=field), self.assertRaises(SaveError):
-                    Session.from_snapshot(resources, state)
-
-    @unittest.skip("exp-runtime's own desktop audio handoff and saved playheads; this fork's music is music_stream.py's")
-    def test_finished_save_does_not_restart_and_native_repeat_changes_in_place(self):
-        from exp_runtime.platforms.drawing import Mixer
-        ui, resources = self.make_ui(music=8201, game='cod')
-        mixer = Mixer()
-        with patch('pygame.mixer.music', mixer.music):
-            ui._sync_audio()
-            mixer.commands.clear()
-            ui.session.engine.music_flag = True
-            ui._sync_audio()
-            self.assertEqual(mixer.commands, [dict(kind='music_loops', loops=-1)])
-            mixer.playing['music'] = False
-            with patch('exp_runtime.graphics.music_position', return_value=10500):
-                ui.capture_audio()
-            saved = ui.session.snapshot()
-            self.assertTrue(saved['engine']['music_playback']['finished'])
-            ui.session = Session.from_snapshot(resources, saved)
-            ui.music_restore_pending = True
-            mixer.commands.clear()
-            ui._sync_audio(); ui._sync_audio()
-            self.assertEqual(mixer.commands, [dict(kind='music_stop')])
 
     def test_menu_click_uses_selected_library_and_sound_preference(self):
         from exp_runtime.application import Application
@@ -1324,13 +1137,13 @@ class MusicPlaybackTests(unittest.TestCase):
             ui._play_sounds([28202])
             self.assertEqual(sound.call_count, 1)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user library is not present')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user library is not present')
     def test_original_apk_contains_and_plays_every_redirected_track(self):
         import pygame
         from exp_runtime.content import ContentLibrary
         ui, _ = self.make_ui()
         pygame.mixer.init()
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             ui.session.resources = lib.open_episode('Football Star')
             for requested in (8202, 8204, 8206, 8208, 8211, 8213, 8214, 8216, 8218, 8220, 8225):
                 with self.subTest(requested=requested), self.assertNoLogs(level='WARNING'):

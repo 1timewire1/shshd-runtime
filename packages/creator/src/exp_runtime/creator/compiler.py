@@ -821,13 +821,15 @@ class _Assembler:
         self.emit(0x2b, 2)
         self.jump(target)
 
-    def finish(self):
+    def finish(self, group=''):
         if self.text_buffer:
             # Last in the script's data, so a text too long for it runs off the end, which stops the story at the Append text
             # node; before the scene's other texts, it wrote over those and the story stopped a pass later (audit CRE-1).
             self.labels[TEXT_BUFFER] = self.table([0] * TEXT_BUFFER_WORDS)
         if len(self.words) // 2 >= 0x7000 or len(self.code) > 32767:
-            raise ProjectError('Episode exceeds the native single-script memory/instruction limit; split the episode')
+            much = 'text' if len(self.words) // 2 >= 0x7000 else 'story'
+            raise ProjectError(f'{group or "The episode"} holds too much {much} for one script (about 57,000 characters or '
+                               '32,767 steps at most): give some of its nodes another Scene group')
         code = bytearray()
         for op, arg in self.code:
             code.append(op)
@@ -1356,7 +1358,7 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
         if linked_library and (len(asm.code) >= LIBRARY_CODE or len(asm.words) // 2 >= LIBRARY_DATA):
             raise ProjectError('A scene is too large to run beside New Rules\' minigame library: split it into scene groups')
         written.update(asm.strings)
-        resources[script_id] = asm.finish()
+        resources[script_id] = asm.finish(f'Scene group {scene}')
     if project.calendars:
         # The calendar's own script, after the scenes' (CREATOR_CALENDAR_DESIGN.md "How it plays").
         asm = _Assembler()

@@ -43,7 +43,7 @@ contains the player archive with its `.sha256` checksum;
 extract the outer artifact ZIP and
 then the app archive (or sign the IPA). The simulator report is a separate
 `ios-simulator-verification` artifact and is not a release download.
-These artifacts expire after 30 days (the Android APK after 7). GitHub requires
+These artifacts expire after 30 days. GitHub requires
 sign-in and repository read access for [Actions artifact downloads](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
 
 The owner can publish a version by pushing a tag such as `v1.0.0`. The tag

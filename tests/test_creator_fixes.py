@@ -283,5 +283,16 @@ class StoryVersionTests(unittest.TestCase):
         self.assertEqual(newrules.story_version(True), max(plain, newrules.INPUT_VERSION))
 
 
+class TooMuchInOneGroupTests(unittest.TestCase):
+    def test_the_message_names_the_scene_group_and_the_cure(self):
+        """Audit CRE-3: "split the episode", where another scene group is all it takes."""
+        nodes = [Node('first', text='Hello', next='n0', scene=25001)]
+        for index in range(900):
+            nodes.append(Node(f'n{index}', text=f'{index:04} ' + 'x' * 70, next=f'n{index + 1}', scene=25002))
+        nodes.append(Node('n900', 'end', scene=25002))
+        with self.assertRaisesRegex(ProjectError, r'Scene group 25002 holds too much text .*another Scene group'):
+            compile_project(Project('Long', nodes=nodes, start='first'))
+
+
 if __name__ == '__main__':
     unittest.main()

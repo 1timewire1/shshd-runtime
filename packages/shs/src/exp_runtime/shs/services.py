@@ -128,8 +128,13 @@ def dispatch(self, vm, *, resource_exists=None):
         return complete('query_build', result, selector=selector)
     if y == 94:
         need(22)
-        game = read_football(vm, args, lambda ref: self.read_text(vm, ref))
-        game.validate()
+        try:
+            game = read_football(vm, args, lambda ref: self.read_text(vm, ref))
+            game.validate()
+        except VMError:
+            raise
+        except ValueError as error:                 # (named by its service, as every other: audit VM-09)
+            raise VMError(f'yield 94 at pc {request.pc}: {error}') from error
         self.football = game
         return EngineAction('football', request, False)
     if y == 95:
@@ -140,9 +145,14 @@ def dispatch(self, vm, *, resource_exists=None):
         return complete('get_football_score', result)
     if y == 96:
         need(20)
-        game = read_grid(vm, args, lambda ref: self.read_text(vm, ref),
-                         lambda ref: self.resolve_text(vm, ref),
-                         tutorials_seen=self.grid_tutorials_seen)
+        try:
+            game = read_grid(vm, args, lambda ref: self.read_text(vm, ref),
+                             lambda ref: self.resolve_text(vm, ref),
+                             tutorials_seen=self.grid_tutorials_seen)
+        except VMError:
+            raise
+        except ValueError as error:
+            raise VMError(f'yield 96 at pc {request.pc}: {error}') from error
         # Construct transactionally: invalid content leaves the frame and
         # engine random stream available for inspection and a saved stop.
         random = deepcopy(self.random)
@@ -161,7 +171,12 @@ def dispatch(self, vm, *, resource_exists=None):
             self.shs11_memory, self.random = memory, random
             return EngineAction('shs11_memory', request, False, details)
         random = deepcopy(self.random)
-        game.initialize(random)
+        try:
+            game.initialize(random)
+        except VMError:
+            raise
+        except ValueError as error:
+            raise VMError(f'yield 96 at pc {request.pc}: {error}') from error
         self.word_grid, self.random = game, random
         self.grid_tutorials_seen |= bool(game.tutorials)
         return EngineAction('word_grid', request, False, details)

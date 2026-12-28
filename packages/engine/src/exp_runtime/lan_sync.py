@@ -419,11 +419,10 @@ class Finder:
                     and (game is None or device.game in ('', game))]
 
     def stop(self):
-        """Stop listening; the port is free on return (macOS won't bind it again while the thread still holds it)."""
+        """Stop listening; the port is free on return (macOS won't bind it again while the thread still holds it). The scan
+        ends by itself: waiting for a probe under way froze the menu for up to 3 s (audit PLAT-11)."""
         self.stopped.set()
         self.thread.join(1)
-        if self.scanner is not None:
-            self.scanner.join(PROBE_S + PROBE_REPLY_S + 1)
 
 
 # -- sessions -------------------------------------------------------------------------------------------------------

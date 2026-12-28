@@ -21,6 +21,7 @@ from .menu import MenuStrings
 from .portrait_effects import BALL_FRAMES, BALL_UNITS, STARBURST_FRAME, ball_alpha, starburst
 from . import emoticon_effects
 from . import motion as ui_motion
+from .runtime import serial_of
 from .ui_assets import ImagePack, Raster, Rect, UIAssetError, read_ui
 
 # shshd-runtime: a story-object picture's square (service 225; Classic's slots, photos chc_09 and chc_12: a pale cream square
@@ -1688,7 +1689,7 @@ class DialogueRenderer:
         if ui_motion.reduced():
             return 1.0
         now = pygame.time.get_ticks()
-        key = (id(session), getattr(session, 'scene', None),
+        key = (serial_of(session), getattr(session, 'scene', None),
                getattr(getattr(session, 'vm', None), 'steps_executed', None),
                session.engine.dialogue_animation.revealed if hasattr(session.engine.dialogue_animation, 'revealed') else 0)
         if getattr(self, '_continue_key', None) != key:
@@ -1765,7 +1766,7 @@ class DialogueRenderer:
     def _turn_page(self, session):
         """(the page of the line on show, its key): laid out and its name drawn when the line changes."""
         details = session.pending.details
-        key = (id(session), session.scene, session.vm.steps_executed, details['page_start'],
+        key = (serial_of(session), session.scene, session.vm.steps_executed, details['page_start'],
                getattr(session, 'dialogue_extra_rows', 0), getattr(session, 'dialogue_offset', None), dark_mode.on(),
                getattr(session, 'text_scale', 1))
         if key != self.cached_key:

@@ -49,6 +49,18 @@ class LargeAddonImportTests(Library):
         self.assertIn('Plays', [r['titles'][0] for r in self.library.episodes])
         self.assertEqual(list(self.folder.glob('.exp-import-*')), [])
 
+    def test_large_ones_are_counted_together_and_a_drive_without_room_is_said_first(self):
+        # Audit IMP-12: neither was looked at, so a small ZIP could fill the drive before it failed.
+        path = self.zipped('rounds.zip', {'Rounds.exp': self.big, 'Again.exp': self.big + b' '})
+        with mock.patch.object(content, 'MAX_ZIP_ADDON_BYTES', len(self.big) + 10):
+            with self.assertRaisesRegex(ContentError, 'supported total size'):
+                self.library.add_episodes([path])
+        with mock.patch.object(content.shutil, 'disk_usage', lambda folder: mock.Mock(free=len(self.big))):
+            with self.assertRaisesRegex(ContentError, 'GB free on that drive'):
+                self.add('Rounds.exp', self.big)
+        self.assertIsNone(self.holding('rounds'))
+        self.assertEqual(list(self.folder.glob('.exp-import-*')), [])
+
     def test_a_loose_addon_past_the_limit_is_streamed_and_a_repeat_changes_nothing(self):
         self.add('Rounds.exp', self.big)
         held = self.holding('rounds')

@@ -8,6 +8,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from own_library import LIBRARY
 from unittest.mock import patch
 
 from exp_runtime.content import ContentError, ContentLibrary, digest, import_game
@@ -450,7 +451,7 @@ class ApplicationTests(unittest.TestCase):
         from exp_runtime.application import Application
         path = self.root / 'library'
         if library:
-            source = Path('.shs-library').resolve()
+            source = LIBRARY.resolve()
             path.mkdir()
             (path / 'content').mkdir()
             (path / 'library.json').write_bytes((source / 'library.json').read_bytes())
@@ -552,7 +553,7 @@ class ApplicationTests(unittest.TestCase):
             app.command(('project',))
             browser.assert_called_once_with(PROJECT_URL)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content is unavailable')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content is unavailable')
     def test_main_menu_navigation_resizing_pause_and_live_resume(self):
         import pygame
         app = self.make_app(library=True)
@@ -608,7 +609,7 @@ class ApplicationTests(unittest.TestCase):
         app.tick(200)
         app.render()
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content is unavailable')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content is unavailable')
     def test_long_episode_list_search_and_hit_testing(self):
         import pygame
         app = self.make_app(library=True)
@@ -631,7 +632,7 @@ class ApplicationTests(unittest.TestCase):
         rows = [command for _, command in app.buttons if command[0] == 'episode']
         self.assertEqual(rows, [('episode', f'{29:064x}')])
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content is unavailable')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content is unavailable')
     def test_added_episode_appears_in_play_before_and_after_restarting(self):
         from exp_runtime.application import Application
         app = self.make_app(library=True)
@@ -648,7 +649,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertIn(key, [e['id'] for e in reopened.visible_episodes()])
         self.assertNotIn(key, reopened.saved)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content is unavailable')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content is unavailable')
     def test_episode_order_uses_numeric_pack_and_episode_ids(self):
         app = self.make_app(library=True)
         source = app.library.episodes[0]
@@ -660,7 +661,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual([e['titles'][0] for e in app.visible_episodes()], ['A', 'B', 'Z'])
         self.assertEqual(MenuState(app.library).order, 'title')
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content is unavailable')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content is unavailable')
     def test_only_the_mega_packs_header_is_orange_the_rest_are_blue(self):
         # Native header art (`MenuRenderer.art.frame`, sampled straight from the APK, not eyeballed) has both a
         # blue strip (pack 16 frame 73) and an orange one (frame 76) -- but the draw code always blitted frame 76,
@@ -689,11 +690,13 @@ class ApplicationTests(unittest.TestCase):
         other_title = next(title for title in colors if title != app.renderer.strings[82])
         self.assertEqual(tuple(colors[other_title]), (41, 104, 221))                    # blue, every other group
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content is unavailable')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content is unavailable')
     def test_language_choices_localize_titles_search_and_sort_preserving_live_game(self):
         import pygame
         app = self.make_app(library=True)
-        record = next(e for e in app.library.episodes if e['titles'][1] != e['titles'][0])
+        record = next((e for e in app.library.episodes if e['titles'][1] != e['titles'][0]), None)
+        if record is None:
+            self.skipTest('no episode with translated titles')
         app.selected = record['id']
         app.start(resume=False)
         self.assertIsNone(app.game.error)

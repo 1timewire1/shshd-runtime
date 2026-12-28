@@ -262,6 +262,9 @@ class TranslateTests(unittest.TestCase):
             self.assertEqual(project.corrections, {})
             Path(folder, 'one.json').write_text(json.dumps({'Tell me.': 'Tell me!', 'Gone since.': 'Gone.'}), encoding='utf-8')
             self.assertEqual(hss.add_corrections(project, 'one', folder), ['Gone since.'])     # reported
+            Path(folder, 'two.json').write_text(json.dumps({'Tell me.': 'Tell me\u2026'}), encoding='utf-8')
+            with self.assertRaisesRegex(hss.TranslateError, 'two.json'):                       # (audit TRN-3)
+                hss.add_corrections(project, 'two', folder)
         fixed = ExpArchive(compile_project(project))
         self.assertEqual(episode_corrections(fixed), {digest('Tell me.'): ((7, 8, '!'),)})
         self.assertIsNone(episode_corrections(plain))

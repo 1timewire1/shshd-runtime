@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.character_picker import CharacterPicker, POSITIONS
 from exp_runtime.content import ContentLibrary
 from exp_runtime.runtime import SaveError, Session
@@ -350,10 +350,10 @@ class CodPickerRendererTests(unittest.TestCase):
         self.assertEqual(buttons, [(pygame.Rect(-32, 422, 92, 58), ('menu',))])
 
 
-@unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content unavailable')
+@unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content unavailable')
 class HomecomingQueenTests(unittest.TestCase):
     def setUp(self):
-        self.library = ContentLibrary(Path('.shs-library'))
+        self.library = ContentLibrary(LIBRARY)
         self.addCleanup(self.library.close)
         matches = [e for e in self.library.episodes if e['titles'][0] == 'Homecoming Queen']
         if not matches:

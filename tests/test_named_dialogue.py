@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import unittest
+from own_library import LIBRARY
 from unittest.mock import patch
 
 from exp_runtime.engine import EngineAction
@@ -238,7 +239,7 @@ class NamedDialogueTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(SaveError):
                 Session.from_snapshot(s.resources, bad)
 
-    @unittest.skipUnless(importlib.util.find_spec('pygame') and Path('.shs-library/library.json').is_file(),
+    @unittest.skipUnless(importlib.util.find_spec('pygame') and (LIBRARY / 'library.json').is_file(),
                          'desktop extra and user content required')
     def test_original_reported_frame_renders_and_reaches_the_following_coach_and_team_lines(self):
         os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
@@ -246,7 +247,7 @@ class NamedDialogueTests(unittest.TestCase):
         from exp_runtime.content import ContentLibrary
         from exp_runtime.desktop import Desktop
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             s = Session(library.open_episode('Football Star'), start_script=25011)
             # Isolated inspection of the two original PUSHes and reported yield.
             # A private player save separately verifies the actual route here.

@@ -2,7 +2,7 @@ import copy
 import json
 from pathlib import Path
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.engine import EngineAction, EngineState, PanelState
 from exp_runtime.dialogue_animation import DialogueAnimation
 from exp_runtime.randomness import NativeRandom
@@ -114,10 +114,10 @@ class PanelLifecycleTests(unittest.TestCase):
         self.assertEqual(restored.vm.steps_executed, session.vm.steps_executed + 4)
         self.assertEqual(Session.from_snapshot(resources, restored.snapshot()).snapshot(), restored.snapshot())
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content unavailable')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content unavailable')
     def test_original_football_star_scene_25013_closes_and_halts(self):
         from exp_runtime.content import ContentLibrary
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             session = Session(library.open_episode('Football Star'), start_script=25013)
             session.engine.random = NativeRandom(1)
             session.advance()

@@ -7,6 +7,7 @@ from pathlib import Path
 import struct
 from types import SimpleNamespace
 import unittest
+from own_library import LIBRARY
 from unittest.mock import Mock
 
 from exp_runtime.atlas import AtlasFont
@@ -205,12 +206,12 @@ class TitleRendererTests(unittest.TestCase):
         self.assertIs(renderer.pending_background, images[1000])
         self.assertEqual(renderer.pending_background_alpha, 255)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content is absent')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content is absent')
     def test_original_week_and_episode_intro_render_pause_resize_and_saved_pixels(self):
         import pygame
         from exp_runtime.content import ContentError, ContentLibrary
         from exp_runtime.desktop import Desktop
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             checked = 0
             for episode in ('Football Star', 'The_New_Girl.exp'):
                 try:

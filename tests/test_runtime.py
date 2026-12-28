@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import tempfile
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.content import ContentLibrary
 from exp_runtime.runtime import SaveError, Session
 from exp_runtime.vm import VMError
@@ -219,7 +219,7 @@ class RuntimeTests(unittest.TestCase):
 
 
 class LocalGameTests(unittest.TestCase):
-    library = Path(__file__).resolve().parents[1] / '.shs-library'
+    library = LIBRARY
 
     @unittest.skipUnless((library / 'library.json').exists(), 'user-supplied local library is absent')
     def test_real_first_choice_save_and_two_native_branches(self):

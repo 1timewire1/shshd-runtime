@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from own_library import LIBRARY
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -352,10 +353,10 @@ class ChoiceTimerRenderTests(unittest.TestCase):
         self.assertEqual(s.pending.name, 'choice')
 
 
-@unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user library is not present')
+@unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user library is not present')
 class ChoiceTests(unittest.TestCase):
     def resources(self):
-        library = ContentLibrary(Path('.shs-library'))
+        library = ContentLibrary(LIBRARY)
         self.addCleanup(library.close)
         return library.open_episode('The_New_Girl.exp')
 
@@ -453,7 +454,9 @@ class ChoiceTests(unittest.TestCase):
         ui.command(('load',))
         self.assertFalse(ui.menu_open)
         self.assertEqual(before, ui.session.snapshot())
-        ui.tick(250)
+        ui.fade = None                                  # (the clock waits for a loaded save to fade in, in real time)
+        self.assertGreaterEqual(ui.session.remaining_ms, 750)
+        ui.tick(ui.session.remaining_ms - 750)
         self.assertEqual(ui.session.remaining_ms, 750)
         ui.render()
         timed = pygame.image.tobytes(ui.canvas, 'RGB')
@@ -471,6 +474,8 @@ class ChoiceTests(unittest.TestCase):
         ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(x, y)))
         self.assertEqual(ui.session.remaining_ms, 750)
         ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=(x, y)))
+        while ui.choice_closing is not None:            # (the menu fades out before the answer goes in)
+            ui.tick(50)
         self.assertEqual(ui.session.pending.request.args, (88,))
         self.assertEqual(ui.session.engine.result_cells[0], 88)
         self.assertIsNone(ui.error)

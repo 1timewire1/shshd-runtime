@@ -14,6 +14,7 @@ from . import motion as ui_motion
 
 from .choice import BODY_FONT, FOOTER_FONT, ChoiceLayout
 from .content import ContentError
+from .runtime import serial_of
 from .desktop_dialogue import DialogueRenderer
 from .choice_hints import preview_choices
 
@@ -252,12 +253,11 @@ class ChoiceRenderer:
     def page(self, session):
         details = session.pending.details
         game = session.engine.word_game
-        # (Show Picked Choices: the record's size too, as a session Undo restores may take the old one's id, and its
-        # choice, laid out before the answer, would keep no tick)
+        # (Show Picked Choices: the record's size too, or a choice laid out before the answer would keep no tick)
         picked = (len(getattr(getattr(session, 'real_session', session), 'read_lines', None) or ())
                   if self.show_picked or self.show_unseen else -1)
         self.text_scale = self.scale_for(session, details, game)
-        key = id(session), session.scene, session.vm.steps_executed, game.round if game else None, picked, self.text_scale
+        key = serial_of(session), session.scene, session.vm.steps_executed, game.round if game else None, picked, self.text_scale
         if game:
             details = dict(details, options=game.options, enabled=[True] * len(game.options), minigame=True)
         if key != self.cached_key:

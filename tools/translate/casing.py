@@ -371,6 +371,15 @@ def apply(text, dictionary, names=(), unknown=None):
 KEY = re.compile(r'\$[A-Za-z]\w*')
 
 
+def _write(data, address, text, cased):
+    """`cased` over `text` in the script's data bank, which has room for exactly its length: a longer one ran into the next
+    string, and nothing said so (audit TRN-2)."""
+    old, new = text.encode('latin-1'), cased.encode('latin-1')
+    if len(new) != len(old):
+        raise ValueError(f'A casing fix changes the length of the line at {address}: {len(old)} to {len(new)} characters')
+    data[address * 2:address * 2 + len(new)] = new
+
+
 def unify_keys(programs, addresses=None):
     """{resource: main words} with every `$KEY` written the way the story writes it most often with capitals. The keys
     are registered from strings the twin cased ("$kenji" -> "$Kenji"), while a string with no twin match leaves its
@@ -393,7 +402,7 @@ def unify_keys(programs, addresses=None):
                 continue
             fixed = KEY.sub(lambda m: written.get(m.group().lower(), m.group()), text)
             if fixed != text:
-                data[address * 2:address * 2 + len(fixed)] = fixed.encode('latin-1')
+                _write(data, address, text, fixed)
         out[rid] = tuple(struct.unpack(f'>{len(program.main_words)}H', bytes(data)))
     return out
 
@@ -452,6 +461,5 @@ def recase_program(program, dictionary, names=(), titles=(), addresses=None, unk
             cased = headline_case(cased)
         if fixes:
             cased = owner_fixes(text, cased)
-        cased = cased.encode('latin-1')
-        data[address * 2:address * 2 + len(cased)] = cased
+        _write(data, address, text, cased)
     return tuple(struct.unpack(f'>{len(words)}H', bytes(data)))

@@ -2,7 +2,7 @@ import copy
 import json
 from pathlib import Path
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.content import ContentLibrary, EpisodeResources, ExpArchive, digest
 from exp_runtime.shs.football import FootballTarget, Play
 from exp_runtime.randomness import NativeRandom
@@ -216,10 +216,10 @@ class FootballTests(unittest.TestCase):
             invalid = copy.deepcopy(saved); invalid['engine']['football'][key] = value
             with self.subTest(key=key), self.assertRaises(SaveError): Session.from_snapshot(r, invalid)
 
-    @unittest.skipUnless(Path('Episodes/Big_Man_On_Campus.exp').exists() and Path('.shs-library/library.json').exists(), 'user content absent')
+    @unittest.skipUnless(Path('Episodes/Big_Man_On_Campus.exp').exists() and (LIBRARY / 'library.json').exists(), 'user content absent')
     def test_actual_football_script_frame(self):
         data = Path('Episodes/Big_Man_On_Campus.exp').read_bytes(); archive = ExpArchive(data)
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             r = EpisodeResources(library, dict(sha256=digest(data), titles=archive.metadata().titles), archive)
             s = Session(r); s.vm.pc = 153  # Diagnostic entry before the original frame builder.
             s.engine.random = NativeRandom(1)

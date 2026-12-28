@@ -321,5 +321,23 @@ class AddContentTests(Folder):
         self.assertEqual((ran, menus), (['no'], []))
 
 
+class UnpackingLimitTests(unittest.TestCase):
+    def test_an_apple_png_unpacks_no_further_than_a_picture_can(self):
+        """Audit IMP-14: a small file could ask for gigabytes."""
+        import zlib
+        from exp_runtime import cgbi
+        packer = zlib.compressobj(9, zlib.DEFLATED, -15)
+        image = packer.compress(bytes(9000)) + packer.flush()
+
+        def png(data):
+            return (b'\x89PNG\r\n\x1a\n' + cgbi._chunk(b'CgBI', bytes(4)) + cgbi._chunk(b'IHDR', bytes(13))
+                    + cgbi._chunk(b'IDAT', data[:7]) + cgbi._chunk(b'IDAT', data[7:]) + cgbi._chunk(b'IEND', b''))
+        self.assertTrue(cgbi.to_standard_png(png(image))[1])
+        with patch.object(cgbi, 'MAX_PIXELS', 8000), self.assertRaisesRegex(cgbi.CgBIError, 'too large'):
+            cgbi.to_standard_png(png(image))
+        with self.assertRaisesRegex(cgbi.CgBIError, 'cut short'):
+            cgbi.to_standard_png(png(image[:-4]))
+
+
 if __name__ == '__main__':
     unittest.main()

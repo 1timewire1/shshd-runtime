@@ -84,7 +84,7 @@ from .desktop_side_panels import SidePanels
 from .dtview_faceplace import NOT_WARPABLE
 from .fonts import TextStyle
 from .loading import LoadingScreen
-from .runtime import SaveError, Session
+from .runtime import SaveError, Session, serial_of
 from .skip_ahead import can_skip, skip_ahead
 from .replays import ReplayKeeper
 from .undo import chain_for, is_stop
@@ -3331,7 +3331,7 @@ class Desktop:
         dialogue = self.session.engine.dialogue_animation
         picker = self.session.engine.character_picker
         title = self.session.engine.title_screen
-        return (id(self.session), self.session.scene, self.session.vm.steps_executed,
+        return (serial_of(self.session), self.session.scene, self.session.vm.steps_executed,
                 details.get('page_start', 0), game.round if game else None,
                 grid.round if grid else None, (football.round, football.phase) if football else None,
                 (dialogue.finish_requested, dialogue.complete) if dialogue else None,
@@ -5932,7 +5932,7 @@ class Desktop:
     def _press_token(self):
         action = self.session.pending
         game = self.session.engine.word_game
-        return (id(self.session), id(action), self.menu_open,
+        return (serial_of(self.session), id(action), self.menu_open,
                 self.session.vm.steps_executed, game.round if game else None, self.scroll)
 
     def cancel_pointer(self):

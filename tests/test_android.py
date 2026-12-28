@@ -496,6 +496,13 @@ class RarTests(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         command = module.build_command(Path('source'), Path('sdk'), Path('ndk'))
+        # Android's own number for a build (audit BLD-1): v1.2.2's was 102410202, and it may only grow.
+        self.assertEqual([module.version_code(v) for v in ('1.2.2', '1.2.3', '1.10.0', '2.0.0')],
+                         [102410202, 102410203, 102411000, 102420000])
+        self.assertIn(f'--numeric-version={module.version_code(module.project_version())}', command)
+        for version in ('1.2', '1.2.3rc1', '1.2.100'):
+            with self.assertRaises(ValueError):
+                module.version_code(version)
         requirements = next(a for a in command if a.startswith('--requirements=')).split('=', 1)[1].split(',')
         self.assertIn('libarchive', requirements)
         recipe = (Path(__file__).resolve().parents[1] / 'android/recipes/libarchive/__init__.py').read_text()

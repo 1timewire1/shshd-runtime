@@ -2,7 +2,7 @@ import copy
 import json
 from pathlib import Path
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.content import ContentLibrary
 from exp_runtime.randomness import NativeRandom
 from exp_runtime.runtime import SaveError, Session
@@ -267,9 +267,9 @@ class GridTests(unittest.TestCase):
             restored=Session.from_snapshot(s.resources,s.snapshot())
             self.assertEqual(restored.snapshot(),s.snapshot())
 
-    @unittest.skipUnless(Path('.shs-library/library.json').exists(), 'user library absent')
+    @unittest.skipUnless((LIBRARY / 'library.json').exists(), 'user library absent')
     def test_actual_new_girl_grid_records(self):
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             r=lib.open_episode('The_New_Girl.exp');s=Session(r,start_script=25003)
             # Exercise the original frame-building instructions and original data
             # table directly; this is a diagnostic entry, not a production skip.

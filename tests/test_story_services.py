@@ -105,3 +105,28 @@ class StoryServiceTests(unittest.TestCase):
         self.assertEqual(restored.pending.details['text'], 'Again')
         self.assertEqual(restored.engine.dialogue_animation.wobble_direction, 0)
         self.assertIsNone(restored.engine.scene_badge)
+
+    def test_a_service_given_a_bad_value_says_which_and_changes_nothing(self):
+        """Audit VM-09: 90 kept the bad badge and, with 94 and 96, failed without its number."""
+        words, (text,) = text_words('Free Time')
+        words = words + [0] * 200
+        engine = EngineState()
+        for y, args in ((90, (-7, text)), (94, (100, *[0] * 21)), (96, (0,) * 20)):
+            vm = KiwiVM(program(*host_call(y, *args), words=words))
+            vm.run()
+            before = vm.snapshot()
+            with self.subTest(service=y), self.assertRaisesRegex(VMError, f'yield {y} at pc'):
+                engine.dispatch(vm)
+            self.assertEqual(vm.snapshot(), before)
+        self.assertIsNone(engine.scene_badge)
+
+    def test_every_session_has_a_number_of_its_own(self):
+        """Audit VIEW-3: a kept page went by the session's address, which another gets once it is gone."""
+        from exp_runtime.runtime import serial_of
+        words, (text,) = text_words('Hello')
+        r = Resources(program(*host_call(13, text, 0), 0x33, words=words))
+        s = Session(r)
+        s.advance()
+        numbers = {serial_of(s), serial_of(Session.from_snapshot(r, s.snapshot())), serial_of(Session(r))}
+        self.assertEqual(len(numbers), 3)
+        self.assertNotIn('serial', s.snapshot())

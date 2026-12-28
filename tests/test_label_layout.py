@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.dialogue import DialogueLayout
 from exp_runtime.fonts import BitmapFont, Glyph, TextStyle, layout_label, layout_text
 from exp_runtime.runtime import SaveError, Session
@@ -382,11 +382,11 @@ class SpeakerPlacementTests(unittest.TestCase):
             answer_screen(session)
         self.assertGreater(pages, 1)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user library is not present')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user library is not present')
     def test_original_roster_and_parent_teacher_sequence_clear_dialogue_and_portraits(self):
         from exp_runtime.content import ContentError, ContentLibrary
 
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             try:
                 library.select('Football Star')
             except ContentError:

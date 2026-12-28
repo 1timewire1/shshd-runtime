@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.engine import EngineAction
 from exp_runtime.message_panel import MessagePanel
 from exp_runtime.runtime import SaveError, Session
@@ -139,7 +139,7 @@ class MessagePanelTests(unittest.TestCase):
         self.assertEqual(panel.countdown, 0)
         self.assertFalse(panel.ready)
 
-    @unittest.skipUnless(importlib.util.find_spec('pygame') and Path('.shs-library/library.json').is_file(),
+    @unittest.skipUnless(importlib.util.find_spec('pygame') and (LIBRARY / 'library.json').is_file(),
                          'desktop extra and user content required')
     def test_original_reported_call_renders_and_continues_to_word_game(self):
         os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
@@ -147,7 +147,7 @@ class MessagePanelTests(unittest.TestCase):
         from exp_runtime.content import ContentLibrary
         from exp_runtime.desktop import Desktop
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             r = lib.open_episode('Football Star')
             s = Session(r, start_script=25011)
             # Run the three original PUSH instructions, then the reported call.

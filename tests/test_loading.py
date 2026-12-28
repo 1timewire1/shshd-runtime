@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import unittest
+from own_library import LIBRARY
 from unittest.mock import Mock
 
 from exp_runtime.engine import EngineAction
@@ -163,10 +164,10 @@ class LoadingTests(unittest.TestCase):
                     with self.subTest(wait=wait, dynamic=dynamic, path=path, value=value), self.assertRaises(SaveError):
                         Session.from_snapshot(r, state)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content required')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content required')
     def test_new_girl_bundled_and_imported_loading_frames_resume_original_script(self):
         from exp_runtime.content import ContentLibrary
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             for selector, pc, args in (('The_New_Girl.exp', 60, ()), ('SHS_The_New_Girl.exp', 61, (1,))):
                 with self.subTest(episode=selector):
                     if selector not in {entry['name'] for entry in lib.episodes}:
@@ -205,7 +206,7 @@ class LoadingTests(unittest.TestCase):
                         self.assertIsNone(branch.engine.loading)
                     self.assertEqual(restored.snapshot(), s.snapshot())
 
-    @unittest.skipUnless(importlib.util.find_spec('pygame') and Path('.shs-library/library.json').is_file(),
+    @unittest.skipUnless(importlib.util.find_spec('pygame') and (LIBRARY / 'library.json').is_file(),
                          'desktop extra and user content required')
     def test_original_frames_render_and_input_focus_pause_and_restore_preserve_timer(self):
         os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
@@ -213,7 +214,7 @@ class LoadingTests(unittest.TestCase):
         from exp_runtime.content import ContentLibrary
         from exp_runtime.desktop import Desktop
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             r = lib.open_episode('Football Star')
             r.programs[25001] = resources(1).program(25001)
             ui = Desktop(Session(r), audio=False)

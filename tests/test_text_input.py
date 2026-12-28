@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from own_library import LIBRARY
 from unittest.mock import patch
 
 from exp_runtime.fonts import BitmapFont, Glyph
@@ -491,13 +492,13 @@ class DesktopInputTests(unittest.TestCase):
         self.assertEqual(layer.get_at((k, k)).a, 0)
         self.assertEqual(layer.get_at((21 * k, k)).a, 255)
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content is absent')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content is absent')
     def test_player_apk_fonts_layouts_alert_and_callback(self):
         import pygame
         from exp_runtime.content import ContentLibrary
         from exp_runtime.desktop import Desktop
 
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             r = library.open_episode('The_New_Girl.exp')
             r.programs[25001] = resources(40, 'John').program(25001)
             ui = Desktop(Session(r), audio=False)

@@ -233,7 +233,7 @@ class CreatorLiveTests(unittest.TestCase):
         self.editor.set_node('text', 'Human draft visible through MCP.')
         async def use_mcp():
             params = StdioServerParameters(command=sys.executable,
-                args=['-m', 'exp_runtime.creator.mcp_server', '--workspace', str(self.root)])
+                args=['-m', 'exp_runtime.creator.mcp_server', '--workspace', str(self.root)], env=dict(os.environ))
             async with stdio_client(params) as (read, write):
                 async with ClientSession(read, write) as client:
                     await client.initialize()

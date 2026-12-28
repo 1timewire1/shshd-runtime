@@ -2,10 +2,11 @@
 deferred check and pack tools, and more that help add-on makers). They work on an add-on folder (addon_folder.py) inside
 the workspace, as the add-on window does; `project_move_to_addon` moves an episode project's files into one.
 """
+from pathlib import Path
 from typing import Any, Literal
 
 from .addon_folder import FACES, KINDS, LOOK_BASE, AddonFolder, AddonFolderError
-from .model import ProjectError
+from .model import ProjectError, atomic_write
 
 KIND = Literal['backdrop', 'music', 'sound', 'portrait', 'picture', 'font', 'round', 'file']
 PART = Literal['identity', 'tag', 'flag', 'frame_backdrop', 'side_backdrop', 'title_music', 'title_look', 'ambience',
@@ -327,27 +328,33 @@ def register_addon_tools(workspace, read_tool, write_tool, edit_tool):
         return media_result(png, 'image/png', dict(number=number, name=folder.entries[number].name, **metadata))
 
     @write_tool(name='addon_pack')
-    def addon_pack(addon: str, out: str) -> dict:
-        """Pack the add-on into `out` (a workspace .exp), checked as the player will check it."""
+    def addon_pack(addon: str, out: str, replace_revision: str | None = None) -> dict:
+        """Pack the add-on into `out` (a workspace .exp), checked as the player will check it. Replacing an EXP requires its
+        current SHA-256, as project_export_exp does."""
         folder = folder_at(addon)
         destination = workspace.path(out, '.exp')
+        if destination.exists() and workspace.revision(destination) != replace_revision:
+            raise ProjectError('EXP exists; provide its current SHA-256 as replace_revision to replace it')
         try:
-            data, manifest, numbers = folder.pack(write_to=destination)
+            data, manifest, numbers = folder.pack()
         except ValueError as error:
             raise ProjectError(str(error)) from error
-        return dict(out=str(destination), bytes=len(data), resources=len(numbers),
+        atomic_write(destination, data)
+        return dict(out=str(destination), bytes=len(data), revision=workspace.revision(destination), resources=len(numbers),
                     declares=[key for key in (manifest or {}) if key not in ('version', 'game', 'pack')])
 
     @write_tool(name='addon_install')
     def addon_install(addon: str, library: str) -> dict:
         """Pack the add-on and import it into a workspace player library (as the player imports one: a rebuild at the same
-        revision replaces it), so episodes there can use it and a preview has it."""
+        revision replaces it), so episodes there can use it and a preview has it. Writes no EXP in the workspace."""
+        import tempfile
         folder = folder_at(addon)
         try:
-            out = folder.install(workspace.path(library))
+            with tempfile.TemporaryDirectory(prefix='shshd-addon-') as temporary:
+                folder.install(workspace.path(library), Path(temporary, f'{folder.addon_id}.exp'))
         except ValueError as error:
             raise ProjectError(str(error)) from error
-        return dict(installed=str(out), library=library, revision=folder.about.get('revision'))
+        return dict(installed=folder.addon_id, library=library, revision=folder.about.get('revision'))
 
     @edit_tool(name='project_move_to_addon')
     def project_move_to_addon(path: str, revision: str, addon: str, ids: list[int] | None = None) -> dict:

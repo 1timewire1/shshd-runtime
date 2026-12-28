@@ -41,6 +41,10 @@
   revision with the same title replaces it unasked, as before. An add-on's settings no longer reach episodes that don't
   need it.
 - PC, Mac and Linux: closing the window during an import shows that it is finishing, where it stood frozen.
+- **Sync Devices**: choosing the receiver, or leaving the Find Receiver page, no longer holds the menu for a moment.
+- **Creator**: a scene group with too much in it is named, with the cure (another Scene group). The MCP server's
+  `addon_pack` asks for the current SHA-256 before it replaces a file, as an episode's export does, and `addon_install`
+  leaves no file in the workspace.
 - The Android and iOS apps carry the licences of the open-source parts they are built with, as the desktop ones do.
 
 ### Security
@@ -112,7 +116,10 @@
   lists. Both are listed now.
 - A file that isn't a font, or half of one, under a font's name closed the app without a message. An import leaves it out
   and says so, and one already in a library's `fonts` folder is passed over.
-- Damaged add-ons, cutscenes and store listings (`mtxprods`) are refused with a message.
+- Damaged add-ons, cutscenes and store listings (`mtxprods`) are refused with a message, and so are an episode's
+  translations or an Apple picture that would unpack to gigabytes. An add-on too large for the drive is said first.
+- After Undo, Load Progress or a restart, the page drawn is always that story's own. It went by the old one's place in
+  memory, which the new one could be given.
 - What an import, sync or restore unpacked, when the app was closed in the middle, is removed at a later start. It stayed for
   good, as large as the files imported; on iPad and iPhone the Files app showed it as `Imports`.
 - **Check for Updates** on Android: it never found a new version, because Python had no root certificates to check GitHub's

@@ -1,5 +1,6 @@
 import os
 import unittest
+from own_library import LIBRARY
 from pathlib import Path
 
 from exp_runtime.hd_choice import argb, units, wedge_opacity, wedge_position
@@ -128,7 +129,7 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(argb(0xf3eff9fa), (239, 249, 250, 243))
 
 
-@unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content unavailable')
+@unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content unavailable')
 class PhotographedChoiceTests(unittest.TestCase):
     """SHSWidgetMenu::solveMetrics against the owner's light-mode photos (IMG_0226, IMG_0227, IMG_0222)."""
 
@@ -140,7 +141,7 @@ class PhotographedChoiceTests(unittest.TestCase):
         pygame.display.set_mode((1, 1))
         self.addCleanup(pygame.quit)
         from exp_runtime.content import ContentLibrary
-        self.library = ContentLibrary(Path('.shs-library'))
+        self.library = ContentLibrary(LIBRARY)
         self.addCleanup(self.library.close)
         if self.library.hd_raw_resource(16) is None:
             self.skipTest('no HD app bundle imported')

@@ -15,6 +15,7 @@ interface text (SHS '11's Memory and Reflex). Native players and upstream exp-ru
 import gzip
 import json
 import re
+import zlib
 
 from .exp import ContentError
 
@@ -22,6 +23,7 @@ RESOURCE = 6
 MAGIC = b'SHSHD-LANGUAGES\0'
 FORMAT = 'shshd-languages'
 VERSION = 1
+MAX_RECORD = 16 * 1024 * 1024       # the most a record's JSON may unpack to
 SETTINGS = ('shs11_language', 'story_language')     # the switches a record may answer to: "'11 Language" (SHS '11's
 # Italian) and "Story Language" (an episode made in the Creator, with its project's translations; owner, 2026-11-17)
 STORY_LANGUAGES = {'en': 'English', 'fr': 'Français', 'it': 'Italiano', 'de': 'Deutsch', 'es': 'Español'}
@@ -101,6 +103,20 @@ def normalize(record):
     return record
 
 
+def _inflate(data):
+    """The record's JSON, MAX_RECORD at most: a small damaged or hostile file could ask for gigabytes (audit IMP-6)."""
+    reader = zlib.decompressobj(wbits=31)
+    try:
+        text = reader.decompress(data, MAX_RECORD + 1)
+    except zlib.error as error:
+        raise ValueError(str(error)) from error
+    if len(text) > MAX_RECORD:
+        raise ValueError(f'more than {MAX_RECORD // 2 ** 20} MB of text')
+    if not reader.eof:
+        raise ValueError('it is cut short')
+    return text
+
+
 def languages_bytes(record):
     """Resource 6's payload for `record` (format and version added)."""
     record = drawable(normalize(dict(record, format=FORMAT, version=VERSION)))
@@ -115,7 +131,7 @@ def episode_languages(archive):
     if not data.startswith(MAGIC):
         return None
     try:
-        return drawable(normalize(json.loads(gzip.decompress(data[len(MAGIC):]))))
+        return drawable(normalize(json.loads(_inflate(data[len(MAGIC):]))))
     except (ValueError, UnicodeError, RecursionError, OSError, EOFError) as error:
         raise ContentError(f'Invalid episode languages record: {error}') from error
 

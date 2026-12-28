@@ -63,7 +63,11 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONFAULTHANDLER: '1'     # (a native crash prints each thread's Python stack)
-        run: uv run --locked --extra build --extra creator --extra creator-mcp python -m unittest discover -s tests -p 'test_creator*.py'
+        run: |
+          uv run --locked --extra build --extra creator --extra creator-mcp python -m unittest discover -s tests -p 'test_creator*.py'
+          # (these two have a check each that needs Qt or MCP, which no other job installs)
+          uv run --locked --extra build --extra creator --extra creator-mcp python -m unittest discover -s tests -p 'test_presentation.py'
+          uv run --locked --extra build --extra creator --extra creator-mcp python -m unittest discover -s tests -p 'test_packaging.py'
 
       - name: Build and audit wheels and source archives
         shell: bash

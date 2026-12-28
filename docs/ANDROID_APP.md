@@ -49,7 +49,7 @@ signature mismatch, and only uninstalling (which deletes the app's data) lets
 it in. Back up any progress you want to keep first.
 
 The initial native build can take tens of minutes. The workflow has a
-90-minute timeout and keeps the downloadable APK for seven days. It grants
+90-minute timeout and keeps the downloadable APK for 30 days. It grants
 read-only repository permissions and does not publish releases itself.
 
 From v1.1.0, a version tag's **Builds** run also calls this workflow, and the

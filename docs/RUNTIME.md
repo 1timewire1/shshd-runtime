@@ -207,7 +207,7 @@ apply to every input form; a failed batch does not partially publish episodes.
 An episode archive's paths are never used as output paths (Bulk Import unpacks to a
 staging folder at its members' own paths, checked first). Selected members reject parent
 traversal, absolute/drive paths, links, duplicate normalized names, encryption
-and oversized data. Limits are 10,000 entries, 64 MiB per EXP and 2 GiB total
+and oversized data. Limits are 10,000 entries, 64 MiB per EXP (an add-on 8 GiB) and 2 GiB total (large add-ons 32 GiB)
 unpacked data; an add-on may be up to 8 GiB and is outside that total; catalogs retain their own smaller limit. RAR streams stage
 selected members to numbered temporary files, cleaned on success or failure.
 RAR's total includes ignored members because a solid decoder may unpack them.

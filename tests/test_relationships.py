@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.engine import EngineState
 from exp_runtime.relationships import RelationshipAnimation, RelationshipChange
 from exp_runtime.runtime import SaveError, Session
@@ -121,10 +121,10 @@ class RelationshipTests(unittest.TestCase):
                 self.assertEqual(session.vm.snapshot(), held)
                 self.assertEqual(answer_screen(session).request.args, (3011, 4))
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content unavailable')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content unavailable')
     def test_football_star_adam_relationship_follows_the_original_script(self):
         from exp_runtime.content import ContentLibrary
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             session = Session(library.open_episode('Football Star'))
             session.advance()
             seen = []
@@ -274,7 +274,7 @@ class RelationshipTests(unittest.TestCase):
         self.assertEqual(loaded.engine.dialogue_animation.relationship.change.extra_delay_ms, 0)
         self.assertEqual(len(loaded.engine.dialogue_animation.relationship.poses()), 1)
 
-    @unittest.skipUnless(importlib.util.find_spec('pygame') and Path('.shs-library/library.json').is_file(),
+    @unittest.skipUnless(importlib.util.find_spec('pygame') and (LIBRARY / 'library.json').is_file(),
                          'desktop extra and user content required')
     def test_apk_art_gain_loss_pause_and_mid_animation_pixel_restore(self):
         os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
@@ -282,7 +282,7 @@ class RelationshipTests(unittest.TestCase):
         from exp_runtime.content import ContentLibrary
         from exp_runtime.desktop import Desktop
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             r = library.open_episode('Football Star')
             source = Session(r); source.advance()
             for _ in range(150):

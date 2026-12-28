@@ -273,24 +273,3 @@ class TransitionDrawingTests(unittest.TestCase):
                         self.assertEqual(surface.get_at((column * 20 + 10, 100))[:3], (255, 255, 255))
                 else:
                     self.assertEqual(surface.get_at((100, 100))[:3], (127, 127, 127))
-
-    @unittest.skip("builds exp-runtime's Desktop without __init__; this fork's check is "
-                   "test_desktop's test_a_queued_transition_runs_blinds_around_the_answer")
-    def test_pause_and_pointer_commands_do_not_interrupt_a_transition(self):
-        import pygame
-        from exp_runtime.desktop import Desktop
-        ui = Desktop.__new__(Desktop)
-        ui.audio_stored = False
-        ui.pause_closing_ms = 0
-        ui.session, ui.error = story(), None
-        ui.session.answer()
-        ui.menu_open = False
-        ui.command(('menu',))
-        self.assertFalse(ui.menu_open)
-        ui._sync_text_input = lambda: None
-        ui.cancel_pointer = lambda: None
-        ui.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
-        self.assertFalse(ui.menu_open)
-        before = ui.session.snapshot()
-        ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(120, 200)))
-        self.assertEqual(ui.session.snapshot(), before)

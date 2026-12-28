@@ -2,7 +2,7 @@ import copy
 import json
 from pathlib import Path
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.content import ContentLibrary
 from exp_runtime.engine import EngineState
 from exp_runtime.runtime import SaveError, Session
@@ -358,11 +358,11 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(restored.answer().name, 'finished')
 
 
-@unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user library is not present')
+@unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user library is not present')
 class LocalDialogueTests(unittest.TestCase):
     def test_pages_hold_the_vm_save_their_offset_and_keep_the_box(self):
         words, (ref,) = text_words('The long dialogue continues. ' * 30)
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             resources = library.open_episode('The_New_Girl.exp')
             resources.programs[65000] = program(*host_call(13, ref, 0), 0x33, words=words)
             session = Session(resources, start_script=65000)
@@ -383,9 +383,9 @@ class LocalDialogueTests(unittest.TestCase):
             restored = Session.from_snapshot(resources, session.snapshot())
             self.assertEqual(restored.snapshot(), session.snapshot())
             corrupted = restored.snapshot()
-            corrupted['pending']['details']['page_end'] -= 1
-            with self.assertRaises(SaveError):
-                Session.from_snapshot(resources, corrupted)
+            corrupted['pending']['details']['page_end'] -= 1    # (a page an older version wrapped otherwise: laid out again)
+            self.assertEqual(Session.from_snapshot(resources, corrupted).pending.details['page_end'],
+                             session.pending.details['page_end'])
             turns = 1
             while restored.pending.name == 'dialogue' and turns < 100:
                 self.assertEqual(restored.dialogue_page().box, box)

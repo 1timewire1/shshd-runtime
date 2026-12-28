@@ -4,6 +4,7 @@ import shutil
 import struct
 import tempfile
 import unittest
+from own_library import LIBRARY
 from unittest.mock import patch
 from zipfile import ZipFile
 
@@ -136,10 +137,10 @@ class BuiltinExtractionTests(unittest.TestCase):
         self.assertFalse(target.exists())
 
 
-@unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user content unavailable')
+@unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user content unavailable')
 class FootballStarContentTests(unittest.TestCase):
     def test_original_opening_name_look_classes_and_checkpoint(self):
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             library.ensure_builtin_episodes()
             r = library.open_episode('Football Season')
             self.assertEqual(r.record['scripts'], list(FOOTBALL_SCRIPTS))
@@ -201,8 +202,8 @@ class FootballStarContentTests(unittest.TestCase):
             self.skipTest('desktop extra is not installed')
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            shutil.copyfile('.shs-library/library.json', root / 'library.json')
-            (root / 'content').symlink_to(Path('.shs-library/content').resolve())
+            shutil.copyfile(LIBRARY / 'library.json', root / 'library.json')
+            (root / 'content').symlink_to((LIBRARY / 'content').resolve())
             app = Application(root, audio=False, check_updates=False, settings_path=scratch_settings(self))
             try:
                 record = app.library.select('Football Season')

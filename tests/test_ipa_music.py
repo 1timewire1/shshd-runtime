@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from own_library import LIBRARY
 from unittest.mock import patch
 import warnings
 from zipfile import ZipFile
@@ -229,7 +230,7 @@ class IPAMusicImportTests(unittest.TestCase):
                     self.assertEqual(library.read_asset(8217), b'authored music 8217')
 
 
-@unittest.skipUnless(LOCAL_IPA.is_file() and Path('.shs-library/library.json').is_file()
+@unittest.skipUnless(LOCAL_IPA.is_file() and (LIBRARY / 'library.json').is_file()
                      and importlib.util.find_spec('pygame'), 'optional original game content/desktop is absent')
 class LocalIPAMusicTests(unittest.TestCase):
     def test_menu_adds_original_music_preserves_live_story_and_plays_all_missing_cues(self):
@@ -238,7 +239,7 @@ class LocalIPAMusicTests(unittest.TestCase):
         from exp_runtime.application import Application
         from test_runtime import answer_screen
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as android:
+        with ContentLibrary(LIBRARY) as android:
             if android.kind != 'apk': self.skipTest('local Android library is absent')
             source = android.directory / android.manifest['apk']['file']
             with tempfile.TemporaryDirectory() as tmp:

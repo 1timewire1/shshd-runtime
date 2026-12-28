@@ -45,6 +45,8 @@ MAX_EPISODE_ZIP_BYTES = 2 * 1024 * 1024 * 1024
 # RAR's member as a loose file's), and only an add-on may be that large (owner's g54, 2026-11-21: the tester ZIP was
 # refused, "ZIP member exceeds supported size"). Such members don't count toward MAX_EPISODE_ZIP_BYTES.
 MAX_ADDON_BYTES = 8 * 1024 * 1024 * 1024
+MAX_ZIP_ADDON_BYTES = 32 * 1024 * 1024 * 1024   # a ZIP's large ones together, as Bulk Import's whole archive
+SPARE_BYTES = 256 * 1024 * 1024                 # what an import leaves free of the drive
 
 # Optional companion import: the SHS HD (iPad) app bundle, supplementing an Android APK library. Unlike the APK
 # (or a base-game IPA, which replaces it), this is never required -- it unlocks HD-native art: a handful of
@@ -430,6 +432,10 @@ class _LargeInput:
     def stage(self, folder: Path):
         """Copy it into `folder` as it is read: (the staged path, its SHA-256)."""
         target = folder / f'incoming-{os.getpid()}-{id(self)}.exp'
+        free = shutil.disk_usage(folder).free
+        if free < self.size + SPARE_BYTES:              # (said before it fills the drive: audit IMP-12)
+            raise ContentError(f'An add-on among the files needs about {(self.size + SPARE_BYTES) / 2 ** 30:.1f} GB free on that drive '
+                               f'({free / 2 ** 30:.1f} GB is free)')
         hasher, copied = hashlib.sha256(), 0
         try:
             with _input_open(self.item) as source, target.open('wb') as output:
@@ -508,7 +514,7 @@ def _episode_zip_inputs(package, catalog_name):
     members = package.infolist()
     if len(members) > MAX_EPISODE_ZIP_MEMBERS:
         raise ContentError('Episode ZIP contains too many entries')
-    episodes, sidecars, seen, total = [], [], set(), 0
+    episodes, sidecars, seen, total, large = [], [], set(), 0, 0
     for member in sorted(members, key=lambda member: member.filename):
         normalized = member.filename.replace('\\', '/')
         parts = normalized.split('/')
@@ -531,9 +537,11 @@ def _episode_zip_inputs(package, catalog_name):
         limit = MAX_CATALOG_BYTES if is_catalog else MAX_ADDON_BYTES
         if member.file_size > limit:
             raise ContentError(f'ZIP member exceeds supported size: {member.filename}')
-        if member.file_size <= MAX_PAYLOAD:              # (a larger one is streamed: an add-on's)
+        if member.file_size <= MAX_PAYLOAD:
             total += member.file_size
-        if total > MAX_EPISODE_ZIP_BYTES:
+        else:                                           # (streamed: an add-on's)
+            large += member.file_size
+        if total > MAX_EPISODE_ZIP_BYTES or large > MAX_ZIP_ADDON_BYTES:
             raise ContentError('Episode ZIP exceeds the supported total size')
         source = _ZippedEpisodeInput(package, member, name)
         (sidecars if is_catalog else episodes).append(source)

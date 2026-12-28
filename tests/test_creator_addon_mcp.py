@@ -3,6 +3,7 @@ stage 5), over the real stdio transport."""
 from importlib.util import find_spec
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -30,7 +31,7 @@ class AddonMCPTests(unittest.IsolatedAsyncioTestCase):
             (root / 'Waves.mp3').write_bytes(b'ID3\x03\x00\x00\x00\x00\x00\x00' + b'\xff\xfb\x90\x00' + b'\x00' * 400)
             save_project(story()[0], root / 'case.expproj')
             params = StdioServerParameters(command=sys.executable,
-                args=['-m', 'exp_runtime.creator.mcp_server', '--workspace', directory])
+                args=['-m', 'exp_runtime.creator.mcp_server', '--workspace', directory], env=dict(os.environ))
             async with stdio_client(params) as (read, write):
                 async with ClientSession(read, write) as client:
                     await client.initialize()
@@ -74,6 +75,15 @@ class AddonMCPTests(unittest.IsolatedAsyncioTestCase):
                     packed = await call('addon_pack', addon='made', out='made.exp')
                     self.assertIn('ambience', packed['declares'])
                     self.assertTrue((root / 'made.exp').exists())
+                    # Audit CRE-7: another file under that name was replaced unasked.
+                    again = await client.call_tool('addon_pack', dict(addon='made', out='made.exp'))
+                    self.assertTrue(again.isError)
+                    self.assertIn('current SHA-256', str(again.content))
+                    await call('addon_pack', addon='made', out='made.exp', replace_revision=packed['revision'])
+                    held = (root / 'made.exp').read_bytes()
+                    wrong = await client.call_tool('addon_install', dict(addon='made', library='nowhere'))
+                    self.assertTrue(wrong.isError)
+                    self.assertEqual((root / 'made.exp').read_bytes(), held)
                     project = await call('project_get', path='case.expproj')
                     moved = await call('project_move_to_addon', path='case.expproj', revision=project['revision'],
                                        addon='made')

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from own_library import LIBRARY
 from unittest.mock import Mock, patch
 
 from exp_runtime.content import ContentLibrary, digest, import_game
@@ -144,9 +145,9 @@ class EpisodeExitTests(unittest.TestCase):
         self.assertEqual([e['name'] for e in result['events']], ['schedule_script', 'episode_exit'])
         self.assertEqual(result['state']['scheduled_scripts'], [])
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'player content is absent')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'player content is absent')
     def test_original_football_end_message_reaches_reported_service(self):
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             s = Session(library.open_episode('Football Star'))
             # Execute the original caller and helper, starting at the branch
             # reached by service 70(10). No original script/text is bundled.

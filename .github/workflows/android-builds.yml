@@ -132,4 +132,4 @@ jobs:
             dist/android/*.sha256
             build/android/source/source-manifest.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30        # (as the other platforms': a release can be made again from this run)

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.shs.football import FootballTarget, Play
 from exp_runtime.shs.football_layout import (countdown_motion, feedback_motion, feedback_text,
                                          footer_id, heading_id, help_motion, legend_codes,
@@ -266,7 +266,7 @@ class FootballLayoutTests(unittest.TestCase):
         renderer.hud_digits('0:01', 165, 37, clock=True)
         self.assertGreater(placed[2][1], placed[1][1] + placed[1][0])
 
-    @unittest.skipUnless(importlib.util.find_spec('pygame') and Path('.shs-library/library.json').exists(),
+    @unittest.skipUnless(importlib.util.find_spec('pygame') and (LIBRARY / 'library.json').exists(),
                          'desktop extra and user library required')
     def test_original_assets_render_save_pause_and_resized_target_input(self):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'; os.environ['SDL_AUDIODRIVER'] = 'dummy'
@@ -274,7 +274,7 @@ class FootballLayoutTests(unittest.TestCase):
         from exp_runtime.content import ContentLibrary
         from exp_runtime.desktop import Desktop
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             r = lib.open_episode('Football_Star.exp')
             r.programs[25001] = resources(100, 100).program(25001)
             ui = Desktop(Session(r), audio=False)

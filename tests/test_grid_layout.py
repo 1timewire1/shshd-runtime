@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-
+from own_library import LIBRARY
 from exp_runtime.shs.grid_layout import heading_lines, portrait_ring_scale, prompt_position, tile_opacity, tutorial_box
 from exp_runtime.randomness import NativeRandom
 from exp_runtime.runtime import SaveError, Session
@@ -236,7 +236,7 @@ class GridLayoutTests(unittest.TestCase):
         s.tick(250)
         self.assertEqual(g.board_entry_ms, 2000)
 
-    @unittest.skipUnless(importlib.util.find_spec('pygame') and Path('.shs-library/library.json').exists(),
+    @unittest.skipUnless(importlib.util.find_spec('pygame') and (LIBRARY / 'library.json').exists(),
                          'desktop extra and user library required')
     def test_original_assets_render_instruction_motion_pause_save_and_resized_grid_input(self):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
@@ -245,7 +245,7 @@ class GridLayoutTests(unittest.TestCase):
         from exp_runtime.content import ContentLibrary
         from exp_runtime.desktop import Desktop
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as lib:
+        with ContentLibrary(LIBRARY) as lib:
             r = lib.open_episode('The_New_Girl.exp')
             r.programs[25001] = tutorial_resources().program(25001)
             ui = Desktop(Session(r), audio=False)

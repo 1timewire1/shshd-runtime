@@ -8,6 +8,9 @@ class PygameCERecipe(Pygame2Recipe):
     name = 'pygame_ce'
     version = '2.5.8'
     url = 'https://github.com/pygame-community/pygame-ce/archive/refs/tags/{version}.tar.gz'
+    # The archive every build up to v1.2.2 used (audit BLD-11). GitHub makes it from the tag: a moved tag stops the build.
+    sha512sum = ('edb68e87e3ed16b5b4a7948f7e86b4e68a1149cc1b904294ddbff3507922222d'
+                 'a0b29829b4cb495489c763850b9f901f1a57639cce733f705c31b6ea35f9b8ec')
     site_packages_name = 'pygame'
     hostpython_prerequisites = ['setuptools<81', 'Cython>=3.1,<4']
 

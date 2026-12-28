@@ -1102,6 +1102,8 @@ class CasingTests(unittest.TestCase):
         survey = program(0x33, words=text_words('$kenji |Paula'))
         keys = casing.unify_keys({25001: names, 25002: survey})
         self.assertEqual([t for _, t in casing.strings(replace(survey, main_words=keys[25002]))], ['$Kenji |Paula'])
+        with self.assertRaisesRegex(ValueError, 'changes the length'):          # (it ran into the next string: audit TRN-2)
+            casing._write(bytearray(40), 0, 'kenji', 'Kenji.')
         # A line found inside a twin's that has a name key there ("$ZOE") writes the name, not the key.
         source = program(0x33, words=text_words('zoe tries to catch sam, but...'))
         for twin in ('$ZOE tries to catch Sam, but...', '$SUPERZOE tries to catch Sam, but...'):

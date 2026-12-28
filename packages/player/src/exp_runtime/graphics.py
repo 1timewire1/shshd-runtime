@@ -3,6 +3,8 @@
 Desktop uses pygame directly. A mobile host installs its backend before it
 imports the application; menus, panel geometry and event handling stay shared.
 """
+import logging
+
 _backend = None
 # A host's own vibrator, when its backend has none (Android's, platforms/android.py): called with a duration in ms.
 _vibrator = None
@@ -156,6 +158,9 @@ def set_music_repeat(repeat, *, start_ms=0, paused=False):
             pause_music(True)
 
 
+_pause_told = False
+
+
 def pause_music(pause):
     """Pause (True) or resume the music stream. pygame's own music pauses through `sdl_audio.pause_music`, which
     releases the interpreter's lock (its `music.pause` could deadlock with a sound effect ending); a host's mixer
@@ -168,6 +173,10 @@ def pause_music(pause):
                 return
         except (OSError, AttributeError):
             pass
+        global _pause_told
+        if not _pause_told:                 # (once: it says why, should this device ever freeze here; audit PLAT-07)
+            _pause_told = True
+            logging.warning("Music pauses through pygame's own call: SDL_mixer can't be reached directly")
     (music.pause if pause else music.unpause)()
 
 

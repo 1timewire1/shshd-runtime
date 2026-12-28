@@ -99,6 +99,9 @@ Create the local test library with this command:
 uv run --locked exp-tool import --apk surviving-high-school-1-0-9.apk --library .shs-library
 ```
 
+A library elsewhere works too: set `SHSHD_TEST_LIBRARY` to its folder. The checks expect a plain import of the APK, as
+above; a large library holds several episodes of one name, and many of them stop at that.
+
 To include `Episodes/` during this initial import, append **`--episodes Episodes`**
 to that command. The importer creates `.shs-library/` and its `content/` files;
 do not create an empty library directory beforehand. It preserves the source
@@ -249,7 +252,8 @@ versions and exact component dependency pins, `uv.lock`, both Xcode
 `MARKETING_VERSION` settings in `ios/EXPRuntime.xcodeproj/project.pbxproj`, the
 About page's `VERSION` in `packages/player/src/exp_runtime/desktop_pause_hd.py`,
 the install pins in the README and docs/SDK.md, the version docs/DISTRIBUTION.md
-names and the intended release tag consistent. The command-line iOS
+names and the intended release tag consistent. `tests/test_repo_guards.py`
+fails where one of these places, other than the tag and `uv.lock`, differs. The command-line iOS
 build reads the package version; direct Xcode builds use the project settings.
 The workflow publishes player and creator downloads, the Android APK, the
 unsigned IPA and all seven wheels with their checksums to GitHub Releases

@@ -14,6 +14,9 @@ import zlib
 from PIL import Image, ImageMath
 
 
+MAX_PIXELS = 256 * 1024 * 1024        # the most a picture may unpack to (8192 x 8192 in RGBA)
+
+
 class CgBIError(ValueError):
     pass
 
@@ -26,7 +29,7 @@ def to_standard_png(data: bytes) -> tuple[bytes, bool]:
     """(an ordinary PNG, whether `data` was CgBI). Ordinary PNGs pass through."""
     if data[:8] != b'\x89PNG\r\n\x1a\n':
         raise CgBIError('Not a PNG file')
-    position, chunks, image, cgbi = 8, [], b'', False
+    position, chunks, image, cgbi = 8, [], bytearray(), False
     while position + 8 <= len(data):
         length, = struct.unpack('>I', data[position:position + 4])
         kind, body = data[position + 4:position + 8], data[position + 8:position + 8 + length]
@@ -42,9 +45,12 @@ def to_standard_png(data: bytes) -> tuple[bytes, bool]:
     if not cgbi:
         return data, False
     try:
-        raw = zlib.decompress(image, -15)
+        reader = zlib.decompressobj(-15)
+        raw = reader.decompress(bytes(image), MAX_PIXELS + 1)
     except zlib.error as error:
         raise CgBIError(f'Invalid CgBI image data: {error}') from error
+    if len(raw) > MAX_PIXELS or not reader.eof:
+        raise CgBIError('Invalid CgBI image data: ' + ('too large' if len(raw) > MAX_PIXELS else 'cut short'))
     out = bytearray(b'\x89PNG\r\n\x1a\n')
     for kind, body in chunks:
         out += _chunk(kind, body)

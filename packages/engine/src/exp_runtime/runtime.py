@@ -3,6 +3,7 @@ from copy import deepcopy
 from dataclasses import asdict, fields, is_dataclass
 import gzip
 from functools import wraps
+import itertools
 import json
 import logging
 import os
@@ -308,6 +309,15 @@ def addon_rounds_ready(library):
     return False
 
 
+SERIALS = itertools.count(1)
+
+
+def serial_of(session):
+    """A session's own number, for what a renderer keeps of the line it drew: an address (`id`) is given to another session
+    once this one is gone, so Undo or Load Progress could show the old one's page (audit VIEW-3)."""
+    return getattr(session, 'serial', None) or id(session)       # (a test's stand-in has none)
+
+
 class Session:
     """Execute original KiWi code until real player input is required.
 
@@ -427,6 +437,7 @@ class Session:
     nest_stack = ()
 
     def __init__(self, resources: EpisodeResources, *, start_script: int = 25001, ephemeral: bool = False):
+        self.serial = next(SERIALS)
         GAMES[game_id(resources)]  # Fail before executing with a missing adapter.
         self.resources = resources
         # shshd-runtime (pack splitting, episode_split.py; owner, 2026-12-05): a split episode's record (the pack's menus it

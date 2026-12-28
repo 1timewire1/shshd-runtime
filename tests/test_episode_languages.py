@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from exp_runtime import episode_languages as languages
 from exp_runtime.content import ContentError
@@ -60,6 +61,12 @@ class RecordTests(unittest.TestCase):
         with self.assertRaises(ContentError):
             languages.episode_languages(broken)
         self.assertEqual(languages.import_fields(broken), {})
+        whole = languages.languages_bytes(RECORD)
+        cut = ExpArchive(encode_exp({languages.RESOURCE: whole[:-12]}))
+        with self.assertRaisesRegex(ContentError, 'cut short'):
+            languages.episode_languages(cut)
+        with patch.object(languages, 'MAX_RECORD', 100), self.assertRaisesRegex(ContentError, 'of text'):   # (audit IMP-6)
+            languages.episode_languages(ExpArchive(encode_exp({languages.RESOURCE: whole})))
 
 
 class OwnResources(Resources):

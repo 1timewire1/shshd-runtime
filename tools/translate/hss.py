@@ -3572,7 +3572,11 @@ def add_corrections(project, chain_id, folder):
     if path is None or not path.exists():
         return []
     from exp_runtime.creator.features import correct_texts
-    return sorted(correct_texts(project, json.loads(path.read_text(encoding='utf-8'))))
+    corrections = json.loads(path.read_text(encoding='utf-8'))
+    for corrected in corrections.values():
+        if latin(corrected) != corrected:       # (the story's own lines go through latin(); a correction is stored as written)
+            raise TranslateError(f'{path.name}: a correction SHS fonts cannot draw as written: {corrected!r}')
+    return sorted(correct_texts(project, corrections))
 
 
 def census(game: Game, keys=None):

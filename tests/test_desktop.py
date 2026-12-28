@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from own_library import LIBRARY
 from unittest.mock import patch
 
 from exp_runtime.runtime import Session
@@ -153,7 +154,7 @@ class FramePresentationTests(unittest.TestCase):
 
 
 class DesktopTests(unittest.TestCase):
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user library is not present')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user library is not present')
     def test_dialogue_motion_renders_between_states_and_pauses_without_advancing_vm(self):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
         os.environ['SDL_AUDIODRIVER'] = 'dummy'
@@ -162,7 +163,7 @@ class DesktopTests(unittest.TestCase):
         import pygame
 
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             resources = library.open_episode('The_New_Girl.exp')
             ui = Desktop(Session(resources), audio=False)
             for _ in range(100):
@@ -276,7 +277,7 @@ class DesktopTests(unittest.TestCase):
             for mock in (word_available, message_available, title_available, loading_available, picker_available):
                 mock.assert_not_called()
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user library is not present')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user library is not present')
     def test_minigame_input_pause_and_original_art(self):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
         os.environ['SDL_AUDIODRIVER'] = 'dummy'
@@ -288,7 +289,7 @@ class DesktopTests(unittest.TestCase):
         import pygame
 
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             r = library.open_episode('The_New_Girl.exp')
             for fixture in (word_resources(), grid_resources(tutorial=True), football_resources(100)):
                 r.programs[25001] = fixture.program(25001)
@@ -300,7 +301,7 @@ class DesktopTests(unittest.TestCase):
                     start_play(s)
                     for _ in range(5): ui.tick(250)
                 else:
-                    ui.tick(400)
+                    ui.tick(200); ui.tick(200)          # (a longer frame counts as a stall: STALL_MS)
                 ui.window = pygame.display.set_mode((800, 600), pygame.RESIZABLE)
                 ui.render(); self.assertIsNone(ui.error)
                 saved = s.snapshot()
@@ -1946,7 +1947,7 @@ class DesktopTests(unittest.TestCase):
             key(pygame.K_RETURN)
             self.assertEqual(ui.session.pending.details['text'], 'Went left.')
 
-    @unittest.skipUnless(Path('.shs-library/library.json').is_file(), 'user library is not present')
+    @unittest.skipUnless((LIBRARY / 'library.json').is_file(), 'user library is not present')
     def test_original_dialogue_fonts_on_opening_and_saved_choice_branches(self):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
         os.environ['SDL_AUDIODRIVER'] = 'dummy'
@@ -1955,7 +1956,7 @@ class DesktopTests(unittest.TestCase):
         import pygame
 
         self.addCleanup(pygame.quit)
-        with ContentLibrary(Path('.shs-library')) as library:
+        with ContentLibrary(LIBRARY) as library:
             resources = library.open_episode('The_New_Girl.exp')
             ui = Desktop(Session(resources), audio=False)
             screens = 0

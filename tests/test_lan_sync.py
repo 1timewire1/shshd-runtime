@@ -3,8 +3,10 @@ import json
 from pathlib import Path
 import socket
 import tempfile
+import threading
 import time
 import unittest
+from unittest import mock
 from unittest.mock import Mock
 
 from exp_runtime import lan_sync
@@ -229,6 +231,27 @@ class SyncTests(unittest.TestCase):
                 session._target(header, ['shs', 'cod'])
         self.assertEqual(session._target(dict(kind='library', name='cod/content/v.exp'), ['cod']),
                          self.root / 'stage' / 'library' / 'cod' / 'content' / 'v.exp')
+
+    def test_stopping_a_search_does_not_wait_for_a_probe_under_way(self):
+        """Audit PLAT-11: it held the menu for up to 3 s."""
+        probing, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+
+        def slow(address, port):
+            probing.set()
+            release.wait(5)
+        port = free_port()
+        with mock.patch.object(lan_sync, 'probe', slow):
+            finder = Finder(port=port, bind='127.0.0.1', scan=['127.0.0.1'])
+            self.assertTrue(probing.wait(5))
+            before = time.monotonic()
+            finder.stop()
+            self.assertLess(time.monotonic() - before, 1)
+            self.assertFalse(finder.thread.is_alive())                 # (its port is free again)
+            Finder(port=port, bind='127.0.0.1').stop()
+            release.set()
+            finder.scanner.join(5)
+        self.assertFalse(finder.scanner.is_alive())
 
     def test_a_beacon_is_heard_and_forgotten_once_it_stops(self):
         port = free_port()
