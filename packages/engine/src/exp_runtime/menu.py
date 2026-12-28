@@ -1043,7 +1043,9 @@ class MenuState:
 
     def keep_trophies(self, session):
         """C4: the trophies `session` has earned, added to the player's (score_lines.merge). Returns whether any were new;
-        the caller persists (checkpoint does)."""
+        the caller persists (checkpoint does). A mini-game of its own (Session.arcade) earns none."""
+        if getattr(session, 'arcade', None) is not None:
+            return False
         if hasattr(session, 'note_case_trophy'):
             session.note_case_trophy()          # (I1: a Claire Hart case's rounds trophy, at its end)
         if not getattr(session, 'trophies', None):

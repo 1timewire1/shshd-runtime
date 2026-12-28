@@ -14,7 +14,7 @@ from pathlib import Path
 import tempfile
 
 from . import mini_games
-from .arcade import END_EPISODE, FIRST_SCRIPT, LINE_CHOICE, Script, write_json
+from .arcade import END_EPISODE, FIRST_SCRIPT, LINE_CHOICE, Script, read_games, write_json
 from .games import GAMES
 from .nr_arena import TEXT
 from .randomness import NativeRandom, Random48
@@ -68,15 +68,9 @@ class ReplayStore:
         self.read()
 
     def read(self):
-        self.games = {}
-        try:
-            data = json.loads((self.folder / FILE).read_text('utf-8'))
-            games = data['games'] if data['version'] == 1 else {}
-            self.games = {key: entry for key, entry in games.items() if self.good(key, entry)}
-        except FileNotFoundError:
-            pass
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-            logging.warning('Could not read the kept mini-games: %s', error)
+        # (`writable`: whether the list may be written over, as ArcadeStore's)
+        games, self.writable = read_games(self.folder / FILE)
+        self.games = {key: entry for key, entry in games.items() if self.good(key, entry)}
 
     @staticmethod
     def good(key, entry):
@@ -92,13 +86,16 @@ class ReplayStore:
         return self.folder / (key + SUFFIX)
 
     def write(self):
-        write_json(self.folder / FILE, dict(version=1, games=self.games))
+        if self.writable:
+            write_json(self.folder / FILE, dict(version=1, games=self.games))
 
     def has(self, record, place):
         return any(entry['record'] == record and entry['place'] == place for entry in self.games.values())
 
     def keep(self, record, place, state, *, kind, name=''):
         """Keep a game: its save, then its line in the list."""
+        if not self.writable:
+            return
         key = hashlib.sha256(f'{record} {place}'.encode('ascii')).hexdigest()[:20]
         self.folder.mkdir(parents=True, exist_ok=True)
         temporary = None
@@ -131,6 +128,8 @@ class ReplayStore:
     def take(self, games, read):
         """Add another library's games (a backup's or a sync's; read(key), a game's save): one held already only gets the
         better best of the two."""
+        if not self.writable:
+            return
         held = {(entry['record'], entry['place']): entry for entry in self.games.values()}
         for key, entry in games.items():
             mine = held.get((entry['record'], entry['place']))
@@ -223,7 +222,7 @@ class ReplayKeeper:
         if getattr(library, 'directory', None) is None or not record.get('id'):
             return False
         store = ReplayStore(library.directory)          # (read each time: the menus may have changed it)
-        if store.has(record['id'], place):
+        if not store.writable or store.has(record['id'], place):
             return False
         store.keep(record['id'], place, state or session.snapshot(), kind=kind, name=_name(kind, session))
         return True

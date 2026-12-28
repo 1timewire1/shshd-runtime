@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from exp_runtime import mini_games, replays
 from exp_runtime.replays import Replay, ReplayKeeper, ReplaySession, ReplayStore
@@ -211,6 +211,23 @@ class ReplayTests(unittest.TestCase):
         path.write_text('{', 'utf-8')
         with self.assertLogs(level='WARNING'):
             self.assertEqual(self.store().games, {})
+
+    def test_a_list_that_cant_be_read_now_keeps_its_games(self):
+        """Audit MINI-8: the next game kept was written as a list of one."""
+        self.keeper.look(self.story())
+        path = self.directory / replays.FOLDER / replays.FILE
+        kept, read = path.read_bytes(), Path.read_text
+
+        def busy(self, *args, **options):
+            if self == path:
+                raise PermissionError(13, 'in use')
+            return read(self, *args, **options)
+        with patch.object(Path, 'read_text', busy), self.assertLogs(level='WARNING'):
+            self.assertFalse(ReplayKeeper().look(self.story(self.episode(quizzes(), record='two'))))
+            self.store().keep('two', 'a', {}, kind='word_game')
+            self.store().forget('one')
+        self.assertEqual(path.read_bytes(), kept)
+        self.assertEqual(sorted(p.name for p in path.parent.iterdir()), sorted([replays.FILE, next(iter(self.store().games)) + replays.SUFFIX]))
 
 
 class ArenaTests(unittest.TestCase):

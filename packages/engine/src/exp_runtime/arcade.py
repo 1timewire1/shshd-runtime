@@ -516,11 +516,38 @@ class ArcadeRun:
         script.go_to(onward)
 
 
+def read_games(path):
+    """(a scores file's games by key, whether it may be written over). A damaged file is set aside (`.corrupt`) and starts
+    afresh. One that can't be read just now, or a newer version's, stays as it is, and nothing is kept meanwhile: the next
+    score written over it was every other game's lost (audit MINI-8)."""
+    try:
+        data = json.loads(path.read_text('utf-8'))
+        version, games = data['version'], data['games']
+        if type(version) is int and version > 1:
+            logging.warning('%s is from a newer version: no mini-game scores are kept', path.name)
+            return {}, False
+        if version != 1 or not isinstance(games, dict):
+            raise ValueError('not a list of games')
+        return games, True
+    except FileNotFoundError:
+        return {}, True
+    except OSError as error:
+        logging.warning('Could not read %s: %s', path.name, error)
+        return {}, False
+    except (ValueError, KeyError, TypeError, RecursionError) as error:
+        logging.warning('%s is damaged and starts afresh: %s', path.name, error)
+        try:
+            path.replace(path.with_name(path.name + '.corrupt'))
+        except OSError as problem:
+            logging.warning('Could not set %s aside: %s', path.name, problem)
+        return {}, True
+
+
 def write_json(path, data):
-    """`data` to `path` whole or not at all; a failure is logged (the game plays on)."""
+    """`data` to `path` whole or not at all; a failure is logged (the game plays on). Its folder has to be there: scores
+    never make a library's (audit MINI-6: SHS, with a folder but no library, could not be set up)."""
     temporary = None
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, prefix='.arcade-', delete=False) as stream:
             temporary = Path(stream.name)
             json.dump(data, stream)
@@ -535,7 +562,8 @@ def write_json(path, data):
 
 
 class ArcadeStore:
-    """The library's arcade.json: each game's best run and the one left partway. A damaged file starts afresh."""
+    """The library's arcade.json: each game's best run and the one left partway (read_games: a damaged file starts afresh)."""
+    writable = True                     # whether `write` may replace the file (read_games)
 
     def __init__(self, directory):
         self.path = Path(directory) / FILE
@@ -543,15 +571,8 @@ class ArcadeStore:
 
     def read(self):
         """As the file has it now: a run on screen writes over what a sync or restore brought in meanwhile otherwise."""
-        self.games = {}
-        try:
-            data = json.loads(self.path.read_text('utf-8'))
-            games = data['games'] if data['version'] == 1 else {}
-            self.games = {key: entry for key, entry in games.items() if key in GAMES and isinstance(entry, dict)}
-        except FileNotFoundError:
-            pass
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-            logging.warning('Could not read the mini-game scores: %s', error)
+        games, self.writable = read_games(self.path)
+        self.games = {key: entry for key, entry in games.items() if key in GAMES and isinstance(entry, dict)}
 
     @staticmethod
     def _numbers(entry, **least):
@@ -574,15 +595,16 @@ class ArcadeStore:
         """Keep the run as the best if it is: by its total, then its round. Whether it was."""
         self.read()
         best = self.best(key)
-        if total <= 0 or (best is not None and (total, number) <= (best['total'], best['round'])):
+        if not self.writable or total <= 0 or (best is not None and (total, number) <= (best['total'], best['round'])):
             return False
         self.games.setdefault(key, {})['best'] = dict(round=number, total=total)
         self.write()
         return True
 
     def reset(self):
-        self.games = {}
-        self.write()
+        if self.path.is_file():
+            self.games = {}
+            self.write()
 
     def take(self, games, *, merge):
         """A backup's scores in place of these, or with `merge` (a sync's) in with them: the better best of the two, and the
@@ -627,7 +649,8 @@ class ArcadeStore:
         self.write()
 
     def write(self):
-        write_json(self.path, dict(version=1, games=self.games))
+        if self.writable:
+            write_json(self.path, dict(version=1, games=self.games))
 
 
 class ArcadeResources(EpisodeResources):

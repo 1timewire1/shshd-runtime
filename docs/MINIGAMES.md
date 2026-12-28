@@ -635,7 +635,11 @@ machine and leash (`replays.KINDS`).
 - **Playing one.** `ReplaySession` is that save with new random numbers and the game's own service answered again, so it's
   dealt afresh with today's settings (Round Style, Power-Ups). Where the story would go on, a script of its own shows the
   score, Play Again and Done. Football's best is the widest margin, a leash only won or lost.
-- **Apart from stories**, as an Endless run is (`Session.arcade`), and with no Decision Tree or Faceplace.
+- **Apart from stories**, as an Endless run is (`Session.arcade`), and with no Decision Tree or Faceplace. It earns no
+  trophies, a Claire Hart case's from its rounds included, though the round's save is the case's own.
+- **Its list** is read as Endless' scores are (`arcade.read_games`): damaged, it's set aside as `.corrupt` and starts afresh;
+  one that can't be read just now, or a newer version's, is left alone and nothing is kept meanwhile. Neither file ever
+  makes a library's folder.
 - **Going.** An episode's games go when it's deleted, and with Delete All Saves; a newer build with the same scripts takes
   them over, as it does the saves. Reset Scores clears their bests and keeps the games.
 - **Waiting.** Games of an episode the library lacks (a backup restored before it's imported) wait for it, unlisted.

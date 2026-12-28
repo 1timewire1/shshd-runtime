@@ -141,7 +141,7 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 # already has a library. Nothing was imported.", the iPad, 2026-11-22).
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
                  'hd_twins', 'sd_portraits', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
-                 'player.json.corrupt', 'player.json.newer', 'arcade.json', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
+                 'player.json.corrupt', 'player.json.newer', 'arcade.json', 'arcade.json.corrupt', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
                   '.ended-', '.arcade-', '.dtview-')
 
@@ -3336,6 +3336,10 @@ class Application:
         """C4: a trophy line the live game has shown is kept at once (State.keep_trophies), so an Undo, a crash or a
         closed app can't lose it. Cheap while nothing new was earned: a play has a few trophy lines at most."""
         session = getattr(self.game, 'session', None) if getattr(self, 'game', None) else None
+        if plays_arcade(getattr(self, 'game', None)):
+            # (a Claire Hart round played again, its save the story's, ends as the case does: it gave the whole case's
+            # trophy; audit MINI-1)
+            return
         if hasattr(session, 'note_case_trophy'):
             # (I1: a Claire Hart case's rounds trophy is noted at its end, before the check below; State.keep_trophies
             # noted it only once something else was earned, so a case never got it. Smoke test 2026-12-02)

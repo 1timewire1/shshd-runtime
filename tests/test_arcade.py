@@ -395,10 +395,48 @@ class StoreTests(unittest.TestCase):
         self.directory = Path(temporary.name)
 
     def test_a_damaged_file_starts_afresh(self):
-        for text in ('not json', '[]', '{"version": 9, "games": {}}', '{"version": 1, "games": []}'):
-            (self.directory / arcade.FILE).write_text(text, 'utf-8')
-            with self.assertLogs(level='WARNING') if 'version": 9' not in text else self.subTest(text):
-                self.assertEqual(ArcadeStore(self.directory).games, {})
+        path = self.directory / arcade.FILE
+        for text in ('not json', '[]', '{"version": "x", "games": {}}', '{"version": 1, "games": []}'):
+            path.write_text(text, 'utf-8')
+            with self.subTest(text), self.assertLogs(level='WARNING'):
+                store = ArcadeStore(self.directory)
+                self.assertEqual(store.games, {})
+                self.assertEqual(path.with_name(arcade.FILE + '.corrupt').read_text('utf-8'), text)      # (set aside)
+                self.assertTrue(store.keep_best('memory', 1, 5))
+
+    def test_a_file_that_cant_be_read_now_or_is_newer_is_left_alone(self):
+        """Audit MINI-8: the next score was written over it, every other game's lost."""
+        path = self.directory / arcade.FILE
+        store = ArcadeStore(self.directory)
+        store.keep_best('memory', 3, 500)
+        kept, read = path.read_bytes(), Path.read_text
+        run = dict(seed=1, round=2, total=160, dealt=9)
+
+        def busy(self, *args, **options):
+            if self == path:
+                raise PermissionError(13, 'in use')
+            return read(self, *args, **options)
+        with patch.object(Path, 'read_text', busy), self.assertLogs(level='WARNING'):
+            store.keep_run('jewels', run)
+            self.assertFalse(store.keep_best('jewels', 2, 90))
+            ArcadeStore(self.directory).take(dict(jewels=dict(best=dict(round=2, total=90))), merge=False)
+        self.assertEqual(path.read_bytes(), kept)
+        store.keep_run('jewels', run)                               # (readable again: kept again)
+        again = ArcadeStore(self.directory)
+        self.assertEqual((again.best('memory')['total'], again.run('jewels')), (500, run))
+        newer = '{"version": 2, "games": {"memory": {"best": {"round": 3, "total": 500}}}}'
+        path.write_text(newer, 'utf-8')
+        with self.assertLogs(level='WARNING'):
+            self.assertFalse(ArcadeStore(self.directory).keep_best('memory', 9, 900))
+        self.assertEqual(path.read_text('utf-8'), newer)
+
+    def test_scores_never_make_a_librarys_folder(self):
+        """Audit MINI-6: Reset Scores on a device without SHS made its folder, and SHS could not be set up."""
+        gone = self.directory / 'shs'
+        ArcadeStore(gone).reset()
+        with self.assertLogs(level='WARNING'):
+            ArcadeStore(gone).keep_best('memory', 3, 500)
+        self.assertFalse(gone.exists())
 
     def test_damaged_entries_are_left_out(self):
         (self.directory / arcade.FILE).write_text(json.dumps(dict(version=1, games=dict(

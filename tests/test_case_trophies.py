@@ -2,8 +2,11 @@
 with its rounds averaging four stars or more earns its trophy; a skipped round counts 0; the half-stars ride in the
 engine's numbers (saves carry them); only Claire Hart's packs, and only with the game's rounds add-on."""
 import json
+from pathlib import Path
+import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock, patch
 
 from exp_runtime import claire_rounds as cr
 from exp_runtime import score_lines as sl
@@ -138,6 +141,41 @@ class SessionTests(unittest.TestCase):
         except AttributeError:
             pass                                                    # (trophy_ids reads a library this stand-in lacks)
         self.assertEqual(state.trophies, {'case1'})
+
+    def test_a_round_played_again_from_the_mini_games_page_earns_nothing(self):
+        """Audit MINI-1: its save is the story's, so a good replay gave the whole case's trophy, the case unfinished."""
+        from exp_runtime import mini_games, replays
+        from exp_runtime.application import Application
+        from exp_runtime.menu import MenuState
+        self.addCleanup(mini_games.offer, False)
+        mini_games.offer(True)
+        with tempfile.TemporaryDirectory() as folder, patch('exp_runtime.runtime.claire_round_source', lambda _: source):
+            resources = case()
+            resources.record['id'] = 'case1'
+            resources.library = SimpleNamespace(directory=Path(folder), episodes=[resources.record],
+                                                open_episode=lambda _: resources)
+            resources.check_addons = lambda: None
+            session = Session(resources)
+            session.advance()
+            self.assertTrue(replays.ReplayKeeper().look(session))
+            store = replays.ReplayStore(folder)
+            key = next(iter(store.games))
+            again = replays.ReplaySession.opened(resources, replays.Replay(store, key, store.state(key)))
+            half = self.play_round(again)
+            self.assertGreaterEqual(half, sl.CASE_AVERAGE_HALF_STARS)
+            again.claire_continue()
+            for _ in range(50):
+                if again.episode_ended:
+                    break
+                again.answer(1) if again.choice_ready else again.tick(50)       # (Done)
+            self.assertTrue(again.episode_ended)
+            state = SimpleNamespace(trophies=set(), chapter_trophies={}, persist=Mock())
+            state.keep_trophies = lambda s: MenuState.keep_trophies(state, s)
+            app = SimpleNamespace(game=SimpleNamespace(session=again), state=state, _attempt=lambda f: f(), library=None)
+            Application.keep_trophies(app)
+            self.assertFalse(state.keep_trophies(again))
+            self.assertEqual((state.trophies, state.persist.called), (set(), False))
+            self.assertIsNotNone(replays.ReplayStore(folder).games[key]['best'])        # (its own best is kept)
 
     def test_a_skipped_round_counts_zero(self):
         session = self.opened()
