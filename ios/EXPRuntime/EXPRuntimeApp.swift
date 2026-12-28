@@ -375,6 +375,17 @@ final class NativeAudio: NSObject, AVAudioPlayerDelegate {
         next.currentTime = 0
         next.prepareToPlay()
     }
+    /// A frame's commands. One that fails (a sound the iPad can't decode, or none allowed during a call) is skipped, as
+    /// on the other platforms, and the rest go on. Returns what was skipped, for the app's log.
+    func performEach(_ commands: [[String: Any]]) -> [String] {
+        var skipped: [String] = []
+        for command in commands {
+            do { try perform([command]) } catch {
+                skipped.append("\(command["kind"] as? String ?? "?"): \(error.localizedDescription)")
+            }
+        }
+        return skipped
+    }
     func perform(_ commands: [[String: Any]]) throws {
         for command in commands {
             guard let kind = command["kind"] as? String else { throw CanvasError(message: "Missing audio command") }
@@ -390,6 +401,12 @@ final class NativeAudio: NSObject, AVAudioPlayerDelegate {
             case "sound_forget":
                 if let id = (command["id"] as? NSNumber)?.intValue { soundData.removeValue(forKey: id) }
             case "music_load", "music_queue", "sound":
+                if action == "music_load" {
+                    // The new song's place, also if it can't be loaded: the old one must not play on for it.
+                    unscheduleQueued(track)
+                    tracks[track]?.stop(); tracks.removeValue(forKey: track); pausedTracks.remove(track)
+                    queued.removeValue(forKey: track)
+                }
                 let data: Data
                 if let id = (command["sound"] as? NSNumber)?.intValue {
                     guard let held = soundData[id] else { throw CanvasError(message: "Sound data not sent") }
@@ -411,8 +428,7 @@ final class NativeAudio: NSObject, AVAudioPlayerDelegate {
                 player.delegate = self
                 guard player.prepareToPlay() else { throw CanvasError(message: "Could not prepare audio playback") }
                 if action == "music_load" {
-                    unscheduleQueued(track)
-                    tracks[track] = player; pausedTracks.remove(track); queued.removeValue(forKey: track)
+                    tracks[track] = player
                 } else if action == "music_queue" {
                     unscheduleQueued(track)
                     queued[track] = (player, (command["loops"] as? NSNumber)?.intValue ?? 0)
@@ -425,7 +441,10 @@ final class NativeAudio: NSObject, AVAudioPlayerDelegate {
                 guard let player = tracks[track] else { throw CanvasError(message: "Music has not been loaded") }
                 player.numberOfLoops = (command["loops"] as? NSNumber)?.intValue ?? 0
                 player.currentTime = (command["start"] as? NSNumber)?.doubleValue ?? 0
-                guard player.play() else { throw CanvasError(message: "Could not start music playback") }
+                guard player.play() else {
+                    pausedTracks.insert(track)          // (tried again at the next resume)
+                    throw CanvasError(message: "Could not start music playback")
+                }
                 pausedTracks.remove(track)
                 scheduleQueued(track)
             case "music_pause":
@@ -435,8 +454,9 @@ final class NativeAudio: NSObject, AVAudioPlayerDelegate {
                     pausedTracks.insert(track)
                 }
             case "music_resume":
-                if pausedTracks.remove(track) != nil, let player = tracks[track] {
+                if pausedTracks.contains(track), let player = tracks[track] {
                     guard player.play() else { throw CanvasError(message: "Could not resume music playback") }
+                    pausedTracks.remove(track)
                     scheduleQueued(track)
                 }
             case "music_stop":
@@ -883,7 +903,11 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
                             try NativeAudio.verify(fixture)
                             self.verificationChecks.append("Native audio looping, one-shot completion, in-place repeat/volume changes, playback positions, independent menu stream, pause and resume, an intro into its queued loop")
                         }
-                        try self.audio.perform(result["audio"] as? [[String: Any]] ?? [])
+                        let skipped = self.audio.performEach(result["audio"] as? [[String: Any]] ?? [])
+                        if let first = skipped.first {
+                            if self.verifying { throw CanvasError(message: first) }
+                            self.requests.append(["operation": "audio_skipped", "texts": skipped])
+                        }
                         if result["verify_menu_audio"] as? Bool == true { try self.audio.verifyMenuPlaying() }
                         if result["verify_click_audio"] as? Bool == true { try self.audio.verifySoundPlaying() }
                         if let track = result["verify_effect_audio"] as? String { try self.audio.verifyEffectPlaying(track) }

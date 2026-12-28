@@ -160,7 +160,7 @@ class Host:
         self.held_landscape = False     # the test channel's `orient landscape` (hold_landscape)
         self.app = Application(file_picker=self.pick, library_root=self.root / 'libraries',
                                settings_path=self.root / 'settings.json', url_opener=self.open_url,
-                               can_quit=False)
+                               can_quit=False, update_page=True)
         self.app.fixed_window = True    # the window is the screen: the side panels never widen it
         self.app.finger_input = self.finger     # (the test channel's scripted pinch: test_channel.py `pinch`)
         activity.bind(on_activity_result=self.on_result)

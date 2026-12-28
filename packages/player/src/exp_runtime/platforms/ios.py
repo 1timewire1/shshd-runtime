@@ -439,6 +439,10 @@ class Host:
             self._end_copying()
             logging.warning('iOS host: %s', message['text'])
             self.app.message = message['text']
+        elif operation == 'audio_skipped':
+            # Swift could not play these: silent, as on the other platforms, with a line in the log (audit PLAT-02).
+            for text in message.get('texts', ()):
+                logging.warning('Sound skipped: %s', text)
         elif operation == 'update_result':
             if self.update_future is not None and not self.update_future.done():
                 self.update_future.set_result(message.get('payload'))
@@ -452,6 +456,8 @@ class Host:
             raise ValueError(f'Unsupported iOS operation: {operation}')
         elapsed = max(0, int(message.get('elapsed', 0))) if self.last_active else 0
         self.backend.ticks += elapsed
+        if self.app.skip_elapsed:               # Application.run's: the picker's Continue, a long load
+            elapsed, self.app.skip_elapsed = 0, False
         if 'now' in message:
             # Touch times (Swift's clock) to pygame's: this frame's ticks are Swift's `now`.
             self.clock_offset = self.backend.ticks - float(message['now'])

@@ -15,6 +15,7 @@ from itertools import count
 import math
 import os
 import struct
+from threading import Lock
 from types import SimpleNamespace
 
 from PIL import Image, ImageChops, ImageDraw, ImageMath
@@ -145,6 +146,8 @@ BLEND_RGBA_MIN, BLEND_RGBA_MAX, BLEND_RGB_ADD, BLEND_RGB_MULT = 8, 16, 32, 64
 # The X360 arena's tinted glyphs (an add on all four channels) and the New Rules arena's premultiplied sprites (a 1x
 # window's one pass: desktop_nr_arena).
 BLEND_RGBA_ADD, BLEND_PREMULTIPLIED = 128, 256
+# The caches below are read and changed by the frame and by a worker drawing the episode previews (2026-12 audit PLAT-06).
+_CACHE_LOCK = Lock()
 BLENDS = (BLEND_RGBA_MULT, BLEND_RGBA_MIN, BLEND_RGBA_MAX, BLEND_RGB_ADD, BLEND_RGB_MULT, BLEND_RGBA_ADD,
           BLEND_PREMULTIPLIED)
 
@@ -632,16 +635,19 @@ class SurfaceView(Surface):
         (x, y), (w, h) = self._offset, self._size
         if node.pixels is not None:
             box = (x, y, x + w, y + h)
-            if box not in node.crops:
+            piece = node.crops.get(box)
+            if piece is None:
                 # A small piece is a picture of its own (a font sheet's glyphs, read every frame: one node each). A big
                 # one is the whole picture placed and clipped: a background panned or zoomed is a new piece of its
                 # art each frame, and as pictures each was a new 1.1 MB PNG (Football Star's openings on the iPad).
-                node.crops[box] = (Node(self._size, pixels=node.pixels.crop(box)) if w * h <= self.PICTURE_PIECE else
-                                   Node(self._size, (dict(kind='blit', source=node, at=(-x, -y), alpha=255,
-                                                          clip=(0, 0, w, h)),)))
-                if len(node.crops) > 256:
-                    del node.crops[next(iter(node.crops))]
-            return node.crops[box]
+                piece = (Node(self._size, pixels=node.pixels.crop(box)) if w * h <= self.PICTURE_PIECE else
+                         Node(self._size, (dict(kind='blit', source=node, at=(-x, -y), alpha=255,
+                                                clip=(0, 0, w, h)),)))
+                with _CACHE_LOCK:
+                    piece = node.crops.setdefault(box, piece)
+                    if len(node.crops) > 256:
+                        del node.crops[next(iter(node.crops))]
+            return piece
         return Node(self._size, (dict(kind='blit', source=node, at=(-x, -y), alpha=255, clip=(0, 0, w, h)),))
 
     PICTURE_PIECE = 65_536          # pixels: a subsurface of a picture this small is a picture itself
@@ -983,17 +989,20 @@ class ImageAPI:
         if type(data) is not bytes:
             return Surface.from_pixels(Image.frombytes(mode, size, data))
         key = id(data), tuple(size), mode
-        kept = cls._from_bytes.pop(key, None)
-        if kept is not None:
-            cls._from_bytes_held -= len(kept[0])
+        with _CACHE_LOCK:
+            kept = cls._from_bytes.get(key)
         if kept is None or kept[0] is not data:
-            kept = data, Surface.from_pixels(Image.frombytes(mode, size, data))
-        cls._from_bytes[key] = kept
-        cls._from_bytes_held += len(data)
-        while len(cls._from_bytes) > cls.FROM_BYTES_ENTRIES or (
-                cls._from_bytes_held > cls.FROM_BYTES_HELD and len(cls._from_bytes) > 1):
-            oldest = next(iter(cls._from_bytes))
-            cls._from_bytes_held -= len(cls._from_bytes.pop(oldest)[0])
+            kept = data, Surface.from_pixels(Image.frombytes(mode, size, data))     # (outside the lock: the slow part)
+        with _CACHE_LOCK:
+            replaced = cls._from_bytes.pop(key, None)
+            if replaced is not None:
+                cls._from_bytes_held -= len(replaced[0])
+            cls._from_bytes[key] = kept
+            cls._from_bytes_held += len(data)
+            while len(cls._from_bytes) > cls.FROM_BYTES_ENTRIES or (
+                    cls._from_bytes_held > cls.FROM_BYTES_HELD and len(cls._from_bytes) > 1):
+                oldest = next(iter(cls._from_bytes))
+                cls._from_bytes_held -= len(cls._from_bytes.pop(oldest)[0])
         return kept[1].copy()
 
     @staticmethod
@@ -1146,8 +1155,12 @@ class PlatformFont:
         """pygame's: (min x, max x, min y, max y, advance) per character, y up from the baseline."""
         return list(self._glyphs(text))
 
-    @lru_cache(maxsize=128)
     def render(self, text, antialias, color):
+        """A surface of its own each time, as pygame's: a caller that dims it (`set_alpha`) dimmed those words for good."""
+        return self._render(text, antialias, color).copy()
+
+    @lru_cache(maxsize=128)
+    def _render(self, text, antialias, color):
         # SDL_ttf starts the image at the first character's leftmost ink; CoreText draws at the pen, so a negative left
         # bearing moves the pen in by as much (vector_text steps back by that bearing, as on desktop).
         left = -min(0, self._glyphs(text[:1])[0][0]) if text else 0
@@ -1155,10 +1168,14 @@ class PlatformFont:
                                   left=left))
         return ImageAPI.load(BytesIO(base64.b64decode(result['png'])))
 
-    @lru_cache(maxsize=512)
     def stroked(self, text, layers):
         """vector_text's fill-and-stroke glyph on CoreText (`layers`: (width in pixels, colour, filled), drawn in order;
         a width strokes with mitered joins): (surface, left, top) from the pen on the baseline, y down."""
+        surface, left, top = self._stroked(text, layers)
+        return surface.copy(), left, top
+
+    @lru_cache(maxsize=512)
+    def _stroked(self, text, layers):
         result = self.bridge(dict(operation='stroked', face=self.face, size=self.points, text=text,
                                   layers=[dict(width=width, color=rgba(color), fill=fill) for width, color, fill in layers]))
         return ImageAPI.load(BytesIO(base64.b64decode(result['png']))), result['left'], result['top']

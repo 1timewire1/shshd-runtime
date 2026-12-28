@@ -13,7 +13,7 @@ from urllib.error import HTTPError, URLError
 
 from exp_runtime.app_info import PROJECT_URL
 from exp_runtime.settings import AppSettings
-from exp_runtime.updates import (MAX_RESPONSE, RELEASE_API, UpdateCheck, update_message,
+from exp_runtime.updates import (MAX_RESPONSE, RELEASE_API, UpdateCheck, update_message, update_offer,
                                   fetch_release, newer_release)
 
 
@@ -335,6 +335,47 @@ class ApplicationUpdateTests(unittest.TestCase):
         app.url_opener.assert_not_called()
 
 
+    def test_androids_offer_opens_the_page_and_leaves_the_app_open(self):
+        """Audit PLAT-15 / SYNC-10: it was the iPad's, an OK and "download the new IPA ... on a computer"."""
+        app = self.app()
+        app.can_quit, app.update_page = False, True             # (as platforms/android.Host makes it)
+        opener = app.url_opener = Mock()
+        self.future.set_result(release())
+        app.tick(0); app.render()
+        self.assertEqual([command for _, command in app.buttons], [('update_no',), ('update_yes',)])
+        text, labels, _commands = update_offer(app)
+        self.assertIn('download the new APK', text)
+        self.assertNotIn('IPA', text)
+        self.assertEqual(labels, ('No', 'Yes'))
+        app.command(('update_yes',))
+        opener.assert_called_once_with(PROJECT_URL + '/releases/tag/v0.5.0')
+        self.assertFalse(app.quit_requested)
+        self.assertIsNone(app.update_prompt)
+
+    def test_androids_own_root_certificates_are_read(self):
+        """Audit PLAT-15: Python's OpenSSL knows none of them, so the check failed on every phone."""
+        import ssl
+        from exp_runtime import updates
+        pem = '-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----'
+        with tempfile.TemporaryDirectory() as temporary:
+            missing, first, second = (Path(temporary, name) for name in ('missing', 'first', 'second'))
+            for folder in (first, second):
+                folder.mkdir()
+            self.assertEqual(updates.android_roots((missing, first)), '')
+            (second / 'aa.0').write_text(pem.format('AAAA') + '\nCertificate:\n    Data: words\n', encoding='utf-8')
+            (second / 'bb.0').write_text(pem.format('BBBB'), encoding='utf-8')
+            (second / 'notes.txt').write_text(pem.format('CCCC'), encoding='utf-8')
+            roots = updates.android_roots((missing, first, second))
+            self.assertEqual(roots, pem.format('AAAA') + '\n' + pem.format('BBBB'))
+        context = Mock()
+        with patch.object(updates.sys, 'getandroidapilevel', lambda: 35, create=True), \
+                patch.object(updates.sys, 'platform', 'android'), \
+                patch.object(updates, 'android_roots', return_value=roots), \
+                patch.object(ssl, 'create_default_context', return_value=context):
+            self.assertIs(updates._ssl_context(), context)
+        context.load_verify_locations.assert_called_once_with(cadata=roots)
+
+
 class NativeUpdateTests(unittest.TestCase):
     def test_ios_fetch_is_one_shot_and_results_use_shared_modal_and_browser_handoff(self):
         from exp_runtime import graphics
@@ -377,6 +418,15 @@ class NativeUpdateTests(unittest.TestCase):
             self.assertFalse(host.app.quit_requested)
             host.app.command(('update_yes',))             # even a stray Yes never opens or quits there
             self.assertFalse(host.app.quit_requested)
+            # A sound Swift could not play is a line in the log, and the game goes on (audit PLAT-02); the frame after
+            # the picker's Continue counts no time, as on the other hosts (PLAT-04).
+            host.app.skip_elapsed = True
+            with patch.object(host.app, 'tick') as tick, self.assertLogs(level='WARNING') as logged:
+                host.request(dict(operation='audio_skipped', texts=['sound: cannot decode'], elapsed=900))
+                host.request(dict(operation='frame', elapsed=20))
+            self.assertEqual([call.args for call in tick.call_args_list], [(0,), (20,)])
+            self.assertIn('Sound skipped: sound: cannot decode', logged.output[0])
+            self.assertEqual(host.app.message, '')
 
 
 class ForkUpdateSourceTests(unittest.TestCase):

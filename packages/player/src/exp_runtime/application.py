@@ -56,7 +56,7 @@ from . import motion as ui_motion
 from .frame_shape import CHOICES as ASPECT_RATIOS
 from .game_chooser import RECENTLY_PLAYED, wide_scene_packs
 from .game_links import web_page
-from .updates import UPDATE_TITLE, UpdateCheck, update_message
+from .updates import UPDATE_TITLE, UpdateCheck, opens_page, update_offer
 from .pointer import ButtonPress
 from .staged_import import (ARCHIVE_SUFFIXES, FONT_SUFFIXES, copy_fonts as copy_staged_fonts, discover as discover_staged_import,
                             import_bulk, import_staged, not_fonts_text, staged_archive, staged_import_directory)
@@ -306,7 +306,7 @@ class Application:
 
     def __init__(self, directory=None, *, audio=True, game_key=None, file_picker=None,
                  library_root=None, url_opener=None, settings_path=None,
-                 update_fetcher=None, check_updates=True, game_libraries=None, can_quit=True):
+                 update_fetcher=None, check_updates=True, game_libraries=None, can_quit=True, update_page=False):
         if game_key is not None and game_key not in GAMES:
             GAMES[game_key]  # Explain which optional game component is missing.
         if not GAMES:
@@ -343,6 +343,7 @@ class Application:
         # Whether the app may close itself: Yes on the update offer opens the release page and quits (desktop). The iOS
         # host passes False (an iOS app cannot quit or update itself), so the offer only informs, with an OK.
         self.can_quit = can_quit
+        self.update_page = update_page      # (Android: Yes opens the release page and the app stays open)
         self.quit_requested = False
         located = (default_library if library_root is None else
                    lambda key: Path(library_root) / key)
@@ -4169,10 +4170,8 @@ class Application:
             self.shell_prompt = [(rects[0], ('dismiss',))]
         elif self.update_prompt is not None:
             # Drawn by the shell's window renderer, which has each game's own footer buttons.
-            commands = (('update_no',), ('update_yes',)) if self.can_quit else (('update_no',),)
-            rects = self.shell.windows.draw_prompt(
-                HdShell.frame_area(canvas), UPDATE_TITLE, update_message(self.update_prompt.version, can_quit=self.can_quit),
-                ('No', 'Yes') if self.can_quit else ('OK',))
+            text, labels, commands = update_offer(self)
+            rects = self.shell.windows.draw_prompt(HdShell.frame_area(canvas), UPDATE_TITLE, text, labels)
             self.shell_prompt = list(zip(rects, commands))
             focused = next((rect for rect, command in self.shell_prompt if command == self.prompt_focus), None)
             if focused is not None:
@@ -5065,11 +5064,11 @@ class Application:
             elif kind in ('update_yes', 'update_no'):
                 release = self.update_prompt
                 self.dismiss_update()
-                if release is not None and kind == 'update_yes' and self.can_quit:
+                if release is not None and kind == 'update_yes' and opens_page(self):
                     # Yes: the release page in the browser, then the game closes as it would from the window's close
-                    # button (run() ends and close() checkpoints as usual).
+                    # button (run() ends and close() checkpoints as usual). Android's app stays open behind the page.
                     self.open_url(release.url)
-                    self.quit_requested = True
+                    self.quit_requested = self.quit_requested or self.can_quit
             elif kind == 'choose_game':
                 self.choose_game(command[1])
             elif kind == 'bulk':

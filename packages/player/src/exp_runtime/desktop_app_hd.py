@@ -2195,10 +2195,8 @@ class AppScreens:
         elif app.message:
             self.window(layer, app.game_title, app.message, ('OK',), (('dismiss',),))
         elif app.update_prompt is not None:
-            from .updates import UPDATE_TITLE, update_message
-            commands = (('update_no',), ('update_yes',)) if app.can_quit else (('update_no',),)
-            self.window(layer, UPDATE_TITLE, update_message(app.update_prompt.version, can_quit=app.can_quit),
-                        ('No', 'Yes') if app.can_quit else ('OK',), commands)
+            from .updates import UPDATE_TITLE, update_offer
+            self.window(layer, UPDATE_TITLE, *update_offer(app))
 
 
 @lru_cache(maxsize=32)

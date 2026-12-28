@@ -246,7 +246,7 @@ before them have neither. In MCP: `project_set_primary_addon` (library, addon or
 change to it as you go: there's no Save.
 
 - **Its files, by kind:** Backdrops, Portraits, Music, Sounds, Pictures (logos, icons, anything else drawn), Fonts (with a
-  licence file beside them) and Other files (kept as they are with a number of your choosing: a skin, a set of rounds, a
+  licence file beside them; an OGG sound may be silent on an iPad or iPhone, an MP3 plays everywhere) and Other files (kept as they are with a number of your choosing: a skin, a set of rounds, a
   spec made elsewhere). **Add…** puts files in at the kind's own numbers; select one to see it, rename, **Replace…** or
   **Remove** it (the window says what it was used as, and that goes too). A portrait facing the wrong way has **Mirror**:
   Cause of Death's portraits face left, and the player mirrors them on the right.

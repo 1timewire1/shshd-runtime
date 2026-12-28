@@ -156,6 +156,17 @@ class WallConfirmTests(unittest.TestCase):
             self.ui._open_link('https://example.invalid/')
         self.assertIn('failed to open URL', log.output[0])
 
+    def test_switching_away_behind_an_open_window_still_pauses_the_music(self):
+        """Audit PLAT-05: the window took the focus events too, and the story's music played on."""
+        self.ui.notice_stack.queue(self.ui.exit_menu)
+        with patch.object(self.ui, '_sync_music') as music:
+            self.ui.handle_event(self.event(self.pygame.WINDOWFOCUSLOST))
+            self.assertFalse(self.ui.active)
+            self.ui.handle_event(self.event(self.pygame.WINDOWFOCUSGAINED))
+        self.assertTrue(self.ui.active)
+        self.assertEqual(music.call_count, 2)
+        self.assertEqual(self.ui.notice_stack.stack, [self.ui.exit_menu])
+
     def test_over_the_screen_the_window_takes_the_taps_ahead_of_the_panels(self):
         # (v1.1.1 check, 2026-11-22: with the panels over the screen, as on a phone, the window they raised was drawn
         # under them and could not be tapped until they closed.)

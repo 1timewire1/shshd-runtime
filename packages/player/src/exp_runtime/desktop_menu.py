@@ -22,7 +22,7 @@ from .animation_curves import power_in_out
 from .ui_assets import ImagePack, LayoutBank, Rect, read_ui
 from .vector_text import system_font_path
 from .app_info import UPDATE_REPOSITORY
-from .updates import update_message
+from .updates import update_offer
 
 
 BLUE = (41, 104, 221)
@@ -527,7 +527,8 @@ class MenuRenderer:
             x = 145 if ui_motion.reduced() else 55 + round((math.sin(pygame.time.get_ticks() / 250) + 1) * 90)
             pygame.draw.circle(self.canvas, BLUE, (x, 290), 5)
         elif app.update_prompt is not None:
-            self.confirmation(update_message(app.update_prompt.version, can_quit=app.can_quit), single=not app.can_quit)
+            text, labels, _commands = update_offer(app)
+            self.confirmation(text, single=len(labels) == 1)
         elif app.message:
             self.overlay(app.game_title, app.message)
             self.buttons = []

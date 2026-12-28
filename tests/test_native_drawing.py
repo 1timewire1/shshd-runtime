@@ -252,6 +252,53 @@ class NativeDrawingTests(unittest.TestCase):
         other = bytes(bytearray(pixels))                                    # equal bytes, another object
         self.assertIsNot(d.ImageAPI.frombytes(other, (4, 4), 'RGBA').snapshot(), first.snapshot())
 
+    def test_two_threads_share_the_kept_pictures(self):
+        """Audit PLAT-06: the previews' worker and the frame change these caches at once; a clash stopped the app."""
+        import sys
+        from threading import Thread
+        saved = dict(d.ImageAPI._from_bytes), d.ImageAPI._from_bytes_held
+        d.ImageAPI._from_bytes.clear()
+        d.ImageAPI._from_bytes_held = 0
+        interval, errors = sys.getswitchinterval(), []
+        shared = [bytes(bytearray([number] * 16)) for number in range(12)]
+        sheet = d.ImageAPI.frombytes(bytes(40 * 40 * 4), (40, 40), 'RGBA')
+
+        def work(offset):
+            try:
+                for turn in range(1500):
+                    d.ImageAPI.frombytes(shared[(turn + offset) % 12], (2, 2), 'RGBA')
+                    d.ImageAPI.frombytes(bytes(bytearray(16)), (2, 2), 'RGBA')
+                    x, y = divmod((turn + offset) % 1200, 38)
+                    sheet.subsurface((x, y, 2, 2)).snapshot()
+            except (KeyError, RuntimeError) as error:
+                errors.append(error)
+        try:
+            sys.setswitchinterval(1e-5)
+            with patch.object(d.ImageAPI, 'FROM_BYTES_ENTRIES', 8):
+                threads = [Thread(target=work, args=(offset,)) for offset in (0, 7)]
+                for thread in threads:
+                    thread.start()
+                for thread in threads:
+                    thread.join()
+            self.assertEqual(errors, [])
+            self.assertEqual(d.ImageAPI._from_bytes_held, sum(len(data) for data, _ in d.ImageAPI._from_bytes.values()))
+        finally:
+            sys.setswitchinterval(interval)
+            d.ImageAPI._from_bytes.clear()
+            d.ImageAPI._from_bytes.update(saved[0])
+            d.ImageAPI._from_bytes_held = saved[1]
+
+    def test_a_rendered_text_dimmed_by_one_caller_is_whole_for_the_next(self):
+        """Audit PLAT-16: every caller got the one kept surface, so a name typed over its own hint stayed as faint."""
+        from native_host_fonts import FontHost
+        font = d.PlatformFont(FontHost(), None, 20)
+        hint = font.render('Zoe', True, (0, 0, 0))
+        hint.set_alpha(110)
+        typed = font.render('Zoe', True, (0, 0, 0))
+        self.assertIsNot(typed, hint)
+        self.assertEqual(typed.get_alpha(), 255)
+        self.assertIs(typed.snapshot(), font.render('Zoe', True, (0, 0, 0)).snapshot())      # (one picture all the same)
+
     def test_pixels_made_fresh_each_time_do_not_pile_up(self):
         """A title card's atlases come as new bytes for each preview: the kept surfaces stay within FROM_BYTES_HELD
         (a first-time grid held ~1 GB on the iPad), and the frame read every frame is still one image."""

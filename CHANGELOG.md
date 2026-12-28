@@ -91,6 +91,17 @@
 - Damaged add-ons, cutscenes and store listings (`mtxprods`) are refused with a message.
 - What an import, sync or restore unpacked, when the app was closed in the middle, is removed at a later start. It stayed for
   good, as large as the files imported; on iPad and iPhone the Files app showed it as `Imports`.
+- **Check for Updates** on Android: it never found a new version, because Python had no root certificates to check GitHub's
+  with. It uses the phone's now, and the offer opens the release page (it gave the iPad's instructions). Versions up to
+  v1.2.2 can't tell you about this one.
+- Timed choices, word quizzes, word grids and football: time the app spent standing still, such as while its window is
+  dragged on Windows, no longer comes off the clock. A choice could run out before it was seen.
+- Switching away with "Exit Game?", "Locked" or another window open in a story pauses the music, as it does without one.
+- iPad and iPhone: a sound that can't be played, such as an add-on's OGG, or any during a call, stopped the game with "Audio
+  unavailable" each time. It is skipped now, as on the other platforms. The Creator says an OGG may be silent there.
+- iPad and iPhone: the app could stop while episode previews were being drawn, when two parts of it used the same pictures
+  at once.
+- iPad and iPhone, **Edit Names**: typing a name the same as its gray hint left it gray.
 - Quitting from a page of the classic pause menu (libraries without SHS HD) saves the story.
 - An Undo save that couldn't be written (a full disk, or a virus scanner holding the file) no longer stops the story.
 - One-script episodes played to their end, such as O.M.G.! It's St. Patrick's Day!, no longer offer Continue, which opened

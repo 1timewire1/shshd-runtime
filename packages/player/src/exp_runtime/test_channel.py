@@ -1864,10 +1864,9 @@ class Commands:
         if getattr(app, 'message', None):
             return window('message', app.game_title, app.message, ['OK'], lambda i: app.command(('dismiss',)))
         if getattr(app, 'update_prompt', None) is not None:
-            from .updates import UPDATE_TITLE, update_message
-            commands = (('update_no',), ('update_yes',)) if app.can_quit else (('update_no',),)
-            return window('update', UPDATE_TITLE, update_message(app.update_prompt.version, can_quit=app.can_quit),
-                          ['No', 'Yes'] if app.can_quit else ['OK'], lambda i: app.command(commands[i]))
+            from .updates import UPDATE_TITLE, update_offer
+            text, labels, commands = update_offer(app)
+            return window('update', UPDATE_TITLE, text, list(labels), lambda i: app.command(commands[i]))
         picker = getattr(app, 'picker', None)
         if getattr(app, 'screen', None) == 'picker' and picker is not None and picker.alert:
             alert = picker.alert

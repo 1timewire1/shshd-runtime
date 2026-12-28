@@ -320,7 +320,9 @@ class AddonWindow(QMainWindow):
         if suffix in ('.png', '.jpg', '.jpeg'):
             preview.show_picture(data, self.folder.slices.get(number))
         elif suffix in ('.mp3', '.wav', '.ogg'):
-            preview.show_text(f'A sound, {len(data) // 1024} KB ({suffix[1:].upper()}).')
+            preview.show_text(f'A sound, {len(data) // 1024} KB ({suffix[1:].upper()}).'
+                              + (' An iPad or iPhone may not play an OGG: use an MP3 to be heard everywhere.'
+                                 if suffix == '.ogg' else ''))
         else:
             preview.show_text(f'{entry.file}: {len(data) // 1024} KB, kept as it is.')
         form.addWidget(preview)

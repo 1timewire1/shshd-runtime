@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from http.client import HTTPException
 import json
 import logging
+from pathlib import Path
 import re
 import ssl
 import subprocess
@@ -29,15 +30,50 @@ REQUEST_HEADERS = {'Accept': 'application/vnd.github+json',
 UPDATE_TITLE = 'Update Available'
 
 
-def update_message(version, *, can_quit=True):
+def update_message(version, *, can_quit=True, page=False):
     """The offer's text (owner, 2026-10-15). On desktop Yes opens the release page and closes the game. On iOS an app
     cannot update itself or quit, and a new build is installed from a computer (README), so the offer only informs,
-    with an OK."""
+    with an OK. On Android (`page`) Yes opens the release page, where the new APK is, and the app stays open."""
     if can_quit:
         return (f'{APP_NAME} {version} is available. Would you like to update? '
                 '(Clicking Yes will close the game and open your browser)')
+    if page:
+        return (f'{APP_NAME} {version} is available. Would you like to update? '
+                '(Tapping Yes will open its page in your browser, where you can download the new APK)')
     return (f'{APP_NAME} {version} is available. To update, download the new IPA from the release page on a computer, '
             'then sign and install it.')
+
+
+def opens_page(app):
+    """Whether the offer has a Yes, which opens the release page: not on iOS."""
+    return bool(app.can_quit or getattr(app, 'update_page', False))
+
+
+def update_offer(app):
+    """(text, button labels, their commands) of the offer `app` shows."""
+    page = opens_page(app)
+    text = update_message(app.update_prompt.version, can_quit=app.can_quit, page=page)
+    return (text, ('No', 'Yes'), (('update_no',), ('update_yes',))) if page else (text, ('OK',), (('update_no',),))
+
+
+# Android's own root certificates, a PEM file each, which Python's OpenSSL doesn't look for (2026-12 audit PLAT-15: the
+# check failed on every phone). The first is Android 14's and later, updated by the system; the second any version's.
+ANDROID_ROOTS = ('/apex/com.android.conscrypt/cacerts', '/system/etc/security/cacerts')
+PEM = re.compile(r'-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----', re.S)
+
+
+def android_roots(folders=ANDROID_ROOTS):
+    """The PEM text of Android's root certificates ('' where there are none to read)."""
+    for folder in folders:
+        roots = []
+        try:
+            for path in sorted(Path(folder).glob('*.0')):
+                roots += PEM.findall(path.read_text(encoding='utf-8', errors='replace'))
+        except OSError as error:
+            logging.warning('Root certificates in %s cannot be read: %s', folder, error)
+        if roots:
+            return '\n'.join(roots)
+    return ''
 
 
 @dataclass(frozen=True)
@@ -90,6 +126,10 @@ def _ssl_context():
                                 '/System/Library/Keychains/SystemRootCertificates.keychain'],
                                check=True, capture_output=True, text=True, timeout=TIMEOUT)
         context.load_verify_locations(cadata=roots.stdout)
+    elif hasattr(sys, 'getandroidapilevel'):
+        roots = android_roots()
+        if roots:
+            context.load_verify_locations(cadata=roots)
     return context
 
 
@@ -109,7 +149,9 @@ def fetch_release():
         except (OSError, ValueError, HTTPException, subprocess.SubprocessError) as error:
             if isinstance(error, HTTPError):
                 error.close()
-            logging.debug('Update check unavailable: %s', error)
+            # (being offline is ordinary; a certificate that can't be checked is a fault of the build's)
+            certificate = isinstance(getattr(error, 'reason', error), ssl.SSLCertVerificationError)
+            logging.log(logging.WARNING if certificate else logging.DEBUG, 'Update check unavailable: %s', error)
         # set_running_or_notify_cancel also makes cancellation during shutdown
         # race-free, without joining a DNS/TLS operation on the UI thread.
         if result.set_running_or_notify_cancel():

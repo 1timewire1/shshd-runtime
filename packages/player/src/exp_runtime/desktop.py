@@ -160,6 +160,10 @@ PANEL = (23, 29, 45)
 # shshd-runtime: a tap on a dialogue line or page in its first CONTINUE_GUARD_MS is ignored, so a double click or tap
 # that advanced the last line does not also finish (or skip) the next one (owner, 2026-10-25; this player's own).
 CONTINUE_GUARD_MS = 250
+# What waits on a clock of the player's own: a frame counts for STALL_MS at most there, as in the newer mini-games
+# (runtime.ARENA_FRAME_CAP_MS). The app standing still, as while its window is dragged on Windows, spent the time unseen
+# (owner, 2026-12-28).
+STALL_CLOCKS, STALL_MS = frozenset(('choice', 'word_game', 'word_grid', 'football')), 250
 
 
 OPAQUE_ENOUGH = 250
@@ -5932,6 +5936,10 @@ class Desktop:
         self._sync_text_input()
         if event.type == pygame.QUIT:
             return False
+        if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWFOCUSGAINED):
+            # (before an open notice or anything else that takes every event: the music played on behind one)
+            self._focus_changed(event.type == pygame.WINDOWFOCUSGAINED)
+            return True
         notice_open = self.notice_stack is not None and bool(self.notice_stack.stack)
         # (An open window goes first even over the panels over the screen, which raise two of them: v1.1.1 check,
         # 2026-11-22, a "Locked" or "Exit Game?" raised from them could not be answered until they closed.)
@@ -5975,9 +5983,6 @@ class Desktop:
             return True
         if event.type == pygame.KEYDOWN and event.key == pygame.K_TAB and not self.menu_open:
             self.toggle_panels()
-            return True
-        if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWFOCUSGAINED):
-            self._focus_changed(event.type == pygame.WINDOWFOCUSGAINED)
             return True
         action = self.session.pending
         if action and action.name == 'text_input' and (not self.active or self.error):
@@ -7763,19 +7768,21 @@ class Desktop:
             if pending is not None and pending.name == 'word_game' and game is not None and game.hd:
                 remaining = game.remaining_ms if game.selected < 0 and game.duration_ms > 0 else None
             ask = self._host_prompt()
+            stalls = pending is not None and pending.name in STALL_CLOCKS
+            story_ms = min(elapsed_ms, STALL_MS) if stalls else elapsed_ms
             if self.choice_closing is not None:
                 # The selection is pending: the menu's own clock no longer runs out (`SHSUIMenu::tick`).
-                self._tick_choice_closing(elapsed_ms)
+                self._tick_choice_closing(story_ms)
             elif self.choice_held is not None:
                 self._release_choice()          # the prompt has closed (this runs only without one)
             elif ask is not None:
                 # The mini-game has not started: its clocks wait for the skip prompt. A scene transition still runs to
                 # its end (fade-in included), the game held, or the prompt would wait under a black screen.
                 if self.session.transitioning:
-                    self._attempt(lambda: self.session.tick(elapsed_ms, pause_minigame=True))
+                    self._attempt(lambda: self.session.tick(story_ms, pause_minigame=True))
             elif (pending is not None and pending.name in ('choice', 'word_game') and remaining is not None
                   and (pending.name == 'word_game' or self.session.choice_timer)
-                  and remaining < elapsed_ms and self._hd_choice_drawn()):     # exactly 0 is still selectable
+                  and remaining < story_ms and self._hd_choice_drawn()):     # exactly 0 is still selectable
                 # `SHSUIMenu::tick`: out of time with nothing selected -> `finishUI`, the same fade-out (no pressed row);
                 # for the quiz this is how the game ends. The clock is held at 0 and runs out after the fade.
                 if pending.name == 'choice':
@@ -7797,12 +7804,12 @@ class Desktop:
                 if self._cutscene_drawn is self.session.engine.cutscene:
                     self._cutscene_started = self._cutscene_drawn
             else:
-                self._attempt(lambda: self.session.tick(elapsed_ms))
+                self._attempt(lambda: self.session.tick(story_ms))
                 self._sync_cutscene()
             if self.session.pending is not None and (self.session.pending.name in ('choice', 'word_game')
                                                      or self.host_prompt is not None):
-                self.choice_renderer.age_ms += elapsed_ms     # the HD panel's fade-in and its labels' fly-on
-            self._tick_autoplay(elapsed_ms)
+                self.choice_renderer.age_ms += story_ms     # the HD panel's fade-in and its labels' fly-on
+            self._tick_autoplay(story_ms)
         self.panels_open = self.panels_wanted()
         if self.panels_overlay and not self._overlay_allowed():
             self.panels_overlay = False         # (room beside the game now, or the setting off)

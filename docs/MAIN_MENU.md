@@ -94,6 +94,9 @@ Yes acts.
   computer. So the offer only informs ("... To update, download the new IPA
   from the release page on a computer, then sign and install it.") with one
   **OK**, which carries on.
+- **Android** (`platforms/android.Host` passes `update_page=True`): No and Yes. Yes
+  opens the release page, where the new APK is, in the phone's browser, and the
+  app stays open.
 
 **Options → Update checks** defaults to On. It is accessible from the game
 chooser even before importing assets and persists in the app's `settings.json`,
@@ -122,7 +125,10 @@ update service. Before loading game assets, the launcher's authored fallback
 provides the same Yes/No actions.
 
 Desktop HTTPS runs in a daemon worker with verified system certificate trust;
-iOS uses an ephemeral `URLSession` and sends the result to shared Python. The
+iOS uses an ephemeral `URLSession` and sends the result to shared Python. On
+Android the worker reads the system's own root certificates (`updates.android_roots`),
+which Python's OpenSSL doesn't look for: without them every check failed, up to
+v1.2.2, so those versions never offer a newer one. The
 version check, preference, message, rendering and input rules remain shared.
 Requests use an eight-second timeout and responses over 1 MiB are ignored.
 The browser destination is constructed from the project and validated release

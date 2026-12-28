@@ -77,6 +77,22 @@ class ChoiceTimingTests(unittest.TestCase):
             self.assertTrue(migrated.choice_ready)
             self.assertEqual(migrated.vm.snapshot(), held)
 
+    @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+    def test_a_stall_does_not_run_a_timed_choice_out(self):
+        """Owner, 2026-12-28 (audit VM-04): the app standing still, as while its window is dragged, spent the choice's time."""
+        os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'
+        from exp_runtime.desktop import STALL_MS, Desktop
+        import pygame
+        self.addCleanup(pygame.quit)
+        ui = Desktop(Session(timed_resources(2)), audio=False)
+        action, given = ui.session.pending, ui.session.remaining_ms
+        ui.tick(60_000)
+        self.assertEqual((ui.session.pending, ui.session.remaining_ms), (action, given - STALL_MS))
+        for _ in range(given // 200 + 1):
+            ui.tick(200)
+        self.assertIsNot(ui.session.pending, action)                    # (its time still runs out)
+        self.assertIsNone(ui.error)
+
     def test_portrait_modes_select_opposite_native_header_and_text_insets(self):
         layout = authored_layout()
         details = dict(title='Choose a response', text='An authored prompt with enough words to wrap. ' * 3,

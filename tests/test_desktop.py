@@ -2019,7 +2019,8 @@ class DesktopTests(unittest.TestCase):
         from test_minigames import word_resources
         self.addCleanup(pygame.quit)
         ui = Desktop(Session(word_resources()), audio=False)
-        ui.tick(400)
+        ui.tick(200)
+        ui.tick(200)
         # Authored host buttons exercise the production input path without art.
         ui.viewport = pygame.Rect(0, 0, 480, 720)
         ui.buttons = [(pygame.Rect(20, 20, 100, 50), ('choose', 0)),
