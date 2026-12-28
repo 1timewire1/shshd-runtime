@@ -350,6 +350,20 @@ class ConnectionTests(Temporary):
             self.assertIsNotNone(lan_sync.probe('127.0.0.1', receiver.port))
         self.assertIsNone(receiver.session)
 
+    def test_the_receiver_says_which_replays_it_holds_only_once_both_agreed(self):
+        """Audit MINI-7. Two that know the frame use it; a sync with one that doesn't goes on as before."""
+        self.host.TAKES, self.host.held = (lan_sync.HELD,), Mock(return_value=['m1', 5, 'm2'])
+        sender, receiver = self.pair()
+        self.host.held.assert_not_called()                                  # (nothing before the person here agreed)
+        self.yes(sender, receiver)
+        self.assertTrue(wait(self, lambda: sender.status == 'done' and receiver.status == 'done'), (sender.message, receiver.message))
+        self.assertEqual(self.provider.receiver_holds, dict(shs=frozenset(('m1', 'm2'))))
+        self.host.TAKES, self.provider.receiver_holds = (), None            # (one from before it)
+        sender, receiver = self.pair()
+        self.yes(sender, receiver)
+        self.assertTrue(wait(self, lambda: sender.status == 'done' and receiver.status == 'done'), (sender.message, receiver.message))
+        self.assertIsNone(self.provider.receiver_holds)
+
     def test_a_dripping_first_frame_is_cut_off_in_time(self):
         receiver = self.receiver()
         with patch('exp_runtime.lan_sync.PROBE_REPLY_S', .5), socket.create_connection(('127.0.0.1', receiver.port)) as drip:

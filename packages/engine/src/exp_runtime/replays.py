@@ -60,6 +60,11 @@ def _name(kind, session):
     return ''
 
 
+def mark(entry):
+    """Which episode's which game an entry is, the same on every device (its key may not be: `move`)."""
+    return hashlib.sha256(f'{entry["record"]} {entry["place"]}'.encode('utf-8')).hexdigest()[:20]
+
+
 class ReplayStore:
     """A library's kept games: `replays/index.json` (what the page lists, and the bests) and a save each."""
 
@@ -88,6 +93,9 @@ class ReplayStore:
     def write(self):
         if self.writable:
             write_json(self.folder / FILE, dict(version=1, games=self.games))
+
+    def marks(self):
+        return [mark(entry) for key, entry in self.games.items() if self.path(key).is_file()]
 
     def has(self, record, place):
         return any(entry['record'] == record and entry['place'] == place for entry in self.games.values())

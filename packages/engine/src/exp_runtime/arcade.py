@@ -115,6 +115,7 @@ class ArcadeGame:
     ENGINE = ''                     # the engine's name for it (Session.pending)
     requires = ()                   # add-ons its art and rules are in, ((id, revision), ...)
     needs = ''                      # what the Mini-Games page says of it without them
+    shown_without = True            # whether the page lists it without them
     uses = ()                       # add-ons it plays fuller with (its own sounds) where the library has them
     pack = 0
     LOCATIONS = ()                  # the backgrounds its rounds go through
@@ -147,14 +148,15 @@ class ArcadeGame:
 
 
 class EndlessGrid(ArcadeGame):
-    """Word Grid: two words of a theme on a board, against the clock: a word adds time to the board's own clock, and the round's only runs down."""
+    """Word Grid: one word on a small board, two of a theme on a big one, each there once, against the clock: a word adds time to the board's own clock, and the round's only runs down."""
     key, title, ENGINE = 'word_grid', 'Word Grid', 'word_grid'
     LOCATIONS = (1054, 1093, 1120, 1114, 1090, 1036)
     SECONDS = 45
     BOARDS = 24                     # a round's boards; past them they come round again
     BIG_ROUND = 5                   # 5 x 5 boards from here
+    EVERY_WORD = -1                 # the grid row's count of words to place: each of its words, once (word_grid.py)
 
-    CLIMB, STEP = ((1, 500), (3, 900), (6, 1300), (10, 2000), (16, 3200)), 50
+    CLIMB, STEP = ((1, 500), (3, 800), (6, 1400), (10, 2200), (16, 3300)), 100
 
     def board_ms(self, number):
         return max(6000, 10000 - 500 * max(0, number - 5))
@@ -172,9 +174,12 @@ class EndlessGrid(ArcadeGame):
         rows = []
         for k in range(self.BOARDS):
             heading, words = groups[(run.dealt + k) % len(groups)]
-            letters = ''.join(sorted(set(''.join(words)))) + ''.join(chr(97 + filler.below(26)) for _ in range(3))
+            # Every word listed is on the board, once (EVERY_WORD; audit MINI-5: two were listed and two boards in three held one,
+            # and a letter that happened to fit made a board worth up to ten times another). Two need a big board's room.
+            words = words if side == 5 else words[:1]
+            letters = ''.join(sorted(set(''.join(words)))) + ''.join(chr(97 + filler.below(26)) for _ in range(8))
             rows += [side, side, script.text(heading), script.text('\n'.join(word.capitalize() for word in words)),
-                     script.text('|'.join(words)), script.text(letters), 1, 0, 1, -1]
+                     script.text('|'.join(words)), script.text(letters), 1, 0, self.EVERY_WORD, -1]
         script.call(WORD_GRID, self.SECONDS, self.target(number), self.board_ms(number), self.bonus_ms(number), 0,
                     self.location(number), -1, -1, -1, -1, 0, self.BOARDS, script.table(rows), 1,
                     script.text('Next round'), script.text("Time's up!"), 0, 0, 0, 0)
@@ -343,6 +348,7 @@ class EndlessBubbles(ArcadeGame):
     key, title, ENGINE = 'bubbles', 'Thought Bubbles', 'hss_bubbles'
     requires, pack = (('shshss', 41),), 31650
     needs = 'Needs the High School Story add-on'
+    shown_without = False                           # (few have its add-on: no row says so to the rest)
     LOCATIONS = EndlessGrid.LOCATIONS
     PACKS = 10
     BIG_ROUND = 5                                   # three targets from here
@@ -393,17 +399,26 @@ class EndlessArena(ArcadeGame):
     SECONDS = 40
     END_TEXT = "Time's up!"
 
-    def __init__(self, key, title, entry, arguments, intro, grades, knots):
+    def __init__(self, key, title, entry, arguments, intro, grades, first=1):
         self.key, self.title, self.entry, self.arguments, self.intro = key, title, entry, arguments, intro
-        self.grades, self.CLIMB, self.STEP = grades, knots, 5
+        self.grades, self.first = grades, first
+
+    def grade(self, number):
+        return self.first + number - 1
+
+    def target(self, number):
+        """The mark its dial shows: a grade a round from `first` on (audit MINI-4: the page asked for 30 with the dial at 50),
+        and past the tenth, the last, as far again each round."""
+        grade, last = self.grade(number), len(self.grades)
+        return self.grades[min(grade, last) - 1] + max(0, grade - last) * (self.grades[-1] - self.grades[-2])
 
     def goal(self, number):
         return f'{self.intro}\n\nScore {self.target(number):,} points in {self.SECONDS} seconds!'
 
     def write(self, script, run):
-        # Its dial marks the first grade the round's target doesn't pass. The library marks two fewer the first time a game is
-        # played in a session, and adds two to the grade it gives back, which nothing here reads.
-        grade = min(10, 1 + sum(points < self.target(run.round) for points in self.grades))
+        # The library marks two grades fewer the first time a game is played in a session, and adds two to the grade it gives
+        # back, which nothing here reads.
+        grade = min(len(self.grades), self.grade(run.round))
         words = dict(target=grade + (0 if run.played else 2), seconds=self.SECONDS, intro=script.text(self.title),
                      end=script.text(self.END_TEXT))
         script.call_library(self.entry, [words.get(arg, arg) if isinstance(arg, str) else arg for arg in self.arguments])
@@ -417,18 +432,16 @@ def _sequence(table):
 RHYTHM_GRADES = (15, 25, 50, 90, 150, 225, 325, 425, 550, 825)
 FEVER_GRADES = (15, 40, 90, 165, 265, 390, 540, 750, 1000, 1300)
 SEQUENCE_GRADES = (15, 45, 85, 120, 170, 220, 270, 360, 450, 560)
-SEQUENCE_CLIMB = ((1, 85), (3, 125), (6, 220), (10, 330), (16, 470))
 GAMES = {game.key: game for game in (
     EndlessGrid(), EndlessMemory(), EndlessReflex(), EndlessJewels(), EndlessDiss(),
     EndlessArena('rhythm', 'Rhythm', 31473, ('target', -1, 2, 1, -1, 'seconds', 'intro', 'end'),
-                 'Hit the good notes, not the bent ones.', RHYTHM_GRADES,
-                 ((1, 15), (3, 40), (6, 110), (10, 230), (16, 410))),
+                 'Hit the good notes, not the bent ones.', RHYTHM_GRADES),
     EndlessArena('dj_fever', 'DJ Fever', 30244, ('target', -1, 0, 0, 'seconds', 'intro', 'end'), 'Catch the notes, not the rest.',
-                 FEVER_GRADES, ((1, 15), (3, 30), (6, 80), (10, 210), (16, 540))),
+                 FEVER_GRADES),
     EndlessArena('dance_steps', 'Dance Steps', 28903, _sequence(32426), 'Follow the steps in order.', SEQUENCE_GRADES,
-                 SEQUENCE_CLIMB),
+                 first=2),
     EndlessArena('beat_boxing', 'Beat Boxing', 28903, _sequence(32427), 'Follow the beats in order.', SEQUENCE_GRADES,
-                 SEQUENCE_CLIMB),
+                 first=2),
     EndlessBubbles(), EndlessCatch())}
 
 
@@ -712,9 +725,12 @@ def missing_addons(library, game):
 
 def listing(library):
     """The Mini-Games page's rows: [dict(key, title, needs, best, run)], `needs` '' where `library` can play it."""
-    store = ArcadeStore(library.directory)
-    return [dict(key=key, title=game.title, needs='' if game.ready(library) else game.needs, best=store.best(key),
-                 run=store.run(key)) for key, game in GAMES.items()]
+    store, rows = ArcadeStore(library.directory), []
+    for key, game in GAMES.items():
+        ready = game.ready(library)
+        if ready or game.shown_without:
+            rows.append(dict(key=key, title=game.title, needs='' if ready else game.needs, best=store.best(key), run=store.run(key)))
+    return rows
 
 
 def open_session(library, key, *, seed=None, fresh=False):

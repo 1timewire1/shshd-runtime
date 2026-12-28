@@ -452,7 +452,7 @@ class ChChoiceTests(unittest.TestCase):
 
     def test_choice_hints_read_on_the_dark_rows(self):
         # Owner, g54, 2026-11-22: CoD's pastel hints washed out to one grey-green on the skin. Each kind takes its own
-        # stronger tint and an edge bar of its colour; off, the rows are the skin's own.
+        # stronger tint and a tab of its colour; off, the rows are the skin's own.
         from exp_runtime.desktop_choice import SKIN_HINT_COLORS
         details = dict(title='Pick', text='Which?', options=['Good', 'Bad', 'Both'], timeout_ms=0)
         page = self.page()
@@ -461,7 +461,7 @@ class ChChoiceTests(unittest.TestCase):
         renderer.hint_key = renderer.cached_key = 'k'
         renderer.draw_hd(None, self.session(details), page, 0, None, None, True)
         k, gap = renderer.scale, max(1, round(renderer.SKIN_ROW_GAP * renderer.scale))
-        edges = [tuple(renderer.canvas.get_at((23 * k + gap, (150 + 44 * i + 22) * k)))[:3] for i in range(3)]
+        edges = [tuple(renderer.canvas.get_at((23 * k + gap, (150 + 44 * i + 8) * k)))[:3] for i in range(3)]
         self.assertEqual(edges, [SKIN_HINT_COLORS[kind] for kind in ('gain', 'loss', 'mixed')])
         spots = [((23 + 30) * k, (150 + 44 * i + 12) * k) for i in range(3)]
         hinted = [tuple(renderer.canvas.get_at(spot))[:3] for spot in spots]

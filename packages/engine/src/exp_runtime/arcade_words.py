@@ -3,7 +3,8 @@ a heading of our own (two short lines at most: a longer one runs off the grid's 
 stories' own grids use, the rest are new (owner, 2026-12-25); no story's text is here, so the games need no episode
 installed.
 
-A word is 3 to 8 letters (a grid's two words must fit a 4 x 4 board) and is in one theme only."""
+A word is 3 to 8 letters (one must fit a 4 x 4 grid, two a 5 x 5), is in one theme only, and doesn't read
+the same backwards (a grid would hold it twice)."""
 
 _THEMES = (
     ('Make some\nnoise!',
@@ -61,7 +62,7 @@ _THEMES = (
      'alien asteroid comet cosmic crater earth eclipse galaxy gravity launch lunar mars meteor nebula orbit '
      'planet robot rocket rover saturn shuttle star universe venus'),
     ('Game on!',
-     'arcade avatar bonus boss combo dungeon handheld joystick keyboard level loot pixel player portal power '
+     'arcade avatar badge bonus boss combo dungeon handheld joystick keyboard loot pixel player portal power '
      'puzzle quest reset respawn upgrade victory virtual'),
     ('Check the\nweather!',
      'blizzard breeze chilly cloud drizzle flood foggy frost hail humid icicle mist puddle rain rainbow sleet '

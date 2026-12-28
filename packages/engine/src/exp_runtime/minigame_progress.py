@@ -14,7 +14,7 @@ import zlib
 
 from .arcade import ArcadeStore
 from .mini_games import offered
-from .replays import FOLDER, SUFFIX, ReplayStore
+from .replays import FOLDER, SUFFIX, ReplayStore, mark
 
 # What a damaged member of a ZIP raises as it's read (RuntimeError: one with a password, or packed some other way).
 DAMAGED = (BadZipFile, zlib.error, LZMAError, EOFError, RuntimeError)
@@ -27,9 +27,10 @@ def everyone(owner_id):
     return True
 
 
-def collect(directory, owner=everyone):
+def collect(directory, owner=everyone, held=()):
     """What a bundle carries: (DATA's contents, [(name in the bundle, file)]), or (None, []) with nothing to carry, or while
-    Mini-Games isn't offered (mini_games.py)."""
+    Mini-Games isn't offered (mini_games.py). A game the receiver holds (`held`, ReplayStore.marks) goes without its save, for
+    its best alone (audit MINI-7: every sync sent every save again)."""
     if not offered():
         return None, []
     store = ReplayStore(directory)
@@ -37,7 +38,8 @@ def collect(directory, owner=everyone):
     endless = ArcadeStore(directory).games if owner(ENDLESS) else {}
     if not replays and not endless:
         return None, []
-    return dict(endless=endless, replays=replays), [(f'{FOLDER}/{key}{SUFFIX}', store.path(key)) for key in replays]
+    return dict(endless=endless, replays=replays), [
+        (f'{FOLDER}/{key}{SUFFIX}', store.path(key)) for key, entry in replays.items() if mark(entry) not in held]
 
 
 def is_member(name):
@@ -75,10 +77,11 @@ def take(directory, bundle, *, merge, owner=everyone):
         return
     if owner(ENDLESS):
         ArcadeStore(directory).take(data['endless'], merge=merge)
-    held = {match[1] for match in map(MEMBER.fullmatch, bundle.namelist()) if match}
+    sent = {match[1] for match in map(MEMBER.fullmatch, bundle.namelist()) if match}
     store = ReplayStore(directory)
     if not merge:
         store.forget(*{entry['record'] for entry in store.games.values() if owner(entry['record'])})
+    held = set(store.marks())           # (one held here may come without its save: only its best matters)
     store.take({key: entry for key, entry in data['replays'].items()
-                if key in held and store.good(key, entry) and owner(entry['record'])},
+                if store.good(key, entry) and (key in sent or mark(entry) in held) and owner(entry['record'])},
                lambda key: bundle.read(f'{FOLDER}/{key}{SUFFIX}'))

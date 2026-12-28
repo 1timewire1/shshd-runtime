@@ -628,6 +628,8 @@ switch as Ask to Skip Mini-Games below (Win, Lose or Play). See
 authored, opt-in per-game preference, off by default. Green marks recognized
 gains/correct answers, red recognized losses/wrong answers or a
 no-gain alternative when another option has a known gain, amber mixed effects.
+The tab down a marked answer's left edge says the same without the colour
+(`desktop_choice.draw_hint_tab`): a mark pointing up, down, or a diamond.
 Episodes translated from SHS: New Rules (`tools/translate`, pack 31300) also count New Rules' own right/wrong answer
 jingles, which they play as episode music where the smartphone versions play SHS's correct/wrong sounds
 (`shs/profile.py` `TRANSLATED_FEEDBACK_MUSIC`). Those from SHS '11 and the BREW games do the same with their own chimes.
@@ -912,7 +914,7 @@ reading|release|games|az`, `picker tile`, `picker info`, `picker back`).
 **Mini-Games** (ROADMAP 3.81, owner 2026-12-25; `arcade.py`, `desktop_app_hd.draw_minigames`), **off** since 2026-12-26 and
 left out of v1.2.3 (owner: it needs tuning; `mini_games.py`, [MINIGAMES.md](MINIGAMES.md) 8): a button under All Episodes
 lists the Endless mini-games ([MINIGAMES.md](MINIGAMES.md) 8), each with its best run and the round one was left on; a game
-whose add-on isn't there says what it needs. They come from SHS's library, which opens for one without counting as SHS
+whose add-on isn't there says what it needs (Thought Bubbles isn't listed: few have its add-on). They come from SHS's library, which opens for one without counting as SHS
 played (`choose_game(played=False)`: Last Played and the chooser's order stay). A run left partway asks New Run or
 Continue first. The pause menu's last row is Mini-Games there, and it and the end page's Done come back to the page. The list scrolls
 (`ScrollList`: a drag, the wheel or a controller's highlight), and **Reset Scores**, once there is one, asks first.

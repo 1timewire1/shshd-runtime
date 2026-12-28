@@ -35,6 +35,10 @@ def grid_words(text):
             return words
 
 
+# shshd-runtime: a row's `minimum_starts` for a board with each of its words on it, once (Endless' own; natively 1 or more).
+EVERY_WORD = -1
+
+
 @dataclass
 class GridProblem:
     width: int
@@ -63,7 +67,8 @@ class GridProblem:
         if (not 1 <= self.width <= 5 or not 1 <= self.height <= 5
                 or len(self.words) > 256
                 or any(not w or len(w) > self.width * self.height for w in self.words)
-                or not 1 <= self.minimum_starts <= self.width * self.height):
+                or not (self.minimum_starts == EVERY_WORD and self.fixed_board is None
+                        or 1 <= self.minimum_starts <= self.width * self.height)):
             raise ValueError('Invalid grid dimensions, words, or minimum start count')
         if not self.words and not (self.fixed_board is not None and self.tap_to_advance
                                    and not self.timed_tutorial):
@@ -324,6 +329,9 @@ class WordGrid(GameState):
                           for y in range(p.height) for x in range(p.width)]
             self.scan_starts()
             return
+        if p.minimum_starts == EVERY_WORD:
+            self.load_every_word(random)
+            return
         # Native makes fifteen placement attempts, then falls back to alphabet-only boards. That fallback can never
         # form a word using a letter outside the alphabet (natively it would keep shuffling), so for such problems
         # keep making ordinary placement attempts instead (shshd-runtime; bounded like the fallback).
@@ -346,6 +354,20 @@ class WordGrid(GameState):
             if len(self.starts) >= p.minimum_starts:
                 return
         raise ValueError('Grid cannot satisfy its required number of starting cells')
+
+    def load_every_word(self, random):
+        """A board with each word on it, from one cell each and no two from the same (EVERY_WORD)."""
+        p = self.problem
+        for _ in range(4096):
+            self.board = [''] * (p.width * p.height)
+            if not all(self.place_word(word, random) for word in sorted(p.words, key=len, reverse=True)):
+                continue
+            self.board = [letter or p.alphabet[random.below(len(p.alphabet))] for letter in self.board]
+            self.scan_starts()
+            if len(self.starts) == len(p.words) and all(
+                    sum(self.find_path(start, word) is not None for start in self.starts) == 1 for word in p.words):
+                return
+        raise ValueError('Grid cannot hold each of its words once')
 
     def sound(self, *assets):
         self.sound_ids, self.sound_serial = list(assets), self.sound_serial + 1

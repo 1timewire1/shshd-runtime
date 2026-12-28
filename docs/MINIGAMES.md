@@ -589,7 +589,8 @@ channel (`endless GAME [new]`).
   in the ordinary story window, so nothing is drawn or controlled anew.
 - **Words** are `arcade_words.py`'s own themed list (672 words), so Word Grid and Memory need no episode installed. Every
   word is dealt before one comes round again. Headings are two short lines (12 and 10 letters at most, as the grid's
-  screen fits) and never name one of their words.
+  screen fits) and never name one of their words. A Word Grid board has every word it lists, from one cell each: one on a
+  4 x 4 board, two on a 5 x 5. Its rows ask for that with a start count of -1 (`word_grid.EVERY_WORD`), which no story's has.
 - **Curves** (2026-12-27, replacing the first ones by eye). `tools/endless_players.py` plays every game from what its screen
   shows, at four levels (casual, regular, good, expert: how long each takes to see, find and reach, and how often it slips).
   Each level scores much the same in every round, so where a run ends is where the targets pass that score: `CLIMB` puts
@@ -598,19 +599,21 @@ channel (`endless GAME [new]`).
 
   | Game | Round 1 | 3 | 6 | 10 | 16 | What else a round changes |
   | --- | --- | --- | --- | --- | --- | --- |
-  | Word Grid, 45 s | 500 | 900 | 1,300 | 2,000 | 3,200 | A word's bonus time 5 s down to 2, 5 x 5 boards from round 5, a board's time 10 s down to 6 |
+  | Word Grid, 45 s | 500 | 800 | 1,400 | 2,200 | 3,300 | A word's bonus time 5 s down to 2, 5 x 5 boards from round 5, a board's time 10 s down to 6 |
   | Memory, 60 s | 90 | 130 | 210 | 290 | 350 | Faster letters, longer words |
   | Reflex, 60 s | 335 | 380 | 465 | 565 | 650 | Icons flash 300 ms down to 120, more skulls, fewer single bars |
   | Jewel Puzzle, 60 s | 100 | 180 | 340 | 560 | 900 | - |
   | Diss Practice, 60 s | 500 | 1,500 | 4,500 | 14,000 | 32,000 | - (the game's own pass is 5,000) |
-  | Rhythm, 40 s | 15 | 40 | 110 | 230 | 410 | - |
-  | DJ Fever, 40 s | 15 | 30 | 80 | 210 | 540 | - |
-  | Dance Steps, Beat Boxing, 40 s | 85 | 125 | 220 | 330 | 470 | - |
+  | Rhythm, 40 s | 15 | 50 | 225 | 825 | 2,475 | - |
+  | DJ Fever, 40 s | 15 | 90 | 390 | 1,300 | 3,100 | - |
+  | Dance Steps, Beat Boxing, 40 s | 45 | 120 | 270 | 670 | 1,330 | - |
   | Thought Bubbles, 60 s | 60 | 85 | 110 | 150 | 200 | Faster and bigger waves, three targets from round 5 |
   | Catch | 45 | 55 | 59 | 64 | 74 | One more good item and two more bad, sooner and faster (`SPEEDS`, `INTERVALS`), through its three ways of moving |
 
   Rhythm, DJ Fever and Diss Practice depend most on the deal: one player's scores there can differ tenfold between rounds
-  (a ring that fills with bent notes, a combo lost early). New Rules' dial marks the first grade the target doesn't pass.
+  (a ring that fills with bent notes, a combo lost early). New Rules' four games ask each round for
+  the next of their own ten grades (`EndlessArena.grade`; the sequences from the second), so the page and the dial agree, and
+  past the tenth for as much more again each round.
   Catch's orbit kind is all but unplayable past a speed of about 400, so it barely gets faster. Thought Bubbles' words are `arcade_words.SYNONYMS`, 40 packs of ours, no word in two.
 - **New Rules' games** run the library's own code from the add-on (`Script.call_library`: the arguments, SAVE_RETURN, a jump
   to the game's entry). There's no one screen to complete, so `ArcadeSession.tick` takes the round's score from the panel as
@@ -659,4 +662,5 @@ Endless' scores and the replays go with a game's progress (`minigame_progress.py
 - **Older versions.** v1.2.2 and earlier refuse files they don't know. A bundle with mini-games is version 3
   (`progress_bundle.MINI_GAMES_VERSION`), which they leave out of their Restore list; one without is the same as before. In a
   sync the receiver's hello says what it takes (`takes`, `ReceiveHost.TAKES`), and an older one, which says nothing, is
-  sent the rest without them. The protocol is still 4.
+  sent the rest without them. One that knows `held` says, once both people agreed, which kept games it has: those go without
+  their saves, for their bests alone. The protocol is still 4.

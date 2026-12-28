@@ -178,6 +178,20 @@ class MiniGameProgressTests(unittest.TestCase):
         self.assertFalse(playing.keep_best('reflex', 2, 20))
         self.assertEqual(ArcadeStore(receiver).best('reflex')['total'], 90)
 
+    def test_a_sync_leaves_the_saves_the_receiver_holds_behind_and_their_bests_still_go(self):
+        """Audit MINI-7: every sync sent every kept game's save again."""
+        sender = self.library('sender', games=[('one', 'a', 5), ('two', 'c', 3)])
+        receiver = self.library('receiver', games=[('one', 'a', 2)])
+        held = ReplayStore(receiver).marks()
+        write_bundle(sender, 'shs', {}, {}, self.bundle, note='sync', keep=lambda name: True, mini_games=everyone, held=held)
+        with ZipFile(self.bundle) as bundle:
+            self.assertEqual(sum(name.startswith(FOLDER) for name in bundle.namelist()), 1)
+        merge_bundle(receiver, self.bundle, 'shs')
+        self.assertEqual(self.games(receiver), {('one', 'a'): (5, 'receiver'), ('two', 'c'): (3, 'sender')})
+        lacking = self.library('lacking')                       # (one that lost its copy meanwhile lists nothing it can't play)
+        merge_bundle(lacking, self.bundle, 'shs')
+        self.assertEqual(self.games(lacking), {('two', 'c'): (3, 'sender')})
+
 
 class ReceiverTests(unittest.TestCase):
     def test_the_receiver_says_it_takes_them(self):

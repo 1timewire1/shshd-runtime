@@ -238,16 +238,17 @@ def member_episode(name):
 
 
 def write_bundle(directory, game, player, titles, target, *, note='', keep=None, options=None, scope=None,
-                 mini_games=None):
+                 mini_games=None, held=()):
     """Write the library's progress to `target` (a .zip, replaced whole); returns its manifest. `player` is the
     library's player.json data (PLAYER_KEYS are kept), `titles` {episode id: title} names the saved episodes. `keep`
     (a test of a progress file's path) leaves the others out; `options` (the shared options) go in `options.json`.
     `scope`: dict(key, title, packs) of the game the bundle is the own backup of (ROADMAP 3.69), with `keep` its files:
     a version 2 bundle, restored to that game alone (restore_part). `mini_games` (minigame_progress' owner test) says whose
-    mini-game scores and replays go; without it, a whole library's backup has them all and any other none."""
+    mini-game scores and replays go; without it, a whole library's backup has them all and any other none. `held`: the
+    marks of the replays a sync's receiver holds, whose saves stay out (ReplayStore.marks)."""
     if mini_games is None and keep is None and scope is None:
         mini_games = minigame_progress.everyone
-    mini, mini_files = minigame_progress.collect(directory, mini_games) if mini_games is not None else (None, [])
+    mini, mini_files = minigame_progress.collect(directory, mini_games, held) if mini_games is not None else (None, [])
     files = [(name, path) for name, path in progress_files(directory) if keep is None or keep(name)]
     names = [name for name, _ in files]
     saved = saved_ids(names)

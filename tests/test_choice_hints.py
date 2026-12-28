@@ -349,13 +349,26 @@ class HintLookTests(unittest.TestCase):
             canvas = pygame.Surface((200, 40), pygame.SRCALPHA)
             canvas.fill((255, 255, 255, 255))
             stand_in = SimpleNamespace(canvas=canvas, **{key: getattr(ChoiceRenderer, key) for key in
-                                                         ('HD_HINT_ALPHA', 'HD_HINT_ALPHA_LIT', 'HD_HINT_EDGE')})
+                                                         ('HD_HINT_ALPHA', 'HD_HINT_ALPHA_LIT')})
             ChoiceRenderer.draw_hd_hint(stand_in, pygame.Rect(0, 0, 200, 40), 'gain', lit, 2)
-            self.assertEqual(tuple(canvas.get_at((3, 20)))[:3], SKIN_HINT_COLORS['gain'])
-            self.assertEqual(tuple(canvas.get_at((8, 20)))[:3], tuple(canvas.get_at((150, 20)))[:3])   # (past the edge)
+            self.assertEqual(tuple(canvas.get_at((3, 4)))[:3], SKIN_HINT_COLORS['gain'])
+            self.assertEqual(tuple(canvas.get_at((18, 20)))[:3], tuple(canvas.get_at((150, 20)))[:3])   # (past the tab)
             looks[lit] = tuple(canvas.get_at((100, 20)))[:3]
         plain, pastel = (255, 255, 255), HINT_COLORS['gain']
         for lit, middle in looks.items():
             self.assertNotEqual(middle, plain)
             self.assertNotEqual(middle, pastel)                                 # (not filled whole)
         self.assertGreater(sum(looks[True]), sum(looks[False]))                 # (lighter on the lit row)
+
+    def test_the_tab_says_the_hint_without_its_colour(self):
+        # Audit UI-6: green and red look alike to many players; the mark points up, down or neither.
+        import pygame
+        from exp_runtime.desktop_choice import HINT_TAB, draw_hint_tab
+        marks = {}
+        for hint in ('gain', 'loss', 'no_gain', 'mixed', 'track'):
+            canvas = pygame.Surface((200, 80), pygame.SRCALPHA)
+            draw_hint_tab(canvas, pygame.Rect(0, 0, 200, 80), hint, 4)
+            dark = [sum(sum(canvas.get_at((x, y))[:3]) < 150 for x in range(HINT_TAB * 4)) for y in (31, 40, 48)]
+            marks[hint] = 'up' if dark[0] < dark[2] else 'down' if dark[0] > dark[2] else 'both'
+            self.assertGreater(dark[1], 0)
+        self.assertEqual(marks, dict(gain='up', loss='down', no_gain='down', mixed='both', track='both'))

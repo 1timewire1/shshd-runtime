@@ -590,6 +590,8 @@ class SendProvider:
     scope = None                        # (a game's: data_scope.DataScope; set by __init__)
     receiver_takes = frozenset()        # what the receiver says it takes beyond v1.2.2 (ReceiveHost.TAKES; SendSession sets it)
 
+    receiver_holds = {}                 # {game: the marks of the replays it holds} (lan_sync.HELD; SendSession sets it)
+
     left_out = 0                        # files of this library that are damaged or gone, so not sent
 
     def __init__(self, app, categories, games=None, scope=None):
@@ -706,7 +708,8 @@ class SendProvider:
                 write_bundle(library.directory, game, player, titles, bundle, note='sync',
                              keep=lambda name: progress and owns(name), options=self.options,
                              mini_games=((everyone if self.scope is None else self.scope.owns_mini_game)
-                                         if progress and MINI_GAMES in self.receiver_takes else None))
+                                         if progress and MINI_GAMES in self.receiver_takes else None),
+                             held=self.receiver_holds.get(game, ()))
                 items.append(('progress', f'{game}/progress.zip', bundle))
                 records = {record['id']: record for record in library.episodes}
                 for index, key in enumerate(wanted.get(game) or ()):
@@ -748,7 +751,7 @@ class SendProvider:
 class ReceiveHost:
     """What the receiver does with a sync (lan_sync.ReceiveSession's host)."""
 
-    TAKES = (MINI_GAMES,)
+    TAKES = (MINI_GAMES, lan_sync.HELD)
 
     def __init__(self, flow):
         self.flow, self.app = flow, flow.app
@@ -769,6 +772,11 @@ class ReceiveHost:
             from .content import progress_ids
             have = {key for record in library.episodes for key in (record['id'], *progress_ids(record))}     # (older builds too)
         return [key for key in offered if key not in have]
+
+    def held(self, game):
+        from .replays import ReplayStore
+        with open_library(self.app, game) as (library, _):
+            return ReplayStore(library.directory).marks()
 
     def want_addons(self, game, offered):
         """The offered addons this library lacks or holds older. A same-revision rebuild stays: neither side can tell which is

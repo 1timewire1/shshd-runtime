@@ -59,6 +59,7 @@ class WordTests(unittest.TestCase):
         self.assertGreater(len(words), 600)
         for word in words:
             self.assertRegex(word, r'\A[a-z]{3,8}\Z')
+            self.assertNotEqual(word, word[::-1])                   # (it would start from either end of a grid's path)
 
     def test_headings_fit_the_grid_and_give_nothing_away(self):
         for heading, words in THEMES:
@@ -114,9 +115,11 @@ class CurveTests(unittest.TestCase):
                 code = run.program(FIRST_SCRIPT).instructions
                 at = next(n for n, i in enumerate(code) if i.opcode == 0x29)
                 grade = code[at - len(game.arguments) - 1].operand
-                points = (0, *game.grades)
-                self.assertGreater(game.target(number), points[grade - 1], (key, number))
-                self.assertTrue(grade == 10 or game.target(number) <= points[grade], (key, number))
+                if number < 9:
+                    self.assertEqual(game.target(number), game.grades[grade - 1], (key, number))
+                else:                                               # (past its last mark)
+                    self.assertGreaterEqual(game.target(number), game.grades[grade - 1], (key, number))
+                    self.assertGreaterEqual(grade, 9, key)
 
     def test_catch_never_outruns_its_player(self):
         """Its things come sooner and faster each round to a limit; past it nobody reached a target (2026-12-27)."""
@@ -245,6 +248,24 @@ class RunTests(unittest.TestCase):
         go_on(session)
         self.assertEqual(session.engine.word_grid.problem.width, 5)
 
+    def test_every_word_a_board_lists_is_there_once(self):
+        """Audit MINI-5: two were listed and two boards in three held one; another board was worth ten times as much."""
+        for number, words in ((1, 1), (5, 2)):
+            session = ArcadeSession(library(self.directory), ArcadeRun(GAMES['word_grid'], seed=11, round=number))
+            session.advance()
+            go_on(session)
+            grid, seen = session.engine.word_grid, 0
+            for _ in range(24):
+                self.assertEqual(len(grid.problem.words), words)
+                self.assertEqual(grid.problem.prompt.lower().split('\n'), grid.problem.words)
+                self.assertEqual(len(grid.starts), words)
+                for word in grid.problem.words:
+                    self.assertEqual(sum(grid.find_path(start, word) is not None for start in range(len(grid.board))), 1, word)
+                seen += 1
+                grid.round = seen
+                grid.load_board(session.engine.random)
+            self.assertEqual(Session.from_snapshot(session.resources, session.snapshot()).engine.word_grid.starts, grid.starts)
+
     def test_memory_words_have_no_x_and_fit_their_round(self):
         session, _ = session_of('memory', self.directory)
         go_on(session)
@@ -310,10 +331,10 @@ class RunTests(unittest.TestCase):
         at = code.index((0x29, 28903))
         self.assertEqual(code[at - 1], (0x42, None))                # the return kept, then into the library
         self.assertEqual(code[at + 1], (0x19, 12))                  # its twelve arguments dropped
-        self.assertEqual(code[at - 13], (0x1a, 5))                  # grade 3, and 2 for a session's first game
+        self.assertEqual(code[at - 13], (0x1a, 4))                  # grade 2, and 2 for a session's first game
         self.assertEqual([arg for op, arg in code[at - 13:at] if op == 0x40], [32426, 32423, 32424])
         run.finished(SimpleNamespace(score=85))
-        self.assertIn((0x1a, 4), [(i.opcode, i.operand) for i in run.program(FIRST_SCRIPT + 1).instructions])
+        self.assertIn((0x1a, 3), [(i.opcode, i.operand) for i in run.program(FIRST_SCRIPT + 1).instructions])
 
     def test_an_arena_round_ends_as_its_panel_closes(self):
         session, run = session_of('rhythm', self.directory)
@@ -357,6 +378,11 @@ class ListingTests(unittest.TestCase):
         self.assertEqual(self.rows()['memory']['needs'], '')
         self.library.hd_ipa, self.library.addon = None, lambda name: ({}, None) if name == 'shs11' else None
         self.assertEqual(self.rows()['memory']['needs'], '')
+
+    def test_thought_bubbles_shows_only_with_its_add_on(self):
+        self.assertNotIn('bubbles', self.rows())
+        with patch.object(GAMES['bubbles'], 'ready', lambda library: True, create=True):
+            self.assertEqual(self.rows()['bubbles']['needs'], '')
 
     def test_the_best_and_the_run_left_partway_are_listed(self):
         store = ArcadeStore(self.library.directory)

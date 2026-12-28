@@ -34,6 +34,8 @@
 - **Restore Progress** lists a backup made by a newer version greyed, with the reason, where it left it out.
 - When automatic saves keep failing (a full disk), the story says so. It was only written to the log.
 - **Text Size** says on its page when the game or story is in an add-on's look, which keeps its own size.
+- **Choice Hints** no longer rest on colour alone: a marked answer's edge is a wider tab with a mark on it, pointing up for a
+  good answer, down for a bad one, or a diamond for one that does some of both.
 - Prompts name the button as the controller in use has it marked: A or B, or Cross or Circle on a PlayStation one, and
   go by whichever was used last, the controller, the mouse or the screen. **Confirm Button** has a new choice, Automatic:
   the button marked A on a Nintendo controller, the bottom one on others. It is the default where none was saved before.

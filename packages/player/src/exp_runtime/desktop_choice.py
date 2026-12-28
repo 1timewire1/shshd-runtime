@@ -186,6 +186,31 @@ HINT_COLORS = {'gain': (189, 237, 199), 'loss': (251, 201, 199),
 # saturated enough to tell apart over its teal (ChoiceRenderer.draw_skinned).
 SKIN_HINT_COLORS = {'gain': (62, 190, 104), 'loss': (214, 74, 70), 'no_gain': (214, 74, 70), 'mixed': (226, 168, 52),
                     'track': (226, 168, 52)}
+# A hinted row's tab: its width and its mark's size, in points, and the mark's colour. The mark says the hint without the
+# colour, for players who see green and red alike (audit UI-6; the owner's pick, 2026-12-28): up a gain, down a loss, a
+# diamond anything else.
+HINT_TAB, HINT_MARK, HINT_INK = 9, 5.6, (24, 28, 38)
+
+
+@lru_cache(maxsize=48)
+def _hint_tab(hint, width, height, k, _native):
+    large = 4                                           # (drawn large and scaled down: smooth edges)
+    tab = pygame.Surface((width * large, height * large), pygame.SRCALPHA)
+    tab.fill(SKIN_HINT_COLORS[hint])
+    half = HINT_MARK * k * large / 2
+    x, y = width * large / 2, height * large / 2
+    pygame.draw.polygon(tab, HINT_INK, {
+        'gain': [(x - half, y + half), (x, y - half), (x + half, y + half)],
+        'loss': [(x - half, y - half), (x, y + half), (x + half, y - half)],
+    }.get('loss' if hint == 'no_gain' else hint) or [(x - half, y), (x, y - half), (x + half, y), (x, y + half)])
+    return pygame.transform.smoothscale(tab, (width, height))
+
+
+def draw_hint_tab(canvas, area, hint, k):
+    """The tab down a hinted row's left edge (`area`, pixels; `k` pixels a point)."""
+    canvas.blit(_hint_tab(hint, max(2, round(HINT_TAB * k)), max(1, area.height), k, pygame.native()), area.topleft)
+
+
 # `SHSWidgetMenu::setPortrait` keeps three ARGB colors per theme: (even row, odd row, pressed row). Blue, pink
 # and gold are (white, near-white tint, saturated tint); theme 3 (gray) holds opaque green / red / blue, which
 # reads as an unfinished placeholder (no gray character ever has a choice). The odd-row values below are the
@@ -825,15 +850,15 @@ class ChoiceRenderer:
         return self._finish_hd(target, session, page, scroll, game, buttons, rest, None)
 
     # A hinted row's cue on SHS HD's rows (owner, 2026-12-09, ROADMAP 1.15: it was the whole row filled): the row keeps
-    # its own colour under a wash of the hint's (lighter on the lit row) and an edge bar in the skin's stronger one.
-    HD_HINT_ALPHA, HD_HINT_ALPHA_LIT, HD_HINT_EDGE = 150, 90, 4
+    # its own colour under a wash of the hint's (lighter on the lit row), with a tab in the skin's stronger one (draw_hint_tab).
+    HD_HINT_ALPHA, HD_HINT_ALPHA_LIT = 150, 90
 
     def draw_hd_hint(self, area, hint, down, k):
-        """A hinted row's tint and edge bar over its band (`area`, pixels)."""
+        """A hinted row's tint and tab over its band (`area`, pixels)."""
         tint = pygame.Surface(area.size, pygame.SRCALPHA)
         tint.fill((dark_mode.HINT_WASH if dark_mode.dark() else HINT_COLORS)[hint] + (self.HD_HINT_ALPHA_LIT if down else self.HD_HINT_ALPHA,))
         self.canvas.blit(tint, area.topleft)
-        self.canvas.fill(SKIN_HINT_COLORS[hint], (area.x, area.y, max(2, round(self.HD_HINT_EDGE * k)), area.height))
+        draw_hint_tab(self.canvas, area, hint, k)
 
     def chapter_mark_room(self, page, row):
         """C4: the room (units) a bundle's chapter menu keeps at `row`'s right end for its trophy, or 0."""
@@ -1111,11 +1136,11 @@ class ChoiceRenderer:
                 skin_hint = SKIN_HINT_COLORS.get(hint) if hint_color else None
                 if skin_hint:
                     # Choice Hints on the skin's dark rows: CoD's pastels washed out to one grey-green there, so the
-                    # row takes a stronger tint of its own colour and a bar of it down its left edge.
+                    # row takes a stronger tint of its own colour and a tab of it down its left edge.
                     tint = pygame.Surface(band.size, pygame.SRCALPHA)
                     tint.fill(skin_hint + (self.SKIN_HINT_ALPHA_LIT if down else self.SKIN_HINT_ALPHA,))
                     self.canvas.blit(tint, band.topleft)
-                    self.canvas.fill(skin_hint, (band.x, band.y, max(2, round(self.SKIN_HINT_EDGE * k)), band.height))
+                    draw_hint_tab(self.canvas, band, hint, k)
                 words = options[row.index] if row.index < len(options) else ''
                 detail = extra[row.index] if row.index < len(extra) and extra[row.index] else None
                 room = self.chapter_mark_room(page, row)
@@ -1133,8 +1158,8 @@ class ChoiceRenderer:
         return buttons
 
     SKIN_DETAIL, SKIN_DETAIL_ALPHA = .75, 170       # a detail line's size against its option's, and its alpha
-    # A hinted row's tint (lighter on the lit row, whose gold label and edge stay the cue) and its edge bar, in points.
-    SKIN_HINT_ALPHA, SKIN_HINT_ALPHA_LIT, SKIN_HINT_EDGE = 96, 56, 3
+    # A hinted row's tint (lighter on the lit row, whose gold label and tab stay the cue).
+    SKIN_HINT_ALPHA, SKIN_HINT_ALPHA_LIT = 96, 56
 
     def draw_skin_label(self, ui, words, band, home, geometry, lit, detail=None):
         """An option in Romic Bold, centred on its row (gold on the lit one), with its detail line smaller and fainter

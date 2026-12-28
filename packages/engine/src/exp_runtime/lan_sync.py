@@ -18,6 +18,9 @@ payload when the header names one. The conversation (a sync is of one game or of
                         games: those it takes (it has their library); missing: those it lacks; takes: what it takes
                         that a device before it wouldn't (the app's words; none from v1.2.2); an error ends it
     both     -> confirm {ok}                                   each person checks the other's name and the code
+    receiver -> held    {replays: {game: [mark]}}               (progress sent, and both hellos' `takes` have it: which
+                        mini-games to play again it holds, so their saves stay behind; after the confirmations, as what a
+                        person has played isn't for any device that asks)
     sender   -> offer   {episodes: {game: [id]}, addons: {game: [{id, addon, revision}]}}
     receiver -> want    {episodes: {game: [id]}, addons: {game: [id]}}          (episodes and addons sent)
     sender   -> item    {kind, name, index, count, size} + payload, for each item; then end {}
@@ -77,6 +80,7 @@ FINISH = 4 << 20                # a sender cancelled with no more than this left
 MAX_ITEM = 1 << 31
 CHUNK = 1 << 16
 WORKING = 'working'             # (in a hello's `takes`: this side knows the frame)
+HELD = 'held'                   # (likewise)
 CATEGORIES = ('progress', 'names', 'options', 'episodes')
 
 # The short reasons a failed sync gives (owner: "a short error explaining why").
@@ -571,7 +575,7 @@ class SendSession(Session):
         sock = socket.create_connection((self.address, self.port), timeout=CONNECT_S)
         channel = self.channel = Channel(sock, self._cancelled)
         channel.send(dict(type='hello', protocol=PROTOCOL, app=self.app_version, name=self.name, games=self.games,
-                          categories=self.categories, backup=self.backup, nonce=self.nonce, takes=[WORKING],
+                          categories=self.categories, backup=self.backup, nonce=self.nonce, takes=[WORKING, HELD],
                           **(dict(scope=self.scope) if self.scope else {})))
         reply = channel.expect('hello')
         self._hello(reply)
@@ -582,6 +586,11 @@ class SendSession(Session):
         self.provider.receiver_takes = frozenset(word for word in takes if isinstance(word, str))
         self.code = pairing_code(self.nonce, reply.get('nonce', ''))
         self._confirm(channel)
+        if HELD in self.provider.receiver_takes and 'progress' in self.categories and taken:
+            held = channel.expect('held').get('replays')
+            self.provider.receiver_holds = {game: frozenset(mark for mark in marks if isinstance(mark, str))
+                                            for game, marks in (held if isinstance(held, dict) else {}).items()
+                                            if game in taken and isinstance(marks, list)}
         wanted, wanted_addons = {}, {}
         if 'episodes' in self.categories and taken:
             offer, addons = self.provider.offer(taken), self.provider.offer_addons(taken)
@@ -650,6 +659,7 @@ class ReceiveSession(Session):
     - `games(hello)`: (the offered games it takes, those whose library it lacks);
     - `want(game, ids)`: which of a game's offered episodes it lacks;
     - `want_addons(game, entries)`: the ids of those of a game's offered addons ({id, addon, revision}) it lacks or holds older;
+    - `held(game)` (a host whose TAKES has HELD): the marks of the mini-games to play again it holds;
     - `apply(hello, stage, games)`: everything has arrived in `stage` (each game's: <game>/progress.zip,
       <game>/episodes/<n>/<file>.exp); returns the success message;
     - `install(game, folder)`: a whole library arrived in `folder` (its files at their paths); returns the message."""
@@ -681,6 +691,9 @@ class ReceiveSession(Session):
             raise SyncError(error)
         self.code = pairing_code(hello.get('nonce', ''), self.nonce)
         self._confirm(channel)
+        takes = hello.get('takes') if isinstance(hello.get('takes'), list) else ()
+        if HELD in takes and HELD in getattr(self.host, 'TAKES', ()) and 'progress' in hello.get('categories', ()) and taken:
+            channel.send(dict(type='held', replays={game: self.host.held(game) for game in taken}))
         if 'episodes' in hello.get('categories', ()) and taken:
             sent = channel.expect('offer')
             offer, addons = sent.get('episodes', {}), sent.get('addons', {})
