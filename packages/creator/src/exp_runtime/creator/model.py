@@ -34,6 +34,10 @@ class ProjectError(ContentError):
     pass
 
 
+class ScriptTooLong(ProjectError):
+    """A scene group's script is over the native limit (compiler `finish`): what more scene groups cure. The translators cut on it."""
+
+
 def is_image(data: bytes) -> bool:
     return data.startswith((b'\x89PNG\r\n\x1a\n', b'\xff\xd8'))
 

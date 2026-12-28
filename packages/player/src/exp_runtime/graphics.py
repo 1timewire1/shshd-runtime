@@ -257,6 +257,27 @@ def project_quad(target, image, points):
         target.blit(transform.smoothscale(row, (width, 1)), (left, top + y))
 
 
+class _Transform:
+    """pygame.transform with a safe `smoothscale`. pygame's, enlarging a picture one pixel wide or high, reads the row or
+    column after its only one, past the end of its memory: now and then the app closed without a word (the standard name
+    entry's 302 x 1 line; found 2026-12-28, pygame-ce 2.5.8). Such a picture is doubled first, which looks the same."""
+
+    def __init__(self, module):
+        self._module = module
+
+    def __getattr__(self, name):
+        return getattr(self._module, name)
+
+    def smoothscale(self, surface, size, *dest):
+        width, height = surface.get_size()
+        if width == 1 < size[0] or height == 1 < size[1]:
+            surface = self._module.scale(surface, (2 if width == 1 < size[0] else width, 2 if height == 1 < size[1] else height))
+        return self._module.smoothscale(surface, size, *dest)
+
+
+_transform = None
+
+
 def install(backend):
     """Draw through `backend` (None: pygame). The controls are drawn again until its host asks for its own."""
     global _backend, native_controls
@@ -275,4 +296,9 @@ def __getattr__(name):
     if _backend is None:
         import pygame
         _backend = pygame
+    if name == 'transform' and not native():
+        global _transform
+        if _transform is None or _transform._module is not _backend.transform:
+            _transform = _Transform(_backend.transform)
+        return _transform
     return getattr(_backend, name)

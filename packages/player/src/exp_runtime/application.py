@@ -1400,6 +1400,9 @@ class Application:
         gone = [record['title'] for record in getattr(library, 'last_addons_replaced', ())]
         if gone:
             text += f' Replaced: {", ".join(gone)}.'
+        left = getattr(library, 'last_addons_left', ())
+        if left:
+            text += f' Left out: {", ".join(left)}, which would replace another add-on.'
         return text
 
     def add_episode_files(self, paths, replace_saved=None, replace_addons=None):
@@ -5515,6 +5518,7 @@ class Application:
                     self.picker = None
                     self.show('main' if self.shell is not None else 'episodes', remember=False)
                     self.message = (self.added_text(result) if result or getattr(self.library, 'last_older', None)
+                                    or getattr(self.library, 'last_addons_left', None)
                                     or vars(self).get('fonts_added') else 'Library updated. No new episodes were added.')
                     if vars(self).get('fonts_refused'):
                         self.message += ' ' + not_fonts_text(self.fonts_refused)

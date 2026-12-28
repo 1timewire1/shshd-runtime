@@ -28,7 +28,7 @@ from exp_runtime.presentation import RESOURCE as PRESENTATION_RESOURCE, presenta
 # An answer's Hint as Choice Hints' silent mark, service 79's resource (the engine's choice_hints.HINT_MARK_NAMES; the core
 # compiler needs only the formats package, so the numbers are kept here too).
 HINT_MARK_NAMES = {'right': 7990, 'wrong': 7991, 'better': 7992, 'worse': 7993}
-from .model import (EMOTICONS, Project, ProjectError, atomic_write, is_audio, is_image, is_mp3, project_record,
+from .model import (EMOTICONS, Project, ProjectError, ScriptTooLong, atomic_write, is_audio, is_image, is_mp3, project_record,
                     validate_structure)
 from .features import DEFAULTS, INPUT_GATES, description_record, languages_record, parameters, translated
 from . import expressions, minigames
@@ -828,8 +828,8 @@ class _Assembler:
             self.labels[TEXT_BUFFER] = self.table([0] * TEXT_BUFFER_WORDS)
         if len(self.words) // 2 >= 0x7000 or len(self.code) > 32767:
             much = 'text' if len(self.words) // 2 >= 0x7000 else 'story'
-            raise ProjectError(f'{group or "The episode"} holds too much {much} for one script (about 57,000 characters or '
-                               '32,767 steps at most): give some of its nodes another Scene group')
+            raise ScriptTooLong(f'{group or "The episode"} holds too much {much} for one script (about 57,000 characters or '
+                                '32,767 steps at most): give some of its nodes another Scene group')
         code = bytearray()
         for op, arg in self.code:
             code.append(op)

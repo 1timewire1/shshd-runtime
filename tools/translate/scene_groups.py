@@ -10,14 +10,14 @@ part's or chapter's title card, where the switch's cleared dialogue and expressi
 that still fits (fewest switches; a longer run never fits when a shorter one doesn't). A story that fits one script is
 left as it is: one scene, script 25001.
 """
-from exp_runtime.creator.model import ProjectError
+from exp_runtime.creator.model import ProjectError, ScriptTooLong
 
 FIRST = 25001
 
 
 def too_long(error):
     """Whether a ProjectError is the single-script limit (any other error is the story's own)."""
-    return 'single-script' in str(error)
+    return isinstance(error, ScriptTooLong)
 
 
 def compiles(project):

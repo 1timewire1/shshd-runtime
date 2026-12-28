@@ -118,8 +118,11 @@
   and says so, and one already in a library's `fonts` folder is passed over.
 - Damaged add-ons, cutscenes and store listings (`mtxprods`) are refused with a message, and so are an episode's
   translations or an Apple picture that would unpack to gigabytes. An add-on too large for the drive is said first.
+- The app could close without a word at the standard name entry page: pygame reads past the end of a picture one pixel
+  high or wide when it enlarges it. Such pictures are drawn another way now.
 - After Undo, Load Progress or a restart, the page drawn is always that story's own. It went by the old one's place in
   memory, which the new one could be given.
+- **Add Content**'s notice could count the add-ons of the import before when nothing was added ("Added -1 episodes").
 - What an import, sync or restore unpacked, when the app was closed in the middle, is removed at a later start. It stayed for
   good, as large as the files imported; on iPad and iPhone the Files app showed it as `Imports`.
 - **Check for Updates** on Android: it never found a new version, because Python had no root certificates to check GitHub's

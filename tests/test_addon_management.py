@@ -83,7 +83,10 @@ class LibraryTests(Library):
         self.assertEqual([(old['title'], new['title']) for old, new in raised.exception.pairs], [('The Pack', 'Something Else')])
         self.assertEqual((self.folder / 'library.json').read_bytes(), before)
         self.assertEqual(self.library.add_episodes([impostor, extra], replace_addons=False), 1)     # the rest goes in
+        self.assertEqual(len(self.library.last_addons_left), 1)                                     # (and it is said)
         self.assertEqual([a['title'] for a in self.library.addons], ['The Pack'])
+        self.assertEqual(self.library.add_episodes([impostor], replace_addons=False), 0)
+        self.assertEqual(self.library.last_addons_added, 0)         # (it was the import's before: "Added -1 episodes")
         self.assertEqual(self.library.add_episodes([impostor], replace_addons=True), 1)
         self.assertEqual([a['title'] for a in self.library.addons], ['Something Else'])
         self.assertEqual([a['title'] for a in self.library.last_addons_replaced], ['The Pack'])

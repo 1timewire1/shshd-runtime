@@ -74,5 +74,29 @@ class FadedTests(unittest.TestCase):
         self.assertEqual(tuple(plain.get_at((0, 0)))[:3], (10, 20, 30))
 
 
+@unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra required')
+class ThinPictureTests(unittest.TestCase):
+    def test_a_picture_one_pixel_high_or_wide_is_never_enlarged_as_it_is(self):
+        """pygame reads past the end of one, and closed the app now and then (graphics._Transform)."""
+        from unittest.mock import patch
+        import pygame
+        from exp_runtime import graphics
+        real, given = pygame.transform.smoothscale, []
+
+        def smoothscale(surface, size, *dest):
+            given.append((surface.get_size(), size))
+            return real(surface, size, *dest)
+        with patch.object(pygame.transform, 'smoothscale', smoothscale):
+            for size, wanted in (((302, 1), (604, 2)), ((1, 40), (2, 80)), ((1, 1), (5, 5)), ((302, 1), (151, 1)), ((1, 8), (1, 4))):
+                picture = pygame.Surface(size, pygame.SRCALPHA)
+                picture.fill((200, 40, 10, 128))
+                with self.subTest(size=size):
+                    scaled = graphics.transform.smoothscale(picture, wanted)
+                    self.assertEqual(scaled.get_size(), wanted)
+                    self.assertEqual({tuple(scaled.get_at((x, y))) for x in range(wanted[0]) for y in range(wanted[1])},
+                                     {(200, 40, 10, 128)})
+        self.assertEqual([source for source, _size in given], [(302, 2), (2, 40), (2, 2), (302, 1), (1, 8)])
+
+
 if __name__ == '__main__':
     unittest.main()

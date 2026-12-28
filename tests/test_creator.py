@@ -125,7 +125,7 @@ class CreatorTests(unittest.TestCase):
             compile_project(project)
         asm = _Assembler()
         asm.code = [(0x33, None)] * 32768
-        with self.assertRaisesRegex(ProjectError, 'native single-script'):
+        with self.assertRaisesRegex(ProjectError, 'holds too much story for one script'):
             asm.finish()
 
     def test_variables_use_initialized_vm_memory_without_global_property_collisions(self):

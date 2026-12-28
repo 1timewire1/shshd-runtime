@@ -468,6 +468,3 @@ class DialogueLifecycleTests(unittest.TestCase):
             self.assertEqual(Session.from_snapshot(session.resources, restored.snapshot()).snapshot(), restored.snapshot())
             restored.answer()
             self.assertEqual(restored.engine.dialogue_animation.initial_expression, 2)
-
-
-class PortraitLayerTests(unittest.TestCase):

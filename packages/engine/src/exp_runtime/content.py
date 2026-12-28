@@ -1952,6 +1952,8 @@ class ContentLibrary:
         self.last_carried = []                  # (old copy, new) whose scripts are the same: its progress moves over
         self.last_followed = []                 # (old copy, new) the old one was replaced by: its marks follow (follows)
         self.last_addons_replaced = []          # held add-ons that gave way to one of another title
+        self.last_addons_added = 0              # (0 too when nothing goes in: the notice counted the last import's)
+        self.last_addons_left = []              # titles of the add-ons left out for not looking like an update (_doubtful)
         self._importing_manifests = {}          # add-on id -> the manifest of one this import brings (_addon_entry)
         records = {e['id']: e for e in self.episodes if e['id'] not in drop}
         addons = {a['addon']: a for a in self.addons}
@@ -1968,6 +1970,8 @@ class ContentLibrary:
                     return True
                 if replace_addons is None:
                     doubted.extend(pairs)
+                elif addon['title'] not in self.last_addons_left:
+                    self.last_addons_left.append(addon['title'])
                 return False
             listed = {record['id'] for record in self.episodes}     # in the library before this batch
             for data, name, source in episodes:
