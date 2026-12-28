@@ -13,6 +13,8 @@ import difflib
 import re
 import struct
 
+from exp_runtime.episode_languages import latin1
+
 LANGUAGES = ('fr', 'it', 'de', 'es')
 FOOTBALL = {0: 'en', 1: 'fr', 2: 'it', 3: 'de', 4: 'es'}          # Football Season, one language an overlay
 CLASSICS = (5, 6, 7, 8, 9, 10, 11)
@@ -213,9 +215,6 @@ def _merge(copies):
 
 # ---------- the translation table ----------
 
-# The DSi's text is Windows-1252; the engine's is Latin-1 (owner, 2026-11-15, decision 9: oe and ...).
-LATIN1 = {'œ': 'oe', 'Œ': 'OE', '…': '...', '’': "'", '‘': "'", '“': '"', '”': '"',
-          '–': '-', '—': '-', '€': 'EUR'}
 GAMETEXT = 0x6E46752F                   # Rom_2D.urf's per-locale menu text
 GAMETEXT_LOCALES = {'en': 1, 'fr': 3, 'it': 4, 'de': 2, 'es': 0}     # the archive's locale order (Spanish first)
 CHOOSE = 'Make your choice!'
@@ -231,12 +230,6 @@ def grid_letters(text):
     text = text.lower().replace('ß', 'ss').replace('œ', 'oe').replace('æ', 'ae')
     text = ''.join(c for c in unicodedata.normalize('NFKD', text) if not unicodedata.combining(c))
     return text if GRID.fullmatch(text) else None
-
-
-def latin1(text):
-    for character, written in LATIN1.items():
-        text = text.replace(character, written)
-    return text.encode('latin-1', 'replace').decode('latin-1')
 
 
 def norm(text):

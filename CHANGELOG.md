@@ -30,6 +30,8 @@
   when opened again. They start their stories now, from saves already made too.
 - iOS: the app no longer closes when another device drops a connection it is still writing to, as during Sync Devices.
   iOS ends an app for that unless it is told not to; it is an ordinary failed connection now, as on PC and Android.
+- SHS '11 in Italian: 14 lines, in all five stories, stopped the story where they came up. They show now, with nothing to
+  import again.
 - **Sync Devices** from inside a game, to a device without that game: the episodes came, and their saved games were left
   out though the message counted them. They come with the episodes now.
 - **Sync Devices**: pressing a receiver twice while it connected closed the app.
