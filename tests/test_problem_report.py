@@ -1,0 +1,423 @@
+"""Report a Problem (problem_report.py, desktop_report.py, tools/report_relay; ROADMAP 3.82)."""
+import base64
+from concurrent.futures import Future
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+from types import SimpleNamespace
+import unittest
+from unittest import mock
+import urllib.request
+import zipfile
+
+import pygame
+
+from exp_runtime import desktop_report, graphics, problem_report, safety
+from exp_runtime.application import Application
+from exp_runtime.desktop_app_hd import AppScreens
+from exp_runtime.desktop_report import BACK, FIELD, KEY, OK, SEND, SHOT, ReportPage, field_lines
+from exp_runtime.gamepad import key_event
+from exp_runtime.problem_report import LATER, REFUSED, SENT, Outbox, build, outcome, scrubbed, without_names
+from exp_runtime.settings import AppSettings
+
+RELAY = Path(__file__).resolve().parents[1] / 'tools' / 'report_relay'
+
+
+def text(value):
+    return SimpleNamespace(type=pygame.TEXTINPUT, text=value)
+
+
+def stand_in(**more):
+    app = SimpleNamespace(
+        screen='main', game=None, game_title='Surviving High School', state=None, library=None, active=True, viewport=None,
+        window=pygame.Surface((540, 720)), settings=SimpleNamespace(preferences={}, aspect_ratio=None), report_draft='', report=None,
+        menu_frame=lambda: (768, 1024), menu_top_pad=lambda _h: 0, menu_bottom_pad=lambda _h: 0, app_screens=AppScreens(),
+        cancel_pointer=lambda: None, _click_sound=lambda: None, picker_point=lambda pos: pos)
+    vars(app).update(more)
+    return app
+
+
+class ContentsTests(unittest.TestCase):
+    def test_folders_addresses_and_emails_are_taken_out(self):
+        for told in (r'C:\Users\Pat Lee\AppData', 'C:\\\\Users\\\\pat\\\\x', '/home/pat/x', '/Users/pat/Library'):
+            self.assertNotIn('pat', scrubbed(told).lower().replace('pat lee', 'pat'), told)
+        self.assertEqual(scrubbed('to 192.168.1.20:4794 from a.b@c.org'), 'to <address>:4794 from <email>')
+        self.assertEqual(scrubbed('version 1.2.3, 3 of 4'), 'version 1.2.3, 3 of 4')
+
+    def test_typed_names_become_their_keys(self):
+        self.assertEqual(without_names('Pat: hi, Patricia and Pat!', {'Pat': '$USR'}), '$USR: hi, Patricia and $USR!')
+        state = SimpleNamespace(names={'$USR': 'Pat', '$X': ''}, name_sets={'nr': {'$Date': 'Sam'}})
+        self.assertEqual(problem_report.typed_names(state), {'Pat': '$USR', 'Sam': '$Date'})
+
+    def test_the_report_tells_where_the_story_is_without_the_names(self):
+        session = SimpleNamespace(
+            resources=SimpleNamespace(record=dict(titles=['An Episode'], id='ab' * 32, pack_id=5, episode_id=2)), scene=7,
+            pending=SimpleNamespace(name='choice', request=SimpleNamespace(yield_id=12, pc=345)),
+            history=[['line', 'Pat', 'Hello, Zoe'], ['answer', '', 'Go home', [0, 'x', 1, 2]]])
+        state = SimpleNamespace(names={'$USR': 'Pat'}, name_sets={}, dark_mode=True)
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / safety.LOG_NAME).write_text('2026 WARNING Pat at C:\\Users\\pat\\x\n', encoding='utf-8')
+            report = build(stand_in(screen='game', game=SimpleNamespace(session=session, error='Broke'), state=state), folder, ' It froze ')
+        self.assertEqual(report['comment'], 'It froze')
+        self.assertEqual((report['story']['episode'], report['story']['scene'], report['story']['pc'], report['story']['error']),
+                         ('An Episode', 7, 345, 'Broke'))
+        self.assertEqual(report['story']['history'], ['$USR: Hello, Zoe', '> Go home'])
+        self.assertEqual(report['options'], {'dark_mode': True})
+        self.assertNotIn('Pat', json.dumps(report))
+        self.assertNotIn('picture', report)
+
+    def test_a_report_is_made_when_everything_is_broken(self):
+        class Broken:
+            def __getattr__(self, name):
+                raise RuntimeError(name)
+        with tempfile.TemporaryDirectory() as folder:
+            report = build(SimpleNamespace(game=Broken(), library=None, state=None), folder, 'x')
+        self.assertEqual((report['comment'], report['story'], report['log']), ('x', {}, ''))
+
+    def test_only_the_logs_end_goes_from_a_whole_line(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / safety.LOG_NAME).write_text('\n'.join(f'line {n}' for n in range(2000)), encoding='utf-8')
+            end = problem_report.log_end(folder, 500)
+        self.assertTrue(end.startswith('line ') and end.endswith('line 1999'))
+        self.assertLess(len(end), 500)
+
+    def test_a_copy_has_the_words_and_the_picture(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = build(stand_in(), folder, 'It froze', b'\xff\xd8\xffpicture')
+            with zipfile.ZipFile(problem_report.save_copy(report, Path(folder) / 'Backups')) as archive:
+                self.assertEqual(archive.read('screen.jpg'), b'\xff\xd8\xffpicture')
+                self.assertIn('It froze', archive.read('report.txt').decode())
+
+
+class OutboxTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'reports'
+        self.sent = []
+
+    def outbox(self, *statuses, address='https://relay'):
+        replies = list(statuses)
+
+        def transport(_address, body):
+            self.sent.append(json.loads(body)['id'])
+            future = Future()
+            future.set_result(replies.pop(0))
+            return future
+        return Outbox(self.folder, address, transport)
+
+    def report(self, n=0):
+        return dict(id=f'{n:032x}', time=f'2026-12-28T10:00:{n:02d}Z')
+
+    def settle(self, outbox):
+        for _ in range(8):
+            outbox.tick()
+
+    def test_a_reply_says_what_becomes_of_the_report(self):
+        self.assertEqual([outcome(s) for s in (200, 201, 400, 413, 429, 500, 503, None)],
+                         [SENT, SENT, REFUSED, REFUSED, LATER, LATER, LATER, LATER])
+
+    def test_a_taken_report_is_deleted_and_one_written_offline_goes_at_the_next_start(self):
+        outbox = self.outbox(None)
+        outbox.submit(self.report(1))
+        self.settle(outbox)
+        self.assertEqual(outbox.outcomes, {self.report(1)['id']: LATER})
+        self.assertEqual(len(outbox.waiting()), 1)
+        again = self.outbox(201)
+        again.start()
+        self.settle(again)
+        self.assertEqual(self.sent, [self.report(1)['id']] * 2)
+        self.assertEqual(again.waiting(), [])
+
+    def test_one_that_cannot_go_leaves_the_others_for_another_time(self):
+        for n in range(3):
+            self.outbox().submit(self.report(n))
+        outbox = self.outbox(429)
+        outbox.start()
+        self.settle(outbox)
+        self.assertEqual((len(self.sent), len(outbox.waiting())), (1, 3))
+
+    def test_a_refused_report_is_not_sent_again(self):
+        outbox = self.outbox(400)
+        outbox.submit(self.report())
+        with self.assertLogs(level='WARNING'):
+            self.settle(outbox)
+        self.assertEqual(outbox.waiting(), [])
+
+    def test_few_are_kept_and_not_for_long(self):
+        outbox = self.outbox(address=None)
+        for n in range(8):
+            outbox.submit(self.report(n))
+        kept = outbox.waiting()
+        self.assertEqual(len(kept), problem_report.KEPT_MOST)
+        self.assertIn(self.report(7)['id'], kept[-1].name)
+        os.utime(kept[0], (1, 1))
+        outbox.start()
+        self.assertEqual(len(outbox.waiting()), problem_report.KEPT_MOST - 1)
+        self.settle(outbox)
+        self.assertEqual(self.sent, [])                 # (no address: nothing goes anywhere)
+
+    def test_a_host_that_never_answers_is_given_up(self):
+        outbox = Outbox(self.folder, 'https://relay', lambda *_: Future())
+        outbox.submit(self.report())
+        outbox.tick()
+        with mock.patch.object(problem_report.time, 'monotonic', return_value=time.monotonic() + 999):
+            outbox.tick()
+        self.assertEqual(outbox.outcomes, {self.report()['id']: LATER})
+
+
+class PageTests(unittest.TestCase):
+    def setUp(self):
+        pygame.font.init()
+        pygame.display.init()
+        pygame.display.set_mode((540, 720))
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.transport = mock.Mock(side_effect=lambda *_: self.reply)
+        self.reply = Future()
+        self.enterContext(mock.patch.multiple(pygame.key, start_text_input=mock.DEFAULT, stop_text_input=mock.DEFAULT))
+
+    def page(self, *, touch=False, pad=False, address='https://relay', **more):
+        self.enterContext(mock.patch.object(graphics, 'touch_screen', touch))
+        self.app = stand_in(backup_folder=lambda: self.folder / 'Backups', folder_text=str, **more)
+        page = self.app.report = ReportPage(self.app, Outbox(self.folder / 'reports', address, self.transport), self.folder, pad=pad)
+        page.tick(1000)
+        page.draw()
+        return page
+
+    def tap(self, page, command):
+        rect = next(rect for rect, found in page.buttons if found == command)
+        for kind in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+            page.event(SimpleNamespace(type=kind, pos=rect.center, button=1))
+        page.draw()
+
+    def test_typing_and_send_then_thank_you(self):
+        page = self.page()
+        page.event(text('It froze'))
+        self.tap(page, (SEND,))
+        page.outbox.tick()
+        page.tick(16)
+        self.assertEqual(page.stage, 'sending')
+        body = json.loads(self.transport.call_args.args[1])
+        self.assertEqual(body['comment'], 'It froze')
+        self.assertTrue(base64.b64decode(body['picture']).startswith(b'\xff\xd8\xff'))
+        self.reply.set_result(201)
+        page.outbox.tick()
+        page.tick(16)
+        self.assertEqual((page.stage, page.text), ('done', desktop_report.SENT))
+        page.draw()
+        self.tap(page, (OK,))
+        self.assertIsNone(self.app.report)
+
+    def test_offline_it_is_kept_and_a_copy_can_be_saved(self):
+        page = self.page()
+        self.tap(page, (SEND,))
+        self.reply.set_result(None)
+        page.outbox.tick()
+        page.outbox.tick()
+        page.tick(16)
+        self.assertEqual(page.text, desktop_report.LATER)
+        page.draw()
+        self.tap(page, ('copy',))
+        self.assertEqual(len(list((self.folder / 'Backups').glob('Problem Report *.zip'))), 1)
+        self.assertEqual(len(page.outbox.waiting()), 1)
+
+    def test_with_no_service_the_button_saves_a_copy(self):
+        page = self.page(address=None)
+        self.tap(page, (SEND,))
+        self.assertTrue(page.text.startswith('Saved as'))
+        self.transport.assert_not_called()
+
+    def test_the_picture_can_be_left_out(self):
+        page = self.page()
+        self.tap(page, (SHOT,))
+        self.assertFalse(page.with_picture)
+        self.assertNotIn('picture', page.made())
+
+    def test_a_comment_not_sent_is_there_the_next_time(self):
+        page = self.page()
+        page.event(text('Half a'))
+        self.tap(page, (BACK,))
+        self.assertIsNone(self.app.report)
+        self.assertEqual(self.app.report_draft, 'Half a')
+
+    def test_a_phones_keyboard_waits_for_a_tap_and_enter_puts_it_away(self):
+        page = self.page(touch=True)
+        self.assertFalse(page.typing)
+        self.tap(page, (FIELD,))
+        page.tick(16)
+        pygame.key.start_text_input.assert_called()
+        self.assertNotIn((SHOT,), [command for _, command in page.buttons])     # (the field and the buttons alone)
+        self.assertLess(max(rect.bottom for rect, _ in page.buttons), 1024 * .45)
+        page.event(key_event(pygame.K_RETURN))
+        self.assertFalse(page.typing)
+
+    def test_a_computers_enter_is_a_new_line_and_the_arrows_reach_send(self):
+        page = self.page()
+        page.event(text('a'))
+        page.event(key_event(pygame.K_RETURN))
+        page.event(text('b'))
+        self.assertEqual(page.draft, 'a\nb')
+        for _ in range(3):
+            page.event(key_event(pygame.K_DOWN))
+            if page.focus == (SEND,):
+                break
+        page.event(text('typed on a button'))
+        self.assertEqual(page.draft, 'a\nb')
+        page.event(key_event(pygame.K_DOWN))
+        self.assertEqual(page.focus, (SEND,))
+        page.event(key_event(pygame.K_RETURN))
+        self.assertEqual(page.stage, 'sending')
+
+    def test_a_controller_types_on_the_drawn_keys(self):
+        page = self.page(touch=True, pad=True)
+        self.assertEqual(page.focus, (SEND,))
+        while page.focus != (FIELD,):
+            page.event(key_event(pygame.K_UP, 1))
+        page.event(key_event(pygame.K_RETURN, 0))
+        page.draw()
+        self.assertTrue(any(command[0] == KEY for _, command in page.buttons))
+        page.event(key_event(pygame.K_RETURN, 0))
+        page.event(key_event(pygame.K_RETURN, 0))
+        self.assertEqual(page.draft, 'Qq')
+        page.event(key_event(pygame.K_ESCAPE, 1))
+        self.assertIsNone(page.keyboard)
+        self.assertIs(self.app.report, page)
+        page.event(key_event(pygame.K_ESCAPE, 1))
+        self.assertIsNone(self.app.report)
+
+    def test_a_story_that_cannot_be_drawn_still_opens_the_page(self):
+        game = SimpleNamespace(snapshot=mock.Mock(side_effect=RuntimeError('art')), session=None)
+        with self.assertLogs(level='WARNING'):
+            page = self.page(screen='game', game=game)
+        self.assertIsNotNone(page.picture)              # (the window as it was)
+
+    def test_every_size_fits_the_shortest_frame(self):
+        from exp_runtime import menu_text
+        self.addCleanup(menu_text.set_size, 'normal')
+        for size in menu_text.SIZES:
+            menu_text.set_size(size)
+            for touch in (False, True):
+                page = self.page(touch=touch)
+                for stage in ('write', 'later'):
+                    if stage == 'later':
+                        page.finish('done', desktop_report.LATER, copy=True)
+                        page.draw()
+                    self.assertTrue(all(0 <= rect.top and rect.bottom <= 1024 for rect, _ in page.buttons), (size, stage))
+
+    def test_the_fields_lines_keep_spaces_and_break_long_words(self):
+        self.assertEqual(field_lines('ab  cd', len, 9), ['ab  cd'])
+        self.assertEqual(field_lines('ab cd ef', len, 5), ['ab cd', 'ef'])
+        self.assertEqual(field_lines('abcdefgh ', len, 3), ['abc', 'def', 'gh '])
+        self.assertEqual(field_lines('a\n', len, 5), ['a', ''])
+
+
+class MenuTests(unittest.TestCase):
+    def test_the_older_pause_menu_has_it_too(self):
+        from exp_runtime.desktop import Desktop
+        desktop = SimpleNamespace(
+            pause_renderer=mock.Mock(), canvas=None, on_menu_page=None, on_main_menu=None, press=SimpleNamespace(pressed=None),
+            menu_focus=None, pause_elapsed_ms=0, pause_closing=False, skip_ahead_on=False, _undo_ready=lambda: False,
+            message_until=0, on_report=None)
+        desktop.pause_renderer.draw.return_value = []
+        for desktop.on_report, offered in ((None, False), (lambda: None, True)):
+            Desktop._draw_menu(desktop)
+            rows = desktop.pause_renderer.draw.call_args.kwargs['extra_entries']
+            self.assertEqual(('Report a Problem', ('report',)) in rows, offered)
+
+    def test_each_menu_offers_it_where_its_host_can_open_it(self):
+        from exp_runtime.desktop_app_hd import AppOptionsMenu
+        pygame.font.init()
+        pygame.display.init()
+        pygame.display.set_mode((540, 720))
+        for screen, flag in (('pause', 'report_row'), ('help', 'report_help'), ('options', 'report_options')):
+            for settings, offered in (({flag: True}, True), ({}, False)):
+                menu = AppOptionsMenu()
+                menu.state.screen = screen
+                _, buttons = menu.layout(dict(settings, music=True, music_volume=1, sound=True, sound_volume=1, vibration=True))
+                self.assertEqual(('report',) in [command for _, command in buttons], offered, screen)
+
+    def test_the_open_page_takes_the_input(self):
+        page = mock.Mock()
+        app = SimpleNamespace(report=page, screen='main')
+        event = SimpleNamespace(type=pygame.TEXTINPUT, text='x')
+        with mock.patch('exp_runtime.desktop_choice.note_input'), mock.patch.object(Application, 'is_fullscreen_key', return_value=False):
+            Application.handle_event(app, event)
+        page.event.assert_called_once_with(event)
+
+    def test_the_hidden_address_is_a_secure_one_or_this_computers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            for value, kept in (('https://x', 'https://x'), ('http://127.0.0.1:9', 'http://127.0.0.1:9'), ('', ''),
+                                ('http://x', None), (5, None)):
+                path.write_text(json.dumps(dict(version=1, report_address=value)), encoding='utf-8')
+                self.assertEqual(AppSettings(path).report_address, kept)
+
+
+@unittest.skipUnless(shutil.which('node') and RELAY.is_dir(), 'needs Node and tools/report_relay')
+class RelayTests(unittest.TestCase):
+    """tools/report_relay/worker.js with a stand-in GitHub (stand_in.mjs)."""
+
+    def start(self, mode=''):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        relay = subprocess.Popen([shutil.which('node'), str(RELAY / 'stand_in.mjs'), str(self.folder), '0', mode],
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+
+        def stop():
+            relay.kill()
+            relay.wait()
+            relay.stdout.close()
+        self.addCleanup(stop)
+        self.address = f'http://127.0.0.1:{int(relay.stdout.readline())}/'
+
+    def send(self, report):
+        body = report if isinstance(report, bytes) else json.dumps(report).encode()
+        return problem_report.post(self.address, body).result(timeout=20)
+
+    def report(self, comment='It froze', **more):
+        pygame.display.init()
+        with tempfile.TemporaryDirectory() as folder:
+            return dict(build(stand_in(), folder, comment, b'\xff\xd8\xff' + b'p' * 3000), **more)
+
+    def issues(self):
+        return [json.loads(path.read_text(encoding='utf-8')) for path in sorted(self.folder.glob('issue*.json'))]
+
+    def test_a_report_becomes_an_issue_with_its_picture_once(self):
+        self.start()
+        report = self.report('It froze @someone `x` ```\n# big')
+        self.assertEqual(self.send(report), 201)
+        self.assertEqual(self.send(report), 200)        # (its first reply lost: not a second issue)
+        issue, = self.issues()
+        self.assertEqual(issue['title'], 'Surviving High School: It froze someone x big')
+        self.assertIn('````text\nIt froze @someone `x` ```\n# big\n````', issue['body'])
+        self.assertIn(f'{report["id"]}.jpg?raw=true', issue['body'])
+        self.assertEqual(issue['labels'][0], 'Surviving High School')
+        self.assertEqual((self.folder / 'picture.jpg').read_bytes(), b'\xff\xd8\xff' + b'p' * 3000)
+
+    def test_junk_and_too_many_are_turned_away(self):
+        self.start()
+        self.assertEqual([self.send(junk) for junk in (b'x', b'null', b'{}', b'{"v":1,"id":"../../x"}')], [400] * 4)
+        self.assertEqual(self.send(b'"' + b'x' * 1_600_000 + b'"'), 413)
+        self.assertEqual([self.send(self.report()) for _ in range(7)], [201] * 6 + [429])
+        self.assertEqual(len(self.issues()), 6)
+
+    def test_closed_or_github_down_the_app_keeps_it(self):
+        for mode, status in (('closed', 503), ('github-down', 502)):
+            self.start(mode)
+            self.assertEqual(self.send(self.report()), status)
+            self.assertEqual(outcome(status), LATER)
+
+    def test_a_picture_that_cannot_be_kept_does_not_lose_the_report(self):
+        self.start('no-pictures')
+        self.assertEqual(self.send(self.report()), 201)
+        self.assertIn('picture could not be kept', self.issues()[0]['body'])
+
+    def test_a_visitor_sees_a_line(self):
+        self.start()
+        with urllib.request.urlopen(self.address, timeout=20) as reply:
+            self.assertEqual(reply.status, 200)
+
+
+if __name__ == '__main__':
+    unittest.main()

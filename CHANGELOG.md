@@ -23,6 +23,11 @@
   Type part of a title, or a few words from it; capitals, accents and punctuation don't matter. What matches stays under its
   own headings, in the list's sort. The x or Back brings the whole list back where it was. F opens it on a keyboard, and
   Back / View / Share on a controller, which types on the on-screen keyboard.
+- **Report a Problem** (a story's pause menu, a game's Help & About, the game chooser's Options, and "Playback paused"): write what
+  went wrong, if you like, and press Send. A picture of the screen, the app's version and log, your device's model, your settings
+  and where you are in the story go with it, so there's nothing to look up. Tap the picture to leave it out. Names you typed are
+  taken out of the rest, and nothing is ever sent without Send. With no connection the app keeps the report and sends it at a
+  later start.
 - **Edit Names** (Options › Data Management › Progress): the names you've typed that a game's other episodes use, such as
   The New Girl's or High School Story's player, listed with what each is now. Change one there instead of replaying the
   episode that asks; a paused story uses it from its next line. Each game has its own list, and a controller types with the

@@ -314,6 +314,7 @@ class AppOptions:
             if len(games) > 1:
                 settings['delete_libraries'] = True
             settings['sync_send'] = True
+        settings['report_options'] = True
         # Receiving needs no library: a game the sender has comes whole (owner, 2026-10-30).
         settings['sync_receive'] = True
         if getattr(app, 'sync', None) is not None:
@@ -366,6 +367,8 @@ class AppOptions:
         elif kind == 'pause_back':
             if self.menu.back():
                 app.back()                              # past Options: back to the chooser
+        elif kind == 'report':
+            app.open_report()
         elif kind == 'pause_toggle' and command[1].startswith('sync_'):
             app.sync_flow().toggle(command[1])          # Sync's send page: what goes (not a saved option)
         elif kind == 'pause_toggle':

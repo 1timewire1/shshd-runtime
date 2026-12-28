@@ -87,11 +87,13 @@ class Host:
         install_log(self.directory)
         self.update_future = None
         self.update_request = None
+        self.report_future = self.report_request = None
         settings = (Path(library_root).parent if library_root is not None else self.directory / APP_NAME) / 'settings.json'
         # can_quit=False: an iOS app cannot quit or update itself, so the update offer only informs (an OK).
         self.app = Application(file_picker=self.pick, library_root=library_root, url_opener=self.open_url,
                                can_quit=False, settings_path=settings, update_fetcher=self.fetch_release,
                                check_updates=check_updates)
+        self.app.data_folder, self.app.report_transport = self.directory, self.post_report
         self.encoder = FrameEncoder()
         self.picker = None
         self.url = None
@@ -124,6 +126,8 @@ class Host:
                 if not self._stale_drag(event):
                     continue  # A touch begun on an expired timed choice cannot answer its successor.
             self._event(event)
+            if self.app.report is not None and self.app.input_token() == token:
+                continue                            # (its field takes every queued letter)
             if self.app.input_token() != token:
                 break
             if screen == 'game' and self.app.game.screen_token != self.app.game._screen_token():
@@ -183,6 +187,13 @@ class Host:
         self.update_request = dict(url=RELEASE_API, headers=REQUEST_HEADERS,
                                    timeout=TIMEOUT, max_bytes=MAX_RESPONSE)
         return self.update_future
+
+    def post_report(self, address, body):
+        """Report a Problem's sending (problem_report.post's part): the host's URLSession, a Future of the reply's status."""
+        from ..problem_report import HEADERS, TIMEOUT
+        self.report_future = Future()
+        self.report_request = dict(url=address, headers=HEADERS, timeout=TIMEOUT, body=body.decode('utf-8'))
+        return self.report_future
 
     def _event(self, event):
         b = self.backend
@@ -272,6 +283,9 @@ class Host:
     def typed_text(self):
         """The name typed so far while the name entry is up (Swift's keyboard greys its Done key while it is empty,
         as SHS HD's UITextView did with `enablesReturnKeyAutomatically`), else None."""
+        report = getattr(self.app, 'report', None)
+        if report is not None:
+            return report.draft                         # (Report a Problem's field)
         game = self.app.game if self.app.screen == 'game' else None
         action = game.session.pending if game is not None else None
         pages = getattr(getattr(self.app, 'shell', None), '__dict__', {}).get('_name_pages')
@@ -447,6 +461,10 @@ class Host:
             if self.update_future is not None and not self.update_future.done():
                 self.update_future.set_result(message.get('payload'))
             self.update_future = None
+        elif operation == 'report_result':
+            if self.report_future is not None and not self.report_future.done():
+                self.report_future.set_result(message.get('status'))
+            self.report_future = None
         elif operation == 'memory':
             # iOS says memory is short, before it closes the app (it did three times: previews, skins, line counts).
             logging.warning('iOS memory warning: the kept pictures are let go')
@@ -511,6 +529,7 @@ class Host:
         update_request, self.update_request = self.update_request, None
         if self.update_future is None or self.update_future.cancelled():
             update_request = None
+        report_request, self.report_request = self.report_request, None
         game = self.app.game if self.app.screen == 'game' else None
         pending = game.session.pending if game else None
         if (operation.startswith('verify_') and verification.get('verification_check')
@@ -524,11 +543,11 @@ class Host:
             verification['verify_effect_audio'] = game.sound_players[-1][1].channel
         return dict(verification, status='ok', frame=frame, audio=audio, keyboard=self.backend.keyboard, picker=picker, open_url=url,
                     vibrations=vibrations,
-                    update_request=update_request,
+                    update_request=update_request, report_request=report_request,
                     generation=self.generation,
                     scrollable=self.app.screen in ('episodes', 'browser') or bool(game and game.max_scroll),
                     controls=self.controls(),
-                    alert=game.input_alert() if game is not None else None,
+                    alert=game.input_alert() if game is not None and self.app.report is None else None,
                     text=self.typed_text(),
                     busy=self.app.busy, screen=self.app.screen, game=self.app.selected_game,
                     pending=pending.name if pending else None, scene=game.session.scene if game else None,

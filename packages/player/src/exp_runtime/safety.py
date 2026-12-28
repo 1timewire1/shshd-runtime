@@ -6,7 +6,8 @@ into the app through Application.guarded, which shows a message, or stops the st
 keeps the app open. The error itself goes to the log, with where it happened.
 
 The log is one file in the app's data folder (iOS: its Documents, which the Files app shows): warnings and errors only.
-It can hold the names of episodes and files, so it stays on the device; nothing sends it anywhere."""
+It can hold the names of episodes and files, so it stays on the device: only Report a Problem's Send (problem_report.py), pressed
+by the player, passes its end on, with the user's folders taken out."""
 import logging
 from pathlib import Path
 import sys
@@ -16,8 +17,8 @@ LOG_NAME = 'shshd-runtime.log'
 LOG_LIMIT = 2 * 1024 * 1024
 
 # What the player reads. The error's own words go to the log.
-UNEXPECTED = "Something went wrong, and that didn't finish. The details are in the app's log file."
-RESCUED = "Something went wrong with that screen, so the app came back here. The details are in the app's log file."
+UNEXPECTED = "Something went wrong, and that didn't finish. You can tell us with Report a Problem."
+RESCUED = "Something went wrong with that screen, so the app came back here. You can tell us with Report a Problem, in Options."
 STORY_STOPPED = "Something went wrong, and the story can't go on from here."
 STORY_KEPT = 'Nothing you saved is lost: from the Main Menu, Continue goes back to your last save.'
 

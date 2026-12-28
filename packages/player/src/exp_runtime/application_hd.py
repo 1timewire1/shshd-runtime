@@ -486,6 +486,7 @@ class HdShell:
         for key in ('add_episodes', 'open_library', 'library_info', 'storage', 'verify_library', 'reset_names',
                     'delete_saves', 'reset_settings', 'back_up', 'restore', 'sync_send', 'sync_receive') + EPISODE_LISTS:
             settings[key] = True
+        settings['report_help'] = True
         if self.name_pages().names():
             settings['edit_names'] = True               # (a game with names the player typed for its other episodes)
         if self.app.game_view is not None:
@@ -1073,6 +1074,8 @@ class HdShell:
             self.name_pages().open()
         elif kind == 'pause_action' and str(command[1]).startswith(('name:', 'name_save')):
             self.name_pages().command(command[1])
+        elif kind == 'report':
+            self.app.open_report()
         elif kind == 'name_key':
             self.name_pages().press(command[1])
         elif kind == 'name_field':

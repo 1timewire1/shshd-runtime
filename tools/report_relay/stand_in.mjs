@@ -1,0 +1,39 @@
+// The relay (worker.js) run on this computer, with a stand-in GitHub that keeps what it is sent in a folder: for the tests and for
+// trying the app's Send without the real service.   node stand_in.mjs FOLDER [PORT] [closed|github-down|no-pictures]
+import { createServer } from 'node:http'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import worker from './worker.js'
+
+const [folder, port = '0', mode = ''] = process.argv.slice(2)
+mkdirSync(folder, { recursive: true })
+const kept = new Map(), limits = { get: async key => kept.get(key) ?? null, put: async (key, value) => { kept.set(key, value) } }
+let issues = 0
+
+const read = async request => { const parts = []; for await (const part of request) parts.push(part); return Buffer.concat(parts) }
+const listen = (handle, at) => new Promise(done => { const server = createServer(handle).listen(at, '127.0.0.1', () => done(server.address().port)) })
+
+const api = await listen(async (request, response) => {
+  const body = JSON.parse(await read(request))
+  const answer = (status, data) => { response.writeHead(status, { 'content-type': 'application/json' }); response.end(JSON.stringify(data)) }
+  if (request.headers.authorization !== 'Bearer stand-in') return answer(401, {})
+  if (mode === 'github-down') return answer(500, {})
+  const picture = request.url.match(/\/contents\/(pictures\/.*)$/)
+  if (picture) {
+    if (mode === 'no-pictures') return answer(409, {})
+    writeFileSync(join(folder, 'picture.jpg'), Buffer.from(body.content, 'base64'))
+    return answer(201, { content: { html_url: `https://github.com/${request.url.split('/').slice(2, 4).join('/')}/blob/main/${picture[1]}` } })
+  }
+  issues += 1
+  writeFileSync(join(folder, `issue${issues}.json`), JSON.stringify(body))
+  answer(201, { number: issues })
+}, 0)
+
+const env = { LIMITS: limits, GITHUB_TOKEN: 'stand-in', GITHUB_API: `http://127.0.0.1:${api}`, CLOSED: mode === 'closed' ? 'yes' : '' }
+const relay = await listen(async (request, response) => {
+  const body = await read(request)
+  const answer = await worker.fetch(new Request('http://relay' + request.url,
+    { method: request.method, headers: request.headers, body: request.method === 'POST' ? body : undefined }), env)
+  response.writeHead(answer.status); response.end(await answer.text())
+}, Number(port))
+console.log(relay)

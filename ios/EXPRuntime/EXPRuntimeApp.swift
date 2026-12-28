@@ -931,6 +931,9 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
                     if let request = result["update_request"] as? [String: Any] {
                         self.fetchRelease(request)
                     }
+                    if let request = result["report_request"] as? [String: Any] {
+                        self.sendReport(request)
+                    }
                     if self.verifying && result["status"] as? String == "passed" { self.verifyPresentation(result) }
                     if self.verifying && operation["operation"] as? String != "verify" {
                         if let check = result["verification_check"] as? String {
@@ -1020,6 +1023,33 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
                 guard let self = self, !self.failed else { return }
                 self.requests.append(result)
             }
+        }.resume()
+    }
+
+    // Report a Problem's Send (problem_report.py): the report goes to the project's relay, and the reply's status back.
+    private func sendReport(_ parameters: [String: Any]) {
+        let finish: (Int?) -> Void = { [weak self] status in
+            DispatchQueue.main.async {
+                guard let self = self, !self.failed else { return }
+                self.requests.append(["operation": "report_result", "status": status.map { $0 as Any } ?? NSNull()])
+            }
+        }
+        guard let address = parameters["url"] as? String, let url = URL(string: address), url.scheme == "https",
+              let body = parameters["body"] as? String else { finish(nil); return }
+        let timeout = Double(parameters["timeout"] as? Int ?? 25)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = timeout
+        configuration.timeoutIntervalForResource = timeout
+        let session = URLSession(configuration: configuration)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        request.httpMethod = "POST"
+        request.httpBody = Data(body.utf8)
+        for (key, value) in parameters["headers"] as? [String: String] ?? [:] {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+        session.dataTask(with: request) { _, response, _ in
+            session.finishTasksAndInvalidate()
+            finish((response as? HTTPURLResponse)?.statusCode)
         }.resume()
     }
 

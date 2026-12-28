@@ -55,6 +55,8 @@ class AppSettings:
         self.hint_worker = None
         # Hidden (owner, 2026-12-26): the chooser's Mini-Games, left out of v1.2.3 (mini_games.py)
         self.mini_games = False
+        # Hidden (2026-12-28, for tests): where Report a Problem sends, in place of problem_report.REPORT_ADDRESS; '' nowhere
+        self.report_address = None
         # The chooser's All Episodes list's sort (ROADMAP 3.68; episode_sorting.ALL_EPISODES_SORTS), None for By Game (0462cfc4)
         self.all_episodes_sort = None
         try:
@@ -110,6 +112,9 @@ class AppSettings:
         if type(data.get('test_channel')) is int and 1024 <= data['test_channel'] <= 65535:
             self.test_channel = data['test_channel']
         self.mini_games = data.get('mini_games') is True
+        address = data.get('report_address')
+        if isinstance(address, str) and (not address or address.startswith(('https://', 'http://127.0.0.1'))):
+            self.report_address = address
         if data.get('hint_worker') in ('touch', 'frames'):
             self.hint_worker = data['hint_worker']
         from .episode_sorting import ALL_EPISODES_SORTS
@@ -222,6 +227,8 @@ class AppSettings:
             values['hint_worker'] = self.hint_worker        # (hidden: kept as it was)
         if self.mini_games:
             values['mini_games'] = True                     # (hidden: kept as it was)
+        if self.report_address is not None:
+            values['report_address'] = self.report_address  # (hidden: kept as it was)
         if self.all_episodes_sort is not None:
             values['all_episodes_sort'] = self.all_episodes_sort
         values.update(changes)

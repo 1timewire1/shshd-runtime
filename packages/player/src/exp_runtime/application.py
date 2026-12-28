@@ -4,6 +4,7 @@ The executable starts here with no game data. A host supplies graphics/input
 primitives; imports run on a worker and publish a validated library atomically.
 """
 import argparse
+import functools
 import json
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
@@ -50,7 +51,7 @@ from .runtime import NewerSaveError, SaveError, Session
 from .settings import AppSettings
 from . import frame_shape
 from . import dark_mode
-from . import mini_games, safety
+from . import mini_games, problem_report, safety
 from . import menu_text
 from . import text_size
 from . import motion as ui_motion
@@ -324,6 +325,12 @@ class Application:
     _menu_job = None        # the song being decoded: dict(done, sound, error), until _collect_menu_music takes it
     ui_sounds = None        # the selected game's interface sounds (ui_sound.py), loaded on first use
     end_record = None
+    report = None           # Report a Problem's page (desktop_report.ReportPage) while it is open, over whatever was
+    report_draft = ''       # a comment typed there and not sent
+    report_transport = None # a host's own way to send one (iOS: a call as problem_report.post's), else that
+    reports_due = False     # whether the reports kept from another time are still to go out (tick)
+    data_folder = None      # the app's data folder where a host has its own, else launcher.user_data_directory's
+    from_pad = False        # whether the last press was a controller's
 
     def __init__(self, directory=None, *, audio=True, game_key=None, file_picker=None,
                  library_root=None, url_opener=None, settings_path=None,
@@ -488,6 +495,35 @@ class Application:
         self.message = ' '.join(filter(None, (self.settings.warning, self.message)))
         if self.check_updates and self.settings.check_for_updates:
             self.updates.start()
+        self.reports_due = self.check_updates
+
+    @functools.cached_property
+    def outbox(self):
+        """The problem reports on their way out (problem_report.Outbox)."""
+        address = self.settings.report_address
+        return problem_report.Outbox(self.report_folder() / 'reports',
+                                     problem_report.REPORT_ADDRESS if address is None else address, self.report_transport)
+
+    def report_folder(self):
+        from .launcher import user_data_directory
+        return Path(self.data_folder or user_data_directory())
+
+    def open_report(self):
+        """Report a Problem (ROADMAP 3.82): its page over what is open, which is as it was once it closes."""
+        if self.report is not None or self.busy:
+            return
+        from .desktop_report import ReportPage
+        page = ReportPage(self, self.outbox, self.report_folder(), pad=self.from_pad)
+        self.cancel_pointer()
+        self.report = page
+
+    def render_report(self):
+        if self.app_screens is None:
+            self.app_screens = AppScreens(self)
+        self.present_frame(self.report.draw(), side_art=False)
+        self.channel_note()
+        with frame_log.section('flip'):
+            flip_frame()
 
     shell_prompt = ()
     prompt_focus = None             # the update prompt's button the arrows highlighted (its command)
@@ -2740,7 +2776,7 @@ class Application:
         return True
 
     def input_token(self):
-        return self.screen, self.message, self.update_prompt
+        return self.screen, self.message, self.update_prompt, self.report is None
 
     @property
     def game_title(self):
@@ -4738,6 +4774,7 @@ class Application:
         self.game.warp_unlocked = (self.state.warp_unlocked
                                    or self.game.session.resources.record.get('builtin') != 'football-star')
         self.game.on_settings = self.save_game_settings
+        self.game.on_report = self.open_report
         self.game.active = self.active
         self.screen, self.history, self.focus = 'game', [], None
         self.autosave_age, self.unsaved_entry = 0, True                      # setAppMode(playing)
@@ -5515,6 +5552,13 @@ class Application:
         if pages is not None:
             pages.tick()                    # Edit Names' field: text input on while it takes it
         Application.search_tick(self)       # an episode list's search field: the same
+        if getattr(self, 'reports_due', False):
+            self.reports_due = False
+            self.outbox.start()             # (written offline: they go out now)
+        if 'outbox' in vars(self):
+            self.outbox.tick()
+        if getattr(self, 'report', None) is not None:
+            self.report.tick(elapsed)
         if self.job and self.job.done():
             job, kind = self.job, self.job_kind
             self.job = self.job_kind = None
@@ -5720,6 +5764,9 @@ class Application:
         self._fade_menu_music()
         if self.app_screens is not None and not AppScreens.handles(self):
             self.app_screens.last = None                # drawn elsewhere: an app screen comes back afresh
+        if self.report is not None:
+            self.render_report()
+            return
         if self.screen == 'game':
             if self.game.session.episode_ended:
                 self.return_to_menu()
@@ -5874,6 +5921,12 @@ class Application:
             if event.type == pygame.WINDOWFOCUSLOST and (self.screen == 'game' or self.paused_menu):
                 self.autosave(screenshot=self.screen == 'game', only_if_unsaved=True)      # applicationWillResignActive: -> SHSEngine::onExit
             self._sync_menu_music()
+        elif self.report is not None:
+            return self.report.event(event)
+        if event.type == pygame.KEYDOWN:
+            self.from_pad = getattr(event, 'controller', None) is not None
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            self.from_pad = False
         if (self.screen != 'game' and self.main_exit_ms is not None and self.transition_source == 'main'
                 and self.transition_age < self.transition_duration):
             return True                     # the Android main rows are still leaving (exp-runtime v0.6.0)

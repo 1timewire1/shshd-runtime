@@ -1623,6 +1623,7 @@ class Desktop:
         return link, probe.episode_exited or (probe.pending is not None and probe.pending.name == 'finished')
 
     link_target = None              # ROADMAP 3.67 (Application.linked_game): (link, episode name) -> what it opens here
+    on_report = None                # Report a Problem's page (Application.open_report), where the host has one
     on_open_game = None             # ...and Application.open_linked_game, which opens it
 
     def _game_link(self, link):
@@ -3314,6 +3315,8 @@ class Desktop:
             # opens took no taps). A stopped story can't be saved, so Save goes; Load is there when a game was kept.
             if self.save_kept():
                 self._button('Load Progress', pygame.Rect(22, 650, 148, 44), ('load',), small=True)
+            if self.on_report is not None:
+                self._button('Report', pygame.Rect(178, 650, 124, 44), ('report',), small=True)
             self._button('Main Menu', pygame.Rect(310, 650, 148, 44), ('main_menu',), small=True)
         else:
             self._button('Save', pygame.Rect(22, 650, 83, 44), ('save',), small=True)
@@ -4998,7 +5001,8 @@ class Desktop:
                                             + ((('Save Progress', ('save',)),)
                                                if self.on_menu_page is not None and self.save_ready() else ())
                                             + ((('Load Progress', ('load',)),)
-                                               if self.on_menu_page is not None and self.save_kept() else ()))
+                                               if self.on_menu_page is not None and self.save_kept() else ())
+                                            + ((('Report a Problem', ('report',)),) if self.on_report is not None else ()))
         self.buttons = [(pygame.Rect(*(round(value * 1.5) for value in rect)), command)
                         for rect, command in buttons]
         if pygame.time.get_ticks() < self.message_until:
@@ -5210,7 +5214,7 @@ class Desktop:
         # leaves Faceplace Ads out).
         resources = getattr(getattr(self, 'session', None), 'resources', None)
         promos = promo_settings(getattr(self, 'skip_promos', ()), shs=resources is None or game_id(resources) != 'cod')
-        return dict(**promos, vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
+        return dict(**promos, **({'report_row': True} if self.on_report is not None else {}), vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
                     aspect_ratio=ASPECT_NAMES[self.aspect_ratio],
                     **(dict(text_size=text_size.NAMES[text_size.size()])
                        if sizable(getattr(getattr(self.session, 'resources', None), 'library', None)) else {}),
@@ -5435,6 +5439,12 @@ class Desktop:
         if kind == 'pause_back':
             self.pause_hd.back()
             self._menu_sound()
+            return
+        if kind == 'report':
+            # (Report a Problem: the app's page over the paused story)
+            if self.on_report is not None:
+                self._menu_sound()
+                self.on_report()
             return
         if kind == 'history':
             # G1 (owner, 2026-11-29): the story's last lines and answers on a text page in the game's own card, newest at

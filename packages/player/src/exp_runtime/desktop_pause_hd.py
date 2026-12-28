@@ -192,6 +192,7 @@ CHECK_UPDATES_LABEL = 'Check for Updates'      # the release check at launch (up
 OPTION_CATEGORIES = (('general', 'General'), ('display', 'Display'), ('reading', 'Reading'), ('sound', 'Sound'),
                      ('controller', 'Controller'), ('aids', 'Play Aids'), ('marks', 'Marks'), ('look', 'Look'),
                      ('addons', 'Add-Ons'), ('data', 'Data Management'))
+REPORT_ROW = ('Report a Problem', ('report',))     # desktop_report.py's page (ROADMAP 3.82)
 OPTION_PAGE_KEYS = {
     'general': ('preferred_language', 'start_in', 'check_updates'),
     'display': ('aspect_ratio', 'dark_mode', 'text_size', 'menu_text_size', 'side_panels', 'backdrop', 'limited_animations',
@@ -1252,6 +1253,7 @@ class HdPauseMenu:
                 if settings.get(flag):
                     entries.append((label, command))
             entries += [(strings[10], ('pause_open', 'options')), (strings[120], ('pause_open', 'help')),
+                        *([REPORT_ROW] if settings.get('report_row') else []),
                         (settings.get('leave_label') or strings[9], ('main_menu',))]     # (an Endless run's: Mini-Games)
             entries += list(host_rows)
             bottom_rule = self.list_page(layer, buttons, strings[8], entries, focus, back=False)
@@ -1259,6 +1261,8 @@ class HdPauseMenu:
             # The categories that have rows here, laid out as Help & About's list is.
             categories = [(label, ('pause_open', 'options:' + category)) for category, label in OPTION_CATEGORIES
                           if self.option_rows(category, settings, strings)]
+            if settings.get('report_options'):
+                categories.append(REPORT_ROW)           # (the chooser's, which has no Help & About)
             bottom_rule = self.list_page(layer, buttons, strings[10], categories, focus)
         elif state.screen == NAME_PAGE and self.entry is not None:
             self.name_page(layer, buttons)
@@ -1442,6 +1446,8 @@ class HdPauseMenu:
                                                    lit=focus == command or self.pressed == command), command))
         elif state.screen == 'help':
             pages = [(self.help_label(page, strings), ('pause_open', page)) for page in self.help_order()]
+            if settings.get('report_help'):
+                pages.append(REPORT_ROW)                # (the main menu's: in a story it's on the pause menu itself)
             bottom_rule = self.list_page(layer, buttons, strings[120], pages, focus)
         else:
             self.text_page(layer, buttons)

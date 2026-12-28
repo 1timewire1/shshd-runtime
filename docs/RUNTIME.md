@@ -543,9 +543,30 @@ error of a type no narrower handler lists becomes a message, or stops the story 
   error goes on and the app ends, logged. Inputs never count: a player may tap a bad row at will.
 - The iOS self-test sets `raise_errors`. The test channel's `state` has `caught`, the number of errors caught so far.
 - `shshd-runtime.log` is in the data folder (iOS: Documents): warnings and errors, 2 MB, the one before kept as
-  `.log.old`. It can name episodes and files; nothing sends it.
+  `.log.old`. It can name episodes and files. Only Report a Problem sends any of it, its end, when the player presses Send.
 
 Keep catching known errors where they happen: the net is for what was missed, and it ends the player's step.
+
+## Report a Problem
+
+`desktop_report.ReportPage` is the app's own page (`Application.open_report`), never a game's look, so it opens when the look or
+the story is what broke. It takes every event while it is open; what is under it stays paused. It opens from a story's pause menu,
+"Playback paused", a game's Help & About and the game chooser's Options.
+
+`problem_report.build` makes the report; a part that can't be read is left out. What goes, only on Send:
+
+- the comment and a picture of the screen (a tap leaves the picture out);
+- the app's version, the device's model and system, the game, the options changed and the add-ons;
+- the story, scene and step, its error, and the last 8 lines shown;
+- the end of the log (40,000 characters).
+
+Folders with an account's name, network addresses and emails are taken out, and names the player typed become their keys
+(`$USR`). The comment goes as written, and a picture can show a typed name.
+
+`Outbox` keeps a report as a file (`reports/` in the data folder) until the relay takes it. One that can't go is tried again at
+the next start: at most 5, for 30 days. `REPORT_ADDRESS` is the relay's address (tools/report_relay); while it is `None` the page
+saves a copy (a zip beside the backups) instead. The app never holds a key. Tests and scripted runs set settings.json's hidden
+`report_address` to a stand-in, or `""` to send nowhere. On iOS Swift sends it (`report_request`, `report_result`).
 
 ### Names, options and their files (this fork, 2026-12-28)
 

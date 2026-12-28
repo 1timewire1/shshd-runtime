@@ -132,6 +132,9 @@ it's done, so real clocks (fades, timers) run as in play.
     delete ID|TITLE             Delete Episodes for one episode, as Data Management does (its saves, screenshots,
                                 previews and Decision Tree too); an id prefix (6+) or a title only one matches
     delete-addon NAME|ID        Delete for one add-on, as Data Management's Add-Ons page does
+    report                      Report a Problem's page opened over the screen; `report type TEXT` into its field, `report
+                                send|picture|copy|ok|back` its buttons (it sends for real, unless settings.json's hidden
+                                `report_address` says where: "" nowhere); its look shows as `state`'s `report`
     memory                      the app process's memory in MB: resident now and its peak (iOS: Jetsam's footprint)
     controllers                 what SDL sees (each joystick, whether a game controller) and the app's controllers:
                                 connected pads, confirm button, buttons held, the last key presses handed on
@@ -746,6 +749,8 @@ class Commands:
             out['page'] = app.app_screens.options.menu.state.screen     # the chooser's Options
         if app.screen == 'games' and hasattr(app, 'games_with_libraries'):
             out['games'] = list(app.games_with_libraries())     # the chooser's games that have a library
+        if getattr(app, 'report', None) is not None:
+            out['report'] = self._report_look()
         picker = getattr(app, 'picker', None)
         if app.screen == 'picker' and picker is not None:
             out['picker'] = dict(style=getattr(app, 'picker_style', None), selected=picker.selected,
@@ -1277,8 +1282,9 @@ class Commands:
         """The open menu page's rows as a player reads them: [dict(label, kind, key, value, command)]: the commands
         its rows send when tapped (desktop_pause_hd.screen_layout)."""
         from .desktop_pause_hd import (DATA_TITLES, HISTORY_LABEL, JOURNAL_LABEL, LOAD_PROGRESS_LABEL, OPTION_CATEGORIES,
-                                       SAVE_PROGRESS_LABEL, SKIP_AHEAD_LABEL, UNDO_LABEL)
+                                       REPORT_ROW, SAVE_PROGRESS_LABEL, SKIP_AHEAD_LABEL, UNDO_LABEL)
         pause, settings, _ = self._menu()
+        report = [dict(label=REPORT_ROW[0], kind='action', key='report', command=REPORT_ROW[1])]
         strings, screen = pause.strings(), pause.state.screen
         rows = []
         if screen == 'pause':
@@ -1292,6 +1298,7 @@ class Commands:
                 if settings.get(flag):
                     entries.append((label, command))
             entries += [(strings[10], ('pause_open', 'options')), (strings[120], ('pause_open', 'help')),
+                        *([REPORT_ROW] if settings.get('report_row') else []),
                         (settings.get('leave_label') or strings[9], ('main_menu',))]
             return [dict(label=str(label), kind='action', key=command[-1], command=command) for label, command in entries]
         if screen == 'help':
@@ -1299,7 +1306,7 @@ class Commands:
             for page in pause.help_order():
                 label = pause.help_label(page, strings)
                 rows.append(dict(label=str(label), kind='page', key=page, command=('pause_open', page)))
-            return rows
+            return rows + (report if settings.get('report_help') else [])
         text = self._page_text(pause, screen)
         if text is not None:
             # A text page (a Help page, Library Info, a Quest Journal entry): its links are its rows.
@@ -1309,7 +1316,7 @@ class Commands:
                 if pause.option_rows(category, settings, strings):
                     rows.append(dict(label=label, kind='page', key='options:' + category,
                                      command=('pause_open', 'options:' + category)))
-            return rows
+            return rows + (report if settings.get('report_options') else [])
         category = (screen if screen in DATA_TITLES or screen in pause.row_pages or screen.startswith('choice:')
                     else screen.split(':', 1)[1])
         for kind, label, key in pause.option_rows(category, settings, strings):
@@ -1736,6 +1743,31 @@ class Commands:
         result = yield from self._settled(0.4)
         return dict(result, search=self._search_look(picker),
                     found=sum(len(row.episodes) for row in self._list_rows(picker)))
+
+    def _report_look(self):
+        page = self.app.report
+        return dict(stage=page.stage, text=page.text or None, comment=page.draft, picture=page.with_picture, typing=page.typing,
+                    keys=page.keyboard is not None, buttons=[command[0] for _, command in page.buttons if command[0] != 'key'],
+                    waiting=len(self.app.outbox.waiting()))
+
+    def do_report(self, rest):
+        """`report [type TEXT | send | picture | copy | ok | back]`: Report a Problem's page (desktop_report.py)."""
+        word, _, text = rest.strip().partition(' ')
+        if self.app.report is None:
+            if word:
+                return dict(ok=False, error='the page is not open: `report` opens it')
+            self.app.open_report()
+            if self.app.report is None:
+                return dict(ok=False, error='the app is busy')
+        elif word == 'type':
+            self.app.handle_event(pygame.event.Event(pygame.TEXTINPUT, text=text))
+        elif word:
+            command = {'picture': 'shot'}.get(word, word)
+            if command not in [name[0] for _, name in self.app.report.buttons if name[0] != 'key']:
+                return dict(ok=False, error=f'no such button now: {word}')
+            self.app.report.command((command,))
+        result = yield from self._settled(0.5)
+        return dict(result, report=self._report_look() if self.app.report is not None else None)
 
     def _all_episodes(self, chooser, rest):
         """`picker` on the chooser's All Episodes (`press All Episodes`; ROADMAP 3.68): its rows (each episode's game and
