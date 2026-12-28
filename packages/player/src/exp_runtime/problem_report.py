@@ -31,7 +31,7 @@ from .app_info import runtime_version
 from .safety import LOG_NAME
 
 # The relay's address, or None while there is none: the page then offers Save a Copy in Send's place.
-REPORT_ADDRESS = None
+REPORT_ADDRESS = 'https://shshd-reports.1timewire1.workers.dev/'      # (None: the page saves a copy instead)
 HEADERS = {'Content-Type': 'application/json', 'User-Agent': 'SHSHD-Runtime-report'}
 TIMEOUT = 25                            # seconds for the whole of one sending
 COMMENT_MOST = 1000                     # characters

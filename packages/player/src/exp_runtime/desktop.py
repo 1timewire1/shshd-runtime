@@ -5214,7 +5214,7 @@ class Desktop:
         # leaves Faceplace Ads out).
         resources = getattr(getattr(self, 'session', None), 'resources', None)
         promos = promo_settings(getattr(self, 'skip_promos', ()), shs=resources is None or game_id(resources) != 'cod')
-        return dict(**promos, **({'report_row': True} if self.on_report is not None else {}), vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
+        return dict(**promos, **({'report_row': True} if getattr(self, 'on_report', None) is not None else {}), vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
                     aspect_ratio=ASPECT_NAMES[self.aspect_ratio],
                     **(dict(text_size=text_size.NAMES[text_size.size()])
                        if sizable(getattr(getattr(self.session, 'resources', None), 'library', None)) else {}),

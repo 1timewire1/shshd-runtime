@@ -1,5 +1,5 @@
 // The relay (worker.js) run on this computer, with a stand-in GitHub that keeps what it is sent in a folder: for the tests and for
-// trying the app's Send without the real service.   node stand_in.mjs FOLDER [PORT] [closed|github-down|no-pictures]
+// trying the app's Send without the real service.   node stand_in.mjs FOLDER [PORT] [closed|no-key|github-down|no-pictures]
 import { createServer } from 'node:http'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -29,7 +29,7 @@ const api = await listen(async (request, response) => {
   answer(201, { number: issues })
 }, 0)
 
-const env = { LIMITS: limits, GITHUB_TOKEN: 'stand-in', GITHUB_API: `http://127.0.0.1:${api}`, CLOSED: mode === 'closed' ? 'yes' : '' }
+const env = { LIMITS: limits, GITHUB_TOKEN: mode === 'no-key' ? '' : 'stand-in', GITHUB_API: `http://127.0.0.1:${api}`, CLOSED: mode === 'closed' ? 'yes' : '' }
 const relay = await listen(async (request, response) => {
   const body = await read(request)
   const answer = await worker.fetch(new Request('http://relay' + request.url,

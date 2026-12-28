@@ -416,7 +416,13 @@ class RelayTests(unittest.TestCase):
     def test_a_visitor_sees_a_line(self):
         self.start()
         with urllib.request.urlopen(self.address, timeout=20) as reply:
-            self.assertEqual(reply.status, 200)
+            self.assertEqual(reply.read(), b'SHSHD Runtime problem reports')
+
+    def test_without_its_key_it_says_so_and_turns_reports_away(self):
+        self.start('no-key')
+        with urllib.request.urlopen(self.address, timeout=20) as reply:
+            self.assertIn(b'(not ready: no GITHUB_TOKEN)', reply.read())
+        self.assertEqual(self.send(self.report()), 503)
 
 
 if __name__ == '__main__':

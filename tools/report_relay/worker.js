@@ -13,9 +13,12 @@ const DAY = 86400
 
 export default {
   async fetch(request, env) {
-    if (request.method === 'GET') return reply(200, 'SHSHD Runtime problem reports')
+    const missing = ['LIMITS', 'GITHUB_TOKEN'].filter(name => !env[name])
+    if (request.method === 'GET') {
+      return reply(200, 'SHSHD Runtime problem reports' + (missing.length ? ` (not ready: no ${missing.join(', no ')})` : ''))
+    }
     if (request.method !== 'POST') return reply(405, 'POST a report')
-    if (env.CLOSED === 'yes' || !env.LIMITS || !env.GITHUB_TOKEN) return reply(503, 'closed')
+    if (env.CLOSED === 'yes' || missing.length) return reply(503, 'closed')
     if (Number(request.headers.get('content-length') || 0) > MOST_BYTES) return reply(413, 'too large')
     const text = await request.text()
     if (text.length > MOST_BYTES) return reply(413, 'too large')

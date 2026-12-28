@@ -5921,7 +5921,7 @@ class Application:
             if event.type == pygame.WINDOWFOCUSLOST and (self.screen == 'game' or self.paused_menu):
                 self.autosave(screenshot=self.screen == 'game', only_if_unsaved=True)      # applicationWillResignActive: -> SHSEngine::onExit
             self._sync_menu_music()
-        elif self.report is not None:
+        elif getattr(self, 'report', None) is not None:
             return self.report.event(event)
         if event.type == pygame.KEYDOWN:
             self.from_pad = getattr(event, 'controller', None) is not None

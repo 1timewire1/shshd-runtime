@@ -290,7 +290,8 @@ class AppScreenTests(unittest.TestCase):
         layer = pygame.Surface((768 * options.menu.scale, 1024 * options.menu.scale), pygame.SRCALPHA)
         options.draw(layer)
         self.assertEqual([c for _, c in options.buttons][:-1], [('pause_open', f'options:{page}') for page in
-                                                                ('general', 'display', 'reading', 'sound', 'aids', 'marks', 'data')])
+                                                                ('general', 'display', 'reading', 'sound', 'aids', 'marks', 'data')]
+                         + [('report',)])
         options.activate(('pause_toggle', 'autoplay'))
         options.activate(('pause_cycle', 'start_in'))
         options.set_volume('music', .25)
