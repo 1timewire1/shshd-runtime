@@ -39,6 +39,24 @@ class HdPauseTests(unittest.TestCase):
         _, buttons = self.menu.layout(self.settings, **kw)
         return buttons
 
+    def test_a_greyed_row_keeps_its_press_and_a_choice_page_its_note(self):
+        # Audit SYNC-9 and UI-5: a newer version's backup says why it can't be restored; Text Size says where a game's own
+        # look keeps its size.
+        self.menu.show_rows('data:restore', 'Restore Progress', [('restore:0', 'Today'), (
+            'restore_newer', 'Tomorrow', 'off', 'Made by a newer version of the app')], 'data:progress')
+        self.menu.slide = None
+        layer, buttons = self.menu.layout(self.settings)
+        self.assertEqual([command for _, command in buttons],
+                         [('pause_action', 'restore:0'), ('pause_action', 'restore_newer'), ('pause_back',)])
+        self.settings['text_size'] = 'Large'
+        self.menu.state = type(self.menu.state)()
+        self.menu.state.screen = 'choice:text_size'
+        plain = self.commands()
+        self.settings['text_size_note'] = 'Two lines about the look. ' * 3
+        noted = self.commands()
+        self.assertEqual([command for _, command in noted], [command for _, command in plain])
+        self.assertGreater(noted[0][0].y, plain[0][0].y)            # (the note is over the rows)
+
     def test_an_add_on_games_rows_are_on_its_add_ons_and_title_music_on_look(self):
         # Owner, 2026-11-28 (C2_DECISIONS.md second pass 5): Per-Game Settings is retired. SHS and CoD have no Add-Ons; an
         # add-on game's Options hold its own rows there (`addon_game`), and Title Screen Music is on Extras. A choice page

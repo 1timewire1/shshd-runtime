@@ -964,5 +964,5 @@ class AddonFolder:
         out = Path(out) if out is not None else self.path.parent / f'{self.addon_id}.exp'
         self.pack(write_to=out)
         with ContentLibrary(Path(library_root)) as library:
-            library.add_episodes([out])
+            library.add_episodes([out], replace_addons=True)      # (the maker's own, renamed maybe)
         return out

@@ -937,7 +937,7 @@ CoD's colours (`cod/hd_art.positional_frames`).
     story tree is still locked (owner, 2026-10-29): an action row that clears the lock Football Season clears, shows
     the app's own notice (menu 29, "Options Unlocked", string 272, zooming in) and then is gone. Finishing Football Season shows the same
     notice when the main menu next comes up, as `SHSEngine::setAppMode` does (flag +0x6490b).
-  - **Controller** (while one is connected): Confirm Button and Word Grid Controls.
+  - **Controller** (while one is connected): Confirm Button (Automatic, Bottom or Right) and Word Grid Controls.
   - **Add-Ons** (only in an add-on game opened from the game chooser: its own rows, such as Dim Backdrops, 4:3 Layout,
     Power-Ups and Round Style). Story UI (Off, Claire Hart Classic or Secret in the Shadows, each game its own; past a
     line, the other game's: High School Story's skin and **Surviving High School**, SHS HD's look, in CoD; the Claire Hart
@@ -984,7 +984,7 @@ CoD's colours (`cod/hd_art.positional_frames`).
       game chooser's backs up whole libraries. An older app refuses a game's backup rather than restore it as a whole
       library's.
 
-      **Restore Progress** lists that game's eight newest backups. In a game it restores that game alone, from its own
+      **Restore Progress** lists that game's eight newest backups, and any made by a newer version, greyed. In a game it restores that game alone, from its own
       backups or its part of a whole library's (marked "whole library"); every other game keeps its progress. Choosing one asks first, backs up the current
       progress (a "before restore" backup, which is also how a restore is undone), and then replaces the progress
       with the backup's. The bundle is checked whole before anything changes (`check_bundle`: its game, and every
@@ -997,8 +997,8 @@ CoD's colours (`cod/hd_art.positional_frames`).
       protocol 4, ROADMAP 3.69): its saved games, names, marks, episodes and add-ons, and its own settings in place of
       the shared options; the receiver replaces only that game's progress and keeps its other games. From the game
       chooser's Options it sends whole libraries: both games, or the one chosen on the send page's **Games** row.
-      - **Send to Another Device:** switches for Saved Games & Trees, Names, Options and Episodes & Add-Ons, plus Back Up
-        Receiver First. Then **Find Receiver** lists the receivers heard on the network.
+      - **Send to Another Device:** switches for Saved Games & Trees, Names, Options and Episodes & Add-Ons.
+        Then **Find Receiver** lists the receivers heard on the network.
       - **Receive from Another Device:** a page showing this device's name and address while it waits.
       - **Pairing:** once connected, each device asks its person "Send to X?" / "Receive from X?" with the same
         four-digit code on both screens. A no on either side ends both at once. The code shows that the two devices are
@@ -1009,8 +1009,8 @@ CoD's colours (`cod/hd_art.positional_frames`).
         sender's names win, and the receiver's other names stay. Options are applied, except those that stay per
         device (`DEVICE_OPTIONS`: the vibration switches, the controller settings, Limited Animations, Dark Mode and Text
         Size). Finished marks, trophies and read lines are joined: what either device had, both then have.
-      - **Back Up Receiver First:** what would be replaced goes first into the receiver's backups folder, as a
-        "before sync" backup that holds the options too. Restore Progress puts options back when a backup has them.
+      - **The receiver's backup:** what would be replaced always goes first into the receiver's backups folder, as a
+        "before sync" backup that holds the options too (up to v1.2.2 the sender's Back Up Receiver First could turn it off). Restore Progress puts options back when a backup has them.
         Such a backup holds only the episodes the sync replaced (its manifest says `partial`), so restoring it merges
         (owner, 2026-11-19): those episodes get their saves and trees back, and every other episode's progress stays.
         The names go back too; trophies, finished marks, play times and read lines earned since stay (owner, 2026-12-28).

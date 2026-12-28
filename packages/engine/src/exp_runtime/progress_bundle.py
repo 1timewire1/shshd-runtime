@@ -51,6 +51,13 @@ class BundleError(ValueError):
     pass
 
 
+class NewerBundle(BundleError):
+    """A backup of a version this one doesn't read; `manifest`: what it says of itself, unchecked."""
+    def __init__(self, path, manifest):
+        super().__init__(f'{Path(path).name} was made by a newer version of this app')
+        self.manifest = manifest
+
+
 def _read(bundle, name, limit):
     """A member's bytes, checked; KeyError without it, BundleError when it's damaged or past `limit` (audit SYNC-7 and SYNC-8,
     2026-12-28: a damaged one closed the app)."""
@@ -280,6 +287,30 @@ def write_bundle(directory, game, player, titles, target, *, note='', keep=None,
     return manifest
 
 
+def find_backups(folders, read, wanted):
+    """The backups in `folders`, newest first: ([(file, manifest)] of those `read` (read_manifest, read_backup) reads and
+    `wanted(manifest)` takes, the same of those a newer version of the app made). Any other file there is passed over."""
+    found, newer, seen = [], [], set()
+    for folder in folders:
+        for path in sorted(folder.glob('*.zip')) if folder.is_dir() else ():
+            if path.resolve() in seen:
+                continue
+            seen.add(path.resolve())
+            try:
+                manifest, into = read(path), found
+            except NewerBundle as error:
+                manifest, into = error.manifest, newer
+            except BundleError:
+                continue
+            if wanted(manifest):
+                into.append((path, manifest))
+
+    def when(item):
+        created = item[1].get('created')
+        return created if isinstance(created, str) else '', item[0].stat().st_mtime_ns
+    return sorted(found, key=when, reverse=True), sorted(newer, key=when, reverse=True)
+
+
 def read_manifest(path):
     """A bundle's manifest, checked; BundleError if it is not a progress bundle this version reads."""
     try:
@@ -290,7 +321,7 @@ def read_manifest(path):
     if not isinstance(manifest, dict) or manifest.get('format') != FORMAT:
         raise BundleError(f'Not a progress backup: {Path(path).name}')
     if manifest.get('version') not in VERSIONS:
-        raise BundleError(f'{Path(path).name} was made by a newer version of this app')
+        raise NewerBundle(path, manifest)
     if not _well_formed(manifest):
         raise BundleError(f'{Path(path).name} is damaged')
     return manifest
@@ -523,7 +554,7 @@ def read_backup(path):
         raise BundleError(f'Not a progress backup: {Path(path).name}') from error
     if isinstance(manifest, dict) and manifest.get('format') == SET_FORMAT:
         if manifest.get('version') not in VERSIONS:
-            raise BundleError(f'{Path(path).name} was made by a newer version of this app')
+            raise NewerBundle(path, manifest)
         games, saved = manifest.get('games'), manifest.get('saved')
         if (not isinstance(games, list) or not all(isinstance(game, str) for game in games) or not isinstance(saved, dict)
                 or not all(type(count) is int for count in saved.values()) or not _well_formed(dict(manifest, saved=[]))):

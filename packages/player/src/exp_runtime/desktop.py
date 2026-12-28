@@ -59,7 +59,7 @@ from .x360_diss import (ROUND_BACKGROUNDS as X360_ROUND_BACKGROUNDS, ROUND_EPISO
 from .shs11_games import GAME_SOUNDS as SHS11_GAME_SOUNDS, GRID_SOUNDS, PLAY
 from . import desktop_tree_zoom, frame_log, momentum, scene_fade
 from .menu import skip_ahead_mode
-from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHEAD_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, AUTOPLAY_SPEED_NAMES, CONFIRM_NAMES, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, HISTORY_LABEL, KEYS_ACTIVATE, LANGUAGE_NAMES,
+from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHEAD_NAMES, promo_settings, ASPECT_NAMES, current_name, offered_names, CH_BACKDROP_NAMES, CLAIRE_POWERUPS_NAMES, ROUND_STYLE_NAMES, SD_PORTRAITS_NAMES, TEXT_ANIMATION_NAMES, AUTOPLAY_SPEED_NAMES, CONFIRM_NAMES, CONFIRM_NOTE, DSI_LANGUAGE_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, SHS11_LANGUAGE_NAMES, STORY_LANGUAGE_NAMES, GRID_CONTROLS_NAMES, HdPauseMenu, HISTORY_LABEL, KEYS_ACTIVATE, LANGUAGE_NAMES,
                                drag_scroll, focus_step, place_controls, scroll_press, scroll_release)
 from . import backdrop_fit, frame_shape
 from . import dark_mode
@@ -560,7 +560,7 @@ class Desktop:
     # Warping through the story tree: `warp_unlocked` is the app's option (the iOS app keeps it locked until Football
     # Season has been completed once); touches on the tree are ignored until `warp_lockout` (a warp locks them for a second).
     warp_unlocked = True
-    controller_confirm = 'south'    # a controller's confirm button (Options' Controller page; the app's MenuState)
+    controller_confirm = 'auto'     # a controller's confirm button (Options' Controller page; the app's MenuState)
     grid_controls = 'hold'          # the word grid with a controller: 'hold' or 'tap' (Options' Controller page)
 
     @property
@@ -1671,6 +1671,15 @@ class Desktop:
             self.notice_stack.queue(self.connection_menu)
         else:
             self._notice('Connection Error')
+
+    def _confirm_button(self, value):
+        """Options' Controller page: the confirm button is now `value` (gamepad.Gamepads.choose); the app keeps it."""
+        self.controller_confirm = value
+        pads = pygame.gamepads()
+        if pads is not None:
+            pads.choose(value)
+        if self.on_settings:
+            self.on_settings()
 
     def _offer_link(self, link):
         """Open a link in the browser, behind the app's "Exit Game?" confirmation: a script's, a help page's or a post's on
@@ -5202,11 +5211,13 @@ class Desktop:
         promos = promo_settings(getattr(self, 'skip_promos', ()), shs=resources is None or game_id(resources) != 'cod')
         return dict(**promos, vibration=self.vibration_enabled, music=self.music_enabled, sound=self.sound_enabled,
                     aspect_ratio=ASPECT_NAMES[self.aspect_ratio],
-                    **(dict(text_size=text_size.NAMES[text_size.size()])
+                    **(dict(text_size=text_size.NAMES[text_size.size()],
+                            **(dict(text_size_note=text_size.OWN_LOOK)
+                               if getattr(resources, 'dialogue_skin', lambda: None)() is not None else {}))
                        if sizable(getattr(getattr(self.session, 'resources', None), 'library', None)) else {}),
                     text_animation=TEXT_ANIMATION_NAMES.get(getattr(self, 'text_animation', 'letters'), TEXT_ANIMATION_NAMES['letters']),
                     **({'device_vibration': self.device_vibration_enabled} if pygame.supports_vibration() else {}),
-                    **(dict(controller_confirm=CONFIRM_NAMES[self.controller_confirm],
+                    **(dict(controller_confirm=CONFIRM_NAMES[self.controller_confirm], controller_confirm_note=CONFIRM_NOTE,
                             grid_controls=GRID_CONTROLS_NAMES[self.grid_controls],
                             controller_vibration=pygame.vibration_source() == 'controller')
                        if pygame.controller_connected() else {}),
@@ -5627,7 +5638,9 @@ class Desktop:
             return
         if kind == 'pause_cycle' and len(command) > 2 and command[1] in ('grid_controls', 'controller_confirm'):
             # A value picked on the option's choice page (desktop_pause_hd.CHOICE_NAMES): as a step to it, then back.
-            if getattr(self, command[1]) != command[2]:
+            if command[1] == 'controller_confirm':
+                self._confirm_button(command[2])
+            elif getattr(self, command[1]) != command[2]:
                 self.command(command[:2])
             self.pause_hd.back()
             self._menu_sound()
@@ -5638,13 +5651,9 @@ class Desktop:
                 self.on_settings()
             return
         if kind == 'pause_cycle' and command[1] == 'controller_confirm':
-            # Options' Controller page: the confirm button, bottom or right (gamepad.py); the app keeps it.
-            self.controller_confirm = 'east' if self.controller_confirm == 'south' else 'south'
-            pads = pygame.gamepads()
-            if pads is not None:
-                pads.confirm = self.controller_confirm
-            if self.on_settings:
-                self.on_settings()
+            # Options' Controller page: the confirm button, by the pad, bottom or right (gamepad.py); the app keeps it.
+            values = list(CONFIRM_NAMES)
+            self._confirm_button(values[(values.index(self.controller_confirm) + 1) % len(values)])
             return
         if kind == 'pause_link' and str(command[1]).startswith('rewind:'):
             # Rewind from History (owner, 2026-11-29): an answer on the History page, back to its choice, asked first

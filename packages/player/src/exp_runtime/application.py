@@ -23,7 +23,7 @@ from . import graphics as pygame
 
 from .app_icon import icon_surface, set_window_icon
 from .app_info import PROJECT_URL
-from .content import (ContentError, ContentLibrary, ReplaceSavedEpisodes, file_digest, import_game, is_bundled,
+from .content import (ContentError, ContentLibrary, ReplaceAddons, ReplaceSavedEpisodes, file_digest, import_game, is_bundled,
                       progress_ids)
 from .desktop import Desktop, SIZE, DEFAULT_WINDOW_SIZE
 from .application_hd import WARP_UNLOCKED_MENU, HdShell
@@ -304,6 +304,10 @@ def stores_data(stores):
 
 # A story's pause menu whose option can't be written: it holds until the app closes.
 NOT_SAVED = "That option couldn't be saved, so it won't be kept."
+
+
+# The automatic save, each minute of play, failed more than once in a row.
+AUTOSAVE_FAILED = "Automatic saves aren't working. This device may be out of space."
 
 
 def plays_arcade(game):
@@ -1393,61 +1397,90 @@ class Application:
             text += f' {kept} older cop{"ies" if kept != 1 else "y"} with a saved game {"were" if kept != 1 else "was"} kept.'
         if older:
             text += f' {older} older version{"s were" if older != 1 else " was"} left out: a newer one is here.'
+        gone = [record['title'] for record in getattr(library, 'last_addons_replaced', ())]
+        if gone:
+            text += f' Replaced: {", ".join(gone)}.'
         return text
 
-    def add_episode_files(self, paths, replace_saved=None):
+    def add_episode_files(self, paths, replace_saved=None, replace_addons=None):
         """Add Content on the worker: episodes and add-ons, and fonts (owner, 2026-11-21), which are copied into the
         library's fonts as Bulk Import copies them. A newer version replacing a copy with a saved game asks first (owner,
         2026-11-06): the library stops before writing anything, and `ask_replace_saved` runs it again with the answer.
-        The episode being played is never replaced."""
+        The episode being played is never replaced. An add-on that would replace one it doesn't look like an update of asks
+        the same way (`ask_replace_addons`); its answer goes along if saved episodes are asked about next."""
         playing = self.game.session.resources.record['id'] if self.game is not None else None
         fonts = [Path(p) for p in paths if Path(p).suffix.lower() in FONT_SUFFIXES]
         paths = [p for p in paths if Path(p).suffix.lower() not in FONT_SUFFIXES]
         if fonts:
             self.fonts_added, self.fonts_refused = copy_fonts(self.library, fonts)
-        elif replace_saved is None:                     # (a re-run after "Replace Saved Episodes?" keeps the count)
+        elif replace_saved is None and replace_addons is None:      # (a re-run after a question keeps the count)
             self.fonts_added, self.fonts_refused = 0, []
         self.import_paths_pending = list(paths)
         self.job_kind = 'episodes'
+        self.addons_answer = replace_addons
         self.split_before = {record['id'] for record in self.library.episodes}
         if not paths:                                   # fonts alone: nothing for the library to read
             self.job = self.executor.submit(lambda: 0)
             return
         self.job = self.executor.submit(self.library.add_episodes, paths, self.report_progress,
-                                        replace_saved=replace_saved, keep=(playing,) if playing else ())
+                                        replace_saved=replace_saved, keep=(playing,) if playing else (),
+                                        **({} if replace_addons is None else dict(replace_addons=replace_addons)))
 
     def ask_replace_saved(self, error):
         """Newer versions would replace episodes that have games in progress: Replace drops them with their saves; No
         keeps those copies beside the new ones. A menu without a confirmation window keeps them."""
-        paths = self.import_paths_pending
+        paths, answer = self.import_paths_pending, vars(self).get('addons_answer')
+        more = {} if answer is None else dict(replace_addons=answer)
         names = list(dict.fromkeys((record.get('titles') or [record['name']])[0] for record in error.records))
         count = len(names)                  # (an episode with two saved copies is named once)
         shown = ', '.join(names[:4]) + (f' and {count - 4} more' if count > 4 else '')
         if self.shell is None:
-            self.add_episode_files(paths, replace_saved=False)
+            self.add_episode_files(paths, replace_saved=False, **more)
             return
 
         def keep():
-            self.add_episode_files(paths, replace_saved=False)
-        self.import_question = keep
-        if vars(self).get('screen') == 'browser':
-            # (the window is the menu's: behind the app's own file browser it couldn't be seen, and the import seemed to
-            # have done nothing; found 2026-12-28)
-            self.history = ['main']
-            self.show('main', remember=False)
+            self.add_episode_files(paths, replace_saved=False, **more)
+        Application.show_import_question(self, keep)
         self.shell.confirm('Replace Saved Episodes?',
                            f'Newer versions replace {shown}, which ha{"ve" if count != 1 else "s"} a game in progress. '
                            'Replacing deletes those saved games and Decision Trees; a saved game only loads in the '
                            'version it was made in. No keeps the old cop'
                            f'{"ies" if count != 1 else "y"} beside the new.', 'Replace',
-                           lambda: self.add_episode_files(paths, replace_saved=True),
+                           lambda: self.add_episode_files(paths, replace_saved=True, **more),
                            cancel=keep)
 
-    import_question = None      # what the last "Replace Saved Episodes?" does on No: that window's mark
+    def ask_replace_addons(self, error):
+        """Add-ons in the import would replace held ones they don't look like updates of (audit IMP-4): Replace takes them; No
+        leaves them out and adds the rest, as a menu without a confirmation window does."""
+        paths = self.import_paths_pending
+
+        def keep():
+            self.add_episode_files(paths, replace_addons=False)
+        if self.shell is None:
+            keep()
+            return
+        Application.show_import_question(self, keep)
+        shown = [f'"{old["title"]}" with ' + (f'"{new["title"]}"' if new['title'].casefold() != old['title'].casefold()
+                                              else 'a much smaller file') for old, new in error.pairs]
+        shown = ', '.join(shown[:3]) + (f' and {len(shown) - 3} more' if len(shown) > 3 else '')
+        self.shell.confirm('Replace Add-On?', f'This would replace {shown}. It doesn\'t look like an update, and stories that '
+                           'use the add-on may lose pictures and music. Replace it only if you trust the file.', 'Replace',
+                           lambda: self.add_episode_files(paths, replace_addons=True), cancel=keep)
+
+    def show_import_question(self, no):
+        """The menu a question of the import's is about to open over; `no` is what its No does."""
+        self.import_question = no
+        if vars(self).get('screen') == 'browser':
+            # (the window is the menu's: behind the app's own file browser it couldn't be seen, and the import seemed to
+            # have done nothing; found 2026-12-28)
+            self.history = ['main']
+            self.show('main', remember=False)
+
+    import_question = None      # what the import's last question does on No: that window's mark
 
     @property
     def import_asked(self):
-        """Whether "Replace Saved Episodes?" is still up. Either answer reads the picked files again, so a phone's host
+        """Whether an import's question ("Replace Saved Episodes?", "Replace Add-On?") is still up. Either answer reads the picked files again, so a phone's host
         keeps its copies of them until then (they went as the question opened, and both answers failed)."""
         shell = self.shell
         return (shell is not None and self.import_question is not None and shell.CONFIRM_MENU in shell.stack.stack
@@ -1767,24 +1800,27 @@ class Application:
         """This game's backups in backup_folder (and the default one, when another was chosen), newest first:
         [(file, manifest)]: its own (a manifest `scope` of the open game) and the library's whole ones, whose part of
         this game Restore takes (owner, 2026-12-09; ROADMAP 3.69)."""
-        from .progress_bundle import BundleError, read_manifest
+        return self.find_backups()[0]
+
+    def backup_folders(self):
+        """Where Restore Progress looks: backup_folder, and the default one when another was chosen."""
+        chosen = self.chosen_folder('backup_folder') is not None
+        return [self.backup_folder()] + ([self.user_folder('Backups')] if chosen else [])
+
+    def find_backups(self):
+        """(`backups`, and those of this game a newer version of the app made): progress_bundle.find_backups."""
+        from .progress_bundle import find_backups, read_manifest
         key = self.data_scope('restore').key
-        folders = [self.backup_folder()]
-        if self.chosen_folder('backup_folder') is not None:
-            folders.append(self.user_folder('Backups'))
-        found, seen = [], set()
-        for folder in folders:
-            for path in folder.glob('*.zip') if folder.is_dir() else ():
-                if path.resolve() in seen:
-                    continue
-                seen.add(path.resolve())
-                try:
-                    manifest = read_manifest(path)
-                except BundleError:
-                    continue
-                if manifest.get('game') == self.library.game_id and manifest.get('scope') in (None, key):
-                    found.append((path, manifest))
-        return sorted(found, key=lambda item: (item[1].get('created', ''), item[0].stat().st_mtime_ns), reverse=True)
+        return find_backups(self.backup_folders(), read_manifest, lambda manifest: (
+            manifest.get('game') == self.library.game_id and manifest.get('scope') in (None, key)))
+
+    @classmethod
+    def newer_backup_rows(cls, newer):
+        """Restore Progress's rows for backups a newer version made: greyed, with why (audit SYNC-9); a press says it whole."""
+        return [('restore_newer', cls.backup_when(manifest, short=True), 'off', 'Made by a newer version of the app')
+                for _path, manifest in newer]
+
+    NEWER_BACKUP = ('Newer Backup', 'A newer version of the app made this backup. Update the app on this device to restore it.')
 
     @staticmethod
     def backup_when(manifest, *, short=False):
@@ -1792,7 +1828,7 @@ class Application:
         from datetime import datetime
         try:
             made = datetime.fromisoformat(manifest.get('created', ''))
-        except ValueError:
+        except (TypeError, ValueError):
             return 'an unknown date'
         hour = made.hour % 12 or 12
         year = '' if short and made.year == datetime.now().year else f'{made:%Y}, '
@@ -1812,13 +1848,14 @@ class Application:
 
     def show_backups(self):
         """Restore Progress: a page of this game's newest backups (RESTORE_ROWS), one row each."""
-        backups = self.backups()[:RESTORE_ROWS]
-        if not backups:
+        backups, newer = self.find_backups()
+        backups, newer = backups[:RESTORE_ROWS], newer[:RESTORE_ROWS]
+        if not backups and not newer:
             self.shell.notify('No Backups', f'Back Up Progress makes one, in {self.folder_text(self.backup_folder())}.')
             return
         self.backup_choices = {f'restore:{index}': path for index, (path, _) in enumerate(backups)}
         rows = [(f'restore:{index}', self.backup_label(manifest, whole_marked=True))
-                for index, (_, manifest) in enumerate(backups)]
+                for index, (_, manifest) in enumerate(backups)] + self.newer_backup_rows(newer)
         self.shell.pause.show_rows('data:restore', 'Restore Progress', rows, 'data:progress')
 
     def restore_progress(self, key):
@@ -2132,7 +2169,7 @@ class Application:
             return
         confirm = (self.state.controller_confirm if self.state is not None
                    else self.settings.preferences.get('controller_confirm'))
-        pads.confirm = confirm if shared_preference('controller_confirm', confirm) else 'south'
+        pads.choose(confirm if shared_preference('controller_confirm', confirm) else 'auto')
 
     def seed_shared_preferences(self):
         """The shared preferences (menu.SHARED_PREFERENCES) start as the most recently saved game's player.json had them:
@@ -3729,11 +3766,14 @@ class Application:
         except (ContentError, OSError, pygame.error, ValueError) as error:
             logging.warning('Could not save a screenshot: %s', error)
 
+    closing = False             # the window was closed while a job ran (finish_job)
     job_heading = None          # the previews job's card while it builds HD art ('Updating HD Art': _prepare_previews)
 
     def busy_title(self):
         """The busy card's title: a Data Management job's own, the previews job's (HD art while it builds it), or an
         import's."""
+        if self.closing:
+            return 'Finishing Before Closing'
         if self.job_kind == 'data':
             return self.job_title
         if self.job_kind == 'previews':
@@ -4692,13 +4732,14 @@ class Application:
     url_opener = None           # the host's own link opener (a mobile host's), or None for webbrowser
     fixed_window = False        # the host's window is its screen (a mobile host's): side panels never widen it
     skip_elapsed = False        # the next frame's time is not counted (see picker_command's Continue)
+    autosaves_failed = 0        # automatic saves that failed since one last went in
     autosave_age = 0            # ms of play since the game was last saved (`SHSEngine +0x649d0`)
     unsaved_entry = False       # the game has not been saved since it was entered (`SHSEngine +0x649ce`)
 
     def autosave(self, *, screenshot=False, only_if_unsaved=False):
         """The app's own saving: every 60 s of play (`onTick`), and once when the app is left (`onExit`, from
         `applicationWillResignActive:` and `applicationWillTerminate:`, only while `+0x649ce` is set, which entering the game sets
-        and this clears). Returns the saved path or None; a failure is logged, never shown."""
+        and this clears). Returns the saved path or None; a failure is logged, and the second in a row shown."""
         if only_if_unsaved:
             if not self.unsaved_entry:
                 return None             # (nothing saved: the minute runs on. It started over at each switch of windows)
@@ -4713,13 +4754,17 @@ class Application:
             if screenshot:
                 self.save_screenshot()
             self.refresh_saves(only=session.resources.record['id'])     # (its own save alone changed)
+            self.autosaves_failed = 0
             return path
         except ERRORS as error:
             logging.warning('Automatic save failed: %s', error)
-            return None
         except Exception:                               # (the story itself goes on: the next minute tries again)
             logging.exception('Automatic save failed')
-            return None
+        # One failure may pass (a virus scanner holding the file); from the second in a row, each minute, the player is told.
+        self.autosaves_failed += 1
+        if self.autosaves_failed > 1:
+            self.game._notice(AUTOSAVE_FAILED)
+        return None
 
     def minigame_playing(self):
         """Whether the story is in a minigame (AUTOSAVE_HELD), whose frames a save would stall."""
@@ -4822,6 +4867,19 @@ class Application:
         Football Season) with warping still locked."""
         return (self.state is not None and not self.state.warp_unlocked and self.library is not None
                 and any(record.get('builtin') == 'football-star' for record in self.library.episodes))
+
+    def look_keeps_text_size(self):
+        """Whether the game open tells its stories in an add-on's own look, which Text Size doesn't change yet (audit UI-5)."""
+        library, view = self.library, self.game_view
+        if not hasattr(library, 'episodes_key') or not hasattr(library, 'addons'):
+            return False
+        key = id(library), library.episodes_key(), getattr(library, 'ch_dialogue', None), view and view['key']
+        if self._own_look is None or self._own_look[0] != key:
+            from .content import skinned
+            self._own_look = key, skinned(library, tuple(view['packs']) if view else ())
+        return self._own_look[1]
+
+    _own_look = None
 
     def unlock_warp(self):
         """Extras' Unlock Warping: the lock Football Season clears, cleared now (the caller shows menu 29). False when
@@ -5469,9 +5527,9 @@ class Application:
                         if self.offer_split(self.message):
                             self.message = ''
                     self.prepare_previews()
-            except ReplaceSavedEpisodes as error:
+            except (ReplaceAddons, ReplaceSavedEpisodes) as error:
                 if kind == 'episodes':
-                    self.ask_replace_saved(error)
+                    (self.ask_replace_addons if isinstance(error, ReplaceAddons) else self.ask_replace_saved)(error)
                 else:
                     self.message = str(error)
             except ERRORS as error:
@@ -6083,6 +6141,21 @@ class Application:
             return screens.row_move(point)
         return screens.row_up()
 
+    def finish_job(self):
+        """The window was closed while an import or another job runs: it finishes what it writes first, and until then the busy
+        card says so, where the window stood frozen (audit PLAT-9). Previews stop by themselves (stop_previews)."""
+        if self.sync is not None:
+            self.sync.stop()
+        job = self.job
+        if job is None or job.done() or self.job_kind == 'previews':
+            return
+        self.closing = True
+        clock = pygame.time.Clock()
+        while not job.done():
+            self.guarded('render', self.render)
+            pygame.event.get()                          # (nothing can be pressed now, but the window answers the system)
+            clock.tick(20)
+
     def close(self):
         self.updates.cancel()
         if self.sync is not None:
@@ -6128,6 +6201,7 @@ class Application:
                         running = not self.quit_requested       # (the channel's `quit`)
                 if frame_log.LOG is not None:
                     frame_log.LOG.frame(elapsed, *self._frame_log_place())
+            self.finish_job()
         finally:
             if gamepads:
                 gamepads.stop()

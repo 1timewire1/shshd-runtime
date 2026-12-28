@@ -69,6 +69,22 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaises(features.ManifestError):
             features.parse(b'not json')
 
+    def test_a_manifest_sets_nothing_for_packs_that_are_not_its_own(self):
+        # Audit IMP-13: `pack` could name the game's own pack, or another maker's.
+        marks = {key: [{'options': ['A'], 'marks': {'0': 'right'}}] for key in ('1', '31950:2', '7:3', '9:4')}
+        library = Library({'ust': {features.FEATURES: manifest_bytes(choice_marks=marks)}})
+        library.episodes = [dict(pack_id=31950, id='own'), dict(pack_id=7, id='game'), dict(pack_id=7, id='game2')]
+        library.episode_requires = lambda record: (('ust', 1),) if record['id'] == 'own' else ()
+        with self.assertLogs(level='WARNING'):
+            (_, found), = features.manifests(library)
+        self.assertEqual(list(found['choice_marks']), ['1', '31950:2', '9:4'])      # (pack 9: no episodes here)
+        library.episodes = [dict(pack_id=31950, id='theirs')]                       # (another list: read again)
+        with self.assertLogs(level='WARNING'):
+            self.assertEqual(features.manifests(library), [])
+        library.addons = [dict(addon='ust', supersedes={'old': 1})]
+        library.episode_requires = lambda record: (('old', 1),)
+        self.assertEqual(len(features.manifests(library)), 1)                       # (what it stands in for)
+
     def test_each_declaration_becomes_its_tables_entry(self):
         out = features.contributions('ust', features.parse(manifest_bytes()))
         self.assertEqual(out['LOOK_BANKS'], {31950: ('ust', 26998, 30000)})

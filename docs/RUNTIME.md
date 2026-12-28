@@ -687,7 +687,7 @@ chooser, Setup's Open Library, Bulk Import, the file browser, the menus of a gam
 fields, and `key NAME MS` holds a key.
 
 Sync Devices runs by command too (owner, 2026-11-19: the device passes drove it by taps, screenshots and coordinates):
-`sync receive` and `sync send [shs|cod|both] [nobackup] [noepisodes]` open Data Management's Sync Devices where a player reaches it
+`sync receive` and `sync send [shs|cod|both] [noepisodes]` open Data Management's Sync Devices where a player reaches it
 (the open game's Options over its main menu, or the chooser's) and start Receive, or Send with every switch on and Find
 Receiver; `sync devices [SECONDS]` lists the receivers found, `sync choose NAME|N` connects, `sync answer yes|no` answers
 the open question (the code, or a whole library), `sync wait [SECONDS]` lasts until the sync ends or asks this device

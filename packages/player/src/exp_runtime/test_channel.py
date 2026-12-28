@@ -154,8 +154,7 @@ it's done, so real clocks (fades, timers) run as in play.
     quit                        close the app, as its window's close does
     sync receive                Data Management's Sync Devices, Receive (the open game's menus, or the chooser's
                                 Options), as the rows do
-    sync send [shs|cod|both] [nobackup] [noepisodes]   Send with every switch on (Back Up Receiver First too, unless nobackup; the
-                                chooser's Games row as named), then Find Receiver
+    sync send [shs|cod|both] [noepisodes]   Send with every switch on (the chooser's Games row as named), then Find Receiver
     sync devices [SECONDS]      the receivers found so far (waits up to SECONDS for one)
     sync choose NAME|N          connect to that receiver (the name as listed, or its position)
     sync answer yes|no          this device's answer to the open question (the code, or a whole library)
@@ -1321,6 +1320,9 @@ class Commands:
                 else:
                     ticked = label == chosen
                 row.update(value=ticked, command=('pause_cycle', option, value))
+            elif kind == 'off':
+                row.update(value=next(r[3] for r in pause.row_pages[category][1] if r[:2] == (key, label)), off=True,
+                           command=('pause_action', key))
             elif kind == 'named':
                 row.update(value=next(r[3] for r in pause.row_pages[category][1] if r[0] == key), command=('pause_action', key))
             elif kind == 'folder':
@@ -2081,7 +2083,6 @@ class Commands:
             for key in flow.choices:
                 flow.choices[key] = f'no{key}' not in args      # (`noepisodes`: progress alone, on a device whose
                 # episodes should stay as they are)
-            flow.choices['backup'] = 'nobackup' not in args
             named = next((word for word in args if word in ('shs', 'cod', 'both')), None)
             if app.library is None and named is not None:
                 flow.game = None if named == 'both' else named

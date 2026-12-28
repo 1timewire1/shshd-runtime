@@ -34,6 +34,11 @@ The manifest keeps addons in an `addons` list, apart from `episodes`, one per id
 - a rebuild at the same revision replaces it too;
 - a lower revision is ignored.
 
+An id isn't tied to who made the add-on, so Add Content asks first ("Replace Add-On?", `ReplaceAddons`) when the new one has the
+same id and another title, or is under a quarter of the size of the one it replaces or `supersedes`. No leaves it out and adds
+the rest. An import that can't ask (a sync, Bulk Import, Add Content for a game that isn't open) takes it, and Add Content's
+notice names what went. So keep an add-on's title from one revision to the next.
+
 An import can hold addons and the episodes that need them together, in any order.
 
 **Staged and bulk imports** take addons as they take episodes: put them under `shs_episodes` or `cod_episodes`, in any subfolder

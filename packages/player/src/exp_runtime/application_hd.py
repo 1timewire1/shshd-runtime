@@ -28,7 +28,7 @@ from .desktop_skin_windows import SkinnedMenuWindows
 from .desktop_main_hd import HdMainMenu
 from .animation_curves import ease_in_out
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
-from .desktop_pause_hd import (ASPECT_NAMES, current_name, offered_names, TEXT_ANIMATION_NAMES, AUTOPLAY_SPEED_NAMES, CONFIRM_NAMES, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, MAIN_HELP_ORDER, PAGES,
+from .desktop_pause_hd import (ASPECT_NAMES, current_name, offered_names, TEXT_ANIMATION_NAMES, AUTOPLAY_SPEED_NAMES, CONFIRM_NAMES, CONFIRM_NOTE, DSI_BACKGROUNDS_NAMES, dsi_backgrounds_value, GRID_CONTROLS_NAMES, HdPauseMenu, KEYS_ACTIVATE, MAIN_HELP_ORDER, PAGES,
                                drag_scroll, focus_step, place_controls, scroll_press, scroll_release)
 from .menu_engine import BACK, CUSTOM_MENUS, ENGINE
 from .hd_ui import S, FRAME
@@ -512,12 +512,15 @@ class HdShell:
         from .vector_text import sizable
         if sizable(getattr(self.app, 'library', None)):
             settings['text_size'] = text_size.NAMES.get(getattr(state, 'text_size', 'normal'), 'Normal')
+            if self.app.look_keeps_text_size():
+                settings['text_size_note'] = text_size.OWN_LOOK
         settings['text_animation'] = TEXT_ANIMATION_NAMES.get(state.text_animation, TEXT_ANIMATION_NAMES['letters'])
         settings['autoplay_speed'] = AUTOPLAY_SPEED_NAMES.get(getattr(state, 'autoplay_speed', 'normal'),
                                                               AUTOPLAY_SPEED_NAMES['normal'])
         settings['skip_sound_prompt'] = state.skip_sound_prompt         # Sound's, on the main menu only
         if graphics.controller_connected():
             settings['controller_confirm'] = CONFIRM_NAMES[state.controller_confirm]
+            settings['controller_confirm_note'] = CONFIRM_NOTE
             settings['grid_controls'] = GRID_CONTROLS_NAMES[state.grid_controls]
             settings['controller_vibration'] = graphics.vibration_source() == 'controller'
         if self.app.warp_lock_offered():
@@ -1030,7 +1033,7 @@ class HdShell:
             # A row stepped to its next value
             from .dialogue_animation import TEXT_ANIMATIONS
             from .menu import AUTOPLAY_SPEEDS, SKIP_AHEAD_MODES
-            values = dict(preferred_language=TITLE_LANGUAGES, controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'),
+            values = dict(preferred_language=TITLE_LANGUAGES, controller_confirm=tuple(CONFIRM_NAMES), grid_controls=('tap', 'hold'),
                           autoplay_speed=AUTOPLAY_SPEEDS, text_size=tuple(text_size.SIZES), text_animation=TEXT_ANIMATIONS,
                           skip_ahead=SKIP_AHEAD_MODES)[command[1]]
             current = getattr(self.app.state, command[1])
@@ -1094,6 +1097,8 @@ class HdShell:
             self.app.start_back_up()
         elif kind == 'pause_action' and command[1] == 'restore':
             self.app.show_backups()
+        elif kind == 'pause_action' and command[1] == 'restore_newer':
+            self.notify(*self.app.NEWER_BACKUP)
         elif kind == 'pause_action' and command[1].startswith('restore:'):
             self.app.restore_progress(command[1])
         elif kind == 'pause_action' and command[1] == 'storage':

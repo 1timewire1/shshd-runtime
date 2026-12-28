@@ -269,8 +269,10 @@ accepted as it is).
 
 ## Third-party notices
 
-Both desktop apps, the player and the Creator, carry `THIRD_PARTY_NOTICES.txt` (decision 2; the Android and iOS apps
-don't yet), written at build time by `tools/notices.py`: every Python package
+Every app carries `THIRD_PARTY_NOTICES.txt` (decision 2). The Android app's is `android/THIRD_PARTY_NOTICES.txt`, kept
+in the repository and written again by `tools/mobile_notices.py` when python-for-android's pin or a recipe changes (the
+build stops at a library it doesn't name); the iOS app's is written as its bundle is staged, by the same tool. The two
+desktop apps', the player's and the Creator's, are written at build time by `tools/notices.py`: every Python package
 the app's own packages require in the build environment, followed through, with its version, licence and the licence texts
 it ships, then Python, PyInstaller's bootloader and the native libraries with their own terms (SDL, Qt under the LGPL with
 its source, libarchive). The packaging step refuses an app without it.

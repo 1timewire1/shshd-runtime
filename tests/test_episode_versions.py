@@ -357,17 +357,38 @@ class AppQuestionTests(unittest.TestCase):
         app.shell = None
         self.assertFalse(asked(app))
 
+    def test_a_stranger_add_on_is_asked_about_and_its_answer_kept_for_the_next_question(self):
+        # Audit IMP-4.
+        from exp_runtime.content import ReplaceAddons
+        held = dict(title='Music Pack')
+        error = ReplaceAddons([(held, dict(title='Art Pack')), (held, dict(title='music pack'))])
+        self.Application.ask_replace_addons(self.app, error)
+        title, text, verb, yes = self.app.shell.confirm.call_args[0]
+        self.assertEqual((title, verb), ('Replace Add-On?', 'Replace'))
+        self.assertIn('"Music Pack" with "Art Pack", "Music Pack" with a much smaller file', text)
+        yes()
+        self.app.add_episode_files.assert_called_with(['a.exp'], replace_addons=True)
+        self.app.shell.confirm.call_args[1]['cancel']()
+        self.app.add_episode_files.assert_called_with(['a.exp'], replace_addons=False)
+        self.app.addons_answer = False                      # (what add_episode_files kept)
+        self.Application.ask_replace_saved(self.app, self.error)
+        self.app.shell.confirm.call_args[0][3]()
+        self.app.add_episode_files.assert_called_with(['a.exp'], replace_saved=True, replace_addons=False)
+        self.app.shell = None
+        self.Application.ask_replace_addons(self.app, error)
+        self.app.add_episode_files.assert_called_with(['a.exp'], replace_addons=False)
+
     def test_a_menu_without_a_confirmation_window_keeps_them(self):
         self.app.shell = None
         self.Application.ask_replace_saved(self.app, self.error)
         self.app.add_episode_files.assert_called_once_with(['a.exp'], replace_saved=False)
 
     def test_the_result_says_what_was_replaced_kept_and_left_out(self):
-        self.app.library = Mock(last_addons_added=0, last_replaced=[1, 2], last_kept=[1], last_older=[1], last_carried=[])
+        self.app.library = Mock(last_addons_added=0, last_addons_replaced=[dict(title='Art Pack')], last_replaced=[1, 2], last_kept=[1], last_older=[1], last_carried=[])
         self.assertEqual(self.Application.added_text(self.app, 3),
                          'Added 3 episodes. 2 older copies were replaced. 1 older copy with a saved game was kept. '
-                         '1 older version was left out: a newer one is here.')
-        self.app.library = Mock(last_addons_added=0, last_replaced=[], last_kept=[], last_older=[], last_carried=[1])
+                         '1 older version was left out: a newer one is here. Replaced: Art Pack.')
+        self.app.library = Mock(last_addons_added=0, last_addons_replaced=[], last_replaced=[], last_kept=[], last_older=[], last_carried=[1])
         self.assertEqual(self.Application.added_text(self.app, 1),
                          'Added 1 episode. 1 older copy was updated; its saved games carry on.')
 

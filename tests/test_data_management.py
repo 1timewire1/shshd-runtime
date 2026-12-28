@@ -661,6 +661,38 @@ class LibraryActionTests(unittest.TestCase):
         self.assertIn(whole, listed)
         self.assertNotIn(own, listed)                                        # a game's own: restored in that game
 
+    def test_a_backup_from_a_newer_version_is_listed_greyed_with_why(self):
+        # Audit SYNC-9: it was left out of the list without a word.
+        import zipfile
+        from exp_runtime.desktop_app_hd import AppOptions
+        app = self.game_backup_app()
+        folder = self.root / 'backups'
+        folder.mkdir()
+
+        def put(name, **manifest):
+            with zipfile.ZipFile(folder / name, 'w') as bundle:
+                bundle.writestr('manifest.json', json.dumps(manifest))
+        put('newer.zip', format='shshd-progress', version=99, game='shs', created='2027-01-02T03:04:05', saved={'odd': 1})
+        put('other game.zip', format='shshd-progress', version=99, game='cod', created=5)
+        put('someone else.zip', format='their own', version=99, game='shs')
+        (folder / 'broken.zip').write_bytes(b'PK')
+        app.show_backups()                                                  # (the newer one alone: still a page)
+        rows = app.shell.pause.show_rows.call_args.args[2]
+        self.assertEqual([(row[0], row[2]) for row in rows], [('restore_newer', 'off')])
+        self.assertIn('Jan 2, 2027, 3:04 AM', rows[0][1])
+        self.assertIn('newer version', rows[0][3])
+        own, _ = app.back_up_progress(app.library, app.player_data())
+        app.show_backups()
+        rows = app.shell.pause.show_rows.call_args.args[2]
+        self.assertEqual([row[0] for row in rows], ['restore:0', 'restore_newer'])
+        self.assertEqual([path for path, _ in app.backups()], [own])        # (never among those that can be restored)
+        options = AppOptions.__new__(AppOptions)
+        options.app, options.menu = app, Mock()
+        options.show_backups()
+        rows = options.menu.show_rows.call_args.args[2]
+        self.assertEqual([row[0] for row in rows], ['restore:0', 'restore_newer', 'restore_newer'])     # (both games')
+        self.assertEqual(rows[2][1], 'an unknown date')
+
     def test_a_sync_from_a_game_sends_and_takes_that_game_alone(self):
         # Owner, 2026-12-09 (ROADMAP 3.69): Sync in a game is that game's; the receiver keeps its other games as they are.
         import zipfile
@@ -690,7 +722,7 @@ class LibraryActionTests(unittest.TestCase):
         app.state.finished = {'a'}
         app.game_view = None                                               # (it receives in SHS itself, or anywhere)
         flow = SyncFlow(app)
-        hello = dict(categories=['progress', 'names'], backup=True, scope=scope_hello(scope))
+        hello = dict(categories=['progress', 'names'], backup=False, scope=scope_hello(scope))    # (backed up all the same)
         self.assertEqual(ReceiveHost(flow).apply(hello, self.root / 'stage', ['shs']),
                          'New Rules: 1 saved game and the names were synced.')
         player, options, sent = flow.pending['shs']

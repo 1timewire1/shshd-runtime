@@ -40,7 +40,7 @@ class AutosaveTests(unittest.TestCase):
                                   resources=SimpleNamespace(record={'id': 'episode'}))
         game = SimpleNamespace(session=session, handle_event=Mock(return_value=True), tick=Mock())
         self.app = SimpleNamespace(
-            game=game, screen='game', active=True, pressed=None, busy=False, message='', job=None, autosave_age=0,
+            game=game, screen='game', active=True, pressed=None, busy=False, message='', job=None, autosave_age=0, autosaves_failed=0,
             unsaved_entry=True, state=SimpleNamespace(checkpoint=Mock(return_value='path')), save_screenshot=Mock(),
             refresh_saves=Mock(), flush_drops=Mock(), return_to_menu=Mock(), cancel_pointer=Mock(),
             _sync_menu_music=Mock(), settings=SimpleNamespace(check_for_updates=False), update_prompt=None)
@@ -106,6 +106,46 @@ class AutosaveTests(unittest.TestCase):
         with self.assertLogs(level='WARNING'):
             self.assertIsNone(self.module.Application.autosave(self.app))
         self.assertEqual(self.app.message, '')
+
+    def test_closing_during_an_import_draws_until_it_is_done(self):
+        # Audit PLAT-9: the window stood frozen while the import finished.
+        app = self.app
+        left, drawn = [3], []
+
+        def done():
+            left[0] -= 1
+            return left[0] < 0
+        app.sync, app.closing, app.job_kind, app.job = Mock(), False, 'episodes', SimpleNamespace(done=done)
+        import pygame
+        pygame.display.init()
+        app.guarded = lambda where, call: call()
+        app.render = lambda: drawn.append(self.module.Application.busy_title.__get__(app)())
+        self.module.Application.finish_job(app)
+        app.sync.stop.assert_called_once()
+        self.assertEqual(set(drawn), {'Finishing Before Closing'})
+        drawn.clear()
+        app.closing = False
+        app.job_kind, left[0] = 'previews', 3                                # (stop_previews ends those)
+        self.module.Application.finish_job(app)
+        app.job = None
+        self.module.Application.finish_job(app)
+        self.assertEqual((drawn, app.closing), ([], False))
+
+    def test_from_the_second_failed_save_in_a_row_the_story_says_so(self):
+        # Audit improvement, 2026-12-28: a full disk's failures were only logged.
+        app, notice = self.app, Mock()
+        app.game._notice = notice
+        app.state.checkpoint.side_effect = OSError('disk full')
+        with self.assertLogs(level='WARNING'):
+            self.module.Application.autosave(app)
+            notice.assert_not_called()                      # (one may pass: a virus scanner holding the file)
+            self.module.Application.autosave(app)
+            notice.assert_called_once_with(self.module.AUTOSAVE_FAILED)
+            app.state.checkpoint.side_effect = None
+            self.module.Application.autosave(app)
+            app.state.checkpoint.side_effect = OSError('disk full')
+            self.module.Application.autosave(app)           # (one went in meanwhile: counted from there)
+        notice.assert_called_once()
 
     def test_finishing_football_season_unlocks_warping_for_good(self):
         app = self.app

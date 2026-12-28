@@ -230,7 +230,8 @@ SKIP_SOUND_PROMPT_LABEL = 'Skip Sound Prompt'
 # Controller (owner, 2026-10-29), offered while a controller is connected: which face button confirms, the bottom one
 # or the right one (a Nintendo layout; the other face buttons swap with it). Football's plays stay by position.
 CONFIRM_BUTTON_LABEL = 'Confirm Button'
-CONFIRM_NAMES = {'south': 'Bottom', 'east': 'Right'}
+CONFIRM_NAMES = {'auto': 'Automatic', 'south': 'Bottom', 'east': 'Right'}
+CONFIRM_NOTE = 'Automatic is the button marked A on Xbox and Nintendo controllers, and Cross on PlayStation ones.'
 # How a controller draws a word in the word grid: Hold (the default), confirm held drags; Tap, confirm adds the
 # highlighted cell.
 GRID_CONTROLS_LABEL = 'Word Grid Controls'
@@ -1215,21 +1216,22 @@ class HdPauseMenu:
             # window's own (desktop_hd_menu.layout: a two-line title set smaller, the message in the header under it);
             # in the Claire Hart skin, whose panel keeps the title on its tab, the text sits on the panel over the rows
             # at their labels' inset (owner, 2026-11-22: the first version's big title and band read wrong in both).
-            text = self.row_texts.get(category) if category in self.row_pages else None
+            text = (self.row_texts.get(category) if category in self.row_pages
+                    else settings.get(category[7:] + '_note') if category.startswith('choice:') else None)
             skinned = getattr(self, 'ui', None) is not None
             header, intro, intro_lines, window_head = HEADER, 0, [], None
-            if text and skinned:
-                intro_lines = self.wrapped(text, TEXT_PX, PANEL_W - 2 * BORDER - 2 * INTRO_LEFT)
-                intro = len(intro_lines) * TEXT_PITCH + 2 * INTRO_PAD
-            elif text:
-                window_head = self.window_header(self.row_pages[category][0], text)
-                header = window_head[0]
-            height = header + intro + sum(heights) + FOOT
-            top, bottom = (self.frame_height - height) / 2, None
             title = (DATA_TITLES.get(category) or (self.row_pages[category][0] if category in self.row_pages else None)
                      or CHOICE_LABELS.get(category[7:] if category.startswith('choice:') else None)
                      or PAGE_TITLES.get(category)
                      or dict(OPTION_CATEGORIES).get(category, strings[10]))
+            if text and skinned:
+                intro_lines = self.wrapped(text, TEXT_PX, PANEL_W - 2 * BORDER - 2 * INTRO_LEFT)
+                intro = len(intro_lines) * TEXT_PITCH + 2 * INTRO_PAD
+            elif text:
+                window_head = self.window_header(title, text)
+                header = window_head[0]
+            height = header + intro + sum(heights) + FOOT
+            top, bottom = (self.frame_height - height) / 2, None
             low, high = self.page_bounds()
             # shshd-runtime: a page too tall to be centred whole (General's ten rows at 3:4, its back button cut off;
             # owner, 2026-11-22) fills a text page's bounds, and its rows scroll as a text page's lines do.
@@ -1310,6 +1312,16 @@ class HdPauseMenu:
                     self.row(layer, y, label, background=self.row_color(index), lit=focus == command,
                              tint=legacy_tag(LABEL_TINTS.get(key)), value=settings[key])
                     self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + ROW / 2)
+                    add((PANEL_X, y, PANEL_W, ROW), command)
+                    y += ROW
+                    continue
+                if kind == 'off':
+                    # A host page's greyed row with the reason under its label (a newer version's backup); a press says more.
+                    value = next(row[3] for row in self.row_pages[category][1] if row[:2] == (key, label))
+                    self.row(layer, y, label, background=self.row_color(index), lit=focus == command, value=value)
+                    veil = pygame.Surface(((PANEL_W - 2 * BORDER) * S, (ROW - 2) * S), pygame.SRCALPHA)
+                    veil.fill((*self.PAGE_BACKGROUND[:3], 120))
+                    layer.blit(veil, ((PANEL_X + BORDER) * S, y * S))
                     add((PANEL_X, y, PANEL_W, ROW), command)
                     y += ROW
                     continue

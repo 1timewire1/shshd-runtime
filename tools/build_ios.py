@@ -21,8 +21,10 @@ from zipfile import ZipFile
 
 if __package__:
     from .components import RUNTIME_COMPONENTS, check_versions, source_files
+    from .mobile_notices import ios_notices
 else:
     from components import RUNTIME_COMPONENTS, check_versions, source_files
+    from mobile_notices import ios_notices
 
 ROOT = Path(__file__).resolve().parents[1]
 DEPENDENCIES = ROOT / 'build/ios/dependencies'
@@ -194,6 +196,7 @@ def stage(bundle, sdk):
     _frameworks(bundle, bundle / 'python/lib/python3.14/lib-dynload')
     _frameworks(bundle, bundle / 'app_packages')
     shutil.copy2(ROOT / 'LICENSE', bundle / 'LICENSE')
+    (bundle / 'THIRD_PARTY_NOTICES.txt').write_text(ios_notices(bundle), encoding='utf-8')
     shutil.copy2(ROOT / 'ios/dependencies.json', bundle / 'runtime-dependencies.json')
     shutil.copy2(LOGO, bundle / 'kiwi.png')
     compile_bundle(bundle)

@@ -29,6 +29,19 @@
   reads it. iPad and iPhone: when iOS says memory is short, the app lets go of what it only keeps to be quick.
 - With hundreds of episodes, Options and lists sorted by Trophies, Unread or Recently Played no longer go through every
   episode each frame, and which add-ons episodes need is found without reading each file whole.
+- **Sync Devices**: the receiving device always backs up what a sync replaces, and its question says so. The sender's Back Up
+  Receiver First switch is gone.
+- **Restore Progress** lists a backup made by a newer version greyed, with the reason, where it left it out.
+- When automatic saves keep failing (a full disk), the story says so. It was only written to the log.
+- **Text Size** says on its page when the game or story is in an add-on's look, which keeps its own size.
+- Prompts name the button as the controller in use has it marked: A or B, or Cross or Circle on a PlayStation one, and
+  go by whichever was used last, the controller, the mouse or the screen. **Confirm Button** has a new choice, Automatic:
+  the button marked A on a Nintendo controller, the bottom one on others. It is the default where none was saved before.
+- **Add Content** asks before an add-on takes the place of one with another title, or one over four times its size. A newer
+  revision with the same title replaces it unasked, as before. An add-on's settings no longer reach episodes that don't
+  need it.
+- PC, Mac and Linux: closing the window during an import shows that it is finishing, where it stood frozen.
+- The Android and iOS apps carry the licences of the open-source parts they are built with, as the desktop ones do.
 
 ### Security
 

@@ -58,6 +58,8 @@ def audit_ios(bundle):
     frameworks = bundle / 'Frameworks'
     if not (frameworks / 'Python.framework/Python').is_file():
         raise ValueError('The embedded Python framework is missing')
+    if not (bundle / 'THIRD_PARTY_NOTICES.txt').is_file():
+        raise ValueError('THIRD_PARTY_NOTICES.txt is missing')
     for item in frameworks.iterdir():
         if item.suffix != '.framework' or not item.is_dir():
             raise ValueError(f'Unexpected framework content: {item.name}')

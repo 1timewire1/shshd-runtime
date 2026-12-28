@@ -381,6 +381,44 @@ class LifecycleTests(unittest.TestCase):
         self.host.app.state.checkpoint.assert_called_once_with(self.host.app.game.session)
 
 
+class NoticesTests(unittest.TestCase):
+    """tools/mobile_notices.py (audit BLD-7): the phone apps carried no licence notices."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('mobile_notices', Path(__file__).resolve().parents[1]
+                                                       / 'tools/mobile_notices.py')
+        self.module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.module)
+
+    def test_every_library_of_the_apk_is_named(self):
+        from zipfile import ZipFile
+        text = self.module.ANDROID.read_text(encoding='utf-8')
+        for name, *_ in self.module.COMPONENTS:
+            self.assertIn('=' * 78 + f'\n{name}\nLicence: ', text)
+        # What the v1.2.2 APK holds, and one more.
+        libraries = ('SDL2 SDL2_image SDL2_mixer SDL2_ttf archive bz2 crypto ffi freetype jpeg lzma main png16 pybundle '
+                     'python3.14 pythonbin sqlite3 ssl turbojpeg').split()
+        with tempfile.TemporaryDirectory() as root:
+            apk = Path(root) / 'a.apk'
+            with ZipFile(apk, 'w') as archive:
+                for library in (*libraries, 'mystery'):
+                    archive.writestr(f'lib/arm64-v8a/lib{library}.so', b'')
+            self.assertEqual(self.module.unnamed(apk), ['mystery'])
+
+    def test_the_ios_apps_come_from_what_its_bundle_carries(self):
+        with tempfile.TemporaryDirectory() as root:
+            bundle = Path(root)
+            with self.assertRaises(FileNotFoundError):
+                self.module.ios_notices(bundle)
+            for path, text in (('python/lib/python3.14/LICENSE.txt', 'PSF terms'),
+                               ('app_packages/pillow-12.3.0.dist-info/licenses/LICENSE', 'Pillow terms')):
+                (bundle / path).parent.mkdir(parents=True)
+                (bundle / path).write_text(text)
+            text = self.module.ios_notices(bundle)
+            for part in ('PSF terms', 'Pillow 12.3.0', 'Pillow terms'):
+                self.assertIn(part, text)
+
+
 class StagingTests(unittest.TestCase):
     def test_build_contains_only_owned_sources_and_licenses(self):
         spec = importlib.util.spec_from_file_location('build_android', Path(__file__).resolve().parents[1]
@@ -392,6 +430,7 @@ class StagingTests(unittest.TestCase):
                 patch.object(module, 'libarchive_notices', return_value='libarchive notices'):
             destination = module.stage(Path(root) / 'source')
             self.assertEqual((destination / 'licenses/libarchive-LICENSE.txt').read_text(), 'libarchive notices')
+            self.assertIn('LGPL', (destination / 'THIRD_PARTY_NOTICES.txt').read_text(encoding='utf-8'))
             self.assertTrue((destination / 'exp_runtime/platforms/android.py').is_file())
             self.assertTrue((destination / 'exp_runtime/cod/profile.py').is_file())
             self.assertFalse((destination / 'exp_runtime/__init__.py').exists())

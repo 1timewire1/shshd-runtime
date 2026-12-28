@@ -66,8 +66,43 @@ class LibraryTests(Library):
 
     def test_an_episode_needing_what_it_stands_in_for_counts_as_a_user(self):
         self.add('Full.exp', pack('full', 'Everything', 1, supersedes=[('packs', 2)]))
+        self.assertEqual([a['title'] for a in self.library.last_addons_replaced], ['The Pack'])     # (named when it's done)
         held = next(a for a in self.library.addons if a['addon'] == 'full')
         self.assertEqual([r['titles'][0] for r in self.library.addon_users(held)], ['Needs it'])
+
+    def test_an_add_on_that_does_not_look_like_an_update_is_asked_about(self):
+        # Audit IMP-4: any file saying "packs, revision 9" took the real one's place without a word.
+        from exp_runtime.content import ReplaceAddons
+        impostor = self.root / 'impostor.exp'
+        impostor.write_bytes(pack(title='Something Else', revision=9))
+        extra = self.root / 'extra.exp'
+        extra.write_bytes(story('Another story'))
+        before = (self.folder / 'library.json').read_bytes()
+        with self.assertRaises(ReplaceAddons) as raised:
+            self.library.add_episodes([impostor, extra])
+        self.assertEqual([(old['title'], new['title']) for old, new in raised.exception.pairs], [('The Pack', 'Something Else')])
+        self.assertEqual((self.folder / 'library.json').read_bytes(), before)
+        self.assertEqual(self.library.add_episodes([impostor, extra], replace_addons=False), 1)     # the rest goes in
+        self.assertEqual([a['title'] for a in self.library.addons], ['The Pack'])
+        self.assertEqual(self.library.add_episodes([impostor], replace_addons=True), 1)
+        self.assertEqual([a['title'] for a in self.library.addons], ['Something Else'])
+        self.assertEqual([a['title'] for a in self.library.last_addons_replaced], ['The Pack'])
+
+    def test_a_much_smaller_add_on_is_asked_about_and_an_update_is_not(self):
+        from exp_runtime.content import ReplaceAddons, SHRUNK
+
+        def big(revision, size, addon='packs', **more):
+            path = self.root / 'big.exp'
+            path.write_bytes(archive({1: metadata('An add-on'), 4: provides_bytes(addon, 'The Pack', revision, **more),
+                                      26001: b'x' * size}))
+            return [path]
+        self.assertEqual(self.library.add_episodes(big(3, 20000)), 1)              # its own title, larger: silent
+        self.assertEqual(self.library.add_episodes(big(4, 20000 // SHRUNK + 500)), 1)
+        self.assertEqual(self.library.add_episodes(big(5, 20000)), 1)
+        for files in (big(6, 100), big(1, 100, addon='other', supersedes=[('packs', 9)])):
+            with self.assertRaises(ReplaceAddons):
+                self.library.add_episodes(files)
+        self.assertEqual(self.library.add_episodes(big(6, 100), replace_saved=False), 1)    # (an import that can't ask)
 
     def test_removing_an_addon_takes_its_file_and_the_episode_says_so(self):
         path = self.folder / self.held['file']
@@ -304,7 +339,7 @@ class SyncTests(Library):
         other.add_episodes([path])
         self.assertEqual(host.want_addons('shs', [entry]), ['sent'])
         path.write_bytes(pack(revision=2, title='A rebuild'))
-        other.add_episodes([path])
+        other.add_episodes([path], replace_addons=True)
         self.assertEqual(host.want_addons('shs', [entry]), [])
         self.assertEqual(host.want_addons('shs', [dict(entry, revision=1)]), [])
 

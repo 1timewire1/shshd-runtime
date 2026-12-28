@@ -80,7 +80,7 @@ class Host:
         shutil.rmtree(self.directory / 'Imports', ignore_errors=True)
         # Backups (Back Up Progress, a sync's "before sync" one) and exported episodes in the app's Documents, which
         # the Files app shows: the default (home's Downloads, else home) is the app's container on iOS, where the app
-        # may not write (iPad, 2026-11-19: Sync Devices with Back Up Receiver First failed, "Operation not permitted").
+        # may not write (iPad, 2026-11-19: Sync Devices' backup before it failed, "Operation not permitted").
         Application.USER_FOLDER_ROOT = str(self.directory)
         # (the Files app shows the Documents as the app's own folder; a notice named the container's id, iPad 2026-12-03)
         Application.USER_FOLDER_SHOWN = f'On My {device_name()} / {APP_NAME}'

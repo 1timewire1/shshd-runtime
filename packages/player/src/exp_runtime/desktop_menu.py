@@ -473,7 +473,7 @@ class MenuRenderer:
                 self.button('Open Another Library', (30, 369, 260, 34), ('browse', 'library'))
         elif screen == 'help':
             self.panel('Help / About')
-            self.label('Press A to reveal text and continue. Start opens the pause menu. Save and load progress under Options.'
+            self.label(f'Press {pygame.confirm_label()} to reveal text and continue. Start opens the pause menu. Save and load progress under Options.'
                        if pygame.input_kind() == 'controller' else
                        'Tap to reveal text and continue. The lower-left button opens Pause. Save and load progress under Options.' if app.file_picker else
                        'Click or press Space to reveal text and continue. Escape opens the pause menu. F5 saves; F9 loads your manual save.',

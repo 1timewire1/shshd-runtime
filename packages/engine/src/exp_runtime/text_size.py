@@ -12,6 +12,9 @@ import re
 
 SIZES = {'small': .85, 'normal': 1, 'large': 1.2, 'extra_large': 1.4}
 NAMES = {'small': 'Small', 'normal': 'Normal', 'large': 'Large', 'extra_large': 'Extra Large'}
+# Said on the size's page where the game open, or the story, has an add-on's look of its own (content.skinned): the row
+# stays there, as it is one setting for every game.
+OWN_LOOK = "This game's own look keeps its text size. Your choice is used in Surviving High School's and Cause of Death's."
 # Rows a speaker's bubble may hold past what its box fits at that size (it grows upward), so larger text splits fewer lines.
 ROWS = {1.2: 1, 1.4: 2}
 MARK = '*'                          # a sized face's name: 'ArialRoundedMTBold16*1.2'

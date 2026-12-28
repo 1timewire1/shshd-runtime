@@ -49,6 +49,22 @@ class SkinChoiceTests(unittest.TestCase):
         self.assertEqual(skin_entry('cod', 'usertest', 31900), skin_entry('cod', 'auto', 31900))   # ...read as Auto without it
         self.assertIsNone(skin_entry('shs', 'classic', 31500))          # (SHS has no Claire Hart skin)
 
+    def test_text_size_knows_the_games_whose_look_keeps_its_own(self):
+        # Audit UI-5: the choice changed nothing in a game drawn in an add-on's look, without a word.
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from exp_runtime import addon_features, content
+        held = SimpleNamespace(addon=lambda name: name if name == 'chc' else None)
+        library = SimpleNamespace(game_id='cod', ch_dialogue='auto')
+        with patch.object(addon_features, 'skin_source', lambda library, custom: held):
+            self.assertTrue(content.skinned(library, (31500,)))
+            self.assertFalse(content.skinned(library, (31900,)))         # (its add-on isn't here)
+            self.assertFalse(content.skinned(library))                   # CoD's own episodes
+            library.ch_dialogue = 'classic'
+            self.assertTrue(content.skinned(library))                    # (one look for every game)
+            library.ch_dialogue = 'off'
+            self.assertFalse(content.skinned(library, (31500,)))
+
     def test_the_setting_is_kept_and_named(self):
         from exp_runtime.desktop_pause_hd import ADDON_CHOICES, CH_DIALOGUE_NAMES
         from exp_runtime.menu import SHARED_PREFERENCES

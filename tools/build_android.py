@@ -11,6 +11,12 @@ import shutil
 import subprocess
 import sys
 
+try:
+    from .mobile_notices import unnamed
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from mobile_notices import unnamed
+
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENTS = ('formats', 'engine', 'player', 'shs', 'cod')
 # The release key's certificate, by its SHA-256 digest (public: every signed APK shows it).
@@ -93,6 +99,7 @@ def stage(destination):
     for component in COMPONENTS:
         shutil.copy2(ROOT / 'packages' / component / 'LICENSE', licenses / f'{component}-MIT.txt')
     (licenses / 'libarchive-LICENSE.txt').write_text(libarchive_notices(), encoding='utf-8')
+    shutil.copy2(ROOT / 'android/THIRD_PARTY_NOTICES.txt', destination / 'THIRD_PARTY_NOTICES.txt')
     manifest = {p.relative_to(destination).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                 for p in sorted(destination.rglob('*')) if p.is_file()}
     (destination / 'source-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
@@ -294,6 +301,10 @@ def main(argv=None):
     apks = sorted(path for path in output.glob('*.apk') if earlier.get(path) != path.stat().st_mtime_ns)
     if not apks:
         raise RuntimeError('Android toolchain finished without an APK')
+    for path in apks:
+        if missing := unnamed(path):
+            raise RuntimeError(f'{path.name} carries {", ".join(missing)}, which android/THIRD_PARTY_NOTICES.txt does not name '
+                               '(tools/mobile_notices.py)')
     if signing is not None and not args.release:
         for path in apks:
             resign(path, signing, sdk)

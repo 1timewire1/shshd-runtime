@@ -553,6 +553,19 @@ class ReplaceSavedEpisodes(ContentError):
         super().__init__(f'Newer versions would replace episodes with saved games: {names}')
 
 
+class ReplaceAddons(ContentError):
+    """shshd-runtime (audit IMP-4): an import would replace add-ons with ones that don't look like newer revisions of them; it
+    stopped before writing anything, for the player to say (`add_episodes(..., replace_addons=...)`). `pairs`: [(the held
+    record, the new one)]."""
+
+    def __init__(self, pairs):
+        self.pairs = list(pairs)
+        super().__init__('Different add-ons would replace ' + ', '.join(old['title'] for old, _ in self.pairs))
+
+
+SHRUNK = 4                      # a new add-on under a quarter of the one it replaces isn't taken for its update unasked
+
+
 def _same_episode(a, b):
     """shshd-runtime: copies of one episode, for versions (episode_version.py): the same pack, number and release."""
     return (a['pack_id'], a['episode_id'], a.get('variant')) == (b['pack_id'], b['episode_id'], b.get('variant'))
@@ -1798,7 +1811,8 @@ class ContentLibrary:
             self.manifest, self.music_apk, self.music_members = updated, retained, members
             return len(members)
 
-    def add_episodes(self, paths: list[Path], progress=None, *, replace_saved=None, keep=(), saved=()) -> int:
+    def add_episodes(self, paths: list[Path], progress=None, *, replace_saved=None, keep=(), saved=(),
+                     replace_addons=None) -> int:
         """Validate a batch before atomically publishing an expanded manifest.
 
         Content is copied under its hash; existing content and saves are never
@@ -1811,6 +1825,7 @@ class ContentLibrary:
         `replace_saved` answers whether one with a saved game goes too; ids
         in `keep` (the episode being played) always stay, and those in
         `saved` count as having one (a sync's, whose saves come after).
+        `replace_addons` answers ReplaceAddons (`_doubtful`).
         """
         with _episode_inputs(paths, game=self.game_id) as (candidates, catalog):
             store = _store_listing(paths, game=self.game_id)
@@ -1828,7 +1843,7 @@ class ContentLibrary:
                     # Past MAX_PAYLOAD only an add-on may go: streamed by _install_episodes, never held whole.
                     yield (_LargeInput(path, size) if size > MAX_PAYLOAD else path.read_bytes()), path.name, {}
             return self._install_episodes(episodes(), catalog=catalog, store=store, replace_saved=replace_saved, keep=keep,
-                                          saved=saved)
+                                          saved=saved, replace_addons=replace_addons)
 
     def store_listing(self):
         """The imported store listing (CoD's mtxprods products, cod/store.py) as data, or None."""
@@ -1911,7 +1926,7 @@ class ContentLibrary:
         return sum(1 for e in lost if (self.directory / e['file']).is_file())
 
     def _install_episodes(self, episodes, *, catalog=None, drop=(), store=None, replace_saved=None, keep=(),
-                          saved=(), carried=None) -> int:
+                          saved=(), carried=None, replace_addons=None) -> int:
         """shshd-runtime: an episode with a version (episode_version.py) replaces the library's copies of the same episode
         (pack, episode number, release) that have none or an older or equal one (a rebuild at the same version, as an
         addon's), and is itself left out if a newer copy is held (owner, 2026-11-06). A copy being replaced that has a
@@ -1920,10 +1935,15 @@ class ContentLibrary:
         `last_replaced`, `last_kept` and `last_older` say what happened. `carried` ({new copy's sha256: old record}) names
         copies remade with the same scripts (a split episode whose art went into the shared add-on: pack_split.share_art),
         which carry the old one as an update with the same scripts does. A copy replaced by one with other scripts
-        hands the new one its marks but not its saves (`follows`; `last_followed`)."""
+        hands the new one its marks but not its saves (`follows`; `last_followed`).
+
+        An add-on that would replace a held one it doesn't look like an update of (`_doubtful`) stops the import the same way
+        (ReplaceAddons): `replace_addons` True takes it, False leaves it out. An import that asks about nothing
+        (`replace_saved` answered, `replace_addons` not) takes it, and `last_addons_replaced` names what went."""
         self.last_replaced, self.last_kept, self.last_older, self.last_adopted = [], [], [], []
         self.last_carried = []                  # (old copy, new) whose scripts are the same: its progress moves over
         self.last_followed = []                 # (old copy, new) the old one was replaced by: its marks follow (follows)
+        self.last_addons_replaced = []          # held add-ons that gave way to one of another title
         self._importing_manifests = {}          # add-on id -> the manifest of one this import brings (_addon_entry)
         records = {e['id']: e for e in self.episodes if e['id'] not in drop}
         addons = {a['addon']: a for a in self.addons}
@@ -1932,6 +1952,15 @@ class ContentLibrary:
             stage = Path(temporary)
             additions, repairs, repaired, addon_additions = [], [], set(), []
             asking = []                                     # older copies with saved games, when replace_saved is None
+            doubted = []                                    # (held add-on, new one) to ask about: `_doubtful`
+
+            def takes(addon, size):
+                pairs = [(old, addon) for old in self._doubtful(addon, size)]
+                if not pairs or replace_addons or (replace_addons is None and replace_saved is not None):
+                    return True
+                if replace_addons is None:
+                    doubted.extend(pairs)
+                return False
             listed = {record['id'] for record in self.episodes}     # in the library before this batch
             for data, name, source in episodes:
                 if isinstance(data, _LargeInput):
@@ -1953,6 +1982,9 @@ class ContentLibrary:
                         raise ContentError(f'{name} is larger than an episode may be ({MAX_PAYLOAD // 2 ** 20} MB); '
                                            'only an add-on may be larger')
                     held = next((a for a in self.addons if a['sha256'] == sha), None)
+                    if addon is not False and not takes(addon, staged.stat().st_size):
+                        staged.unlink(missing_ok=True)
+                        continue
                     if addon is not False:
                         staged.replace(stage / (sha + '.exp'))
                         addons[addon['addon']] = addon
@@ -1976,6 +2008,8 @@ class ContentLibrary:
                 addon = self._addon_entry(data, sha, name, addons)
                 if addon is not None:
                     # shshd-runtime: an addon (addons.py) is kept once per id, the highest revision.
+                    if addon is not False and not takes(addon, len(data)):
+                        continue
                     if addon is not False:
                         (stage / (sha + '.exp')).write_bytes(data)
                         addons[addon['addon']] = addon
@@ -2099,6 +2133,8 @@ class ContentLibrary:
                         records[sha] = dict(record, **fields)
                     elif fields:
                         record.update(fields)
+            if doubted:
+                raise ReplaceAddons(doubted)
             if asking:
                 raise ReplaceSavedEpisodes(asking)
             store_sha = digest(store) if store is not None else None
@@ -2150,7 +2186,26 @@ class ContentLibrary:
             self._store = None
             self.catalog = catalog
             self.last_addons_added = len(addon_additions)
+            titles = {addon['title'] for addon in self.addons}
+            self.last_addons_replaced = [record for record in replaced if record['title'] not in titles]
             return len(additions) + len(addon_additions)
+
+    def _doubtful(self, addon, size):
+        """The held add-ons the new one `addon` (its record; `size` bytes) would take the place of without looking like their
+        update: one of its id and another title, or one of its id or that it says it stands in for, over SHRUNK times its
+        size. An id isn't tied to who made the add-on, so a stranger's small file could take a real one's place."""
+        found = []
+        for held in self.addons:
+            same = held['addon'] == addon['addon']
+            if not same and held['addon'] not in addon.get('supersedes', ()):
+                continue
+            try:
+                before = (self.directory / held['file']).stat().st_size
+            except OSError:                             # (its file is gone: this restores it)
+                continue
+            if size * SHRUNK < before or (same and held['title'].casefold() != addon['title'].casefold()):
+                found.append(held)
+        return found
 
     def _merged_split_art(self, data, sha):
         """For `_install_episodes`: where `data` (bytes or an open archive) is a split art add-on (split_art.py) and the
@@ -2351,6 +2406,19 @@ def skin_entry(game, choice, pack):
     if choice == 'auto':
         return next((entry for entry in skins.values() if pack is not None and pack in entry[2]), None)
     return skins.get(choice)
+
+
+def skinned(library, packs=()):
+    """shshd-runtime: whether stories of any of `packs` (none: every story here) draw in an add-on's look of their own, a
+    dialogue skin the library holds, by Story UI's choice: such a look keeps its own text size."""
+    from .addon_features import skin_source
+    for pack in packs or (None,):
+        entry = skin_entry(library.game_id, getattr(library, 'ch_dialogue', 'auto'), pack)
+        if entry is not None:
+            source = skin_source(library, entry[4] if len(entry) > 4 else None)
+            if source is not None and source.addon(entry[0]) is not None:
+                return True
+    return False
 
 
 def feature_pack(resources):

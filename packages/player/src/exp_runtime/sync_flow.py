@@ -2,7 +2,7 @@
 
 lan_sync.py finds the other device and moves the files; this decides what is sent and what a receiver does with it:
 
-- **Sender** (Send to Another Device): a page of switches for what goes (SYNC_CATEGORIES, and Back Up Receiver First),
+- **Sender** (Send to Another Device): a page of switches for what goes (SYNC_CATEGORIES),
   then Find Receiver, a page of the receivers heard on the network. Choosing one connects. In a game, that game is
   sent; from the game chooser's Options, both games (or the one chosen on the page's Games row).
 - **Receiver** (Receive from Another Device): a page saying it waits, with this device's name and address. It takes
@@ -13,7 +13,7 @@ lan_sync.py finds the other device and moves the files; this decides what is sen
 What goes is a progress bundle per game (progress_bundle.py: the saved games and trees when Saved Games & Trees is on,
 the names when Names is, the shared options but those that stay per device when Options is) and the episodes the
 receiver lacks. The receiver merges each bundle: each episode it holds replaces that episode's saves and tree there,
-every other episode's stay. With Back Up Receiver First, what would be replaced (and the options, the names) goes
+every other episode's stay. What would be replaced (and the options, the names) goes
 first into the receiver's backups folder, as a "before sync" backup Restore Progress can bring back.
 
 A sent game the receiver has no library of (owner, 2026-10-30) is named after the sync, and both people are asked
@@ -34,7 +34,6 @@ from .menu import SHARED_PREFERENCES
 
 SYNC_CATEGORIES = (('progress', 'Saved Games & Trees'), ('names', 'Names'), ('options', 'Options'),
                    ('episodes', 'Episodes & Add-Ons'))
-BACKUP_LABEL = 'Back Up Receiver First'
 GAMES_LABEL = 'Games'
 # Options that stay per device (owner, 2026-10-30): the vibration switches and the controller's own settings. (Start
 # In and the chosen folders are app settings, never in a bundle.)
@@ -159,7 +158,6 @@ class SyncFlow:
     def __init__(self, app):
         self.app = app
         self.choices = {key: True for key, _ in SYNC_CATEGORIES}
-        self.choices['backup'] = True
         self.game = None                # the chooser's Games row: one game, or None for every game with a library
         self.ui = None                  # ShellPages or ChooserPages: where this flow's pages are
         self.finder = self.receiver = self.session = None
@@ -208,7 +206,7 @@ class SyncFlow:
         if self.app.library is None and len(self.app.games_with_libraries()) > 1:
             rows.append(('sync_games', GAMES_LABEL, 'cycle'))
         rows += [(f'sync_{key}', label, 'switch') for key, label in SYNC_CATEGORIES]
-        rows += [('sync_backup', BACKUP_LABEL, 'switch'), ('sync_find', 'Find Receiver')]
+        rows += [('sync_find', 'Find Receiver')]
         if reopen:
             ui.menu.show_rows(SEND_PAGE, 'Send', rows, SYNC_PAGE)
         else:
@@ -258,7 +256,7 @@ class SyncFlow:
         self.provider = SendProvider(self.app, categories, games, scope)
         self.session = lan_sync.SendSession(
             device.address, device.port, name=device_name(), app_version=self.app_version(), games=games,
-            categories=categories, backup=self.choices['backup'], provider=self.provider,
+            categories=categories, backup=True, provider=self.provider,
             scope=scope_hello(scope)).start()
 
     def receive(self):
@@ -342,6 +340,8 @@ class SyncFlow:
         if session.status == 'confirm':
             title = f'{"Send to" if sending else "Receive from"} {session.peer}?'
             message = f'Check that {session.peer} shows the code {session.code}, then press {verb}.'
+            if not sending:
+                message += ' What it replaces here is backed up first.'
         else:
             from .application import size_text
             games, size = session.full
@@ -870,16 +870,16 @@ class ReceiveHost:
         into = newer_copies(library.episodes)               # (an older build's saves go to the copy here that carries it)
         if bundle.is_file():
             options = bundle_options(bundle)
-            if hello.get('backup'):
-                # What the merge replaces, kept first (owner: Back Up Receiver First) in this device's backups folder;
-                # a game's sync keeps the game's (a backup of its own) and no options (its own settings stay in Options).
-                if scope is not None:
-                    app.back_up_progress(library, app.player_data(state, scope), note='before sync',
-                                         keep=overwritten(bundle, into), scope=scope)
-                else:
-                    kept = {key: getattr(state, key) for key in (options or {}) if hasattr(state, key)}
-                    app.back_up_progress(library, app.player_data(state), note='before sync', keep=overwritten(bundle, into),
-                                         options=kept or None)
+            # What the merge replaces, kept first in this device's backups folder, whatever the sender asks (its hello's
+            # `backup`, a switch until v1.2.2: audit SYNC-4); a game's sync keeps the game's (a backup of its own) and no
+            # options (its own settings stay in Options).
+            if scope is not None:
+                app.back_up_progress(library, app.player_data(state, scope), note='before sync',
+                                     keep=overwritten(bundle, into), scope=scope)
+            else:
+                kept = {key: getattr(state, key) for key in (options or {}) if hasattr(state, key)}
+                app.back_up_progress(library, app.player_data(state), note='before sync', keep=overwritten(bundle, into),
+                                     options=kept or None)
             if scope is not None:
                 manifest, player = restore_part(library.directory, bundle, library.game_id, scope.owns,
                                                 scope.owns_mini_game, merge=True, into=into)

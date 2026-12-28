@@ -259,7 +259,7 @@ class AppOptions:
     def settings(self):
         """What the pages offer, as HdShell.settings has it for the main menu (less a library's own rows)."""
         from . import graphics
-        from .desktop_pause_hd import (ASPECT_NAMES, AUTOPLAY_SPEED_NAMES, CONFIRM_NAMES, GRID_CONTROLS_NAMES, SKIP_AHEAD_NAMES,
+        from .desktop_pause_hd import (ASPECT_NAMES, AUTOPLAY_SPEED_NAMES, CONFIRM_NAMES, CONFIRM_NOTE, GRID_CONTROLS_NAMES, SKIP_AHEAD_NAMES,
                                        TEXT_ANIMATION_NAMES)
         v, app = self.values(), self.app
         settings = {key: v[key] for key in ('vibration', 'music', 'sound', 'side_panels', 'choice_hints', 'skip_minigames',
@@ -286,6 +286,7 @@ class AppOptions:
             settings['device_vibration'] = v['device_vibration']
         if graphics.controller_connected():
             settings['controller_confirm'] = CONFIRM_NAMES[v['controller_confirm']]
+            settings['controller_confirm_note'] = CONFIRM_NOTE
             settings['grid_controls'] = GRID_CONTROLS_NAMES[v['grid_controls']]
             settings['controller_vibration'] = graphics.vibration_source() == 'controller'
         if getattr(app, 'file_picker', None) is None:
@@ -393,7 +394,9 @@ class AppOptions:
             elif key == 'preferred_language':
                 self.set(key, TITLE_LANGUAGES[(TITLE_LANGUAGES.index(v[key]) + 1) % len(TITLE_LANGUAGES)])
             elif key == 'controller_confirm':
-                self.set(key, 'east' if v[key] == 'south' else 'south')
+                from .desktop_pause_hd import CONFIRM_NAMES
+                values = list(CONFIRM_NAMES)
+                self.set(key, values[(values.index(v[key]) + 1) % len(values)])
                 app.sync_controller()
             elif key == 'grid_controls':
                 self.set(key, 'hold' if v[key] == 'tap' else 'tap')
@@ -434,6 +437,8 @@ class AppOptions:
             self.addon_pages.command(command[1])
         elif kind == 'pause_action' and command[1] == 'restore':
             self.show_backups()
+        elif kind == 'pause_action' and command[1] == 'restore_newer':
+            self.notice(*app.NEWER_BACKUP)
         elif kind == 'pause_action' and command[1].startswith('restore:'):
             self.restore_backup(command[1])
         elif kind == 'pause_action' and command[1] == 'delete_libraries':
@@ -660,24 +665,13 @@ class AppOptions:
     def backups(self):
         """Every backup in the backups folder (and the default one, when another was chosen), a game's or both
         games', newest first: [(file, manifest)]."""
-        from .progress_bundle import BundleError, read_backup
-        app = self.app
-        folders = [app.backup_folder()]
-        if app.chosen_folder('backup_folder') is not None:
-            folders.append(app.user_folder('Backups'))
-        found, seen = [], set()
-        for folder in folders:
-            for path in sorted(folder.glob('*.zip')) if folder.is_dir() else ():
-                if path.resolve() in seen:
-                    continue
-                seen.add(path.resolve())
-                try:
-                    manifest = read_backup(path)
-                except BundleError:
-                    continue
-                if not manifest.get('scope'):           # (a game's own backup is restored in that game: ROADMAP 3.69)
-                    found.append((path, manifest))
-        return sorted(found, key=lambda item: (item[1].get('created', ''), item[0].stat().st_mtime_ns), reverse=True)
+        return self.find_backups()[0]
+
+    def find_backups(self):
+        """(`backups`, and those a newer version of the app made): progress_bundle.find_backups."""
+        from .progress_bundle import find_backups, read_backup
+        # (a game's own backup is restored in that game: ROADMAP 3.69)
+        return find_backups(self.app.backup_folders(), read_backup, lambda manifest: not manifest.get('scope'))
 
     def backup_label(self, manifest):
         when = self.app.backup_when(manifest, short=True)
@@ -692,12 +686,14 @@ class AppOptions:
 
     def show_backups(self):
         from .application import RESTORE_ROWS
-        backups = self.backups()[:RESTORE_ROWS]
-        if not backups:
+        backups, newer = self.find_backups()
+        backups, newer = backups[:RESTORE_ROWS], newer[:RESTORE_ROWS]
+        if not backups and not newer:
             self.notice('No Backups', f'Back Up Progress makes one, in {self.app.folder_text(self.app.backup_folder())}.')
             return
         self.restore_choices = {f'restore:{index}': item for index, item in enumerate(backups)}
         rows = [(key, self.backup_label(manifest)) for key, (_, manifest) in self.restore_choices.items()]
+        rows += self.app.newer_backup_rows(newer)
         self.menu.show_rows('data:restore', 'Restore Progress', rows, 'data:progress')
 
     def restore_backup(self, key):

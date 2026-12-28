@@ -5,8 +5,8 @@ owner, 2026-12-17).
 with a controller (decision 2). A phrase in braces holds the three forms in that order, `{Touch the screen|Click|Press A}`,
 and `fill` keeps the one for the input in use. A few phrases come up often enough to have names, `{tap}`, `{Tap}`, `{pause}`
 and so on (WORDS). Text without braces passes through unchanged, so a string with none is already input-neutral. "A" is the
-confirm button's label by position: the bottom face button (an Xbox pad's A), or the right one with Options' Confirm Button
-on Right (a Nintendo pad's A).
+confirm button, and is shown as the pad in use has it marked (`confirm_source`: A or B, Cross or Circle), by Options' Confirm
+Button.
 
 **The Help record.** An add-on may carry one resource, HELP, a JSON document of the Help pages of the games it belongs to:
 
@@ -51,6 +51,9 @@ WORDS = {
               'Press Start'),
 }
 _TOKEN = re.compile(r'\{([^{}]*)\}')
+_PRESS_A = re.compile(r'\b([Pp]ress(?:ing)?) A\b')
+# What the confirm button is marked on the controller in use ('A', 'B', 'Cross', 'Circle'): graphics sets it; without it, 'A'.
+confirm_source = None
 # The app's own touch-only prompts (the smartphone apps' string banks, and this player's mini-game screens), as the input
 # token has them: `prompt` shows each in the input's words, and any other text as it is.
 PROMPTS = {
@@ -123,10 +126,12 @@ def fill(text, kind=MOUSE):
 
     def form(match):
         inner = match.group(1)
-        if inner in WORDS:
-            return WORDS[inner][index]
-        parts = inner.split('|')
-        return parts[index] if len(parts) == 3 else match.group(0)
+        parts = WORDS.get(inner) or inner.split('|')
+        if len(parts) != 3:
+            return match.group(0)
+        if kind == CONTROLLER and confirm_source is not None:
+            return _PRESS_A.sub(lambda press: f'{press.group(1)} {confirm_source()}', parts[index])
+        return parts[index]
     return _TOKEN.sub(form, text)
 
 

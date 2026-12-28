@@ -48,8 +48,8 @@ def controller_connected():
 
 def input_kind():
     """The input Help and prompts name (addon_help: 'touch', 'mouse' or 'controller'; owner, 2026-12-17): a connected
-    controller, else a touch screen's taps, else the mouse."""
-    if controller_connected():
+    controller, until something else is used (Gamepads.in_use), else a touch screen's taps, else the mouse."""
+    if controller_connected() and getattr(_gamepads, 'in_use', True):
         return 'controller'
     return 'touch' if touch_screen else 'mouse'
 
@@ -60,6 +60,14 @@ def _story_input():
 
 from . import addon_help as _addon_help                     # (stories' input words follow it: addon_help.story)
 _addon_help.input_source = _story_input
+
+
+def confirm_label():
+    """What the confirm button is marked on the controller in use (gamepad.Gamepads.confirm_label)."""
+    return getattr(_gamepads, 'confirm_label', 'A') if _gamepads is not None else 'A'
+
+
+_addon_help.confirm_source = confirm_label
 
 
 def vibration_source():

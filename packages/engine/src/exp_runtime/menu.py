@@ -190,7 +190,7 @@ SHARED_PREFERENCES = dict(
     music=bool, sound=bool, vibration=bool, device_vibration=bool, logging_disabled=bool, choice_hints=bool,
     skip_minigames=bool, skip_promos=list, story_corrections=bool, restore_sd_scenes=bool, autoplay=bool, autoplay_speed=AUTOPLAY_SPEEDS, disable_choice_timer=bool,
     side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, show_read_lines=bool, show_picked_choices=bool, show_unseen_counts=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, cast_couples=bool, date_salvage=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), unlimited_hints=bool, arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
-    controller_confirm=('south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
+    controller_confirm=('auto', 'south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     show_trophies=('off', 'earned', 'all'), bonus_scenes=('off', 'ask', 'always'),
     text_animation=TEXT_ANIMATIONS, limited_animations=bool, dark_mode=bool, text_size=tuple(TEXT_SIZES),
     preferred_language=PREFERRED_LANGUAGES,
@@ -506,7 +506,7 @@ class MenuState:
                     self.arena_skin = data['arena_skin']
                 if type(data.get('skip_sound_prompt')) is bool:
                     self.skip_sound_prompt = data['skip_sound_prompt']
-                if data.get('controller_confirm') in ('south', 'east'):
+                if data.get('controller_confirm') in SHARED_PREFERENCES['controller_confirm']:
                     self.controller_confirm = data['controller_confirm']
                 if data.get('grid_controls') in ('tap', 'hold'):
                     self.grid_controls = data['grid_controls']
@@ -683,7 +683,7 @@ class MenuState:
         self.skip_sound_prompt = False
         # Options' Controller page (owner, 2026-10-29): a controller's confirm button, the bottom one ('south') or, for
         # a Nintendo layout, the right one ('east') (gamepad.py)
-        self.controller_confirm = 'south'
+        self.controller_confirm = 'auto'
         # The word grid with a controller (owner, 2026-10-29): 'hold' (the default), the confirm button held drags, the
         # stick or D-pad steering it (desktop.Desktop._grid_hold); 'tap', confirm adds the highlighted cell
         self.grid_controls = 'hold'

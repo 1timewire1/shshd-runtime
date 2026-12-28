@@ -71,7 +71,8 @@ manifest can't change a built-in game.
 
 Which manifests are active: those of the add-ons in the library opened last for each game (`activate`; a library is one
 game's, and the app holds one per game at a time). They are read lazily and kept until the library's add-ons change, so
-importing or removing an add-on takes effect at once.
+importing or removing an add-on takes effect at once. A manifest's rows are for its own stories: those naming a pack whose
+episodes here don't require the add-on (the game's own, another maker's) are left out (`_own_packs`, audit IMP-13).
 """
 import json
 import logging
@@ -387,8 +388,8 @@ def manifests(library):
     # (one value for "no add-ons": `or []` made a new list at each call, so a library without any never kept its
     # manifests, and game_table and story_ui_skins built their tables afresh each time)
     addons = getattr(library, 'addons', None) or _NO_ADDONS
-    kept = library.__dict__.get('_manifests')
-    if kept is not None and kept[0] is addons:
+    kept, episodes = library.__dict__.get('_manifests'), getattr(library, 'episodes', None)
+    if kept is not None and kept[0] is addons and kept[2] is episodes:
         return kept[1]
     found = []
     for record in addons:
@@ -400,11 +401,39 @@ def manifests(library):
         if not data:
             continue
         try:
-            found.append((record['addon'], parse(data, library.game_id)))
+            manifest = _own_packs(library, record, parse(data, library.game_id))
+            if manifest is not None:
+                found.append((record['addon'], manifest))
         except ManifestError as error:
             logging.warning('Add-on %s: its features are not used: %s', record.get('addon'), error)
-    library.__dict__['_manifests'] = (addons, found)
+    library.__dict__['_manifests'] = (addons, found, episodes)
     return found
+
+
+def _own_packs(library, record, manifest):
+    """`manifest` (parsed) of the add-on `record` without what it sets for packs that aren't its own: a pack the library has
+    episodes of, none of them requiring the add-on (or one it stands in for). None when its own `pack` is such a one. A pack
+    with no episodes here changes nothing, and is left."""
+    from itertools import islice
+    episodes = getattr(library, 'episodes', None)
+    if not episodes or not hasattr(library, 'episode_requires'):
+        return manifest
+    names = {record['addon'], *record.get('supersedes', ())}
+
+    def own(pack):
+        some = list(islice((episode for episode in episodes if episode.get('pack_id') == pack), 4))
+        return not some or any(name in names for episode in some for name, _ in library.episode_requires(episode))
+    if 'pack' in manifest and not own(manifest['pack']):
+        logging.warning('Add-on %s: its features are not used: pack %d is not its own', record['addon'], manifest['pack'])
+        return None
+    marks = manifest.get('choice_marks')
+    others = {key.rpartition(':')[0] for key in marks or ()} - {''}
+    foreign = {pack for pack in others if not own(int(pack))}
+    if foreign:
+        logging.warning('Add-on %s: its marks for packs %s are not used', record['addon'], ', '.join(sorted(foreign)))
+        manifest = dict(manifest, choice_marks={key: value for key, value in marks.items()
+                                                if key.rpartition(':')[0] not in foreign})
+    return manifest
 
 
 def builtin_manifests(game):

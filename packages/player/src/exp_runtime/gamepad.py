@@ -5,8 +5,9 @@ taken by position (SDL_GAMECONTROLLER_USE_BUTTON_LABELS off): `south` is the bot
 Xbox pad's A and a Switch Pro's B alike. Each press arrives as a KEYDOWN whose `controller` names the button
 (BUTTONS) and whose `key` is what it does in the menus and the story (`menu_key`: the keys the player already
 answers, docs/RUNTIME.md "Controls"), so most screens need no controller code, and the screens that place buttons by
-position read `controller` (Football's nine plays, desktop.FOOTBALL_BUTTONS). The confirm button is the bottom one or,
-for a Nintendo layout, the right one (Options' Controller page, `Gamepads.confirm`). The left stick moves like the
+position read `controller` (Football's nine plays, desktop.FOOTBALL_BUTTONS). The confirm button is the bottom one or
+the right one (Options' Controller page); Automatic takes the right one on a Nintendo pad, whose A it is (`layout`,
+`Gamepads.choose`), and prompts name it as the pad in use has it marked (`Gamepads.confirm_label`). The left stick moves like the
 D-pad, and a held direction repeats like a held key.
 
 A connected controller is also the desktop's vibrator: `graphics.supports_vibration` reports it, so General's
@@ -70,6 +71,23 @@ REPEAT_DELAY_MS, REPEAT_MS = 400, 90
 RUMBLE_MS = 1000
 RUMBLE_STRENGTH = .7
 
+# What the bottom and right buttons are marked, by the pad's make (`layout`).
+LABELS = {'xbox': {'south': 'A', 'east': 'B'}, 'playstation': {'south': 'Cross', 'east': 'Circle'},
+          'nintendo': {'south': 'B', 'east': 'A'}}
+
+
+def layout(name):
+    """The make of the pad SDL names `name`, for its buttons' marks: 'nintendo', 'playstation', or 'xbox' (most others too)."""
+    name = str(name).casefold()
+    if 'xbox' in name:
+        return 'xbox'
+    if any(word in name for word in ('nintendo', 'switch', 'joy-con', 'pro controller')):
+        return 'nintendo'
+    if name == 'wireless controller' or any(word in name for word in (      # (a DualShock 4's own name over Bluetooth)
+            'playstation', 'dualshock', 'dualsense', 'sony', 'ps3', 'ps4', 'ps5')):
+        return 'playstation'
+    return 'xbox'
+
 
 def menu_key(button, confirm='south'):
     """The key `button` stands for in the menus and the story, with the confirm button `confirm`; K_UNKNOWN for one
@@ -114,7 +132,10 @@ class Gamepads:
 
     def __init__(self, controller_module=None):
         self.controller = controller_module
-        self.confirm = 'south'          # the confirm button: 'south', or 'east' for a Nintendo layout (CONFIRM)
+        self.confirm = 'south'          # the confirm button: 'south' or 'east' (CONFIRM)
+        self.choice = None              # Options' Confirm Button (`choose`): one of CONFIRM, or 'auto' by the pad's make
+        self.pad_layout = 'xbox'        # the make of the pad last used (`layout`)
+        self.in_use = True              # a pad was used last, not the mouse, keys or screen: prompts name its buttons
         self.pads = {}                  # SDL instance id -> Controller
         self.sticks = {}                # SDL instance id -> [x, y], each -1..1
         # The right stick, read but never turned into presses: the X360 leash game reads it, as the prototype's
@@ -150,6 +171,24 @@ class Gamepads:
         for pad in self.pads.values():
             pad.quit()
         self.pads.clear()
+
+    def choose(self, choice):
+        """Options' Confirm Button: 'south', 'east', or 'auto' (the right one on a Nintendo pad, else the bottom one)."""
+        self.choice = choice
+        self._settle()
+
+    def _settle(self, instance_id=None):
+        """The pad `instance_id` (None: whichever connected last) is the one in use: its make, and Automatic's button."""
+        pad = self.pads.get(instance_id) or next(reversed(self.pads.values()), None)
+        self.pad_layout = layout(pad.name) if pad is not None else 'xbox'
+        if self.choice in CONFIRM:
+            self.confirm = self.choice
+        elif self.choice == 'auto':
+            self.confirm = 'east' if self.pad_layout == 'nintendo' else 'south'
+
+    @property
+    def confirm_label(self):
+        return LABELS[self.pad_layout][self.confirm]
 
     @property
     def connected(self):
@@ -194,6 +233,7 @@ class Gamepads:
             elif event.type == pygame.CONTROLLERBUTTONDOWN:
                 button = BUTTONS.get(event.button)
                 if button is not None:
+                    self._used(event.instance_id)
                     self.down.add((event.instance_id, button))
                     result.append(self._press(button, now))
             elif event.type == pygame.CONTROLLERBUTTONUP:
@@ -203,6 +243,8 @@ class Gamepads:
             elif event.type == pygame.CONTROLLERAXISMOTION:
                 result.extend(self._axis(event, now))
             else:
+                if event.type in (pygame.MOUSEBUTTONDOWN, pygame.FINGERDOWN, pygame.KEYDOWN):
+                    self.in_use = False
                 result.append(event)
         if self.held is not None and now >= self.held[1]:
             self.held = self.held[0], now + REPEAT_MS
@@ -211,6 +253,10 @@ class Gamepads:
             if event.type == pygame.KEYDOWN:
                 self.recent.append((pygame.key.name(event.key) or str(event.key), getattr(event, 'controller', None)))
         return result
+
+    def _used(self, instance_id):
+        self.in_use = True
+        self._settle(instance_id)
 
     def _press(self, button, now):
         self.held = (button, now + REPEAT_DELAY_MS) if button in DIRECTIONS else None
@@ -224,6 +270,7 @@ class Gamepads:
                 logging.warning('Game controller %s cannot be opened: %s', event.device_index, error)
                 return
             self.pads[pad.as_joystick().get_instance_id()] = pad
+            self._used(pad.as_joystick().get_instance_id())
             logging.info('Game controller connected: %s', pad.name)
         else:
             pad = self.pads.pop(event.instance_id, None)
@@ -236,6 +283,7 @@ class Gamepads:
             if pad is not None:
                 logging.info('Game controller disconnected: %s', pad.name)
                 pad.quit()
+            self._settle()
 
     def _axis(self, event, now):
         trigger = TRIGGERS.get(event.axis)
@@ -244,6 +292,7 @@ class Gamepads:
             value, held = event.value / AXIS_RANGE, (event.instance_id, trigger)
             if held not in self.triggers and value >= STICK_PRESS:
                 self.triggers.add(held)
+                self._used(event.instance_id)
                 return [self._press(trigger, now)]
             if held in self.triggers and value <= STICK_RELEASE:
                 self.triggers.discard(held)
@@ -265,4 +314,5 @@ class Gamepads:
             if self.held is not None and self.held[0] == before:
                 self.held = None
             return []
+        self._used(event.instance_id)
         return [self._press(after, now)]

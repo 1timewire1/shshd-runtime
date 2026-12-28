@@ -142,6 +142,13 @@ class IOSPackagingTests(unittest.TestCase):
         (self.bundle / 'EXP Runtime').write_bytes(native_binary())
         (self.framework / 'Info.plist').write_bytes(plistlib.dumps(dict(CFBundleExecutable='Python')))
         (self.framework / 'Python').write_bytes(native_binary())
+        self.notices = self.bundle / 'THIRD_PARTY_NOTICES.txt'
+        self.notices.write_text('terms')
+
+    def test_an_ipa_without_the_licence_notices_is_refused(self):
+        self.notices.unlink()
+        with self.assertRaisesRegex(ValueError, 'NOTICES'):
+            audit_ios(self.bundle)
 
     def test_ipa_contains_only_the_audited_payload_and_matching_checksum(self):
         (self.root / 'private.exp').write_bytes(b'authored excluded fixture')
@@ -154,10 +161,10 @@ class IOSPackagingTests(unittest.TestCase):
         with ZipFile(path) as archive:
             self.assertIsNone(archive.testzip())
             self.assertTrue(all(n.startswith('Payload/EXP Runtime.app/') for n in archive.namelist()))
-            self.assertEqual(len(archive.namelist()), 4)
+            self.assertEqual(len(archive.namelist()), 5)
             for member in archive.infolist():
                 self.assertEqual(member.create_system, 3)
-                expected = 0o644 if member.filename.endswith('Info.plist') else 0o755
+                expected = 0o644 if member.filename.endswith(('Info.plist', '.txt')) else 0o755
                 self.assertEqual(member.external_attr >> 16, stat.S_IFREG | expected)
         self.assertEqual(path.with_suffix('.ipa.sha256').read_text(),
                          f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n')

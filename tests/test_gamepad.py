@@ -222,6 +222,56 @@ class ControllerScreenTests(unittest.TestCase):
         self.key(ui, pygame.K_RETURN, 'south')
         ui.notice_stack.press.assert_called_once_with(('action', 18))
 
+    def test_prompts_name_the_confirm_button_of_the_pad_in_use(self):
+        # Audit UI-7: every prompt said "Press A", on a PlayStation pad and with the button marked A as Back too.
+        from exp_runtime import addon_help, gamepad, graphics
+        import pygame
+        controller = Mock()
+        pads = gamepad.Gamepads(controller)
+        previous = graphics.install_gamepads(pads)
+        self.addCleanup(graphics.install_gamepads, previous)
+
+        def connect(name, instance_id):
+            pad = Mock()
+            pad.name = name
+            pad.as_joystick.return_value.get_instance_id.return_value = instance_id
+            controller.Controller.return_value = pad
+            events((pygame.CONTROLLERDEVICEADDED, dict(device_index=0)))
+
+        def events(*items):
+            with patch('pygame.event.get', return_value=[pygame.event.Event(t, **a) for t, a in items]):
+                return [event.key for event in pads.events(0) if event.type == pygame.KEYDOWN]
+        press = lambda name, instance_id: events((pygame.CONTROLLERBUTTONDOWN, dict(     # noqa: E731
+            button=getattr(pygame, 'CONTROLLER_BUTTON_' + name), instance_id=instance_id)))
+        said = lambda: addon_help.prompt('Press OK to start', graphics.input_kind())     # noqa: E731
+        pads.choose('auto')
+        connect('Xbox 360 Controller', 1)
+        self.assertEqual((said(), press('A', 1)), ('Press A to start', [pygame.K_RETURN]))
+        connect('PS5 Controller', 2)
+        self.assertEqual((said(), press('A', 2)), ('Press Cross to start', [pygame.K_RETURN]))
+        connect('Nintendo Switch Pro Controller', 3)                                    # (SDL's B: the right button)
+        self.assertEqual((said(), press('B', 3)), ('Press A to start', [pygame.K_RETURN]))
+        self.assertEqual(press('A', 1), [pygame.K_RETURN])                              # each pad by its own make
+        press('X', 3)
+        pads.choose('south')
+        self.assertEqual((said(), press('A', 3)), ('Press B to start', [pygame.K_RETURN]))
+        self.assertEqual(addon_help.fill('{Tap}, {tapping} or {a|b|press Start, not A}', 'controller'),
+                         'Press B, pressing B or press Start, not A')
+        self.assertEqual(addon_help.fill('{Tap}', 'mouse'), 'Click')
+        events((pygame.MOUSEBUTTONDOWN, dict(button=1, pos=(0, 0))))                    # the mouse now: its words
+        self.assertEqual(said(), 'Click to start')
+        press('A', 3)
+        self.assertEqual(said(), 'Press B to start')
+        events((pygame.CONTROLLERDEVICEREMOVED, dict(instance_id=3)))
+        self.assertEqual(said(), 'Press Cross to start')
+
+    def test_the_makes_of_pads(self):
+        from exp_runtime.gamepad import layout
+        self.assertEqual([layout(name) for name in (
+            'Xbox Wireless Controller', 'Wireless Controller', 'DualSense Wireless Controller', 'PS4 Controller',
+            'Nintendo Switch Joy-Con (L/R)', 'Pro Controller', '8BitDo SN30', None)],
+            ['xbox', 'playstation', 'playstation', 'playstation', 'nintendo', 'nintendo', 'xbox', 'xbox'])
+
     def test_steering_reads_eight_ways_from_the_stick_or_two_dpad_buttons(self):
         from exp_runtime import gamepad
         pads = gamepad.Gamepads(Mock())
