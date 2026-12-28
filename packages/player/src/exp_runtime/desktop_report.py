@@ -217,14 +217,15 @@ class ReportPage:
         """Text input on while the field takes it (not while a phone's controller types on the drawn keys)."""
         wanted = (self.typing and self.stage == 'write' and self.app.active
                   and not (pygame.touch_screen and self.keyboard is not None))
+        area = getattr(self.app, 'viewport', None)
+        if wanted and area is not None:
+            # (where SDL is told the text is: left at the window's corner, Android moves the whole app down. Before the
+            # keyboard is asked for, as Android reads it then; g54, 2026-12-28)
+            pygame.key.set_text_input_rect(pygame.Rect(area.x + area.width // 10, area.y + area.height // 5,
+                                                       area.width * 4 // 5, max(1, area.height // 20)))
         if wanted != self.text_input:
             (pygame.key.start_text_input if wanted else pygame.key.stop_text_input)()
             self.text_input = wanted
-        area = getattr(self.app, 'viewport', None)
-        if wanted and area is not None:
-            # (where SDL is told the text is: left at the window's corner, Android moves the whole app down)
-            pygame.key.set_text_input_rect(pygame.Rect(area.x + area.width // 10, area.y + area.height // 5,
-                                                       area.width * 4 // 5, max(1, area.height // 20)))
 
     def typed(self, text):
         self.draft += accepted(self.draft, text)
@@ -273,6 +274,8 @@ class ReportPage:
             self.focus, self.pressed = None, hit
             return
         pressed, self.pressed = self.pressed, None
+        if hit is None and pressed is None and self.typing and pygame.touch_screen and self.keyboard is None:
+            self.stop_typing()                          # (beside the small card: the whole page again)
         if hit is not None and hit == pressed:
             if hit[0] not in (FIELD, KEY):
                 self.app._click_sound()

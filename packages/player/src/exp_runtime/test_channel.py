@@ -1760,6 +1760,8 @@ class Commands:
             if self.app.report is None:
                 return dict(ok=False, error='the app is busy')
         elif word == 'type':
+            if not self.app.report.typing:
+                self.app.report.command(('field',))         # (a phone's field waits for a tap)
             self.app.handle_event(pygame.event.Event(pygame.TEXTINPUT, text=text))
         elif word:
             command = {'picture': 'shot'}.get(word, word)

@@ -264,8 +264,22 @@ class PageTests(unittest.TestCase):
         pygame.key.start_text_input.assert_called()
         self.assertNotIn((SHOT,), [command for _, command in page.buttons])     # (the field and the buttons alone)
         self.assertLess(max(rect.bottom for rect, _ in page.buttons), 1024 * .45)
+        for kind in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+            page.event(SimpleNamespace(type=kind, pos=(384, 900), button=1))        # (beside it: the whole page)
+        self.assertFalse(page.typing)
+        page.draw()
+        self.tap(page, (FIELD,))
         page.event(key_event(pygame.K_RETURN))
         self.assertFalse(page.typing)
+
+    def test_android_is_told_where_the_text_is_before_its_keyboard_comes(self):
+        page = self.page(touch=True, viewport=pygame.Rect(0, 0, 540, 1200))
+        calls = []
+        pygame.key.start_text_input.side_effect = lambda: calls.append('start')
+        with mock.patch.object(pygame.key, 'set_text_input_rect', side_effect=lambda rect: calls.append(rect.y)):
+            self.tap(page, (FIELD,))
+            page.tick(16)
+        self.assertEqual(calls[:2], [240, 'start'])
 
     def test_a_computers_enter_is_a_new_line_and_the_arrows_reach_send(self):
         page = self.page()
@@ -359,6 +373,21 @@ class MenuTests(unittest.TestCase):
         with mock.patch('exp_runtime.desktop_choice.note_input'), mock.patch.object(Application, 'is_fullscreen_key', return_value=False):
             Application.handle_event(app, event)
         page.event.assert_called_once_with(event)
+
+    def test_a_phones_tap_reaches_the_page_over_a_story(self):
+        # (Android sends a touch before each click, and the story under the page is not drawn: g54, 2026-12-28)
+        handled = []
+        app = SimpleNamespace(
+            report=object(), screen='game', quit_requested=False, PRESSES=Application.PRESSES, input_token=lambda: 1,
+            game=SimpleNamespace(screen_token=1, _screen_token=lambda: 2),
+            guarded=lambda _name, work, event, default=None: work(event))
+        events = [SimpleNamespace(type=kind) for kind in (pygame.FINGERDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP)]
+        handle = lambda event: handled.append(event) or True
+        self.assertTrue(Application.deliver(app, events, handle, 1))
+        self.assertEqual(handled, events)
+        app.report, handled[:] = None, []
+        Application.deliver(app, events, handle, 1)
+        self.assertEqual(handled, [events[0], events[2]])       # (a story's changed screen: still not pressed through)
 
     def test_the_hidden_address_is_a_secure_one_or_this_computers(self):
         with tempfile.TemporaryDirectory() as folder:

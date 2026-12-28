@@ -2771,7 +2771,8 @@ class Application:
             if not self.guarded('events', handle, event, default=True) or self.quit_requested:
                 return False
             if event.type not in quiet and (self.input_token() != token or (
-                    self.screen == 'game' and self.game.screen_token != self.game._screen_token())):
+                    self.screen == 'game' and getattr(self, 'report', None) is None     # (its page: the story under it stands still)
+                    and self.game.screen_token != self.game._screen_token())):
                 closed = True
         return True
 
