@@ -753,8 +753,38 @@ class Application:
         if self.busy:
             return
         self.job_kind, self.job_title, self.job_done = 'data', title, done
+        self.job_held_save = self.held_save()
         self.progress_text = 'Starting...'
         self.job = self.executor.submit(work, self.library)
+
+    job_held_save = None            # held_save as the running Data Management job started
+
+    def held_save(self):
+        """What the save on disk of the story left for the main menu is now (its time and size), or None."""
+        if self.game is None or self.state is None:
+            return None
+        try:
+            found = self.state.save_path(self.game.session.resources.record['id'], automatic=True).stat()
+        except (OSError, ContentError):
+            return None
+        return found.st_mtime_ns, found.st_size
+
+    def job_failed(self):
+        """A job that stopped with an error may have done part of its work (deleted some of the episodes, say), and what
+        follows a finished one never ran: the lists are built again from what is there now, and a story left for the main
+        menu goes if its save on disk was replaced or removed, as its next save would write over that (audit MENU-4)."""
+        held, self.job_held_save = self.job_held_save, None
+        if self.library is None or self.state is None:
+            self._chooser_games = None          # (the chooser's icons follow what came or went)
+            return
+        self.picker = None
+        self.shot_cache.clear()
+        try:
+            if self.game is not None and self.held_save() != held:
+                self.drop_game()
+            self.refresh_saves()
+        except ERRORS as error:
+            logging.warning('after a failed job: %s', error)
 
     def can_cancel_job(self):
         """Whether the busy card has a Cancel button: a sync's, until it changes this device's library."""
@@ -1279,17 +1309,22 @@ class Application:
         self.open_picker(restore=False, style='list', sorted_list=False, single=False)    # (by category: no sort button)
         if kind == 'mark_read':
             self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=self.finished_ids() & allowed,
-                                                 act_when_empty=True)
+                                                 act_when_empty=True, kind=kind)
         elif kind == 'mark_trophies':
             self.picker.choosing = EpisodeChoice(title, verb, allowed, chosen=Application.trophy_ids(self) & allowed,
-                                                 act_when_empty=True)
+                                                 act_when_empty=True, kind=kind)
         else:
-            self.picker.choosing = EpisodeChoice(title, verb, allowed)
-        self.choice_kind = kind
+            self.picker.choosing = EpisodeChoice(title, verb, allowed, kind=kind)
+
+    @property
+    def choice_kind(self):
+        """Which of Data Management's episode lists the picker is (EPISODE_CHOICES' key), or None. The list itself says,
+        so it goes with it: a file dropped on the window ended the list and left this behind (audit MENU-5)."""
+        return getattr(getattr(self.picker, 'choosing', None), 'kind', None)
 
     def leave_choice(self):
         """Back from an episode list: the list goes (the next one is built afresh) and the Episodes page comes back."""
-        self.picker, self.choice_kind = None, None
+        self.picker = None
         self.show('main', remember=False)
         self.shell.activate(('options',))
         self.shell.pause.open('data:episodes')
@@ -3049,7 +3084,6 @@ class Application:
     # the menus do: docs/MAIN_MENU.md, "Menu entrances") while the menu's buttons slide out; ms into that, or done.
     picker_zoom = PAUSE_OPEN_MS
     picker_under_window = False     # "Delete Saved Game?" is open over the picker (render_picker)
-    choice_kind = None              # the picker is one of Data Management's episode lists (EPISODE_CHOICES' key)
     # Its "No": ms into the window sliding back out to the right while the picker slides in from the left, or done;
     # and the window's picture for that slide.
     picker_back_ms = PAUSE_OPEN_MS
@@ -5088,8 +5122,9 @@ class Application:
                 if release is not None and kind == 'update_yes' and opens_page(self):
                     # Yes: the release page in the browser, then the game closes as it would from the window's close
                     # button (run() ends and close() checkpoints as usual). Android's app stays open behind the page.
-                    self.open_url(release.url)
-                    self.quit_requested = self.quit_requested or self.can_quit
+                    # With no browser to open, the message with the address stays up instead (audit MENU-6).
+                    if self.open_url(release.url):
+                        self.quit_requested = self.quit_requested or self.can_quit
             elif kind == 'choose_game':
                 self.choose_game(command[1])
             elif kind == 'bulk':
@@ -5286,17 +5321,19 @@ class Application:
         self._attempt(perform)
 
     def open_url(self, url):
-        """A menu's or help page's link (an add-on writes its own help), for web pages only (game_links.web_page)."""
+        """A menu's or help page's link (an add-on writes its own help), for web pages only (game_links.web_page).
+        Whether it opened; if not, a message has the address."""
         page = web_page(url)
         if not page:
             logging.warning("not a web page, so not opened: '%s'", url)
-            return
+            return False
         try:
             opened = self.url_opener(page) is not False if self.url_opener is not None else webbrowser.open(page)
         except webbrowser.Error:
             opened = False
         if not opened:
             self.message = f'Open this page in your browser: {page}'
+        return bool(opened)
 
     def dismiss_update(self):
         self.update_prompt = None
@@ -5374,13 +5411,19 @@ class Application:
                     self.message = str(error)
             except ERRORS as error:
                 self.message = str(error)
+                if kind == 'data':
+                    self.message = f'{self.job_title} didn\'t finish: {error}'
                 logging.warning('%s job: %s', kind, error)
+                if kind in ('data', 'episodes'):
+                    self.job_failed()
             except Exception as error:                      # (nobody expected it: VM-02 of the 2026-12 audit)
                 if self.raise_errors:
                     raise
                 self.caught += 1
                 self.message = safety.UNEXPECTED
                 logging.error('%s job: %s: %s', kind, type(error).__name__, error, exc_info=error)
+                if kind in ('data', 'episodes'):
+                    self.job_failed()
         self.flush_drops()
         if vars(self).get('split_offer_pending') and self.split_offer_due():
             self.offer_split()

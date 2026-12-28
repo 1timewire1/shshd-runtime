@@ -238,6 +238,17 @@ class ApplicationUpdateTests(unittest.TestCase):
         self.assertIsNone(app.update_prompt)
         self.assertEqual(app.screen, 'games')
 
+    def test_yes_with_no_browser_to_open_leaves_the_address_up(self):
+        # MENU-6 of the 2026-12 audit: the app closed before the message with the address was ever drawn.
+        app = self.app()
+        app.url_opener = Mock(return_value=False)
+        self.future.set_result(release())
+        app.tick(0); app.render()
+        app.command(('update_yes',))
+        self.assertFalse(app.quit_requested)
+        self.assertEqual(app.message, f'Open this page in your browser: {PROJECT_URL}/releases/tag/v0.5.0')
+        app.message = ''
+
     def test_native_confirmation_uses_two_separate_button_regions_not_the_footer_art(self):
         from exp_runtime.ui_assets import Layout, LayoutBank, LayoutNode
         renderer = self.app().renderer

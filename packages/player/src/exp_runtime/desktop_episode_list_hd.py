@@ -119,9 +119,11 @@ class SortMenu:
 class EpisodeChoice:
     """Data Management's episode multi-select (owner, 2026-10-29): the list shows only the episodes `allowed`, each
     with a tick box, and `verb` is the footer button that acts on the ticked ones (`chosen`). Mark as Finished's
-    list (owner, 2026-11-21) starts with the finished ones ticked (`chosen`) and saves with none ticked too (`act_when_empty`)."""
+    list (owner, 2026-11-21) starts with the finished ones ticked (`chosen`) and saves with none ticked too (`act_when_empty`).
+    `kind`: which list it is, for a game's own menus (Application.choice_kind)."""
 
-    def __init__(self, title, verb, allowed, chosen=(), act_when_empty=False):
+    def __init__(self, title, verb, allowed, chosen=(), act_when_empty=False, kind=None):
+        self.kind = kind
         self.title, self.verb, self.allowed = title, verb, set(allowed)
         self.chosen = set(chosen) & self.allowed
         self.act_when_empty = act_when_empty

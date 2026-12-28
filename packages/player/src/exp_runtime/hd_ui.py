@@ -21,6 +21,21 @@ DARK = (8, 12, 20)                      # the window's fill beside the frame wit
 FALLBACK_WIDTH = 1.0104
 
 
+def long_words_broken(text, fits):
+    """`text` with a new line inside each word too wide for its own line, as a web address or a file's path is (a
+    message's; they ran past the card's sides): after a `/` or `\\` where one fits, else wherever the line is full.
+    `fits(words)`: whether they go on one line."""
+    def pieces(word):
+        while word and not fits(word):
+            end = next((i for i in range(len(word) - 1, 0, -1) if fits(word[:i])), 1)
+            slash = max(word.rfind(mark, 0, end) for mark in '/\\') + 1
+            end = slash if slash > end // 3 else end
+            yield word[:end]
+            word = word[end:]
+        yield word
+    return '\n'.join(' '.join('\n'.join(pieces(word)) for word in line.split(' ')) for line in text.split('\n'))
+
+
 def window_backdrop(collage, size):
     """The window around HD's 3:4 frame, at `size`: the faded collage (resource 10, at alpha 0.5 on a dark green-grey)
     scaled to cover the whole window and centred, as the main menu shows it. Used wherever the frame does not fill the
@@ -303,6 +318,7 @@ class HdUi:
         pygame.draw.rect(card, (*BLUE, 255), card.get_rect(), 3 * S, border_radius=24 * S)
         canvas.blit(card, (left * S, top * S))
         self.text(canvas, title, 36, 0, top + 26, outline=False, width=FRAME[0])
+        text = long_words_broken(text, lambda words: self.measure(words, 24) <= width - 60)
         for index, line in enumerate(self.wrap(text, 24, width - 60, 4)):
             self.text(canvas, line, 24, 0, top + 92 + index * 30, outline=False, width=FRAME[0])
         rects, gap = [], 24

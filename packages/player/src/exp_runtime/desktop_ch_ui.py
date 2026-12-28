@@ -11,6 +11,7 @@ from collections import OrderedDict
 from io import BytesIO
 
 from . import graphics as pygame
+from .hd_ui import long_words_broken
 
 ADDON = 'chc'
 
@@ -413,7 +414,9 @@ class ChUi:
         art_w, art_h = spec['size']
         k = self.POPUP_W / art_w                                # frame points an art pixel
         body_px = self.POPUP_BODY * unit
-        lines = self.wrap(message, body_px, round(self.POPUP_W * 0.74 * unit)) if message else []
+        across = round(self.POPUP_W * 0.74 * unit)
+        message = long_words_broken(message or '', lambda words: self.font(body_px).size(words)[0] <= across)
+        lines = self.wrap(message, body_px, across) if message else []
         pitch = self.pitch(body_px) / unit
         room = (spec['text'][1] - spec['text'][0]) * k          # the backing's text band, frame points
         height = art_h * k + max(0., pitch * len(lines) - room)

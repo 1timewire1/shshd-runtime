@@ -97,6 +97,13 @@
 - Timed choices, word quizzes, word grids and football: time the app spent standing still, such as while its window is
   dragged on Windows, no longer comes off the clock. A choice could run out before it was seen.
 - Switching away with "Exit Game?", "Locked" or another window open in a story pauses the music, as it does without one.
+- **Data Management**: when deleting, restoring, splitting or adding stops with an error part of the way, the message says
+  which job it was, and the lists show what is there now. They showed what was there before, and a story left for the main
+  menu could be saved over the one a restore had just put back.
+- PC, Mac and Linux: dropping a file on the window while one of **Data Management**'s episode lists was open sent Back in
+  Episodes On Demand to Data Management.
+- PC, Mac and Linux: Yes to an update closed the app even when no browser could be opened. It stays open, with the page's
+  address on screen. Long addresses and file names no longer run off a message's card.
 - In Surviving High School's own look, an angry speaker's red burst and the colored glow of a strong emotion start with the
   change of face, as in SHS HD. They came a second late.
 - PC, Mac and Linux: switching to another window, closing the app's, or letting a key go, right after a click or key press

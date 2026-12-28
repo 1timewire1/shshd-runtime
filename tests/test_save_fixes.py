@@ -371,7 +371,7 @@ class InALibrary(unittest.TestCase):
         app.return_to_menu()
         app.shell = SimpleNamespace(confirm=lambda title, text, button, run: run(), notify=Mock())
         app.start_data_job = lambda title, work, done: done(work(library))
-        app.choice_kind, app.picker = 'reset_trees', Mock(marked={app.selected}, chosen={app.selected})
+        app.picker = Mock(choosing=SimpleNamespace(kind='reset_trees', chosen={app.selected}))
         held = app.game
         app.reset_trees(library, {app.selected})
         self.assertIs(app.game, held)                           # (the job itself touches no story; what follows it does)

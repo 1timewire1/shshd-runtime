@@ -29,6 +29,7 @@ from .desktop_pause_hd import (BACK, BLUE, BORDER, CYCLE_POINTS, FOOT, HEADER, L
                                focus_step, scroll_release)
 from .games import GAMES
 from .hd_scale import S
+from .hd_ui import long_words_broken
 
 FRAME = (768, 1024)
 APP_SCREENS = ('games', 'allgames', 'minigames', 'bulk', 'setup')     # drawn here (the rest of the SD screens follow: docs/MAIN_MENU.md)
@@ -2160,6 +2161,7 @@ class AppScreens:
             self.buttons.extend(zip(rects, commands))
             return
         card = self.card
+        text = long_words_broken(text, lambda words: card.font(28).size(words)[0] / S <= PANEL_W - 70)
         height = 30 + self.text_height(text, 28) + (16 + self.text_height(note, 22) if note else 0) + (60 if spinner else 0) + 20
         foot = FOOT if labels else SHORT_FOOT
         top = max(WINDOW_TOP + self.dy, (self.height - (self.header(title) + height + foot)) / 2)
