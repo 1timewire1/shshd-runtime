@@ -23,6 +23,7 @@ main menu, which shows the pause menu's pages).
 """
 from . import graphics as pygame
 from . import dark_mode
+from . import menu_text
 from .dark_mode import shade
 
 from .desktop_pause_hd import lit_row
@@ -38,6 +39,7 @@ TITLE_WIDTH = CARD_W - 40
 BODY_LEFT, BODY_WIDTH, BODY_PITCH = 41, 522, 26.6
 ROW_HEIGHT, FOOTER_HEIGHT, BUTTON_STRIP = 88, 85, 83
 ROW_TEXT_LEFT, ROW_WIDTH = 31, 500
+ROW_WIDTH_LARGE = 540                 # ...at a Menu Text Size over Normal
 ROW_COLORS = ((234, 235, 244), (252, 240, 249))
 ROW_TEXT = (88, 134, 224)
 RULE = (150, 150, 150)
@@ -121,7 +123,17 @@ class HdMenuWindows(HdUi):
             return 'form' if menu.id <= FORM_LAST else 'notice'
         return 'list'
 
+    WINDOW_CLEAR = 60               # Menu Text Size: what a window keeps clear of the frame's top and bottom together
+
     def layout(self, menu_id, variables=None):
+        """The window's places, its text at Menu Text Size as far as the window then fits the frame (`scale`: draw's)."""
+        limit = FRAME[1] - self.WINDOW_CLEAR
+        scale = menu_text.largest(lambda: self.placed(menu_id, variables)['total'] <= limit)
+        with menu_text.at(scale):
+            return dict(self.placed(menu_id, variables), scale=scale)
+
+    def placed(self, menu_id, variables):
+        body, pitch, row_height = menu_text.px(BODY_POINTS), menu_text.px(BODY_PITCH), menu_text.tall(ROW_HEIGHT)
         menu = self.data.menu(menu_id)
         kind = self.kind_of(menu)
         items = self.items(menu_id)
@@ -131,11 +143,11 @@ class HdMenuWindows(HdUi):
         if len(title) > 1:
             points, first = SMALL_TITLE_POINTS, SMALL_TITLE_FIRST
             title = self.wrap(title_text, points, TITLE_WIDTH)
-        message = self.wrap(self.text_for(menu.message, variables), BODY_POINTS, BODY_WIDTH) if menu.message != NO_STRING else []
+        message = self.wrap(self.text_for(menu.message, variables), body, BODY_WIDTH) if menu.message != NO_STRING else []
         last_title = first + TITLE_PITCH * (len(title) - 1)
         if message and kind != 'form':
             first_message = last_title + 78
-            header = first_message + BODY_PITCH * (len(message) - 1) + 24.4
+            header = first_message + pitch * (len(message) - 1) + menu_text.px(24.4)
         else:
             first_message = None
             header = last_title + 53.7
@@ -147,9 +159,10 @@ class HdMenuWindows(HdUi):
             for action in items:
                 if action is footer:
                     continue
-                g['rows'].append(Row(action, position, ROW_HEIGHT, 'text',
-                                     self.wrap(self.item_label(action, variables), BODY_POINTS, ROW_WIDTH)))
-                position += ROW_HEIGHT
+                g['rows'].append(Row(action, position, row_height, 'text',
+                                     self.wrap(self.item_label(action, variables), body,
+                                               ROW_WIDTH if menu_text.scale() <= 1 else ROW_WIDTH_LARGE)))
+                position += row_height
             g.update(footer=footer, strip=position)
             total = position + FOOTER_HEIGHT
         elif kind == 'form':
@@ -172,6 +185,10 @@ class HdMenuWindows(HdUi):
     def draw(self, layer, menu_id, *, variables=None, pressed=None, body_scroll=0):
         """Draw the window. Fills `self.hits` and, for info pages, `body_rect`."""
         g = self.layout(menu_id, variables)
+        with menu_text.at(g['scale']):
+            return self.draw_window(layer, g, pressed, body_scroll)
+
+    def draw_window(self, layer, g, pressed, body_scroll):
         top, total, left = g['top'], g['total'], CARD_LEFT
         # shshd-runtime (General's Aspect Ratio): centred in the layer it's drawn on (a taller menu frame's, or HD's).
         top = (layer.get_height() / S - total) / 2
@@ -199,8 +216,8 @@ class HdMenuWindows(HdUi):
             self.centered_line(layer, line, g['title_points'], FRAME[0] / 2, top + g['title_first'] + index * TITLE_PITCH,
                                self.TITLE_COLOR)
         for index, line in enumerate(g['message']) if g['kind'] != 'form' else ():
-            self.line_left(layer, line, BODY_POINTS, left + BODY_LEFT, top + g['first_message'] + index * BODY_PITCH,
-                           self.MESSAGE_COLOR)
+            self.line_left(layer, line, menu_text.px(BODY_POINTS), left + BODY_LEFT,
+                           top + g['first_message'] + index * menu_text.px(BODY_PITCH), self.MESSAGE_COLOR)
         if g['kind'] == 'form':
             self.draw_body(layer, g, top, body_scroll)
         for row in g['rows']:
@@ -215,20 +232,21 @@ class HdMenuWindows(HdUi):
     def draw_body(self, layer, g, top, scroll):
         """An info page's text, scrolled by `scroll` points inside the area between the rule and the footer."""
         area = pygame.Rect(CARD_LEFT + BODY_LEFT, round(top + g['header'] + 14), BODY_WIDTH, round(g['strip'] - g['header'] - 24))
-        lines = g['message']
-        self.body_rect, self.body_height = area, len(lines) * BODY_PITCH
+        lines, pitch = g['message'], menu_text.px(BODY_PITCH)
+        self.body_rect, self.body_height = area, len(lines) * pitch
         layer.set_clip(pygame.Rect(area.x * S, area.y * S, area.width * S, area.height * S))
         for index, line in enumerate(lines):
-            y = area.y + BODY_PITCH / 2 + index * BODY_PITCH - scroll
-            if -BODY_PITCH < y - area.y < area.height + BODY_PITCH and line:
-                self.line_left(layer, line, BODY_POINTS, area.x, y, self.MESSAGE_COLOR)
+            y = area.y + pitch / 2 + index * pitch - scroll
+            if -pitch < y - area.y < area.height + pitch and line:
+                self.line_left(layer, line, menu_text.px(BODY_POINTS), area.x, y, self.MESSAGE_COLOR)
         layer.set_clip(None)
 
     def draw_row(self, layer, row, top):
         left, y = CARD_LEFT, top + row.top
-        first = y + row.height / 2 - BODY_PITCH * (len(row.lines) - 1) / 2
+        pitch = menu_text.px(BODY_PITCH)
+        first = y + row.height / 2 - pitch * (len(row.lines) - 1) / 2
         for index, line in enumerate(row.lines):
-            self.line_left(layer, line, BODY_POINTS, left + ROW_TEXT_LEFT, first + index * BODY_PITCH, self.ROW_TEXT_COLOR)
+            self.line_left(layer, line, menu_text.px(BODY_POINTS), left + ROW_TEXT_LEFT, first + index * pitch, self.ROW_TEXT_COLOR)
         self.hits.append((pygame.Rect(left + 6, y, CARD_W - 12, row.height), ('item', row.action.id)))
 
     def draw_buttons(self, layer, g, top, pressed):

@@ -7,6 +7,7 @@ from functools import lru_cache
 from io import BytesIO
 from . import graphics as pygame
 
+from . import menu_text
 from .graphics import faded
 from .hd_layout import HdLayouts, STRINGS_ID
 from .menu import MenuStrings
@@ -57,7 +58,7 @@ class HdUi:
 
     # ------------------------------------------------------------ resources
 
-    @lru_cache(maxsize=16)
+    @lru_cache(maxsize=32)
     def font(self, points):
         return pygame.font.Font(system_font_path('arial-rounded', self.library), round(points * S))
 
@@ -311,16 +312,18 @@ class HdUi:
     def draw_prompt(self, canvas, title, text, labels):
         """The busy card, taller, with a footer button per label (left to right, the last orange as a Yes is); returns
         each button's rect in points."""
-        width, height = 600, 320
+        width, points, pitch = 600, menu_text.px(24), menu_text.px(30)
+        text = long_words_broken(text, lambda words: self.measure(words, points) <= width - 60)
+        lines = self.wrap(text, points, width - 60, 4)
+        height = 320 + (max(0, round(len(lines) * pitch) - 120) if menu_text.scale() > 1 else 0)
         left, top = (FRAME[0] - width) // 2, (FRAME[1] - height) // 2
         card = pygame.Surface((width * S, height * S), pygame.SRCALPHA)
         pygame.draw.rect(card, (20, 24, 40, 235), card.get_rect(), border_radius=24 * S)
         pygame.draw.rect(card, (*BLUE, 255), card.get_rect(), 3 * S, border_radius=24 * S)
         canvas.blit(card, (left * S, top * S))
         self.text(canvas, title, 36, 0, top + 26, outline=False, width=FRAME[0])
-        text = long_words_broken(text, lambda words: self.measure(words, 24) <= width - 60)
-        for index, line in enumerate(self.wrap(text, 24, width - 60, 4)):
-            self.text(canvas, line, 24, 0, top + 92 + index * 30, outline=False, width=FRAME[0])
+        for index, line in enumerate(lines):
+            self.text(canvas, line, points, 0, top + 92 + index * pitch, outline=False, width=FRAME[0])
         rects, gap = [], 24
         x = (FRAME[0] - len(labels) * BUTTON_SIZE[0] - (len(labels) - 1) * gap) // 2
         for index, label in enumerate(labels):
@@ -332,10 +335,13 @@ class HdUi:
 
     def draw_busy(self, canvas, title, text):
         """A dim card with a title and a line of text over the screen (a running import, or a message)."""
-        card = pygame.Surface((560 * S, 220 * S), pygame.SRCALPHA)
+        points, pitch = menu_text.px(24), menu_text.px(30)
+        lines = self.wrap(text, points, 500, 3)
+        height = 220 + (max(0, round(len(lines) * pitch) - 90) if menu_text.scale() > 1 else 0)
+        card = pygame.Surface((560 * S, height * S), pygame.SRCALPHA)
         pygame.draw.rect(card, (20, 24, 40, 225), card.get_rect(), border_radius=24 * S)
         pygame.draw.rect(card, (*BLUE, 255), card.get_rect(), 3 * S, border_radius=24 * S)
-        canvas.blit(card, ((FRAME[0] - 560) // 2 * S, (FRAME[1] - 220) // 2 * S))
-        self.text(canvas, title, 36, 0, (FRAME[1] - 220) // 2 + 24, outline=False, width=FRAME[0])
-        for index, line in enumerate(self.wrap(text, 24, 500, 3)):
-            self.text(canvas, line, 24, 0, (FRAME[1] - 220) // 2 + 90 + index * 30, outline=False, width=FRAME[0])
+        canvas.blit(card, ((FRAME[0] - 560) // 2 * S, (FRAME[1] - height) // 2 * S))
+        self.text(canvas, title, 36, 0, (FRAME[1] - height) // 2 + 24, outline=False, width=FRAME[0])
+        for index, line in enumerate(lines):
+            self.text(canvas, line, points, 0, (FRAME[1] - height) // 2 + 90 + index * pitch, outline=False, width=FRAME[0])

@@ -13,7 +13,12 @@
   choices, messages and name entry's question, in every look: Surviving High School's, Cause of Death's and the add-ons'
   (Claire Hart's and High School Story's). The box grows upward for larger text, and a line too long for it takes another tap, as
   before. It changes the line on screen at once, each device keeps its own, and saves work at any size. Normal draws
-  every screen as before. Names, menus and mini-games keep their size, and libraries without SHS HD's fonts don't have it.
+  every screen as before. Names, menus (see Menu Text Size) and mini-games keep their size, and libraries without SHS HD's
+  fonts don't have it.
+- **Menu Text Size** (Options › Display, under Text Size): the same four sizes for the menus' own text: Options and its pages,
+  help, questions and notices, the episode lists and info cards, the file browser and the game chooser's pages, in every look.
+  Rows grow with their text, and a page or question that wouldn't fit at the size is drawn at the largest that does. Page
+  titles, buttons and the main menu keep their size, and Small leaves the small print as it was. Each device keeps its own.
 - **Edit Names** (Options › Data Management › Progress): the names you've typed that a game's other episodes use, such as
   The New Girl's or High School Story's player, listed with what each is now. Change one there instead of replaying the
   episode that asks; a paused story uses it from its next line. Each game has its own list, and a controller types with the
@@ -32,6 +37,10 @@
   Receiver First switch is gone.
 - **Restore Progress** lists a backup made by a newer version greyed, with the reason, where it left it out.
 - When automatic saves keep failing (a full disk), the story says so. It was only written to the log.
+- An episode title too long for its row in a list takes two lines instead of ending in "...", at every size.
+- A web address or folder path wider than a help or information page goes on to the next line.
+- In High School Story's look, the arrows, ticks and slider names on the blue rows of Options, and the file browser's names,
+  are white (they were dark on dark). In Secret in the Shadows' look, the file browser's path can be read.
 - In High School Story's look, an answer of two or more lines keeps off its row's white rim, and the fade over a long list
   of answers is the panel's cream, not teal.
 - **Choice Hints** no longer rest on colour alone: a marked answer's edge is a wider tab with a mark on it, pointing up for a

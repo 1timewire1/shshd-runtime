@@ -19,6 +19,7 @@ import time
 from . import graphics as pygame
 from . import dark_mode
 from . import mini_games
+from . import menu_text
 from . import text_size
 from . import motion as ui_motion
 
@@ -50,6 +51,9 @@ CHOOSER_FADE_MS = 400                           # the chooser's fade in from bla
 SLIDE_MS = 400                                  # a page change slides, as the HD pause pages do
 FOCUS = (255, 214, 102)                          # the keyboard / controller highlight
 WINDOW_TOP = 260
+WINDOW_GAP = 30                                 # what a window made taller by Menu Text Size keeps over and under it
+LEAST_ROW = 60                                  # the chooser's lowest row, on a 3:4 screen at Extra Large
+PAGE_GAP = 20                                   # ...and at least this under a page made taller by Menu Text Size
 SHORT_FOOT = 26                                 # a card's footer with nothing in it: a closing band
 BROWSER_ROW = 72                                # a file browser row
 # The busy card's note (owner, 2026-10-30): an import takes minutes, longer on a phone.
@@ -277,6 +281,7 @@ class AppOptions:
                         reset_settings=True,
                         aspect_ratio=ASPECT_NAMES[app.settings.aspect(app.fixed_window)],
                         text_size=text_size.NAMES.get(v.get('text_size'), 'Normal'),
+                        menu_text_size=text_size.NAMES.get(v.get('menu_text_size'), 'Normal'),
                         text_animation=TEXT_ANIMATION_NAMES.get(v.get('text_animation'), TEXT_ANIMATION_NAMES['letters']),
                         autoplay_speed=AUTOPLAY_SPEED_NAMES.get(v.get('autoplay_speed'), AUTOPLAY_SPEED_NAMES['normal']),
                         skip_ahead=SKIP_AHEAD_NAMES.get(v.get('skip_ahead'), SKIP_AHEAD_NAMES['off']))     # (a choice: F4)
@@ -344,6 +349,8 @@ class AppOptions:
             motion.set_reduced(value)       # (the chooser has no library's state to follow: Application.sync_motion)
         if key == 'dark_mode':
             dark_mode.set_on(value)
+        if key == 'menu_text_size':
+            menu_text.set_size(value)
 
     def activate(self, command):
         from .languages import TITLE_LANGUAGES
@@ -408,10 +415,8 @@ class AppOptions:
                 from .menu import AUTOPLAY_SPEEDS
                 current = v.get(key) if v.get(key) in AUTOPLAY_SPEEDS else 'normal'
                 self.set(key, AUTOPLAY_SPEEDS[(AUTOPLAY_SPEEDS.index(current) + 1) % len(AUTOPLAY_SPEEDS)])
-            elif key == 'text_size':
-                sizes = tuple(text_size.SIZES)
-                current = v.get(key) if v.get(key) in sizes else 'normal'
-                self.set(key, sizes[(sizes.index(current) + 1) % len(sizes)])
+            elif key in ('text_size', 'menu_text_size'):
+                self.set(key, menu_text.next_size(v.get(key)))
             elif key == 'text_animation':
                 from .dialogue_animation import TEXT_ANIMATIONS
                 current = v.get(key) if v.get(key) in TEXT_ANIMATIONS else 'letters'
@@ -1513,7 +1518,8 @@ class AppScreens:
         return body, bottom
 
     def text(self, layer, text, y, *, points=TEXT_PT, color=GRAY, center=False, width=PANEL_W - 70):
-        """Wrapped text from `y`; returns the y after it."""
+        """Wrapped text from `y`, `points` large at Normal's Menu Text Size; returns the y after it."""
+        points = menu_text.px(points)
         for line in self.card.wrap(text, points, width):
             x = 384 if center else PANEL_X + 35
             self.card.text(layer, line, x, y, points, color, center=center)
@@ -1521,16 +1527,34 @@ class AppScreens:
         return y
 
     def text_height(self, text, points=TEXT_PT, width=PANEL_W - 70):
+        points = menu_text.px(points)
         return len(self.card.wrap(text, points, width)) * TEXT_PITCH * points / TEXT_PT
 
-    def action(self, layer, top, label, command, index):
+    def page_scale(self, title, height, foot=FOOT):
+        """The largest Menu Text Size at which a page of `height()` body points under `title` stands under the kiwi."""
+        room = self.height - (self.dy + KIWI_Y + KIWI + 20) - self.page_clear() - self.header(title) - foot
+        return menu_text.largest(lambda: height() <= room)
+
+    @staticmethod
+    def intro_top():
+        """Where an import page's text starts, under its heading."""
+        return 76 + max(0, menu_text.tall(HEADING_PT) - HEADING_PT)
+
+    def page_clear(self):
+        """The points a page keeps under it: clear of a phone's navigation bar, or a gap."""
+        app = self.app
+        return max(PAGE_GAP, app.menu_bottom_pad(self.height) if hasattr(app, 'menu_bottom_pad') else 0)
+
+    def action(self, layer, top, label, command, index, height=None):
         """An action row (HD's Data Management rows): the whole row is the button."""
         lit = self.card.pressed == command
-        self.card.row(layer, top, label, background=self.card.row_color(index), lit=lit)
-        rect = pygame.Rect(PANEL_X + BORDER, top, PANEL_W - 2 * BORDER, ROW)
+        height = menu_text.tall(ROW) if height is None else height
+        self.card.row(layer, top, label, height=height, background=self.card.row_color(index), lit=lit,
+                      across=self.card.CHEVRON_ROOM)
+        rect = pygame.Rect(PANEL_X + BORDER, top, PANEL_W - 2 * BORDER, height)
         self.chevron(layer, rect)
         self.buttons.append((rect, command))
-        return top + ROW
+        return top + height
 
     def chevron(self, layer, rect, color=LABEL_BLUE):
         x, y = rect.right - 34, rect.centery
@@ -1610,18 +1634,32 @@ class AppScreens:
         self.tile_icons[(key, size)] = (picture, image)
         return image
 
+    def tile_text(self, tiles, width):
+        """(points, pitch, lines, a tile's height) of the games' names at Menu Text Size, in tiles `width` wide: up to three
+        lines above Normal (two at it), no larger than their longest word allows."""
+        if menu_text.scale() <= 1:
+            return TILE_POINTS, TILE_PITCH, 2, TILE_H
+        words = [word for _, title, _ in tiles for word in title.split(' ')]
+        with menu_text.at(menu_text.largest(lambda: max(
+                self.card.font(menu_text.small(TILE_POINTS)).size(word)[0] / S for word in words) <= width - 4)):
+            points, pitch = menu_text.small(TILE_POINTS), menu_text.small(TILE_PITCH)
+        lines = min(3, max(len(self.card.wrap(title, points, width - 4)) for _, title, _ in tiles))
+        return points, pitch, lines, TILE_H + max(0, round(lines * pitch - 2 * TILE_PITCH))
+
     def draw_tiles(self, app, layer, tiles, top, *, row=None):
         """The grid of `tiles` from `top`; returns the y under it. With `row` (the chooser's: (column width, scroll x,
         visible rectangle)), one row of every tile, slid left by the scroll and cut to the rectangle."""
         card = self.card
         width = (PANEL_W - 2 * BORDER - 40) / GRID_COLUMNS if row is None else row[0]
+        points, pitch, most, tile_height = self.tile_text(tiles, width)
+        room = width - (10 if menu_text.scale() <= 1 else 4)
         for index, (key, title, base) in enumerate(tiles):
             column, line = (index % GRID_COLUMNS, index // GRID_COLUMNS) if row is None else (index, 0)
-            x, y = PANEL_X + BORDER + 20 + column * width - (0 if row is None else row[1]), top + line * TILE_H
+            x, y = PANEL_X + BORDER + 20 + column * width - (0 if row is None else row[1]), top + line * tile_height
             game = None if key == base else next((g for g in app.chooser_games(base) if g['key'] == key), None)
             missing = bool(game and game.get('missing'))
             command = ('missing_game', key) if missing else ('choose_game', key)
-            rect = pygame.Rect(round(x), round(y), round(width), TILE_H - 6)
+            rect = pygame.Rect(round(x), round(y), round(width), tile_height - 6)
             if row is not None:
                 # (a tile slid partly out takes taps on what shows of it; one slid wholly out, none)
                 rect = rect.clip(row[2])
@@ -1645,19 +1683,24 @@ class AppScreens:
                 card.rect(layer, plus, (cx - 18, cy - 3, 36, 6), 3)
                 card.rect(layer, plus, (cx - 3, cy - 18, 6, 36), 3)
             colour = BLUE if key == base else LABEL_BLUE
-            for line_index, text in enumerate(card.wrap(title, TILE_POINTS, width - 10)[:2]):
-                card.text(layer, text, x + width / 2, y + TILE_ICON + 14 + TILE_PITCH * line_index, TILE_POINTS, colour,
+            for line_index, text in enumerate(card.wrap(title, points, room)[:most]):
+                card.text(layer, text, x + width / 2, y + TILE_ICON + 14 + pitch * line_index, points, colour,
                           center=True)
             self.buttons.append((rect, command))
         lines = (len(tiles) + GRID_COLUMNS - 1) // GRID_COLUMNS if row is None else 1
-        return top + lines * TILE_H
+        return top + lines * tile_height
 
     def draw_allgames(self, app, layer):
         """All Games: every game the chooser has, SHS and CoD first (owner, 2026-11-28)."""
         tiles = self.chooser_tiles(app)
         lines = (len(tiles) + GRID_COLUMNS - 1) // GRID_COLUMNS
-        body, _ = self.page(layer, 'All Games', 24 + lines * TILE_H)
-        self.draw_tiles(app, layer, tiles, body + 18)
+        width = (PANEL_W - 2 * BORDER - 40) / GRID_COLUMNS
+
+        def height():
+            return 24 + lines * self.tile_text(tiles, width)[3]
+        with menu_text.at(self.page_scale('All Games', height)):
+            body, _ = self.page(layer, 'All Games', height())
+            self.draw_tiles(app, layer, tiles, body + 18)
 
     # Mini-Games (ROADMAP 3.81; owner, 2026-12-25): the Endless games (arcade.py), each with its best run, then the
     # stories' own games kept to play again (replays.py): a row for each kind, its episodes, an episode's games.
@@ -1673,9 +1716,12 @@ class AppScreens:
         self.minigame_rows, self.replay_rows, self.minigame_ask = app.minigame_rows(), app.replay_rows(), None
 
     def one_line(self, text):
-        """A row's name, cut short with dots where the row would wrap it (it has a line of its own under it)."""
-        font, shown = self.card.font(ROW_PX), text
-        while font.size(shown)[0] / S > 500:
+        """A row's name, cut short with dots where the row would wrap it (it has a line of its own under it); on two lines
+        above Normal's Menu Text Size, cut where those don't hold it."""
+        font, shown = self.card.font(menu_text.px(ROW_PX)), text
+        large = menu_text.scale() > 1
+        while (len(self.card.wrap(shown, menu_text.px(ROW_PX), self.card.CHEVRON_ROOM)) > 2 if large
+               else font.size(shown)[0] / S > 500):
             text = text[:-1]
             shown = text.rstrip() + '...'
         return shown
@@ -1752,7 +1798,8 @@ class AppScreens:
                                             or any(row['best'] for row in self.replay_rows))
         question = self.minigame_question()
         above = app.menu_top_pad(self.height) if hasattr(app, 'menu_top_pad') else 0
-        shown = (title, intro, rows, above, below, reset, question, self.card.pressed, self.height, layer.get_size())
+        shown = (title, intro, rows, above, below, reset, question, self.card.pressed, self.height, layer.get_size(),
+                 menu_text.size())
         kept = self.minigame_kept
         if kept is None or kept['shown'] != shown:
             kept = self.minigame_kept = self.minigame_card(layer, title, intro, rows, above, below, reset)
@@ -1761,13 +1808,14 @@ class AppScreens:
         if kept['asked'] is not None:                       # (the question over it, drawn: nothing under it moves)
             self.buttons = list(kept['asked'])
             return layer
-        scroll.lay(area, len(rows) * ROW)
+        row_height = menu_text.tall(ROW)
+        scroll.lay(area, len(rows) * row_height)
         focus = getattr(app, 'focus_command', None) if getattr(app, 'focus', None) == 'buttons' else None
         if focus != self.minigame_focus:
             self.minigame_focus = focus
             at = next((i for i, row in enumerate(rows) if focus == row[0]), None)
             if at is not None:
-                scroll.reveal(at * ROW, ROW)
+                scroll.reveal(at * row_height, row_height)
         at = round(scroll.at * S)
         if kept['at'] != at:
             kept['at'] = at
@@ -1776,8 +1824,8 @@ class AppScreens:
             try:
                 layer.fill((0, 0, 0, 0), window)            # (the rows are see-through: over clear pixels, not each other)
                 for index, row in enumerate(rows):
-                    y = window.y + round(index * ROW * S) - at
-                    if y < window.bottom and y + ROW * S > window.y:
+                    y = window.y + round(index * row_height * S) - at
+                    if y < window.bottom and y + row_height * S > window.y:
                         layer.blit(self.minigame_picture(area, index, row), (window.x, y))
             finally:
                 layer.set_clip(None)
@@ -1789,7 +1837,7 @@ class AppScreens:
             return layer
         # (a row out of view stays a button, for a controller to reach)
         self.buttons = [*kept['before'],
-                        *((pygame.Rect(area.x, round(area.y + index * ROW - scroll.at), area.width, ROW).clip(area), row[0])
+                        *((pygame.Rect(area.x, round(area.y + index * row_height - scroll.at), area.width, row_height).clip(area), row[0])
                           for index, row in enumerate(rows)), *kept['after']]
         return layer
 
@@ -1800,11 +1848,12 @@ class AppScreens:
         # A taller frame's composition is centred, its top left empty: a list too long for what's under it goes up there,
         # the kiwi too, as far as a phone's status bar (owner, 2026-12-26).
         room = self.height - below - (self.dy + KIWI_Y + KIWI + 20) - self.header(title) - FOOT - head
-        self.lift = max(0, min(len(rows) * ROW - room, self.dy - above))
+        row = menu_text.tall(ROW)
+        self.lift = max(0, min(len(rows) * row - room, self.dy - above))
         room += self.lift
         if self.lift:                                       # (where all of it fits: in the middle, not down at the bottom)
             self.lift += (self.dy - above - self.lift) / 2
-        height = len(rows) * ROW if len(rows) * ROW <= room else room if room % ROW > ROW / 4 else room - ROW / 2
+        height = len(rows) * row if len(rows) * row <= room else room if room % row > row / 4 else room - row / 2
         self.buttons = []
         body, bottom = self.page(layer, title, head + height)
         self.text(layer, intro, body + 24)
@@ -1820,15 +1869,15 @@ class AppScreens:
         """A row's picture, `area` wide, kept while the page is open."""
         command, name, value, dim = row
         lit = self.card.pressed == command
-        key = row, index % 2, lit
+        key, height = (row, index % 2, lit, menu_text.size()), menu_text.tall(ROW)
         found = self.minigame_pictures.get(key)
         if found is None:
-            sheet = pygame.Surface((FRAME[0] * S, ROW * S), pygame.SRCALPHA)
-            self.card.row(sheet, 0, self.one_line(name), background=self.card.row_color(index), value=value,
-                          color=GRAY if dim else None, lit=lit)
+            sheet = pygame.Surface((FRAME[0] * S, height * S), pygame.SRCALPHA)
+            self.card.row(sheet, 0, self.one_line(name), height=height, background=self.card.row_color(index), value=value,
+                          color=GRAY if dim else None, lit=lit, across=self.card.CHEVRON_ROOM)
             if not dim:
-                self.chevron(sheet, pygame.Rect(area.x, 0, area.width, ROW))
-            found = pygame.Surface((area.width * S, ROW * S), pygame.SRCALPHA)
+                self.chevron(sheet, pygame.Rect(area.x, 0, area.width, height))
+            found = pygame.Surface((area.width * S, height * S), pygame.SRCALPHA)
             found.blit(sheet, (-area.x * S, 0))
             self.minigame_pictures[key] = found
         return found
@@ -1879,12 +1928,20 @@ class AppScreens:
         actions = ([('All Games', ('all_games',))] if more else []) + [('All Episodes', ('all_episodes',))] + (
             [('Mini-Games', ('mini_games',))] if mini_games.offered() else []) + [
             ('Bulk Import', ('bulk',)), ('Options', ('options',))]
-        height = 70 + TILE_H + 8 + len(actions) * ROW
-        body, _ = self.page(layer, 'SHSHD Runtime', height, back=False)
-        self.card.text(layer, 'Choose a game', 384, body + 18, HEADING_PT, BLUE, center=True)
         inner = PANEL_W - 2 * BORDER - 40
         width = inner / (GRID_COLUMNS + self.ROW_PEEK) if more else inner / GRID_COLUMNS
-        area = pygame.Rect(PANEL_X + BORDER + 20, round(body + 70), inner, TILE_H)
+        # (larger text: the rows as tall as the frame has room for, down to what a line of it takes)
+        title, tile_height = 'SHSHD Runtime', self.tile_text(tiles, width)[3]
+        row = menu_text.tall(ROW)
+        if row > ROW:
+            room = (self.height - (self.dy + KIWI_Y + KIWI + 20) - self.page_clear() - self.header(title) - SHORT_FOOT
+                    - (70 + tile_height + 8))
+            row = min(row, max(LEAST_ROW, int(room // len(actions))))
+        height = 70 + tile_height + 8 + len(actions) * row
+        body, _ = self.page(layer, title, height, back=False)
+        heading = menu_text.tall(HEADING_PT)
+        self.card.text(layer, 'Choose a game', 384, body + 18 - (heading - HEADING_PT) / 2, heading, BLUE, center=True)
+        area = pygame.Rect(PANEL_X + BORDER + 20, round(body + 70), inner, tile_height)
         self.row_area, self.row_max = area, max(0., len(tiles) * width - inner)
         self.glide_row()
         focus = getattr(app, 'focus_index', 0) % (len(tiles) + len(actions)) \
@@ -1899,7 +1956,7 @@ class AppScreens:
         finally:
             layer.set_clip(None)
         for index, (label, command) in enumerate(actions):
-            y = self.action(layer, y, label, command, index)
+            y = self.action(layer, y, label, command, index, row)
 
     def _row_fling(self):
         if self.row_fling is None:
@@ -1963,15 +2020,18 @@ class AppScreens:
         how = ('Choose it below.' if app.file_picker else 'Drag it here, or choose it below.') + \
             ' Back leads to each game\'s own setup.'
         extra = '' if app.file_picker else 'Or put it in the import folder beside the app before starting it.'
-        height = 76 + self.text_height(intro) + 18 + self.text_height(how) + (
-            18 + self.text_height(extra, 22) if extra else 0) + 26 + ROW
-        body, _ = self.page(layer, 'Bulk Import', height)
-        self.card.text(layer, 'Bring your games', PANEL_X + 35, body + 22, HEADING_PT, BLUE)
-        y = self.text(layer, intro, body + 76) + 18
-        y = self.text(layer, how, y)
-        if extra:
-            y = self.text(layer, extra, y + 18, points=22)
-        self.action(layer, y + 26, 'Choose File', ('browse', 'bulk'), 0)
+
+        def height():
+            return self.intro_top() + self.text_height(intro) + 18 + self.text_height(how) + (
+                18 + self.text_height(extra, 22) if extra else 0) + 26 + menu_text.tall(ROW)
+        with menu_text.at(self.page_scale('Bulk Import', height)):
+            body, _ = self.page(layer, 'Bulk Import', height())
+            self.card.text(layer, 'Bring your games', PANEL_X + 35, body + 22, menu_text.tall(HEADING_PT), BLUE)
+            y = self.text(layer, intro, body + self.intro_top()) + 18
+            y = self.text(layer, how, y)
+            if extra:
+                y = self.text(layer, extra, y + 18, points=22)
+            self.action(layer, y + 26, 'Choose File', ('browse', 'bulk'), 0)
 
     def draw_setup(self, app, layer):
         game = GAMES[app.selected_game]
@@ -1980,13 +2040,16 @@ class AppScreens:
                  'Add EXP files, ZIP/RAR archives or folders afterward: drag them here, or browse.')
         hd = ' Add your HD (iPad) IPA alongside the APK too, if you have one, for HD art.' \
             if app.selected_game == 'shs' else ''
-        height = 76 + self.text_height(intro) + 18 + self.text_height(later + hd) + 26 + 2 * ROW
-        body, _ = self.page(layer, game.TITLE, height)
-        self.card.text(layer, 'Bring your game', PANEL_X + 35, body + 22, HEADING_PT, BLUE)
-        y = self.text(layer, intro, body + 76) + 18
-        y = self.text(layer, later + hd, y) + 26
-        y = self.action(layer, y, 'Choose Game Files', ('browse', 'apk'), 0)
-        self.action(layer, y, 'Open Library', ('browse', 'library'), 1)
+
+        def height():
+            return self.intro_top() + self.text_height(intro) + 18 + self.text_height(later + hd) + 26 + 2 * menu_text.tall(ROW)
+        with menu_text.at(self.page_scale(game.TITLE, height)):
+            body, _ = self.page(layer, game.TITLE, height())
+            self.card.text(layer, 'Bring your game', PANEL_X + 35, body + 22, menu_text.tall(HEADING_PT), BLUE)
+            y = self.text(layer, intro, body + self.intro_top()) + 18
+            y = self.text(layer, later + hd, y) + 26
+            y = self.action(layer, y, 'Choose Game Files', ('browse', 'apk'), 0)
+            self.action(layer, y, 'Open Library', ('browse', 'library'), 1)
 
     # -- the file browser (Add Episodes, Open Library, Choose Game, Bulk Import, Add APK Music, the folders) -------
 
@@ -2017,11 +2080,12 @@ class AppScreens:
         area = self.browser_area
         if area is None:
             return
-        top = index * BROWSER_ROW
+        row = menu_text.tall(BROWSER_ROW)
+        top = index * row
         if top < self.browser_scroll:
             self.browser_scroll = float(top)
-        elif top + BROWSER_ROW > self.browser_scroll + area.height:
-            self.browser_scroll = float(top + BROWSER_ROW - area.height)
+        elif top + row > self.browser_scroll + area.height:
+            self.browser_scroll = float(top + row - area.height)
         self.browser_scroll = max(0., min(self.browser_max, self.browser_scroll))
 
     def draw_browser(self, app, layer):
@@ -2049,12 +2113,14 @@ class AppScreens:
         pressed = app.pressed
         # The path: tapped, it takes a typed one (Enter opens it).
         typing = getattr(app, 'focus', None) == 'path'
-        card.rect(layer, ROW_BACKGROUND if opaque else card.see_through(ROW_BACKGROUND), (inner[0], body, inner[1], 64))
+        card.rect(layer, ROW_BACKGROUND if opaque and getattr(card, 'ui', None) is None else card.see_through(ROW_BACKGROUND),
+                  (inner[0], body, inner[1], 64))      # (an add-on look's page: its light text was lost on white)
         text = (app.path_text + '|') if typing else str(app.folder)
-        font, width = card.font(22), PANEL_W - 70
+        px = menu_text.px(22)
+        font, width = card.font(px), PANEL_W - 70
         while font.size(text)[0] / S > width and len(text) > 4:
             text = '…' + text[2:] if text.startswith('…') else '…' + text[1:]
-        card.text(layer, text, PANEL_X + 35, body + 20, 22, BLUE if typing else GRAY)
+        card.text(layer, text, PANEL_X + 35, body + 20 - (card.cap_offset(px) - card.cap_offset(22)), px, BLUE if typing else GRAY)
         self.buttons.append((pygame.Rect(inner[0], body, inner[1], 64), ('path',)))
         # Up, a hint, and Default for the folder settings.
         strip = body + 64
@@ -2063,7 +2129,10 @@ class AppScreens:
         up = pygame.Rect(PANEL_X + 26, strip + 13, 110, 44)
         card.cycle_button(layer, up, 'Up', pressed=pressed == ('up',))
         self.buttons.append((up, ('up',)))
-        card.text(layer, 'Click a folder to open it', up.right + 20, strip + 22, 20, GRAY)
+        hint, across = 'Click a folder to open it', PANEL_X + PANEL_W - 26 - (130 + 14 if folder_kind else 0) - up.right - 20
+        with menu_text.at(menu_text.largest(lambda: card.font(menu_text.px(20)).size(hint)[0] / S <= across)):
+            px = menu_text.px(20)
+        card.text(layer, hint, up.right + 20, strip + 22 - (card.cap_offset(px) - card.cap_offset(20)), px, GRAY)
         if folder_kind:
             default = pygame.Rect(PANEL_X + PANEL_W - 26 - 130, strip + 13, 130, 44)
             card.cycle_button(layer, default, 'Default', pressed=pressed == ('default_folder',))
@@ -2073,28 +2142,28 @@ class AppScreens:
         self.browser_area = area
         if self.browser_folder != app.folder:
             self.browser_folder, self.browser_scroll = app.folder, 0.
-        files = list(app.files)
-        self.browser_max = max(0., len(files) * BROWSER_ROW - area.height)
+        files, row_height, px = list(app.files), menu_text.tall(BROWSER_ROW), menu_text.px(24)
+        self.browser_max = max(0., len(files) * row_height - area.height)
         self.browser_scroll = min(self.browser_scroll, self.browser_max)
         card.rect(layer, SEPARATOR, (inner[0], area.top, inner[1], 1))
         clip = pygame.Rect(round(area.x * S), round(area.y * S), round(area.width * S), round(area.height * S))
         layer.set_clip(clip)
         card.rect(layer, card.see_through(ROW_BACKGROUND), area)
-        first = int(self.browser_scroll // BROWSER_ROW)
-        for index in range(first, min(len(files), first + area.height // BROWSER_ROW + 2)):
+        first = int(self.browser_scroll // row_height)
+        for index in range(first, min(len(files), first + area.height // row_height + 2)):
             path = files[index]
-            y = area.top + index * BROWSER_ROW - self.browser_scroll
+            y = area.top + index * row_height - self.browser_scroll
             command = ('file', path)
-            card.rows_body(layer, y, BROWSER_ROW, card.row_color(index), lit=pressed == command)
-            self.file_icon(layer, card, PANEL_X + 30, y + BROWSER_ROW / 2, path)
-            name, font = path.name, card.font(24)
+            card.rows_body(layer, y, row_height, card.row_color(index), lit=pressed == command)
+            self.file_icon(layer, card, PANEL_X + 30, y + row_height / 2, path)
+            name, font = path.name, card.font(px)
             while font.size(name)[0] / S > PANEL_W - 170 and len(name) > 4:
                 name = name[:-2] + '…'
-            card.text(layer, name, PANEL_X + 92, y + BROWSER_ROW / 2 - card.cap_offset(24), 24, card.LABEL_COLOR)
-            row = pygame.Rect(inner[0], y, inner[1], BROWSER_ROW).clip(area)
+            card.text(layer, name, PANEL_X + 92, y + row_height / 2 - card.cap_offset(px), px, card.row_mark())
+            row = pygame.Rect(inner[0], y, inner[1], row_height).clip(area)
             if path.is_dir():
-                self.chevron(layer, row.move(0, (y + BROWSER_ROW / 2) - row.centery), card.LABEL_COLOR)
-            if row.height > BROWSER_ROW / 2:
+                self.chevron(layer, row.move(0, (y + row_height / 2) - row.centery), card.row_mark())
+            if row.height > row_height / 2:
                 self.buttons.append((row, command))
         if not files:
             message = 'No folders in this folder.' if folder_kind else 'No matching files in this folder.'
@@ -2158,14 +2227,25 @@ class AppScreens:
             self.buttons.extend(zip(rects, commands))
             return
         card = self.card
-        text = long_words_broken(text, lambda words: card.font(28).size(words)[0] / S <= PANEL_W - 70)
-        height = 30 + self.text_height(text, 28) + (16 + self.text_height(note, 22) if note else 0) + (60 if spinner else 0) + 20
-        foot = FOOT if labels else SHORT_FOOT
-        top = max(WINDOW_TOP + self.dy, (self.height - (self.header(title) + height + foot)) / 2)
-        body, bottom = self.card_frame(layer, top, title, height, foot)
-        y = self.text(layer, text, body + 30, points=28, color=BLUE, center=True)
-        if note:
-            y = self.text(layer, note, y + 16, points=22, center=True)
+        words, foot = text, FOOT if labels else SHORT_FOOT
+
+        def broken():
+            return long_words_broken(words, lambda part: card.font(menu_text.px(28)).size(part)[0] / S <= PANEL_W - 70)
+
+        def tall():
+            return (30 + self.text_height(broken(), 28) + (16 + self.text_height(note, 22) if note else 0)
+                    + (60 if spinner else 0) + 20)
+        with menu_text.at(menu_text.largest(
+                lambda: self.header(title) + tall() + foot <= self.height - 2 * WINDOW_GAP)):
+            text, height = broken(), tall()
+            total = self.header(title) + height + foot
+            top = max(WINDOW_TOP + self.dy, (self.height - total) / 2)
+            if menu_text.scale() > 1:                   # (a tall one up from where windows start, to stay on the frame)
+                top = min(top, self.height - WINDOW_GAP - total)
+            body, bottom = self.card_frame(layer, top, title, height, foot)
+            y = self.text(layer, text, body + 30, points=28, color=BLUE, center=True)
+            if note:
+                y = self.text(layer, note, y + 16, points=22, center=True)
         if spinner:
             phase = time.monotonic() * 2.5
             for i in range(3):

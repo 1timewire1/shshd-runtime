@@ -193,6 +193,7 @@ SHARED_PREFERENCES = dict(
     controller_confirm=('auto', 'south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     show_trophies=('off', 'earned', 'all'), bonus_scenes=('off', 'ask', 'always'),
     text_animation=TEXT_ANIMATIONS, limited_animations=bool, dark_mode=bool, text_size=tuple(TEXT_SIZES),
+    menu_text_size=tuple(TEXT_SIZES),
     preferred_language=PREFERRED_LANGUAGES,
     order=('episode', 'title'), title_music=('default', 'auto', 'shs', 'cod', 'brew', 'nr', 'x360', 'shs11', 'shw', 'chc', 'ch2'),
     last_title_game=('default', 'brew', 'nr', 'x360', 'shs11', 'shw', 'chc', 'ch2'),
@@ -520,6 +521,8 @@ class MenuState:
                     self.dark_mode = data['dark_mode']
                 if data.get('text_size') in tuple(TEXT_SIZES):
                     self.text_size = data['text_size']
+                if data.get('menu_text_size') in tuple(TEXT_SIZES):
+                    self.menu_text_size = data['menu_text_size']
                 if data.get('hd_art') in ('off', 'twins', 'fill'):
                     self.hd_art = data['hd_art']
                 # (A file from before Preferred Language has the four it replaced: languages.preferred_from.)
@@ -696,6 +699,7 @@ class MenuState:
         self.limited_animations = False
         self.dark_mode = False
         self.text_size = 'normal'          # Display's Text Size (text_size.py)
+        self.menu_text_size = 'normal'     # ...and Menu Text Size (menu_text.py)
         self.order = 'episode'
         # General's Preferred Language (owner, 2026-11-18): the episode titles, the DSi's stories, SHS '11's and the
         # Creator's in it where each has it (the properties below; languages.language_settings)
@@ -883,7 +887,7 @@ class MenuState:
                     unlimited_hints=self.unlimited_hints, arena_minigames=self.arena_minigames, arena_skin=self.arena_skin,
                     skip_sound_prompt=self.skip_sound_prompt, controller_confirm=self.controller_confirm,
                     grid_controls=self.grid_controls, text_animation=self.text_animation,
-                    limited_animations=self.limited_animations, dark_mode=self.dark_mode, text_size=self.text_size,
+                    limited_animations=self.limited_animations, dark_mode=self.dark_mode, text_size=self.text_size, menu_text_size=self.menu_text_size,
                     # In the order written: replacement walks the table in that order. (As they can be read back: a script
                     # may store under any text, an empty one too.)
                     names=kept_names(self.names)[0], name_sets=kept_tables(self.name_sets), names_split=self.names_split,

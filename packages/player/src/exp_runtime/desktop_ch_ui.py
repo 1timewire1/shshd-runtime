@@ -11,6 +11,7 @@ from collections import OrderedDict
 from io import BytesIO
 
 from . import graphics as pygame
+from . import menu_text
 from .hd_ui import long_words_broken
 
 ADDON = 'chc'
@@ -441,17 +442,32 @@ class ChUi:
         curved backing scaled whole (stretched a little for a long message), the title in gold, the message off-white,
         a Play Now pill for each label (`pressed`: the index held down), or three pulsing dots at `spinner` (a phase).
         `dense`: the glass drawn twice, for a window over a list whose rows would show through it (the main menu's).
-        Returns (the pills' rectangles, the backing's top and height, all in frame points; the message's lines)."""
+        Returns (the pills' rectangles, the backing's top and height, all in frame points; the message's lines). The
+        message is at Menu Text Size, as far as the window then fits `layer`."""
         spec = self.ui['popup']
         art_w, art_h = spec['size']
         k = self.POPUP_W / art_w                                # frame points an art pixel
-        body_px = self.POPUP_BODY * unit
         across = round(self.POPUP_W * 0.74 * unit)
-        message = long_words_broken(message or '', lambda words: self.font(body_px).size(words)[0] <= across)
-        lines = self.wrap(message, body_px, across) if message else []
-        pitch = self.pitch(body_px) / unit
         room = (spec['text'][1] - spec['text'][0]) * k          # the backing's text band, frame points
-        height = art_h * k + max(0., pitch * len(lines) - room)
+
+        def placed():
+            body_px = menu_text.px(self.POPUP_BODY) * unit
+            words = long_words_broken(message or '', lambda words: self.font(body_px).size(words)[0] <= across)
+            lines = self.wrap(words, body_px, across) if words else []
+            pitch = self.pitch(body_px) / unit
+            height = art_h * k + max(0., pitch * len(lines) - room)
+            if menu_text.scale() > 1:
+                # (the text's band is only part of the art, so the last lines of a long message ran over the buttons: taller
+                # until they clear them)
+                def over(height):
+                    share = height / art_h                      # points an art pixel, stretched
+                    foot = (spec['text'][0] + spec['text'][1]) / 2 * share + pitch * len(lines) / 2
+                    return foot > spec['buttons'] * share - self.POPUP_PILL[1] / 2 - 4
+                while labels and over(height) and height < 2000:
+                    height += 8
+            return body_px, lines, pitch, height
+        with menu_text.at(menu_text.largest(lambda: placed()[3] <= layer.get_height() / unit - 60)):
+            body_px, lines, pitch, height = placed()
         top = (layer.get_height() / unit - height) / 2
         left = (frame_width - self.POPUP_W) / 2
         stretch = height / (art_h * k)

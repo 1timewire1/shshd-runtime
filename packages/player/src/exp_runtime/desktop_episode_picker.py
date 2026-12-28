@@ -34,6 +34,7 @@ from io import BytesIO
 
 from . import graphics as pygame
 from . import dark_mode
+from . import menu_text
 from .dark_mode import shade
 
 from . import momentum
@@ -882,10 +883,13 @@ class HdEpisodePicker(HdUi):
         font = self.font(32)
         heading = font.render(title, True, self.TEXT_COLOR)
         layer.blit(heading, heading.get_rect(midtop=(FRAME[0] // 2 * S, (top + 30) * S)))
-        body = self.font(24)
-        for index, line in enumerate(self.wrap(text, 24, CARD[0] - 60, 8)):
+        with menu_text.at(menu_text.largest(
+                lambda: len(self.wrap(text, menu_text.px(24), CARD[0] - 60)) * menu_text.px(32) <= 8 * 32)):
+            points, pitch = menu_text.px(24), menu_text.px(32)
+        body = self.font(points)
+        for index, line in enumerate(self.wrap(text, points, CARD[0] - 60, 8)):
             surface = body.render(line, True, self.TEXT_COLOR)
-            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (top + 100 + index * 32) * S)))
+            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (top + 100 + index * pitch) * S)))
         button = pygame.Rect(FRAME[0] // 2 - BUTTON_SIZE[0] // 2, top + 359, *BUTTON_SIZE)
         self.draw_button(layer, button.x, button.y, label='OK', pressed=self.pressed == ('dismiss',))
         self.hits.append((button, ('dismiss',)))
@@ -895,58 +899,67 @@ class HdEpisodePicker(HdUi):
         art has bands of its own starts it at its text band (desktop_cod_episodes.CodSkinnedCards)."""
         return y
 
-    def draw_info(self, layer, info):
-        """An episode's info card on the alert's card: its title, airdate and price, then the store description at
-        the largest size that fits above the OK button."""
-        self.draw_card(layer)
-        left, top = self.card_top_left
-        width = CARD[0] - 60
+    def info_layout(self, info, top):
+        """The info card's text at Menu Text Size, its card's top at `top`: ([(line, points, alpha, y)] over the description,
+        the description's points, its top, its lines, whether all of it shows)."""
+        width, head = CARD[0] - 60, []
         y = top + 24
-        for line in self.wrap(info.title, INFO_TITLE_POINTS, width, 2):
-            surface = self.font(INFO_TITLE_POINTS).render(line, True, self.TEXT_COLOR)
-            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, y * S)))
-            y += INFO_TITLE_POINTS + 6
+        size, small = menu_text.px(INFO_TITLE_POINTS), menu_text.small(INFO_META_POINTS)
+        for line in self.wrap(info.title, size, width, 2):
+            head.append((line, size, 255, y))
+            y += size + 6
         meta = '    '.join(part for part in (info.airdate, info.price and f'Price: {info.price}') if part)
         if meta:
-            surface = self.font(INFO_META_POINTS).render(meta, True, self.TEXT_COLOR)
-            surface = faded(surface, 190)
-            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (y + 2) * S)))
-            y += INFO_META_POINTS + 10
-        if getattr(info, 'played', None):
-            # G4 (owner, 2026-11-29): when it was last played, under the airdate and price, as they're drawn
-            surface = faded(self.font(INFO_META_POINTS).render(info.played, True, self.TEXT_COLOR), 190)
-            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (y + 2 - (4 if meta else 0)) * S)))
-            y += INFO_META_POINTS + (6 if meta else 10)
-        if getattr(info, 'seen', None):
-            # ROADMAP 3.59: how much of it is read, under Last played, as it's drawn
-            shown = bool(meta or getattr(info, 'played', None))
-            surface = faded(self.font(INFO_META_POINTS).render(info.seen, True, self.TEXT_COLOR), 190)
-            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (y + 2 - (4 if shown else 0)) * S)))
-            y += INFO_META_POINTS + (6 if shown else 10)
+            head.append((meta, small, 190, y + 2))
+            y += small + 10
+        # G4 (owner, 2026-11-29): when it was last played, under the airdate and price, as they're drawn; then ROADMAP 3.59:
+        # how much of it is read
+        shown = bool(meta)
+        for words in (getattr(info, 'played', None), getattr(info, 'seen', None)):
+            if words:
+                head.append((words, small, 190, y + 2 - (4 if shown else 0)))
+                y += small + (6 if shown else 10)
+                shown = True
+        whole = all(self.measure(words, size) <= width + 20 for words, size, _alpha, _y in head)
         bottom = top + 359 - 12
         # The skin's text band first (info_text_top), else straight under the airdate when it only fits from there
         # (Classic's long cases, a line per part): the largest size that fits; at the smallest, what fits of it.
         start = y + 8
         band = self.info_text_top(start)
-        fitted = None
+        whole = whole and (band <= start or y + 34 <= band)     # (a skin's rule is drawn that far over its band)
+        largest = round(menu_text.px(INFO_TEXT_POINTS[0]))
+        sizes = tuple(range(largest, INFO_TEXT_POINTS[0], -1)) + tuple(n for n in INFO_TEXT_POINTS if n <= max(largest, 15))
         for y in ((band, start) if band > start else (start,)):
-            for points in INFO_TEXT_POINTS:
-                step = round(points * 1.3)
+            for points in sizes:
                 lines = self.wrap(info.description, points, width)
-                if len(lines) * step <= bottom - y:
-                    fitted = points, step, lines
-                    break
-            if fitted:
-                break
-        if fitted:
-            points, step, lines = fitted
-        else:
-            points = INFO_TEXT_POINTS[-1]
-            step, y = round(points * 1.3), start
-            lines = self.wrap(info.description, points, width)[:max(1, int((bottom - start) // round(points * 1.3)))]
+                if len(lines) * round(points * 1.3) <= bottom - y:
+                    return head, points, y, lines, whole
+        points = INFO_TEXT_POINTS[-1]
+        room = max(1, int((bottom - start) // round(points * 1.3)))
+        return head, points, start, self.wrap(info.description, points, width)[:room], False
+
+    def draw_info(self, layer, info):
+        """An episode's info card on the alert's card: its title, airdate and price, then the store description at
+        the largest size that fits above the OK button."""
+        self.draw_card(layer)
+        left, top = self.card_top_left
+        # (Menu Text Size: as large as leaves the description no smaller than Normal's)
+        with menu_text.at(1):
+            least = self.info_layout(info, top)[1]
+
+        def fits():
+            _head, points, _start, _lines, whole = self.info_layout(info, top)
+            return whole and points >= least
+        with menu_text.at(menu_text.largest(fits)):
+            head, points, start, lines, _whole = self.info_layout(info, top)
+        for words, size, alpha, y in head:
+            surface = self.font(size).render(words, True, self.TEXT_COLOR)
+            surface = faded(surface, alpha) if alpha < 255 else surface
+            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, y * S)))
+        step = round(points * 1.3)
         for index, line in enumerate(lines):
             surface = self.font(points).render(line, True, self.TEXT_COLOR)
-            layer.blit(surface, ((left + 30) * S, (y + index * step) * S))
+            layer.blit(surface, ((left + 30) * S, (start + index * step) * S))
         button = pygame.Rect(FRAME[0] // 2 - BUTTON_SIZE[0] // 2, top + 359, *BUTTON_SIZE)
         self.draw_button(layer, button.x, button.y, label='OK', pressed=self.pressed == ('dismiss',))
         self.hits.append((button, ('dismiss',)))

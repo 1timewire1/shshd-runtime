@@ -46,20 +46,23 @@ class StorySkinWindows:
 
     def draw_list(self, layer, menu_id, variables, pressed):
         """The pause menu's panel with the title on its tab, a row per item, the held or focused one lit, and a footer
-        button as the skin's pill. The rows keep the card's 88 points and their taps."""
-        from .desktop_pause_hd import BACK, FOOT, HEADER, PANEL_W, PANEL_X, ROW
+        button as the skin's pill. The rows keep the card's height (Menu Text Size's) and their taps."""
+        from .desktop_pause_hd import BACK, FOOT, HEADER, PANEL_W, PANEL_X, TALL
         menu, items = self.data.menu(menu_id), self.items(menu_id)
         footer = next((a for a in items if getattr(a, 'is_footer_button', False)), None)
         rows = [a for a in items if a is not footer]
         title = self.text_for(menu.title, variables)
-        total = HEADER + ROW * len(rows) + FOOT
-        top = (layer.get_height() / S - total) / 2
         pause = self.list_menu()
+        frame = layer.get_height() / S
+        row = pause.row_height(len(rows), frame - 2 * TALL[0] - HEADER - FOOT)
+        total = HEADER + row * len(rows) + FOOT
+        top = (frame - total) / 2
         y = pause.panel(layer, top, top + total, title)
         self.hits, self.body_rect = [], None
         for index, action in enumerate(rows):
-            pause.row(layer, y + index * ROW, self.item_label(action, variables), lit=pressed == ('item', action.id))
-            self.hits.append((pygame.Rect(PANEL_X, round(y + index * ROW), PANEL_W, ROW), ('item', action.id)))
+            pause.row(layer, y + index * row, self.item_label(action, variables), height=row,
+                      lit=pressed == ('item', action.id), across=pause.LIST_ROOM)
+            self.hits.append((pygame.Rect(PANEL_X, round(y + index * row), PANEL_W, row), ('item', action.id)))
         if footer is not None:
             ui = pause.ui
             box = pygame.Rect(PANEL_X + BACK[0], round(top + total - BACK[1] - BUTTON_SIZE[1]), *BUTTON_SIZE)

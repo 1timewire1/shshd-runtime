@@ -15,6 +15,7 @@ below, `[r, g, b]` each) overrides either.
 """
 from . import graphics as pygame
 
+from . import menu_text
 from .hd_scale import S
 
 
@@ -172,7 +173,7 @@ class StorySkinList:
         if self.ui is None:
             return super().mark_width(mark)
         from .desktop_pause_hd import BADGE_PAD, BADGE_PX
-        return self.font(BADGE_PX).size(mark)[0] / S + 2 * BADGE_PAD
+        return self.font(menu_text.small(BADGE_PX)).size(mark)[0] / S + 2 * BADGE_PAD
 
     def draw_standard_mark(self, layer, x, y, mark='SD', color=None):
         """A row's tag; in the skin Options' badge (StorySkinPause.row, HdPauseMenu.badge): in the skin's gold, at its
@@ -183,8 +184,8 @@ class StorySkinList:
             return super().draw_standard_mark(layer, x, y, mark, color)
         from .desktop_pause_hd import BADGE_HEIGHT, BADGE_PX
         color = self.ui.GOLD
-        label = self.font(BADGE_PX).render(mark, True, color)
-        width, height = self.mark_width(mark), BADGE_HEIGHT
+        label = self.font(menu_text.small(BADGE_PX)).render(mark, True, color)
+        width, height = self.mark_width(mark), menu_text.small(BADGE_HEIGHT)
         plate = pygame.Surface((round(width * S), round(height * S)), pygame.SRCALPHA)
         pygame.draw.rect(plate, (*color, 30), plate.get_rect(), border_radius=round(8 * S))
         pygame.draw.rect(plate, (*color, 200), plate.get_rect(), max(1, round(2 * S)), border_radius=round(8 * S))

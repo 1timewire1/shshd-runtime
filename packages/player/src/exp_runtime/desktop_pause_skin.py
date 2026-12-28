@@ -12,6 +12,7 @@ footer band is FOOT tall at it), the face's size against Arial Rounded's, the ti
 `SkinnedPauseMenu` below. Without a skin every method is the menu's own.
 """
 from . import graphics as pygame
+from . import menu_text
 
 from .desktop_pause_hd import BORDER, HEADER, PANEL_W, PANEL_X, ROW, HdPauseMenu
 
@@ -94,25 +95,46 @@ class StorySkinPause:
                            round((PANEL_W - 2 * BORDER - 2 * gap) * S), round((height - gap) * S))
         layer.blit(self.ui.row(band.size, self.SKIN_ART * S, lit=lit), band.topleft)
 
-    def row(self, layer, top, label, *, height=ROW, color=None, background=None, lit=False, badge=None, tint=None,
-            value=None):
+    def label_lines(self, label, px, room):
+        if self.ui is None:
+            return super().label_lines(label, px, room)
+        S = self.scale
+        return self.ui.wrap(label, px * S * self.SKIN_TEXT, room * S), self.ui.pitch(px * S * self.SKIN_TEXT) / S
+
+    def value_pitch(self, small):
+        if self.ui is None:
+            return super().value_pitch(small)
+        return self.ui.pitch(small * self.scale * self.SKIN_TEXT) / self.scale
+
+    def row_text(self, label, height, value, across):
+        """HdPauseMenu.row_text; in the skin, the text keeps clear of a row's rim too (ChUi.row_edges)."""
+        if self.ui is not None:
+            tall = round((height - self.SKIN_ROW_GAP) * self.scale)
+            height -= self.SKIN_ROW_GAP + sum(self.ui.row_edges(tall, self.SKIN_ART * self.scale)) / self.scale
+            from .desktop_pause_hd import CONTROL_RIGHT
+            across = (across or self.ROW_ROOM) - (self.control_right() - CONTROL_RIGHT)
+        return super().row_text(label, height, value, across)
+
+    def row(self, layer, top, label, *, height=None, color=None, background=None, lit=False, badge=None, tint=None,
+            value=None, across=None):
         """HdPauseMenu.row in the skin: the label (and its value line, smaller and fainter) spaced by the face's pitch
         (Romic's own line size is too tight: a value line ran into its label), lit on the lit row, a badge in gold."""
         if self.ui is None:
             return super().row(layer, top, label, height=height, color=color, background=background, lit=lit,
-                               badge=badge, tint=tint, value=value)
-        from .desktop_pause_hd import BADGE_GAP, ROW_PX, VALUE_ALPHA, VALUE_PX
+                               badge=badge, tint=tint, value=value, across=across)
+        from .desktop_pause_hd import BADGE_GAP, VALUE_ALPHA
+        height = menu_text.tall(ROW) if height is None else height
         ui, S = self.ui, self.scale
         color = color or (ui.ROW_LIT_TEXT if lit else ui.ROW_TEXT)
         self.rows_body(layer, top, height, background, lit=lit)
         x = PANEL_X + 31
         if badge is not None:
-            x += self.badge(layer, x, top + ROW / 2, badge[0], ui.GOLD) + BADGE_GAP
-        px, small = ROW_PX * S * self.SKIN_TEXT, VALUE_PX * S * self.SKIN_TEXT
+            x += self.badge(layer, x, top + height / 2, badge[0], ui.GOLD) + BADGE_GAP
+        points, lines, _pitch, small = self.row_text(label, height, value, across)
+        px, small = points * S * self.SKIN_TEXT, small * S * self.SKIN_TEXT
         font = ui.font(px)
-        lines = ui.wrap(label, px, 500 * S)
         pitch, below = ui.pitch(px), ui.pitch(small) if value is not None else 0
-        y = (top + ROW / 2) * S - (pitch * len(lines) + below) / 2
+        y = (top + height / 2) * S - (pitch * len(lines) + below) / 2
         for line in lines:
             at = (round(x * S), round(y + (pitch - font.get_height()) / 2))
             ui.text(layer, line, px, color, topleft=at)
@@ -166,12 +188,18 @@ class StorySkinPause:
         self.ui.text(layer, label, (points or CYCLE_POINTS) * S * self.SKIN_TEXT, self.ui.PILL_TEXT,
                      (round((x + width / 2) * S), round((y + height / 2) * S)))
 
+    def row_mark(self):
+        """The rows' own text colour: High School Story's chevrons, slider labels and tick were its page's dark ones on its
+        blue rows (2026-12-28)."""
+        return self.ui.ROW_TEXT if self.ui is not None else super().row_mark()
+
     def check(self, layer, right, middle):
         if self.ui is None:
             return super().check(layer, right, middle)
         S = self.scale
         points = [(right - 26, middle), (right - 16, middle + 10), (right, middle - 12)]
-        pygame.draw.lines(layer, self.ui.GOLD, False, [(round(x * S), round(y * S)) for x, y in points], round(5 * S))
+        gold = self.ui.GOLD if sum(self.ui.GOLD) > 300 or sum(self.ui.ROW_TEXT) < 450 else self.ui.ROW_TEXT
+        pygame.draw.lines(layer, gold, False, [(round(x * S), round(y * S)) for x, y in points], round(5 * S))
 
 
 class SkinnedPauseMenu(StorySkinPause, HdPauseMenu):

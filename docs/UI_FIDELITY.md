@@ -1055,6 +1055,16 @@ names and buttons keep their size. An answer keeps off its row's rim and shadow,
 High School Story's). Quizzes and picture-font libraries keep their size. The size is the display's: a save keeps HD's own
 page, with its animation fitted to it (`DialogueAnimation.fit`), so it loads at any size and in any build.
 
+**Menu Text Size (this fork).** Display's Menu Text Size (`menu_text.py`, owner 2026-12-28) scales the menus' own text by the
+same four shares, in HD's cards, every skin and the app's own pages; at Normal each use hands back the size it was given. Row
+labels, help, questions and list titles take the size (`px`); small print (a row's value, an airdate, a game's name in the
+chooser) is never under Normal's (`small`); rows grow by three quarters of their text (`tall`). Panel widths, page titles,
+button labels, switches, icons and the main menu's button art stay. A page that would leave the frame shrinks its rows to
+the room, and a question, notice or info card its text, by a twentieth at a time (`largest`). A row with a value holds two
+short lines, so its page's other labels are no larger than its. A skin's popup grows until its text clears its buttons. An
+episode title wider than its row takes two lines of 28 points at most, at every size (HD ended it in "..."): the one change
+at Normal.
+
 **Limited Animations (this fork).** Display's Limited Animations (off by default; `motion.reduced()`, owner
 2026-12-04 for an e-ink screen) shows each page in its final state from its first frame, as a tap leaves it
 (`DialogueAnimation.reduce`): portrait in its ring, box open, name shown, text out at once (as Instant), Continue

@@ -40,6 +40,7 @@ already names the category). Dulled down from the title's own blue via alpha rat
 """
 from . import graphics as pygame
 from . import dark_mode
+from . import menu_text
 from .dark_mode import shade
 
 from .desktop_episode_picker import BACK_X, BUTTON_SIZE, BUTTON_Y, FRAME, HdEpisodePicker, S
@@ -67,6 +68,8 @@ HEADER_HEIGHT = 54
 ROW_HEIGHT = 86
 TITLE_SIZE = 25
 SUBTITLE_SIZE = 17
+# A title too long for its line goes on two in the same row, at most this large, closer together (owner, 2026-12-28).
+TWO_LINE_SIZE, TWO_LINE_PITCH = 28, .95
 SUBTITLE_GAP = 4
 HEADER_TEXT, COUNT_TEXT = 20, 18
 HEADER_INSET = 46                # points a header's centred title keeps clear of each end (its arrow, its count)
@@ -223,23 +226,24 @@ class HdEpisodeList(HdEpisodePicker):
         key = None
         if self.choosing is None:
             rows = self.model.rows
-            key = (id(rows), len(rows), frozenset(self.expanded))
+            key = (id(rows), len(rows), frozenset(self.expanded), menu_text.size())
             kept = self.__dict__.get('_entries')
             if kept is not None and kept[0] == key:
                 return kept[1]
         result, y = [], 0
+        header_height, row_height = menu_text.tall(HEADER_HEIGHT), menu_text.tall(ROW_HEIGHT)
         for row in self.model.rows:
             episodes = self.row_episodes(row)
             if not episodes:
                 continue                # (only while choosing: a group with nothing to choose)
             if row.title:
-                result.append((y, HEADER_HEIGHT, row, None))
-                y += HEADER_HEIGHT
+                result.append((y, header_height, row, None))
+                y += header_height
             # (an untitled group, an add-on game's flat On Demand list, has no header and so is never folded)
             if row.key in self.expanded or not row.title:
                 for record in episodes:
-                    result.append((y, ROW_HEIGHT, row, record))
-                    y += ROW_HEIGHT
+                    result.append((y, row_height, row, record))
+                    y += row_height
         if key is not None:
             # (with the rows themselves held, so their id can't pass to another list; and each entry's row shading, every
             # other episode, and the tops for visible()'s search)
@@ -460,8 +464,8 @@ class HdEpisodeList(HdEpisodePicker):
             button.set_alpha(110)
         layer.blit(button, (act.x * S, act.y * S))
         text = f'{chosen} selected'
-        size = 18
         width = act.left - back.right
+        size = next((n for n in (menu_text.small(18) - i for i in range(8)) if self.measure(text, n) <= width - 8), 18)
         self.text(layer, text, size, back.right, back.centery - self.font(size).get_height() / S / 2,
                   color=self.TEXT_ROW_COLOR, outline=False, width=width)
         if self.choosing.can_act() and not (self.popup or self.alert):
@@ -469,21 +473,21 @@ class HdEpisodeList(HdEpisodePicker):
 
     def mark_width(self, mark):
         """The tag plate's width in points: 32, wider for a tag that needs it (the X360 translations' "X360")."""
-        return max(32, -(-self.font(11).size(mark)[0] // S) + 10)
+        return max(menu_text.small(32), -(-self.font(menu_text.small(11)).size(mark)[0] // S) + 10)
 
     def draw_standard_mark(self, layer, x, y, mark='SD', color=None):
         """A small "SD" tag on episodes that come from the standard (non-HD) release; this player's own addition,
         restyled from the tile grid's dark plate to sit on this screen's white rows. Gray, so that blue is New
         Rules' own: an episode translated from another SHS game shows its game's tag ("NR") in its game's colour
         (owner, 2026-10-25)."""
-        width, height = self.mark_width(mark), 18
+        width, height = self.mark_width(mark), menu_text.small(18)         # (`y`: Normal's top, 18 points tall)
         color = STANDARD_MARK_COLOR if color is None else color
-        plate = pygame.Surface((width * S, height * S), pygame.SRCALPHA)
+        plate = pygame.Surface((round(width * S), round(height * S)), pygame.SRCALPHA)
         pygame.draw.rect(plate, (*color, 30), plate.get_rect(), border_radius=6 * S)
         pygame.draw.rect(plate, (*color, 200), plate.get_rect(), max(1, S), border_radius=6 * S)
-        text = self.font(11).render(mark, True, color)
+        text = self.font(menu_text.small(11)).render(mark, True, color)
         plate.blit(text, text.get_rect(center=plate.get_rect().center))
-        layer.blit(plate, (x * S, y * S))
+        layer.blit(plate, (x * S, (y + 9 - height / 2) * S))
 
     def draw_header(self, layer, row, rect):
         # `episode_index.build_rows()` title-cases every row's own label (`MEGA PACKS` -> `Mega Packs`) before
@@ -497,21 +501,34 @@ class HdEpisodeList(HdEpisodePicker):
         points = ([(cx - 5, cy - 3), (cx + 5, cy - 3), (cx, cy + 4)] if row.key in self.expanded
                   else [(cx - 4, cy - 5), (cx - 4, cy + 5), (cx + 5, cy)])
         pygame.draw.polygon(layer, (255, 255, 255), [(round(px * S), round(py * S)) for px, py in points])
-        title, size = row.title.upper(), HEADER_TEXT
+        title, size, small = row.title.upper(), menu_text.px(HEADER_TEXT), menu_text.small(COUNT_TEXT)
         # A long header (Reading Order's "The New Girl - Season 1: Cheerleading Crush") smaller, clear of the arrow and count
         while size > 14 and self.measure(title, size) > rect.width - 2 * HEADER_INSET:
             size -= 1
         self.text(layer, title, size, rect.x, rect.y + (rect.height - size - 4) / 2,
                   color=(255, 255, 255), width=rect.width, outline=False)
         count = str(len(self.row_episodes(row)))
-        width = self.measure(count, COUNT_TEXT)
-        self.text(layer, count, COUNT_TEXT, rect.right - 16 - width, rect.y + (rect.height - COUNT_TEXT - 4) / 2,
+        width = self.measure(count, small)
+        self.text(layer, count, small, rect.right - 16 - width, rect.y + (rect.height - small - 4) / 2,
                   color=(255, 255, 255), outline=False)
         self.hits.append((rect, ('toggle', row.key)))
 
     def line_height(self, points):
         """A line of text's height at `points`, in points (its font's own)."""
         return self.font(points).get_height() / S
+
+    def title_lines(self, title, width):
+        """(points, lines) of a row's title: one line at Menu Text Size, or a long one's two, smaller where two don't hold
+        it."""
+        size = menu_text.px(TITLE_SIZE)
+        if self.measure(title, size) <= width:
+            return size, [title]
+        size = min(size, TWO_LINE_SIZE)
+        for points in (size, size - 2, size - 4):
+            lines = self.wrap(title, points, width)
+            if len(lines) <= 2:
+                return points, lines
+        return points, self.wrap(title, points, width, 2)
 
     def draw_row(self, layer, record, rect, alternate):
         selected = self.keyboard and record['id'] == self.selected
@@ -542,8 +559,9 @@ class HdEpisodeList(HdEpisodePicker):
             read = percent(record, (self.read_lines or {}).get(record['id'])) if percent is not None else None
             if read is not None:
                 label = f'{read}%'
-                width = self.measure(label, READ_SIZE)
-                self.text(layer, label, READ_SIZE, right - width, rect.y + (rect.height - self.line_height(READ_SIZE)) / 2,
+                small = menu_text.small(READ_SIZE)
+                width = self.measure(label, small)
+                self.text(layer, label, small, right - width, rect.y + (rect.height - self.line_height(small)) / 2,
                           color=self.TEXT_ROW_COLOR, outline=False, alpha=ROW_SUBTITLE_ALPHA)
                 right -= width + 8
         info = None
@@ -566,19 +584,25 @@ class HdEpisodeList(HdEpisodePicker):
             self.draw_standard_mark(layer, right, rect.y + (rect.height - 18) / 2, mark, self.model.mark_color(record))
             right -= 8
         text_width = right - rect.x - 18
-        title = self.wrap(self.model.label(record), TITLE_SIZE, text_width, 1)[0]
+        size, titles = self.title_lines(self.model.label(record), text_width)
         subtitle = self.model.subtitle(record)
-        title_height = self.line_height(TITLE_SIZE)
+        line = self.line_height(size)
+        step = line * TWO_LINE_PITCH
+        title_height = line + step * (len(titles) - 1)
+        below = 0
         if subtitle:
-            subtitle_height = self.line_height(SUBTITLE_SIZE)
-            title_y = rect.y + (rect.height - (title_height + SUBTITLE_GAP + subtitle_height)) / 2
-            self.text(layer, title, TITLE_SIZE, rect.x + 18, title_y, color=self.TEXT_ROW_COLOR, outline=False)
-            subtitle = self.wrap(subtitle, SUBTITLE_SIZE, text_width, 1)[0]
-            self.text(layer, subtitle, SUBTITLE_SIZE, rect.x + 18, title_y + title_height + SUBTITLE_GAP,
+            # (a long one smaller, as far as Normal's, before it's cut)
+            small = menu_text.small(SUBTITLE_SIZE)
+            while small > SUBTITLE_SIZE and self.measure(subtitle, small) > text_width:
+                small = max(SUBTITLE_SIZE, small - 1)
+            below = SUBTITLE_GAP + self.line_height(small)
+        title_y = rect.y + (rect.height - (title_height + below)) / 2
+        for index, title in enumerate(titles):
+            self.text(layer, title, size, rect.x + 18, title_y + index * step, color=self.TEXT_ROW_COLOR, outline=False)
+        if subtitle:
+            subtitle = self.wrap(subtitle, small, text_width, 1)[0]
+            self.text(layer, subtitle, small, rect.x + 18, title_y + title_height + SUBTITLE_GAP,
                      color=self.TEXT_ROW_COLOR, outline=False, alpha=ROW_SUBTITLE_ALPHA)
-        else:
-            self.text(layer, title, TITLE_SIZE, rect.x + 18, rect.y + (rect.height - title_height) / 2,
-                     color=self.TEXT_ROW_COLOR, outline=False)
         self.hits.append((rect, ('locked' if self.locked is not None else 'tile' if self.choosing is None else 'pick',
                                  record['id'])))
         if info is not None:                  # after the row's own hit, so it wins
@@ -705,7 +729,7 @@ class HdEpisodeList(HdEpisodePicker):
             key = (tuple(clip), self.scroll_y, self.keyboard and self.selected, frozenset(self.expanded), id(self.model),
                    id(self.saved), len(self.saved), id(self.finished), len(self.finished), id(self.trophies),
                    len(self.trophies), id(getattr(self, 'eligible', None)), self.show_trophies, id(self.card),
-                   getattr(self.model, 'counted', 0), id(self.read_lines), dark_mode.on())
+                   getattr(self.model, 'counted', 0), id(self.read_lines), dark_mode.on(), menu_text.size())
         kept = self.__dict__.get('_rows')
         if key is not None and kept is not None and kept[0] == key:
             layer.blit(kept[1], clip.topleft)

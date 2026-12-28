@@ -19,6 +19,7 @@ import webbrowser
 
 from . import graphics as pygame
 from . import dark_mode
+from . import menu_text
 from . import text_size
 
 from . import graphics
@@ -512,6 +513,7 @@ class HdShell:
         from .vector_text import sizable
         if sizable(getattr(self.app, 'library', None)):
             settings['text_size'] = text_size.NAMES.get(getattr(state, 'text_size', 'normal'), 'Normal')
+        settings['menu_text_size'] = text_size.NAMES.get(getattr(state, 'menu_text_size', 'normal'), 'Normal')
         settings['text_animation'] = TEXT_ANIMATION_NAMES.get(state.text_animation, TEXT_ANIMATION_NAMES['letters'])
         settings['autoplay_speed'] = AUTOPLAY_SPEED_NAMES.get(getattr(state, 'autoplay_speed', 'normal'),
                                                               AUTOPLAY_SPEED_NAMES['normal'])
@@ -616,7 +618,7 @@ class HdShell:
     # An option picked on a choice page -> what carries it further at once, if anything (the menu's own look follows the
     # state as it's drawn: HdUi.look_source). Title Screen Music's plays the new tune from its start.
     CHOSEN = dict(preferred_language=None, controller_confirm='sync_controller', grid_controls=None, text_animation=None,
-                  text_size=None, autoplay_speed=None, title_music='play_menu_music', ch_dialogue='apply_ch_dialogue',
+                  text_size=None, menu_text_size='sync_motion', autoplay_speed=None, title_music='play_menu_music', ch_dialogue='apply_ch_dialogue',
                   bonus_scenes='apply_bonus_scenes', skip_ahead='apply_skip_ahead', show_trophies='apply_show_trophies',
                   sd_portraits='apply_sd_portraits', claire_powerups='apply_claire_powerups',
                   claire_round_style='apply_claire_round_style', title_look=None)
@@ -1027,12 +1029,14 @@ class HdShell:
             self.choose(command[1], command[2])
             self.pause.back()                           # a choice page: back to its option's page
         elif kind == 'pause_cycle' and command[1] in ('preferred_language', 'controller_confirm', 'grid_controls',
-                                                      'autoplay_speed', 'text_size', 'text_animation', 'skip_ahead'):
+                                                      'autoplay_speed', 'text_size', 'menu_text_size', 'text_animation',
+                                                      'skip_ahead'):
             # A row stepped to its next value
             from .dialogue_animation import TEXT_ANIMATIONS
             from .menu import AUTOPLAY_SPEEDS, SKIP_AHEAD_MODES
             values = dict(preferred_language=TITLE_LANGUAGES, controller_confirm=tuple(CONFIRM_NAMES), grid_controls=('tap', 'hold'),
-                          autoplay_speed=AUTOPLAY_SPEEDS, text_size=tuple(text_size.SIZES), text_animation=TEXT_ANIMATIONS,
+                          autoplay_speed=AUTOPLAY_SPEEDS, text_size=tuple(text_size.SIZES), menu_text_size=tuple(text_size.SIZES),
+                          text_animation=TEXT_ANIMATIONS,
                           skip_ahead=SKIP_AHEAD_MODES)[command[1]]
             current = getattr(self.app.state, command[1])
             self.choose(command[1], values[(values.index(current if current in values else values[0]) + 1) % len(values)])

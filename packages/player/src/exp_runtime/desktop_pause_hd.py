@@ -17,6 +17,7 @@ import re
 
 from . import graphics as pygame
 from . import dark_mode
+from . import menu_text
 from .dark_mode import shade
 from . import motion as ui_motion
 from PIL import Image
@@ -89,6 +90,7 @@ AUTOPLAY_LABEL = 'Autoplay Dialogue'           # dialogue advances by itself (th
 # General's Limited Animations (2026-12-04, for an e-ink display; motion.py): final states at once, no in-between frames
 LIMITED_ANIMATIONS_LABEL = 'Limited Animations'
 TEXT_SIZE_LABEL = 'Text Size'            # (text_size.py; owner, 2026-12-25)
+MENU_TEXT_SIZE_LABEL = 'Menu Text Size'  # (menu_text.py; owner, 2026-12-28)
 DARK_MODE_LABEL = 'Dark Mode'            # (dark_mode.py; owner, 2026-12-24)
 DISABLE_CHOICE_TIMER_LABEL = 'Disable Choice Timer'     # timed choices wait (this player's)
 HIRES_PORTRAITS_LABEL = 'Hi-Res Portraits'      # translated New Rules episodes: the X1i's redrawn faces
@@ -191,7 +193,8 @@ OPTION_CATEGORIES = (('general', 'General'), ('display', 'Display'), ('reading',
                      ('addons', 'Add-Ons'), ('data', 'Data Management'))
 OPTION_PAGE_KEYS = {
     'general': ('preferred_language', 'start_in', 'check_updates'),
-    'display': ('aspect_ratio', 'dark_mode', 'text_size', 'side_panels', 'backdrop', 'limited_animations', 'text_animation'),
+    'display': ('aspect_ratio', 'dark_mode', 'text_size', 'menu_text_size', 'side_panels', 'backdrop', 'limited_animations',
+                'text_animation'),
     'reading': ('autoplay', 'autoplay_speed', 'skip_promos', 'skip_ahead', 'undo', 'story_corrections', 'restore_sd_scenes'),
     'aids': ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'grids_as_memory', 'arena_minigames', 'unlock_warp'),
     'marks': ('show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'show_trophies', 'trophy_count', 'bonus_scenes'),
@@ -273,14 +276,14 @@ TEXT_ANIMATION_NAMES = {'letters': 'Letter by Letter', 'wipe': 'Line Wipe', 'ins
 AUTOPLAY_SPEED_LABEL = 'Autoplay Speed'
 AUTOPLAY_SPEED_NAMES = {'slow': 'Slow', 'normal': 'Normal', 'fast': 'Fast'}
 CHOICE_NAMES = {'aspect_ratio': ASPECT_NAMES, 'preferred_language': LANGUAGE_NAMES, 'start_in': START_IN_NAMES,
-                'text_size': TEXT_SIZE_NAMES, 'text_animation': TEXT_ANIMATION_NAMES, 'autoplay_speed': AUTOPLAY_SPEED_NAMES, 'controller_confirm': CONFIRM_NAMES,
+                'text_size': TEXT_SIZE_NAMES, 'menu_text_size': TEXT_SIZE_NAMES, 'text_animation': TEXT_ANIMATION_NAMES, 'autoplay_speed': AUTOPLAY_SPEED_NAMES, 'controller_confirm': CONFIRM_NAMES,
                 'grid_controls': GRID_CONTROLS_NAMES, 'title_music': TITLE_MUSIC_NAMES, 'title_look': TITLE_LOOK_NAMES,
                 'dsi_backgrounds': DSI_BACKGROUNDS_NAMES, 'backdrop': BACKDROP_NAMES, 'ch_dialogue': CH_DIALOGUE_NAMES,
                 'sd_portraits': SD_PORTRAITS_NAMES, 'claire_powerups': CLAIRE_POWERUPS_NAMES, 'claire_round_style': ROUND_STYLE_NAMES,
                 'skip_promos': dict(PROMO_KINDS), 'show_trophies': SHOW_TROPHIES_NAMES,
                 'bonus_scenes': BONUS_SCENES_NAMES, 'skip_ahead': SKIP_AHEAD_NAMES}
 CHOICE_LABELS = {'aspect_ratio': ASPECT_LABEL, 'preferred_language': PREFERRED_LANGUAGE_LABEL, 'start_in': START_IN_LABEL,
-                 'text_size': TEXT_SIZE_LABEL, 'text_animation': TEXT_ANIMATION_LABEL, 'autoplay_speed': AUTOPLAY_SPEED_LABEL,
+                 'text_size': TEXT_SIZE_LABEL, 'menu_text_size': MENU_TEXT_SIZE_LABEL, 'text_animation': TEXT_ANIMATION_LABEL, 'autoplay_speed': AUTOPLAY_SPEED_LABEL,
                  'controller_confirm': CONFIRM_BUTTON_LABEL, 'grid_controls': GRID_CONTROLS_LABEL,
                  'title_music': TITLE_MUSIC_LABEL, 'title_look': TITLE_LOOK_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL,
                  'backdrop': BACKDROP_LABEL, 'ch_dialogue': CH_DIALOGUE_LABEL, 'claire_powerups': CLAIRE_POWERUPS_LABEL,
@@ -658,6 +661,7 @@ class HdPauseMenu:
             points, first = small, first_small
             lines = self.wrapped(title, points, width)
         size, _left, line_pitch, message_width, gap, below = self.WINDOW_MESSAGE
+        size, line_pitch, below = menu_text.px(size), menu_text.px(line_pitch), menu_text.px(below)
         message = self.wrapped(text, size, message_width)
         first_message = first + pitch * (len(lines) - 1) + gap
         return first_message + line_pitch * (len(message) - 1) + below, lines, points, first, message, first_message
@@ -666,6 +670,7 @@ class HdPauseMenu:
         _header, lines, points, first, message, first_message = head
         S, pitch = self.scale, self.WINDOW_TITLE[2]
         size, left, line_pitch = self.WINDOW_MESSAGE[:3]
+        size, line_pitch = menu_text.px(size), menu_text.px(line_pitch)
         for index, line in enumerate(lines):
             surface = self.font(points).render(line, True, self.TITLE_COLOR)
             layer.blit(surface, surface.get_rect(center=(round(FRAME[0] / 2 * S), round((top + first + index * pitch) * S))))
@@ -1047,48 +1052,72 @@ class HdPauseMenu:
     def row_color(self, index):
         return self.ROW_COLORS[index % 2]
 
-    def row(self, layer, top, label, *, height=ROW, color=None, background=None, lit=False, badge=None, tint=None,
-            value=None):
+    # Menu Text Size: the points a row's label may take beside a switch or a value, a chevron or a tick, and nothing, and the
+    # room its lines leave of the row (at Normal, 500 points and whatever they take, as before).
+    ROW_ROOM, CHEVRON_ROOM, LIST_ROOM, ROW_CLEAR = 440, 500, 530, 8
+
+    valued = False                  # the page has rows with a value line: every row's label is as large as those leave it
+
+    def row_text(self, label, height, value, across):
+        """(label points, its lines, their pitch, value points) of a row: Menu Text Size's, the label smaller where its lines
+        would run past the row."""
+        def measured():
+            px, small = menu_text.px(ROW_PX), menu_text.small(VALUE_PX)
+            room = 500 if menu_text.scale() <= 1 else across or self.ROW_ROOM
+            return (px, *self.label_lines(label, px, room), small)
+
+        def fits():
+            px, lines, pitch, small = measured()
+            below = self.value_pitch(small) if value is not None or self.valued else 0
+            return pitch * len(lines) + below <= height - self.ROW_CLEAR
+        with menu_text.at(menu_text.largest(fits)):
+            return measured()
+
+    def label_lines(self, label, px, room):
+        """(a row's label in lines of at most `room` points, their pitch)."""
+        return self.wrapped(label, px, room), menu_text.px(26.6)
+
+    def value_pitch(self, small):
+        return VALUE_GAP + self.font(small).get_height() / S
+
+    def row(self, layer, top, label, *, height=None, color=None, background=None, lit=False, badge=None, tint=None,
+            value=None, across=None):
         """`badge`: (text, colour) of a tag before the label (none now: SWITCH_BADGES retired), in the episode list's style. `tint`: (word,
         colour) of a word in the label to colour (LABEL_TINTS). `value`: a line under the label in smaller letters (an
-        option's current choice, CHOICE_NAMES)."""
+        option's current choice, CHOICE_NAMES). `height`: a row's at Menu Text Size unless given; `across`: its label's points
+        at the larger ones (ROW_ROOM unless given)."""
         color = color or self.LABEL_COLOR
+        height = menu_text.tall(ROW) if height is None else height
         self.rows_body(layer, top, height, background, lit=lit)
         x = PANEL_X + 31
         if badge is not None:
-            x += self.badge(layer, x, top + ROW / 2, *badge) + BADGE_GAP
-        font, lines, current = self.font(ROW_PX), [], ''
-        for word in label.split(' '):
-            trial = f'{current} {word}' if current else word
-            if current and font.size(trial)[0] / S > 500:       # "Privacy Policy/ EULA/ Terms & Conditions" wraps
-                lines.append(current)
-                current = word
-            else:
-                current = trial
-        lines.append(current)
-        pitch = 26.6
-        centre = top + ROW / 2
+            x += self.badge(layer, x, top + height / 2, *badge) + BADGE_GAP
+        # ("Privacy Policy/ EULA/ Terms & Conditions" wraps)
+        px, lines, pitch, small = self.row_text(label, height, value, across)
+        font = self.font(px)
+        centre = top + height / 2
         if value is not None:
             # The label and its value line, centred together as the episode lists' title and subtitle are.
-            label_height, value_height = font.get_height() / S, self.font(VALUE_PX).get_height() / S
-            label_top = top + (ROW - (label_height + VALUE_GAP + value_height)) / 2
-            centre = label_top + self.cap_offset(ROW_PX)
-            shown = self.font(VALUE_PX).render(value, True, color)
+            label_height, value_height = font.get_height() / S, self.font(small).get_height() / S
+            more = pitch * (len(lines) - 1) if menu_text.scale() > 1 else 0     # (a label on two lines, over its value)
+            label_top = top + (height - (label_height + more + VALUE_GAP + value_height)) / 2
+            centre = label_top + more / 2 + self.cap_offset(px)
+            shown = self.font(small).render(value, True, color)
             shown.set_alpha(VALUE_ALPHA)
-            layer.blit(shown, (round(x * S), round((label_top + label_height + VALUE_GAP) * S)))
+            layer.blit(shown, (round(x * S), round((label_top + label_height + more + VALUE_GAP) * S)))
         for index, line in enumerate(lines):
             middle = centre + (index - (len(lines) - 1) / 2) * pitch
-            y = middle - self.cap_offset(ROW_PX)
-            self.text(layer, line, x, y, ROW_PX, color)
+            y = middle - self.cap_offset(px)
+            self.text(layer, line, x, y, px, color)
             if tint is not None and tint[0] in line:
-                self.text(layer, tint[0], x + font.size(line.partition(tint[0])[0])[0] / self.scale, y, ROW_PX, tint[1])
+                self.text(layer, tint[0], x + font.size(line.partition(tint[0])[0])[0] / self.scale, y, px, tint[1])
 
     def badge(self, layer, x, middle, text, color):
         """A game's tag at (x, vertical middle), as the episode list draws it (desktop_episode_list_hd
         draw_standard_mark): a light plate in the colour, its border and its text. Returns its width."""
         S = self.scale
-        label = self.font(BADGE_PX).render(text, True, color)
-        width, height = label.get_width() / S + 2 * BADGE_PAD, BADGE_HEIGHT
+        label = self.font(menu_text.px(BADGE_PX)).render(text, True, color)
+        width, height = label.get_width() / S + 2 * BADGE_PAD, menu_text.px(BADGE_HEIGHT)
         plate = pygame.Surface((round(width * S), round(height * S)), pygame.SRCALPHA)
         pygame.draw.rect(plate, (*color, 30), plate.get_rect(), border_radius=round(8 * S))
         pygame.draw.rect(plate, (*color, 200), plate.get_rect(), max(1, round(2 * S)), border_radius=round(8 * S))
@@ -1107,6 +1136,7 @@ class HdPauseMenu:
         glide_scroll(self.state)                    # (a flicked page gliding on: scroll_fling)
         self.help_game, self.help_game_title = settings.get('help_game'), settings.get('help_game_title') or ''
         layer, buttons = self.screen_layout(settings, host_rows, message=message)
+        self.valued = False
         self.shown, self.drawn = layer, ((settings, host_rows), {'message': message})
         self.shown_controls = self.screen_controls
         if self.slide is None:
@@ -1124,11 +1154,21 @@ class HdPauseMenu:
     # runs taller, showing more lines.
     frame_height = FRAME[1]
 
+    @staticmethod
+    def row_height(count, room):
+        """A row's height at Menu Text Size, or as tall as lets `count` of them stand in `room` points without scrolling,
+        never under Normal's (one line of the largest text stands in that). A page too long even so scrolls, its rows as
+        tall as the size asks."""
+        row = menu_text.tall(ROW)
+        fitted = int(room // count) if count else row
+        return row if row <= ROW or fitted >= row or fitted < ROW else fitted
+
     def list_page(self, layer, buttons, title, rows, focus, *, back=True):
         """A card of plain rows, [(label, command)], centred: Pause, Options, Help & About. Rows too many for the frame (ten at
         3:4) scroll in a text page's bounds, as a page of options does; the card ran off the frame, its Back button with it
         (audit UI-4). Returns the foot's rule."""
-        height = HEADER + ROW * len(rows) + FOOT
+        row = self.row_height(len(rows), self.frame_height - 2 * TALL[0] - HEADER - FOOT)
+        height = HEADER + row * len(rows) + FOOT
         scrolling = height > self.frame_height
         top = (self.frame_height - height) / 2
         top, bottom = self.page_bounds() if scrolling else (top, top + height)
@@ -1137,18 +1177,19 @@ class HdPauseMenu:
         if scrolling:
             state = self.state
             self.scroll_area, self.scroll_rows = area, True
-            state.max_scroll = max(0., ROW * len(rows) - area.height)
+            state.max_scroll = max(0., row * len(rows) - area.height)
             for i, (_, command) in enumerate(rows):
                 if command == focus:            # The row the arrow keys reached comes into view.
-                    state.scroll = min(max(state.scroll, (i + 1) * ROW - area.height), i * ROW)
+                    state.scroll = min(max(state.scroll, (i + 1) * row - area.height), i * row)
             state.scroll = max(0., min(state.max_scroll, state.scroll))
             body -= state.scroll
             layer.set_clip(pygame.Rect(area.x * S, area.y * S, area.width * S, area.height * S))
             buttons.append((area, ('pause_scroll',)))       # (under the rows: a press scrolls once it moves)
         for i, (label, command) in enumerate(rows):
-            y = body + i * ROW
-            self.row(layer, y, label, background=self.row_color(i), lit=focus == command)
-            rect = pygame.Rect(PANEL_X, y, PANEL_W, ROW)
+            y = body + i * row
+            self.row(layer, y, label, height=row, background=self.row_color(i), lit=focus == command,
+                     across=self.LIST_ROOM)
+            rect = pygame.Rect(PANEL_X, y, PANEL_W, row)
             buttons.append((rect.clip(area) if scrolling else rect, command))
         if scrolling:
             layer.set_clip(None)
@@ -1161,15 +1202,16 @@ class HdPauseMenu:
         """The menu's one-line message ("Progress saved") on a dark band of its own near the frame's foot: white on the card,
         which reaches there from eight rows and on History, it couldn't be read (audit UI-8). Over a
         page's Back button, not on it."""
-        lines = self.wrapped(message, 22, 540)
-        pitch, width = 28, max(self.font(22).size(line)[0] for line in lines) / self.scale
+        px = menu_text.px(22)
+        lines = self.wrapped(message, px, 540)
+        pitch, width = menu_text.px(28), max(self.font(px).size(line)[0] for line in lines) / self.scale
         height = pitch * len(lines) + 20
         back = next((rect.top for rect, command in buttons if command == ('pause_back',)), None)
         top = (self.frame_height - 58 if back is None else back - 24) - height
         pygame.draw.rect(layer, (24, 27, 36), [round(v * self.scale) for v in (384 - width / 2 - 22, top, width + 44, height)],
                          border_radius=round(14 * self.scale))
         for index, line in enumerate(lines):
-            self.text(layer, line, 384, top + 10 + pitch * (index + .5) - self.cap_offset(22), 22, (255, 255, 255), center=True)
+            self.text(layer, line, 384, top + 10 + pitch * (index + .5) - self.cap_offset(px), px, (255, 255, 255), center=True)
 
     def screen_layout(self, settings, host_rows=(), *, message=''):
         """The current screen alone, at rest: `layout`'s (layer, buttons)."""
@@ -1211,7 +1253,6 @@ class HdPauseMenu:
             category = (state.screen if state.screen in DATA_TITLES or state.screen in self.row_pages
                         or state.screen.startswith('choice:') else state.screen.split(':', 1)[1])
             rows = self.option_rows(category, settings, strings)
-            heights = [SLIDER_ROW if kind == 'slider' else DIVIDER_ROW if kind == 'divider' else ROW for kind, _, _ in rows]
             # A host page's text over its rows (the legal page's, from its window's message). Plainly, the header is the
             # window's own (desktop_hd_menu.layout: a two-line title set smaller, the message in the header under it);
             # in the Claire Hart skin, whose panel keeps the title on its tab, the text sits on the panel over the rows
@@ -1225,14 +1266,23 @@ class HdPauseMenu:
                      or PAGE_TITLES.get(category)
                      or dict(OPTION_CATEGORIES).get(category, strings[10]))
             if text and skinned:
-                intro_lines = self.wrapped(text, TEXT_PX, PANEL_W - 2 * BORDER - 2 * INTRO_LEFT)
-                intro = len(intro_lines) * TEXT_PITCH + 2 * INTRO_PAD
+                intro_px, intro_pitch = menu_text.px(TEXT_PX), menu_text.px(TEXT_PITCH)
+                intro_lines = self.wrapped(text, intro_px, PANEL_W - 2 * BORDER - 2 * INTRO_LEFT)
+                intro = len(intro_lines) * intro_pitch + 2 * INTRO_PAD
             elif text:
                 window_head = self.window_header(title, text)
                 header = window_head[0]
-            height = header + intro + sum(heights) + FOOT
-            top, bottom = (self.frame_height - height) / 2, None
             low, high = self.page_bounds()
+            # Rows at Menu Text Size (row_height): a slider's as much taller for its label, its track lower in it by that.
+            sliders, dividers = (sum(kind == name for kind, _, _ in rows) for name in ('slider', 'divider'))
+            single = len(rows) - sliders - dividers
+            row = self.row_height(single + sliders, high - low - header - intro - FOOT - dividers * DIVIDER_ROW
+                                  - sliders * (SLIDER_ROW - ROW))
+            self.valued = any(kind in ('choice', 'folder', 'named', 'off') for kind, _, _ in rows)
+            slider_row, lower = SLIDER_ROW + row - ROW, row - ROW
+            heights = [slider_row if kind == 'slider' else DIVIDER_ROW if kind == 'divider' else row for kind, _, _ in rows]
+            height = header + intro + sum(heights) + FOOT
+            top = (self.frame_height - height) / 2
             # shshd-runtime: a page too tall to be centred whole (General's ten rows at 3:4, its back button cut off;
             # owner, 2026-11-22) fills a text page's bounds, and its rows scroll as a text page's lines do.
             scrolling = height > high - low
@@ -1244,7 +1294,7 @@ class HdPauseMenu:
                 body = self.panel(layer, top, bottom, title)
             if intro_lines:
                 for index, line in enumerate(intro_lines):
-                    self.text(layer, line, PANEL_X + INTRO_LEFT, body + INTRO_PAD + index * TEXT_PITCH, TEXT_PX,
+                    self.text(layer, line, PANEL_X + INTRO_LEFT, body + INTRO_PAD + index * intro_pitch, intro_px,
                               self.TEXT_COLOR)
                 body += intro
             area = pygame.Rect(PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, bottom - FOOT - body)
@@ -1275,13 +1325,14 @@ class HdPauseMenu:
 
             for index, (kind, label, key) in enumerate(rows):
                 if kind == 'slider':
-                    self.rows_body(layer, y, SLIDER_ROW, self.row_color(index),
+                    self.rows_body(layer, y, slider_row, self.row_color(index),
                                    lit=focus is not None and focus[:2] == ('pause_slider', key))
-                    self.text(layer, label, PANEL_X + 31, y + 39 - self.cap_offset(ROW_PX), ROW_PX, self.LABEL_COLOR)
-                    track = self.slider(layer, y, settings[key + '_volume'], key=key,
-                                        place=not scrolling or whole(y, SLIDER_ROW))
+                    px = menu_text.px(ROW_PX)
+                    self.text(layer, label, PANEL_X + 31, y + 39 + lower / 2 - self.cap_offset(px), px, self.row_mark())
+                    track = self.slider(layer, y + lower, settings[key + '_volume'], key=key,
+                                        place=not scrolling or whole(y, slider_row))
                     add(track, ('pause_slider', key, track))
-                    y += SLIDER_ROW
+                    y += slider_row
                     continue
                 if kind == 'divider':
                     # (Story UI's line between this game's skins and the other game's: nothing to press)
@@ -1294,68 +1345,73 @@ class HdPauseMenu:
                 if kind == 'pick':
                     # A choice page's row: `key` is (option, value); the option's current value is ticked.
                     option, _value = key
-                    self.row(layer, y, label, background=self.row_color(index), lit=focus == command)
+                    self.row(layer, y, label, height=row, background=self.row_color(index), lit=focus == command,
+                             across=self.CHEVRON_ROOM)
                     if label == settings.get(option) or label in settings.get(option + '_checked', ()):
-                        self.check(layer, PANEL_X + PANEL_W - self.control_right() - 6, y + ROW / 2)
-                    add((PANEL_X, y, PANEL_W, ROW), command)
-                    y += ROW
+                        self.check(layer, PANEL_X + PANEL_W - self.control_right() - 6, y + row / 2)
+                    add((PANEL_X, y, PANEL_W, row), command)
+                    y += row
                     continue
                 if kind == 'folder':
                     # Data Management's Backups / Exports Folder: the folder in use under the label; the row opens the
                     # host's folder browser (the command its value button sent).
-                    self.row(layer, y, label, background=self.row_color(index), lit=focus == command, value=settings[key])
-                    self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + ROW / 2)
-                    add((PANEL_X, y, PANEL_W, ROW), command)
-                    y += ROW
+                    self.row(layer, y, label, height=row, background=self.row_color(index), lit=focus == command, value=settings[key],
+                             across=self.CHEVRON_ROOM)
+                    self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + row / 2)
+                    add((PANEL_X, y, PANEL_W, row), command)
+                    y += row
                     continue
                 if kind == 'choice':
-                    self.row(layer, y, label, background=self.row_color(index), lit=focus == command,
-                             tint=legacy_tag(LABEL_TINTS.get(key)), value=settings[key])
-                    self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + ROW / 2)
-                    add((PANEL_X, y, PANEL_W, ROW), command)
-                    y += ROW
+                    self.row(layer, y, label, height=row, background=self.row_color(index), lit=focus == command,
+                             tint=legacy_tag(LABEL_TINTS.get(key)), value=settings[key], across=self.CHEVRON_ROOM)
+                    self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + row / 2)
+                    add((PANEL_X, y, PANEL_W, row), command)
+                    y += row
                     continue
                 if kind == 'off':
                     # A host page's greyed row with the reason under its label (a newer version's backup); a press says more.
                     value = next(row[3] for row in self.row_pages[category][1] if row[:2] == (key, label))
-                    self.row(layer, y, label, background=self.row_color(index), lit=focus == command, value=value)
-                    veil = pygame.Surface(((PANEL_W - 2 * BORDER) * S, (ROW - 2) * S), pygame.SRCALPHA)
+                    self.row(layer, y, label, height=row, background=self.row_color(index), lit=focus == command, value=value,
+                             across=self.LIST_ROOM)
+                    veil = pygame.Surface(((PANEL_W - 2 * BORDER) * S, (row - 2) * S), pygame.SRCALPHA)
                     veil.fill((*self.PAGE_BACKGROUND[:3], 120))
                     layer.blit(veil, ((PANEL_X + BORDER) * S, y * S))
-                    add((PANEL_X, y, PANEL_W, ROW), command)
-                    y += ROW
+                    add((PANEL_X, y, PANEL_W, row), command)
+                    y += row
                     continue
                 if kind == 'named':
                     # A host page's row with its value under the label (Edit Names: the name now), opening another page.
                     value = next(row[3] for row in self.row_pages[category][1] if row[0] == key)
-                    self.row(layer, y, label, background=self.row_color(index), lit=focus == command, value=value)
-                    self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + ROW / 2)
-                    add((PANEL_X, y, PANEL_W, ROW), command)
-                    y += ROW
+                    self.row(layer, y, label, height=row, background=self.row_color(index), lit=focus == command, value=value,
+                             across=self.CHEVRON_ROOM)
+                    self.chevron(layer, PANEL_X + PANEL_W - self.control_right() - 8, y + row / 2)
+                    add((PANEL_X, y, PANEL_W, row), command)
+                    y += row
                     continue
-                self.row(layer, y, label, background=self.row_color(index), lit=focus == command,
-                         tint=legacy_tag(LABEL_TINTS.get(key)))
+                self.row(layer, y, label, height=row, background=self.row_color(index), lit=focus == command,
+                         tint=legacy_tag(LABEL_TINTS.get(key)),
+                         across=None if kind in ('switch', 'cycle') else self.LIST_ROOM)
                 if kind == 'switch' and pygame.native_controls is not None and not self.skin_switch():
                     # The host's own control (the iOS host's UISwitch), placed over the row (place_controls).
-                    if not scrolling or whole(y, ROW):
+                    if not scrolling or whole(y, row):
                         self.screen_controls.append(dict(kind='switch', key=key,
                                                          right=PANEL_X + PANEL_W - self.control_right(),
-                                                         middle=y + ROW / 2, on=bool(settings.get(key, False))))
-                    add((PANEL_X + PANEL_W - 250, y, 250, ROW), ('pause_toggle', key))
+                                                         middle=y + row / 2, on=bool(settings.get(key, False))))
+                    add((PANEL_X + PANEL_W - 250, y, 250, row), ('pause_toggle', key))
                 elif kind == 'switch':
-                    self.switch(layer, PANEL_X + PANEL_W - self.control_right(), y + ROW / 2,
+                    self.switch(layer, PANEL_X + PANEL_W - self.control_right(), y + row / 2,
                                 self.switch_position(key, settings.get(key, False)))
-                    add((PANEL_X + PANEL_W - 250, y, 250, ROW), ('pause_toggle', key))
+                    add((PANEL_X + PANEL_W - 250, y, 250, row), ('pause_toggle', key))
                 elif kind == 'cycle':
                     # As wide as its value needs (Start In's "Surviving High School"), at least CYCLE_SIZE.
-                    width = max(CYCLE_SIZE[0], self.font(CYCLE_POINTS).size(settings[key])[0] / self.scale + 28)
-                    box = pygame.Rect(PANEL_X + PANEL_W - self.control_right() - width,
-                                      y + (ROW - CYCLE_SIZE[1]) / 2, width, CYCLE_SIZE[1])
-                    self.cycle_button(layer, box, settings[key], pressed=self.pressed == ('pause_cycle', key))
+                    points, tall = menu_text.small(CYCLE_POINTS), menu_text.small(CYCLE_SIZE[1])
+                    width = max(CYCLE_SIZE[0], self.font(points).size(settings[key])[0] / self.scale + 28)
+                    box = pygame.Rect(PANEL_X + PANEL_W - self.control_right() - width, y + (row - tall) / 2, width, tall)
+                    self.cycle_button(layer, box, settings[key], pressed=self.pressed == ('pause_cycle', key), points=points)
                     add(box, ('pause_cycle', key))
                 else:
-                    add((PANEL_X, y, PANEL_W, ROW), command)     # an action or a page
-                y += ROW
+                    add((PANEL_X, y, PANEL_W, row), command)     # an action or a page
+                y += row
             if scrolling:
                 layer.set_clip(None)
                 self.rect(layer, self.SEPARATOR_COLOR, (area.x, area.y, area.width, 1))
@@ -1489,11 +1545,15 @@ class HdPauseMenu:
         points = [(right - 26, middle), (right - 16, middle + 10), (right, middle - 12)]
         pygame.draw.lines(layer, self.TITLE_COLOR, False, [(round(x * S), round(y * S)) for x, y in points], round(5 * S))
 
+    def row_mark(self):
+        """The colour of what is drawn on a row beside its label (a chevron), and of a slider's label."""
+        return self.LABEL_COLOR
+
     def chevron(self, layer, right, middle):
         """The `>` on a row that opens a page of choices."""
         S = self.scale
         points = [(right - 10, middle - 12), (right, middle), (right - 10, middle + 12)]
-        pygame.draw.lines(layer, self.LABEL_COLOR, False, [(round(x * S), round(y * S)) for x, y in points], round(4 * S))
+        pygame.draw.lines(layer, self.row_mark(), False, [(round(x * S), round(y * S)) for x, y in points], round(4 * S))
 
     def cycle_button(self, layer, box, label, *, pressed=False, points=None):
         """A footer-style button holding a value: caps and middle from pack 32 scaled to `box` (the caps keep their
@@ -1525,11 +1585,31 @@ class HdPauseMenu:
             bottom = min(bottom, self.frame_height - self.bottom_pad - self.BAR_GAP)
         return top, bottom
 
+    @staticmethod
+    def word_parts(word, width, font):
+        """A word of `page_lines` in as many parts as lines it needs: one too wide for its own (a folder's path or a web address
+        at a large Menu Text Size) broken as a message's is (hd_ui.long_words_broken), each part keeping its links."""
+        plain = ''.join(text for text, _ in word)
+        if font.size(plain)[0] / S <= width:
+            return [word]
+        from .hd_ui import long_words_broken
+        parts, letters = [], [(letter, url) for text, url in word for letter in text]
+        for part in long_words_broken(plain, lambda piece: font.size(piece)[0] / S <= width).split('\n'):
+            taken, letters = letters[:len(part)], letters[len(part):]
+            pieces = []
+            for letter, url in taken:
+                if pieces and pieces[-1][1] == url:
+                    pieces[-1] = (pieces[-1][0] + letter, url)
+                else:
+                    pieces.append((letter, url))
+            parts.append(pieces)
+        return parts
+
     def page_lines(self, body, width, font):
         """`body` in lines no wider than `width` points: each a list of words, each a list of (text, url) pieces. Kept per
         text and width (V120_PLAN.md H1: a long History re-wrapped every frame, a size measured a word, made the page
         crawl), so a page is wrapped once while it's open."""
-        key = (body, width, id(font))
+        key = (body, width, id(font), menu_text.scale())
         wraps = self.__dict__.setdefault('_wraps', {})        # (each menu its own)
         lines = wraps.get(key)
         if lines is not None:
@@ -1537,7 +1617,7 @@ class HdPauseMenu:
         lines = []
         for paragraph in body.split('\n'):
             current, words = [], []                 # (words: the line's plain texts, measured as one string)
-            for word in link_words(paragraph):
+            for word in (part for whole in link_words(paragraph) for part in self.word_parts(whole, width, font)):
                 plain = ''.join(t for t, _ in word)
                 if current and font.size(' '.join(words + [plain]))[0] / S > width:
                     lines.append(current)
@@ -1564,9 +1644,9 @@ class HdPauseMenu:
         area = pygame.Rect(PANEL_X + BORDER, first, PANEL_W - 2 * BORDER, bottom - FOOT - first)
         self.rect(layer, self.PAGE_BACKGROUND if opaque else self.see_through(self.PAGE_BACKGROUND), area)
         self.rect(layer, self.SEPARATOR_COLOR, (area.x, area.y, area.width, 1))
-        font = self.font(TEXT_PX)
+        px, pitch = menu_text.px(TEXT_PX), menu_text.px(TEXT_PITCH)
+        font = self.font(px)
         lines = self.page_lines(body, area.width - 36, font)
-        pitch = TEXT_PITCH
         state.max_scroll = max(0., len(lines) * pitch + 24 - area.height)
         state.scroll = max(0., min(state.max_scroll, state.scroll))
         clip = pygame.Rect(area.x * S, area.y * S, area.width * S, area.height * S)
@@ -1575,7 +1655,7 @@ class HdPauseMenu:
         links = []
         for line in lines:
             if area.y - pitch < y < area.bottom:
-                self.text(layer, ' '.join(''.join(t for t, _ in word) for word in line), area.x + 21, y, TEXT_PX,
+                self.text(layer, ' '.join(''.join(t for t, _ in word) for word in line), area.x + 21, y, px,
                           self.TEXT_COLOR)
                 # Each linked piece is underlined and tappable where it sits in its line (this player's own addition;
                 # a native text page's body never carries a link, see `LINK_PATTERN`).
@@ -1591,7 +1671,7 @@ class HdPauseMenu:
                             else:
                                 spans.append([left, right, url])
                         prefix += text
-                underline_y = round(y + TEXT_PX - 2)
+                underline_y = round(y + px - 2)
                 for left, right, url in spans:
                     pygame.draw.line(layer, self.TEXT_COLOR, (round((area.x + 21 + left) * S), underline_y * S),
                                      (round((area.x + 21 + right) * S), underline_y * S), max(1, S))
@@ -1617,9 +1697,13 @@ class HdPauseMenu:
         it, Back and Save; and with a controller the on-screen keyboard under the card (onscreen_keyboard.py's keys)."""
         entry, state = self.entry, self.state
         top = self.page_bounds()[0]
-        bottom = top + HEADER + self.ENTRY_BODY + FOOT
+        px, pitch = menu_text.px(TEXT_PX), menu_text.px(TEXT_PITCH)
+        note = (self.wrapped(f'Leave it empty to go back to {entry.default}.', px, PANEL_W - 2 * self.ENTRY_LEFT)
+                if entry.default else [])
+        room = self.ENTRY_BODY + round(max(0, len(note) - 1) * pitch + max(0, pitch - TEXT_PITCH))
+        bottom = top + HEADER + room + FOOT
         body = self.panel(layer, top, bottom, entry.title, opaque=True)
-        self.rect(layer, self.PAGE_BACKGROUND, (PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, self.ENTRY_BODY))
+        self.rect(layer, self.PAGE_BACKGROUND, (PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, room))
         self.rect(layer, self.SEPARATOR_COLOR, (PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, 1))
         field = pygame.Rect(PANEL_X + self.ENTRY_LEFT, body + 26, PANEL_W - 2 * self.ENTRY_LEFT, self.ENTRY_H)
         self.rows_field(layer, field)
@@ -1634,7 +1718,8 @@ class HdPauseMenu:
         caret = x + (font.size(entry.draft)[0] / S + 3 if entry.draft else -4)
         self.rect(layer, self.TITLE_COLOR, (caret, field.y + 15, 3, field.height - 30))
         if entry.default and entry.draft != entry.default:
-            self.text(layer, f'Leave it empty to go back to {entry.default}.', field.x, field.bottom + 14, TEXT_PX, self.TEXT_COLOR)
+            for index, line in enumerate(note):
+                self.text(layer, line, field.x, field.bottom + 14 + index * pitch, px, self.TEXT_COLOR)
         buttons.append((field, ('name_field',)))
         self.rect(layer, self.SEPARATOR_COLOR, (PANEL_X + BORDER, bottom - FOOT, PANEL_W - 2 * BORDER, 1))
         buttons.append((self.back_button(layer, bottom, lit=state.focus == ('pause_back',)), ('pause_back',)))

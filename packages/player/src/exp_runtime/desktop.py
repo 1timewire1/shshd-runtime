@@ -64,6 +64,7 @@ from .desktop_pause_hd import (BONUS_SCENES_NAMES, SHOW_TROPHIES_NAMES, SKIP_AHE
 from . import backdrop_fit, frame_shape
 from . import dark_mode
 from .vector_text import sizable
+from . import menu_text
 from . import text_size
 from . import motion as ui_motion
 from .desktop_badge_hd import HdSceneBadge
@@ -5213,6 +5214,7 @@ class Desktop:
                     aspect_ratio=ASPECT_NAMES[self.aspect_ratio],
                     **(dict(text_size=text_size.NAMES[text_size.size()])
                        if sizable(getattr(getattr(self.session, 'resources', None), 'library', None)) else {}),
+                    menu_text_size=menu_text.name(),
                     text_animation=TEXT_ANIMATION_NAMES.get(getattr(self, 'text_animation', 'letters'), TEXT_ANIMATION_NAMES['letters']),
                     **({'device_vibration': self.device_vibration_enabled} if pygame.supports_vibration() else {}),
                     **(dict(controller_confirm=CONFIRM_NAMES[self.controller_confirm], controller_confirm_note=CONFIRM_NOTE,
@@ -5601,6 +5603,14 @@ class Desktop:
             # Text Size: as Text Animation's page, but the line on screen takes it at once (_sync_story_scale).
             sizes = tuple(text_size.SIZES)
             text_size.set_size(command[2] if len(command) > 2 else sizes[(sizes.index(text_size.size()) + 1) % len(sizes)])
+            if self.on_settings:
+                self.on_settings()
+            if len(command) > 2:
+                self.pause_hd.back()
+            self._menu_sound()
+            return
+        if kind == 'pause_cycle' and command[1] == 'menu_text_size':
+            menu_text.set_size(command[2] if len(command) > 2 else menu_text.next_size(menu_text.size()))
             if self.on_settings:
                 self.on_settings()
             if len(command) > 2:

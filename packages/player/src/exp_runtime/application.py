@@ -51,6 +51,7 @@ from .settings import AppSettings
 from . import frame_shape
 from . import dark_mode
 from . import mini_games, safety
+from . import menu_text
 from . import text_size
 from . import motion as ui_motion
 from .frame_shape import CHOICES as ASPECT_RATIOS
@@ -2602,13 +2603,14 @@ class Application:
         Application.sync_text_size(self)
 
     def sync_text_size(self):
-        """Display's Text Size (text_size.py), followed the same way."""
+        """Display's Text Size (text_size.py) and Menu Text Size (menu_text.py), followed the same way."""
         state, settings = getattr(self, 'state', None), getattr(self, 'settings', None)
-        if state is not None:
-            size = getattr(state, 'text_size', 'normal')
-        else:
-            size = getattr(settings, 'preferences', {}).get('text_size', 'normal') if settings is not None else 'normal'
-        text_size.set_size(size if isinstance(size, str) else 'normal')
+        for key, sizes in (('text_size', text_size), ('menu_text_size', menu_text)):
+            if state is not None:
+                size = getattr(state, key, 'normal')
+            else:
+                size = getattr(settings, 'preferences', {}).get(key, 'normal') if settings is not None else 'normal'
+            sizes.set_size(size if isinstance(size, str) else 'normal')
 
     def apply_limited_animations(self):
         """The Limited Animations switch reaches the drawing (and a paused episode) at once."""
@@ -4806,6 +4808,7 @@ class Application:
         self.state.limited_animations = ui_motion.reduced()    # (the pause menu's switch sets it: desktop.Desktop)
         self.state.dark_mode = dark_mode.on()                   # (the same)
         self.state.text_size = text_size.size()
+        self.state.menu_text_size = menu_text.size()
         self.state.disable_choice_timer = self.game.disable_choice_timer
         self.state.hd_backdrop = self.game.hd_backdrop
         self.state.side_panels = getattr(self.game, 'side_panels_enabled', getattr(self.state, 'side_panels', True))

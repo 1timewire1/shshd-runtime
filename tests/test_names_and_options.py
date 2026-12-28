@@ -257,7 +257,7 @@ class OptionsNotSavedTests(Files):
         from exp_runtime.application_hd import HdShell
         shell, app = self.shell()
         other = dict(preferred_language='fr', controller_confirm='east', grid_controls='hold', text_animation='none',
-                     text_size='large', autoplay_speed='fast', title_music='cod', ch_dialogue='classic', bonus_scenes='always',
+                     text_size='large', menu_text_size='extra_large', autoplay_speed='fast', title_music='cod', ch_dialogue='classic', bonus_scenes='always',
                      skip_ahead='all', show_trophies='off', sd_portraits='all', claire_powerups='off',
                      claire_round_style='classic', title_look='cod', backdrop='off', dsi_backgrounds='off')
         self.assertLessEqual(set(HdShell.CHOSEN), set(other))
