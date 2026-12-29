@@ -58,6 +58,10 @@ OPENER_DOTS = 64
 # the episode from being fully read). Surviving Hollywood shows the player's bracketed page bare and the narrator's as it
 # is (shw_full.py's page), so either can show: neither twin counts there.
 BRACKET_PACKS = frozenset({31000, 31100, 31200})
+# Claire Hart's cases tell a hidden-object round played with the real rounds off as one line (claire_hart.py's round_line).
+# With them on, as they start, it never shows, so it isn't counted: every case stopped at 99% (the walks, 2026-12-29).
+ROUND_LINE_PACKS = frozenset({31500, 31900})
+ROUND_LINE = re.compile(r'I searched (?:(?:the )?[A-Z0-9][^,!?]*?|the [a-z]{8,}|(?:my|our) [^,.!?]{1,40}?)(?: and found the [^!?]+)?\.')
 EITHER_BRACKET_PACKS = frozenset({31700})
 # Fall '06 and Surviving Hollywood, calendar sims that build much of their text while playing (ROADMAP 3.66): their scripts
 # hand the pass format templates (`%s seems to be trying to get my attention.`, filled in as shown) and pieces of other lines
@@ -139,9 +143,9 @@ def _merged(stacks, shared=None):
 def reachable(program):
     """The pcs of a script's instructions that some way through it can come to: past a jump, only its target; past a test,
     both ways unless the word it tests is a constant pushed right above it. A call's return address counts as come to
-    whether 0x42 puts it there or a trampoline's push right above its jump (tools/translate's rewriter). The New Rules
+    whether 0x42 puts it there or a trampoline's push of the site that jumped to it (tools/translate's rewriter). The New Rules
     stories keep the first form of their mini-games' menus behind the jump to the ones that replaced them, and a few
-    stories keep a test menu or a line behind `if (0)`: counted, 46 episodes couldn't be read whole (2026-12-29)."""
+    stories keep a test menu or a line behind `if (0)`: counted, 53 episodes couldn't be read whole (2026-12-29)."""
     code = {i.pc: i for i in program.instructions}
     targets = set()
     for i in program.instructions:
@@ -181,8 +185,8 @@ def reachable(program):
                 following = arg
             elif op == 0x42:
                 todo.append(pc + 2)
-            elif op == 0x1A and following in code and code[following].opcode == 0x29:
-                todo.append(_s16(arg) + 1)
+            elif op == 0x1A and arg in code and code[arg].opcode == 0x29 and code[arg].operand == pc:
+                todo.append(arg + 1)        # (a trampoline names the site that jumped to it)
             elif op in (0x33, 0x43):
                 break
             elif op in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E):
@@ -204,10 +208,11 @@ class _Script:
     KiWi rewriter's trampolines), where the frame is still the first routine's (ROADMAP 3.66: '07's say routine gets its
     text so, from routine 146 through 6886)."""
 
-    def __init__(self, program, speakers=True):
+    def __init__(self, program, sim=False):
         self.program = program
-        self.speakers = SPEAKERS if speakers else 0     # (line_refs)
-        self.reached = reachable(program)
+        # (a calendar sim's routines are entered in ways `reachable` doesn't follow, and see line_refs)
+        self.speakers = 0 if sim else SPEAKERS
+        self.reached = {i.pc for i in program.instructions} if sim else reachable(program)
         self.entries = {}               # pc -> {stack (a tuple): None} that jumps carry there, kept across passes
         self.calls = {}                 # a routine's first pc -> [its callers' stacks, without the return address]
         self.stores = {}                # data address -> {(value, pc)}
@@ -304,6 +309,8 @@ class _Script:
                 known = count is not None and 0 <= count <= len(stack)
                 self.yields.append((pc, arg >> 8 if op == 0x1F else arg,
                                     tuple(stack[len(stack) - count:]) if known else None))
+                if count:
+                    del stack[max(0, len(stack) - count):]      # (KiwiVM.resume takes them off)
                 result = None
             elif op == 0x20:
                 result = ('c', _s16(arg))
@@ -414,7 +421,7 @@ class _Script:
         if len(args) > 1 and any(v < 0 for v in self.values(args[0], pc)):
             # Where the first word can be either, the second is a speaker's number under a text (BREW's say routines pass
             # who speaks there: read as addresses, 0 to 8 made lines of `You`, `u` and `%s` that never show).
-            # Not in a calendar sim (`speakers`): the paths merged there leave a text's own address in that place, and
+            # Not in a calendar sim (`sim`): the paths merged there leave a text's own address in that place, and
             # its rule for whole lines (_whole) already drops such pieces.
             texts |= self.texts(args[1], pc, keep=lambda address: not texts or address >= self.speakers)
         return texts
@@ -466,7 +473,7 @@ SURVEY_FAILED = 'Connection failed. Please try again later.'
 # School: Book 3's (`Error! SMA5, LINE 2046`, `` `ERROR!!!` Check doActionSceneDeath1``). '08's stories
 # check who a relationship score is for (`Hey!  Invalid atrribute for BETH!`: the walks, 2026-12-29).
 DEBUG_LINE = re.compile(r'Error! Error! .*Investigate this bug or explode!|ERROR! [A-Z ]+!|Error! [A-Z0-9]+, LINE \d+'
-                        r'|`ERROR!!!` Check \w+|Hey! +Invalid atrribute for \w+!')
+                        r'|`ERROR!!!` Check \w+|Hey! +Invalid (atrribute|attribute|likons) for \w+!')
 
 
 def _promo_choice(labels, questions):
@@ -534,11 +541,12 @@ def unscheduled(scripts):
     return set(scripts) - reached
 
 
-def count_programs(programs, paged=False, built=False, bracketed=None, split=None):
+def count_programs(programs, paged=False, built=False, bracketed=None, split=None, rounds=False):
     """The Count of an episode's scripts ({id: KiwiProgram}); `paged`: a BREW story's, its long lines split as it shows
     them (PAGED_PACKS); `built`: a calendar sim's, only its whole lines (BUILT_PACKS, _whole); `bracketed`: 'bare' for a
     story that shows its bracketed lines bare (BRACKET_PACKS), 'either' for one that may show them either way
-    (EITHER_BRACKET_PACKS); `split`: a split episode's record (episode_split.py), whose pack menus it passes unseen."""
+    (EITHER_BRACKET_PACKS); `split`: a split episode's record (episode_split.py), whose pack menus it passes unseen;
+    `rounds`: a story whose rounds' stand-in lines aren't counted (ROUND_LINE_PACKS)."""
     lines, answers = set(), set()
     # A split episode plays only its own scripts (`scripts`: loading another ends it) after answering its pack's menus for
     # the player, the lines before them passed unseen (runtime._split_prelude). Neither those menus' answers nor a script
@@ -553,7 +561,7 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
     for number, program in programs.items():
         if kept is not None and number not in kept:
             continue
-        scripts[number] = script = _Script(program, speakers=not built)
+        scripts[number] = script = _Script(program, sim=built)
         script.scan()
     if kept is None:
         for number in unscheduled(scripts):
@@ -579,6 +587,8 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
     lines -= {SURVEY_THANKS, SURVEY_FAILED}
     # (A template, `You scored %d out of %d`, shows filled in, so never as written.)
     lines = {text for text in lines if not DEBUG_LINE.fullmatch(text) and not FORMAT_CODE.search(text)}
+    if rounds:
+        lines = {text for text in lines if not ROUND_LINE.fullmatch(text)}
     if bracketed:
         twins = {text for text in lines if text[:1] == '(' and text[-1:] == ')' and text[1:-1] in lines}
         lines -= twins | ({text[1:-1] for text in twins} if bracketed == 'either' else set())
@@ -773,7 +783,7 @@ def measure(library, record):
         from .runtime import split_of
         resources = library.open_episode(record['id'])
         found = count_programs(resources.programs, paged=pack in PAGED_PACKS, built=pack in BUILT_PACKS,
-                               bracketed=bracket_rule(pack), split=split_of(resources))
+                               bracketed=bracket_rule(pack), split=split_of(resources), rounds=pack in ROUND_LINE_PACKS)
     except Exception as error:      # (a damaged or missing file: no mark)
         logging.warning('Unread: %s not counted: %s', record.get('name'), error)
         found = Count(frozenset(), frozenset())         # (held, so it isn't tried over and over, but never kept)

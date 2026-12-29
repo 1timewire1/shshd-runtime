@@ -224,8 +224,30 @@ class CountTests(unittest.TestCase):
                                                           words=words)})
             self.assertEqual(count.lines, {line('One way.'), line('Another way.')}, tested)
 
+    def test_a_service_takes_its_arguments_off_the_stack(self):
+        # Secret in the Shadows looks its speaker up between a line's arguments: left on the stack, those words moved the
+        # line's own, so 456 lines of seven cases weren't counted and their chapter titles were (2026-12-29)
+        words, (title, real) = text_words('First Case', 'My first case.')
+        count = unread.count_programs({25001: program(
+            (0x1a, real), (0x1a, 500), (0x1a, title), (0x1f, 53 << 8 | 2), 0x21, (0x1a, 0), (0x1f, 13 << 8 | 3), 0x33,
+            words=words)})
+        self.assertEqual(count.lines, {line('My first case.')})
+
+    def test_a_hidden_object_rounds_stand_in_isnt_counted(self):
+        # (shown only with the real rounds off: every Claire Hart case stopped at 99%)
+        stands_in = ('I searched the Magic Room.', "I searched Winston's Room.", 'I searched my living room.',
+                     'I searched the Bank and found the Leaf.', 'I searched the lilacpark.',
+                     'I searched my library and found the Collar, the Bell and the Hat broom.')
+        told = ('I searched the car, and this time, I felt something.', 'I searched the room and realized who it was.',
+                'I searched for any sign of him.', 'I searched the Bank! And found nothing.')
+        words, ids = text_words(*stands_in, *told)
+        programs = {25001: program(*[part for text in ids for part in host_call(13, text, 0)], 0x33, words=words)}
+        self.assertEqual(unread.count_programs(programs, rounds=True).lines, {line(t) for t in told})
+        self.assertEqual(len(unread.count_programs(programs).lines), len(ids))
+        self.assertEqual(unread.ROUND_LINE_PACKS, {31500, 31900})
+
     def test_the_relationship_scores_checks_arent_counted(self):
-        words, ids = text_words('Hey!  Invalid atrribute for BETH!', 'Hey!  Watch it!')
+        words, ids = text_words('Hey!  Invalid atrribute for BETH!', 'Hey!  Invalid likons for Buck!', 'Hey!  Watch it!')
         calls = [part for text in ids for part in host_call(13, text, 0)]
         self.assertEqual(unread.count_programs({25001: program(*calls, 0x33, words=words)}).lines, {line('Hey!  Watch it!')})
 
