@@ -61,9 +61,11 @@ BRACKET_PACKS = frozenset({31000, 31100, 31200})
 # Claire Hart's cases tell a hidden-object round played with the real rounds off as one line (claire_hart.py's round_line).
 # With them on, as they start, it never shows, so it isn't counted: every case stopped at 99% (the walks, 2026-12-29).
 # Service 70's selectors that ask whether the player has a translated game's own mini-games (all follow the one switch,
-# Session.nr_arena), and the opcodes from the answer to the test where X360's scripts keep it in a word first.
+# Session.nr_arena); the ones about High School Story's Cast Couples and Date Salvage, which are off unless turned on; and
+# the opcodes from the answer to the test where X360's and High School Story's scripts keep it in a word first.
 MINIGAME_QUERIES = frozenset({200, 201, 202, 203, 204, 205})
-X360_ASKS = [0x21, 0x03, 0x1A, 0x07, 0x3E, 0x15, 0x29, 0x40, 0x1A, 0x0A]
+OFF_BY_DEFAULT = frozenset({211, 212})
+KEPT_ANSWER = [0x21, 0x03, 0x1A, 0x07, 0x3E, 0x15, 0x29, 0x40, 0x1A]
 ROUND_LINE_PACKS = frozenset({31500, 31900})
 ROUND_LINE = re.compile(r'I searched (?:(?:the )?[A-Z0-9][^,!?]*?|the [a-z]{8,}|(?:my|our) [^,.!?]{1,40}?)(?: and found the [^!?]+)?\.')
 EITHER_BRACKET_PACKS = frozenset({31700})
@@ -159,7 +161,7 @@ def reachable(program):
     stories keep the first form of their mini-games' menus behind the jump to the ones that replaced them, and a few
     stories keep a test menu or a line behind `if (0)`: counted, 53 episodes couldn't be read whole (2026-12-29).
     The add-on games' own mini-games (MINIGAME_QUERIES) count as there, as they are unless Per-Game Settings has them off: the
-    choices that stand in for them, King of Diss's and Dancing Queen's 121 rhymes to pick, say, don't count."""
+    choices that stand in for them, King of Diss's and Dancing Queen's 121 rhymes to pick, say, don't count. Neither does what only High School Story's own switches add."""
     code = {i.pc: i for i in program.instructions}
     targets = set()
     for i in program.instructions:
@@ -170,10 +172,12 @@ def reachable(program):
         elif i.opcode == 0x5C:
             targets.add(i.pc + (i.operand >> 8))
 
-    def asks_for_games(pc):
+    def answer(pc):
+        """What the service 70 call pushed at `pc` answers by default (True or False), or None where that isn't settled."""
         asked, call = code.get(pc), code.get(pc + 1)
-        return bool(asked and call and asked.opcode == 0x1A and asked.operand in MINIGAME_QUERIES
-                    and (call.opcode, call.operand) == (0x1F, 70 << 8 | 1))
+        if asked and call and asked.opcode == 0x1A and (call.opcode, call.operand) == (0x1F, 70 << 8 | 1):
+            return True if asked.operand in MINIGAME_QUERIES else False if asked.operand in OFF_BY_DEFAULT else None
+        return None
 
     def tested(pc):
         """The truth of the constant the test at `pc` takes, or None when it isn't one."""
@@ -185,9 +189,14 @@ def reachable(program):
             if pushed.opcode == 0x1A:
                 return bool(pushed.operand) != negated
             if pushed.opcode == 0x21:       # a service's answer
-                return not negated if asks_for_games(pc - 3) and not targets & {pc - 2, pc - 1} else None
-            if pushed.opcode == 0x0A and [code[at].opcode if at in code else None for at in range(pc - 10, pc)] == X360_ASKS:
-                return not negated if asks_for_games(pc - 12) else None
+                truth = answer(pc - 3) if not targets & {pc - 2, pc - 1} else None
+                return truth if truth is None else truth != negated
+            if pushed.opcode in (0x0A, 0x0C) and [
+                    code[at].opcode if at in code else None for at in range(pc - 10, pc - 1)] == KEPT_ANSWER:
+                truth, asked = answer(pc - 12), code[pc - 2].operand
+                if truth is None or (pushed.opcode, asked) not in ((0x0A, 1), (0x0C, 0)):       # (== 1, > 0)
+                    return None
+                return truth != negated
             if pushed.opcode in (0x5A, 0x5B):
                 return (pushed.opcode == 0x5B) != negated
             if pushed.opcode != 0x13:       # (not)
@@ -623,6 +632,9 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
     lines -= {SURVEY_THANKS, SURVEY_FAILED, GAME_OVER}
     # (A template, `You scored %d out of %d`, shows filled in, so never as written.)
     lines = {text for text in lines if not DEBUG_LINE.fullmatch(text) and not FORMAT_CODE.search(text)}
+    # A line of dots or marks alone (`...`, `!`) says nothing to read, and is often a check's last way out, never taken
+    # ('', a message panel's one key, stays)
+    lines = {text for text in lines if not text or any(c.isalnum() for c in text)}
     if rounds:
         lines = {text for text in lines if not ROUND_LINE.fullmatch(text)}
     if bracketed:

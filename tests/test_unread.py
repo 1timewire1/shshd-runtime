@@ -221,9 +221,22 @@ class CountTests(unittest.TestCase):
         # 70(200) asks whether the player has the arena: the rhymes a story shows without it can't be picked with it
         words, (rhyme, after) = text_words('Rhyme...', 'What a battle!')
         def shown(ref): return [(0x1A, 7), (0x1A, ref), (0x1B, -1), (0x1F, 13 << 8 | 3)]
-        for selector, lines in ((200, {line('What a battle!')}), (210, {line("What a battle!"), line("Rhyme...")})):
-            instructions = [(0x1A, selector), (0x1F, 70 << 8 | 1), (0x21, 0), (0x2B, 2), (0x28, 5), *shown(rhyme), *shown(after), 0x33]
+        for selector, lines in ((200, {line('What a battle!')}), (99, {line('What a battle!'), line('Rhyme...')})):
+            instructions = [(0x1A, selector), (0x1F, 70 << 8 | 1), (0x21, 0), (0x2B, 2), (0x28, 5), *shown(rhyme),
+                            *shown(after), 0x33]
             self.assertEqual(unread.count_programs({25001: program(*instructions, words=words)}).lines, lines)
+
+    def test_an_answer_kept_in_a_word_first_settles_the_test_too(self):
+        # X360's and High School Story's way: word 7 = 70(selector), then `if word 7 == 1` (or `> 0`). High School Story's
+        # Cast Couples (211) and Date Salvage (212) are off unless turned on, so what only they add doesn't count
+        words, (extra, after) = text_words('Only sometimes.', 'Always.')
+        def shown(ref): return [(0x1A, 7), (0x1A, ref), (0x1B, -1), (0x1F, 13 << 8 | 3)]
+        both, always = {line('Only sometimes.'), line('Always.')}, {line('Always.')}
+        for selector, against, compared, lines in ((201, 1, 0x0A, both), (211, 1, 0x0A, always), (212, 0, 0x0C, always),
+                                                   (211, 2, 0x0A, both), (99, 1, 0x0A, both)):
+            instructions = [(0x1A, selector), (0x1F, 70 << 8 | 1), (0x21, 0), 0x03, (0x1A, 7), 0x07, 0x3E, 0x15, (0x29, 9),
+                            (0x40, 7), (0x1A, against), compared, (0x2B, 5), *shown(extra), *shown(after), 0x33]
+            self.assertEqual(unread.count_programs({25001: program(*instructions, words=words)}).lines, lines, selector)
 
     def test_a_test_of_anything_but_a_constant_reaches_both_ways(self):
         words, (first, second) = text_words('One way.', 'Another way.')
@@ -384,7 +397,8 @@ class ProgressTests(unittest.TestCase):
         count = self.lines_of(*texts, built=True)
         # ('': a message panel's key; '...', the tail of '$USR...', may be a piece: left out, as any tail cut after a letter)
         self.assertEqual(count.lines, {line(t) for t in texts[9:] if t != '...'})
-        self.assertEqual(len(self.lines_of(*texts).lines), len(texts) - 1)           # (any other story: all but the template)
+        # (any other story: all but the template and the marks alone, `!` and `...`)
+        self.assertEqual(len(self.lines_of(*texts).lines), len(texts) - 3)
 
     def test_a_percentage_never_rounds_to_all_or_nothing(self):
         self.assertEqual([unread.percent(r, t) for r, t in ((0, 50), (1, 500), (499, 500), (250, 500), (5, 5), (0, 0))],
