@@ -74,8 +74,9 @@ def copy_fonts(library, fonts):
 
 
 ERRORS = (ContentError, SaveError, VMError, OSError, ValueError, pygame.error)
-STORY_IN_USE = ("This story's save can't be read right now, so nothing was opened or changed. Another program may be using the file, or "
-                'its drive or cloud folder may be offline. Try again in a moment.')
+# (A game's own menus show four lines of about 43 letters.)
+STORY_IN_USE = ("This story's save can't be read right now. It's kept as it is: another program may be using it, or its drive may be "
+                'offline. Try again in a moment.')
 AUTOSAVE_MS = 60000     # SHSEngine::onTick saves the game every 60 s of play
 # ...but not while a minigame plays (owner, 2026-11-16): a save is a stalled frame (109 ms on the g54 in the X360 Diss
 # Battle), so one that falls due mid-game waits until the game is over, when the story has the screen again.

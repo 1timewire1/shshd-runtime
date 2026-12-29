@@ -30,8 +30,8 @@ def valid_start(choice):
 # Data Management's folders a player may choose on a computer (owner, 2026-10-30): where Back Up Progress and Export
 # Episodes write. None is the default, a folder of this app's in Downloads.
 FOLDERS = ('backup_folder', 'export_folder')
-UNREADABLE = ("The app's settings can't be read right now, so this time they start at their defaults, and changes to them won't be kept. "
-              'Close the app and open it again in a moment.')
+UNREADABLE = ("The app's settings can't be read right now, so it uses the defaults and won't keep changes to them. Close the app and "
+              'open it again.')
 REPORT_NAME_MOST = 40                   # characters of the name a problem report can carry
 
 

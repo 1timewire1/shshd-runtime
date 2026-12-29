@@ -27,8 +27,8 @@ from .ui_assets import Rect
 
 
 # player.json is there and can't be read (MenuState)
-IN_USE = ("This game's names, trophies and finished marks can't be read right now, so it wasn't opened and nothing was changed. "
-          "Another program may be using the file, or its drive or cloud folder may be offline. Try again in a moment.\n{file}")
+IN_USE = ("This game's names, trophies and finished marks can't be read right now, so it wasn't opened, and nothing was changed. "
+          'Another program may be using its player.json file, or its drive may be offline. Try again in a moment.')
 EPISODE_HEADER_HEIGHT = 24
 EPISODE_ROW_HEIGHT = 42
 # resume_path's answers kept between launches (MenuState.remember_ended), in the library's folder beside player.json:
@@ -426,7 +426,7 @@ class MenuState:
         except OSError as error:
             # Not opened at all: it opened as new, and the next save wrote that over every name, mark and trophy (audit WIP-1).
             logging.warning('Could not read %s: %s', self.path, error)
-            raise FileInUse(IN_USE.format(file=self.path)) from error
+            raise FileInUse(IN_USE) from error
         if raw is not None:
             try:
                 data = json.loads(raw.decode('utf-8'))
