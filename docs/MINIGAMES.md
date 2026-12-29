@@ -573,7 +573,7 @@ native decompilations and saved games are excluded from distributable packages.
 
 ## 8. Endless mini-games (shshd-runtime)
 
-**Off by default** (owner, 2026-12-26: they need tuning, so v1.2.3 goes out without them). `mini_games.py` says whether this
+**Off by default** (owner, 2026-12-26: they need tuning, so v1.3.0 goes out without them). `mini_games.py` says whether this
 section's games, the next one's replays and their page are offered: `"mini_games": true` in settings.json, which no menu
 shows, turns them on for that work. Off, the chooser has no Mini-Games button, stories keep no games to play again, the
 test channel's `endless` and `replays` say so, and backups and syncs from the device carry no scores. What was kept

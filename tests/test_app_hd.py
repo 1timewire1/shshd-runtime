@@ -55,7 +55,7 @@ class AppScreenTests(unittest.TestCase):
         from exp_runtime.desktop_app_hd import AppOptions
         options = object.__new__(AppOptions)
         options.app = SimpleNamespace(games_with_libraries=lambda: ['shs', 'cod'])
-        options.back_up()                               # (Mini-Games is left out of v1.2.3: v1.2.3 smoke test)
+        options.back_up()                               # (Mini-Games is left out of v1.3.0: v1.2.3 smoke test)
         self.assertNotIn('mini-game', options.ask[1])
         mini_games.offer(True)
         self.addCleanup(mini_games.offer, False)

@@ -958,7 +958,7 @@ The row is `HdMenuWindows.up_next` (`Application.offer_up_next`), an action of t
 engine action `UP_NEXT_ACTION`). Without SHS HD there is no end-of-episode window, so no Up Next.
 
 **Mini-Games** (ROADMAP 3.81, owner 2026-12-25; `arcade.py`, `desktop_app_hd.draw_minigames`), **off** since 2026-12-26 and
-left out of v1.2.3 (owner: it needs tuning; `mini_games.py`, [MINIGAMES.md](MINIGAMES.md) 8): a button under All Episodes
+left out of v1.3.0 (owner: it needs tuning; `mini_games.py`, [MINIGAMES.md](MINIGAMES.md) 8): a button under All Episodes
 lists the Endless mini-games ([MINIGAMES.md](MINIGAMES.md) 8), each with its best run and the round one was left on; a game
 whose add-on isn't there says what it needs (Thought Bubbles isn't listed: few have its add-on). They come from SHS's library, which opens for one without counting as SHS
 played (`choose_game(played=False)`: Last Played and the chooser's order stay). A run left partway asks New Run or

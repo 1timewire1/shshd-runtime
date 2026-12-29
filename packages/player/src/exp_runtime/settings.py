@@ -54,7 +54,7 @@ class AppSettings:
         # Hidden (2026-11-27, for timing on the g54): how Choice Hints' worker shares the frames (desktop_choice.WORKER_MODES):
         # "touch" (the default) or "frames" (frames first all the time, the worker running only between them).
         self.hint_worker = None
-        # Hidden (owner, 2026-12-26): the chooser's Mini-Games, left out of v1.2.3 (mini_games.py)
+        # Hidden (owner, 2026-12-26): the chooser's Mini-Games, left out of v1.3.0 (mini_games.py)
         self.mini_games = False
         # Hidden (2026-12-28, for tests): where Report a Problem sends, in place of problem_report.REPORT_ADDRESS; '' nowhere
         self.report_address = None

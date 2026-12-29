@@ -345,7 +345,7 @@ Translations' field keys; renaming a node renames its keys. In MCP: `project_upd
 A new project gets a **Pack** number of its own (13001–19999 or 24001–29999, clear of the
 games' own), as Episode 1. Two episodes with the same pack and episode
 number are versions of one episode to a player's library, so keep it for one story, or give the episodes of a series the
-same pack and their own episode numbers. Projects made before v1.2.3 were all pack 30000, episode 1, unless changed, and
+same pack and their own episode numbers. Projects made before v1.3.0 were all pack 30000, episode 1, unless changed, and
 keep their numbers; change the pack before sharing one with a Version. MCP's `project_create` picks a number the same way
 when it is given none.
 
@@ -358,7 +358,7 @@ Next offers the part after it (the next number they have, so a part they lack is
   Pack and series name and the next Episode number. You can also type the numbers yourself.
 - **Series** is its name, up to 100 characters. The player's lists give a named series a heading of its own, after User-Created
   Episodes. The first part that has a name names it, so parts exported earlier needn't be exported again.
-- All its parts are for the same game. Pack 30000 names no series, as every project before v1.2.3 had it: give the parts another
+- All its parts are for the same game. Pack 30000 names no series, as every project before v1.3.0 had it: give the parts another
   number (**Validate** says so: `series_pack`).
 
 The `.expproj` keeps the name as `series`, importing an export brings it back, and MCP's `project_update` takes it.

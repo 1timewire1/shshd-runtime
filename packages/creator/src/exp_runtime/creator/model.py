@@ -174,7 +174,7 @@ def continue_series(project, earlier):
     if earlier.game != project.game:
         raise ProjectError('Both episodes of a series are for the same game, and that one is for the other')
     if earlier.pack_id in SHARED_PACKS:
-        raise ProjectError(f'"{earlier.title}" still has pack {earlier.pack_id}, which every project had before v1.2.3. '
+        raise ProjectError(f'"{earlier.title}" still has pack {earlier.pack_id}, which every project had before v1.3.0. '
                            'Give it a pack number of its own, export it again, then continue it')
     if earlier.episode_id >= 32767:
         raise ProjectError('That episode has the last episode number there is')

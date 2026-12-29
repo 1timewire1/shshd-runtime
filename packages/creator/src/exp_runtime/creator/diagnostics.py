@@ -22,7 +22,7 @@ def diagnose(project):
     assets = {a.id: a for a in project.assets}
     characters = {c.id: c for c in project.characters}
     if project.series.strip() and project.pack_id in SHARED_PACKS:
-        issue('series_pack', f'A series needs a pack number of its own: every project had {project.pack_id} before v1.2.3',
+        issue('series_pack', f'A series needs a pack number of its own: every project had {project.pack_id} before v1.3.0',
               field='pack_id', severity='warning', suggestion='Give all its parts one other pack number, 13001 to 19999.')
     if not project.native:
         if project.start not in nodes:

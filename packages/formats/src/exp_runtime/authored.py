@@ -5,7 +5,7 @@ from .exp import ContentError
 RESOURCE = 2
 MAGIC = b'EXP-RUNTIME-AUTHORED\0'
 SERIES_NAME_MOST = 100                                  # characters of a series' name
-# Pack numbers that name no series: every project's before v1.2.3, and the Creator's own test episodes'.
+# Pack numbers that name no series: every project's before v1.3.0, and the Creator's own test episodes'.
 SHARED_PACKS = frozenset({30000, 30998, 30999})
 
 

@@ -44,7 +44,7 @@ class NextPartTests(unittest.TestCase):
     def test_other_packs_the_games_own_and_the_shared_numbers_are_no_part_of_it(self):
         own = dict(part(2), category='Season 1')
         self.assertIsNone(self.after([part(1), part(2, pack=14322), own], part(1)))
-        for pack in (30000, 30998, 30999):                          # (every project's before v1.2.3; the test episodes')
+        for pack in (30000, 30998, 30999):                          # (every project's before v1.3.0; the test episodes')
             self.assertIsNone(self.after([part(1, pack=pack), part(2, pack=pack)], part(1, pack=pack)))
 
     def test_up_next_asks_it_for_the_creators_episodes_in_any_game(self):
