@@ -5,7 +5,8 @@ screen, the player's comment, the app's version, the device's model and system, 
 doing (memory, free space), the options changed from their defaults, the end of the app's log and a save of the story
 (report_save.py). An episode the project
 doesn't have goes along where the player says so on a page of its own (known_files.py). Never in it: an email address, the names the player typed (without_names; the
-picture can show one, and the page can leave it out), the folders' paths past the app's own, or a network address (scrubbed).
+picture can show one, and the page can leave it out), the folders a file is in past the app's own, the computer's account or name,
+or a network address (scrubbed).
 
 It goes to REPORT_ADDRESS, a small web service of the project's (tools/report_relay), which makes an issue of it in a private
 repository. The service holds the key; this app has none. An Outbox writes the report to the app's data folder first and
@@ -15,6 +16,7 @@ import base64
 from concurrent.futures import Future
 from contextlib import nullcontext
 from datetime import datetime, timezone
+import getpass
 from http.client import HTTPException
 import json
 import logging
@@ -56,16 +58,54 @@ HISTORY_LINES = 8                       # the story's last lines and answers
 SENT, LATER, REFUSED = 'sent', 'later', 'refused'
 INCLUDED, KEPT_BACK, TOO_LARGE = 'included', 'kept back', 'too large'     # what became of a story's file
 
-PATHS = re.compile(r'''(?ix) (?: [a-z]:[\\/]+Users[\\/]+ | /(?:home|Users)/ ) [^\\/\s'"]+ ''')
-CONTAINER = re.compile(r'(?i)/(?:private/)?var/(?:mobile|containers)/\S*?/[0-9A-F]{8}-[0-9A-F-]{27}')
+# A whole path: its folders as "steps" (they may hold spaces, and an apostrophe within a word) and what follows the last of them, up to
+# where another path begins. It starts at a drive, a network share, file: or a Unix root, never within a web address or a path of
+# the app's own ("exp_runtime/...").
+_LETTER = r'''(?:(?!\s(?:[a-z]:[\\/]|\\\\|/\w))[^\\/'"\r\n:*?<>|]|(?<=\w)'(?=\w))'''
+_STEP = rf'{_LETTER}+(?<!\s)[\\/]+'
+PATHS = re.compile(rf'(?i)(?:(?:(?<!\w)(?:file:[\\/]+)?[a-z]:[\\/]+)(?P<drive>(?:{_STEP})*)'
+                   rf'|(?:(?<!\w)file:/+|(?<![\\\w:])\\{{2,4}}(?=\w)|(?<![\w.:/\\<>~-])/(?=\w))(?P<root>(?:{_STEP})+))(?P<last>{_LETTER}*)')
+OWN_FOLDERS = {'exp_runtime', 'site-packages'}          # code: kept from here on (tools/open_report.py finds a bug by it)
+APP_FOLDERS = {'shshd runtime', 'content', 'saves', 'dtsaves', 'derived', 'reports', 'files'}      # kept as a file's own folder
+ACCOUNT_FOLDERS = {'users', 'home', 'media', 'volumes'}         # what is in them is named after a person, or by one
+FILE_NAME = re.compile(r'\.[A-Za-z0-9]{1,8}(?!\w)')
+COMMON_ACCOUNTS = {'user', 'users', 'admin', 'administrator', 'owner', 'home', 'guest', 'root', 'player', 'default', 'public', 'desktop',
+                   'laptop', 'computer', 'localhost', 'android', 'mobile', 'runtime', 'story', 'episode', 'python', 'windows', 'linux'}
+IPV6 = re.compile(r'(?i)(?<![\w:])(?=[0-9a-f:]*::|(?:[0-9a-f]{1,4}:){5})[0-9a-f:]*:[0-9a-f:]*(?:(?:\d{1,3}\.){3}\d{1,3})?(?:%\w+)?(?![\w:])')
 ADDRESSES = re.compile(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])')
-EMAILS = re.compile(r'[\w.+-]+@[\w-]+\.[\w.-]+')
+EMAILS = re.compile(r'[\w.+-]{1,64}@[\w-]+\.[\w.-]+')
 
 
-def scrubbed(text):
-    """`text` without the user's folder, a network address or an email address."""
-    text = PATHS.sub('<user folder>', CONTAINER.sub('<app folder>', text))
-    return EMAILS.sub('<email>', ADDRESSES.sub('<address>', text))
+def _without_folders(match):
+    """A path as its file's name alone, or from the app's own folder on: any other folder can be named after a person."""
+    steps, last = match['drive'] or match['root'] or '', match['last']
+    folders = [(step.start(), step.group().rstrip('\\/').lower()) for step in re.finditer(r'[^\\/]+[\\/]+', steps)]
+    own = [at for at, name in folders if name in OWN_FOLDERS]
+    if own:
+        return f'<folder>/{steps[own[-1]:]}{last}'
+    if folders and folders[-1][1] in ACCOUNT_FOLDERS or not FILE_NAME.search(last):
+        return '<folder>'
+    if folders and folders[-1][1] in APP_FOLDERS:
+        return f'<folder>/{steps[folders[-1][0]:]}{last}'
+    return f'<folder>/{last}'
+
+
+def account_names():
+    """What this computer calls its user and itself, for scrubbed; none on a phone or tablet, or where it is an everyday word."""
+    if system() in ('Android', 'iOS'):
+        return frozenset()
+    found = {_tried('user', getpass.getuser, ''), _tried('home', lambda: Path.home().name, ''), _tried('computer', platform.node, '')}
+    return frozenset(name for name in found if name and len(name) > 2 and name.lower() not in COMMON_ACCOUNTS)
+
+
+def scrubbed(text, names=None):
+    """`text` without the folders its paths go through, the account's and the computer's `names` (this one's), a network address
+    or an email address. A file's own name stays."""
+    text = PATHS.sub(_without_folders, text)
+    for name in sorted(account_names() if names is None else names, key=len, reverse=True):
+        text = re.sub(rf'(?i)(?<!\w){re.escape(name)}(?!\w)', '<account>', text)
+    text = IPV6.sub('<address>', ADDRESSES.sub('<address>', EMAILS.sub('<email>', text)))
+    return re.sub('(?:<address>)+', '<address>', text)  # (an IPv4 address within an IPv6 one)
 
 
 # What the stories keep in the names' tables themselves (reference NAMES_MAP): their bookkeeping, and words, not names.
@@ -133,11 +173,23 @@ def in_fields(name, items, most=FIELD_MOST, fields=4):
     return {name if at == 0 else f'{name} {at + 1}': line for at, line in enumerate(out)}
 
 
+def spellings(name):
+    """A typed name as a story can show it: as typed, shouted, and with service 49's capitals ("pat" as "Pat")."""
+    from .engine import EngineState
+    return {name, name.upper(), EngineState._format_name(name)}
+
+
 def without_names(text, names):
     """`text` with each typed name as its key ("$USR"), whole words only."""
-    for name in sorted(names, key=len, reverse=True):
-        text = re.sub(rf'(?<!\w){re.escape(name)}(?!\w)', lambda _match, key=names[name]: key, text)
-    return text
+    listed = {}
+    for name, key in names.items():
+        for spelling in spellings(name) - set(names):
+            listed.setdefault(spelling, key)
+    listed.update(names)
+    if not listed:
+        return text
+    pattern = '|'.join(re.escape(name) for name in sorted(listed, key=len, reverse=True))
+    return re.sub(rf'(?<!\w)(?:{pattern})(?!\w)', lambda match: listed[match.group()], text)
 
 
 def log_end(folder, most=LOG_MOST):

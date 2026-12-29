@@ -12,6 +12,7 @@ import time
 from types import SimpleNamespace
 import unittest
 from unittest import mock
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -52,13 +53,48 @@ def stand_in(**more):
 
 class ContentsTests(unittest.TestCase):
     def test_folders_addresses_and_emails_are_taken_out(self):
-        for told in (r'C:\Users\Pat Lee\AppData', 'C:\\\\Users\\\\pat\\\\x', '/home/pat/x', '/Users/pat/Library'):
-            self.assertNotIn('pat', scrubbed(told).lower().replace('pat lee', 'pat'), told)
+        for told, left in ((r'C:\Users\Pat Lee\AppData', '<folder>'), (r"'C:\\Users\\Pat O'Brien'", "'<folder>'"),
+                           ('/home/pat', '<folder>'), ('/Users/pat/Library/x.exp', '<folder>/x.exp'),
+                           (r"denied: 'C:\\Users\\Pat Lee\\AppData\\Local\\SHSHD Runtime\\settings.json'",
+                            r"denied: '<folder>/SHSHD Runtime\\settings.json'"),
+                           (r'D:\Pat Lee stuff\lib\content\ab12.exp: 3/4 done', r'<folder>/content\ab12.exp: 3/4 done'),
+                           (r'C:\Users\Pat\OneDrive - Some Firm\x.exp', '<folder>/x.exp'), (r'\\NAS\home\Pat Lee\x.exp', '<folder>/x.exp'),
+                           ('/run/media/pat/USB/x.zip', '<folder>/x.zip'), ("/Volumes/Pat's Drive/a/x.zip", '<folder>/x.zip'),
+                           ('file:///home/pat/x.exp', '<folder>/x.exp'),
+                           ('from C:/Pat Lee/x.exp to D:/Pat Lee/y.exp', 'from <folder>/x.exp to <folder>/y.exp'),
+                           ('/var/mobile/Containers/Data/Application/0A1B/Documents/x.exp', '<folder>/x.exp')):
+            self.assertEqual(scrubbed(told, ()), left, told)
+        for told in ('https://github.com/a/b/c.exp', 'and/or 12/29, SHS / CoD', '2026-12-29 16:02:29,123 WARNING x', 'foo::bar',
+                     r'File "exp_runtime\vm.py", line 3, in _push'):
+            self.assertEqual(scrubbed(told, ()), told)
+        for address in ('fe80::1c2d:33ff%wlan0', '2a02:8109:1:2:3:4:5:6', '::1', '::ffff:192.168.1.4'):
+            self.assertEqual(scrubbed(f"('{address}', 4)", ()), "('<address>', 4)")
+        self.assertEqual(scrubbed('pat on PAT-PC, a patch', {'Pat', 'PAT-PC'}), '<account> on <account>, a patch')
+
+    def test_a_bug_is_still_found_by_its_function(self):
+        sys.path.insert(0, str(RELAY.parent))
+        self.addCleanup(sys.path.remove, str(RELAY.parent))
+        import open_report
+        trace = r'File "C:\Users\Pat Lee\app\exp_runtime\creator\vm.py", line 211, in _push'
+        self.assertEqual(scrubbed(trace, ()), r'File "<folder>/exp_runtime\creator\vm.py", line 211, in _push')
+        self.assertEqual(open_report.our_frame(scrubbed(trace, ())), 'vm.py _push')
+
+    def test_an_everyday_word_is_no_account_name(self):
+        with mock.patch.object(problem_report.getpass, 'getuser', lambda: 'Admin'), \
+                mock.patch.object(problem_report.platform, 'node', lambda: 'Pat-PC'), \
+                mock.patch.object(problem_report.Path, 'home', lambda: Path('/home/al')):
+            self.assertEqual(problem_report.account_names(), {'Pat-PC'})
+            with mock.patch.object(problem_report, 'system', lambda: 'Android'):
+                self.assertEqual(problem_report.account_names(), frozenset())
+
+    def test_addresses_and_emails_are_taken_out(self):
         self.assertEqual(scrubbed('to 192.168.1.20:4794 from a.b@c.org'), 'to <address>:4794 from <email>')
         self.assertEqual(scrubbed('version 1.2.3, 3 of 4'), 'version 1.2.3, 3 of 4')
 
     def test_typed_names_become_their_keys(self):
         self.assertEqual(without_names('Pat: hi, Patricia and Pat!', {'Pat': '$USR'}), '$USR: hi, Patricia and $USR!')
+        self.assertEqual(without_names('Pat: PAT! pat, Mckay will', {'pat': '$USR', 'McKay': '$M', 'Will': '$W'}),
+                         '$USR: $USR! $USR, $M will')          # (as service 49 and a shout write it)
         state = SimpleNamespace(names={'$USR': 'Pat', '$X': ''}, name_sets={'nr': {'$Date': 'Sam'}})
         self.assertEqual(problem_report.typed_names(state), {'Pat': '$USR', 'Sam': '$Date'})
 
@@ -676,8 +712,47 @@ class RelayTests(unittest.TestCase):
         self.assertEqual([self.send(self.report()) for _ in range(7)], [201] * 6 + [429])
         self.assertEqual(len(self.issues()), 6)
 
+    def test_reports_sent_all_at_once_are_counted_too(self):
+        self.start('slow-counts')
+        body = [json.dumps(self.report()).encode() for _ in range(20)]
+        sent = [problem_report.post(self.address, one) for one in body]
+        self.assertEqual(sorted(future.result(timeout=30) for future in sent), [201] * 6 + [429] * 14)
+        self.assertEqual(len(self.issues()), 6)
+
+    def test_only_the_apps_kind_of_request_is_read(self):
+        self.start()
+        body = json.dumps(self.report()).encode()
+        for headers, status in (({'Content-Type': 'text/plain'}, 415), ({'Content-Type': 'application/json; charset=utf-8'}, 201)):
+            request = urllib.request.Request(self.address, data=body, headers=headers, method='POST')
+            try:
+                with urllib.request.urlopen(request, timeout=20) as answer:
+                    self.assertEqual(answer.status, status)
+            except urllib.error.HTTPError as error:
+                self.assertEqual(error.code, status)
+        self.assertEqual(self.send(b'"' + 'é'.encode() * 800_000 + b'"'), 413)          # (bytes, not letters)
+        self.assertEqual(len(self.issues()), 1)
+
+    def test_labels_are_the_projects_own(self):
+        self.start()
+        self.assertEqual(self.send(self.report(game='Cause of Death', platform='iOS')), 201)
+        self.assertEqual(self.send(self.report(game='any label', platform='@x #1')), 201)
+        self.assertEqual([issue['labels'] for issue in self.issues()], [['Cause of Death', 'iOS'], []])
+
+    def test_a_report_takes_one_episode_and_the_rest_share_a_files_room(self):
+        self.start()
+        files = [dict(kind='episode', name=f'E{at}', sha256=f'{at}' * 64, size=30_000_000, sent='included') for at in range(1, 5)]
+        self.assertEqual(self.send(self.report(files=files)), 201)
+        told = self.issues()[0]['body']
+        self.assertEqual([told.count('bytes, included)'), told.count('bytes, too large)')], [2, 2])
+
+    def test_every_label_word_is_one_the_app_sends(self):
+        from exp_runtime.games import GAMES
+        worker = (RELAY / 'worker.js').read_text(encoding='utf-8')
+        for title in [game.TITLE for game in GAMES.values()] + ['Android', 'iOS', 'Windows', 'macOS', 'Linux']:
+            self.assertIn(f"'{title}'", worker)
+
     def test_closed_or_github_down_the_app_keeps_it(self):
-        for mode, status in (('closed', 503), ('github-down', 502)):
+        for mode, status in (('closed', 503), ('github-down', 502), ('counts-full', 503)):
             self.start(mode)
             self.assertEqual(self.send(self.report()), status)
             self.assertEqual(outcome(status), LATER)

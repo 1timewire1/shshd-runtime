@@ -26,11 +26,14 @@ def stand_in(name, number):
 
 
 def stand_ins(names):
-    """{name: its stand-in}, each name's capitals too (a script can shout one)."""
+    """{name: its stand-in}, and each name as a script can show it (problem_report.spellings)."""
+    from .problem_report import spellings
     out = {}
     for number, name in enumerate(sorted(names, key=lambda name: (-len(name), name))):
         out[name] = stand_in(name, number)
-        out.setdefault(name.upper(), out[name].upper())
+    for number, name in enumerate(sorted(names, key=lambda name: (-len(name), name))):
+        for spelling in sorted(spellings(name)):
+            out.setdefault(spelling, out[name].upper() if spelling == name.upper() else stand_in(spelling, number))
     return out
 
 

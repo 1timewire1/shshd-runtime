@@ -17,6 +17,8 @@ const SAVE_LETTERS = 560_000             // a story's save, gzipped, as base64 (
 const FILE_BYTES = 50_000_000           // an episode; the add-ons of a report have as much again together (known_files.py)
 const FILES = 5                         // with one report
 const FILES_PER_DAY = 40                // from everyone
+const PLATFORMS = ['Android', 'iOS', 'Windows', 'macOS', 'Linux']       // (labels: only words of these two lists become one)
+const GAMES = ['Surviving High School', 'Cause of Death']
 
 export default {
   async fetch(request, env, context) {
@@ -27,9 +29,11 @@ export default {
     if (!['POST', 'PUT'].includes(request.method)) return reply(405, 'POST a report')
     if (env.CLOSED === 'yes' || missing.length) return reply(503, 'closed')
     if (request.method === 'PUT') return takeFile(request, env)
+    // (a web page can't send this type from its visitors' browsers without asking first, and OPTIONS is turned away)
+    if (!/^application\/json\b/i.test(request.headers.get('content-type') || '')) return reply(415, 'POST a report')
     if (Number(request.headers.get('content-length') || 0) > MOST_BYTES) return reply(413, 'too large')
-    const text = await request.text()
-    if (text.length > MOST_BYTES) return reply(413, 'too large')
+    const text = await wholeText(request, MOST_BYTES)
+    if (text === null) return reply(413, 'too large')
     let report
     try { report = checked(JSON.parse(text)) } catch { return reply(400, 'not a report') }
 
@@ -46,9 +50,8 @@ async function take(request, env, report) {
   const now = new Date(), day = now.toISOString().slice(0, 10)
   const sender = await digest(day + (request.headers.get('cf-connecting-ip') || ''))      // (never the address itself)
   const hour = `a:${sender}:${now.getUTCHours()}`, whole = `d:${day}`
-  const [mine, all] = (await Promise.all([env.LIMITS.get(hour), env.LIMITS.get(whole)])).map(Number)
-  if (mine >= PER_HOUR || all >= PER_DAY) return reply(429, 'too many')
-  await Promise.all([count(env, hour, mine, 2 * 3600), count(env, whole, all, 2 * DAY)])
+  const room = await taken(env, [[hour, PER_HOUR, 2 * 3600], [whole, PER_DAY, 2 * DAY]])
+  if (room !== true) return room
 
   // (one after the other: two changes to a repository at once turn one away)
   const picture = await keep(env, report, day, 'pictures', 'jpg', report.picture)
@@ -60,14 +63,49 @@ async function take(request, env, report) {
       env.LIMITS.put(`f:${report.id}:${file.sha256}`, `${file.size} ${report.release}`, { expirationTtl: 31 * DAY })))
   } catch (error) { console.log('files', String(error)) }
   if (!await makeIssue(env, report, picture, save)) return reply(502, 'not kept')
-  await count(env, 'r:' + report.id, 0, 30 * DAY)
+  await put(env, 'r:' + report.id, 1, 30 * DAY)
   return reply(201, 'thank you')
 }
 
 const reply = (status, text) => new Response(text, { status, headers: { 'content-type': 'text/plain' } })
 
-async function count(env, key, now, seconds) {
-  try { await env.LIMITS.put(key, String(now + 1), { expirationTtl: seconds }) } catch { /* (KV: one write a second to a key) */ }
+// The counts this Worker's copy made lately. LIMITS is read and written a moment apart, so reports sent all at once would each
+// read the same number there; here each counts as it comes. (Another copy of the Worker, far away, has its own.)
+const lately = new Map()
+
+// One more under each [key, most, seconds] of `counts`: true, or the reply that turns the request away.
+async function taken(env, counts) {
+  let kept
+  try { kept = (await Promise.all(counts.map(([key]) => env.LIMITS.get(key)))).map(Number) } catch { return reply(503, 'closed') }
+  // (nothing waits from here to `lately.set`)
+  const now = counts.map(([key], at) => Math.max(kept[at], lately.get(key) || 0) + 1)
+  if (now.some((number, at) => number > counts[at][1])) return reply(429, 'too many')
+  if (lately.size > 5000) lately.clear()
+  counts.forEach(([key], at) => lately.set(key, now[at]))
+  const written = await Promise.all(counts.map(([key, , seconds], at) => put(env, key, now[at], seconds, true)))
+  // A count that can't be kept (the day's writes are used up) limits nothing: turned away, and the app tries another day.
+  return written.every(Boolean) || reply(503, 'closed')
+}
+
+// Whether LIMITS took it. It takes one write a second to a key, so a count waits and tries once more, with the newest number.
+async function put(env, key, value, seconds, again = false) {
+  try { await env.LIMITS.put(key, String(value), { expirationTtl: seconds }); return true } catch { if (!again) return false }
+  await new Promise(done => setTimeout(done, 1100))
+  return put(env, key, Math.max(value, lately.get(key) || 0), seconds)
+}
+
+// A request's text, or null past `most` bytes, without reading further.
+async function wholeText(request, most) {
+  const reader = request.body?.getReader(), parts = []
+  let size = 0
+  while (reader) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.length
+    if (size > most) { await reader.cancel(); return null }
+    parts.push(value)
+  }
+  return new Blob(parts).text()
 }
 
 async function digest(text) {
@@ -96,16 +134,16 @@ function checked(data) {
   }
 }
 
-// The files a report names. Those to come: an episode, and add-ons within one more file's room together.
+// The files a report names. Those to come: one episode, and the rest within one more file's room together.
 function files(list) {
   const seen = new Set()
-  let room = FILE_BYTES
+  let room = FILE_BYTES, episodes = 0
   return (Array.isArray(list) ? list : []).slice(0, 2 * FILES).filter(file => {
     const good = file && /^[0-9a-f]{64}$/.test(file.sha256) && Number.isInteger(file.size) && file.size > 0 && !seen.has(file.sha256)
     if (good) seen.add(file.sha256)
     return good
   }).map((file, at) => {
-    const addon = file.kind === 'addon'
+    const addon = file.kind === 'addon' || ++episodes > 1
     const fits = at < FILES && file.size <= (addon ? room : FILE_BYTES)
     if (addon && fits) room -= file.size
     return { kind: addon ? 'add-on' : 'episode', name: words(file.name, 120), sha256: file.sha256, size: file.size,
@@ -160,7 +198,7 @@ function issue(report, picture, save, repo) {
   return {
     title: `${place || line(report.game) || 'App'}: ${first}`,
     body: parts.join('\n\n').slice(0, 65_000),
-    labels: [line(report.game), report.platform].map(label => label.replace(/,/g, '').slice(0, 45).trim()).filter(Boolean),
+    labels: [[GAMES, report.game], [PLATFORMS, report.platform]].filter(([list, label]) => list.includes(label)).map(([, label]) => label),
   }
 }
 
@@ -217,11 +255,10 @@ async function takeFile(request, env) {
   if (!named) return reply(409, 'no report names it')             // (or not yet: the app tries again another day)
   const [size, release] = named.split(' ')
   if (request.headers.get('content-length') !== size || !request.body) return reply(400, 'another size')
-  const kept = `s:${release}:${sha}`, whole = `n:${new Date().toISOString().slice(0, 10)}`
+  const kept = `s:${release}:${sha}`
   if (await env.LIMITS.get(kept)) return reply(200, 'known')
-  const all = Number(await env.LIMITS.get(whole))
-  if (all >= FILES_PER_DAY) return reply(429, 'too many')
-  await count(env, whole, all, 2 * DAY)
+  const room = await taken(env, [[`n:${new Date().toISOString().slice(0, 10)}`, FILES_PER_DAY, 2 * DAY]])
+  if (room !== true) return room
   try {
     const id = await releaseId(env, release)
     if (!id) return reply(502, 'no release')
@@ -232,7 +269,7 @@ async function takeFile(request, env) {
     if (answer.status === 422 && !await complete(env, id, `${sha}.exp`, Number(size))) return reply(502, 'try again')
     if (!answer.ok && answer.status !== 422) { console.log('file', answer.status); return reply(502, 'not kept') }
   } catch (error) { console.log('file', String(error)); return reply(502, 'not kept') }
-  await count(env, kept, 0, 60 * DAY)
+  await put(env, kept, 1, 60 * DAY)
   return reply(201, 'thank you')
 }
 

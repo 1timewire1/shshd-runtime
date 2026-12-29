@@ -578,8 +578,10 @@ with the same build of the episode.
 "Playback paused", and the page of a step the build can't play, offer **Report This Problem** themselves (`Desktop.stuck`), also
 with Enter or a controller's confirm. Once a report about it is on its way, the button says so instead.
 
-Folders with an account's name, network addresses and emails are taken out, and names the player typed become their keys
-(`$USR`). The comment goes as written, and a picture can show a typed name.
+The log, the errors and the crash record are cleaned first (`problem_report.scrubbed`). Of a path only the file's own name stays,
+or its part from `exp_runtime` on: any folder can be named after a person. The computer's account and name, network addresses and
+emails are taken out, and names the player typed become their keys (`$USR`). The comment goes as written, a file's own name
+stays, and a picture can show a typed name.
 
 `Outbox` keeps a report as a file (`reports/` in the data folder) until the relay takes it. One that can't go is tried again at
 the next start: at most 5, for 30 days. `REPORT_ADDRESS` is the relay's address (tools/report_relay); while it is `None` the page

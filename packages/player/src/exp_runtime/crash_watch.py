@@ -289,7 +289,7 @@ def facts(stopped):
     from .problem_report import scrubbed
     place = stopped.get('place') if isinstance(stopped.get('place'), dict) else {}
     lasted = round((stopped.get('noted', 0) - stopped.get('began', 0)) / 60)
-    out = dict(error=f'The app {stopped["ended"]}{" (" + stopped["error"] + ")" if stopped.get("error") else ""}',
+    out = dict(error=f'The app {stopped["ended"]}{" (" + scrubbed(str(stopped["error"])) + ")" if stopped.get("error") else ""}',
                system_says=scrubbed(str(stopped.get('reason') or '')), last_version=stopped.get('version'),
                episode=place.get('episode'), id=str(place.get('record') or '')[:16], pack=place.get('pack'),
                number=place.get('number'), version=place.get('revision'), scene=place.get('scene'), screen=place.get('step'),

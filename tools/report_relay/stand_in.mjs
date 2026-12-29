@@ -1,5 +1,5 @@
 // The relay (worker.js) run on this computer, with a stand-in GitHub that keeps what it is sent in a folder: for the tests and for
-// trying the app's Send without the real service.   node stand_in.mjs FOLDER [PORT] [closed|no-key|github-down|no-pictures|cut-short|issue-lost]
+// trying the app's Send without the real service.   node stand_in.mjs FOLDER [PORT] [closed|no-key|github-down|no-pictures|cut-short|issue-lost|slow-counts|counts-full]
 import { createServer } from 'node:http'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,7 +7,11 @@ import worker from './worker.js'
 
 const [folder, port = '0', mode = ''] = process.argv.slice(2)
 mkdirSync(folder, { recursive: true })
-const kept = new Map(), limits = { get: async key => kept.get(key) ?? null, put: async (key, value) => { kept.set(key, value) } }
+const kept = new Map(), pause = () => new Promise(done => setTimeout(done, mode === 'slow-counts' ? 40 : 0))
+const limits = {
+  get: async key => { await pause(); return kept.get(key) ?? null },
+  put: async (key, value) => { await pause(); if (mode === 'counts-full') throw new Error('no writes left'); kept.set(key, value) },
+}
 let issues = 0
 const releases = new Map(), assets = []
 let cut = false, lost = false
