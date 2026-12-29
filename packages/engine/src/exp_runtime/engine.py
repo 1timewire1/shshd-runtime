@@ -203,6 +203,8 @@ class EngineState:
     # when something other than spaces and control characters is left; a pack in TRANSLATED_BREW_MENU_PACKS; Session sets it).
     # SHS keeps it, blank (FUN_000b04b8).
     brew_menus = False
+    # Not saved: whether a choice drops every blank option (TRANSLATED_SKIP_BLANK_MENU_PACKS; Session sets it).
+    skip_blank_options = False
     # Not saved: a translated pack's own portrait picker layouts, by count (TRANSLATED_PICKER_LAYOUTS; Session sets it). Service 78
     # takes one of those counts even past the native five (the BREW M.A.S.H. packs' ten photos).
     picker_layouts = None
@@ -1416,6 +1418,9 @@ class EngineState:
                     options[-1] = ''
                 if self.brew_menus and len(options) > 1 and all(ord(c) <= 0x20 for c in options[-1]):
                     options.pop()                       # shshd-runtime: BREW's menus (Fall '06's math answers end in `|`)
+                if self.skip_blank_options and len(native) >= len(options):
+                    kept = [k for k, option in enumerate(options) if option.strip()]
+                    options, native = [options[k] for k in kept], [native[k] for k in kept]
                 character = self.ui_defaults.get(74, -1) if args[5] == -2 else args[5]
                 extra = dict(native_options=native[:len(options)]) if len(native) >= len(options) else {}
                 return EngineAction('choice', request, False, dict(

@@ -1231,6 +1231,8 @@ class Session:
         self.engine.three_word_games = free_setting(self.resources, 'TRANSLATED_THREE_WORD_PACKS', 'three_word_games')
         self.engine.brew_menus = (getattr(self.resources, 'record', None) or {}).get('pack_id') in getattr(
             GAMES[game_id(self.resources)], 'TRANSLATED_BREW_MENU_PACKS', ())
+        self.engine.skip_blank_options = (getattr(self.resources, 'record', None) or {}).get('pack_id') in getattr(
+            GAMES[game_id(self.resources)], 'TRANSLATED_SKIP_BLANK_MENU_PACKS', ())
         self.engine.cutscenes_enabled = self.cutscenes
         self.engine.cast_couples_enabled = self.cast_couples
         self.engine.date_salvage_enabled = self.date_salvage

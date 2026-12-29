@@ -110,6 +110,18 @@ class RuntimeTests(unittest.TestCase):
             action = Session(r).advance()
             self.assertEqual((action.name, action.details['options']), ('choice', expected))
 
+    def test_fall_06s_menus_drop_a_blank_option_anywhere(self):
+        # Its dance writes the girls' names, each with a `|` after it, then `|Give up and go home.`, whose place in its table
+        # of answers is right after the last girl's: Give up did nothing and the blank row left (the walks, 2026-12-29)
+        words, (title, options) = text_words('Make your choice!', 'Janet|Monique||Give up and go home.')
+        for pack, expected in ((31200, ['Janet', 'Monique', 'Give up and go home.']),
+                               (31100, ['Janet', 'Monique', '', 'Give up and go home.'])):
+            r = Resources(program(*host_call(1, title, options, -1, 0, 0, -1, -1, 0), 0x33, words=words))
+            r.record = dict(r.record, pack_id=pack)
+            details = Session(r).advance().details
+            self.assertEqual((details['options'], details['native_options'], details['values']),
+                             (expected, expected, list(range(len(expected)))))
+
     def test_notice_after_minigame_is_deferred_to_next_dialogue(self):
         words, refs = text_words('New class', 'Story continues')
         r = Resources(program(*host_call(88, refs[0]), *host_call(13, refs[1], 0), 0x33, words=words))

@@ -178,6 +178,11 @@ TRANSLATED_THREE_WORD_PACKS = (31000, 31100, 31200)
 # shshd-runtime: packs whose menus drop a blank last option, as BREW's (FUN_0000d6a0; engine.brew_menus): an option list ending in `|`
 # has one option fewer. SHS's own menus keep it (2026-11-07, the decompiled BREW engine check).
 TRANSLATED_BREW_MENU_PACKS = (31000, 31100, 31200)
+# shshd-runtime: packs whose menus drop every blank option (engine.skip_blank_options). Fall '06's dance ("Maybe I should ask one of
+# those girls to dance.") writes `Janet|Monique|Mira|` and then `|Give up and go home.`, and looks its answers up in a table that has
+# Give up right after the last girl: with the blank between them shown, the blank left the dance and Give up only asked again (the
+# walks, 2026-12-29).
+TRANSLATED_SKIP_BLANK_MENU_PACKS = (31200,)
 # Six photos (Fall '06's look choice, Stage 6): the chosen photo in front and the other five around it, as the native five's four
 # (owner, 2026-11-19; until then a row behind it): the native slots' circle (radius 114 about the front photo, from its left slot
 # to its right one), five evenly spaced, each a little smaller (.46: the native .6 by how much closer together they are).
