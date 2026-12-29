@@ -279,7 +279,7 @@ class AppOptions:
                                             'grids_as_memory', 'show_read_lines', 'story_corrections', 'show_picked_choices', 'show_unseen_counts', 'undo',
                                             'ch_portraits', 'dim_backdrops', 'ch_43',
                                             'arena_minigames', 'arena_skin',
-                                            'skip_sound_prompt')}
+                                            'skip_sound_prompt', 'up_next')}
         settings.update(music_volume=v['music_volume'] / 100, sound_volume=v['sound_volume'] / 100,
                         preferred_language=LANGUAGE_NAMES.get(v['preferred_language'], v['preferred_language']),
                         check_updates=app.settings.check_for_updates,

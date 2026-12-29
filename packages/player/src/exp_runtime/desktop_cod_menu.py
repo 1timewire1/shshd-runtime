@@ -119,6 +119,7 @@ class CodButtons:
 
 class CodMenuWindows(CodButtons, StorySkinWindows, HdMenuWindows):
     SWITCH_ACTION = 30                  # CoD's end-menu "More EA Games"
+    END_MENU, MISS_MENU = 22, 23
     # Usage sharing: CoD's privacy window has its own Disable / Enable rows, opening windows 18 / 19 (actions 26 / 27).
     HIDDEN_ACTIONS, HIDDEN_MENUS = (26, 27), (18, 19)
     TITLE_COLOR = MESSAGE_COLOR = shade((0, 0, 0), dark_mode.WHITE)
@@ -142,7 +143,7 @@ class CodMenuWindows(CodButtons, StorySkinWindows, HdMenuWindows):
                     or not self.shown(action)):
                 continue
             shown.append(action)
-        return shown
+        return self.with_up_next(menu_id, shown)
 
     # -- art ----------------------------------------------------------------------------------------------------
     def fallback_piece(self, frame):

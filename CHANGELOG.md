@@ -23,6 +23,11 @@
   Type part of a title, or a few words from it; capitals, accents and punctuation don't matter. What matches stays under its
   own headings, in the list's sort. The x or Back brings the whole list back where it was. F opens it on a keyboard, and
   Back / View / Share on a controller, which types on the on-screen keyboard.
+- **Up Next**: when an episode ends, the window that follows offers the next one first, with its title and the scene behind its
+  title card. Surviving High School and Cause of Death go by Reading Order, side stories included, and add-on games by their
+  own list, High School Story by Story Order. One you've started continues from where you left it. Episodes you don't have are
+  passed over, nothing starts by itself, and vote packages, quizzes and sets you hold episode by episode aren't offered.
+  Turn it off in Options › Reading, on the main menu.
 - **Report a Problem** (a story's pause menu, a game's Help & About, the game chooser's Options, and "Playback paused"): write what
   went wrong, if you like, and press Send. A picture of the screen, the app's version and log, your device's model, your settings
   and where you are in the story go with it, so there's nothing to look up. Tap the picture to leave it out. Names you typed are

@@ -189,7 +189,7 @@ AUTOPLAY_SPEEDS = ('slow', 'normal', 'fast')
 SHARED_PREFERENCES = dict(
     music=bool, sound=bool, vibration=bool, device_vibration=bool, logging_disabled=bool, choice_hints=bool,
     skip_minigames=bool, skip_promos=list, story_corrections=bool, restore_sd_scenes=bool, autoplay=bool, autoplay_speed=AUTOPLAY_SPEEDS, disable_choice_timer=bool,
-    side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, show_read_lines=bool, show_picked_choices=bool, show_unseen_counts=bool, undo=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, cast_couples=bool, date_salvage=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), unlimited_hints=bool, arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
+    side_panels=bool, hd_backdrop=bool, hires_portraits=bool, ms3_characters=bool, java_look=bool, brew_08_backgrounds=bool, hollywood_art=bool, dsi_backgrounds=bool, smartphone_music=bool, word_grid_skin=bool, grids_as_memory=bool, skip_ahead=SKIP_AHEAD_MODES, show_read_lines=bool, show_picked_choices=bool, show_unseen_counts=bool, undo=bool, up_next=bool, ch_portraits=bool, ch_backdrop=CH_BACKDROPS, dim_backdrops=bool, ch_43=bool, cast_couples=bool, date_salvage=bool, ch_dialogue=('auto', 'off', 'classic', 'shadows'), sd_portraits=('off', 'all', 'redesigns'), sd_tints=bool, claire_powerups=('once', 'unlimited', 'off'), claire_round_style=('own', 'classic', 'shadows'), unlimited_hints=bool, arena_minigames=bool, arena_skin=bool, skip_sound_prompt=bool, music_volume=range(101), sound_volume=range(101),
     controller_confirm=('auto', 'south', 'east'), grid_controls=('tap', 'hold'), dsi_pixels=('sharp', 'smooth'),
     show_trophies=('off', 'earned', 'all'), bonus_scenes=('off', 'ask', 'always'),
     text_animation=TEXT_ANIMATIONS, limited_animations=bool, dark_mode=bool, text_size=tuple(TEXT_SIZES),
@@ -464,6 +464,8 @@ class MenuState:
                     self.skip_ahead = skip_ahead_mode(data['skip_ahead'])
                 if type(data.get('undo')) is bool:
                     self.undo = data['undo']
+                if type(data.get('up_next')) is bool:
+                    self.up_next = data['up_next']
                 if type(data.get('story_corrections')) is bool:
                     self.story_corrections = data['story_corrections']
                 if type(data.get('restore_sd_scenes')) is bool:
@@ -640,6 +642,7 @@ class MenuState:
         self.smartphone_music = True   # translated SHS '11 episodes: the smartphone's music, else none
         self.skip_ahead = 'off'        # Skip Ahead in a story: 'off', 'all' or 'read' (skip_ahead.py; SKIP_AHEAD_MODES)
         self.undo = False              # Undo keeps its saves and is offered in a story (undo.py)
+        self.up_next = True            # the end-of-episode window offers the next episode (up_next.py; ROADMAP 3.80)
         self.story_corrections = True  # Story Corrections (ROADMAP 3.61): the writers' slips fixed where shown
         self.restore_sd_scenes = True  # ...and Restore SD Scenes: HD episodes' scenes as their standard release drew them
         self.show_read_lines = False   # G2 (owner, 2026-11-29): a line read before drawn softer (Extras' Show Read Lines)
@@ -883,7 +886,7 @@ class MenuState:
                     autoplay=self.autoplay, autoplay_speed=self.autoplay_speed,
                     disable_choice_timer=self.disable_choice_timer,
                     side_panels=self.side_panels, hd_backdrop=self.hd_backdrop, hires_portraits=self.hires_portraits,
-                    ms3_characters=self.ms3_characters, java_look=self.java_look, brew_08_backgrounds=self.brew_08_backgrounds, hollywood_art=self.hollywood_art, dsi_backgrounds=self.dsi_backgrounds, dsi_pixels=self.dsi_pixels, smartphone_music=self.smartphone_music, word_grid_skin=self.word_grid_skin, grids_as_memory=self.grids_as_memory, skip_ahead=self.skip_ahead, show_read_lines=self.show_read_lines, show_picked_choices=self.show_picked_choices, show_unseen_counts=self.show_unseen_counts, undo=self.undo, ch_portraits=self.ch_portraits, ch_backdrop=self.ch_backdrop, dim_backdrops=self.dim_backdrops, ch_43=self.ch_43, cast_couples=self.cast_couples, date_salvage=self.date_salvage, ch_dialogue=self.ch_dialogue, sd_portraits=self.sd_portraits, sd_tints=self.sd_tints, claire_powerups=self.claire_powerups, claire_round_style=self.claire_round_style,
+                    ms3_characters=self.ms3_characters, java_look=self.java_look, brew_08_backgrounds=self.brew_08_backgrounds, hollywood_art=self.hollywood_art, dsi_backgrounds=self.dsi_backgrounds, dsi_pixels=self.dsi_pixels, smartphone_music=self.smartphone_music, word_grid_skin=self.word_grid_skin, grids_as_memory=self.grids_as_memory, skip_ahead=self.skip_ahead, show_read_lines=self.show_read_lines, show_picked_choices=self.show_picked_choices, show_unseen_counts=self.show_unseen_counts, undo=self.undo, up_next=self.up_next, ch_portraits=self.ch_portraits, ch_backdrop=self.ch_backdrop, dim_backdrops=self.dim_backdrops, ch_43=self.ch_43, cast_couples=self.cast_couples, date_salvage=self.date_salvage, ch_dialogue=self.ch_dialogue, sd_portraits=self.sd_portraits, sd_tints=self.sd_tints, claire_powerups=self.claire_powerups, claire_round_style=self.claire_round_style,
                     unlimited_hints=self.unlimited_hints, arena_minigames=self.arena_minigames, arena_skin=self.arena_skin,
                     skip_sound_prompt=self.skip_sound_prompt, controller_confirm=self.controller_confirm,
                     grid_controls=self.grid_controls, text_animation=self.text_animation,

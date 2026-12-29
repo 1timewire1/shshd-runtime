@@ -14,10 +14,12 @@ below. Without a skin every method is the windows' own.
 from types import SimpleNamespace
 
 from . import graphics as pygame
+from . import menu_text
 
 from .desktop_hd_menu import HdMenuWindows
 from .hd_ui import BUTTON_SIZE, FRAME, S
 from .menu_engine import NO_STRING
+from .up_next import PICTURE_POINTS, ROW as UP_NEXT_ROW
 
 
 class StorySkinWindows:
@@ -54,12 +56,22 @@ class StorySkinWindows:
         title = self.text_for(menu.title, variables)
         pause = self.list_menu()
         frame = layer.get_height() / S
-        row = pause.row_height(len(rows), frame - 2 * TALL[0] - HEADER - FOOT)
-        total = HEADER + row * len(rows) + FOOT
+        room, first, lines = frame - 2 * TALL[0] - HEADER - FOOT, 0, ()
+        if rows and rows[0] is UP_NEXT_ROW:             # (taller, for its picture: ROADMAP 3.80)
+            px, lines, pitch = self.up_next_text(pause, room - pause.row_height(len(rows) - 1, room) * (len(rows) - 1))
+            first = self.up_next_height(pitch, lines) + self.row_rim(pause)
+        plain = rows[1:] if first else rows
+        row = pause.row_height(len(plain), room - first)
+        total = HEADER + first + row * len(plain) + FOOT
         top = (frame - total) / 2
         y = pause.panel(layer, top, top + total, title)
         self.hits, self.body_rect = [], None
-        for index, action in enumerate(rows):
+        if first:
+            lit = pressed == ('item', UP_NEXT_ROW.id)
+            self.draw_up_next(layer, pause, y, first, px, lines, pitch, lit)
+            self.hits.append((pygame.Rect(PANEL_X, round(y), PANEL_W, first), ('item', UP_NEXT_ROW.id)))
+            y += first
+        for index, action in enumerate(plain):
             pause.row(layer, y + index * row, self.item_label(action, variables), height=row,
                       lit=pressed == ('item', action.id), across=pause.LIST_ROOM)
             self.hits.append((pygame.Rect(PANEL_X, round(y + index * row), PANEL_W, row), ('item', action.id)))
@@ -76,6 +88,45 @@ class StorySkinWindows:
                 ui.arrow(layer, ((box.centerx - 4) * S, (box.centery - 1) * S), S)
             self.hits.append((box, ('item', footer.id)))
         return dict(menu=menu, kind='list', title=[title], message=[], items=items, rows=[], top=top, total=total)
+
+    def up_next_text(self, pause, room):
+        """(points, the title's lines, their pitch) of the Up Next row in the skin, at Menu Text Size as far as it fits `room`."""
+        from .desktop_pause_hd import ROW_PX
+        width = self.up_next_room(pause.LIST_ROOM)
+
+        def measured():
+            px = menu_text.px(ROW_PX)
+            return (px, *pause.label_lines(self.up_next.title, px, width))
+
+        def fits():
+            _px, lines, pitch = measured()
+            return self.up_next_height(pitch, lines) + self.row_rim(pause) <= room
+        with menu_text.at(menu_text.largest(fits)):
+            return measured()
+
+    @staticmethod
+    def row_edges(pause):
+        """The points of the Up Next row its art spends on an edge or a shadow (ChUi.row_edges), above and below."""
+        return tuple(edge / S for edge in pause.ui.row_edges((PICTURE_POINTS + 28) * S, pause.SKIN_ART * S))
+
+    def row_rim(self, pause):
+        return pause.SKIN_ROW_GAP + sum(self.row_edges(pause))
+
+    def draw_up_next(self, layer, pause, top, height, px, lines, pitch, lit):
+        """The Up Next row on the skin's own row: the picture, "Up Next" in its gold and the title."""
+        from .desktop_pause_hd import PANEL_X
+        ui, px = pause.ui, px * S * pause.SKIN_TEXT
+        over, under = self.row_edges(pause)
+        middle = top + (height + over - under) / 2
+        pause.rows_body(layer, top, height, lit=lit)
+        color, x = ui.ROW_LIT_TEXT if lit else ui.ROW_TEXT, PANEL_X + 31
+        self.draw_up_next_picture(layer, x, middle, color)
+        x += PICTURE_POINTS + self.PICTURE_GAP
+        first = middle - pitch * (len(lines) + 1) / 2
+        for index, line in enumerate((self.up_next.caption, *lines)):
+            size = px if index else px * self.CAPTION
+            y = first + pitch * index + (pitch - ui.font(size).get_height() / S) / 2
+            ui.text(layer, line, size, color if index else pause.row_gold(), topleft=(round(x * S), round(y * S)))
 
     def draw_popup(self, ui, layer, menu_id, variables, pressed):
         menu, items = self.data.menu(menu_id), self.items(menu_id)

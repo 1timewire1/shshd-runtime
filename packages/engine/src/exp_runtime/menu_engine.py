@@ -104,6 +104,10 @@ class MenuEngineData:
             self._actions[action_id] = Action(action_id, struct.unpack('>H', head[0:2])[0], (head[2], head[3]), steps)
         return self._actions[action_id]
 
+    def add_action(self, action):
+        """A row of this player's own in one of the game's lists (its id from CUSTOM_ACTIONS): `action` finds it."""
+        self._actions[action.id] = action
+
     def add_window(self, menu_id, title, message, buttons):
         """Add (or replace) a window of this player's own, `menu_id` from CUSTOM_MENUS: an alert (a title, a message and
         a row of buttons, as "Delete Saved Game?" is) whose title, message and button labels are text, not string ids.

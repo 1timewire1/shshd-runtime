@@ -4220,8 +4220,31 @@ class Application:
         dim = dark_mode.on() and self.game._story_skin() is None
         return HdPauseMenu.sepia(frame, dim=dim), record.get('builtin') == 'football-star'
 
-    def leave_end_menu(self, *, picker=False, replay=False, style='tile'):
-        """The end-of-episode menu is done: back to the main menu, the picker, or the same episode again."""
+    def offer_up_next(self):
+        """The end menu's Up Next row (ROADMAP 3.80, up_next.py): the episode after the one that ended, unless the switch is
+        off or there is none."""
+        from .episode_picker import list_title
+        from .up_next import UpNext, next_episode
+        if not getattr(self.state, 'up_next', True):
+            return
+        try:
+            ended = next((r for r in self.library.episodes if r['id'] == self.end_record), None)
+            record = None if ended is None else next_episode(self.library, ended, self.episode_filter(), view=self.game_view,
+                                                             finished=self.finished_ids())
+            if record is not None:
+                title = list_title(self.library, record, getattr(self.state, 'title_language', 'en'))
+                self.shell.windows.up_next = UpNext(self.library, record, title, record['id'] in self.saved)
+        except Exception:                           # (the window has its own rows: a list that can't be made costs only this one)
+            logging.exception('Up Next could not be worked out')
+
+    def leave_end_menu(self, *, picker=False, replay=False, style='tile', up_next=None):
+        """The end-of-episode menu is done: back to the main menu, the picker, the same episode again, or the next one
+        (`up_next`: from its saved game where it has one, paused as the picker's Continue is)."""
+        if up_next is not None:
+            self.game = None
+            self.selected = up_next.record['id']
+            self.enter_episode(resume=up_next.saved, paused=up_next.saved)
+            return
         if replay and self.end_record:
             self.game = None
             self.selected = self.end_record
@@ -5074,6 +5097,8 @@ class Application:
         elif self.shell is not None and self.shell.stage != 'flash':
             self.play_menu_music()
         self.refresh_saves()
+        if end is not None:
+            self.offer_up_next()
         pygame.display.set_caption(self.game_title)
 
     def browse(self, kind, target=None):

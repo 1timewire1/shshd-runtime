@@ -918,7 +918,7 @@ CoD's colours (`cod/hd_art.positional_frames`).
     one exists, or a held add-on's), Limited Animations and Text Animation.
   - **Reading:** Autoplay Dialogue, Autoplay Speed, Skip Promos (both games, 2026-11-28: its page checks the kinds of
     promo to skip; CoD's leaves Faceplace Ads out), Allow Skip Ahead (Off / All Lines / Read Lines Only) and Allow
-    Undo (docs/MAIN_MENU.md), then Story Corrections (both games, 2026-12-16; docs/RUNTIME.md) and, in SHS with
+    Undo (docs/MAIN_MENU.md), Up Next (the main menu's only; docs/MAIN_MENU.md), then Story Corrections (both games, 2026-12-16; docs/RUNTIME.md) and, in SHS with
     the SD Portraits add-on, Restore SD Scenes. In CoD, Skip Promos passes the bundle, Facebook, Claire Hart, store and farewell
     lines wherever they come, each reviewed line by line (`promo_lines.py`; it replaced Skip Upsell Intros, which
     passed the 38 openings only).

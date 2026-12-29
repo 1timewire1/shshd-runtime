@@ -56,6 +56,27 @@ def library_variants(library, prefer):
     return answer
 
 
+def list_title(library, record, title_language='en'):
+    """An episode's title as the lists show it, its own game's way and in the language chosen (Up Next's row too)."""
+    if getattr(library, 'game_id', None) == 'cod':
+        from .cod import episodes as cod
+        return cod.label(record, bundled=is_bundled)
+    own = (record.get('languages') or {})
+    language = getattr(library, own.get('setting', ''), 'off') if own else 'off'
+    if language != 'off' and getattr(library, 'hd_ipa', None) is not None and own.get('titles', {}).get(language):
+        # shshd-runtime: an episode carrying its own translations (resource 6: SHS '11's Italian), under its title in
+        # the language its switch picks (owner, 2026-11-17).
+        return own['titles'][language]
+    language = getattr(library, 'dsi_language', 'off')
+    if language != 'off' and getattr(library, 'hd_ipa', None) is not None:
+        # shshd-runtime: a story the DSiWare game ported, under its title in the DSi's language (owner, 2026-11-15).
+        from .dsi import episode_title
+        title = episode_title(library, record, language)
+        if title is not None:
+            return title
+    return episode_label(record, title_language)
+
+
 class PickerModel:
     def __init__(self, library, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
                 chronological=False, title_language='en', keep=None, grid=None, airdates=None, sort=None, played=None,
@@ -286,22 +307,7 @@ class PickerModel:
         return not (coverage is not None and coverage[0] > 0 and coverage[1] == coverage[0])
 
     def label(self, record):
-        if self.cod is not None:
-            return self.cod.label(record, bundled=is_bundled)
-        own = (record.get('languages') or {})
-        language = getattr(self.library, own.get('setting', ''), 'off') if own else 'off'
-        if language != 'off' and getattr(self.library, 'hd_ipa', None) is not None and own.get('titles', {}).get(language):
-            # shshd-runtime: an episode carrying its own translations (resource 6: SHS '11's Italian), under its title in
-            # the language its switch picks (owner, 2026-11-17).
-            return own['titles'][language]
-        language = getattr(self.library, 'dsi_language', 'off')
-        if language != 'off' and getattr(self.library, 'hd_ipa', None) is not None:
-            # shshd-runtime: a story the DSiWare game ported, under its title in the DSi's language (owner, 2026-11-15).
-            from .dsi import episode_title
-            title = episode_title(self.library, record, language)
-            if title is not None:
-                return title
-        return episode_label(record, self.title_language)
+        return list_title(self.library, record, self.title_language)
 
     def subtitle(self, record):
         """The list views' second line under a title: category and airdate for Now Airing (its rows aren't

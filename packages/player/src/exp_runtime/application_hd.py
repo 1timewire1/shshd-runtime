@@ -35,6 +35,7 @@ from .menu_engine import BACK, CUSTOM_MENUS, ENGINE
 from .hd_ui import S, FRAME
 from .languages import TITLE_LANGUAGES
 from .pointer import step_focus
+from .up_next import UP_NEXT_ACTION
 
 # The fade to black before a game switch: this player's own (owner's choice). CoD's from its EA screen to its menu, and
 # in from black after, are decompiled and timed in application_cod.py.
@@ -187,6 +188,7 @@ class HdShell:
         self.stage = 'end'
         self.end_backdrop = self.frame_wide(backdrop)
         self.windows.airing_title = self.story_order_title()
+        self.windows.up_next = None                         # (Application.offer_up_next, once the saves are read again)
         self.stack.clear()
         self.stack.queue(self.END_MENU if football else self.MISS_MENU)
         self.window_ms = 0                                  # it pops up (zooms in) like the other windows
@@ -338,6 +340,8 @@ class HdShell:
             self.leaving = (box, ms) if ms < PAUSE_OPEN_MS else None
         if self.stack.stack:
             self.window_ms = min(PAUSE_OPEN_MS, self.window_ms + seconds * 1000)
+            if self.stage == 'end' and self.windows.up_next is not None and self.window_ms >= PAUSE_OPEN_MS:
+                self.windows.up_next.start()                # (its picture, once the window has zoomed in)
         covered = self.overlay_active or self.pause_open
         if self.stage == 'main' and self.was_covered and not covered and getattr(self.app, 'screen', 'main') == 'main':
             # The buttons slide in again when a window closes over the main menu (not one closing over the episode
@@ -519,6 +523,7 @@ class HdShell:
         settings['autoplay_speed'] = AUTOPLAY_SPEED_NAMES.get(getattr(state, 'autoplay_speed', 'normal'),
                                                               AUTOPLAY_SPEED_NAMES['normal'])
         settings['skip_sound_prompt'] = state.skip_sound_prompt         # Sound's, on the main menu only
+        settings['up_next'] = getattr(state, 'up_next', True)           # (Reading's, the same)
         if graphics.controller_connected():
             settings['controller_confirm'] = CONFIRM_NAMES[state.controller_confirm]
             settings['controller_confirm_note'] = CONFIRM_NOTE
@@ -1207,6 +1212,9 @@ class HdShell:
             callback, self.pending_yes = self.pending_yes, None
             self.stack.clear()
             callback()
+        elif number == UP_NEXT_ACTION:                    # the end menu's Up Next (this player's own: ROADMAP 3.80)
+            self.stack.clear()
+            self.app.leave_end_menu(up_next=self.windows.up_next)
 
     # Data Management's confirmations and notices: windows of this player's own in the shell's menu engine
     # (menu_engine.MenuEngineData.add_window), drawn as "Delete Saved Game?" is.

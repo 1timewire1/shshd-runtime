@@ -33,6 +33,7 @@ from .desktop_cod_menu import CodMenuWindows
 from .desktop_cod_pause import CodPauseMenu
 from .menu_engine import MenuEngineData, MenuStack
 from .ui_assets import LayoutBank, read_ui
+from .up_next import UP_NEXT_ACTION
 
 ACTIONS = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 21: 14, 22: 15, 23: 16, 24: 18, 25: 9, 26: 19, 27: 20,
            28: 21, 29: 22, 30: 23, 32: 25, 36: 10}
@@ -161,7 +162,7 @@ class CodShell(HdShell):
 
     def perform(self, number):
         """CoD's `doMenuEngineAction` numbers, run through HdShell's (see the table above)."""
-        if number in (self.CONFIRM_ACTION, self.DECLINE_ACTION):  # this player's own (a Data Management confirmation): HdShell's
+        if number in (self.CONFIRM_ACTION, self.DECLINE_ACTION, UP_NEXT_ACTION):  # this player's own (a Data Management confirmation): HdShell's
             return super().perform(number)
         if number == 1:                   # the sound answer is in: no EA flash; the EA screen fades to black, then the menu
             self.stack.clear()

@@ -920,6 +920,26 @@ leaving the list forgets it, and sorting keeps it. On a touch screen a scroll or
 a tap on the field brings it back. Opened with a controller, it draws the name entry's on-screen keyboard (without Shift)
 over the list's lower part.
 
+**Up Next** (ROADMAP 3.80, owner 2026-12-28; `up_next.py`): this player's own. The end-of-episode windows ("Miss An Episode?",
+"Want More Content?") get a first row: a picture, "Up Next" ("Up Next: Continue" where a game of it is saved) and the next
+episode's title. A tap starts it, or continues its save, paused as the picker's Continue is. Nothing starts by itself.
+
+- **Order.** SHS's and CoD's own episodes by Reading Order, side stories in their places; an add-on game by its Episodes On
+  Demand list, High School Story by Story Order. An episode the library lacks is passed over, a set held story by story too, and
+  the stories of a pack just finished. Surviving Hollywood and the Xbox 360 prototype have none.
+- **Never offered:** vote packages, sets sold again after their episodes, '08's quizzes, '07's M.A.S.H. packs, New Rules' Train
+  That Brain!, and High School Story's Dates, Events and Clique Stories. After one of them the row is the first episode past
+  its place **not finished yet** (after any other it is the next one, finished or not). Demos, Lite versions, High School
+  Story's Extras and Creator stories have no place in an order, so no row; nor has the last episode, or a mini-game replay.
+- **Picture.** The scene behind the next episode's title card: the episode runs unseen to that card on the hints' worker
+  (`title_card_picture`, about 0.1 s on a PC) once the window has opened, and the picture fades in. One with no such card shows
+  the scene it opens on; an unreadable one costs only the picture.
+- **Switch.** Options › Reading › **Up Next** (`up_next`, on by default, one for every game), on the main menus and the game
+  chooser. Off, the windows are as before.
+
+The row is `HdMenuWindows.up_next` (`Application.offer_up_next`), an action of this player's own (`MenuEngineData.add_action`,
+engine action `UP_NEXT_ACTION`). Without SHS HD there is no end-of-episode window, so no Up Next.
+
 **Mini-Games** (ROADMAP 3.81, owner 2026-12-25; `arcade.py`, `desktop_app_hd.draw_minigames`), **off** since 2026-12-26 and
 left out of v1.2.3 (owner: it needs tuning; `mini_games.py`, [MINIGAMES.md](MINIGAMES.md) 8): a button under All Episodes
 lists the Endless mini-games ([MINIGAMES.md](MINIGAMES.md) 8), each with its best run and the round one was left on; a game

@@ -188,6 +188,12 @@ class StorySkinPause:
         self.ui.text(layer, label, (points or CYCLE_POINTS) * S * self.SKIN_TEXT, self.ui.PILL_TEXT,
                      (round((x + width / 2) * S), round((y + height / 2) * S)))
 
+    def row_gold(self):
+        """The skin's gold as it reads on a row: the row's own text colour where the gold is a dark one on dark rows (High School
+        Story's maroon on its blue buttons)."""
+        ui = self.ui
+        return ui.GOLD if sum(ui.GOLD) > 300 or sum(ui.ROW_TEXT) < 450 else ui.ROW_TEXT
+
     def row_mark(self):
         """The rows' own text colour: High School Story's chevrons, slider labels and tick were its page's dark ones on its
         blue rows (2026-12-28)."""
@@ -198,7 +204,7 @@ class StorySkinPause:
             return super().check(layer, right, middle)
         S = self.scale
         points = [(right - 26, middle), (right - 16, middle + 10), (right, middle - 12)]
-        gold = self.ui.GOLD if sum(self.ui.GOLD) > 300 or sum(self.ui.ROW_TEXT) < 450 else self.ui.ROW_TEXT
+        gold = self.row_gold()
         pygame.draw.lines(layer, gold, False, [(round(x * S), round(y * S)) for x, y in points], round(5 * S))
 
 

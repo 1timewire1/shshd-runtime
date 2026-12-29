@@ -164,7 +164,7 @@ With the SHS HD IPA (and for Cause of Death), Options lists short pages, each
 shown where it has rows: **General** (Preferred Language, Start In, Check for
 Updates), **Display** (Aspect Ratio, Dark Mode, Text Size, Menu Text Size, Side Panels, Backdrop,
 Limited Animations, Text Animation), **Reading** (Autoplay Dialogue, Autoplay Speed, Skip Promos,
-Allow Skip Ahead, Allow Undo, Story Corrections, Restore SD Scenes), **Sound**, **Controller** (with a controller),
+Allow Skip Ahead, Allow Undo, Up Next (main menu only), Story Corrections, Restore SD Scenes), **Sound**, **Controller** (with a controller),
 **Play Aids** (Disable Choice Timer, Choice Hints, Ask to Skip Mini-Games, Use
 '11's Memory for Word Grid, Use Translated Mini-Games), **Marks** (Show Read
 Lines, Show Picked Choices, Show Unseen Counts, Show Trophies, Bonus Scenes),

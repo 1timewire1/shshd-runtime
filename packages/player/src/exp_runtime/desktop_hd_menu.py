@@ -30,6 +30,7 @@ from .desktop_pause_hd import lit_row
 from .hd_ui import HdUi, S, FRAME, BLUE
 from .menu_engine import ENGINE, NO_STRING, QUEUE
 from .ui_assets import Rect
+from .up_next import PICTURE_POINTS, ROW as UP_NEXT_ROW
 
 CARD_W = 604
 CARD_LEFT = (FRAME[0] - CARD_W) // 2
@@ -70,9 +71,14 @@ class HdMenuWindows(HdUi):
     END_MENU, MISS_MENU, AIRING_ACTION = 23, 24, 21
     airing_title = None
 
+    # ROADMAP 3.80: the end menus' first row, the episode after the one just finished (an up_next.UpNext), or None.
+    up_next = None
+    PICTURE_MARGIN, PICTURE_GAP, CAPTION = 14, 18, .8        # around its picture, beside it, and "Up Next"'s share of the text
+
     def __init__(self, library, data, art):
         super().__init__(library)
         self.data, self.art = data, art
+        data.add_action(UP_NEXT_ROW)
         self.hits = []
         self.body_rect = None        # an info page's scrolling text area
         self.body_height = 0
@@ -90,6 +96,8 @@ class HdMenuWindows(HdUi):
         return text
 
     def item_label(self, action, variables):
+        if action is UP_NEXT_ROW:
+            return f'{self.up_next.caption}: {self.up_next.title}'
         if self.switch_title and (ENGINE, self.SWITCH_ACTION) in action.steps:
             return self.switch_title
         if self.airing_title and (ENGINE, self.AIRING_ACTION) in action.steps:
@@ -112,7 +120,10 @@ class HdMenuWindows(HdUi):
             row = next((a for a in self.data.items(self.END_MENU) if (ENGINE, self.AIRING_ACTION) in a.steps), None)
             if row is not None and row not in shown:
                 shown.insert(0, row)
-        return shown
+        return self.with_up_next(menu_id, shown)
+
+    def with_up_next(self, menu_id, shown):
+        return [UP_NEXT_ROW, *shown] if self.up_next is not None and menu_id in (self.END_MENU, self.MISS_MENU) else shown
 
     # ------------------------------------------------------------ geometry
 
@@ -159,6 +170,12 @@ class HdMenuWindows(HdUi):
             for action in items:
                 if action is footer:
                     continue
+                if action is UP_NEXT_ROW:
+                    lines = self.wrap(self.up_next.title, body, self.up_next_room(CARD_W - 2 * ROW_TEXT_LEFT))
+                    tall = self.up_next_height(pitch, lines)
+                    g['rows'].append(Row(action, position, tall, 'up_next', lines))
+                    position += tall
+                    continue
                 g['rows'].append(Row(action, position, row_height, 'text',
                                      self.wrap(self.item_label(action, variables), body,
                                                ROW_WIDTH if menu_text.scale() <= 1 else ROW_WIDTH_LARGE)))
@@ -172,6 +189,13 @@ class HdMenuWindows(HdUi):
             total = header + BUTTON_STRIP
         g.update(total=total, top=(FRAME[1] - total) / 2)
         return g
+
+    def up_next_room(self, width):
+        """What its picture leaves of `width` points for the title."""
+        return width - PICTURE_POINTS - self.PICTURE_GAP
+
+    def up_next_height(self, pitch, lines):
+        return max(PICTURE_POINTS + 2 * self.PICTURE_MARGIN, round(pitch * (len(lines) + 1) + 2 * self.PICTURE_MARGIN))
 
     # ------------------------------------------------------------ drawing
 
@@ -244,10 +268,26 @@ class HdMenuWindows(HdUi):
     def draw_row(self, layer, row, top):
         left, y = CARD_LEFT, top + row.top
         pitch = menu_text.px(BODY_PITCH)
+        if row.kind == 'up_next':
+            x = left + ROW_TEXT_LEFT
+            self.draw_up_next_picture(layer, x, y + row.height / 2, self.RULE_COLOR)
+            x, middle = x + PICTURE_POINTS + self.PICTURE_GAP, y + row.height / 2 - pitch * len(row.lines) / 2
+            self.line_left(layer, self.up_next.caption, menu_text.px(BODY_POINTS) * self.CAPTION, x, middle, self.TITLE_COLOR)
+            for index, line in enumerate(row.lines, 1):
+                self.line_left(layer, line, menu_text.px(BODY_POINTS), x, middle + index * pitch, self.ROW_TEXT_COLOR)
+            self.hits.append((pygame.Rect(left + 6, y, CARD_W - 12, row.height), ('item', row.action.id)))
+            return
         first = y + row.height / 2 - pitch * (len(row.lines) - 1) / 2
         for index, line in enumerate(row.lines):
             self.line_left(layer, line, menu_text.px(BODY_POINTS), left + ROW_TEXT_LEFT, first + index * pitch, self.ROW_TEXT_COLOR)
         self.hits.append((pygame.Rect(left + 6, y, CARD_W - 12, row.height), ('item', row.action.id)))
+
+    def draw_up_next_picture(self, layer, x, middle, edge):
+        """Its picture `x` points in, centred on `middle`, with a thin edge: the edge alone until the picture is made."""
+        side = PICTURE_POINTS * S
+        box = pygame.Rect(round(x * S), round((middle - PICTURE_POINTS / 2) * S), side, side)
+        self.up_next.draw_picture(layer, box)
+        pygame.draw.rect(layer, edge, box, S)
 
     def draw_buttons(self, layer, g, top, pressed):
         y = top + g['strip'] + 14

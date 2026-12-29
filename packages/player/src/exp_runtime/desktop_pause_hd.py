@@ -69,6 +69,7 @@ SHOW_READ_LINES_LABEL = 'Show Read Lines'      # Extras: a line read before, sof
 SHOW_PICKED_LABEL = 'Show Picked Choices'      # Extras: a tick on a story choice's answers picked before (2026-11-29)
 SHOW_UNSEEN_LABEL = 'Show Unseen Counts'       # Extras: under that tick, the lines unseen past it (3.65 (2), 2026-12-09)
 ALLOW_UNDO_LABEL = 'Allow Undo'                # Extras: keeps a save at each stop and offers that row (owner, 2026-11-06)
+UP_NEXT_LABEL = 'Up Next'                      # Reading: the end-of-episode window's row (up_next.py; main menus only)
 ALLOW_SKIP_AHEAD_LABEL = 'Allow Skip Ahead'    # Extras: offers that row and key (owner, 2026-11-04)
 # ...a choice since F4 (owner, 2026-11-29): every line, or only those read before (menu.SKIP_AHEAD_MODES)
 SKIP_AHEAD_NAMES = {'off': 'Off', 'all': 'All Lines', 'read': 'Read Lines Only'}
@@ -197,7 +198,8 @@ OPTION_PAGE_KEYS = {
     'general': ('preferred_language', 'start_in', 'check_updates'),
     'display': ('aspect_ratio', 'dark_mode', 'text_size', 'menu_text_size', 'side_panels', 'backdrop', 'limited_animations',
                 'text_animation'),
-    'reading': ('autoplay', 'autoplay_speed', 'skip_promos', 'skip_ahead', 'undo', 'story_corrections', 'restore_sd_scenes'),
+    'reading': ('autoplay', 'autoplay_speed', 'skip_promos', 'skip_ahead', 'undo', 'up_next', 'story_corrections',
+                'restore_sd_scenes'),
     'aids': ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'grids_as_memory', 'arena_minigames', 'unlock_warp'),
     'marks': ('show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'show_trophies', 'trophy_count', 'bonus_scenes'),
     'look': ('dsi_backgrounds', 'sd_portraits', 'sd_tints', 'ch_portraits', 'ch_dialogue', 'title_music'),
@@ -387,7 +389,7 @@ FOOTER_ACTION_POINTS = 26               # a host row page's footer button's labe
 SWITCH_LABELS = {'side_panels': SIDE_PANELS_LABEL, 'device_vibration': DEVICE_VIBRATION_LABEL,
                  'autoplay': AUTOPLAY_LABEL, 'limited_animations': LIMITED_ANIMATIONS_LABEL, 'dark_mode': DARK_MODE_LABEL, 'disable_choice_timer': DISABLE_CHOICE_TIMER_LABEL, 'choice_hints': CHOICE_HINTS_LABEL,
                  'skip_minigames': SKIP_MINIGAMES_LABEL, 'skip_ad_intros': SKIP_AD_INTROS_LABEL,
-                 'grids_as_memory': GRIDS_AS_MEMORY_LABEL, 'sd_tints': SD_TINTS_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL, 'show_read_lines': SHOW_READ_LINES_LABEL, 'story_corrections': STORY_CORRECTIONS_LABEL, 'restore_sd_scenes': RESTORE_SD_SCENES_LABEL, 'show_picked_choices': SHOW_PICKED_LABEL, 'show_unseen_counts': SHOW_UNSEEN_LABEL, 'undo': ALLOW_UNDO_LABEL,
+                 'grids_as_memory': GRIDS_AS_MEMORY_LABEL, 'sd_tints': SD_TINTS_LABEL, 'skip_ahead': ALLOW_SKIP_AHEAD_LABEL, 'show_read_lines': SHOW_READ_LINES_LABEL, 'story_corrections': STORY_CORRECTIONS_LABEL, 'restore_sd_scenes': RESTORE_SD_SCENES_LABEL, 'show_picked_choices': SHOW_PICKED_LABEL, 'show_unseen_counts': SHOW_UNSEEN_LABEL, 'undo': ALLOW_UNDO_LABEL, 'up_next': UP_NEXT_LABEL,
                  'hd_backdrop': HD_BACKDROP_LABEL, 'hires_portraits': HIRES_PORTRAITS_LABEL,
                  'ms3_characters': MS3_CHARACTERS_LABEL, 'java_look': JAVA_LOOK_LABEL, 'brew_08_backgrounds': BREW_08_BACKGROUNDS_LABEL, 'hollywood_art': HOLLYWOOD_ART_LABEL, 'dsi_backgrounds': DSI_BACKGROUNDS_LABEL, 'smartphone_music': SMARTPHONE_MUSIC_LABEL, 'word_grid_skin': WORD_GRID_SKIN_LABEL,
                  'ch_portraits': CH_PORTRAITS_LABEL,
