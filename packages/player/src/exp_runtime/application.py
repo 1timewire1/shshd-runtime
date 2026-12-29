@@ -24,8 +24,8 @@ from . import graphics as pygame
 
 from .app_icon import icon_surface, set_window_icon
 from .app_info import PROJECT_URL
-from .content import (ContentError, ContentLibrary, ReplaceAddons, ReplaceSavedEpisodes, file_digest, import_game, is_bundled,
-                      progress_ids)
+from .content import (ContentError, ContentLibrary, ReplaceAddons, ReplaceSavedEpisodes, file_digest, has_library, import_game,
+                      is_bundled, progress_ids)
 from .desktop import Desktop, SIZE, DEFAULT_WINDOW_SIZE
 from .application_hd import WARP_UNLOCKED_MENU, HdShell
 from .desktop_app_hd import BROWSER_ROW, AppScreens
@@ -463,7 +463,7 @@ class Application:
                 self.audio = True
             except pygame.error as error:
                 logging.warning('Audio unavailable: %s', error)
-        if self.screen != 'games' and self.directory.exists():
+        if self.screen != 'games' and has_library(self.directory):
             try:
                 self.open_library(self.directory)
                 if boot_view is not None:
@@ -487,7 +487,7 @@ class Application:
                 if staged is not None:
                     # Every game the folder holds whose library does not exist yet (this fork: both at once).
                     targets = {game: path for game, path in self.library_targets(start).items()
-                               if game in staged.games and not path.exists()}
+                               if game in staged.games and not has_library(path)}
                     if targets:
                         self.job_kind = 'staged'
                         self.job = self.executor.submit(import_staged, staged, targets, self.report_progress)
@@ -2860,7 +2860,7 @@ class Application:
         self.screen, self.history, self.message = 'setup', [], ''
         pygame.display.set_caption(self.game_title)
         try:
-            if self.directory.exists():
+            if has_library(self.directory):
                 self.open_library(self.directory)
                 if view is not None:
                     self.set_game_view(view)
@@ -3511,7 +3511,9 @@ class Application:
         return earned, left
 
     def my_stats_text(self):
-        """My Stats' page for the open game (my_stats.py; ROADMAP 3.84)."""
+        """My Stats' page for the open game (my_stats.py; ROADMAP 3.84). It has the stories with lines read counted that weren't
+        yet, as the lists have their rows' (after an update none is: its totals only came right as the lists were scrolled,
+        audit FXP-3), and is written again as they are (`refresh_my_stats`)."""
         from . import my_stats, unread
         model, state = self.category_model(), self.state
         library = self.library
@@ -3519,8 +3521,24 @@ class Application:
             model.rows, finished=Application.finished_ids(self), started=self.saved,
             trophies=tuple(len(titles) for titles in self.trophy_summary()), favorites=Application.favorite_ids(self),
             lines=my_stats.read_lines_of(state, model.records), played=Application.played_times(self),
-            count=lambda record: unread.known(library, record))
+            count=model.count)
+        self.stats_counted = unread.made(library), time.monotonic() if numbers['uncounted'] else None
         return my_stats.page_text(numbers, model.label, show_trophies=getattr(state, 'show_trophies', 'earned') != 'off')
+
+    stats_counted = 0, None         # My Stats as last written: the counts made by then, and when, or None once it was whole
+
+    def refresh_my_stats(self):
+        """My Stats, open while stories are being counted, once a second as more are."""
+        from . import unread
+        made, when = self.stats_counted
+        if when is None or self.library is None or time.monotonic() - when < 1:
+            return
+        pause = getattr(self.shell, 'pause', None)
+        if pause is None or not self.shell.pause_open or pause.state.screen != 'extras:stats':
+            self.stats_counted = 0, None
+        elif unread.made(self.library) != made:
+            title, _, parent = pause.text_pages['extras:stats']
+            pause.text_pages = dict(pause.text_pages, **{'extras:stats': (title, self.my_stats_text(), parent)})
 
     def category_model(self):
         """The open game's Episodes On Demand by category, whatever its list is sorted by (episode_picker.PickerModel),
@@ -5724,6 +5742,8 @@ class Application:
             self.outbox.tick()
         if getattr(self, 'report', None) is not None:
             self.report.tick(elapsed)
+        if getattr(self, 'stats_counted', (0, None))[1] is not None:
+            self.refresh_my_stats()
         if self.job and self.job.done():
             job, kind = self.job, self.job_kind
             self.job = self.job_kind = None

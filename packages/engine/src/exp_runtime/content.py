@@ -721,8 +721,22 @@ def write_manifest(target, manifest):
         os.fsync(stream.fileno())
 
 
+def has_library(directory):
+    """Whether a folder holds a library: its list is there. (A folder alone may be what Delete Library had to leave.)"""
+    return (Path(directory) / 'library.json').is_file()
+
+
+def _join_leftovers(staged, destination):
+    """A finished import into the folder a deleted library left behind, whatever is still in it (a Mac's .DS_Store, a file
+    that was in use): each file in its place, library.json last, so that one cut short leaves no library either."""
+    for path in sorted((p for p in staged.rglob('*') if p.is_file()), key=lambda p: p == staged / 'library.json'):
+        target = destination / path.relative_to(staged)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        patiently(lambda: path.replace(target))
+
+
 def import_game(apk_path: Path, episode_paths: list[Path], destination: Path, hd_ipa_path: Path | None = None, *,
-                music_apk: Path | None = None, game: str | None = None, progress=None) -> dict:
+                music_apk: Path | None = None, game: str | None = None, progress=None, leftovers=False) -> dict:
     """Create a relocatable library atomically; keep original inputs untouched.
 
     A failed import leaves no partly usable library. Additional episodes are
@@ -749,7 +763,8 @@ def import_game(apk_path: Path, episode_paths: list[Path], destination: Path, hd
         raise ContentError('An optional music APK can only supplement an SHS IPA library')
     if hd_ipa_path is not None and kind != 'apk':
         raise ContentError('The SHS HD (iPad) IPA can only supplement an SHS Android APK library')
-    if destination.exists():
+    # (`leftovers`: a folder of the app's own that a deleted library left something in is imported into. Audit WIP-12.)
+    if has_library(destination) or destination.exists() and not (leftovers and destination.is_dir()):
         raise ContentError(f'Library already exists: {destination}; choose a new directory')
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.exp-import-', dir=destination.parent) as temporary:
@@ -874,7 +889,10 @@ def import_game(apk_path: Path, episode_paths: list[Path], destination: Path, hd
                 with ContentLibrary(staged) as library:
                     library._install_episodes(iter(held_addons))
                     manifest = library.manifest
-        staged.rename(destination)
+        if destination.exists():
+            _join_leftovers(staged, destination)
+        else:
+            staged.rename(destination)
     return manifest
 
 

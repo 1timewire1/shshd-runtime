@@ -1024,7 +1024,11 @@ class MenuState:
         # (High School Story's ad opening: Skip Promos' Surveys & Link Questions passes it as the episode plays.)
         self.process.attach(session, restored=path is not None)
         self.selected = resources.record['id']
-        self.persist()
+        try:
+            self.persist()
+        except OSError as error:
+            # (Playing needs no room: with a full disk no story could be opened. A failed autosave tells the player. WIP-7)
+            logging.warning('Could not keep the last story opened: %s', error)
         return session
 
     def adopt_carried(self, record):

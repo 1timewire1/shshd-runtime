@@ -124,6 +124,18 @@ class BulkImportTests(unittest.TestCase):
                 self.assertEqual((sorted(imported), errors), (['cod', 'shs'], []))
                 self.check_both_games()
 
+    def test_a_folder_a_deleted_library_left_something_in_is_imported_into(self):
+        # (audit WIP-12: a Mac's .DS_Store, or a file that was in use, and the game could never be imported again)
+        shs = self.targets['shs']
+        (shs / 'content').mkdir(parents=True)
+        (shs / '.DS_Store').write_bytes(b'mac')
+        (shs / 'content' / 'held.exp').write_bytes(b'in use then')
+        self.targets['cod'].mkdir()
+        imported, errors = import_bulk(self.make_zip(), self.targets)
+        self.assertEqual((sorted(imported), errors), (['cod', 'shs'], []))
+        self.check_both_games()
+        self.assertTrue((shs / '.DS_Store').is_file())
+
     def test_an_existing_library_is_left_as_it_is_and_said_so(self):
         archive_path = self.make_zip()
         self.targets['shs'].mkdir(parents=True)
@@ -150,6 +162,7 @@ class BulkImportTests(unittest.TestCase):
                     self.assertIn(f'{path.name} holds episodes or add-ons, not a game. Import Surviving', str(caught.exception))
                     self.assertIn('Options > Data Management > Add Content', str(caught.exception))
         self.targets['shs'].mkdir(parents=True)
+        (self.targets['shs'] / 'library.json').write_text('{}')
         with self.assertRaisesRegex(ContentError, 'not a game. To add it, on the game chooser, open Options'), \
                 patch('exp_runtime.staged_import.extract_bulk') as extract:
             import_bulk(self.make_zip('addon.zip', members={'Addon.exp': episode('An add-on')}), self.targets)

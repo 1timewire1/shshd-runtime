@@ -48,7 +48,7 @@ import sys
 import tempfile
 from zipfile import BadZipFile, ZipFile
 
-from .content import ContentError, ContentLibrary, import_game, ipa_kind
+from .content import ContentError, ContentLibrary, has_library, import_game, ipa_kind
 from .games import GAMES
 
 SD_EPISODES_DIRNAME = 'shs_episodes'
@@ -196,9 +196,10 @@ def import_staged(staged, targets, progress=None):
         report = (lambda text, title=title: progress(f'{title}: {text}')) if progress else None
         try:
             if game == 'shs':
-                import_game(staged.apk, staged.episode_paths, destination, staged.hd_ipa, game='shs', progress=report)
+                import_game(staged.apk, staged.episode_paths, destination, staged.hd_ipa, game='shs', progress=report,
+                            leftovers=True)
             else:
-                import_game(staged.cod_ipa, staged.cod_episode_paths, destination, game='cod', progress=report)
+                import_game(staged.cod_ipa, staged.cod_episode_paths, destination, game='cod', progress=report, leftovers=True)
         except (ContentError, OSError) as error:
             errors.append(error if isinstance(error, ContentError) else ContentError(str(error)))
             continue
@@ -372,20 +373,20 @@ def import_bulk(archive, targets, progress=None):
     A game whose library already exists is left as it is (and said so). Returns `import_staged`'s
     ({game: directory} imported, [ContentError, ...])."""
     archive = Path(archive)
-    has_library = any(Path(target).exists() for target in targets.values())
+    held = any(has_library(target) for target in targets.values())
     if archive.suffix.lower() == '.zip' and _only_episodes(_zip_names(archive)):    # (said before a large one is unpacked)
-        raise ContentError(add_content_text(archive.name, has_library))
+        raise ContentError(add_content_text(archive.name, held))
     parent = Path(next(iter(targets.values()))).parent        # beside the libraries, so on the same drive
     parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.exp-bulk-', dir=parent) as temporary:
         folder = extract_bulk(archive, Path(temporary), progress)
         if _only_episodes(path.relative_to(folder).as_posix() for path in folder.rglob('*') if path.is_file()):
-            raise ContentError(add_content_text(archive.name, has_library))
+            raise ContentError(add_content_text(archive.name, held))
         staged = discover(folder)
         if staged is None:
             raise ContentError(f'{archive.name} holds no game files. It needs the SHS Android APK or the Cause of '
                                'Death IPA, with the episode folders beside them')
-        existing = [game for game in staged.games if Path(targets[game]).exists()]
+        existing = [game for game in staged.games if has_library(targets[game])]
         wanted = {game: targets[game] for game in staged.games if game not in existing}
         if not wanted:
             raise ContentError(' '.join(f'{GAMES[game].TITLE} already has a library.' for game in existing)

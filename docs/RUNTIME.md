@@ -660,6 +660,9 @@ keeps the app shut.
 - **The autosave is always dated after the Save Progress slot** (`menu.keep_newest`): Continue opens the later of the two, and a
   clock set back made it the older game. `library.json` is forced to disk before it takes the old one's place
   (`content.write_manifest`).
+- **A folder is a library only with its `library.json`** (`content.has_library`): what Delete Library had to leave is imported into
+  (`import_game(leftovers=True)`, the app's own folders only). A `launcher.json` entry with no library there gives way to one at
+  the usual place in the data folder (`launcher.default_library`), and stays for a drive that is away.
 - `ended: true` (an optional top-level key, only at the end of a story that never loaded a second script) lets
   `episode_ended`, `resume_path` and `has_saved_game` tell such an end from a first script that halted before any input.
   Without the key, a `finished` save that has a History counts as ended. v1.2.2 ignores it. `ended_saves.json`'s entries end

@@ -235,6 +235,12 @@ class ImportTests(unittest.TestCase):
         import_game(self.apk, [], target)
         original = (target / 'library.json').read_bytes()
         with self.assertRaisesRegex(ContentError, 'already exists'):
+            import_game(self.apk, [], target, leftovers=True)
+        mine = self.root / 'mine'
+        mine.mkdir()
+        with self.assertRaisesRegex(ContentError, 'already exists'):       # (a folder of the player's own, by the command line)
+            import_game(self.apk, [], mine)
+        with self.assertRaisesRegex(ContentError, 'already exists'):
             import_game(self.apk, [], target)
         self.assertEqual((target / 'library.json').read_bytes(), original)
 

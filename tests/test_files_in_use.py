@@ -102,6 +102,19 @@ class FilesInUse(unittest.TestCase):
         self.assertEqual((path.read_bytes(), path.with_name('settings.json.corrupt').exists()), (good, False))
         self.assertEqual(AppSettings(path).start_in, 'shs')
 
+    def test_a_full_disk_does_not_keep_a_story_from_opening(self):
+        library, state, _ = self.played()                           # (audit WIP-7)
+        with patch.object(state, 'persist', side_effect=OSError(28, 'No space left on device')), \
+                self.assertLogs(level='WARNING'):
+            for resume in (True, False):
+                self.assertIsNotNone(state.session(state.selected, resume=resume))
+
+    def test_a_number_no_float_holds_does_not_stop_the_start(self):
+        self.make((0x33,))                                          # (audit FXD-3)
+        path = self.root / 'settings.json'
+        path.write_text('{"version": 1, "played": {"shs": 1%s, "cod": 1700000000}}' % ('0' * 400), encoding='utf-8')
+        self.assertEqual(AppSettings(path).played, {'cod': 1700000000.})
+
     @unittest.skipUnless(DESKTOP, 'desktop extra is not installed')
     def test_continue_keeps_a_save_it_cannot_read(self):
         library, _, path = self.played()

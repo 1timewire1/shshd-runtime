@@ -115,10 +115,14 @@ def library_locations():
 def default_library(game='shs') -> Path:
     if game not in GAMES:
         raise ValueError(f'Unknown game: {game}')
-    locations = library_locations()
-    if game in locations:
-        return locations[game]
     root = user_data_directory()
+    kept = library_locations().get(game)
+    if kept is not None and ((kept / 'library.json').is_file() or not (root / 'libraries' / game / 'library.json').is_file()):
+        return kept
+    # (A data folder moved to another computer or account names its libraries by their old path: the one at the usual place in
+    # it is the player's. The entry stays, for a library on a drive that is away. Audit WIP-14.)
+    if kept is not None:
+        return root / 'libraries' / game
     if game == 'shs' and sys.platform != 'ios':
         # Preserve both source-checkout and installed-app libraries in place.
         if not getattr(sys, 'frozen', False) and Path('.shs-library/library.json').is_file():

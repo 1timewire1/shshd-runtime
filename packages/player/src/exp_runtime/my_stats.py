@@ -15,7 +15,7 @@ def tally(rows, *, finished, started, trophies, favorites, lines, played, count)
     records = [record for row in rows for record in row.episodes]
     ids = {record['id'] for record in records}
     out = dict(episodes=len(ids), finished=len(ids & finished), playing=len(ids & started), favorites=len(ids & favorites),
-               trophies=trophies[0], eligible=sum(trophies), lines=0, whole=0,
+               trophies=trophies[0], eligible=sum(trophies), lines=0, whole=0, uncounted=0,
                lists=[(row.title, sum(r['id'] in finished for r in row.episodes), len(row.episodes))
                       for row in rows if row.title and row.episodes])
     for record in records:
@@ -23,6 +23,7 @@ def tally(rows, *, finished, started, trophies, favorites, lines, played, count)
         if not keys:
             continue
         counted = count(record)
+        out['uncounted'] += counted is None and unread.counted(record)      # (its count is being made: page_text says so)
         if counted is None or not counted.total:
             out['lines'] += len(keys)                   # (not counted: every line and answer noted)
             continue
@@ -40,9 +41,10 @@ def of(number, total):
 
 def page_text(stats, label, *, show_trophies=True):
     """The page's text; `label(record)` is an episode's title as the lists show it."""
+    still = ' (counting...)' if stats['uncounted'] else ''
     lines = [f'Episodes finished: {of(stats["finished"], stats["episodes"])}',
-             f'Being played: {stats["playing"]:,}', f'Lines read: {stats["lines"]:,}',
-             f'Episodes read in full: {stats["whole"]:,}']
+             f'Being played: {stats["playing"]:,}', f'Lines read: {stats["lines"]:,}{still}',
+             f'Episodes read in full: {stats["whole"]:,}{still}']
     if show_trophies and stats['eligible']:
         lines.append(f'Trophies: {of(stats["trophies"], stats["eligible"])}')
     lines.append(f'Favorites: {stats["favorites"]:,}')

@@ -282,6 +282,22 @@ class HeldFiles(unittest.TestCase):
             launcher.remember_library(self.target, 'shs')
             self.assertEqual(set(launcher.library_locations()), {'shs', 'cod'})
 
+    def test_a_moved_data_folder_finds_its_libraries(self):
+        """(audit WIP-14: launcher.json names them by their path on the old computer.)"""
+        from exp_runtime import launcher
+        usual = self.root / 'libraries' / 'shs'
+        with patch.object(launcher, 'user_data_directory', return_value=self.root):
+            away = self.root / 'old' / 'libraries' / 'shs'
+            launcher.remember_library(away, 'shs')
+            self.assertEqual(launcher.default_library('shs'), away.resolve())       # (a drive that is away: as it was)
+            usual.mkdir(parents=True)
+            (usual / 'library.json').write_text('{}', encoding='utf-8')
+            self.assertEqual(launcher.default_library('shs'), usual)
+            self.assertEqual(launcher.library_locations()['shs'], away.resolve())   # (still known, for when it is back)
+            away.mkdir(parents=True)
+            (away / 'library.json').write_text('{}', encoding='utf-8')
+            self.assertEqual(launcher.default_library('shs'), away.resolve())
+
     def test_an_undo_save_that_cannot_be_read_stays_with_the_others(self):
         from exp_runtime.undo import UndoChain
         from types import SimpleNamespace

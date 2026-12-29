@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pygame
 
@@ -221,11 +221,33 @@ class StatsTests(unittest.TestCase):
         self.assertEqual((stats['episodes'], stats['finished'], stats['playing'], stats['favorites'], stats['lines'],
                           stats['whole'], stats['last'][0]['id']), (3, 1, 1, 1, 5, 1, '2'))
         text = my_stats.page_text(stats, lambda record: record['titles'][0])
-        for line in ('Episodes finished: 1 of 3 (33%)', 'Being played: 1', 'Lines read: 5', 'Episodes read in full: 1',
+        for line in ('Episodes finished: 1 of 3 (33%)', 'Being played: 1', 'Lines read: 5 (counting...)',
+                     'Episodes read in full: 1 (counting...)',
                      'Trophies: 1 of 3 (33%)', 'Favorites: 1', 'Season 1: 1 of 2', 'Season 2: 0 of 1'):
             self.assertIn(line, text.split('\n'))
         self.assertIn('Last played: Two, ', text)
         self.assertNotIn('Trophies', my_stats.page_text(stats, lambda record: '', show_trophies=False))
+
+    def test_it_counts_the_stories_not_counted_yet_and_says_so_meanwhile(self):
+        # (audit FXP-3: after an update the totals only came right as the lists were scrolled)
+        from exp_runtime import application, my_stats, unread
+        with patch.object(unread, 'counted', return_value=True):
+            stats = my_stats.tally(rows(), finished=set(), started=set(), trophies=(0, 0), favorites=set(), played={},
+                                   lines={'1': {'7:1'}}, count=lambda record: None)
+        self.assertEqual(stats['uncounted'], 1)
+        self.assertIn('Episodes read in full: 0 (counting...)', my_stats.page_text(stats, lambda record: '').split('\n'))
+        pause = SimpleNamespace(state=SimpleNamespace(screen='extras:stats'), text_pages={'extras:stats': ('My Stats', 'old', 'p')})
+        app = SimpleNamespace(library=object(), shell=SimpleNamespace(pause=pause, pause_open=True), stats_counted=(3, -10.),
+                              my_stats_text=lambda: 'new')
+        with patch.object(unread, 'made', return_value=3):
+            application.Application.refresh_my_stats(app)
+            self.assertEqual(pause.text_pages['extras:stats'][1], 'old')
+        with patch.object(unread, 'made', return_value=4):
+            application.Application.refresh_my_stats(app)
+            self.assertEqual(pause.text_pages['extras:stats'], ('My Stats', 'new', 'p'))
+            pause.state.screen = 'options:marks'
+            application.Application.refresh_my_stats(app)
+        self.assertIsNone(app.stats_counted[1])                     # (closed: no more of it)
 
     def test_a_little_is_never_none_nor_nearly_all_the_lot(self):
         from exp_runtime.my_stats import of
