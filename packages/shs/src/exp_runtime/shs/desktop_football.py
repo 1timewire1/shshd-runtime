@@ -325,7 +325,7 @@ class FootballRenderer:
         self.edge_bar = 'bar'
         footer = footer_id(game)
         if footer is not None:
-            self.label(self.strings()[footer], 180, 462, center=True)
+            self.label(prompt(self.strings()[footer], pygame.input_kind()), 180, 462, center=True)
         if game.phase == 26:
             draw_exit(self.canvas, game.phase_ms, self.resources)
         target.blit(pygame.transform.smoothscale(self.canvas, target.get_size()), (0, 0))

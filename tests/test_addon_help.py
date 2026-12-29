@@ -53,6 +53,17 @@ class InputTokenTests(unittest.TestCase):
         self.assertEqual(prompt('Anything else', CONTROLLER), 'Anything else')
         self.assertIsNone(prompt(None, TOUCH))
 
+    def test_the_chapter_cards_hint_names_the_input_in_use(self):
+        # (it said `Touch the screen` with a mouse, beside every other screen's `Click`: the drawn walks, 2026-12-29)
+        from types import SimpleNamespace
+        from exp_runtime import desktop_title
+        card = object.__new__(desktop_title.HdTitleRenderer)
+        card.resources = SimpleNamespace(library=SimpleNamespace(hd_raw_resource=lambda number: b''))
+        with patch.object(desktop_title.MenuStrings, 'parse', lambda data: {33: 'Touch the screen to continue'}):
+            for kind, hint in ((TOUCH, 'Touch the screen to continue'), (MOUSE, 'Click to continue')):
+                with patch.object(desktop_title.pygame, 'input_kind', lambda: kind):
+                    self.assertEqual(card.footer(), hint)
+
     def test_every_prompt_and_phrase_has_three_forms_and_no_braces_left(self):
         for text in list(addon_help.PROMPTS.values()) + ['{%s}' % key for key in addon_help.WORDS]:
             for kind in addon_help.INPUTS:

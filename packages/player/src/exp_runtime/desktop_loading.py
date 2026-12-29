@@ -2,6 +2,7 @@
 from functools import lru_cache
 
 from . import graphics as pygame
+from .addon_help import prompt
 from . import dark_mode
 from . import motion as ui_motion
 
@@ -157,7 +158,8 @@ class HdLoadingRenderer:
         pygame.draw.rect(canvas, (*dark_mode.pick((255, 255, 255), dark_mode.FACE), 243), (0, top, width, bottom - top + thick))
         pygame.draw.rect(canvas, self.RULE, (0, top, width, thick))
         pygame.draw.rect(canvas, self.RULE, (0, bottom, width, thick))
-        title, message, self.footer_text = self.strings()
+        title, message, footer = self.strings()
+        self.footer_text = prompt(footer, pygame.input_kind())
         self.line(title, self.TITLE)
         self.line(message, self.MESSAGE)
         cx, cy = self.WHEEL_CENTER[0] * S, self.WHEEL_CENTER[1] * S

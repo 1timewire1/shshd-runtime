@@ -586,7 +586,7 @@ class HdFootballRenderer:
         main.draw(self.canvas, BAR, 0, 976 + self.down, origin=True)
         footer = footer_id(game)
         if footer is not None:
-            self.text('footer', self.strings()[footer], 441, 984 + self.down, center=True)
+            self.text('footer', prompt(self.strings()[footer], pygame.input_kind()), 441, 984 + self.down, center=True)
 
     # -- input ------------------------------------------------------------
     @staticmethod

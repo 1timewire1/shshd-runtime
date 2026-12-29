@@ -225,7 +225,8 @@ class HdTitleRenderer:
         return self.font(589, 590), self.font(591, 592)
 
     def footer(self):
-        return MenuStrings.parse(self.resources.library.hd_raw_resource(15))[33]
+        text = MenuStrings.parse(self.resources.library.hd_raw_resource(15))[33]
+        return prompt(text, pygame.input_kind())
 
 
 class CodTitleRenderer(HdTitleRenderer):
