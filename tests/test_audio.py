@@ -262,6 +262,56 @@ class MusicLoopTests(unittest.TestCase):
             music.play.assert_not_called()
             self.assertFalse(stream.loaded)
 
+    def test_a_looping_cue_that_never_plays_is_left_silent_until_the_player_comes_back_to_it(self):
+        # On the iPad a song it can't read was started again with every message, and the story stood still (audit FXT-1).
+        from exp_runtime.music_stream import LOOP_TRIES, MusicStream
+        stream = MusicStream()
+        with patch('pygame.mixer.music') as music, patch('exp_runtime.music_stream.time.monotonic') as clock:
+            music.get_busy.return_value, clock.return_value = False, 50
+            stream.play(9, 1, lambda music_id: (silent_wav(20), 0), 0)
+            music.play.reset_mock()
+
+            def frames(count):
+                for _ in range(count):
+                    clock.return_value += .1
+                    stream.update(0, enabled=True, menu_open=False, paused=False)          # (the frame clock stands still)
+            with self.assertLogs(level='WARNING') as logged:
+                frames(300)
+            self.assertEqual(music.play.call_count, LOOP_TRIES)
+            self.assertEqual(sum('cannot be kept playing' in line for line in logged.output), 1)
+            self.assertTrue(stream.loaded)                          # (the script's cue all the same)
+            stream.update(0, enabled=True, menu_open=False, paused=True)
+            frames(2)                                               # (back in the app: let go, then once more)
+            music.get_busy.return_value = True
+            frames(300)
+            self.assertEqual(music.play.call_count, LOOP_TRIES + 1)
+
+    def test_a_restart_the_host_reports_a_frame_late_is_no_failure(self):
+        from exp_runtime.music_stream import MusicStream
+        stream = MusicStream()
+        with patch('pygame.mixer.music') as music, patch('exp_runtime.music_stream.time.monotonic') as clock:
+            clock.return_value = 50
+            stream.play(9, 1, lambda music_id: (silent_wav(3), 0), 0)
+            music.play.reset_mock()
+            for at in range(300):
+                clock.return_value = 50 + at / 10
+                music.get_busy.return_value = at % 30 not in (0, 1)
+                stream.update(at * 100, enabled=True, menu_open=False, paused=False)
+            self.assertEqual(music.play.call_count, 10)
+
+    def test_a_short_loop_the_mixer_ends_each_time_goes_on(self):
+        from exp_runtime.music_stream import MusicStream
+        stream = MusicStream()
+        with patch('pygame.mixer.music') as music, patch('exp_runtime.music_stream.time.monotonic') as clock:
+            clock.return_value = 50
+            stream.play(9, 1, lambda music_id: (silent_wav(.5), 0), 0)
+            music.play.reset_mock()
+            for at in range(100):
+                clock.return_value = 50 + at / 10
+                music.get_busy.return_value = at % 5 != 0           # (it ends every half second)
+                stream.update(at * 100, enabled=True, menu_open=False, paused=False)
+            self.assertEqual(music.play.call_count, 20)
+
 
 class MusicCueTests(unittest.TestCase):
     def test_stat_notices_use_explicit_script_sounds_and_do_not_invent_a_cue(self):

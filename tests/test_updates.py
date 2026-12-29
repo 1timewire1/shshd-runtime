@@ -435,7 +435,7 @@ class NativeUpdateTests(unittest.TestCase):
             # the picker's Continue counts no time, as on the other hosts (PLAT-04).
             host.app.skip_elapsed = True
             with patch.object(host.app, 'tick') as tick, self.assertLogs(level='WARNING') as logged:
-                host.request(dict(operation='audio_skipped', texts=['sound: cannot decode'], elapsed=900))
+                host.request(dict(operation='frame', skipped_sounds=['sound: cannot decode'], elapsed=900))
                 host.request(dict(operation='frame', elapsed=20))
             self.assertEqual([call.args for call in tick.call_args_list], [(0,), (20,)])
             self.assertIn('Sound skipped: sound: cannot decode', logged.output[0])

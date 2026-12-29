@@ -412,6 +412,9 @@ class Host:
             # Swift's view and layers as they are (the black screen after a launch, 2026-11-13): a few at launch, one
             # every five seconds, one at each activation change.
             logging.warning('iOS view: %s', json.dumps(message['view_report'], sort_keys=True))
+        for text in message.get('skipped_sounds') or ():
+            # Swift could not play these: silent, as on the other platforms, with a line in the log (audit PLAT-02).
+            logging.warning('Sound skipped: %s', text)
         if 'vibration_available' in message:
             self.backend.vibration_available = message['vibration_available'] is True
         if 'audio_playing' in message:
@@ -459,10 +462,6 @@ class Host:
             self._end_copying()
             logging.warning('iOS host: %s', message['text'])
             self.app.message = message['text']
-        elif operation == 'audio_skipped':
-            # Swift could not play these: silent, as on the other platforms, with a line in the log (audit PLAT-02).
-            for text in message.get('texts', ()):
-                logging.warning('Sound skipped: %s', text)
         elif operation == 'update_result':
             if self.update_future is not None and not self.update_future.done():
                 self.update_future.set_result(message.get('payload'))

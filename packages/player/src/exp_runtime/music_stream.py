@@ -45,6 +45,7 @@ from .content import ContentError
 
 FADE_MS = 1000
 SEEK_WAIT_S = 0.03      # Resume's longest wait in one frame for the held cue's move to its saved position
+LOOP_TRIES = 3          # starts in a row that ended at once before a looping cue is left silent
 CUE_FOLDER_PREFIX = 'shshd-music-'
 STALE_CUE_FOLDER_S = 86400              # a day: another copy of the player may be using a newer one
 
@@ -208,8 +209,11 @@ class MusicStream:
         if self.current is not None and self.stored is None and not self.paused and self._finished():
             self._unload()
         if (self.current is not None and self.current['flag'] and self.stored is None and not self.paused
-                and self.fade is None and self._stopped()):
-            self._loop_again(now)
+                and self.fade is None):
+            if self._stopped():
+                self._loop_again(now)
+            elif 'again' in self.current:
+                self.current.update(ended_early=False, tries=0)     # (it plays after all: _worth_starting)
         if self.current is None and self.pending is not None and not menu_open:
             music_id, flag, opener = self.pending
             self.pending = None
@@ -333,6 +337,7 @@ class MusicStream:
             self._unload()
             return
         current.update(start=position, played=0)
+        self._try_afresh()
         self.paused, self.clock = False, now
 
     def _preseek(self):
@@ -381,6 +386,8 @@ class MusicStream:
 
     def _pause_stream(self, pause):
         self.paused = pause
+        if not pause:
+            self._try_afresh()
         try:
             pygame.pause_music(pause)
         except pygame.error as error:
@@ -410,13 +417,39 @@ class MusicStream:
         except pygame.error:
             return False
 
+    def _try_afresh(self):
+        """A looping cue given up may be started again: the player came back to it."""
+        for key in ('again', 'tries', 'ended_early') if self.current is not None else ():
+            self.current.pop(key, None)
+
+    @staticmethod
+    def _worth_starting(current):
+        """Whether to start the ended loop now. By the real clock: a host's own can stand still between two tries (audit FXT-1)."""
+        now, length = time.monotonic(), (current['loop']['length'] if current.get('loop') is not None else current['length']) or 2
+        last = current.get('again')
+        if last is not None and now - last < min(1, length / 2):
+            current['ended_early'] = True
+            return False
+        early, current['ended_early'] = current.get('ended_early'), False
+        current['tries'] = current.get('tries', 0) + 1 if early else 0
+        if current['tries'] >= LOOP_TRIES:
+            if current['tries'] == LOOP_TRIES:
+                logging.warning('Music %s cannot be kept playing: silent until the next song, or the next return to it', current['id'])
+            current['ended_early'] = True               # (so it stays given up)
+            return False
+        current['again'] = now
+        return True
+
     looped_again = 0        # how many times a looping cue had to be started again (the log names the first)
 
     def _loop_again(self, now):
         """A looping cue the mixer let end: started again from where its loop starts. Android's SDL_mixer played the
         word grid's 72 s MP3 (8201, `loops=-1`) once and fell silent (the owner's g54, 2026-10-29); the desktop's
-        repeats it. An intro's loop starts after the intro; any other cue at 0."""
+        repeats it. An intro's loop starts after the intro; any other cue at 0. One that ends as soon as it is started can't
+        be played (a song the iPad doesn't read, a call): tried again a second later, then left silent (`_worth_starting`)."""
         current = self.current
+        if not self._worth_starting(current):
+            return
         if not self.looped_again and current.get('loops_in_mixer', True):
             logging.warning('Music %s stopped while looping; started again', current['id'])
         self.looped_again += 1

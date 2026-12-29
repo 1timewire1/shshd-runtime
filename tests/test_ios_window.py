@@ -130,6 +130,15 @@ class IosWindowTests(unittest.TestCase):
         self.assertIn('didReceiveMemoryWarningNotification', swift)
         self.assertIn('"operation": "memory"', swift)
 
+    def test_a_sound_that_cannot_play_never_holds_a_frame_back(self):
+        """What Swift skipped goes along with its next request: as one of its own it went before every frame (audit FXT-1)."""
+        swift = (Path(__file__).resolve().parents[1] / 'ios' / 'EXPRuntime' / 'EXPRuntimeApp.swift').read_text('utf-8')
+        self.assertIn('body["skipped_sounds"] = skippedSounds', swift)
+        self.assertNotIn('audio_skipped', swift)
+        with self.assertLogs(level='WARNING') as logged:
+            self.host().request(dict(operation='frame', elapsed=16, skipped_sounds=['music_play: Music has not been loaded']))
+        self.assertIn('Sound skipped: music_play', logged.output[0])
+
     def test_the_hd_menus_draw_at_the_screens_resolution(self):
         """The window is the view's pixel size (Swift's first frame sends it): the HD menus' layers are 2x where the
         frame is shown well over its 768 x 1024 points (a Retina iPad, either way up; a phone), 1x where it is not."""

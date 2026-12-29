@@ -633,6 +633,7 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
     private var displayLink: CADisplayLink?
     private var events: [[String: Any]] = []
     private var requests: [[String: Any]] = []
+    private var skippedSounds: [String] = []        // what couldn't be played, for the log: sent with the next request
     private var working = false
     private var started = false             // the first request has gone (with the canvas's size)
     private var running = true
@@ -810,6 +811,7 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
         var body = operation.merging(["audio_playing": audio.playing, "audio_positions": audio.positions,
                                       "vibration_available": NativeVibration.available]) { _, value in value }
         body["timing"] = ["engine_ms": engineMs, "render_ms": renderMs]
+        if !skippedSounds.isEmpty { body["skipped_sounds"] = skippedSounds; skippedSounds.removeAll() }
         body["now"] = now * 1000         // the touches' clock (their `time`), for momentum.py
         frameCount += 1
         if firstFrameAt == nil { firstFrameAt = now }
@@ -911,7 +913,9 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
                         let skipped = self.audio.performEach(result["audio"] as? [[String: Any]] ?? [])
                         if let first = skipped.first {
                             if self.verifying { throw CanvasError(message: first) }
-                            self.requests.append(["operation": "audio_skipped", "texts": skipped])
+                            // (never a request of its own: those go before any frame, and a song asked for again each
+                            // time held the time and the taps back for good. Audit FXT-1)
+                            self.skippedSounds = Array((self.skippedSounds + skipped).suffix(20))
                         }
                         if result["verify_menu_audio"] as? Bool == true { try self.audio.verifyMenuPlaying() }
                         if result["verify_click_audio"] as? Bool == true { try self.audio.verifySoundPlaying() }
