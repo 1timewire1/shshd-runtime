@@ -63,6 +63,14 @@ BRACKET_PACKS = frozenset({31000, 31100, 31200})
 ROUND_LINE_PACKS = frozenset({31500, 31900})
 ROUND_LINE = re.compile(r'I searched (?:(?:the )?[A-Z0-9][^,!?]*?|the [a-z]{8,}|(?:my|our) [^,.!?]{1,40}?)(?: and found the [^!?]+)?\.')
 EITHER_BRACKET_PACKS = frozenset({31700})
+# '07's Chapter 1 captions (a time and a place, 1.1 to 1.3), by checksum: shown as the next message's time badge
+# (tools/translate/brew.py's caption_badge), so never as a line, which held the three at 95% (the walks, 2026-12-29).
+CAPTIONS = frozenset({
+    0x02f9a3a5, 0x051a2f95, 0x0f99a7f9, 0x10eb3c58, 0x1e14952b, 0x2030cd43, 0x229a0aec, 0x24db7c0b, 0x279cc875,
+    0x3305d0e3, 0x3c2d9a35, 0x4377daef, 0x4876d5d9, 0x49aae425, 0x4f2d9365, 0x564d7906, 0x58615f58, 0x7c1b593f,
+    0x81c854c5, 0x8387a6da, 0x8dda43d3, 0x9aacfe32, 0xa833785f, 0xacd934ee, 0xad051c7c, 0xbb96912c, 0xc260cd4f,
+    0xcf9159e6, 0xd9af07f5, 0xdbb43b34, 0xde0ed71b, 0xde8b0671, 0xef837ec5, 0xf2438aad, 0xf784c724,
+})
 # Fall '06 and Surviving Hollywood, calendar sims that build much of their text while playing (ROADMAP 3.66): their scripts
 # hand the pass format templates (`%s seems to be trying to get my attention.`, filled in as shown) and pieces of other lines
 # cut from inside them (`es and gentlemen!`, `, right?`), which never show as written. Only a text that reads as a whole
@@ -240,6 +248,13 @@ class _Script:
                     return out.decode('latin-1')
                 out.append(byte)
         return None
+
+    def bracketed(self):
+        """Every text in the script's data that is wholly in brackets, without them."""
+        p = self.program
+        raw = b''.join(struct.pack(f'>{len(words)}H', *(word & 0xFFFF for word in words)) + b'\0\0'
+                       for words in (p.main_words, p.extra_words))
+        return {text.decode('latin-1') for text in BRACKETED.findall(raw)}
 
     def scan(self):
         """Pass over the script again while a jump back to code already passed carries it a stack it hadn't (ROADMAP
@@ -427,6 +442,7 @@ class _Script:
         return texts
 
 
+BRACKETED = re.compile(rb'(?:(?<=\0)|^)\(([^\0]+)\)(?=\0)')
 MIXED_PART = re.compile(r'\s*(?:"([^"]*)"|\(([^()]*)\))\s*')
 
 
@@ -596,6 +612,11 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
         lines = {text for text in lines if not ROUND_LINE.fullmatch(text)}
     if bracketed:
         twins = {text for text in lines if text[:1] == '(' and text[-1:] == ')' and text[1:-1] in lines}
+        if bracketed == 'bare' and not built:       # (a sim's say isn't followed that closely)
+            # The table that drops the brackets (brew.py) has every bracketed text of the data, a mini-game's captions
+            # and an event's title too (`(Grab!)`): one no line call says never shows bare either (the walks, 2026-12-29).
+            for script in scripts.values():
+                lines -= {text for text in script.bracketed() if f'({text})' not in lines}
         lines -= twins | ({text[1:-1] for text in twins} if bracketed == 'either' else set())
     if built:
         lines = {text for text in lines if text == '' or _whole(text)}      # ('': a message panel's key)
@@ -605,7 +626,10 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
         lines = {piece for text in lines for part in shown_parts(text) for piece in split_long(part)}
         aliases = {(crc32((text + '..').encode('utf-8')), crc32(text.encode('utf-8'))) for text in lines
                    if len(text) <= OPENER_DOTS and text.endswith('.') and not text.endswith('..')}
-    return Count(frozenset(crc32(text.encode('utf-8')) for text in lines),
+    lines = {crc32(text.encode('utf-8')) for text in lines}
+    if paged:
+        lines -= CAPTIONS
+    return Count(frozenset(lines),
                  frozenset(crc32(PICKED_SALT + answer.encode('utf-8')) for answer in answers), frozenset(aliases))
 
 

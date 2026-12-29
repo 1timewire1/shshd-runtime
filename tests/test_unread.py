@@ -340,6 +340,22 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(len(self.lines_of('(Aside.)', 'Aside.').lines), 2)              # (any other story: both)
         self.assertEqual([unread.bracket_rule(p) for p in (31100, 31700, 101)], ['bare', 'either', None])
 
+    def test_a_bracketed_text_never_said_doesnt_count_bare(self):
+        # brew.py's table that drops the brackets holds every bracketed text, a mini-game's captions too: `Grab!` counted
+        # though no line call says `(Grab!)` (2026-12-29)
+        words, (caption, bare, said, said_bare) = text_words('(Grab!)', 'Grab!', '(He nods.)', 'He nods.')
+        programs = {25001: program(*host_call(13, bare, 0), *host_call(13, said, 0), *host_call(13, said_bare, 0), 0x33,
+                                   words=words)}
+        self.assertEqual(unread.count_programs(programs, bracketed='bare').lines, {line('He nods.')})
+        self.assertEqual(unread.count_programs(programs, bracketed='bare', built=True).lines, {line('Grab!'), line('He nods.')})
+
+    def test_chapter_ones_captions_arent_lines(self):
+        from unittest import mock
+        with mock.patch.object(unread, 'CAPTIONS', frozenset({line('Monday, at noon: Outside.')})):
+            texts = ('Monday, at noon: Outside.', 'Monday, at noon, it rained.')
+            self.assertEqual(self.lines_of(*texts, paged=True).lines, {line(texts[1])})
+            self.assertEqual(len(self.lines_of(*texts).lines), 2)       # (another game's: both)
+
     def test_a_brew_line_of_speech_and_asides_counts_as_its_parts(self):
         # brew.py's shown_parts: `"What?!" (Is she for real?)` is shown as the speech, then the aside as a thought
         count = self.lines_of('"What?!" (Is she for real?)', '(Whispers.) "Calm down."', paged=True)
