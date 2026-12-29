@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -119,6 +120,16 @@ class FilesInUse(unittest.TestCase):
         app.game = None
         app.start(resume=True)
         self.assertTrue(path.with_name(path.name + '.corrupt').exists())
+
+    @unittest.skipUnless(DESKTOP, 'desktop extra is not installed')
+    def test_all_episodes_does_not_open_as_new(self):
+        # (It keeps a menu state of its own for each game, and a star tapped there saves the whole file: audit NEW-5.)
+        from exp_runtime.desktop_app_hd import AllEpisodesList
+        library, _, _ = self.played()
+        app = SimpleNamespace(library_path=lambda game: library.directory if game == 'shs' else self.root / 'none',
+                              settings=AppSettings(self.root / 'settings.json'))
+        with held('player.json'), self.assertLogs(level='WARNING'), self.assertRaises(FileInUse):
+            AllEpisodesList(app, None)
 
     @unittest.skipUnless(DESKTOP, 'desktop extra is not installed')
     def test_the_app_goes_to_the_game_chooser_and_says_why(self):
