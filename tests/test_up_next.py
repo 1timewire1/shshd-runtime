@@ -324,5 +324,20 @@ class ApplicationTests(Shelf):
         self.assertEqual(SWITCH_LABELS['up_next'], 'Up Next')
 
 
+class NoPictureTests(unittest.TestCase):
+    def test_an_episode_without_a_picture_gets_a_play_mark(self):
+        from exp_runtime.desktop_hd_menu import HdMenuWindows
+        side = up_next.PICTURE_POINTS * S
+
+        def middle(result, done=True):
+            row = UpNext(None, {}, 'Part 2')
+            row._job = SimpleNamespace(done=lambda: done, result=lambda: result)
+            layer = pygame.Surface((side, side))
+            HdMenuWindows.draw_up_next_picture(SimpleNamespace(up_next=row), layer, 0, up_next.PICTURE_POINTS / 2, (0, 90, 200))
+            return tuple(layer.get_at((side // 2, side // 2)))[:3]
+        self.assertEqual(middle(None), (0, 90, 200))
+        self.assertEqual(middle(None, done=False), (0, 0, 0))               # (still being made: the edge alone)
+
+
 if __name__ == '__main__':
     unittest.main()

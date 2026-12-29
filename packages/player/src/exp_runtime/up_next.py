@@ -207,6 +207,11 @@ class UpNext:
         """Whether the picture is shown in full, or there is none."""
         return self._job is not None and self._job.done() and (self._job.result() is None or self._alpha() >= 255)
 
+    @property
+    def pictureless(self):
+        """Whether it is known to have no picture (a Creator episode without a background, say)."""
+        return self._job is not None and self._job.done() and self._job.result() is None
+
     def _alpha(self):
         if self._shown is None:
             return 0

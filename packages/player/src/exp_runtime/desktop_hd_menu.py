@@ -283,10 +283,16 @@ class HdMenuWindows(HdUi):
         self.hits.append((pygame.Rect(left + 6, y, CARD_W - 12, row.height), ('item', row.action.id)))
 
     def draw_up_next_picture(self, layer, x, middle, edge):
-        """Its picture `x` points in, centred on `middle`, with a thin edge: the edge alone until the picture is made."""
+        """Its picture `x` points in, centred on `middle`, with a thin edge: the edge alone until the picture is made, a play mark
+        in an episode that has none."""
         side = PICTURE_POINTS * S
         box = pygame.Rect(round(x * S), round((middle - PICTURE_POINTS / 2) * S), side, side)
         self.up_next.draw_picture(layer, box)
+        if self.up_next.pictureless:
+            mark = pygame.Surface((side * 2, side * 2), pygame.SRCALPHA)        # (twice the size, for smooth sides)
+            pygame.draw.polygon(mark, edge, [(round(side * across * 2), round(side * down * 2))
+                                             for across, down in ((.37, .3), (.37, .7), (.7, .5))])
+            layer.blit(pygame.transform.smoothscale(mark, (side, side)), box)
         pygame.draw.rect(layer, edge, box, S)
 
     def draw_buttons(self, layer, g, top, pressed):

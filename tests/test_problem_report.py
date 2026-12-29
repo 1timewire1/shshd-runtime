@@ -88,7 +88,8 @@ class ContentsTests(unittest.TestCase):
         self.assertNotIn('picture', report)
 
     def test_names_are_told_by_how_they_stand_never_as_they_are(self):
-        table = {'$USR': 'Pat', '$ZOE': 'Zoe', '$Emily': 'Zoë Ann', '$Pronoun': 'she', '$BREW_x': 'Kim', '$PIN': '4711', '$Q': 'Q', '$N': ''}
+        table = {'$USR': 'Pat', '$ZOE': 'Zoe', '$Emily': 'Zoë Ann', '$Pronoun': 'she', '$BREW_x': 'Kim', '$PIN': '4711', '$Q': 'Q', '$N': '',
+                 '{quest 5.1 title 1}': 'Find Beth'}
         names = problem_report.typed_names(SimpleNamespace(names=table, name_sets={}), ())
         told = problem_report.names_told(table, names)
         self.assertEqual(told, ['$Emily typed, characters: 7, not only plain letters', '$N empty', '$PIN typed, characters: 4',

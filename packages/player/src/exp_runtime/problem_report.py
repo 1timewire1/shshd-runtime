@@ -95,6 +95,8 @@ def names_told(table, names):
     anything the player may have typed (`names`: typed_names') only its length and whether it has more than plain letters."""
     told = []
     for key, value in sorted((table or {}).items()):
+        if not key.startswith('$'):
+            continue                                    # (a case journal's entries)
         value = value.strip() if isinstance(value, str) else ''
         if value in names:
             plain = value.isascii() and value.isalpha()
