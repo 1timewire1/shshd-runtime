@@ -648,7 +648,11 @@ keeps the app shut.
 - A saved dialogue page whose end differs from today's layout is laid out again from its read offset, in every game. It used
   to be refused where no Story UI skin existed. Speaker name fonts are still checked strictly.
 - Packed saves (the tree's scenes, Undo's, replays') are read by `read_packed_save`, which turns every kind of damage into
-  `SaveError`. A tree file that can't be read becomes `<name>.corrupt`.
+  `SaveError`. A damaged tree file becomes `<name>.corrupt`.
+- **A file that can't be read just now is not a damaged one** (`reading.read_patiently`: tried for half a second; another program
+  holds it, its drive is offline). `player.json`, a save and a story's tree raise `FileInUse`: the game isn't opened (back to the
+  game chooser), or Continue says so, and nothing is written over the file or set aside. `settings.json`: the defaults for that
+  run, never written (audit WIP-1 to WIP-4).
 - `ended: true` (an optional top-level key, only at the end of a story that never loaded a second script) lets
   `episode_ended`, `resume_path` and `has_saved_game` tell such an end from a first script that halted before any input.
   Without the key, a `finished` save that has a History counts as ended. v1.2.2 ignores it. `ended_saves.json`'s entries end
