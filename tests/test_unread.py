@@ -386,6 +386,12 @@ class ProgressTests(unittest.TestCase):
             self.assertEqual(self.lines_of(*texts, paged=True).lines, {line(texts[1])})
             self.assertEqual(len(self.lines_of(*texts).lines), 2)       # (another game's: both)
 
+    def test_a_text_named_as_never_shown_isnt_counted(self):
+        # SHS '11: `FLIP` stands where a speaker's number points
+        self.assertEqual(self.lines_of('FLIP', 'Hello.', unshown=frozenset({line('FLIP')})).lines, {line('Hello.')})
+        self.assertEqual(len(self.lines_of('FLIP', 'Hello.').lines), 2)
+        self.assertEqual(unread.UNSHOWN, {31600: {line(t) for t in ('Do a flip!', 'FLIP', 'Take it easy!')}})
+
     def test_a_brew_line_of_speech_and_asides_counts_as_its_parts(self):
         # brew.py's shown_parts: `"What?!" (Is she for real?)` is shown as the speech, then the aside as a thought
         count = self.lines_of('"What?!" (Is she for real?)', '(Whispers.) "Calm down."', paged=True)

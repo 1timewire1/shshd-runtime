@@ -77,6 +77,9 @@ CAPTIONS = frozenset({
     0x81c854c5, 0x8387a6da, 0x8dda43d3, 0x9aacfe32, 0xa833785f, 0xacd934ee, 0xad051c7c, 0xbb96912c, 0xc260cd4f,
     0xcf9159e6, 0xd9af07f5, 0xdbb43b34, 0xde0ed71b, 0xde8b0671, 0xef837ec5, 0xf2438aad, 0xf784c724,
 })
+# SHS '11 (31600), by checksum: whole texts whose address is also a speaker's number (32, 37, 38), which its say routine
+# passes in the same place as a text: never shown, in Foreign Exchange and Lost Recipe (the walks, 2026-12-29).
+UNSHOWN = {31600: frozenset({0x553e41c4, 0x67c8f2b9, 0xac6b09e1})}
 # Fall '06 and Surviving Hollywood, calendar sims that build much of their text while playing (ROADMAP 3.66): their scripts
 # hand the pass format templates (`%s seems to be trying to get my attention.`, filled in as shown) and pieces of other lines
 # cut from inside them (`es and gentlemen!`, `, right?`), which never show as written. Only a text that reads as a whole
@@ -588,12 +591,14 @@ def unscheduled(scripts):
     return set(scripts) - reached
 
 
-def count_programs(programs, paged=False, built=False, bracketed=None, split=None, rounds=False):
+def count_programs(programs, paged=False, built=False, bracketed=None, split=None, rounds=False,
+                   unshown=frozenset()):
     """The Count of an episode's scripts ({id: KiwiProgram}); `paged`: a BREW story's, its long lines split as it shows
     them (PAGED_PACKS); `built`: a calendar sim's, only its whole lines (BUILT_PACKS, _whole); `bracketed`: 'bare' for a
     story that shows its bracketed lines bare (BRACKET_PACKS), 'either' for one that may show them either way
     (EITHER_BRACKET_PACKS); `split`: a split episode's record (episode_split.py), whose pack menus it passes unseen;
-    `rounds`: a story whose rounds' stand-in lines aren't counted (ROUND_LINE_PACKS)."""
+    `rounds`: a story whose rounds' stand-in lines aren't counted (ROUND_LINE_PACKS); `unshown`: checksums of
+    texts taken for lines that no player sees (UNSHOWN)."""
     lines, answers = set(), set()
     # A split episode plays only its own scripts (`scripts`: loading another ends it) after answering its pack's menus for
     # the player, the lines before them passed unseen (runtime._split_prelude). Neither those menus' answers nor a script
@@ -658,6 +663,7 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
     lines = {crc32(text.encode('utf-8')) for text in lines}
     if paged:
         lines -= CAPTIONS
+    lines -= unshown
     return Count(frozenset(lines),
                  frozenset(crc32(PICKED_SALT + answer.encode('utf-8')) for answer in answers), frozenset(aliases))
 
@@ -841,7 +847,8 @@ def measure(library, record):
         from .runtime import split_of
         resources = library.open_episode(record['id'])
         found = count_programs(resources.programs, paged=pack in PAGED_PACKS, built=pack in BUILT_PACKS,
-                               bracketed=bracket_rule(pack), split=split_of(resources), rounds=pack in ROUND_LINE_PACKS)
+                               bracketed=bracket_rule(pack), split=split_of(resources), rounds=pack in ROUND_LINE_PACKS,
+                               unshown=UNSHOWN.get(pack, frozenset()))
     except Exception as error:      # (a damaged or missing file: no mark)
         logging.warning('Unread: %s not counted: %s', record.get('name'), error)
         found = Count(frozenset(), frozenset())         # (held, so it isn't tried over and over, but never kept)
