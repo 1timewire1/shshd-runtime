@@ -21,6 +21,7 @@ episodes take a season from SHS's pack numbering (pack 1001 is not a season here
 import re
 
 from ..episode_catalog import basename
+from ..creator_series import created_rows
 from ..episode_index import USER_CREATED_LABEL, PickerRow, build_chronological_rows, episode_label, sort_key, title_case
 
 VOLUME_ONE = 'VOLUME ONE'
@@ -289,8 +290,11 @@ def build_rows(records, catalog, *, bundled=lambda record: False):
     """Rows of episodes, one per category: the volumes in order, then Side Stories and Premium Content. Categories
     naming the same volume share a row ("Season 13" for the Volume 13 set, "Volume 13" for its Perfect Getaway
     interlude), under the label of the row's earliest episode."""
-    rows = {}
+    rows, created = {}, []
     for record in records:
+        if record.get('category') == USER_CREATED_LABEL:
+            created.append(record)          # shshd-runtime: last, a named series in a row of its own (creator_series.py)
+            continue
         title = title_case(category(record, catalog, bundled=bundled))
         number = volume_number(title)
         key = f'volume {number}' if number is not None else title.casefold()
@@ -301,14 +305,12 @@ def build_rows(records, catalog, *, bundled=lambda record: False):
         number = volume_number(row.title)
         if number is not None:
             return 0, number, ''
-        if title == USER_CREATED_LABEL.casefold():
-            return 3, 0, ''                 # shshd-runtime: the Creator's episodes, last
         return (1, TRAILING.index(title), '') if title in TRAILING else (2, 0, title)
     result = []
     for key, members in rows.items():
         members.sort(key=lambda member: released(member[0]))
         result.append(PickerRow(f'category:{key}', members[0][1], tuple(record for record, _ in members)))
-    return sorted(result, key=order)
+    return sorted(result, key=order) + created_rows(created, f'category:{USER_CREATED_LABEL.casefold()}')
 
 
 def category_labels(records, catalog, *, bundled=lambda record: False):

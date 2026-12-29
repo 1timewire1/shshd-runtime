@@ -6,7 +6,9 @@ Story Order. Surviving Hollywood and the Xbox 360 prototype offer none (owner).
 
 An episode with a place in its order has a next one even where it is never offered itself (a vote package, a set sold again
 after its episodes, a Clique Story): it was picked out of turn, so what follows is the first one after its place not
-finished yet. One with no place (a demo, a Creator story) has none.
+finished yet. One with no place (a demo) has none.
+
+An episode made in the Creator goes by its series: the next part, by episode number (creator_series.py; owner, 2026-12-28).
 """
 from io import BytesIO
 import logging
@@ -15,7 +17,9 @@ from . import graphics as pygame
 from . import motion
 from .backdrop_slices import pan_box
 from .content import ContentError
+from .creator_series import next_part
 from .episode_dates import REDUNDANT_BUNDLES, VOTE_PACKAGES
+from .episode_index import USER_CREATED_LABEL
 from .episode_picker import PickerModel
 from .episode_sorting import READING
 from .hd_scale import S
@@ -108,6 +112,8 @@ def next_episode(library, record, keep, *, view=None, finished=frozenset()):
     """The record of the episode to offer after `record`, or None: `keep` which episodes the open game's lists hold,
     `finished` the ids played to their end (Application.finished_ids). A set is passed over where the library has all its
     stories apart, and so are the stories of the pack just finished."""
+    if record.get('category') == USER_CREATED_LABEL:
+        return next_part([r for r in library.episodes if keep(r)], record)
     found = order(library, keep, view)
     if found is None:
         return None

@@ -1377,8 +1377,9 @@ def compile_details(project: Project, *, language=None, start=None, include_proj
     record['library'] = ''  # Never distribute the author's private library path.
     for asset in record['assets']:
         if asset['data'] is not None: asset['data'] = '@resource'
+    series = dict(series=project.series.strip()) if project.series.strip() else {}      # (kept without the project too)
     resources[AUTHORING_RESOURCE] = AUTHORING_MAGIC + json.dumps(dict(
-        format='exp-runtime-authored', version=1, project=record if include_project else None,
+        format='exp-runtime-authored', version=1, project=record if include_project else None, **series,
         locations=locations, variables=variables, shared_variables=shared,
         characters={key: value for key, value in characters.items() if isinstance(key, str)}),
         ensure_ascii=True, separators=(',', ':')).encode()

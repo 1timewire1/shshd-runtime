@@ -926,11 +926,12 @@ episode's title. A tap starts it, or continues its save, paused as the picker's 
 
 - **Order.** SHS's and CoD's own episodes by Reading Order, side stories in their places; an add-on game by its Episodes On
   Demand list, High School Story by Story Order. An episode the library lacks is passed over, a set held story by story too, and
-  the stories of a pack just finished. Surviving Hollywood and the Xbox 360 prototype have none.
+  the stories of a pack just finished. A Creator episode goes by its series, the episodes of its pack in episode order
+  (`creator_series.py`, [CREATOR.md](CREATOR.md#a-series)). Surviving Hollywood and the Xbox 360 prototype have none.
 - **Never offered:** vote packages, sets sold again after their episodes, '08's quizzes, '07's M.A.S.H. packs, New Rules' Train
   That Brain!, and High School Story's Dates, Events and Clique Stories. After one of them the row is the first episode past
-  its place **not finished yet** (after any other it is the next one, finished or not). Demos, Lite versions, High School
-  Story's Extras and Creator stories have no place in an order, so no row; nor has the last episode, or a mini-game replay.
+  its place **not finished yet** (after any other it is the next one, finished or not). Demos, Lite versions and High
+  School Story's Extras have no place in an order, so no row; nor has the last episode, or a mini-game replay.
 - **Picture.** The scene behind the next episode's title card: the episode runs unseen to that card on the hints' worker
   (`title_card_picture`, about 0.1 s on a PC) once the window has opened, and the picture fades in. One with no such card shows
   the scene it opens on; an unreadable one costs only the picture.

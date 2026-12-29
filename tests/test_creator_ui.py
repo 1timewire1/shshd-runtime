@@ -340,6 +340,35 @@ class CreatorExpandedUITests(unittest.TestCase):
         finally:
             editor.dirty = False; editor.close()
 
+    def test_continue_a_series_takes_an_earlier_parts_numbers_and_name(self):
+        from exp_runtime.creator import compile_project
+        from exp_runtime.creator.model import Project, save_project
+        from exp_runtime.creator.ui import Editor, QFileDialog, QMessageBox
+        editor = Editor(Project(title='Next', pack_id=17000), discover_library=False)
+        first = Project(title='First', pack_id=14321, episode_id=3, series='Night School')
+        with tempfile.TemporaryDirectory() as directory:
+            saved, exported, other = (Path(directory) / name for name in ('a.expproj', 'a.exp', 'cod.expproj'))
+            save_project(first, saved)
+            exported.write_bytes(compile_project(first))
+            save_project(Project(pack_id=14000, game='cod'), other)
+            numbers = lambda: (editor.project.pack_id, editor.project.episode_id, editor.project.series, editor.project.title)
+            try:
+                for path in (saved, exported):
+                    with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(path), '')):
+                        editor.continue_series()
+                    self.assertEqual(numbers(), (14321, 4, 'Night School', 'Next'))
+                    self.assertEqual(editor.series.text(), 'Night School')
+                    editor.undo()
+                    self.assertEqual(numbers(), (17000, 1, '', 'Next'))
+                    self.assertEqual(editor.series.text(), '')
+                with (patch.object(QFileDialog, 'getOpenFileName', return_value=(str(other), '')),
+                      patch.object(QMessageBox, 'warning') as shown):
+                    editor.continue_series()
+                    self.assertIn('same game', shown.call_args.args[2])
+                self.assertEqual(numbers(), (17000, 1, '', 'Next'))
+            finally:
+                editor.dirty = False; editor.close()
+
     def test_autosave_copy_paste_layout_and_search_preserve_work(self):
         from exp_runtime.creator.ui import Editor
         from exp_runtime.creator.editing import Recovery

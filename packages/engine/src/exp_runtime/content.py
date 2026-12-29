@@ -164,7 +164,7 @@ def authored_fields(archive, record):
     """shshd-runtime (owner, 2026-11-17): an episode made in the Creator carries its authoring record (resource 2,
     authored.py, written by every export), and is listed under User-Created Episodes rather than falling back to
     Premium Content. A translation's own category (legacy_fields) comes first: some translators build through the
-    Creator's compiler. Returns {category} or {}."""
+    Creator's compiler. Returns {category[, series]} or {}; `series`: its series' name (creator_series.py)."""
     if record.get('category') or record.get('legacy'):
         return {}
     from .authored import authoring_record
@@ -173,7 +173,11 @@ def authored_fields(archive, record):
         found = authoring_record(archive)
     except ContentError:
         found = None                    # (a damaged authoring record: it plays as before, filed as before)
-    return {'category': USER_CREATED_LABEL} if found is not None else {}
+    if found is None:
+        return {}
+    from .creator_series import series_name
+    name = series_name(found.get('series'))
+    return {'category': USER_CREATED_LABEL, **({'series': name} if name else {})}
 
 
 def _following(record, old, own=False):
@@ -954,6 +958,7 @@ class ContentLibrary:
                     or ('ipa_member' if self.kind == 'apk' else 'apk_member') in record
                     or ('builtin' in record and (record['builtin'] != GAMES[self.game_id].BUILTIN or 'file' not in record))
                     or not isinstance(record.get('legacy', ''), str) or not isinstance(record.get('category', ''), str)
+                    or not isinstance(record.get('series', ''), str)
                     or type(record.get('order', 0)) not in (int, float)
                     or not isinstance(record.get('aliases', []), list)
                     or not all(isinstance(alias, str) for alias in record.get('aliases', []))

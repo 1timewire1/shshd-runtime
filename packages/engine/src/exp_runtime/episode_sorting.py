@@ -8,6 +8,7 @@ Rows are episode_index.PickerRow, as the other lists' are; the picker model buil
 from bisect import bisect_right
 import re
 
+from .creator_series import created_rows
 from .episode_index import PickerRow, USER_CREATED_LABEL, sort_key
 
 CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES, UNREAD = ('categories', 'az', 'recent', 'reading', 'trophies',
@@ -165,7 +166,8 @@ def reading_order_rows(records, release_dates, *, order=None, storylines=None, r
     else:
         extras = [('extra:legacy', legacy_label, legacy)]
     for key, title, episodes in (('extra:bundles', mega_label, bundles), *extras,
-                                 ('extra:unknown', unknown_label, unknown), ('extra:created', created_label, created)):
+                                 ('extra:unknown', unknown_label, unknown)):
         if episodes:
             result.append(PickerRow(key, title, tuple(sorted(episodes, key=sort_key))))
+    result += created_rows(created, 'extra:created', created_label)
     return result, away

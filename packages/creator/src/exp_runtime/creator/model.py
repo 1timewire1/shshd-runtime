@@ -11,6 +11,7 @@ import secrets
 import tempfile
 import wave
 
+from exp_runtime.creator_series import MOST as SERIES_NAME_MOST, SHARED_PACKS
 from exp_runtime.exp import ContentError
 
 FORMAT = 'exp-runtime-project'
@@ -167,6 +168,20 @@ def new_project(**fields):
     return Project(**fields)
 
 
+def continue_series(project, earlier):
+    """`project` made the part after `earlier` (another project, or an export read back): its pack number, the next episode
+    number, and its series' name where it has one."""
+    if earlier.game != project.game:
+        raise ProjectError('Both episodes of a series are for the same game, and that one is for the other')
+    if earlier.pack_id in SHARED_PACKS:
+        raise ProjectError(f'"{earlier.title}" still has pack {earlier.pack_id}, which every project had before v1.2.3. '
+                           'Give it a pack number of its own, export it again, then continue it')
+    if earlier.episode_id >= 32767:
+        raise ProjectError('That episode has the last episode number there is')
+    project.pack_id, project.episode_id = earlier.pack_id, earlier.episode_id + 1
+    project.series = earlier.series or project.series
+
+
 @dataclass
 class Project:
     title: str = 'Untitled episode'
@@ -199,6 +214,10 @@ class Project:
     description: str = ''
     # shshd-runtime: what the episode cost where it was first sold, as its info card shows it ('' for none: resource 8).
     price: str = ''
+    # shshd-runtime: the name of the series the episode is a part of ('' for none: ROADMAP 3.87). A series is the episodes that
+    # share `pack_id`, in `episode_id` order (exp_runtime.creator_series): the player lists them under this name and offers
+    # each part after the one before it.
+    series: str = ''
     # shshd-runtime: the stats the quest journal shows above its quests (presentation `journal`), each {label, key, prefix}:
     # a property of owner 0 (a Score / property node keeps it), `$` before Money (owner, 2026-11-17).
     journal: list[dict] = field(default_factory=list)
@@ -366,6 +385,9 @@ def validate_structure(project: Project):
     _string(project.price, 'episode price', 40)
     if '\n' in project.price:
         raise ProjectError('Invalid episode price')
+    _string(project.series, 'series name', SERIES_NAME_MOST)
+    if '\n' in project.series:
+        raise ProjectError('Invalid series name')
     if not isinstance(project.nodes, list) or not 1 <= len(project.nodes) <= 20000:
         raise ProjectError('A project needs between 1 and 20000 nodes')
     ids = set()
@@ -589,6 +611,7 @@ def project_from_record(data):
         data.setdefault('episode_version', None)
         data.setdefault('description', '')
         data.setdefault('price', '')
+        data.setdefault('series', '')
         data.setdefault('journal', [])
         data.setdefault('optional_art', {})
         data.setdefault('calendars', [])

@@ -324,8 +324,11 @@ def build_rows(records, variants, catalog, *, mega_label='Mega Packs', novel_lab
         label = title_case(label.strip())
         return ALIASES.get(label.casefold(), label)
 
-    rows = {}
+    rows, created = {}, []
     for record in records:
+        if record.get('category') == USER_CREATED_LABEL:
+            created.append(record)              # shshd-runtime: last, a named series in a row of its own
+            continue
         label = clean(episode_category(record, variants[record['id']], catalog, mega_label=mega_label,
                                        novel_label=novel_label, bundled=bundled))
         rows.setdefault(label.casefold(), [label, []])[1].append(record)
@@ -344,10 +347,10 @@ def build_rows(records, variants, catalog, *, mega_label='Mega Packs', novel_lab
             rows.setdefault(title.casefold(), [title, []])[1].extend(moved)
     result = [PickerRow(f'category:{key}', label, tuple(sorted(episodes, key=sort_key)))
               for key, (label, episodes) in rows.items() if episodes]
-    result.sort(key=lambda row: (row.title.casefold() == USER_CREATED_LABEL.casefold(),
-                                 row.title.casefold() != mega_label.casefold(), row.title.casefold() in GENERIC,
+    result.sort(key=lambda row: (row.title.casefold() != mega_label.casefold(), row.title.casefold() in GENERIC,
                                  sort_key(row.episodes[0])))
-    return result
+    from .creator_series import created_rows
+    return result + created_rows(created, f'category:{USER_CREATED_LABEL.casefold()}')
 
 
 def category_labels(records, variants, catalog, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
@@ -410,7 +413,8 @@ def build_chronological_rows(records, release_dates, *, redundant_bundles=(), vo
     if unknown:
         result.append(PickerRow('extra:unknown', unknown_label, tuple(sorted(unknown, key=sort_key))))
     if created:
-        result.append(PickerRow('extra:created', created_label, tuple(sorted(created, key=sort_key))))
+        from .creator_series import created_rows
+        result += created_rows(created, 'extra:created', created_label)
     return result
 
 

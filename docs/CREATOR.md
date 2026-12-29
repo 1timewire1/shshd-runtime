@@ -349,6 +349,20 @@ same pack and their own episode numbers. Projects made before v1.2.3 were all pa
 keep their numbers; change the pack before sharing one with a Version. MCP's `project_create` picks a number the same way
 when it is given none.
 
+## A series
+
+Episodes with the same **Pack** are a series, played in the order of their **Episode** numbers. When a player finishes one, Up
+Next offers the part after it (the next number they have, so a part they lack is passed over); after the last there is no offer.
+
+- **Continue a series…**, on the **Series** row, asks for the part before this one, its `.expproj` or its `.exp`, and takes its
+  Pack and series name and the next Episode number. You can also type the numbers yourself.
+- **Series** is its name, up to 100 characters. The player's lists give a named series a heading of its own, after User-Created
+  Episodes. The first part that has a name names it, so parts exported earlier needn't be exported again.
+- All its parts are for the same game. Pack 30000 names no series, as every project before v1.2.3 had it: give the parts another
+  number (**Validate** says so: `series_pack`).
+
+The `.expproj` keeps the name as `series`, importing an export brings it back, and MCP's `project_update` takes it.
+
 **Version**, beside Pack and Episode, is the episode's version (None, or 1–65535; [SCHEMA.md](SCHEMA.md#episode-version-extension-shshd-runtime)). With one, importing a newer export replaces an older copy of the episode in a player's library instead of sitting beside it; an episode with a game in progress is asked about first. The `.expproj` keeps it as `episode_version` (projects saved before it have none), importing an export brings it back, and MCP's `project` edit takes it.
 
 ## Episode description

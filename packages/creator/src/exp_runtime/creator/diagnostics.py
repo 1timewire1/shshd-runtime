@@ -1,6 +1,7 @@
 """Recoverable authoring diagnostics using the same checks as EXP compilation."""
 from collections import deque
 
+from ..creator_series import SHARED_PACKS
 from ..game_links import web_page
 from .compiler import compile_details, validate_node
 from .features import language_conflicts, text_fields, parameters
@@ -20,6 +21,9 @@ def diagnose(project):
     nodes = {n.id: n for n in project.nodes}
     assets = {a.id: a for a in project.assets}
     characters = {c.id: c for c in project.characters}
+    if project.series.strip() and project.pack_id in SHARED_PACKS:
+        issue('series_pack', f'A series needs a pack number of its own: every project had {project.pack_id} before v1.2.3',
+              field='pack_id', severity='warning', suggestion='Give all its parts one other pack number, 13001 to 19999.')
     if not project.native:
         if project.start not in nodes:
             issue('missing_start', 'Starting node does not exist', field='start', suggestion='Select an existing node ID.')

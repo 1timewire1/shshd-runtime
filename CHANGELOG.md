@@ -28,6 +28,9 @@
   own list, High School Story by Story Order. One you've started continues from where you left it. Episodes you don't have are
   passed over, nothing starts by itself, and vote packages, quizzes and sets you hold episode by episode aren't offered.
   Turn it off in Options › Reading, on the main menu.
+- **Series from the Creator**: episodes that share a Pack number are a series, and Up Next offers each part after the one before
+  it. Give the series a name in the Creator's new Series field and players see its parts under that name. **Continue a series…**
+  fills in the numbers and the name from the part before.
 - **Report a Problem** (a story's pause menu, a game's Help & About, the game chooser's Options, and "Playback paused"): write what
   went wrong, if you like, and press Send. A picture of the screen, the app's version and log, your device's model, your settings
   and where you are in the story go with it, so there's nothing to look up. Tap the picture to leave it out. Names you typed are

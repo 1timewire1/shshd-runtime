@@ -367,6 +367,12 @@ an episode no catalog knows (owner, 2026-11-17; `content.authored_fields`). A
 translation's own category, from its title's tag, comes first. Importing an
 episode again files a copy added before this rule.
 
+An optional `series` beside `project` (one line, up to 100 characters; owner,
+2026-12-28) names the series the episode is a part of: the creator-made
+episodes with its pack number, in episode order
+([CREATOR.md](CREATOR.md#a-series)). The library keeps it with the episode's
+category, a name it can't use reads as none, and v1.2.2 and earlier ignore it.
+
 ## Presentation extension (shshd-runtime)
 
 An episode may contain resource **3** beginning with `SHSHD-PRESENTATION\0`,

@@ -23,7 +23,7 @@ from .cutscenes import blank_spec, cutscene_assets, read_project_spec, save_cuts
 from .assets import addon_asset_ids, image_png, import_library_image, player_library
 from .compiler import QUERY_NAMES, SHS_COLOURS, compile_project, export_project, export_native_slot
 from exp_runtime.cutscene_spec import read_spec
-from .model import (Choice, EMOTICONS, KINDS, OPERATORS, Node, Project, ProjectError, new_project,
+from .model import (Choice, EMOTICONS, KINDS, OPERATORS, Node, Project, ProjectError, continue_series, new_project,
                     project_from_bytes, save_project, Character, is_audio, is_image, validate_structure)
 from .features import NAMES, parameters
 from .editing import Recovery, auto_layout, copy_nodes, paste_nodes
@@ -367,6 +367,22 @@ class Editor(QMainWindow):
         self.price.textEdited.connect(lambda value: self.set_project('price', value))
         description_row.addWidget(self.price)
         column.addLayout(description_row)
+        # shshd-runtime: the series it is a part of (ROADMAP 3.87): the episodes of one pack, by episode number.
+        series_row = QHBoxLayout()
+        self.series = QLineEdit(self.project.series)
+        self.series.setPlaceholderText('Name of the series it belongs to (optional)')
+        self.series.setObjectName('project_series')
+        self.series.setMaxLength(100)
+        self.series.setToolTip('Episodes with the same Pack are a series, in the order of their Episode numbers. Players see '
+                               'them under this name, and Up Next offers each part after the one before it')
+        self.series.textEdited.connect(lambda value: self.set_project('series', value))
+        series_row.addWidget(QLabel('Series'))
+        series_row.addWidget(self.series, 1)
+        button = QPushButton('Continue a series…')
+        button.setToolTip('Choose an earlier part: this episode takes its Pack and Series, and the next Episode number')
+        button.clicked.connect(self.continue_series)
+        series_row.addWidget(button)
+        column.addLayout(series_row)
         splitter = QSplitter()
         left = QWidget()
         toolbox = QVBoxLayout(left)
@@ -458,7 +474,8 @@ class Editor(QMainWindow):
         for widget, value in ((self.title, self.project.title), (self.game, self.project.game),
                               (self.pack, self.project.pack_id), (self.episode_id, self.project.episode_id),
                               (self.episode_version, self.project.episode_version or 0),
-                              (self.description, self.project.description), (self.price, self.project.price)):
+                              (self.description, self.project.description), (self.price, self.project.price),
+                              (self.series, self.project.series)):
             widget.blockSignals(True)
             if isinstance(widget, QComboBox):
                 widget.setCurrentIndex(widget.findData(value))
@@ -1633,6 +1650,26 @@ class Editor(QMainWindow):
                 set_data_words(candidate, script, dialog.value['extra'], extra=True)
                 self.remember(); self.project = candidate; self.refresh()
             except ValueError as error: self.error(error)
+
+    def continue_series(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Choose the part before this one', '', 'Episodes (*.expproj *.exp)')
+        if not path:
+            return
+        from .native import import_exp
+        try:
+            data = Path(path).read_bytes()
+            earlier = (import_exp(data, game=self.project.game) if data.startswith(b'CSPUD') else project_from_bytes(data, path))
+            candidate = deepcopy(self.project)
+            continue_series(candidate, earlier)
+        except (ContentError, OSError) as error:
+            self.error(error)
+            return
+        self.remember()
+        self.project = candidate
+        self.refresh()
+        self.changed()
+        named = f' of {candidate.series}' if candidate.series else ''
+        self.statusBar().showMessage(f'Episode {candidate.episode_id}{named}, after "{earlier.title}".')
 
     def import_exp(self):
         if not self.confirm_saved(): return

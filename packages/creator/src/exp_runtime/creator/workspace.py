@@ -50,6 +50,7 @@ class Workspace:
                 'title': project.title, 'game': project.game,
                 'pack_id': project.pack_id, 'episode_id': project.episode_id,
                 'episode_version': project.episode_version, 'description': project.description, 'price': project.price,
+                'series': project.series,
                 'start': project.start,
                 'language': project.language, 'locales': project.locales, 'library': project.library,
                 'emoticons': project.emoticons,
