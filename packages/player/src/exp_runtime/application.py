@@ -3641,7 +3641,7 @@ class Application:
 
     def set_episode_sort(self, sort):
         """Episodes On Demand in another sort: remembered for the game, and the list built again in it, scrolled to the
-        episode it had selected."""
+        episode it had selected (Favorites: to its top, unless that one is starred)."""
         if sort not in Application.episode_sorts_offered(self) or self.episode_sort() is None:
             return
         self.state.episode_sorts[Application.episode_sort_key(self)] = sort
@@ -3757,7 +3757,9 @@ class Application:
                 for name in ('selected', 'keyboard', 'popup', 'popup_focus', 'alert', 'bare', 'show_restore', 'search'):
                     if hasattr(old, name):
                         setattr(self.picker, name, getattr(old, name))
-                if old.selected is not None:
+                if favorites is not None and old.selected not in favorites:
+                    self.picker.selected = None         # (Favorites opens on the starred, at its top)
+                elif old.selected is not None:
                     self.picker.reveal(old.selected)
             if style != 'tile' and self.shell is not None:
                 self.picker.card = self.shell.pause       # the lists wear the game's menu card (HD / CoD)

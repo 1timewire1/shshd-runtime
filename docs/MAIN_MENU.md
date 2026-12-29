@@ -914,8 +914,9 @@ reading|release|games|az|favorites`, `picker star TITLE`, `picker search TEXT`, 
 **Favorites** (ROADMAP 3.84, owner 2026-12-28; `star_icon.py`, `episode_sorting.favorite_rows`): this player's own. Each row of
 those lists has a star left of its title, an outline until it's tapped, then gold; tick lists and a locked game's have none.
 Play's tiles show a favorite's star at their bottom left, beside a trophy's. The Favorites sort puts the starred under
-Favorites, in the game's order, and the rest under Everything Else (No Favorites Yet over them all while there are none). A
-star tapped there leaves the row where it is until the list is opened again. Left moves a keyboard's or controller's
+Favorites, in the game's order, and the rest under Everything Else (No Favorites Yet over them all while there are none). It
+opens at its top, unless the episode played last is starred. A star tapped there leaves the row where it is until the list is
+opened again. Left moves a keyboard's or controller's
 highlight to the row's star, Enter taps it, Right goes back. player.json's `favorites` is `{episode id: when last tapped}`,
 negative where that tap took the star off, so a sync takes the later tap of the two devices; a newer copy goes by the last tap
 on it or a copy it replaced, and a split pack's stories take the pack's. Back Up / Restore and Sync carry them (a game's part

@@ -251,6 +251,8 @@ class HdEpisodePicker(HdUi):
         self.popup = self.alert = self.drag = self.pressed = None
         self.fling.stop()
         self.selected = selected if selected in self.model.position else None
+        if getattr(self.model, 'sort', None) == 'favorites' and self.selected not in self.model.starred:
+            self.selected, self.scroll_y = None, 0      # (Favorites opens on the starred, at its top; ROADMAP 3.84)
         self.keyboard = False
         if self.selected:
             self.reveal(self.selected)

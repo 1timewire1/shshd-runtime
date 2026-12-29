@@ -156,6 +156,60 @@ class KeyTests(unittest.TestCase):
         self.assertFalse(lister.star_focus or lister.starring())
 
 
+class PlaceTests(unittest.TestCase):
+    """Favorites opens at its top: a list opens at the episode played last, which would hide the starred above it."""
+
+    def lister(self, sort, starred=frozenset()):
+        from exp_runtime.desktop_episode_list_hd import HdEpisodeList
+        from exp_runtime.episode_index import PickerRow
+        pygame.display.init()
+        pygame.display.set_mode((1, 1))
+        ids = [str(n) for n in range(40)]
+        shown = [PickerRow('all', 'All', tuple(rec(key) for key in ids))]
+        lister = HdEpisodeList(None, SimpleNamespace(rows=shown, position={key: (0, n) for n, key in enumerate(ids)}, sort=sort,
+                                                     starred=starred), None)
+        lister.popup = lister.alert = None
+        lister.revealed = []
+        lister.reveal = lister.revealed.append
+        lister.scroll_y = 500
+        lister.enter('30')
+        return lister
+
+    def test_opened_with_the_last_one_played_not_starred(self):
+        lister = self.lister('favorites', {'1'})
+        self.assertEqual((lister.selected, lister.scroll_y, lister.revealed), (None, 0, []))
+
+    def test_the_last_one_played_is_shown_when_it_is_starred_or_in_another_sort(self):
+        for lister in (self.lister('favorites', {'30'}), self.lister('az')):
+            self.assertEqual((lister.selected, lister.revealed), ('30', ['30']))
+
+    def test_picking_the_sort_goes_to_the_top_too(self):
+        from unittest.mock import patch
+        from exp_runtime import application
+        made = []
+
+        class List:
+            def __init__(self, library, model, shots):
+                self.model, self.selected, self.revealed = model, None, []
+                made.append(self)
+
+            def reveal(self, key):
+                self.revealed.append(key)
+
+        for starred, expected in (({'1'}, (None, [])), ({'30'}, ('30', ['30']))):
+            old = SimpleNamespace(model=SimpleNamespace(sort='az', promos_hidden=False), selected='30')
+            app = Mock(picker=old, picker_style='list', picker_sorted=True, screen='picker', game_view=None, shell=None,
+                       library=SimpleNamespace(episodes=[rec('1'), rec('30')], game_id='shs'),
+                       state=SimpleNamespace(skip_promos=(), title_language='en', favorites=dict.fromkeys(starred, 5.), read_lines={}))
+            app.episode_sort.return_value, app.menu_wide.return_value = 'favorites', False
+            app.airing_shown.return_value = True
+            app.renderer.strings = {82: 'Mega Packs', 302: 'Novels'}
+            app.picker_classes.return_value = (List, List)
+            with patch.object(application, 'PickerModel', lambda *args, **more: SimpleNamespace(sort=more['sort'])):
+                application.Application.ensure_picker(app, 'list')
+            self.assertEqual((made[-1].selected, made[-1].revealed), expected)
+
+
 class StatsTests(unittest.TestCase):
     def test_the_page_counts_what_the_lists_show(self):
         from exp_runtime import my_stats
