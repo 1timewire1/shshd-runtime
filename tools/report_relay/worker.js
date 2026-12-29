@@ -106,12 +106,13 @@ function files(list) {
   })
 }
 
-// A JPEG's base64, or null.
+// A gzip's base64, or null.
 function gzipped(value) {
   return typeof value === 'string' && value.length <= SAVE_LETTERS && value.startsWith('H4sI') && /^[A-Za-z0-9+/]+={0,2}$/.test(value)
     ? value : null
 }
 
+// A JPEG's base64, or null.
 function jpeg(value) {
   return typeof value === 'string' && value.startsWith('/9j/') && /^[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : null
 }

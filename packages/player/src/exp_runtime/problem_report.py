@@ -45,6 +45,7 @@ FILE_TIMEOUT = 20 * 60                  # and of an episode's or add-on's file (
 COMMENT_MOST = 1000                     # characters
 LOG_MOST = 40_000                       # characters of the log's end
 PICTURE_WIDTH = 540                     # pixels
+PACKED_MOST = 1_300_000                 # characters of the picture and the save together (the relay takes 1.5 MB in all)
 KEPT_MOST = 5                           # reports waiting to go out; an older one makes room
 KEPT_DAYS = 30
 FIELD_MOST = 380                        # characters of one of the story's facts (the relay takes 400)
@@ -290,6 +291,8 @@ def build(app, folder, comment='', picture=None, files=(), include=False):
         story['save'], report['save'] = which, base64.b64encode(save).decode('ascii')
     if picture:
         report['picture'] = base64.b64encode(picture).decode('ascii')
+    if save and len(report['save']) + len(report.get('picture', '')) > PACKED_MOST:
+        del report['save'], story['save']               # (the relay refuses a report past its size, picture, words and all)
     return report
 
 
@@ -313,8 +316,8 @@ def as_text(report):
 
 
 def save_copy(report, folder, files=()):
-    """The report as a zip in `folder` (its words, its picture, its save, and `files`: (sha256, bytes) pairs), for sending by hand. Returns
-    its path."""
+    """The report as a zip in `folder` (its words, its picture, its save, and `files`: (sha256, bytes) pairs), for sending by
+    hand. Returns its path."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     stamp = report['time'].replace(':', '-').replace('T', ' ').rstrip('Z')

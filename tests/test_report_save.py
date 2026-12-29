@@ -91,6 +91,16 @@ class WhichSaveTests(unittest.TestCase):
         with self.assertLogs(level='WARNING'):
             self.assertEqual(self.found(fails=True, auto=True), (AUTOSAVE, 'auto'))
 
+    def test_a_large_picture_leaves_the_save_behind(self):
+        from unittest import mock
+        from exp_runtime import problem_report
+        app = SimpleNamespace(game=SimpleNamespace(), library=None)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(problem_report, 'story_save', return_value=(NOW, b'x' * 300)), \
+                self.assertLogs(level='WARNING'):
+            for picture, kept in ((b'p' * 1000, True), (b'p' * 975_000, False)):
+                report = problem_report.build(app, folder, picture=picture)
+                self.assertEqual(('save' in report, 'save' in report['story']), (kept, kept))
+
     def test_no_story_or_one_too_large_goes_without(self):
         self.assertEqual(story_save(SimpleNamespace(game=None)), (None, None))
         most, report_save.MOST = report_save.MOST, 10
