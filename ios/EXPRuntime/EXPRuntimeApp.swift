@@ -1026,7 +1026,8 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
         }.resume()
     }
 
-    // Report a Problem's Send (problem_report.py): the report goes to the project's relay, and the reply's status back.
+    // Report a Problem's Send (problem_report.py): the report, or a story's file (`file`: its path) after it, goes to the
+    // project's relay, and the reply's status back.
     private func sendReport(_ parameters: [String: Any]) {
         let finish: (Int?) -> Void = { [weak self] status in
             DispatchQueue.main.async {
@@ -1035,22 +1036,28 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
             }
         }
         guard let address = parameters["url"] as? String, let url = URL(string: address), url.scheme == "https",
-              let body = parameters["body"] as? String else { finish(nil); return }
+              parameters["body"] is String || parameters["file"] is String else { finish(nil); return }
         let timeout = Double(parameters["timeout"] as? Int ?? 25)
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = timeout
+        configuration.timeoutIntervalForRequest = min(timeout, 60)     // (between one packet and the next)
         configuration.timeoutIntervalForResource = timeout
         let session = URLSession(configuration: configuration)
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
-        request.httpMethod = "POST"
-        request.httpBody = Data(body.utf8)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: min(timeout, 60))
         for (key, value) in parameters["headers"] as? [String: String] ?? [:] {
             request.setValue(value, forHTTPHeaderField: key)
         }
-        session.dataTask(with: request) { _, response, _ in
+        let done: (Data?, URLResponse?, Error?) -> Void = { _, response, _ in
             session.finishTasksAndInvalidate()
             finish((response as? HTTPURLResponse)?.statusCode)
-        }.resume()
+        }
+        if let file = parameters["file"] as? String {
+            request.httpMethod = "PUT"
+            session.uploadTask(with: request, fromFile: URL(fileURLWithPath: file), completionHandler: done).resume()
+        } else {
+            request.httpMethod = "POST"
+            request.httpBody = Data((parameters["body"] as? String ?? "").utf8)
+            session.dataTask(with: request, completionHandler: done).resume()
+        }
     }
 
     private func showError(_ message: String, fatal: Bool) {

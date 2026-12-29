@@ -2,14 +2,17 @@
 
 The player presses Send on the page (desktop_report.py); nothing here leaves the device otherwise. A report is a picture of the
 screen, the player's comment, the app's version, the device's model and system, the story and where it is, the options changed
-from their defaults and the end of the app's log. Never in it: an email address, the names the player typed (without_names; the
+from their defaults and the end of the app's log. An episode the project doesn't have goes along where the player
+says so on a page of its own (known_files.py). Never in it: an email address, the names the player typed (without_names; the
 picture can show one, and the page can leave it out), the folders' paths past the app's own, or a network address (scrubbed).
 
 It goes to REPORT_ADDRESS, a small web service of the project's (tools/report_relay), which makes an issue of it in a private
 repository. The service holds the key; this app has none. An Outbox writes the report to the app's data folder first and
-deletes it once it is taken, so one written offline goes out the next time the app starts."""
+deletes it once it is taken, so one written offline goes out the next time the app starts. An episode sent along waits beside it
+as a copy and follows once the report is in."""
 import base64
 from concurrent.futures import Future
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from http.client import HTTPException
 import json
@@ -33,7 +36,9 @@ from .safety import LOG_NAME
 # The relay's address, or None while there is none: the page then offers Save a Copy in Send's place.
 REPORT_ADDRESS = 'https://shshd-reports.1timewire1.workers.dev/'      # (None: the page saves a copy instead)
 HEADERS = {'Content-Type': 'application/json', 'User-Agent': 'SHSHD-Runtime-report'}
+FILE_HEADERS = {'Content-Type': 'application/octet-stream', 'User-Agent': HEADERS['User-Agent']}
 TIMEOUT = 25                            # seconds for the whole of one sending
+FILE_TIMEOUT = 20 * 60                  # and of an episode's or add-on's file (50 MB at 0.35 Mbit/s)
 COMMENT_MOST = 1000                     # characters
 LOG_MOST = 40_000                       # characters of the log's end
 PICTURE_WIDTH = 540                     # pixels
@@ -42,6 +47,7 @@ KEPT_DAYS = 30
 HISTORY_LINES = 8                       # the story's last lines and answers
 
 SENT, LATER, REFUSED = 'sent', 'later', 'refused'
+INCLUDED, KEPT_BACK, TOO_LARGE = 'included', 'kept back', 'too large'     # what became of a story's file
 
 PATHS = re.compile(r'''(?ix) (?: [a-z]:[\\/]+Users[\\/]+ | /(?:home|Users)/ ) [^\\/\s'"]+ ''')
 CONTAINER = re.compile(r'(?i)/(?:private/)?var/(?:mobile|containers)/\S*?/[0-9A-F]{8}-[0-9A-F-]{27}')
@@ -169,8 +175,19 @@ def _tried(what, work, default):
         return default
 
 
-def build(app, folder, comment='', picture=None):
-    """The report, as it is sent. `picture`: a JPEG's bytes, or None. `folder`: the app's data folder (its log's)."""
+def story_files(app):
+    """What a report about the open story could take along (known_files.unknown_files); [] for an episode the project has."""
+    def found():
+        from .known_files import unknown_files
+        game = getattr(app, 'game', None)
+        resources = None if game is None else game.session.resources
+        return [] if resources is None else unknown_files(resources.library, getattr(resources, 'record', None))
+    return _tried('files', found, [])
+
+
+def build(app, folder, comment='', picture=None, files=(), include=False):
+    """The report, as it is sent. `picture`: a JPEG's bytes, or None. `folder`: the app's data folder (its log's). `files`:
+    story_files', which follow it (Outbox.submit) where the player said so (`include`)."""
     game, library = getattr(app, 'game', None), getattr(app, 'library', None)
     names = _tried('names', lambda: typed_names(getattr(app, 'state', None), default_names(library)), {})
     story = _tried('place in the story', lambda: story_place(game, names), {}) if game is not None else {}
@@ -182,6 +199,9 @@ def build(app, folder, comment='', picture=None):
                   addons=_tried('add-ons', lambda: [f'{addon["title"]} r{addon["revision"]}'
                                                     for addon in getattr(library, 'listed_addons', None) or ()], []),
                   log=without_names(_tried('log', lambda: log_end(folder), ''), names))
+    if files:
+        report['files'] = [dict(kind=file['kind'], name=file['name'][:120], sha256=file['sha256'], size=file['size'],
+                                sent=TOO_LARGE if not file['goes'] else INCLUDED if include else KEPT_BACK) for file in files]
     if picture:
         report['picture'] = base64.b64encode(picture).decode('ascii')
     return report
@@ -196,6 +216,9 @@ def as_text(report):
     if story:
         lines += ['Story:'] + [f'  {key}: {value}' for key, value in story.items() if key != 'history']
         lines += ['  last lines:'] + [f'    {line}' for line in story.get('history', ())] + ['']
+    if report.get('files'):
+        lines += ['Files the project may not have:'] + [
+            f'  {file["kind"]} {file["name"]} ({file["size"]:,} bytes, {file["sent"]}): {file["sha256"]}' for file in report['files']] + ['']
     if report['options']:
         lines += ['Options changed:'] + [f'  {key}: {value}' for key, value in report['options'].items()] + ['']
     if report['addons']:
@@ -203,8 +226,9 @@ def as_text(report):
     return '\n'.join(lines + ['Log:', report['log'] or '(empty)', ''])
 
 
-def save_copy(report, folder):
-    """The report as a zip in `folder` (its words, and its picture), for sending by hand. Returns its path."""
+def save_copy(report, folder, files=()):
+    """The report as a zip in `folder` (its words, its picture, and `files`: (sha256, bytes) pairs), for sending by hand. Returns
+    its path."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     stamp = report['time'].replace(':', '-').replace('T', ' ').rstrip('Z')
@@ -213,6 +237,8 @@ def save_copy(report, folder):
         archive.writestr('report.txt', as_text(report))
         if report.get('picture'):
             archive.writestr('screen.jpg', base64.b64decode(report['picture']))
+        for sha, data in files:
+            archive.writestr(f'{sha}.exp', data)
     return path
 
 
@@ -226,17 +252,24 @@ def outcome(status):
     return REFUSED if status in (400, 413, 415, 422) else LATER
 
 
-def post(address, body):
-    """PC and Android's transport: a Future of the reply's status, or None. A daemon thread, so it never delays the app."""
+def post(address, body, path=None):
+    """PC and Android's transport: a Future of the reply's status, or None. `body` is a report's; or `path` a file to put there,
+    read as it goes. A daemon thread, so it never delays the app."""
     result = Future()
+
+    def request(stream):
+        if stream is None:
+            return Request(address, data=body, headers=HEADERS, method='POST')
+        return Request(address, data=stream, headers=dict(FILE_HEADERS, **{'Content-Length': str(path.stat().st_size)}), method='PUT')
 
     def work():
         status = None
         try:
             from .updates import _ssl_context
             context = _ssl_context() if address.startswith('https:') else None
-            with urlopen(Request(address, data=body, headers=HEADERS, method='POST'), timeout=TIMEOUT, context=context) as reply:
-                status = reply.status
+            with (nullcontext() if path is None else open(path, 'rb')) as stream:
+                with urlopen(request(stream), timeout=TIMEOUT, context=context) as reply:
+                    status = reply.status
         except HTTPError as error:
             status = error.code
             error.close()
@@ -250,23 +283,33 @@ def post(address, body):
 
 
 class Outbox:
-    """The reports on their way out: one file each in `folder` until it is taken. `tick` once a frame."""
+    """The reports on their way out: one file each in `folder` until it is taken, and a story's files in `files`, each named
+    REPORT-SHA256.exp, which follow their report. `tick` once a frame."""
 
     def __init__(self, folder, address=REPORT_ADDRESS, transport=None):
         self.folder, self.address, self.transport = Path(folder), address or None, transport or post
+        self.files = self.folder / 'files'
         self.queue, self.current = [], None             # (paths; (path, Future, started))
         self.outcomes = {}                              # report id -> SENT, LATER or REFUSED, for the page
 
     def waiting(self):
         """The kept reports' files, oldest first."""
+        return self._listed(self.folder, '*.json')
+
+    def waiting_files(self, report=''):
+        """The kept stories' files, of one report (its id) or of all."""
+        return self._listed(self.files, f'{report}*.exp')
+
+    @staticmethod
+    def _listed(folder, pattern):
         try:
-            return sorted(self.folder.glob('*.json'))
+            return sorted(folder.glob(pattern))
         except OSError:
             return []
 
     def start(self):
         """The app has started: what is kept goes out, one after another, quietly."""
-        for path in self.waiting():
+        for path in self.waiting() + self.waiting_files():
             try:
                 old = time.time() - path.stat().st_mtime > KEPT_DAYS * 86400
                 if old:
@@ -275,18 +318,54 @@ class Outbox:
             except OSError:
                 continue
             self.queue.append(path)
+        for path in self._listed(self.files, '.part-*') + self._listed(self.folder, '.report-*'):
+            self._drop(path)                            # (one cut short as it was written)
 
-    def submit(self, report):
-        """Keep `report` and send it next. Raises OSError where it can't be kept."""
+    def submit(self, report, files=()):
+        """Keep `report` and send it next, then `files`: (sha256, bytes) pairs. Raises OSError where the report can't be kept; a
+        file that can't be is left out."""
         self.folder.mkdir(parents=True, exist_ok=True)
         for path in self.waiting()[:-(KEPT_MOST - 1)]:
             path.unlink(missing_ok=True)
+            self._drop_files(self._report_of(path))
         path = self.folder / f'{report["time"].replace(":", "")}-{report["id"]}.json'
         with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=self.folder, prefix='.report-', delete=False) as stream:
             temporary = Path(stream.name)
             stream.write(json.dumps(report))
         temporary.replace(path)
-        self.queue.insert(0, path)
+        following = []
+        for sha, data in files:
+            part = self.files / f'.part-{sha}'
+            try:
+                self.files.mkdir(exist_ok=True)
+                part.write_bytes(data)
+                following.append(part.replace(self.files / f'{report["id"]}-{sha}.exp'))
+            except OSError as error:
+                logging.warning("A report goes without its story's file: %s", error)
+                self._drop(part)
+        self.queue[:0] = [path, *following]
+
+    @staticmethod
+    def _report_of(path):
+        return path.stem.rpartition('-')[2] if path.suffix == '.json' else path.stem.partition('-')[0]
+
+    def sending_file(self, report):
+        """Whether a file of this report (its id) is going out or is next to."""
+        return any(path.suffix == '.exp' and self._report_of(path) == report
+                   for path in [*self.queue, *([self.current[0]] if self.current else ())])
+
+    def _send(self, path):
+        """The transport's Future for a kept report or file, None for one that is gone or whose report hasn't been taken."""
+        if path.suffix == '.json':
+            try:
+                body = path.read_bytes()
+            except OSError:
+                return None
+            return self.transport(self.address, body)
+        report, _, sha = path.stem.partition('-')
+        if not path.is_file() or any(self._report_of(kept) == report for kept in self.waiting()):
+            return None
+        return self.transport(f'{self.address.rstrip("/")}/files/{sha}?report={report}', None, path)
 
     def tick(self):
         if self.current is not None:
@@ -297,7 +376,7 @@ class Outbox:
                 except Exception as error:
                     logging.info('A report could not be sent: %s', error)
                     status = None
-            elif time.monotonic() - started > TIMEOUT * 2:
+            elif time.monotonic() - started > (TIMEOUT * 2 if path.suffix == '.json' else FILE_TIMEOUT):
                 future.cancel()
                 status = None                           # (a host that never answers)
             else:
@@ -306,19 +385,29 @@ class Outbox:
             self._settle(path, outcome(status), status)
         while self.current is None and self.queue and self.address is not None:
             path = self.queue.pop(0)
-            try:
-                body = path.read_bytes()
-            except OSError:
-                continue
-            self.current = path, self.transport(self.address, body), time.monotonic()
+            future = self._send(path)
+            if future is not None:
+                self.current = path, future, time.monotonic()
 
     def _settle(self, path, result, status):
-        self.outcomes[path.stem.rpartition('-')[2]] = result
+        report = path.suffix == '.json'
+        if report:
+            self.outcomes[self._report_of(path)] = result
         if result == LATER:
             self.queue.clear()                          # (the rest would fare the same: at the next start)
             return
         if result == REFUSED:
-            logging.warning('A report was not taken (status %s)', status)
+            logging.warning("A report%s was not taken (status %s)", '' if report else "'s file", status)
+            if report:
+                self._drop_files(self._report_of(path))
+        self._drop(path)
+
+    def _drop_files(self, report):
+        for path in self.waiting_files(report):
+            self._drop(path)
+
+    @staticmethod
+    def _drop(path):
         try:
             path.unlink(missing_ok=True)
         except OSError as error:

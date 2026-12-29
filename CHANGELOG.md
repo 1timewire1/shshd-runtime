@@ -35,7 +35,7 @@
   went wrong, if you like, and press Send. A picture of the screen, the app's version and log, your device's model, your settings
   and where you are in the story go with it, so there's nothing to look up. Tap the picture to leave it out. Names you typed are
   taken out of the rest, and nothing is ever sent without Send. With no connection the app keeps the report and sends it at a
-  later start.
+  later start. In an episode the project doesn't have, such as one made in the Creator, it asks whether to include the file.
 - **Edit Names** (Options › Data Management › Progress): the names you've typed that a game's other episodes use, such as
   The New Girl's or High School Story's player, listed with what each is now. Change one there instead of replaying the
   episode that asks; a paused story uses it from its next line. Each game has its own list, and a controller types with the

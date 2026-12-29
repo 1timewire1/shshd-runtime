@@ -115,8 +115,8 @@ class OutboxTests(unittest.TestCase):
     def outbox(self, *statuses, address='https://relay'):
         replies = list(statuses)
 
-        def transport(_address, body):
-            self.sent.append(json.loads(body)['id'])
+        def transport(address, body, path=None):
+            self.sent.append(json.loads(body)['id'] if path is None else (address, path.read_bytes()))
             future = Future()
             future.set_result(replies.pop(0))
             return future
@@ -159,6 +159,42 @@ class OutboxTests(unittest.TestCase):
         with self.assertLogs(level='WARNING'):
             self.settle(outbox)
         self.assertEqual(outbox.waiting(), [])
+
+    def test_a_storys_files_follow_their_report_once_it_is_taken(self):
+        outbox, sha = self.outbox(201, 201, None), 'ab' * 32
+        outbox.submit(self.report(1), [(sha, b'one'), ('cd' * 32, b'two')])
+        self.assertTrue(outbox.sending_file(self.report(1)['id']))
+        self.settle(outbox)
+        self.assertEqual(self.sent[0], self.report(1)['id'])
+        self.assertEqual(self.sent[1], (f'https://relay/files/{sha}?report={self.report(1)["id"]}', b'one'))
+        self.assertEqual([path.read_bytes() for path in outbox.waiting_files()], [b'two'])      # (no reply: another time)
+        self.assertFalse(outbox.sending_file(self.report(1)['id']))
+        again = self.outbox(200)
+        again.start()
+        self.settle(again)
+        self.assertEqual((self.sent[-1][1], again.waiting_files()), (b'two', []))
+
+    def test_a_file_waits_for_its_report_and_goes_with_a_refused_or_an_old_one(self):
+        outbox = self.outbox(None)
+        outbox.submit(self.report(1), [('ab' * 32, b'one')])
+        self.settle(outbox)
+        self.assertEqual((len(self.sent), len(outbox.waiting_files())), (1, 1))
+        again = self.outbox(400)
+        again.start()
+        with self.assertLogs(level='WARNING'):
+            self.settle(again)
+        self.assertEqual((again.waiting(), again.waiting_files()), ([], []))
+        kept = self.outbox(address=None)
+        for n in range(problem_report.KEPT_MOST + 1):
+            kept.submit(self.report(n), [('ab' * 32, b'x')])
+        self.assertEqual(len(kept.waiting_files()), problem_report.KEPT_MOST)
+
+    def test_a_file_that_cannot_be_kept_does_not_hold_up_the_report(self):
+        outbox = self.outbox(201)
+        with mock.patch.object(Path, 'write_bytes', side_effect=OSError('full')), self.assertLogs(level='WARNING'):
+            outbox.submit(self.report(), [('ab' * 32, b'x')])
+        self.settle(outbox)
+        self.assertEqual((outbox.outcomes, outbox.waiting_files()), ({self.report()['id']: SENT}, []))
 
     def test_few_are_kept_and_not_for_long(self):
         outbox = self.outbox(address=None)
@@ -223,6 +259,74 @@ class PageTests(unittest.TestCase):
         page.draw()
         self.tap(page, (OK,))
         self.assertIsNone(self.app.report)
+
+    FILES = [dict(kind='episode', name='My Story', sha256='ab' * 32, size=2_500_000, goes=True, read=lambda: b'story'),
+             dict(kind='addon', name='My Art', sha256='cd' * 32, size=9_000_000, goes=True, read=lambda: b'art'),
+             dict(kind='addon', name='Big Art', sha256='ef' * 32, size=60_000_000, goes=False, read=None)]
+
+    def asked(self, **more):
+        self.enterContext(mock.patch.object(problem_report, 'story_files', return_value=self.FILES))
+        page = self.page(**more)
+        self.tap(page, (SEND,))
+        self.assertEqual(page.stage, 'ask')
+        self.transport.assert_not_called()
+        return page
+
+    def test_an_episode_nobody_has_is_asked_about_and_goes_with_its_addons(self):
+        page = self.asked()
+        self.assertIn('"My Story"', page.text)
+        self.assertIn('(2.5 MB)', page.text)
+        self.assertIn('Its add-on "My Art" would go with it (9.0 MB). "Big Art" is too large to send.', page.text)
+        self.assertEqual([command for _, command in page.buttons], [('without',), ('include',)])
+        self.tap(page, ('include',))
+        page.outbox.tick()
+        body = json.loads(self.transport.call_args.args[1])
+        self.assertEqual([(file['name'], file['sent']) for file in body['files']],
+                         [('My Story', 'included'), ('My Art', 'included'), ('Big Art', 'too large')])
+        self.reply.set_result(201)
+        page.outbox.tick()
+        page.tick(16)
+        self.assertEqual(page.text, desktop_report.FOLLOWING)
+        for _ in range(4):
+            page.outbox.tick()
+        page.tick(16)
+        self.assertEqual((page.text, page.outbox.waiting_files()), (desktop_report.FOLLOWED, []))
+        self.assertEqual(self.transport.call_count, 3)
+
+    def test_without_it_only_the_report_goes(self):
+        page = self.asked()
+        self.tap(page, ('without',))
+        page.outbox.tick()
+        self.assertEqual({file['sent'] for file in json.loads(self.transport.call_args.args[1])['files']}, {'kept back', 'too large'})
+        self.assertEqual(page.outbox.waiting_files(), [])
+
+    def test_escape_goes_back_from_the_question_with_the_comment_kept(self):
+        page = self.asked()
+        page.draft = 'Half'
+        page.event(key_event(pygame.K_ESCAPE))
+        self.assertEqual((page.stage, page.draft), ('write', 'Half'))
+        self.assertIs(self.app.report, page)
+
+    def test_a_copy_saved_offline_has_the_episode_where_the_player_said_so(self):
+        page = self.asked()
+        self.tap(page, ('include',))
+        self.reply.set_result(400)
+        with self.assertLogs(level='WARNING'):
+            page.outbox.tick()
+            page.outbox.tick()
+        page.tick(16)
+        page.draw()
+        self.tap(page, ('copy',))
+        with zipfile.ZipFile(next((self.folder / 'Backups').glob('*.zip'))) as archive:
+            self.assertEqual(archive.read('ab' * 32 + '.exp'), b'story')
+
+    def test_the_question_fits_at_every_size(self):
+        from exp_runtime import menu_text
+        self.addCleanup(menu_text.set_size, 'normal')
+        for size in menu_text.SIZES:
+            menu_text.set_size(size)
+            page = self.asked()
+            self.assertTrue(all(0 <= rect.top and rect.bottom <= 1024 for rect, _ in page.buttons), size)
 
     def test_offline_it_is_kept_and_a_copy_can_be_saved(self):
         page = self.page()
@@ -455,6 +559,50 @@ class RelayTests(unittest.TestCase):
         self.start('no-pictures')
         self.assertEqual(self.send(self.report()), 201)
         self.assertIn('picture could not be kept', self.issues()[0]['body'])
+
+    def sent_with(self, data, **more):
+        import hashlib
+        sha = hashlib.sha256(data).hexdigest()
+        report = self.report(files=[dict(dict(kind='episode', name='My Story', sha256=sha, size=len(data), sent='included'), **more)])
+        self.assertEqual(self.send(report), 201)
+        path = self.folder / 'sent.exp'
+        path.write_bytes(data)
+        return sha, f'{self.address}files/{sha}?report={report["id"]}', path
+
+    def put(self, address, path):
+        return problem_report.post(address, None, path).result(timeout=20)
+
+    def test_a_named_file_is_kept_whole_once_and_the_issue_links_it(self):
+        self.start()
+        data = os.urandom(3_000_000)
+        sha, address, path = self.sent_with(data)
+        self.assertEqual([self.put(address, path), self.put(address, path)], [201, 200])
+        self.assertEqual((self.folder / f'{sha}.exp').read_bytes(), data)
+        body = self.issues()[0]['body']
+        self.assertRegex(body, rf'releases/download/files-\d{{4}}-\d\d/{sha}\.exp')
+        self.assertIn('episode: My Story (3000000 bytes, included)', body)
+        again = self.sent_with(data)                    # (a second report's: the same file, already there)
+        self.assertEqual(self.put(*again[1:]), 200)
+
+    def test_only_what_a_report_named_is_taken(self):
+        self.start()
+        sha, address, path = self.sent_with(b'story')
+        path.write_bytes(b'something else')
+        self.assertEqual(self.put(address, path), 400)
+        self.assertEqual(self.put(address.replace(sha, 'ab' * 32), path), 409)
+        self.assertEqual(self.put(f'{self.address}files/x?report=1', path), 400)
+        _, address, path = self.sent_with(b'kept', sent='kept back')
+        self.assertEqual(self.put(address, path), 409)
+        _, address, path = self.sent_with(b'large', size=50_000_001)
+        self.assertEqual(self.put(address, path), 409)
+        self.assertIn('too large', self.issues()[-1]['body'])
+        self.assertEqual(list(self.folder.glob('*.exp')), [self.folder / 'sent.exp'])
+
+    def test_an_upload_cut_short_is_made_again(self):
+        self.start('cut-short')
+        sha, address, path = self.sent_with(b'story')
+        self.assertEqual([self.put(address, path) for _ in range(3)], [502, 502, 201])
+        self.assertEqual((self.folder / f'{sha}.exp').read_bytes(), b'story')
 
     def test_a_visitor_sees_a_line(self):
         self.start()

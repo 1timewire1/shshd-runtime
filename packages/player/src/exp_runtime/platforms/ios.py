@@ -188,11 +188,13 @@ class Host:
                                    timeout=TIMEOUT, max_bytes=MAX_RESPONSE)
         return self.update_future
 
-    def post_report(self, address, body):
-        """Report a Problem's sending (problem_report.post's part): the host's URLSession, a Future of the reply's status."""
-        from ..problem_report import HEADERS, TIMEOUT
+    def post_report(self, address, body, path=None):
+        """Report a Problem's sending (problem_report.post's part): the host's URLSession, a Future of the reply's status. A
+        story's file goes by its path, so it is never in memory whole."""
+        from ..problem_report import FILE_HEADERS, FILE_TIMEOUT, HEADERS, TIMEOUT
         self.report_future = Future()
-        self.report_request = dict(url=address, headers=HEADERS, timeout=TIMEOUT, body=body.decode('utf-8'))
+        self.report_request = (dict(url=address, headers=HEADERS, timeout=TIMEOUT, body=body.decode('utf-8')) if path is None
+                               else dict(url=address, headers=FILE_HEADERS, timeout=FILE_TIMEOUT, file=str(path)))
         return self.report_future
 
     def _event(self, event):

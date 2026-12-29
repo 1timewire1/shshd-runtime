@@ -1,6 +1,9 @@
 // Report a Problem's relay (ROADMAP 3.82): a Cloudflare Worker that makes an issue in a private repository of each report the
 // app sends (packages/player/src/exp_runtime/problem_report.py). The key stays here, never in the app. Setup: README.md.
 //
+// An episode or add-on the project doesn't have comes after its report, at /files/SHA256?report=ID, and is passed straight on to a
+// release of the same repository.
+//
 // What the Worker has: the secret GITHUB_TOKEN (a fine-grained key for the reports' repository alone: Issues and Contents, read
 // and write), the KV namespace LIMITS (counts), and optionally the variables REPO, and CLOSED = yes, which turns reports away (the
 // app keeps them and tries again another day).
@@ -10,6 +13,9 @@ const MOST_BYTES = 1_500_000            // a whole report, its picture included
 const PER_HOUR = 6                      // from one network address
 const PER_DAY = 100                     // from everyone
 const DAY = 86400
+const FILE_BYTES = 50_000_000           // an episode; the add-ons of a report have as much again together (known_files.py)
+const FILES = 5                         // with one report
+const FILES_PER_DAY = 40                // from everyone
 
 export default {
   async fetch(request, env) {
@@ -17,8 +23,9 @@ export default {
     if (request.method === 'GET') {
       return reply(200, 'SHSHD Runtime problem reports' + (missing.length ? ` (not ready: no ${missing.join(', no ')})` : ''))
     }
-    if (request.method !== 'POST') return reply(405, 'POST a report')
+    if (!['POST', 'PUT'].includes(request.method)) return reply(405, 'POST a report')
     if (env.CLOSED === 'yes' || missing.length) return reply(503, 'closed')
+    if (request.method === 'PUT') return takeFile(request, env)
     if (Number(request.headers.get('content-length') || 0) > MOST_BYTES) return reply(413, 'too large')
     const text = await request.text()
     if (text.length > MOST_BYTES) return reply(413, 'too large')
@@ -35,8 +42,12 @@ export default {
     await Promise.all([count(env, hour, mine, 2 * 3600), count(env, whole, all, 2 * DAY)])
 
     const picture = await keepPicture(env, report, day)
+    report.release = `files-${day.slice(0, 7)}`
     if (!await makeIssue(env, report, picture)) return reply(502, 'not kept')
     await count(env, 'r:' + report.id, 0, 30 * DAY)
+    // Only what an accepted report named, at the size it named, is taken afterwards.
+    await Promise.all(report.files.filter(file => file.sent === 'included').map(file =>
+      env.LIMITS.put(`f:${report.id}:${file.sha256}`, `${file.size} ${report.release}`, { expirationTtl: 31 * DAY })))
     return reply(201, 'thank you')
   },
 }
@@ -69,8 +80,25 @@ function checked(data) {
     id: data.id, time: words(data.time, 30), comment: words(data.comment, 1000), app: words(data.app, 40),
     device: words(data.device, 120), platform: words(data.platform, 20), game: words(data.game, 60), screen: words(data.screen, 30),
     story: flat(place, 400), history: list(history, 10, 600), options: flat(data.options, 100), addons: list(data.addons, 60, 100),
-    log: words(data.log, 45_000), picture: jpeg(data.picture),
+    files: files(data.files), log: words(data.log, 45_000), picture: jpeg(data.picture),
   }
+}
+
+// The files a report names. Those to come: an episode, and add-ons within one more file's room together.
+function files(list) {
+  const seen = new Set()
+  let room = FILE_BYTES
+  return (Array.isArray(list) ? list : []).slice(0, 2 * FILES).filter(file => {
+    const good = file && /^[0-9a-f]{64}$/.test(file.sha256) && Number.isInteger(file.size) && file.size > 0 && !seen.has(file.sha256)
+    if (good) seen.add(file.sha256)
+    return good
+  }).map((file, at) => {
+    const addon = file.kind === 'addon'
+    const fits = at < FILES && file.size <= (addon ? room : FILE_BYTES)
+    if (addon && fits) room -= file.size
+    return { kind: addon ? 'add-on' : 'episode', name: words(file.name, 120), sha256: file.sha256, size: file.size,
+      sent: file.sent === 'included' ? (fits ? 'included' : 'too large') : words(file.sent, 20) }
+  })
 }
 
 // A JPEG's base64, or null.
@@ -88,7 +116,7 @@ function block(text) {
 const table = pairs => block(Object.entries(pairs).map(([key, value]) => `${key}: ${value}`).join('\n'))
 const folded = (title, body) => `<details><summary>${title}</summary>\n\n${body}\n\n</details>`
 
-function issue(report, picture) {
+function issue(report, picture, repo) {
   const line = text => text.replace(/[\s@#`<>[\]]+/g, ' ').trim()
   const first = line(report.comment).slice(0, 70) || line(report.story.error || '').slice(0, 70) || 'no comment'
   const place = line(report.story.episode || '').slice(0, 60)
@@ -97,6 +125,13 @@ function issue(report, picture) {
     picture ? `![The screen](${picture}?raw=true)` : report.picture ? '(Its picture could not be kept.)' : '(No picture.)',
     table({ time: report.time, app: report.app, device: report.device, game: report.game, screen: report.screen, ...report.story }),
   ]
+  if (report.files.length) {
+    const told = report.files.map(file => `${file.kind}: ${file.name} (${file.size} bytes, ${file.sent})\n${file.sha256}`)
+    const links = report.files.filter(file => file.sent === 'included').map(file =>
+      `- [${file.kind} ${file.sha256.slice(0, 16)}](https://github.com/${repo}/releases/download/${report.release}/${file.sha256}.exp)`)
+    parts.push('**Files we may not have**\n\n' + block(told.join('\n')))
+    if (links.length) parts.push('They follow the report: a link works once its file is in.\n\n' + links.join('\n'))
+  }
   if (report.history.length) parts.push(folded('Last lines', block(report.history.join('\n'))))
   if (Object.keys(report.options).length) parts.push(folded('Options changed', table(report.options)))
   if (report.addons.length) parts.push(folded('Add-ons', block(report.addons.join('\n'))))
@@ -111,13 +146,16 @@ function issue(report, picture) {
 
 // -- GitHub ----------------------------------------------------------------------------------------------------------
 
+function headers(env, type) {
+  return {
+    authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: 'application/vnd.github+json', 'content-type': type,
+    'x-github-api-version': '2022-11-28', 'user-agent': 'shshd-report-relay',
+  }
+}
+
 function github(env, method, path, body) {
   return fetch(`${env.GITHUB_API || 'https://api.github.com'}/repos/${env.REPO || REPO}/${path}`, {
-    method, body: JSON.stringify(body),
-    headers: {
-      authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: 'application/vnd.github+json', 'content-type': 'application/json',
-      'x-github-api-version': '2022-11-28', 'user-agent': 'shshd-report-relay',
-    },
+    method, body: body && JSON.stringify(body), headers: headers(env, 'application/json'),
   })
 }
 
@@ -134,11 +172,70 @@ async function keepPicture(env, report, day) {
 }
 
 async function makeIssue(env, report, picture) {
-  const made = issue(report, picture)
+  const made = issue(report, picture, env.REPO || REPO)
   try {
     let answer = await github(env, 'POST', 'issues', made)
     if (answer.status === 422) answer = await github(env, 'POST', 'issues', { title: made.title, body: made.body })
     if (!answer.ok) console.log('issue', answer.status)
     return answer.ok
   } catch (error) { console.log('issue', String(error)); return false }
+}
+
+// -- a report's files -------------------------------------------------------------------------------------------------
+
+// PUT /files/SHA256?report=ID: kept as SHA256.exp in the month's release, without ever being held here.
+async function takeFile(request, env) {
+  const url = new URL(request.url), sha = (url.pathname.match(/^\/files\/([0-9a-f]{64})$/) || [])[1]
+  const report = url.searchParams.get('report') || ''
+  if (!sha || !/^[0-9a-f]{32}$/.test(report)) return reply(400, 'not a file')
+  const named = await env.LIMITS.get(`f:${report}:${sha}`)
+  if (!named) return reply(409, 'no report names it')             // (or not yet: the app tries again another day)
+  const [size, release] = named.split(' ')
+  if (request.headers.get('content-length') !== size || !request.body) return reply(400, 'another size')
+  const kept = `s:${release}:${sha}`, whole = `n:${new Date().toISOString().slice(0, 10)}`
+  if (await env.LIMITS.get(kept)) return reply(200, 'known')
+  const all = Number(await env.LIMITS.get(whole))
+  if (all >= FILES_PER_DAY) return reply(429, 'too many')
+  await count(env, whole, all, 2 * DAY)
+  try {
+    const id = await releaseId(env, release)
+    if (!id) return reply(502, 'no release')
+    const body = typeof FixedLengthStream === 'undefined' ? request.body : request.body.pipeThrough(new FixedLengthStream(Number(size)))
+    const answer = await fetch(`${env.GITHUB_UPLOADS || 'https://uploads.github.com'}/repos/${env.REPO || REPO}/releases/${id}/assets?name=${sha}.exp`,
+      { method: 'POST', body, duplex: 'half', headers: { ...headers(env, 'application/octet-stream'), 'content-length': size } })
+    // The name is taken: there already, or an upload cut short, which goes to make room for the next try.
+    if (answer.status === 422 && !await complete(env, id, `${sha}.exp`, Number(size))) return reply(502, 'try again')
+    if (!answer.ok && answer.status !== 422) { console.log('file', answer.status); return reply(502, 'not kept') }
+  } catch (error) { console.log('file', String(error)); return reply(502, 'not kept') }
+  await count(env, kept, 0, 60 * DAY)
+  return reply(201, 'thank you')
+}
+
+// The month's release, made the first time.
+async function releaseId(env, tag) {
+  const known = await env.LIMITS.get('t:' + tag)
+  if (known) return known
+  let answer = await github(env, 'GET', `releases/tags/${tag}`)
+  if (answer.status === 404) {
+    answer = await github(env, 'POST', 'releases', { tag_name: tag, name: `Files sent with reports, ${tag.slice(6)}`, body: 'Each is named by its SHA-256.' })
+  }
+  if (!answer.ok) { console.log('release', answer.status); return null }
+  const id = String((await answer.json()).id)
+  try { await env.LIMITS.put('t:' + tag, id, { expirationTtl: 60 * DAY }) } catch { /* (asked for again) */ }
+  return id
+}
+
+async function complete(env, id, name, size) {
+  for (let page = 1; page <= 10; page++) {
+    const answer = await github(env, 'GET', `releases/${id}/assets?per_page=100&page=${page}`)
+    if (!answer.ok) return false
+    const assets = await answer.json(), found = assets.find(asset => asset.name === name)
+    if (found) {
+      if (found.state === 'uploaded' && found.size === size) return true
+      await github(env, 'DELETE', `releases/assets/${found.id}`)
+      return false
+    }
+    if (assets.length < 100) return false
+  }
+  return false
 }

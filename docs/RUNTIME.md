@@ -568,6 +568,19 @@ the next start: at most 5, for 30 days. `REPORT_ADDRESS` is the relay's address 
 saves a copy (a zip beside the backups) instead. The app never holds a key. Tests and scripted runs set settings.json's hidden
 `report_address` to a stand-in, or `""` to send nowhere. On iOS Swift sends it (`report_request`, `report_result`).
 
+**The episode's file** (ROADMAP 3.88, owner 2026-12-28). In a story the project doesn't have, Send leads to a question first:
+**Include Episode** or **Send Without**, with the size.
+
+- *Known* is exact: a library's record is named by its file's SHA-256, and `known_files_data.py` holds the first eight bytes of
+  the digest of every episode and add-on the maintainer has (`known_files.known`). An episode split on the device counts as the
+  pack it came from. `tools/known_files.py` makes the list (`scan`, `write`) and finds the file a report names (`find`). Run
+  it again before each release: a build it hasn't seen is only asked about, never refused.
+- An episode goes up to 50 MB. Add-ons it declares that aren't known go with it, up to 50 MB together and four of them. One
+  past the limit stays behind, and the question and the report say so. Known add-ons never go: the report has their revisions.
+- The report goes first, so a slow upload never holds it up. The files wait as copies in `reports/files/REPORT-SHA256.exp`, and
+  follow once it is taken, now or at a later start (`Outbox`). The relay takes only a file an accepted report named, at that
+  size, and streams it into a release of the private repository, where the issue links it.
+
 ### Names, options and their files (this fork, 2026-12-28)
 
 - `player.json` and `settings.json` are read entry by entry. What can't be kept is left out (`menu.kept_names`, `kept_store`,

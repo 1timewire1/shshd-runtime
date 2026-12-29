@@ -7,7 +7,10 @@ and given every input, by Application while it is open (`Application.report`); t
 
 The field: a computer types at once; a phone's keyboard comes with a tap on it, and the card is then the field and the buttons
 alone, at the frame's top, clear of the keyboard; a controller opens the on-screen keyboard (onscreen_keyboard.py) with its
-confirm button. Tapping the picture leaves it out (it can show a name the player typed). What's sent: problem_report.py."""
+confirm button. Tapping the picture leaves it out (it can show a name the player typed). What's sent: problem_report.py.
+
+In a story the project doesn't have (known_files.py), Send leads to a question first: Include Episode or Send Without (ROADMAP
+3.88)."""
 from io import BytesIO
 import logging
 from pathlib import Path
@@ -29,10 +32,18 @@ SENDING = 'Sending your report...'
 SENT = 'Sent. Thank you!'
 LATER = ("The report couldn't be sent just now, so the app is keeping it. It goes out by itself the next time the app starts with "
          'an internet connection.')
+ASK = ('"{title}" is an episode we don\'t have, so its file would help us find the problem. Include it ({size})? It goes only to the '
+       'project\'s private reports.')
+ASK_ADDONS = ' {names} would go with it ({size}).'
+ASK_LEFT = ' {names} is too large to send.', ' {names} are too large to send.'
+FOLLOWING = 'Sent. Thank you! The episode is going out now: it can take a moment, and carries on while you use the app.'
+FOLLOWED = 'Sent, with the episode. Thank you!'
+FOLLOWS = 'Sent. Thank you! The episode goes out by itself the next time the app starts with an internet connection.'
 REFUSED = "The report couldn't be sent. You can save a copy of it instead, and send that yourself."
 UNKEPT = "The report couldn't be kept on this device. You can save a copy of it instead."
 
 FIELD, SEND, BACK, SHOT, COPY, OK, KEY = 'field', 'send', 'back', 'shot', 'copy', 'ok', 'key'
+INCLUDE, WITHOUT = 'include', 'without'
 LEFT = 31                               # the body's inset from the panel's sides
 TEXT_PX, NOTE_PX, PITCH = 28, 24, 1.22
 SHOT_BOX = 190, 270                     # the picture's room, in points
@@ -113,14 +124,32 @@ def jpeg(surface):
     return stream.getvalue()
 
 
+def listed(names):
+    return names[0] if len(names) == 1 else f'{", ".join(names[:-1])} and {names[-1]}'
+
+
+def question(files):
+    """What the page asks about a story's files (problem_report.story_files)."""
+    from .application import size_text
+    text = ASK.format(title=files[0]['name'], size=size_text(files[0]['size']))
+    going = [file for file in files[1:] if file['goes']]
+    left = [f'"{file["name"]}"' for file in files if not file['goes']]
+    if going:
+        names = [f'"{file["name"]}"' for file in going]
+        text += ASK_ADDONS.format(names=('Its add-on ' if len(names) == 1 else 'Its add-ons ') + listed(names),
+                                  size=size_text(sum(file['size'] for file in going)))
+    return text + (ASK_LEFT[len(left) > 1].format(names=listed(left)) if left else '')
+
+
 class ReportPage:
-    """The open page. `stage`: 'write', then 'sending', and 'done' with `text`."""
+    """The open page. `stage`: 'write', 'ask' where the story's file could go along, then 'sending', and 'done' with `text`."""
 
     def __init__(self, app, outbox, folder, *, pad=False):
         self.app, self.outbox, self.folder = app, outbox, Path(folder)
         self.card = AppCard()
         self.stage, self.text, self.report = 'write', '', None
         self.draft = getattr(app, 'report_draft', '')
+        self.files, self.include, self.following = None, False, False      # (the story's; whether they go; on their way)
         self.picture = screen_picture(app)
         self.with_picture = self.picture is not None
         # A computer's keyboard types from the start; a phone's covers half the page, so it waits for a tap.
@@ -150,6 +179,9 @@ class ReportPage:
             self.send()
         elif kind == COPY:
             self.save_copy()
+        elif kind in (INCLUDE, WITHOUT):
+            self.include = kind == INCLUDE
+            self.send_report()
         elif kind in (BACK, OK):
             self.close()
 
@@ -169,8 +201,24 @@ class ReportPage:
                     picture = jpeg(self.picture)
                 except Exception as error:
                     logging.warning('The report has no picture: %s', error)
-            self.report = problem_report.build(self.app, self.folder, self.draft, picture)
+            self.report = problem_report.build(self.app, self.folder, self.draft, picture, self.story_files(), self.include)
         return self.report
+
+    def story_files(self):
+        if self.files is None:
+            self.files = problem_report.story_files(self.app)
+        return self.files
+
+    def contents(self):
+        """The files that go along, as (sha256, bytes), one read at a time."""
+        for file in self.files if self.include else ():
+            if file['goes']:
+                try:
+                    data = file['read']()
+                except (OSError, ValueError) as error:
+                    logging.warning('A file of the report could not be read: %s', error)
+                    continue
+                yield file['sha256'], data
 
     def send(self):
         if self.stage != 'write':
@@ -178,17 +226,24 @@ class ReportPage:
         if not self.can_send():
             self.save_copy()
             return
+        files = self.story_files()
+        if files and files[0]['goes']:
+            self.finish('ask', question(files))
+            return
+        self.send_report()
+
+    def send_report(self):
         report = self.made()
         self.finish('sending', SENDING)
         try:
-            self.outbox.submit(report)
+            self.outbox.submit(report, self.contents())
         except OSError as error:
             logging.warning('The report could not be kept: %s', error)
             self.finish('done', UNKEPT, copy=True)
 
     def save_copy(self):
         try:
-            path = problem_report.save_copy(self.made(), self.app.backup_folder())
+            path = problem_report.save_copy(self.made(), self.app.backup_folder(), self.contents())
         except (OSError, ValueError) as error:
             logging.warning('The report could not be saved: %s', error)
             self.finish('done', "The copy couldn't be saved.")
@@ -209,6 +264,12 @@ class ReportPage:
             if result is not None:
                 self.finish('done', {problem_report.SENT: SENT, problem_report.LATER: LATER}.get(result, REFUSED),
                             copy=result != problem_report.SENT)
+                self.following = result == problem_report.SENT and self.outbox.sending_file(self.report['id'])
+                if self.following:
+                    self.text = FOLLOWING
+        elif self.following and not self.outbox.sending_file(self.report['id']):
+            self.following = False
+            self.text = FOLLOWS if self.outbox.waiting_files(self.report['id']) else FOLLOWED
         self.sync_text()
 
     # -- typing -------------------------------------------------------------------------------------------------------
@@ -288,6 +349,8 @@ class ReportPage:
         if key == pygame.K_ESCAPE:
             if self.keyboard is not None:
                 self.stop_typing((FIELD,))          # (the drawn keys first, then the page)
+            elif self.stage == 'ask':
+                self.finish('write', '')
             else:
                 self.close()
         elif self.keyboard is not None and key in steps:
@@ -439,7 +502,7 @@ class ReportPage:
             card.text(layer, line, shot.centerx, shot.centery + (index - len(lines) / 2) * 26, 20, card.TEXT_COLOR, center=True)
 
     def last_page(self, layer, buttons):
-        """Sending, and what came of it: a few words, and OK (with Save a Copy where it didn't go out)."""
+        """The question, sending, and what came of it: a few words, and OK (with Save a Copy where it didn't go out)."""
         card = self.card
         low, high = card.page_bounds()
 
@@ -458,6 +521,12 @@ class ReportPage:
         for index, line in enumerate(lines):
             card.text(layer, line, 384, body + 35 + index * px * 1.25, px, card.TEXT_COLOR, center=True)
         foot = top + height - 71
+        if self.stage == 'ask':
+            for x, width, label, command in ((PANEL_X + 14, 262, 'Send Without', WITHOUT),
+                                             (PANEL_X + PANEL_W - 14 - 290, 290, 'Include Episode', INCLUDE)):
+                buttons.append((card.button(layer, pygame.Rect(x, foot, width, 58), label, orange=command == INCLUDE,
+                                            lit=self.lit(command)), (command,)))
+            return
         if self.copy:
             box = pygame.Rect(PANEL_X + 14, foot, 250, 58)
             buttons.append((card.button(layer, box, 'Save a Copy', orange=False, lit=self.lit(COPY)), (COPY,)))
