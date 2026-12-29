@@ -96,6 +96,19 @@ class ContentsTests(unittest.TestCase):
         self.assertNotIn('Pat', json.dumps(report))
         self.assertNotIn('picture', report)
 
+    def test_from_the_menus_the_story_is_only_the_last_one_left(self):
+        # (rehearsal, 2026-12-28: a report about the episode list was titled after the story left before it, on its screen)
+        session = SimpleNamespace(resources=SimpleNamespace(record=dict(titles=['An Episode'], id='ab' * 32)), scene=7,
+                                  pending=SimpleNamespace(name='dialogue'), history=[])
+        game = SimpleNamespace(session=session)
+        with tempfile.TemporaryDirectory() as folder:
+            menus = build(stand_in(screen='picker', game=game), folder, 'x')
+            paused = build(stand_in(screen='options', game=game, paused_menu=True), folder, 'x')
+        self.assertEqual([menus['story'].get(key) for key in ('episode', 'last_episode', 'screen', 'last_screen', 'scene')],
+                         [None, 'An Episode', None, 'dialogue', 7])
+        self.assertEqual(menus['screen'], 'picker')
+        self.assertEqual((paused['story']['episode'], paused['story']['screen']), ('An Episode', 'dialogue'))
+
     def test_names_are_told_by_how_they_stand_never_as_they_are(self):
         table = {'$USR': 'Pat', '$ZOE': 'Zoe', '$Emily': 'Zoë Ann', '$Pronoun': 'she', '$BREW_x': 'Kim', '$PIN': '4711', '$Q': 'Q', '$N': '',
                  '{quest 5.1 title 1}': 'Find Beth'}

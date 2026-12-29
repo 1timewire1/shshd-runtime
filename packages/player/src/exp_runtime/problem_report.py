@@ -276,6 +276,9 @@ def build(app, folder, comment='', picture=None, files=(), include=False, name='
     game, library = getattr(app, 'game', None), getattr(app, 'library', None)
     names = _tried('names', lambda: typed_names(getattr(app, 'state', None), default_names(library)), {})
     story = _tried('place in the story', lambda: story_place(game, names), {}) if game is not None else {}
+    if getattr(app, 'screen', '') != 'game' and not getattr(app, 'paused_menu', False):
+        # From the menus the story is the last one left: worth having, but the report isn't named after it, nor its screen's
+        story = {{'episode': 'last_episode', 'screen': 'last_screen'}.get(key, key): value for key, value in story.items()}
     story.update(_tried('app state', lambda: app_state(app, folder), {}))
     if name:
         story = {'from': name, **story}                 # (among the facts, which the relay shows as they are)

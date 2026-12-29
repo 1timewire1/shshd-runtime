@@ -385,7 +385,7 @@ def prepare(report, folder, app, libraries, index, fresh=False):
             files = [folder / f'{sha}.exp' for _release, sha in report['sent']]
             record, how = put_episode(library, facts, files, index)
             if record is None:
-                raise SystemExit(f'"{facts.get("episode")}" ({facts["id"]}) is not on this computer.')
+                raise SystemExit(f'"{facts.get("episode") or facts.get("last_episode")}" ({facts["id"]}) is not on this computer.')
             notes += [how, *put_addons(library, record, report, index)]
             state = None if fresh else saved_state(folder / 'save.json.gz')
             if state is not None:
@@ -445,7 +445,7 @@ def summary(report):
         lines.append(f'  bug       {bug(report)}')
         if facts.get('error') and facts['error'] not in bug(report):
             lines.append(f'  error     {facts["error"]}')
-    for name, keys in (('app', ('app', 'device')), ('where', ('game', 'episode', 'version', 'scene', 'screen')),
+    for name, keys in (('app', ('app', 'device')), ('where', ('game', 'episode', 'last_episode', 'version', 'scene', 'screen')),
                        ('episode', ('id', 'pack', 'number', 'ours')), ('save', ('save',))):
         told_now = ', '.join(facts[key] if key in ('app', 'device', 'game', 'episode', 'save') else f'{key} {facts[key]}'
                              for key in keys if facts.get(key))

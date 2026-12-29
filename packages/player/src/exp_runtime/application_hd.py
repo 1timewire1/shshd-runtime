@@ -57,8 +57,8 @@ DATA_CONFIRMATIONS = {
                     'remembers between its episodes (its setup answers, earlier decisions), will be forgotten: new games '
                     'ask for them again (or take their defaults). Saved games keep what they were saved with.', 'Reset'),
     'delete_saves': ('Delete All Saves?', 'Every saved game of ~game~ will be deleted, with the Decision Tree\'s '
-                     'saved scenes, the finished marks, the trophies and the lines read. Episodes, names and settings '
-                     'stay.', 'Delete'),
+                     'saved scenes, the finished marks, the trophies and the lines read. Episodes, names, favorites '
+                     'and settings stay.', 'Delete'),
     'verify_library': ('Verify Library?', 'Every file of ~game~ is checked against its checksum, which can take a few '
                        'minutes. A damaged episode\'s file is removed: adding the episode again restores it.', 'Verify'),
     'rebuild_previews': ('Rebuild Previews?', 'Every episode preview of ~game~ is drawn again from its title card, '
