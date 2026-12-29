@@ -33,6 +33,7 @@ class IosImportTests(unittest.TestCase):
         self.addCleanup(setattr, desktop_episode_picker, 'BACKGROUND_PREVIEWS', desktop_episode_picker.BACKGROUND_PREVIEWS)
         host = Host(root, backend=backend, library_root=root / 'libraries', check_updates=False)
         self.addCleanup(host.app.close)
+        self.addCleanup(host.crash_watch.end)
         self.addCleanup(self.drop_log_handlers)
         return host
 

@@ -86,7 +86,7 @@ class Host:
         Application.USER_FOLDER_SHOWN = f'On My {device_name()} / {APP_NAME}'
         install_log(self.directory)
         from ..crash_watch import CrashWatch
-        self.crash_watch = CrashWatch(self.directory)       # (how the app closed last time)
+        self.crash_watch = CrashWatch(self.directory / APP_NAME)      # (how the app closed last time)
         self.update_future = None
         self.update_request = None
         self.report_future = self.report_request = None

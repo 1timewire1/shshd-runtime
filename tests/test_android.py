@@ -367,6 +367,14 @@ class LifecycleTests(unittest.TestCase):
         self.host.event(self.pg.event.Event(self.pg.APP_DIDENTERFOREGROUND))
         self.assertTrue(self.host.app.active)
 
+    def test_the_run_is_marked_away_before_anything_else_happens(self):
+        calls = Mock()
+        self.host.crash_watch = calls.watch
+        self.host.app.state.checkpoint = calls.checkpoint
+        self.host.event(self.pg.event.Event(self.pg.APP_WILLENTERBACKGROUND))
+        self.host.event(self.pg.event.Event(self.pg.APP_DIDENTERFOREGROUND))
+        self.assertEqual([call[0] for call in calls.mock_calls], ['watch.away', 'checkpoint', 'watch.back'])
+
     def test_android_back_uses_existing_escape_navigation(self):
         event = self.pg.event.Event(self.pg.KEYDOWN, key=self.pg.K_AC_BACK, unicode='', mod=0)
         self.host.event(event)

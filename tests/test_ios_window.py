@@ -36,6 +36,7 @@ class IosWindowTests(unittest.TestCase):
         host = Host(self.root, backend=backend, library_root=self.root / 'libraries', check_updates=False,
                     view_size=view_size)
         self.addCleanup(host.app.close)
+        self.addCleanup(host.crash_watch.end)
 
         def drop_log():
             logger = logging.getLogger()
@@ -44,6 +45,17 @@ class IosWindowTests(unittest.TestCase):
                     logger.removeHandler(handler)
         self.addCleanup(drop_log)
         return host
+
+    def test_a_run_is_marked_away_while_another_app_is_in_front(self):
+        import json
+        from exp_runtime.launcher import APP_NAME
+        host, mark = self.host(), self.root / APP_NAME / 'last-run.json'
+        self.assertIs(host.app.crash_watch, host.crash_watch)
+        states = []
+        for value in (False, True):
+            host.active(value)
+            states.append(json.loads(mark.read_text(encoding='utf-8'))['state'])
+        self.assertEqual(states, ['away', 'running'])
 
     def test_the_pickers_tiles_load_behind_the_scene(self):
         # iPad, 2026-11-19: at 2x the tiles were decoded on the drawing thread (the picker held 17-28 fps filling).
