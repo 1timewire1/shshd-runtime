@@ -186,6 +186,7 @@ See [the localization evidence](MAIN_MENU.md#episode-title-languages).
 | Arrow keys, Enter or Space | Select and pick a choice, or a pause or main menu item. Left/Right adjust a volume slider |
 | Arrow keys, Enter or Space (episode pickers) | Move between episodes; in the New Game / Continue popup, between its two cards and back (Continue first) |
 | I (episode pickers) | Open the highlighted episode's info card, where it has one (CoD with its store listing) |
+| Left / Right (episode lists) | To the highlighted episode's star, where Enter makes it a favorite, and back |
 | F (episode lists) | Search the titles: type, Enter for the first result, Escape for the whole list again |
 | Left / Right (portrait picker) | Bring the previous / next portrait to the front; Enter confirms |
 | Wheel, arrow keys, Page Up/Down | Scroll long option lists and other non-dialogue screens |

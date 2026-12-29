@@ -155,8 +155,8 @@ Volume One are imported automatically.
 Select an episode in Play/Resume. Imported episodes and progress persist when
 you close the app. In the episode lists, the magnifier searches the titles. In Episodes On
 Demand, the button at the right sorts the list
-(Categories, A-Z, Recently Played, Reading Order, Trophies or Unread, each game
-its own), and a started episode shows how much of it you've read.
+(Categories, A-Z, Recently Played, Reading Order, Trophies, Unread or Favorites,
+each game its own), the star beside an episode makes it a favorite, and a started episode shows how much of it you've read.
 
 ### Options
 
@@ -167,7 +167,8 @@ Limited Animations, Text Animation), **Reading** (Autoplay Dialogue, Autoplay Sp
 Allow Skip Ahead, Allow Undo, Up Next (main menu only), Story Corrections, Restore SD Scenes), **Sound**, **Controller** (with a controller),
 **Play Aids** (Disable Choice Timer, Choice Hints, Ask to Skip Mini-Games, Use
 '11's Memory for Word Grid, Use Translated Mini-Games), **Marks** (Show Read
-Lines, Show Picked Choices, Show Unseen Counts, Show Trophies, Bonus Scenes),
+Lines, Show Picked Choices, Show Unseen Counts, Show Trophies, Bonus Scenes, and
+My Stats on the main menu),
 **Look** (DSi Backgrounds, SD Portraits, SD Background Tints, HD Portraits in
 CoD, Story UI, Title Screen Music), **Add-Ons**
 (in an add-on game opened from the game chooser) and, on the main menu, **Data

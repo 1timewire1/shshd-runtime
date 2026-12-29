@@ -218,6 +218,9 @@ class ModelTests(unittest.TestCase):
         self.assertTrue(az.subtitle(self.records[1]).startswith('DATES'))
 
 
+SIX = ('categories', 'az', 'recent', 'reading', 'trophies', 'unread')      # (the menu's sorts before Favorites)
+
+
 class ListTests(unittest.TestCase):
     def lister(self, sort='reading', **extra):
         from exp_runtime.desktop_episode_list_hd import HdEpisodeList
@@ -279,13 +282,13 @@ class ListTests(unittest.TestCase):
     def test_five_sorts_keep_the_back_button_on_the_card_and_four_keep_their_places(self):
         from exp_runtime.desktop_episode_list_hd import SortMenu
         from exp_runtime.desktop_episode_picker import CARD
-        from exp_runtime.episode_sorting import SORTS, TROPHIES, UNREAD
+        from exp_runtime.episode_sorting import FAVORITES, SORTS, TROPHIES, UNREAD
         pygame.font.init()
-        five = self.sort_rects(self.lister(), SortMenu('az', tuple(s for s in SORTS if s != UNREAD)))
+        five = self.sort_rects(self.lister(), SortMenu('az', tuple(s for s in SORTS if s not in (UNREAD, FAVORITES))))
         self.assertEqual(len(five), 6)
         self.assertLessEqual(five[-1].bottom, CARD[1])
         self.assertTrue(all(a.bottom <= b.top for a, b in zip(five, five[1:])))     # (none overlap)
-        four = self.sort_rects(self.lister(), SortMenu('az', tuple(s for s in SORTS if s not in (TROPHIES, UNREAD))))
+        four = self.sort_rects(self.lister(), SortMenu('az', tuple(s for s in SORTS if s not in (TROPHIES, UNREAD, FAVORITES))))
         self.assertEqual([(r.y, r.height) for r in four][0], (86, 58))
         self.assertEqual(four[-1].y, 359)
 
@@ -295,7 +298,7 @@ class ListTests(unittest.TestCase):
         from exp_runtime.desktop_episode_picker import CARD
         pygame.font.init()
         lister = self.lister()
-        rects = self.sort_rects(lister, SortMenu('unread'))
+        rects = self.sort_rects(lister, SortMenu('unread', SIX))
         sorts, back = rects[:6], rects[6]
         self.assertEqual([command for _, command in lister.hits[1:7]],
                          [('sort', s) for s in ('categories', 'az', 'recent', 'reading', 'trophies', 'unread')])
@@ -304,10 +307,23 @@ class ListTests(unittest.TestCase):
         self.assertFalse(any(a.colliderect(b) for i, a in enumerate(rects) for b in rects[i + 1:]))
         self.assertLessEqual(back.bottom, CARD[1])
 
+    def test_seven_sorts_take_two_columns_of_four_on_the_card(self):
+        # (with Favorites, ROADMAP 3.84)
+        from exp_runtime.desktop_episode_list_hd import SortMenu
+        from exp_runtime.desktop_episode_picker import CARD
+        from exp_runtime.episode_sorting import SORTS
+        pygame.font.init()
+        rects = self.sort_rects(self.lister(), SortMenu('favorites'))
+        self.assertEqual((len(SORTS), SORTS[-1], len(rects)), (7, 'favorites', 8))
+        self.assertEqual(len({r.y for r in rects[:7]}), 4)
+        self.assertTrue(all(0 <= r.x and r.right <= CARD[0] for r in rects[:7]))
+        self.assertFalse(any(a.colliderect(b) for i, a in enumerate(rects) for b in rects[i + 1:]))
+        self.assertLessEqual(rects[7].bottom, CARD[1])
+
     def test_left_and_right_cross_the_two_columns(self):
         from exp_runtime.desktop_episode_list_hd import SortMenu
         lister = self.lister(keyboard=True)
-        lister.alert = SortMenu('az')                   # (focus 1: the left column's second)
+        lister.alert = SortMenu('az', SIX)                   # (focus 1: the left column's second)
         lister.key(pygame.K_RIGHT)
         self.assertEqual(lister.key(pygame.K_RETURN), ('sort', 'trophies'))
         lister.key(pygame.K_RIGHT)                      # (past the last column: stays)
@@ -419,23 +435,23 @@ class StateAndAppTests(unittest.TestCase):
         from exp_runtime.game_chooser import RECENTLY_PLAYED
         translated = [dict(id='nr1', pack_id=31300, episode_id=1)]
         self.assertEqual(Application.episode_sorts_offered(self.addon_app(translated, airing=RECENTLY_PLAYED)),
-                         ('categories', 'az', 'unread'))
+                         ('categories', 'az', 'unread', 'favorites'))
         self.assertEqual(Application.episode_sorts_offered(self.addon_app(translated)),
-                         ('categories', 'az', 'recent', 'unread'))
+                         ('categories', 'az', 'recent', 'unread', 'favorites'))
         from unittest import mock
         from exp_runtime import unread
         uncounted = [dict(id='shw1', pack_id=31700, episode_id=1)]
         self.assertEqual(Application.episode_sorts_offered(self.addon_app(uncounted, airing=RECENTLY_PLAYED)),
-                         ('categories', 'az', 'unread'))
+                         ('categories', 'az', 'unread', 'favorites'))
         with mock.patch.object(unread, 'UNCOUNTED_PACKS', frozenset({31700})):        # (a pack switched off)
             self.assertEqual(Application.episode_sorts_offered(self.addon_app(uncounted, airing=RECENTLY_PLAYED)),
-                             ('categories', 'az'))
+                             ('categories', 'az', 'favorites'))
         counted = [dict(id='hss1', pack_id=31650, episode_id=1)]
         self.assertEqual(Application.episode_sorts_offered(self.addon_app(counted, eligible={'hss1'})),
-                         ('categories', 'az', 'recent', 'trophies', 'unread'))
+                         ('categories', 'az', 'recent', 'trophies', 'unread', 'favorites'))
         self.assertEqual(Application.episode_sorts_offered(self.addon_app(counted, eligible={'hss1'},
                                                                           show_trophies='off')),
-                         ('categories', 'az', 'recent', 'unread'))
+                         ('categories', 'az', 'recent', 'unread', 'favorites'))
         self.assertEqual(Application.episode_sort(self.addon_app(translated, sorts={'shs': 'az'})), 'categories')
         self.assertEqual(Application.episode_sort(self.addon_app(translated, sorts={'shs/nr': 'az'})), 'az')
         self.assertEqual(Application.episode_sort(self.addon_app(translated, sorts={'shs/nr': 'reading'})),

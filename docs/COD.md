@@ -928,7 +928,7 @@ CoD's colours (`cod/hd_art.positional_frames`).
   - **Play Aids** (Extras' first rows, owner 2026-10-21): Disable Choice Timer, Choice Hints (CoD: Choice & Answer
     Hints), Ask to Skip Mini-Games (CoD's word quizzes too), in SHS Use '11's Memory for Word Grid and Use Translated
     Mini-Games.
-  - **Marks:** Show Read Lines, Show Picked Choices, Show Unseen Counts, Show Trophies, the trophy count (opens the
+  - **Marks:** My Stats (opens its page; main menu), Show Read Lines, Show Picked Choices, Show Unseen Counts, Show Trophies, the trophy count (opens the
     list) and Bonus Scenes (2026-11-28, V120_PLAN.md C4: 58 CoD episodes have a trophy verdict and a bonus scene behind
     their score).
   - **Look:** DSi Backgrounds, SD Portraits and SD Background Tints (SHS), HD Portraits in CoD, Story UI, and Title
@@ -1224,7 +1224,7 @@ fallback.
 **Sorting** (owner, 2026-12-05; `reference/COD_SPLIT_SORT_PLAN.md`). Episodes On Demand's sort button, beside Back,
 offers Categories (above), A-Z (chapters filed by their names), Recently Played, Reading Order (`cod/reading_order.py`:
 the "SHS CoD Reading Order" spreadsheet's CoD columns, a header per Volume and its name, side stories and collections
-where they are read, the Claire Hart cases last, a group per game), Trophies (while Show Trophies is on) and Unread.
+where they are read, the Claire Hart cases last, a group per game), Trophies (while Show Trophies is on), Unread and Favorites.
 Each game keeps its own sort.
 
 **Split Packs** (owner, 2026-12-05; `pack_split.py`, `cod/split_table.py`). Data Management's Episodes page turns

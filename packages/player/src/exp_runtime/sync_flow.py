@@ -475,6 +475,9 @@ class SyncFlow:
         if isinstance(player.get('played'), dict) and hasattr(state, 'played'):    # (F3: the later time of the two)
             from .menu import merge_played, read_played
             merge_played(state.played, read_played(player))
+        if isinstance(player.get('favorites'), dict) and hasattr(state, 'favorites'):   # (3.84: the later tap of the two)
+            from .menu import merge_favorites, read_favorites
+            merge_favorites(state.favorites, read_favorites(player))
         if isinstance(player.get('read_lines'), dict) and hasattr(state, 'read_lines'):  # (F4: read on either: on both)
             from .menu import read_lines
             for key, lines in read_lines(player).items():
@@ -519,6 +522,8 @@ class SyncFlow:
                                       {key: value for key, value in chapters.items() if owned(key)}))
         if isinstance(player.get('played'), dict):
             out['played'] = {key: value for key, value in player['played'].items() if owned(key)}
+        if isinstance(player.get('favorites'), dict):
+            out['favorites'] = {key: value for key, value in player['favorites'].items() if owned(key)}
         if isinstance(player.get('read_lines'), dict):
             out['read_lines'] = {key: value for key, value in player['read_lines'].items() if owned(key)}
         return out
@@ -623,6 +628,7 @@ class SendProvider:
             from .menu import write_trophies
             player.update(write_trophies(state.trophies, state.chapter_trophies))
             player['played'] = dict(getattr(state, 'played', {}))
+            player['favorites'] = dict(getattr(state, 'favorites', {}))
             from .menu import write_lines
             player.update(write_lines(getattr(state, 'read_lines', {})))
         return player

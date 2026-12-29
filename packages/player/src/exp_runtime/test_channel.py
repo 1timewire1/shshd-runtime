@@ -1594,15 +1594,15 @@ class Commands:
         self.app.command(found)
         return self._idle(600) if found[0] in ('file', 'folder') else self._settled(0.6)
 
-    PICKER_VERBS = ('tile', 'new', 'continue', 'load', 'delete', 'close', 'info', 'restore', 'back', 'sort', 'search')
+    PICKER_VERBS = ('tile', 'new', 'continue', 'load', 'delete', 'close', 'info', 'restore', 'back', 'sort', 'search', 'star')
 
     def do_picker(self, rest):
         """`picker`: the episode picker on screen (the tiles, Now Airing or On Demand): its rows, each episode's id,
         title, whether a saved game holds it and whether it's finished, and the open popup. `picker tile TITLE|ID` taps
         an episode (a new one starts; one with a save opens its New Game / Continue popup), `picker new|continue|load|
         delete|close` presses the popup's New Game, Continue, Load Save (F6), Delete Save or back, `picker info TITLE|ID` its info
-        button, `picker restore` the Restore button, `picker back` Back. `picker sort` presses On Demand's sort button
-        (its menu opens: `window`), `picker sort categories|az|recent|reading|trophies|unread` picks that sort as the menu does (owner,
+        button, `picker star TITLE|ID` its star (put on or taken off), `picker restore` the Restore button, `picker back` Back. `picker sort` presses On Demand's sort button
+        (its menu opens: `window`), `picker sort categories|az|recent|reading|trophies|unread|favorites` picks that sort as the menu does (owner,
         2026-12-05); the rows report each header's title, and `sort` names the list's sort. `picker search TEXT` types TEXT in
         the list's search (opened if it isn't) in place of what's there, `picker search` closes it: the rows are then those found."""
         app = self.app
@@ -1623,6 +1623,7 @@ class Commands:
             rows = [dict(title=row.title, episodes=[
                 dict(id=r['id'][:12], title=model.label(r), saved=r['id'] in app.saved,
                      finished=r['id'] in getattr(app, 'finished', ()), info=bool(model.has_info(r)),
+                     favorite=r['id'] in getattr(picker, 'favorites', ()),
                      trophy=shown(mode, r['id'], trophies, eligible),     # (C4: what the row or tile draws)
                      read=percent(r, lines.get(r['id'])) if percent and app.picker_style != 'tile' else None)
                 for r in row.episodes]) for row in self._list_rows(picker)]
@@ -1667,6 +1668,8 @@ class Commands:
                      or [r for r in shown if wanted and wanted in model.label(r).lower()])
             if not found:
                 return dict(ok=False, error=f'no episode {wanted!r} in the picker')
+            if verb == 'star' and not getattr(picker, 'starring', bool)():
+                return dict(ok=False, error='these episodes have no star here (Now Airing, On Demand or All Episodes)')
             if verb == 'info' and not model.has_info(found[0]):
                 return dict(ok=False, error=f'{model.label(found[0])} has no info card')
             command = (verb, found[0]['id'])
@@ -1736,6 +1739,7 @@ class Commands:
             rows = [dict(title=row.title, episodes=[
                 dict(id=r['id'][:12], title=model.label(r), game=model.game(r['id']), line=model.subtitle(r),
                      saved=r['id'] in picker.saved, finished=r['id'] in picker.finished,
+                     favorite=r['id'] in picker.favorites,
                      info=bool(model.has_info(r))) for r in row.episodes])
                 for row in self._list_rows(picker)]
             return dict(ok=True, list='all_episodes', rows=rows, sort=model.sort, search=self._search_look(picker),
@@ -1751,13 +1755,17 @@ class Commands:
             return (yield from self._settled(0.6))
         if verb == 'search':
             return (yield from self._search_list(picker, words[1] if len(words) > 1 else ''))
-        if verb not in ('tile', 'info'):
-            return dict(ok=False, error='on All Episodes, picker is one of sort, search, tile, info, back')
+        if verb not in ('tile', 'info', 'star'):
+            return dict(ok=False, error='on All Episodes, picker is one of sort, search, tile, info, star, back')
         shown = [r for row in model.rows for r in row.episodes]
         found = ([r for r in shown if len(wanted) >= 6 and r['id'].startswith(wanted)]
                  or [r for r in shown if wanted and wanted in model.label(r).lower()])
         if not found:
             return dict(ok=False, error=f'no episode {wanted!r} in All Episodes')
+        if verb == 'star':
+            screens.all_episodes_command(('star', found[0]['id']))
+            result = yield from self._settled(0.3)
+            return dict(result, favorite=found[0]['id'] in picker.favorites)
         if verb == 'info':
             if not model.has_info(found[0]):
                 return dict(ok=False, error=f'{model.label(found[0])} has no info card')

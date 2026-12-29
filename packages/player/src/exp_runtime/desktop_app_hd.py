@@ -1004,7 +1004,7 @@ class ChooserList:
 class AllEpisodesList:
     """The chooser's All Episodes (ROADMAP 3.68; owner, 2026-12-09; all_episodes.py): every game's episodes in one list on
     the app's card, SHS's and CoD's libraries opened for it as ChooserList opens one. Its sort button offers Reading Order,
-    Release Date, By Game and A-Z (remembered: AppSettings.all_episodes_sort); a tap opens the episode in its game as that
+    Release Date, By Game, A-Z and Favorites (remembered: AppSettings.all_episodes_sort); a tap opens the episode in its game as that
     game's picker would (Application.open_from_all_episodes). Back returns to the chooser."""
 
     missing = None                      # (ChooserList's: never a missing game's list)
@@ -1058,7 +1058,9 @@ class AllEpisodesList:
                 library, state = self.libraries[base], self.states[base]
                 source.model.played_times = (lambda library, state: lambda: app.played_times(library, state))(library, state)
                 source.model.read_lines = (lambda state: lambda: getattr(state, 'read_lines', None) or {})(state)
-            self.model = AllEpisodesModel(sources, first, getattr(app.settings, 'all_episodes_sort', None) or BY_GAME)
+            starred = set().union(*(app.favorite_ids(library, self.states[base]) for base, library in self.libraries.items()))
+            self.model = AllEpisodesModel(sources, first, getattr(app.settings, 'all_episodes_sort', None) or BY_GAME,
+                                          starred=starred)
             self.picker = app.picker_classes(first)[1](first, self.model, lambda record: None)
             self.picker.card = card
             self.picker.show_restore = False
@@ -1071,7 +1073,7 @@ class AllEpisodesList:
     def refresh(self):
         """The rows' play icons, finished marks, trophies and read shares, every game's."""
         app, picker = self.app, self.picker
-        picker.saved, picker.finished, picker.trophies, lines = set(), set(), set(), {}
+        picker.saved, picker.finished, picker.trophies, picker.favorites, lines = set(), set(), set(), set(), {}
         for base, library in self.libraries.items():
             state = self.states[base]
             # (only the library's own: a save can outlive its episode, replaced by a newer copy, as the g54's CoD held;
@@ -1080,15 +1082,25 @@ class AllEpisodesList:
             picker.saved |= {i for i in app.saved_episodes(library) & held if state.resume_path(i)}
             picker.finished |= app.finished_ids(library, state)
             picker.trophies |= app.trophy_ids(library, state)
+            picker.favorites |= app.favorite_ids(library, state)
             lines.update(getattr(state, 'read_lines', None) or {})
         picker.eligible = frozenset()
         picker.show_trophies = 'earned'
         picker.read_lines = lines
 
+    def star(self, record_id):
+        """A star tapped (ROADMAP 3.84): kept in the episode's own library at once."""
+        base = self.model.game(record_id).split('/')[0]
+        state, picker = self.states[base], self.picker
+        self.app.star(state, record_id, record_id not in picker.favorites)
+        self.app._attempt(state.persist)
+        picker.favorites = set().union(*(self.app.favorite_ids(library, self.states[key])
+                                         for key, library in self.libraries.items()))
+
     def set_sort(self, sort):
         """The list in another sort, remembered; scrolled to its top."""
         from .all_episodes import AllEpisodesModel
-        self.model = AllEpisodesModel(self.sources, self.model.library, sort)
+        self.model = AllEpisodesModel(self.sources, self.model.library, sort, starred=self.picker.favorites)
         picker = self.picker
         picker.model, picker.alert, picker.scroll_y = self.model, None, 0
         picker.expanded = {row.key for row in self.model.rows}
@@ -1299,6 +1311,9 @@ class AppScreens:
         elif kind == 'info' and command[1] in choice.model.by_id:
             app._click_sound()
             picker.alert = choice.model.info(choice.model.by_id[command[1]])
+        elif kind == 'star' and command[1] in choice.model.by_id:
+            app._click_sound()
+            choice.star(command[1])
         elif kind == 'tile' and command[1] in choice.model.by_id:
             app._click_sound()
             game, record_id = choice.model.game(command[1]), command[1]

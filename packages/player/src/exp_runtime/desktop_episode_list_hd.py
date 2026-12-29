@@ -86,6 +86,7 @@ ROW_TEXT = (41, 104, 221)
 ROW_SUBTITLE_ALPHA = 150
 ICON_SIZE = 34
 TROPHY_SIZE = 24             # C4: a row's best-score trophy, in points (trophy_icon.py)
+STAR_SIZE, STAR_COLUMN = 26, 34     # ROADMAP 3.84: a row's star, and how far it moves the title right
 READ_SIZE = 17               # ROADMAP 3.65: a row's percentage read, as large as its subtitle
 ICON_RING = (60, 157, 255)
 ICON_GLYPH = (10, 133, 255)
@@ -158,6 +159,7 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
     TICK_COLOR = None               # the tick boxes' colour where it isn't the icon ring's (a skin's: StorySkinList)
     finished = frozenset()          # the library ids played to their end (Application.finished_ids), set by the app
     # C4 (trophy_icon.py): the ids with their best-score trophy, those that can earn one, and Extras' Show Trophies
+    star_focus = False              # the keyboard is on the highlighted row's star (Left; Right goes back)
     trophies = frozenset()
     eligible = frozenset()
     show_trophies = 'earned'
@@ -353,6 +355,11 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         return (getattr(self.model, 'sort', None) is not None and self.choosing is None and self.locked is None
                 and not self.show_restore)
 
+    def starring(self):
+        """Whether the rows have their star (ROADMAP 3.84): every list of episodes to play, not a tick list or a locked
+        game's."""
+        return self.choosing is None and self.locked is None
+
     def sort_key(self, key):
         """The sort menu's keys: Up and Down move its highlight (Left and Right between its columns, when it has two),
         Enter picks, Escape closes."""
@@ -391,6 +398,9 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
             return SORT_MENU
         if key in self.SEARCH_KEYS and self.searchable():
             return SEARCH
+        if key in (pygame.K_LEFT, pygame.K_RIGHT) and self.starring() and self.keyboard:
+            self.star_focus = key == pygame.K_LEFT      # the highlighted row's star (ROADMAP 3.84): Enter taps it
+            return None
         if key not in (pygame.K_UP, pygame.K_DOWN, pygame.K_RETURN, pygame.K_SPACE):
             return None
         episodes = [record for row in self.shown_rows() if self.is_open(row) for record in self.row_episodes(row)]
@@ -406,7 +416,7 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
             return None
         ids = {record['id'] for record in episodes}
         if not self.keyboard or self.selected not in ids:
-            self.keyboard = True
+            self.keyboard, self.star_focus = True, False
             if self.selected not in ids:
                 self.selected = episodes[0]['id']
             self.reveal(self.selected)
@@ -415,7 +425,7 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
             if self.choosing is not None:
                 self.choosing.toggle(self.selected)
                 return None
-            return ('tile', self.selected)
+            return ('star' if self.star_focus and self.starring() else 'tile', self.selected)
         index = next(i for i, record in enumerate(episodes) if record['id'] == self.selected)
         if (self.choosing is not None or self.locked is not None) and key == pygame.K_DOWN and index == len(episodes) - 1:
             self.act_focus = True                       # past the last row: the verb button (Add Content: ROADMAP 3.74)
@@ -617,7 +627,16 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
             right -= self.mark_width(mark)
             self.draw_standard_mark(layer, right, rect.y + (rect.height - 18) / 2, mark, self.model.mark_color(record))
             right -= 8
-        text_width = right - rect.x - 18
+        # The star (ROADMAP 3.84), left of the title: gold once the episode is a favorite
+        starring = self.starring()
+        text_x = rect.x + 18 + (STAR_COLUMN if starring else 0)
+        if starring:
+            from .star_icon import draw_star
+            cx = rect.x + 14 + STAR_SIZE / 2
+            if selected and self.star_focus:
+                pygame.draw.circle(layer, self.TEXT_ROW_COLOR, (cx * S, rect.centery * S), (STAR_SIZE / 2 + 6) * S, 2 * S)
+            draw_star(layer, cx * S, rect.centery * S, STAR_SIZE * S, record['id'] in self.favorites, self.TEXT_ROW_COLOR)
+        text_width = right - text_x
         size, titles = self.title_lines(self.model.label(record), text_width)
         subtitle = self.model.subtitle(record)
         line = self.line_height(size)
@@ -632,13 +651,15 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
             below = SUBTITLE_GAP + self.line_height(small)
         title_y = rect.y + (rect.height - (title_height + below)) / 2
         for index, title in enumerate(titles):
-            self.text(layer, title, size, rect.x + 18, title_y + index * step, color=self.TEXT_ROW_COLOR, outline=False)
+            self.text(layer, title, size, text_x, title_y + index * step, color=self.TEXT_ROW_COLOR, outline=False)
         if subtitle:
             subtitle = self.wrap(subtitle, small, text_width, 1)[0]
-            self.text(layer, subtitle, small, rect.x + 18, title_y + title_height + SUBTITLE_GAP,
+            self.text(layer, subtitle, small, text_x, title_y + title_height + SUBTITLE_GAP,
                      color=self.TEXT_ROW_COLOR, outline=False, alpha=ROW_SUBTITLE_ALPHA)
         self.hits.append((rect, ('locked' if self.locked is not None else 'tile' if self.choosing is None else 'pick',
                                  record['id'])))
+        if starring:
+            self.hits.append((pygame.Rect(rect.x, rect.y, STAR_COLUMN + 14, rect.height), ('star', record['id'])))
         if info is not None:                  # after the row's own hit, so it wins
             self.hits.append((info.inflate(8, 8), ('info', record['id'])))
 
@@ -764,7 +785,8 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
                    (frozenset(self.expanded), self.search and self.search.words()), id(self.model),
                    id(self.saved), len(self.saved), id(self.finished), len(self.finished), id(self.trophies),
                    len(self.trophies), id(getattr(self, 'eligible', None)), self.show_trophies, id(self.card),
-                   getattr(self.model, 'counted', 0), id(self.read_lines), dark_mode.on(), menu_text.size())
+                   getattr(self.model, 'counted', 0), id(self.read_lines), frozenset(self.favorites),
+                   self.keyboard and self.star_focus, dark_mode.on(), menu_text.size())
         kept = self.__dict__.get('_rows')
         if key is not None and kept is not None and kept[0] == key:
             layer.blit(kept[1], clip.topleft)
@@ -915,10 +937,12 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         self.draw_card(layer)
         left, top = self.card_top_left
         # (four sorts as first laid out; five, with Trophies, closer together to keep the back button on the card; six,
-        # with Unread, in two columns of three)
+        # with Unread, in two columns of three;
         rows = sort_menu_rows(menu)
+        # seven, with Favorites (ROADMAP 3.84), in two of four)
         title_y, first, step, back_y = ((26, 86, 64, 359) if len(menu.sorts) <= 4 else (18, 66, 61, 376)
-                                        if rows == len(menu.sorts) else (26, 86, 80, 359))
+                                        if rows == len(menu.sorts) else (26, 86, 80, 359) if rows == 3
+                                        else (20, 78, 68, 366))
         width = SORT_OPTION_WIDTH if rows == len(menu.sorts) else (CARD[0] - 3 * SORT_COLUMN_GAP) // 2
         heading = self.font(32).render(SORT_TITLE, True, self.TEXT_COLOR)
         layer.blit(heading, heading.get_rect(midtop=(FRAME[0] // 2 * S, (top + title_y) * S)))

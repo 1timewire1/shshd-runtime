@@ -455,6 +455,7 @@ class HdShell:
             earned, left = self.app.trophy_summary()                    # (G5: the count, opening the list)
             if earned or left:
                 settings['trophy_count'] = f'Trophies: {len(earned)} of {len(earned) + len(left)}'
+        settings['my_stats'] = 'My Stats'                               # (3.84: the open game's page)
         if self.app.bonus_scenes_offered():
             from .desktop_pause_hd import BONUS_SCENES_NAMES
             settings['bonus_scenes'] = BONUS_SCENES_NAMES[getattr(state, 'bonus_scenes', 'off')]  # (C4: this game's)
@@ -1060,6 +1061,9 @@ class HdShell:
         elif kind == 'pause_action' and command[1] == 'trophy_count':
             # G5 (owner, 2026-11-29): the open game's trophies, still to earn and earned
             self.pause.show_text('extras:trophies', 'Trophies', self.app.trophy_list_text(), 'options:marks')
+        elif kind == 'pause_action' and command[1] == 'my_stats':
+            # ROADMAP 3.84 (owner, 2026-12-28): the open game's episodes finished, lines read and trophies
+            self.pause.show_text('extras:stats', 'My Stats', self.app.my_stats_text(), 'options:marks')
         elif kind == 'pause_action' and command[1] == 'library_info':
             # (a job: in a game, its add-ons are found by reading its episodes' files: ROADMAP 3.69)
             self.app.start_data_job('Reading library', lambda library: self.app.library_info(library),

@@ -98,6 +98,7 @@ def rgba_from_alpha(alpha, size):
 class HdEpisodePicker(HdUi):
     hd_layer = True
     # C4 (trophy_icon.py): the ids with their best-score trophy, those that can earn one, and Extras' Show Trophies
+    favorites = frozenset()             # ROADMAP 3.84: the starred ids (Application.favorite_ids)
     trophies = frozenset()
     eligible = frozenset()
     show_trophies = 'earned'
@@ -518,6 +519,12 @@ class HdEpisodePicker(HdUi):
             # The best-score trophy (C4, mock-up T1): on a plate at the tile's bottom left, as the SD mark's.
             layer.blit(self.trophy_plate(), ((x + 8) * S, (y + TILE[1] - 40) * S))
             draw_trophy(layer, (x + 25) * S, (y + TILE[1] - 25) * S, 22 * S, state == 'earned')
+        if record['id'] in self.favorites:
+            # A favorite's star (ROADMAP 3.84), on the same plate, right of the trophy's; given and taken in the lists
+            from .star_icon import draw_star
+            left = x + 8 + (38 if state is not None else 0)
+            layer.blit(self.trophy_plate(), (left * S, (y + TILE[1] - 40) * S))
+            draw_star(layer, (left + 17) * S, (y + TILE[1] - 25) * S, 24 * S, True)
         self.caption(layer, record, x, y)
 
     # A tile drawn into a picture of its own, kept while it looks the same (native drawing only: iOS). Its shadow, face,
@@ -533,7 +540,8 @@ class HdEpisodePicker(HdUi):
         mark = self.model.mark(record)
         look = (id(self.tile_image(record)), bool(self.keyboard and record['id'] == self.selected), mark,
                 self.model.mark_color(record) if mark is not None else None, self.model.has_info(record),
-                shown(self.show_trophies, record['id'], self.trophies, self.eligible), self.model.label(record))
+                shown(self.show_trophies, record['id'], self.trophies, self.eligible), self.model.label(record),
+                record['id'] in self.favorites)
         pieces = self.__dict__.setdefault('_pieces', OrderedDict())
         kept = pieces.get(record['id'])
         if kept is None or kept[0] != look:
@@ -743,7 +751,7 @@ class HdEpisodePicker(HdUi):
     def held_key(self):
         return (self.overlay_shown, self.canvas.get_size(), self.width, self.height, self.top_pad, self.scroll_y,
                 tuple(sorted(self.row_x.items())), id(self.model), len(self.saved), len(getattr(self, 'finished', ())),
-                self.show_trophies, self.selected, dark_mode.on())
+                self.show_trophies, self.selected, frozenset(self.favorites), dark_mode.on())
 
     def draw_held(self):
         """The open popup or alert over the kept grid, if it still stands; whether it was drawn."""

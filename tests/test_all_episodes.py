@@ -131,8 +131,8 @@ class ModelTests(unittest.TestCase):
 
     def test_the_sorts_names(self):
         self.assertEqual([sort_name(sort) for sort in ALL_EPISODES_SORTS],
-                         ['Reading Order', 'Release Date', 'By Game', 'A-Z'])
-        self.assertEqual(ALL_EPISODES_SORTS, (READING, RELEASE, BY_GAME, ALPHABETICAL))
+                         ['Reading Order', 'Release Date', 'By Game', 'A-Z', 'Favorites'])
+        self.assertEqual(ALL_EPISODES_SORTS, (READING, RELEASE, BY_GAME, ALPHABETICAL, 'favorites'))
 
 
 class SettingTests(unittest.TestCase):
@@ -211,10 +211,12 @@ class RefreshTests(unittest.TestCase):
         shows.libraries = {'cod': library}
         shows.states = {'cod': SimpleNamespace(resume_path=resume_path, read_lines={})}
         shows.app = SimpleNamespace(saved_episodes=lambda lib: {'a' * 64, 'gone' * 16},
-                                    finished_ids=lambda lib, state: set(), trophy_ids=lambda lib, state: set())
+                                    finished_ids=lambda lib, state: set(), trophy_ids=lambda lib, state: set(),
+                                    favorite_ids=lambda lib, state: {'b' * 64})
         shows.picker = SimpleNamespace()
         shows.refresh()
         self.assertEqual((shows.picker.saved, asked), ({'a' * 64}, ['a' * 64]))
+        self.assertEqual(shows.picker.favorites, {'b' * 64})
 
     def test_info_shows_the_card_and_only_a_tap_opens_the_episode(self):
         from exp_runtime import desktop_app_hd

@@ -905,11 +905,26 @@ order is kept in settings.json's `played`.
 games, above Bulk Import, lists every game's episodes in one list on the chooser's card: SHS, CoD and each add-on game set
 up here. Its sort button offers By Game (the first sort: each game's Episodes On Demand categories), Reading Order (SHS
 and CoD read together, as the owner's "SHS CoD Reading Order" spreadsheet pairs them, then each add-on game), Release
-Date (by year, sourced dates only; the rest last, under their game) and A-Z; the sort is kept in settings.json's
+Date (by year, sourced dates only; the rest last, under their game), A-Z and Favorites; the sort is kept in settings.json's
 `all_episodes_sort`. Each row's second line names its game; an episode with an info card has its info button. A tap
 opens the episode in its game as that game's own list would (`Application.open_from_all_episodes`): a new one starts, a
 saved one shows New Game / Continue. The test channel reaches it with `press All Episodes`, then `picker` (`picker sort
-reading|release|games|az`, `picker search TEXT`, `picker tile`, `picker info`, `picker back`).
+reading|release|games|az|favorites`, `picker star TITLE`, `picker search TEXT`, `picker tile`, `picker info`, `picker back`).
+
+**Favorites** (ROADMAP 3.84, owner 2026-12-28; `star_icon.py`, `episode_sorting.favorite_rows`): this player's own. Each row of
+those lists has a star left of its title, an outline until it's tapped, then gold; tick lists and a locked game's have none.
+Play's tiles show a favorite's star at their bottom left, beside a trophy's. The Favorites sort puts the starred under
+Favorites, in the game's order, and the rest under Everything Else (No Favorites Yet over them all while there are none). A
+star tapped there leaves the row where it is until the list is opened again. Left moves a keyboard's or controller's
+highlight to the row's star, Enter taps it, Right goes back. player.json's `favorites` is `{episode id: when last tapped}`,
+negative where that tap took the star off, so a sync takes the later tap of the two devices; a newer copy goes by the last tap
+on it or a copy it replaced, and a split pack's stories take the pack's. Back Up / Restore and Sync carry them (a game's part
+alone from inside a game); Delete All Saves leaves them.
+
+**My Stats** (ROADMAP 3.84; `my_stats.py`): the first row of Options → Marks on a game's main menu, a page of the open game's
+numbers, by the episodes its Episodes On Demand lists: finished, being played (a saved game), lines read (answers aside, by
+`unread.py`'s counts), episodes read in full, trophies (as the Trophies page counts them; not while Show Trophies is off),
+favorites, the one last played, and the finished in each of its lists.
 
 **Search** (ROADMAP 3.79, owner 2026-12-28; `desktop_episode_search.py`): this player's own. The magnifier in the footer of the
 episode lists (All Episodes, Episodes On Demand, Now Airing and its Story Order / Recently Played; not the tick lists or a

@@ -201,14 +201,14 @@ OPTION_PAGE_KEYS = {
     'reading': ('autoplay', 'autoplay_speed', 'skip_promos', 'skip_ahead', 'undo', 'up_next', 'story_corrections',
                 'restore_sd_scenes'),
     'aids': ('disable_choice_timer', 'choice_hints', 'skip_minigames', 'grids_as_memory', 'arena_minigames', 'unlock_warp'),
-    'marks': ('show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'show_trophies', 'trophy_count', 'bonus_scenes'),
+    'marks': ('my_stats', 'show_read_lines', 'show_picked_choices', 'show_unseen_counts', 'show_trophies', 'trophy_count', 'bonus_scenes'),
     'look': ('dsi_backgrounds', 'sd_portraits', 'sd_tints', 'ch_portraits', 'ch_dialogue', 'title_music'),
 }
 # (the pages before 3.70, as a name: General's and Extras' rows are now on these)
 GENERAL_KEYS = OPTION_PAGE_KEYS['general'] + OPTION_PAGE_KEYS['display'] + OPTION_PAGE_KEYS['reading'][:3]
 EXTRAS_KEYS = OPTION_PAGE_KEYS['aids'] + OPTION_PAGE_KEYS['reading'][3:] + OPTION_PAGE_KEYS['marks'] + OPTION_PAGE_KEYS['look']
 OWN_ADDON_ROWS = ('arena_minigames', 'ch_portraits')    # SHS's and CoD's own add-on rows: an add-on game's are on Add-Ons
-ACTION_ROWS = ('trophy_count', 'unlock_warp')
+ACTION_ROWS = ('my_stats', 'trophy_count', 'unlock_warp')
 # In the episode lists' order of their games (owner, 2026-11-19): '07, '08, New Rules, X360, '11, then CoD's; last the two
 # that need two add-ons, Use SHW Art in Preview ('07's story with `shshw`) and the X360 Arena Skin.
 ADDON_KEYS = ('arena_minigames', 'brew_08_backgrounds', 'java_look', 'hires_portraits', 'ms3_characters', 'smartphone_music',
@@ -1524,7 +1524,7 @@ class HdPauseMenu:
                 if key not in settings or key in OWN_ADDON_ROWS and settings.get('addon_game'):
                     continue
                 if key in ACTION_ROWS:
-                    label = settings['trophy_count'] if key == 'trophy_count' else UNLOCK_WARP_LABEL   # (G5: opens the list)
+                    label = UNLOCK_WARP_LABEL if key == 'unlock_warp' else settings[key]      # (G5, 3.84: opens its page)
                     rows.append(('action', label, key))
                 elif key in CHOICE_LABELS:
                     rows.append(('choice', CHOICE_LABELS[key], key))

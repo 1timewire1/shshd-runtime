@@ -402,6 +402,7 @@ class Application:
         self.saved = set()
         self.finished = set()           # library ids whose list rows show the finished (green) icon: finished_ids
         self.trophies = set()           # C4: library ids whose best-score trophy was earned (trophy_ids)
+        self.favorites = set()          # ROADMAP 3.84: the starred ones (favorite_ids)
         self.query = ''
         self.scroll = 0
         self.episode_scroll = 0
@@ -1790,12 +1791,13 @@ class Application:
         from .menu import write_lines, write_trophies
         trophies, chapters = getattr(state, 'trophies', set()), getattr(state, 'chapter_trophies', {})
         played, lines = dict(getattr(state, 'played', {})), getattr(state, 'read_lines', {})
+        favorites = dict(getattr(state, 'favorites', {}))
         if scope is None or scope.whole:
             # (the trophies too: C4 said they were backed up, but this left them out; and F3's last-played times)
             return dict(names=dict(state.names), name_sets={key: dict(table) for key, table in state.name_sets.items()},
                         names_split=getattr(state, 'names_split', False), stores=stores_data(getattr(state, 'stores', {})),
                         warp_unlocked=state.warp_unlocked, finished=sorted(state.finished),
-                        **write_trophies(trophies, chapters), played=played, **write_lines(lines))
+                        **write_trophies(trophies, chapters), played=played, favorites=favorites, **write_lines(lines))
         owned, keys = scope.owns_id, scope.name_keys(state)
         stores = {key: table for key, table in getattr(state, 'stores', {}).items() if key in scope.store_keys(state)}
         data = dict(names=dict(state.names) if None in keys else {},
@@ -1805,6 +1807,7 @@ class Application:
                     **write_trophies({key for key in trophies if owned(key)},
                                      {key: value for key, value in chapters.items() if owned(key)}),
                     played={key: value for key, value in played.items() if owned(key)},
+                    favorites={key: value for key, value in favorites.items() if owned(key)},
                     **write_lines({key: value for key, value in lines.items() if owned(key)}))
         if scope.base:
             data['warp_unlocked'] = state.warp_unlocked
@@ -2123,6 +2126,9 @@ class Application:
         if 'played' in player:
             from .menu import read_played
             state.played = read_played(player)
+        if 'favorites' in player:                       # (3.84; what an older backup says nothing of stays)
+            from .menu import read_favorites
+            state.favorites = read_favorites(player)
         if 'read_lines' in player and hasattr(state, 'read_lines'):
             from .menu import read_lines
             restored = read_lines(player)
@@ -2143,7 +2149,7 @@ class Application:
         library was (MenuState.split_names). What a backup says nothing of stays, as in restore_player: one from before
         v1.2.0 took the game's trophies and lines read away (audit SYNC-17)."""
         from types import SimpleNamespace
-        from .menu import MenuState, read_lines, read_played, read_trophies
+        from .menu import MenuState, read_favorites, read_lines, read_played, read_trophies
         backup = SimpleNamespace(library=state.library, names=kept_names(player.get('names'))[0],
                                  name_sets=kept_tables(player.get('name_sets')),
                                  stores=kept_tables(player.get('stores'), kept_store),
@@ -2176,6 +2182,10 @@ class Application:
             restored = read_played(player)
             state.played = dict({key: value for key, value in state.played.items() if not owned(key)},
                                 **{key: value for key, value in restored.items() if owned(key)})
+        if hasattr(state, 'favorites') and 'favorites' in player:
+            restored = read_favorites(player)
+            state.favorites = dict({key: value for key, value in state.favorites.items() if not owned(key)},
+                                   **{key: value for key, value in restored.items() if owned(key)})
         if hasattr(state, 'read_lines') and 'read_lines' in player:
             restored = read_lines(player)
             for key in {key for key in set(state.read_lines) | set(restored) if owned(key)}:
@@ -2986,6 +2996,7 @@ class Application:
         self.saved = set()
         self.finished = set()
         self.trophies = set()
+        self.favorites = set()
         self.selected = None
         self.ui_sounds = None
 
@@ -3370,6 +3381,7 @@ class Application:
         state.remember_ended()                  # (what the saves were found to be, for the next launch: roadmap 3.16)
         self.finished = self.finished_ids()
         self.trophies = Application.trophy_ids(self)
+        self.favorites = Application.favorite_ids(self)
 
     def finished_ids(self, library=None, state=None):
         """The library's episodes played to their end once (State.finished), a newer copy by the copies it replaced
@@ -3386,6 +3398,29 @@ class Application:
         done = getattr(state, 'trophies', set())
         return progress_answer(self, 'trophies', library, done, lambda: {
             e['id'] for e in library.episodes if e['id'] in done or done.intersection(progress_ids(e))})
+
+    def favorite_ids(self, library=None, state=None):
+        """The library's starred episodes (State.favorites; ROADMAP 3.84), a newer copy by the last tap on it or a copy
+        it replaced (`carries`, `follows`), as finished_ids."""
+        library, state = library or self.library, state or self.state
+        taps = getattr(state, 'favorites', None) or {}
+
+        def starred():
+            out = set()
+            for record in library.episodes:
+                found = [taps[key] for key in (record['id'], *progress_ids(record)) if key in taps]
+                if found and max(found, key=abs) > 0:
+                    out.add(record['id'])
+            return out
+        return progress_answer(self, 'favorites', library, taps, starred)
+
+    @staticmethod
+    def star(state, record_id, on):
+        """An episode's star put on or taken off now, in a library's menu state."""
+        import time
+        # (after any tap it holds, even one from a device whose clock is ahead)
+        when = max(time.time(), max((abs(tap) for tap in state.favorites.values()), default=0) + .001)
+        state.favorites[record_id] = when if on else -when
 
     def trophy_eligible(self, library=None):
         """C4: the library's episodes that can earn a best-score trophy (score_lines_data.TROPHY, by file name), for Show
@@ -3436,6 +3471,36 @@ class Application:
         earned = sorted((title for title, got in by_name.values() if got), key=str.casefold)
         left = sorted((title for title, got in by_name.values() if not got), key=str.casefold)
         return earned, left
+
+    def my_stats_text(self):
+        """My Stats' page for the open game (my_stats.py; ROADMAP 3.84)."""
+        from . import my_stats, unread
+        model, state = self.category_model(), self.state
+        library = self.library
+        numbers = my_stats.tally(
+            model.rows, finished=Application.finished_ids(self), started=self.saved,
+            trophies=tuple(len(titles) for titles in self.trophy_summary()), favorites=Application.favorite_ids(self),
+            lines=my_stats.read_lines_of(state, model.records), played=Application.played_times(self),
+            count=lambda record: unread.known(library, record))
+        return my_stats.page_text(numbers, model.label, show_trophies=getattr(state, 'show_trophies', 'earned') != 'off')
+
+    def category_model(self):
+        """The open game's Episodes On Demand by category, whatever its list is sorted by (episode_picker.PickerModel),
+        without Skip Promos' hidden promos."""
+        keep, grid = self.episode_filter(), None
+        if self.game_view is not None:
+            from .game_chooser import episode_groups, game_list_rows, promo_episodes
+            sub, groups = self.game_view['sub'], episode_groups(self.library.game_id, self.game_view['packs'])
+            hidden = (promo_episodes(groups) if 'other' in tuple(getattr(self.state, 'skip_promos', None) or ())
+                      else frozenset())
+            own = keep
+            keep = lambda record: own(record) and (record.get('pack_id'), record.get('episode_id')) not in hidden
+            grid = lambda rows: game_list_rows(rows, sub, groups=groups)
+        if getattr(self.library, 'game_id', None) == 'cod':
+            return PickerModel(self.library, keep=keep, grid=grid)
+        strings = self.renderer.strings
+        return PickerModel(self.library, mega_label=strings[82], novel_label=strings[302], keep=keep, grid=grid,
+                           title_language=self.state.title_language)
 
     def trophy_list_text(self):
         """G5: the Trophies page's text: those still to earn, then those earned."""
@@ -3604,7 +3669,7 @@ class Application:
             self.picker = None
         if old is not None and getattr(old.model, 'sort', None) != sort:
             self.picker = None                          # (On Demand's sort changed)
-        from .episode_sorting import TROPHIES, UNREAD
+        from .episode_sorting import FAVORITES, TROPHIES, UNREAD
         trophies = (frozenset(Application.trophy_ids(self)), self.trophy_eligible()) if sort == TROPHIES else None
         if old is not None and trophies is not None and getattr(old.model, 'trophy_sets', None) != trophies:
             self.picker = None                          # (Trophies, built before a trophy was won since)
@@ -3612,6 +3677,10 @@ class Application:
         if old is not None and reading is not None and (getattr(old.model, 'reading_signature', None) != reading[2]
                                                         or not old.model.unread_settled()):
             self.picker = None                          # (Unread, built before more was read, or before every count was in)
+        favorites = frozenset(Application.favorite_ids(self)) if sort == FAVORITES else None
+        if (old is not None and favorites is not None and self.screen != 'picker'
+                and getattr(old.model, 'starred', None) != favorites):
+            self.picker = None                          # (Favorites, opened again since a star was tapped: regrouped)
         recent = getattr(getattr(old, 'model', None), 'recent', None)
         if recent is not None and recent != self.played_times():
             self.picker = None                          # (F3: Recently Played, built before an episode was played since)
@@ -3660,14 +3729,16 @@ class Application:
                 model = PickerModel(self.library, chronological=style == 'airing', keep=keep, grid=grid,
                                     airdates=airdates, sort=sort,
                                     played=self.played_times() if sort == RECENT else None, trophies=trophies,
-                                    reading=reading[:2] if reading else None, grid_sorts=grid is not None)
+                                    reading=reading[:2] if reading else None, grid_sorts=grid is not None,
+                                    favorites=favorites)
             else:
                 strings = self.renderer.strings
                 model = PickerModel(self.library, mega_label=strings[82], novel_label=strings[302],
                                     chronological=style == 'airing', title_language=self.state.title_language,
                                     keep=keep, grid=grid, airdates=airdates, sort=sort,
                                     played=self.played_times() if sort == RECENT else None, trophies=trophies,
-                                    reading=reading[:2] if reading else None, grid_sorts=grid is not None)
+                                    reading=reading[:2] if reading else None, grid_sorts=grid is not None,
+                                    favorites=favorites)
             if style == 'airing' and self.game_view is not None and not airdates and story:
                 from .game_chooser import story_labels
                 model.story_order = story               # (the list's title, and each row says which list it is in)
@@ -5755,6 +5826,7 @@ class Application:
         picker.manual_save = self.manual_save                # (F6: the popup's Load Save)
         picker.finished = self.finished
         picker.trophies, picker.eligible = self.trophies, self.trophy_eligible()
+        picker.favorites = self.favorites
         picker.show_trophies = getattr(self.state, 'show_trophies', 'earned')
         picker.read_lines = getattr(self.state, 'read_lines', None)     # (ROADMAP 3.65: the rows' percentage read)
         pending = picker.alert
@@ -6193,6 +6265,11 @@ class Application:
             info = picker.model.info(picker.model.by_id[command[1]])
             if info is not None:
                 picker.alert = info
+        elif kind == 'star':
+            # A star tapped (ROADMAP 3.84): kept at once
+            Application.star(self.state, command[1], command[1] not in self.favorites)
+            self.favorites = Application.favorite_ids(self)
+            self._attempt(self.state.persist)
         elif kind == 'close':
             picker.popup = None
             if picker.bare:

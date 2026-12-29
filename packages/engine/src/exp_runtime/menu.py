@@ -279,6 +279,24 @@ def read_played(data):
             if isinstance(key, str) and type(when) in (int, float) and 0 < when < 1e11}     # (not one no float holds)
 
 
+def read_favorites(data):
+    """ROADMAP 3.84: {library id: when its star was last tapped (Unix seconds), negative where that took it off} from
+    player.json-shaped `data`; anything else is left out. The time lets a sync take the later tap of two devices', so a
+    star taken off on one goes on the other too."""
+    favorites = data.get('favorites')
+    if not isinstance(favorites, dict):
+        return {}
+    return {key: float(when) for key, when in favorites.items()
+            if isinstance(key, str) and type(when) in (int, float) and 0 < abs(when) < 1e11}
+
+
+def merge_favorites(favorites, other):
+    """`other`'s stars into `favorites`, the later tap of the two for an episode both have (a sync)."""
+    for key, when in other.items():
+        if abs(when) > abs(favorites.get(key, 0)):
+            favorites[key] = when
+
+
 def read_lines(data):
     """F4: {library id: set of line keys} from player.json-shaped `data`, where they're kept as {id: {script: [pcs]}}."""
     lines = data.get('read_lines')
@@ -426,6 +444,7 @@ class MenuState:
                     self.finished = {key for key in data['finished'] if isinstance(key, str)}
                 self.trophies, self.chapter_trophies = read_trophies(data)
                 self.played = read_played(data)
+                self.favorites = read_favorites(data)
                 self.read_lines = read_lines(data)
                 if data.get('show_trophies') in ('off', 'earned', 'all'):
                     self.show_trophies = data['show_trophies']
@@ -614,6 +633,9 @@ class MenuState:
         # F3 (owner, 2026-11-29; ROADMAP 3.47): when each episode was last started or resumed, {library id: Unix seconds},
         # for Recently Played in an add-on game without air dates. Kept like `finished`; Delete All Saves clears it.
         self.played = {}
+        # ROADMAP 3.84 (owner, 2026-12-28): the starred episodes, {library id: when tapped, negative once taken off}
+        # (read_favorites). Backed up and synced like `finished`; a choice, not progress, so Delete All Saves leaves them.
+        self.favorites = {}
         # F4 (owner, 2026-11-29): the lines each episode has shown the player, {library id: set of line keys} (a line's
         # script and pc: Session.line_key), for Skip Ahead's Read Lines Only. Kept like `finished`, cleared with the saves.
         self.read_lines = {}
@@ -876,6 +898,7 @@ class MenuState:
                     music_volume=self.music_volume, sound_volume=self.sound_volume, logging_disabled=self.logging_disabled,
                     warp_unlocked=self.warp_unlocked, split_offered=self.split_offered, finished=sorted(self.finished),
                     **write_trophies(self.trophies, self.chapter_trophies), played=dict(sorted(self.played.items())),
+                    favorites=dict(sorted(self.favorites.items())),
                     **write_lines(self.read_lines),
                     show_trophies=self.show_trophies,
                     bonus_scenes=self.bonus_scenes,
@@ -1034,6 +1057,10 @@ class MenuState:
                     add(self.finished, n)
                 if o in self.trophies:
                     add(self.trophies, n)
+            # (a starred pack: each of its stories is starred; ROADMAP 3.84)
+            if o in self.favorites and abs(self.favorites[o]) > abs(self.favorites.get(n, 0)):
+                self.favorites[n] = self.favorites[o]
+                changed = True
             if scripts is None:
                 continue
             names = {str(s) for s in scripts}

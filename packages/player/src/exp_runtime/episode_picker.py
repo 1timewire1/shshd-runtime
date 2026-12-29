@@ -14,8 +14,8 @@ from . import episode_thumbnails
 from .content import ContentError, is_bundled
 from .hd_scale import S
 from .episode_dates import RELEASE_DATES, REDUNDANT_BUNDLES, VOTE_PACKAGES
-from .episode_sorting import (ALPHABETICAL, CATEGORIES, COD_NUMBERING, FULLY, NOT_STARTED, PARTLY, READING, RECENT, SORTS,
-                              STARTED, TROPHIES, UNREAD, alphabetical_rows, reading_order_rows, trophy_rows, unread_rows)
+from .episode_sorting import (ALPHABETICAL, CATEGORIES, COD_NUMBERING, FAVORITES, FULLY, NOT_STARTED, PARTLY, READING, RECENT, SORTS,
+                              STARTED, TROPHIES, UNREAD, alphabetical_rows, favorite_rows, reading_order_rows, trophy_rows, unread_rows)
 from . import unread
 from .games import GAMES, game_id
 from .episode_index import (HD, PickerRow, STANDARD, build_chronological_rows, build_rows, category_labels,
@@ -80,11 +80,13 @@ def list_title(library, record, title_language='en'):
 class PickerModel:
     def __init__(self, library, *, mega_label='Mega Packs', novel_label='Special SHS Novel Content',
                 chronological=False, title_language='en', keep=None, grid=None, airdates=None, sort=None, played=None,
-                trophies=None, reading=None, grid_sorts=False):
+                trophies=None, reading=None, grid_sorts=False, favorites=None):
         """`sort`: On Demand's sort (episode_sorting.SORTS; owner, 2026-12-05), for a game's own list by category (not
         Now Airing or an add-on game's grid; SHS's and, since COD_SPLIT_SORT_PLAN.md, CoD's), with `played` ({id: when}, Application.played_times) for Recently
         Played, `trophies` ((earned ids, eligible ids)) for Trophies, and `reading` ((the read lines, {id: keys}; the
         ids played), Application.unread_reading) for Unread; None or 'categories' lists the categories as before.
+        `favorites`: the starred ids (Application.favorite_ids), for Favorites (ROADMAP 3.84), as they were when the list
+        was built: a star tapped stays in its place until the list is opened again.
         `grid_sorts`: an add-on game's list (`grid`, game_chooser.game_list_rows) takes the sort too (owner,
         2026-12-06)."""
         self.library = library
@@ -136,6 +138,7 @@ class PickerModel:
         if sort in SORTS and not chronological and (grid is None or grid_sorts):
             self.sort = sort
             self.trophy_sets = trophies or (frozenset(), frozenset())
+            self.starred = frozenset(favorites or ())
             self._sorted_rows(sort, played or {}, mega_label, novel_label)
         self.story_order = None                         # (Story Order's name, and {id: its list's name}: Application)
         self.story_labels = None
@@ -174,6 +177,8 @@ class PickerModel:
             self.recent = played
         elif sort == TROPHIES:
             self.rows = trophy_rows(self.rows, *self.trophy_sets)
+        elif sort == FAVORITES:
+            self.rows = favorite_rows(self.rows, self.starred)
         elif sort == UNREAD:
             self.rows = unread_rows(self.rows, self.unread_status)
         elif sort == READING and self.cod is not None:

@@ -23,6 +23,11 @@
   Type part of a title, or a few words from it; capitals, accents and punctuation don't matter. What matches stays under its
   own headings, in the list's sort. The x or Back brings the whole list back where it was. F opens it on a keyboard, and
   Back / View / Share on a controller, which types on the on-screen keyboard.
+- **Favorites**: tap the star beside an episode in All Episodes, Episodes On Demand or Now Airing. The Favorites sort lists
+  the starred ones first, and Play's pictures show the star. On a keyboard or controller, Left goes to the highlighted
+  episode's star. Stars go with backups and Sync, which takes each episode's latest tap, and Delete All Saves leaves them.
+- **My Stats** (Options › Marks, on the main menu): the open game's episodes finished and being played, lines read, episodes
+  read in full, trophies and favorites, the one last played, and how many are finished in each list.
 - **Up Next**: when an episode ends, the window that follows offers the next one first, with its title and the scene behind its
   title card. Surviving High School and Cause of Death go by Reading Order, side stories included, and add-on games by their
   own list, High School Story by Story Order. One you've started continues from where you left it. Episodes you don't have are

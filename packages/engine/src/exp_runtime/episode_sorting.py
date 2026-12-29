@@ -13,12 +13,15 @@ from .episode_index import PickerRow, USER_CREATED_LABEL, sort_key
 
 CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES, UNREAD = ('categories', 'az', 'recent', 'reading', 'trophies',
                                                                 'unread')
-SORTS = (CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES, UNREAD)   # the menu's order
+FAVORITES = 'favorites'                                     # (ROADMAP 3.84; owner, 2026-12-28)
+SORTS = (CATEGORIES, ALPHABETICAL, RECENT, READING, TROPHIES, UNREAD, FAVORITES)    # the menu's order
 # The chooser's All Episodes list (ROADMAP 3.68; owner, 2026-12-09) adds two of its own: by release date, and by game
 RELEASE, BY_GAME = 'release', 'games'
-ALL_EPISODES_SORTS = (READING, RELEASE, BY_GAME, ALPHABETICAL)
+ALL_EPISODES_SORTS = (READING, RELEASE, BY_GAME, ALPHABETICAL, FAVORITES)
 SORT_NAMES = {CATEGORIES: 'Categories', ALPHABETICAL: 'A-Z', RECENT: 'Recently Played', READING: 'Reading Order',
-              TROPHIES: 'Trophies', UNREAD: 'Unread', RELEASE: 'Release Date', BY_GAME: 'By Game'}
+              TROPHIES: 'Trophies', UNREAD: 'Unread', RELEASE: 'Release Date', BY_GAME: 'By Game', FAVORITES: 'Favorites'}
+# Favorites' groups; the first's name while nothing is starred
+STARRED, NONE_STARRED, NOT_STARRED = 'Favorites', 'No Favorites Yet', 'Everything Else'
 # Trophies' groups (owner, 2026-12-05, from a tester's idea: ROADMAP 3.65), as the Trophies page orders them
 STILL_TO_EARN, EARNED, NO_TROPHY = 'Trophy Still to Earn', 'Trophy Earned', 'No Trophy'
 # Unread's (owner, 2026-12-06; ROADMAP 3.65): an episode's status (PickerModel.unread_status) and its group's header
@@ -86,6 +89,17 @@ def unread_rows(rows, status):
     statuses = {r['id']: status(r) for r in records}
     return [PickerRow(f'unread:{key}', title, episodes) for key, title in UNREAD_GROUPS
             for episodes in (tuple(r for r in records if statuses[r['id']] == key),) if episodes]
+
+
+# ------------------------------------------------------------------ Favorites
+
+def favorite_rows(rows, starred):
+    """Favorites (ROADMAP 3.84; owner, 2026-12-28): `rows`' episodes (On Demand's, in the game's order), those of the ids
+    `starred` under Favorites, then Everything Else. With none starred, one group says so: a star is tapped there."""
+    records = [r for row in rows for r in row.episodes]
+    ours, rest = [r for r in records if r['id'] in starred], [r for r in records if r['id'] not in starred]
+    groups = ((STARRED, ours), (NOT_STARRED if ours else NONE_STARRED, rest))
+    return [PickerRow(f'favorites:{title}', title, tuple(episodes)) for title, episodes in groups if episodes]
 
 
 # ------------------------------------------------------------------ Reading Order

@@ -1,5 +1,5 @@
 """The game chooser's All Episodes list (ROADMAP 3.68; owner, 2026-12-09, from a playtester's idea): every game's
-episodes in one list, on the chooser's card as its Episodes lists are (desktop_app_hd.ChooserList), in one of four sorts:
+episodes in one list, on the chooser's card as its Episodes lists are (desktop_app_hd.ChooserList), in one of five sorts:
 
 - **Reading Order:** SHS and Cause of Death read together as the owner's "SHS CoD Reading Order"
   spreadsheet reads them, row by row (joint_reading_order.JOINT, exported from it); each game's own Reading Order
@@ -12,6 +12,7 @@ episodes in one list, on the chooser's card as its Episodes lists are (desktop_a
 - **By Game** (the default; owner, 2026-12-09): SHS, CoD, then the add-on games, each in its own Episodes On Demand
   categories.
 - **A-Z:** every title, numbering left out, as On Demand's A-Z.
+- **Favorites** (ROADMAP 3.84): every game's starred episodes, then the rest, each in By Game's order.
 
 Each row's second line names its game, then its category and airdate; an episode with an info card (CoD's store
 listing, Claire Hart's cases...) has its info button, the card as its own game's list shows it. A tap acts as the game's own picker does
@@ -21,8 +22,8 @@ import re
 
 from .episode_dates import RELEASE_DATES, REDUNDANT_BUNDLES
 from .episode_index import PickerRow, format_airdate
-from .episode_sorting import (ALL_EPISODES_SORTS, ALPHABETICAL, BY_GAME, READING, RELEASE, alphabetical_rows,
-                              reading_order_rows)
+from .episode_sorting import (ALL_EPISODES_SORTS, ALPHABETICAL, BY_GAME, FAVORITES, READING, RELEASE, alphabetical_rows,
+                              favorite_rows, reading_order_rows)
 
 TITLE = 'All Episodes'
 SHORT = {'shs': 'SHS', 'cod': 'CoD'}
@@ -147,8 +148,8 @@ class AllEpisodesModel:
     list_title = TITLE
     sorts = ALL_EPISODES_SORTS
 
-    def __init__(self, sources, library, sort=BY_GAME):
-        self.sources, self.library = sources, library
+    def __init__(self, sources, library, sort=BY_GAME, starred=()):
+        self.sources, self.library, self.starred = sources, library, frozenset(starred)
         self.source_of = {record['id']: source for source in sources for record in source.records}
         self.by_id = {record['id']: record for source in sources for record in source.records}
         self.records = list(self.by_id.values())
@@ -161,6 +162,7 @@ class AllEpisodesModel:
         self.sort = sort
         self.rows = {READING: lambda: reading_rows(self.sources), RELEASE: lambda: release_rows(self.sources),
                      BY_GAME: lambda: game_rows(self.sources),
+                     FAVORITES: lambda: favorite_rows(game_rows(self.sources), self.starred),
                      ALPHABETICAL: lambda: az_rows(self.sources, self.label)}[sort]()
         self.position = {r['id']: (row, column) for row, entry in enumerate(self.rows)
                          for column, r in enumerate(entry.episodes)}
