@@ -43,11 +43,13 @@ export default {
 
     const picture = await keepPicture(env, report, day)
     report.release = `files-${day.slice(0, 7)}`
+    // Only what a report named, at the size it named, is taken afterwards.
+    try {
+      await Promise.all(report.files.filter(file => file.sent === 'included').map(file =>
+        env.LIMITS.put(`f:${report.id}:${file.sha256}`, `${file.size} ${report.release}`, { expirationTtl: 31 * DAY })))
+    } catch (error) { console.log('files', String(error)) }
     if (!await makeIssue(env, report, picture)) return reply(502, 'not kept')
     await count(env, 'r:' + report.id, 0, 30 * DAY)
-    // Only what an accepted report named, at the size it named, is taken afterwards.
-    await Promise.all(report.files.filter(file => file.sent === 'included').map(file =>
-      env.LIMITS.put(`f:${report.id}:${file.sha256}`, `${file.size} ${report.release}`, { expirationTtl: 31 * DAY })))
     return reply(201, 'thank you')
   },
 }

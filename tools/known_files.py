@@ -7,7 +7,8 @@
 `scan` tells an EXP by its first bytes, not its name, and looks inside ZIPs (IPAs, APKs, JARs, app backups), tars and, with
 7-Zip, RARs, one inside another too. INDEX is a JSON of {sha256: what it is and where}, kept outside the repository: it
 names files on the maintainer's computer. A later scan reads only the files that changed, and nothing found before is ever
-dropped (an old build's file may have been deleted since; `find` says so).
+dropped (an old build's file may have been deleted since; `find` says so). `write` and `find` take a folder for all the
+indexes in it.
 
 `write` puts only the first eight bytes of each digest in the app (packages/player/src/exp_runtime/known_files_data.py)."""
 import argparse
@@ -183,10 +184,20 @@ def scan(index, roots, skip):
         print('could not read', place, error)
 
 
+def merged(places):
+    """{sha256: entry} of the indexes, or folders of them, at `places`."""
+    found = {}
+    for place in map(Path, places):
+        for index in sorted(place.glob('*.json')) if place.is_dir() else [place]:
+            for sha, entry in json.loads(index.read_text(encoding='utf-8'))['found'].items():
+                held = found.setdefault(sha, entry)
+                if held is not entry:
+                    held['places'] = held['places'] + [at for at in entry['places'] if at not in held['places']]
+    return found
+
+
 def write(indexes, out=OUT):
-    digests = set()
-    for index in indexes:
-        digests.update(json.loads(Path(index).read_text(encoding='utf-8'))['found'])
+    digests = merged(indexes)
     data = b''.join(sorted({bytes.fromhex(sha[:16]) for sha in digests}))
     text = base64.b64encode(data).decode('ascii')
     lines = '\n'.join(text[at:at + 120] for at in range(0, len(text), 120))
@@ -196,7 +207,7 @@ def write(indexes, out=OUT):
 
 
 def find(index, ids):
-    found = json.loads(Path(index).read_text(encoding='utf-8'))['found']
+    found = merged([index])
     for wanted in ids:
         for sha, entry in found.items():
             if sha.startswith(wanted.lower()):

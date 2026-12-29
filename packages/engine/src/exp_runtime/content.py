@@ -175,7 +175,7 @@ def authored_fields(archive, record):
         found = None                    # (a damaged authoring record: it plays as before, filed as before)
     if found is None:
         return {}
-    from .creator_series import series_name
+    from .authored import series_name
     name = series_name(found.get('series'))
     return {'category': USER_CREATED_LABEL, **({'series': name} if name else {})}
 

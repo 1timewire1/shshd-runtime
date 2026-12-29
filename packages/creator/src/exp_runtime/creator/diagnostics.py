@@ -1,7 +1,7 @@
 """Recoverable authoring diagnostics using the same checks as EXP compilation."""
 from collections import deque
 
-from ..creator_series import SHARED_PACKS
+from ..authored import SHARED_PACKS
 from ..game_links import web_page
 from .compiler import compile_details, validate_node
 from .features import language_conflicts, text_fields, parameters

@@ -5,13 +5,14 @@ import tempfile
 import unittest
 from unittest.mock import Mock
 
+from exp_runtime.authored import series_name
 from exp_runtime.cod import episodes as cod_episodes
 from exp_runtime.content import ExpArchive, authored_fields
 from exp_runtime.creator.compiler import compile_details, compile_project
 from exp_runtime.creator.diagnostics import diagnose
 from exp_runtime.creator.model import Project, ProjectError, continue_series, project_from_record, project_record
 from exp_runtime.creator.native import import_exp
-from exp_runtime.creator_series import next_part, series_name, series_names
+from exp_runtime.creator_series import next_part, series_names
 from exp_runtime.episode_index import USER_CREATED_LABEL, build_chronological_rows, build_rows
 from exp_runtime.episode_sorting import reading_order_rows
 from exp_runtime.up_next import next_episode

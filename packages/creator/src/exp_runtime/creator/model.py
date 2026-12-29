@@ -11,7 +11,7 @@ import secrets
 import tempfile
 import wave
 
-from exp_runtime.creator_series import MOST as SERIES_NAME_MOST, SHARED_PACKS
+from exp_runtime.authored import SERIES_NAME_MOST, SHARED_PACKS
 from exp_runtime.exp import ContentError
 
 FORMAT = 'exp-runtime-project'

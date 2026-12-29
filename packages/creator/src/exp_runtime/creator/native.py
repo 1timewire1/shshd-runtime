@@ -77,7 +77,7 @@ def import_exp(data, *, game='shs'):
                       zip(('en', 'fr', 'it', 'de', 'es'), meta.titles)}
     from exp_runtime.episode_version import episode_revision
     project.episode_version = episode_revision(archive)
-    from exp_runtime.creator_series import series_name
+    from exp_runtime.authored import series_name
     project.series = series_name((record or {}).get('series')) or ''
     _take_description(project, archive)
     for script, program in sorted(archive.programs().items()):

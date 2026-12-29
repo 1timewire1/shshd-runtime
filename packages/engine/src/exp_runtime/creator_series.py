@@ -5,19 +5,8 @@ writers number them since projects got packs of their own. Its name, where a par
 (resource 2's `series`) and kept in the library's record at import (content.authored_fields); the lists give a named series a
 row of its own after User-Created Episodes, and Up Next (up_next.py) offers each part after the one before it.
 """
+from .authored import SHARED_PACKS
 from .episode_index import USER_CREATED_LABEL, PickerRow, sort_key
-
-MOST = 100                                              # characters of a series' name
-# Pack numbers that name no series: every project's before v1.2.3, and the Creator's own test episodes'.
-SHARED_PACKS = frozenset({30000, 30998, 30999})
-
-
-def series_name(value):
-    """A series' name as an authoring record gives it, or None: one line of text."""
-    if not isinstance(value, str):
-        return None
-    name = ' '.join(value.split())
-    return name if 0 < len(name) <= MOST else None
 
 
 def series_of(record):
