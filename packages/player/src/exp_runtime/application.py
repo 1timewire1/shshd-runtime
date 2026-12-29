@@ -98,7 +98,7 @@ def folder_lines(path, width=34):
 
 
 # Storage's parts of a library folder: (label, its names in the folder); `content/` is split by its files' kind.
-STORAGE_PARTS = (('Episodes', ('library.json',)), ('Saved games', ('saves', 'player.json', 'replays', 'arcade.json')), ('Decision Tree', ('dtsaves', 'dtview', 'dtview_tree.json')),
+STORAGE_PARTS = (('Episodes', ('library.json',)), ('Saved games', ('saves', 'player.json', 'replays', 'arcade.json', 'arcade-log.jsonl')), ('Decision Tree', ('dtsaves', 'dtview', 'dtview_tree.json')),
                  ('Previews', ('thumbs',)), ('HD art', ('hd_twins',)), ('Fonts', ('fonts',)))
 # Verify Library's names for the manifest's own files (not episodes).
 APP_FILES = (('apk', 'The Android app'), ('ipa', 'The iOS app'), ('hd_ipa', 'The SHS HD app'),
@@ -143,7 +143,7 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 # already has a library. Nothing was imported.", the iPad, 2026-11-22).
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
                  'hd_twins', 'sd_portraits', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
-                 'player.json.corrupt', 'player.json.newer', 'arcade.json', 'arcade.json.corrupt', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
+                 'player.json.corrupt', 'player.json.newer', 'arcade.json', 'arcade.json.corrupt', 'arcade-log.jsonl', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
                   '.ended-', '.arcade-', '.dtview-')
 

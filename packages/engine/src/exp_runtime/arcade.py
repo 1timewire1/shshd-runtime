@@ -6,6 +6,7 @@ next script. Each script is written as it's asked for (ArcadeResources.program),
 Nothing here reaches a story's saves, choices, names or trophies (the app checks Session.arcade), and Skip Mini-Games, Skip
 Ahead, Undo and the hints don't apply. Best scores and a run left partway are in the library's arcade.json."""
 from dataclasses import dataclass, field
+from datetime import datetime
 import hashlib
 import json
 import logging
@@ -14,6 +15,7 @@ from pathlib import Path
 import struct
 import tempfile
 
+from . import mini_games
 from .addons import RESOURCE as ADDON_RECORD, requires_bytes
 from .arcade_words import SYNONYMS, THEMES
 from .brew_services import ANGLED, BREW_CATCH, ORBIT, SIDEWAYS
@@ -30,6 +32,7 @@ from .x360_services import X360_DISS, X360_PUZZLE
 FIRST_SCRIPT = 25001
 LAST_SCRIPT = 25900             # (script numbers go round before the art's begin)
 FILE = 'arcade.json'
+LOG = 'arcade-log.jsonl'          # every round's score, for tuning the targets (ArcadeStore.log)
 SET_LOCATION, LINE_CHOICE, MESSAGE_PAGE, NEXT_SCRIPT, END_EPISODE, WORD_GRID, MUSIC = 11, 1, 33, 10, 7, 96, 80
 STOP = b'kiwi\x02\x00\x00' + struct.pack('>4H', 0, 0, 0, 1) + b'\x33'       # a script that only ends
 
@@ -473,8 +476,12 @@ class ArcadeRun:
         self.last = game.score
         self.played += 1
         self.total += game.score
+        dealt = self.dealt
         self.dealt += self.game.used(game)
         self.over = not self.game.reached(game, self.round)
+        if self.store is not None:
+            self.store.log(dict(game=self.game.key, round=self.round, score=game.score, target=self.game.target(self.round),
+                                reached=not self.over, seed=self.seed, dealt=dealt, played=self.played))
         if self.over:
             self.new_best = bool(self.store is not None and self.store.keep_best(self.game.key, self.round, self.total))
         else:
@@ -660,6 +667,19 @@ class ArcadeStore:
         else:
             entry['run'] = run
         self.write()
+
+    def log(self, entry):
+        """Add a finished round to LOG (owner, 2026-12-28: real scores to tune the targets by; tools/round_scores.py reads and
+        clears it). Reset Scores, backups and syncs leave it alone. Off with Mini-Games itself, so no tester keeps one. A line
+        cut short by the app's death costs that line only: each starts on a new one."""
+        if not mini_games.offered():
+            return
+        entry = dict(time=datetime.now().isoformat(' ', 'seconds'), **entry, **({'channel': True} if mini_games.channel else {}))
+        try:
+            with open(self.path.with_name(LOG), 'a', encoding='utf-8', newline='\n') as stream:
+                stream.write('\n' + json.dumps(entry))
+        except (OSError, ValueError, TypeError) as error:
+            logging.warning('Could not log the round: %s', error)
 
     def write(self):
         if self.writable:

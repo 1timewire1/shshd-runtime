@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from exp_runtime import arcade
+from exp_runtime import arcade, mini_games
 from exp_runtime.arcade import ArcadeRun, ArcadeSession, ArcadeStore, FIRST_SCRIPT, GAMES, climb, deal
 from exp_runtime.arcade_words import SYNONYMS, THEMES
 from exp_runtime.hss_services import check_round
@@ -412,6 +412,55 @@ class ApartFromStoriesTests(unittest.TestCase):
         self.assertIsNone(MenuState.checkpoint(SimpleNamespace(), session))
         self.assertTrue(session.ephemeral)
         self.assertIsNone(Session.arcade)               # (an ordinary story's)
+
+
+class LogTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.addCleanup(mini_games.offer, mini_games.offered())
+        mini_games.offer(True)
+        self.path = self.directory / arcade.LOG
+
+    def lines(self):
+        return [json.loads(line) for line in self.path.read_text('utf-8').splitlines() if line]
+
+    def test_every_round_is_logged_whether_reached_or_not(self):
+        session, run = session_of('word_grid', self.directory)
+        seed = run.seed                                             # (Play Again's page has the next one's)
+        go_on(session)
+        finish(session, 1100)
+        go_on(session)
+        finish(session, 100)
+        goal = GAMES['word_grid'].target
+        self.assertEqual([(one['game'], one['round'], one['score'], one['target'], one['reached']) for one in self.lines()],
+                         [('word_grid', 1, 1100, goal(1), True), ('word_grid', 2, 100, goal(2), False)])
+        self.assertEqual({one['seed'] for one in self.lines()}, {seed})
+
+    def test_the_log_outlives_a_reset_a_restore_and_a_torn_line(self):
+        store = ArcadeStore(self.directory)
+        store.log(dict(score=1))
+        with open(self.path, 'a', encoding='utf-8') as stream:
+            stream.write('\n{"sco')
+        store.keep_best('memory', 1, 5)
+        store.reset()
+        store.take({}, merge=False)
+        store.log(dict(score=2))
+        import sys
+        tools = str(Path(__file__).resolve().parents[1] / 'tools')
+        sys.path.insert(0, tools)
+        self.addCleanup(sys.path.remove, tools)
+        import round_scores
+        self.assertEqual([one['score'] for one in round_scores.read(self.path.read_text('utf-8'))], [1, 2])
+
+    def test_nothing_is_logged_while_mini_games_are_off(self):
+        mini_games.offer(False)
+        ArcadeStore(self.directory).log(dict(score=1))
+        self.assertFalse(self.path.exists())
+
+    def test_a_round_with_the_test_channel_on_is_marked(self):
+        with patch.object(mini_games, 'channel', True):
+            ArcadeStore(self.directory).log(dict(score=1))
+        self.assertTrue(self.lines()[0]['channel'])
 
 
 class StoreTests(unittest.TestCase):

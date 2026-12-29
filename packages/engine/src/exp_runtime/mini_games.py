@@ -6,6 +6,7 @@ Off, the chooser has no Mini-Games button, stories keep no games to play again, 
 this device's. Scores and games already kept stay where they are, and a bundle that has some is still taken in."""
 
 _offered = False
+channel = False         # whether the test channel is on: the rounds it may have played are marked in the log (arcade.LOG)
 
 
 def offered():

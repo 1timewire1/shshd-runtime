@@ -227,7 +227,9 @@ def from_environment(directory, port=None):
     if port is None:
         return None
     try:
-        return TestChannel(port, Path(directory))
+        channel = TestChannel(port, Path(directory))
+        mini_games.channel = True
+        return channel
     except OSError as error:
         logging.warning('Test channel could not start: %s', error)
         return None
