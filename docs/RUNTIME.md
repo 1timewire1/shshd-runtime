@@ -653,6 +653,13 @@ keeps the app shut.
   holds it, its drive is offline). `player.json`, a save and a story's tree raise `FileInUse`: the game isn't opened (back to the
   game chooser), or Continue says so, and nothing is written over the file or set aside. `settings.json`: the defaults for that
   run, never written (audit WIP-1 to WIP-4).
+- **What an app ended partway left undone is finished at the next open** (`moves.finish`, also after each of a library's jobs):
+  the saves of an updated copy still under the copies it `carries`, and Split Packs, which notes what goes where in
+  `split-pending.json` before the library changes. A story whose save another program still holds isn't begun again, and a save
+  that finds the new copy with one of its own goes to the library's `set_aside` folder rather than away.
+- **The autosave is always dated after the Save Progress slot** (`menu.keep_newest`): Continue opens the later of the two, and a
+  clock set back made it the older game. `library.json` is forced to disk before it takes the old one's place
+  (`content.write_manifest`).
 - `ended: true` (an optional top-level key, only at the end of a story that never loaded a second script) lets
   `episode_ended`, `resume_path` and `has_saved_game` tell such an end from a first script that halted before any input.
   Without the key, a `finished` save that has a History counts as ended. v1.2.2 ignores it. `ended_saves.json`'s entries end

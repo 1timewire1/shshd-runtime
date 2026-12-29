@@ -132,10 +132,18 @@ def default_library(game='shs') -> Path:
 def remember_library(directory, game='shs'):
     if game not in GAMES:
         raise ValueError(f'Unknown game: {game}')
-    locations = library_locations()
-    locations[game] = Path(directory).resolve()
     root = user_data_directory()
     root.mkdir(parents=True, exist_ok=True)
+    try:
+        read_patiently(root / 'launcher.json')
+    except FileNotFoundError:
+        pass
+    except OSError as error:
+        # (written anew, it forgot where the other game's library is: audit WIP-13)
+        logging.warning('launcher.json could not be read, so it stays as it is: %s', error)
+        return
+    locations = library_locations()
+    locations[game] = Path(directory).resolve()
     if sys.platform == 'ios':
         # Documents move with the app container. Store paths relative to the
         # shared library root, never the current installation's UUID.

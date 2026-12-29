@@ -34,6 +34,7 @@ from .episode_split import import_fields as split_fields, split_record, table_na
 from .episode_version import episode_revision
 from .presentation import EFFECTS, presentation_record
 from .addon_features import game_table
+from .reading import patiently
 
 
 PROFILE = SHS_ANDROID
@@ -709,6 +710,17 @@ def _apk_music_members(apk: ZipFile, ipa_members):
     return members
 
 
+def write_manifest(target, manifest):
+    """A library.json, to a path or an open binary file, forced to disk before it takes the old one's place: a power cut
+    just after an import could leave it the right length and empty, and the game could not be opened, imported again or
+    deleted (audit WIP-5)."""
+    data = (json.dumps(manifest, indent=2, ensure_ascii=False) + '\n').encode('utf-8')
+    with nullcontext(target) if hasattr(target, 'write') else open(target, 'wb') as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
 def import_game(apk_path: Path, episode_paths: list[Path], destination: Path, hd_ipa_path: Path | None = None, *,
                 music_apk: Path | None = None, game: str | None = None, progress=None) -> dict:
     """Create a relocatable library atomically; keep original inputs untouched.
@@ -851,7 +863,7 @@ def import_game(apk_path: Path, episode_paths: list[Path], destination: Path, hd
                 sha = digest(store)
                 (staged / 'content' / f'{sha}.json').write_bytes(store)
                 manifest['store'] = dict(file=f'content/{sha}.json', sha256=sha)
-            (staged / 'library.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+            write_manifest(staged / 'library.json', manifest)
             if music_apk is not None:
                 with ContentLibrary(staged) as library:
                     library.add_music_apk(music_apk)
@@ -1209,7 +1221,7 @@ class ContentLibrary:
                 return False
             updated = dict(self.manifest, shs_hd_art=record)
             manifest_path = Path(temporary) / 'library.json'
-            manifest_path.write_text(json.dumps(updated, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+            write_manifest(manifest_path, updated)
             copied.replace(self.directory / record['file'])
             manifest_path.replace(self.directory / 'library.json')
         if self.shs_hd_art is not None:
@@ -1605,9 +1617,8 @@ class ContentLibrary:
         if current != self.manifest:
             raise ContentError('The library changed since it was opened; reopen it and try again')
         updated = dict(self.manifest, episodes=[e for e in self.episodes if e not in gone])
-        with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=self.directory, prefix='.library-',
-                                         suffix='.json', delete=False) as stream:
-            stream.write(json.dumps(updated, indent=2, ensure_ascii=False) + '\n')
+        with tempfile.NamedTemporaryFile('wb', dir=self.directory, prefix='.library-', suffix='.json', delete=False) as stream:
+            write_manifest(stream, updated)
         Path(stream.name).replace(self.directory / 'library.json')
         self.manifest, self.episodes = updated, updated['episodes']
         for record in gone:
@@ -1637,39 +1648,41 @@ class ContentLibrary:
         except ContentError:
             return False
 
-    def move_episode_files(self, old, new):
+    def move_episode_files(self, old, new, keep=False):
         """shshd-runtime: an older copy's own files moved to the copy replacing it, whose scripts are the same
         (`_same_scripts`): its saved games and screenshot, its undo chain, its mini-games' replays and its Decision Tree with its scenes' saves.
         They stay as they were written, under the old build's identity, which the new copy accepts (`carries`,
         EpisodeResources.same_content). Its preview is dropped, to be drawn again. (The menu's selection is the app's
-        to move: `last_carried`.)"""
+        to move: `last_carried`.) A file held just now is waited for a moment, and stops the move there: the rest stays for
+        moves.finish, which moves with `keep`: what the new copy has of its own by then stays, and the old one's goes to the
+        library's `set_aside`."""
         from types import SimpleNamespace
         from .replays import ReplayStore
         from .runtime import Session
         from .undo import directory as undo_directory
         saves = self.directory / 'saves'
-        for suffix in ('.shs-auto.json', '.shs-save.json', '.shs-shot.jpg'):
-            source = saves / (old['id'] + suffix)
-            if source.exists():
-                source.replace(saves / (new['id'] + suffix))
-        chain = undo_directory(self.directory, old['id'])
-        if chain.is_dir():
-            target = undo_directory(self.directory, new['id'])
-            shutil.rmtree(target, ignore_errors=True)
-            chain.rename(target)
-        ReplayStore(self.directory).move(old['id'], new['id'])
+
+        def move(source, target):
+            if not source.exists():
+                return
+            if keep and target.exists():
+                target = self.directory / 'set_aside' / source.name
+                target.parent.mkdir(exist_ok=True)
+            if target.is_dir():
+                shutil.rmtree(target, ignore_errors=True)
+            patiently(lambda: source.replace(target))
+        for suffix in ('.shs-auto.json', '.shs-save.json', '.shs-shot.jpg'):     # (first the one Continue opens)
+            move(saves / (old['id'] + suffix), saves / (new['id'] + suffix))
+        move(undo_directory(self.directory, old['id']), undo_directory(self.directory, new['id']))
+        ReplayStore(self.directory).move(old['id'], new['id'], keep)
         for suffix in ('.jpg', '.none'):
             (self.directory / 'thumbs' / (old['id'] + suffix)).unlink(missing_ok=True)
         def tree(record):
             return Session.tree_files(SimpleNamespace(library=self, record=record,
                                                       identity={'episode_sha256': record['sha256']}))
         if not Session.original_tree(SimpleNamespace(record=old)):
-            (old_tree, old_scenes), (new_tree, new_scenes) = tree(old), tree(new)
-            if old_tree.exists():
-                old_tree.replace(new_tree)
-            if old_scenes.is_dir():
-                shutil.rmtree(new_scenes, ignore_errors=True)
-                old_scenes.rename(new_scenes)
+            for source, target in zip(tree(old), tree(new)):
+                move(source, target)
 
     def forget_episode_files(self, record):
         """shshd-runtime: an episode's own files beside its content (Delete Episodes, or a newer version replacing it):
@@ -1706,9 +1719,8 @@ class ContentLibrary:
         if current != self.manifest:
             raise ContentError('The library changed since it was opened; reopen it and try again')
         updated = dict(self.manifest, addons=[a for a in self.addons if a not in gone])
-        with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=self.directory, prefix='.library-',
-                                         suffix='.json', delete=False) as stream:
-            stream.write(json.dumps(updated, indent=2, ensure_ascii=False) + '\n')
+        with tempfile.NamedTemporaryFile('wb', dir=self.directory, prefix='.library-', suffix='.json', delete=False) as stream:
+            write_manifest(stream, updated)
         Path(stream.name).replace(self.directory / 'library.json')
         self.manifest, self.addons = updated, updated['addons']
         self._portrait_addon_map = None, None
@@ -1807,7 +1819,7 @@ class ContentLibrary:
             version = 3 if self.manifest['format'] == 'shs-content-library' else 1
             updated = dict(self.manifest, version=version, music_apk=record)
             manifest_path = stage / 'library.json'
-            manifest_path.write_text(json.dumps(updated, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+            write_manifest(manifest_path, updated)
             target = self.directory / record['file']
             existed = target.exists()
             copied.replace(target)
@@ -1896,7 +1908,7 @@ class ContentLibrary:
         manifest = dict(self.manifest, episodes=episodes)
         with tempfile.TemporaryDirectory(prefix='.exp-import-', dir=self.directory) as temporary:
             staged = Path(temporary) / 'library.json'
-            staged.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+            write_manifest(staged, manifest)
             staged.replace(self.directory / 'library.json')
         self.manifest, self.episodes = manifest, episodes
         return len(updated)
@@ -2176,7 +2188,7 @@ class ContentLibrary:
                 (stage / f'{store_sha}.json').write_bytes(store)
                 updated['store'] = dict(file=f'content/{store_sha}.json', sha256=store_sha)
             manifest_path = stage / 'library.json'
-            manifest_path.write_text(json.dumps(updated, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+            write_manifest(manifest_path, updated)
             for record in additions + addon_additions:
                 (stage / (record['id'] + '.exp')).replace(self.directory / record['file'])
             if store is not None:
@@ -2187,18 +2199,29 @@ class ContentLibrary:
             for record in replaced:                                 # an older revision of an addon just imported
                 self._addon_archives.pop(record['id'], None)
                 (self.directory / record['file']).unlink(missing_ok=True)
+            # (The library is what it is now: one file another program holds must not keep the others' saves from following.
+            # moves.finish does the rest. Audit WIP-6.)
             for record in self.last_replaced:                       # an older version of an episode just imported
-                self.forget_episode_files(record)
-                (self.directory / record['file']).unlink(missing_ok=True)
+                try:
+                    self.forget_episode_files(record)
+                    (self.directory / record['file']).unlink(missing_ok=True)
+                except OSError as error:
+                    logging.warning("A replaced episode's files are not all gone: %s", error)
             for old, new in self.last_carried:                      # ...whose scripts the new one has unchanged
-                self.move_episode_files(old, new)
-                (self.directory / old['file']).unlink(missing_ok=True)
+                try:
+                    self.move_episode_files(old, new)
+                    (self.directory / old['file']).unlink(missing_ok=True)
+                except OSError as error:
+                    logging.warning("An updated episode's progress has not all moved: %s", error)
             if self.last_adopted:                                   # an older build's saves that waited here for its episode
                 from .progress_bundle import member_episode, progress_files
                 holding = {member_episode(name) for name, _ in progress_files(self.directory)}
                 for old, new in self.last_adopted:
                     if old['id'] in holding and new['id'] not in holding:
-                        self.move_episode_files(old, new)
+                        try:
+                            self.move_episode_files(old, new)
+                        except OSError as error:
+                            logging.warning("An older build's progress has not all moved: %s", error)
                         holding.add(new['id'])
             self._store = None
             self.catalog = catalog

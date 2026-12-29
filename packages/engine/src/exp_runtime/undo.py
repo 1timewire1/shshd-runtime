@@ -15,12 +15,13 @@ isn't part of it (as with every save), so scenes already seen stay seen.
 from dataclasses import dataclass, field
 import gzip
 import json
+import logging
 from pathlib import Path
 import shutil
 import tempfile
 import zlib
 
-from .runtime import HISTORY_SIZE, SaveError, Session, read_packed_save
+from .runtime import HISTORY_SIZE, FileInUse, SaveError, Session, read_packed_save
 from .skip_ahead import ENDS, PASSES
 
 SUFFIX = '.shs-undo'
@@ -194,7 +195,14 @@ class UndoChain:
         point of this one, and Undo went *forward* to where the chain was). The last save no later than the story as
         opened is searched for by halves, and stays with all before it if its History leads to the session's, or if it's
         too far back for History to say (`out_of_sight`). Otherwise the story is another playthrough's: only what the two
-        share stays, unless that's just the episode's very first stop and the story is long past it."""
+        share stays, unless that's just the episode's very first stop and the story is long past it. With a save that can't
+        be read just now, none goes (audit WIP-13: it was taken for another playthrough's)."""
+        try:
+            self._settle(session)
+        except FileInUse as error:
+            logging.warning('Undo: %s', error)
+
+    def _settle(self, session):
         numbers = self.numbers()
         now = [list(entry) for entry in getattr(session, 'history', ())]
         reached = progress(session.scene_loads, [vm.steps_executed for _scene, vm in session.nest_stack]
@@ -210,6 +218,8 @@ class UndoChain:
                                              [entry['vm']['steps_executed'] for entry in save.get('nested') or ()]
                                              + [save['vm']['steps_executed']]),
                                     [list(entry) for entry in save.get('history', [])])
+                except FileInUse:
+                    raise
                 except (SaveError, KeyError, IndexError, TypeError, AttributeError):
                     read[number] = None
             return read[number]

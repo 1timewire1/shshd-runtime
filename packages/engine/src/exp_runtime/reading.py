@@ -11,9 +11,14 @@ TRIES, WAIT_S = 4, .15
 
 def read_patiently(path):
     """A file's bytes, tried again for about half a second. FileNotFoundError at once if there's none, else the last OSError."""
+    return patiently(lambda: Path(path).read_bytes())
+
+
+def patiently(act):
+    """What `act` returns, tried as `read_patiently` does: a file read, moved or deleted while another program holds it."""
     for left in range(TRIES - 1, -1, -1):
         try:
-            return Path(path).read_bytes()
+            return act()
         except FileNotFoundError:
             raise
         except OSError:

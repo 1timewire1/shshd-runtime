@@ -51,7 +51,7 @@ from .runtime import FileInUse, NewerSaveError, SaveError, Session
 from .settings import AppSettings
 from . import frame_shape
 from . import dark_mode
-from . import mini_games, problem_report, safety
+from . import mini_games, moves, problem_report, safety
 from . import menu_text
 from . import text_size
 from . import motion as ui_motion
@@ -75,6 +75,9 @@ def copy_fonts(library, fonts):
 
 ERRORS = (ContentError, SaveError, VMError, OSError, ValueError, pygame.error)
 # (A game's own menus show four lines of about 43 letters.)
+SAVES_WAITING = ("Another program is using a story's saved game: close it, then open this game again before you play that "
+                 'story.')
+SAVE_BACK = "This story's saved game was in use by another program. It's back now: open the story again to continue it."
 STORY_IN_USE = ("This story's save can't be read right now. It's kept as it is: another program may be using it, or its drive may be "
                 'offline. Try again in a moment.')
 AUTOSAVE_MS = 60000     # SHSEngine::onTick saves the game every 60 s of play
@@ -146,7 +149,8 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 # already has a library. Nothing was imported.", the iPad, 2026-11-22).
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
                  'hd_twins', 'sd_portraits', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
-                 'player.json.corrupt', 'player.json.newer', 'arcade.json', 'arcade.json.corrupt', 'arcade-log.jsonl', 'replays')      # (Mini-Games: Endless' scores, the games kept to play again)
+                 'player.json.corrupt', 'player.json.newer', 'arcade.json', 'arcade.json.corrupt', 'arcade-log.jsonl', 'replays',
+                 'split-pending.json', 'set_aside')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
                   '.ended-', '.arcade-', '.dtview-')
 
@@ -639,7 +643,12 @@ class Application:
         def opened():
             library = ContentLibrary(self.library_path(game), remember_checks=True)
             try:
-                yield library, MenuState(library, shared=self.settings)
+                state = MenuState(library, shared=self.settings)
+                try:
+                    moves.finish(library, state)
+                except ERRORS as error:
+                    logging.warning('Unfinished moves: %s', error)
+                yield library, state
             finally:
                 library.close()
         return opened()
@@ -1184,6 +1193,7 @@ class Application:
         """The packs are split: the player's marks follow (MenuState.adopt_split), the lists are drawn again."""
         state = self.state
         changed = state.adopt_split(result.progress)
+        self.finish_moves()                             # (it takes away the note Split Packs left for a start)
         gone = {record['id'] for record in result.removed}
         if state.selected in gone:
             moved = {old['id']: new['id'] for old, new in result.moved}
@@ -1203,6 +1213,8 @@ class Application:
             text += f' {len(result.moved)} game{"s" if len(result.moved) != 1 else ""} in progress carr{"y" if len(result.moved) != 1 else "ies"} on in {"their" if len(result.moved) != 1 else "its"} story.'
         if result.lost:
             text += f' {len(result.lost)} game{"s" if len(result.lost) != 1 else ""} in progress could not be kept.'
+        if self.saves_waiting:
+            text += ' ' + SAVES_WAITING
         shell = self.shell
         if shell.pause_open and shell.pause.state.screen == 'data:split':
             shell.pause.back()                          # (its rows were the plan just made)
@@ -1459,6 +1471,8 @@ class Application:
         left = getattr(library, 'last_addons_left', ())
         if left:
             text += f' Left out: {", ".join(left)}, which would replace another add-on.'
+        if vars(self).get('saves_waiting'):
+            text += ' ' + SAVES_WAITING
         return text
 
     def add_episode_files(self, paths, replace_saved=None, replace_addons=None):
@@ -3357,11 +3371,26 @@ class Application:
         if errors:
             self.message = ' '.join(str(error) for error in errors)
 
+    saves_waiting = frozenset()     # episodes whose saved game another program holds under the copy they replaced (moves.finish)
+
+    def finish_moves(self):
+        """What an import, an update or Split Packs cut short left undone in the open library (moves.py), with no job at work
+        in it. Whether anything still waits."""
+        library, state = getattr(self, 'library', None), getattr(self, 'state', None)
+        if isinstance(library, ContentLibrary) and isinstance(state, MenuState) and not self.busy:
+            try:
+                self.saves_waiting = moves.finish(library, state)
+            except ERRORS as error:
+                logging.warning('Unfinished moves: %s', error)
+        return bool(self.saves_waiting)
+
     def refresh_saves(self, only=None):
         """Which episodes have a save to resume. With `only` (an episode id), just that one is looked at again, the
         others kept as they were: an autosave changes its own episode's save alone. A whole library's check is two file
         lookups per episode on the app's thread; while a Choice hints preview runs on its worker, every lookup waits for
         the interpreter lock back (the g54, 2026-11-28: 2.5-3.1 s frozen frames at the 60 s autosave)."""
+        if only is None:
+            Application.finish_moves(self)
         state, known = self.state, len(self.state.finished)
         if only is not None and isinstance(getattr(self, 'saved', None), set):
             saved = set(self.saved)
@@ -4781,6 +4810,11 @@ class Application:
                 self.state.selected = episode
                 self.state.persist()
             else:
+                if episode in self.saves_waiting:
+                    # (its saved game is still under the copy it replaced: begun again now, that would be set aside)
+                    self.refresh_saves()
+                    self.message = STORY_IN_USE if episode in self.saves_waiting else SAVE_BACK
+                    return
                 path = self.state.resume_path(episode) if resume else None
                 try:
                     session = self.state.session(episode, resume=resume)

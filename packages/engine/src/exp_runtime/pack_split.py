@@ -23,11 +23,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from dataclasses import dataclass, field
 
 from .episode_index import script_signature, signature_overlap
-from . import split_art
+from . import moves, split_art
 from .addons import RESOURCE as ADDON_RECORD, requires_bytes
 from .episode_info import RESOURCE as INFO_RESOURCE, info_bytes
 from .episode_split import split_bytes
@@ -433,12 +434,14 @@ class Result:
     # (old record, new record, scripts or None, role): the player's marks to follow (MenuState.adopt_split). `scripts`
     # are the story's in the old record (a pack's), with `role` its Story.role; None for another copy of the same story.
     progress: list = field(default_factory=list)
+    unfinished: list = field(default_factory=list)  # the removed whose files another program holds (moves.finish's to do)
 
 
 def apply(library, plan, picks=None):
     """Make `plan` so, with `picks` ({row key: copy index}, else each row's preselected copy): the chosen splits added,
     the packs, removable sets and replaced copies taken out, a pack's game in progress moved to the split its scene
-    is in. Returns a Result."""
+    is in. Returns a Result. What it is about to do is noted first (moves.note_split), for an app ended before the marks have
+    followed (audit WIP-11)."""
     picks = picks or {}
     result = Result()
     builds, drop = [], {r['id']: r for r in plan.packs + plan.removable}
@@ -471,21 +474,12 @@ def apply(library, plan, picks=None):
     if pieces:
         # (first: the add-on the split episodes need; one the library holds already takes these pieces in)
         episodes.insert(0, (split_art.store_bytes(pieces), split_art.FILE, {}))
-    before = {r['id'] for r in library.episodes}
-    library._install_episodes(episodes, drop=set(drop), replace_saved=True)
-    made = [r for r in library.episodes if r['id'] not in before]
-    by_story = {}
-    for (chosen, held), (data, name, _) in zip(builds, episodes[1:] if pieces else episodes):
-        sha = hashlib.sha256(data).hexdigest()
-        record = next((r for r in library.episodes if r['id'] == sha), None)
-        if record is None:
-            continue
-        by_story[(chosen.record['id'], chosen.story)] = record
+    # (a split episode's id is its bytes' digest: who gets what is known before the library changes)
+    by_story = {(chosen.record['id'], chosen.story): dict(id=hashlib.sha256(data).hexdigest())
+                for (chosen, held), (data, name, _) in zip(builds, episodes[1:] if pieces else episodes)}
     for row in plan.rows:
         chosen = row.copies[picks.get(row.key, row.pick)]
-        target = chosen.record if chosen.held else by_story.get((chosen.record['id'], chosen.story))
-        if target is None:
-            continue
+        target = chosen.record if chosen.held else by_story[(chosen.record['id'], chosen.story)]
         for copy in row.copies:
             if copy.record is not target:
                 result.progress.append((copy.record, target, None if copy.held else copy.story.scripts,
@@ -493,7 +487,6 @@ def apply(library, plan, picks=None):
     # (first: a set's chapter whose copy is a pack being split hands it on to the pack's stories after)
     result.progress[:0] = [(drop[record_id], held, scripts, 'chapter')
                            for record_id, found in plan.chapters.items() for scripts, held in found]
-    result.added = made
     # The scenes of each pack's own menus (where its stories' answers are given): a game saved there has no story to
     # carry on in, but nothing of one is lost either (v1.2.1 smoke test: First Date, First Kiss, First Kill saved at its
     # menu was reported as a game that couldn't be kept).
@@ -502,18 +495,32 @@ def apply(library, plan, picks=None):
         for copy in row.copies:
             if not copy.held:
                 menus.setdefault(copy.record['id'], set()).update(answer[0] for answer in copy.story.answers)
+    scenes = {record_id: _saved_scene(library, record) for record_id, record in drop.items()}
+    targets = {record_id: next((new['id'] for (pack_id, story), new in by_story.items()
+                                if pack_id == record_id and scene in story.scripts), None)
+               for record_id, scene in scenes.items() if scene is not None}
+    moves.note_split(library, drop.values(), {old: new for old, new in targets.items() if new is not None},
+                     [(old['id'], new['id'], None if scripts is None else list(scripts), role)
+                      for old, new, scripts, role in result.progress])
+    before = {r['id'] for r in library.episodes}
+    library._install_episodes(episodes, drop=set(drop), replace_saved=True)
+    now = {r['id']: r for r in library.episodes}
+    result.added = [r for r in library.episodes if r['id'] not in before]
+    result.progress = [(old, now.get(new['id'], new), scripts, role) for old, new, scripts, role in result.progress]
     for record in drop.values():
-        scene = _saved_scene(library, record)
-        target = next((new for (pack_id, story), new in by_story.items()
-                       if pack_id == record['id'] and scene in story.scripts), None) if scene is not None else None
-        if target is not None:
-            library.move_episode_files(record, target)
-            result.moved.append((record, target))
-        elif scene is not None and scene not in menus.get(record['id'], ()):
+        scene, target = scenes[record['id']], now.get(targets.get(record['id']))
+        if target is None and scene is not None and scene not in menus.get(record['id'], ()):
             result.lost.append(record)
-        library.forget_episode_files(record)
-        (library.directory / record['file']).unlink(missing_ok=True)
         result.removed.append(record)
+        try:
+            if target is not None:
+                library.move_episode_files(record, target)
+                result.moved.append((record, target))
+            library.forget_episode_files(record)
+            (library.directory / record['file']).unlink(missing_ok=True)
+        except OSError as error:            # (one file held: the other packs' games follow all the same)
+            logging.warning('Split Packs: %s', error)
+            result.unfinished.append(record)
     return result
 
 

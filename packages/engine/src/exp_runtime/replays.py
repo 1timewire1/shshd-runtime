@@ -168,10 +168,13 @@ class ReplayStore:
         if gone:
             self.write()
 
-    def move(self, old, new):
-        """The games of an episode another build replaces, its scripts the same, are that build's (as its saves are)."""
-        self.forget(new)
-        moved = [entry for entry in self.games.values() if entry['record'] == old]
+    def move(self, old, new, keep=False):
+        """The games of an episode another build replaces, its scripts the same, are that build's (as its saves are). With
+        `keep` (moves.finish) those kept since from the new build stay, in place of the old one's of the same game."""
+        if not keep:
+            self.forget(new)
+        moved = [entry for entry in self.games.values()
+                 if entry['record'] == old and not (keep and self.has(new, entry['place']))]
         for entry in moved:
             entry['record'] = new
         if moved:

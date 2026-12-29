@@ -1130,9 +1130,25 @@ class MenuState:
             session.save(path.with_name(path.name + '.corrupt'))
         else:
             session.save(path)
+            keep_newest(path, self.save_path(session.resources.record['id'], automatic=False))
         self.selected = session.resources.record['id']
         self.persist()
         return path
+
+
+def keep_newest(path, other):
+    """The save just written to `path` dated after `other`, whatever the clock says: Continue opens the later of the two. With
+    the clock set back since Save Progress was used, it opened that older slot, and the next autosave took the place of the
+    game further on (audit WIP-10)."""
+    try:
+        after = other.stat().st_mtime_ns
+        if path.stat().st_mtime_ns <= after:
+            # (2 ms: past what a file system rounds a date to, but for FAT's 2 s, where a tie is the autosave's)
+            os.utime(path, ns=(after + 2_000_000, after + 2_000_000))
+    except FileNotFoundError:
+        pass
+    except OSError as error:
+        logging.warning('Could not date %s: %s', path.name, error)
 
 
 def main_button_x(bank, index, progress, *, exiting=False):

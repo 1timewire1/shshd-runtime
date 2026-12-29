@@ -164,9 +164,16 @@ def _typed_value(value, annotation, *, state_types=None):
 
 def read_packed_save(path) -> dict:
     """A gzipped JSON save (a tree scene's, Undo's, a replay's), or SaveError for one that can't be read, however it is
-    damaged: cut short (EOFError), a changed bit (zlib.error), another file (OSError), not a save at all."""
+    damaged: cut short (EOFError), a changed bit (zlib.error), another file (OSError), not a save at all. FileInUse for one that
+    is there and can't be read just now."""
     try:
-        data = json.loads(gzip.decompress(Path(path).read_bytes()))
+        raw = read_patiently(path)
+    except FileNotFoundError as error:
+        raise SaveError(f'Cannot read the saved game: {error}') from error
+    except OSError as error:
+        raise FileInUse(f'The saved game could not be read just now ({error.strerror or error}). It is kept as it is.') from error
+    try:
+        data = json.loads(gzip.decompress(raw))
     except (OSError, ValueError, EOFError, zlib.error, RecursionError) as error:
         raise SaveError(f'Cannot read the saved game: {error}') from error
     if not isinstance(data, dict):
