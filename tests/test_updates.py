@@ -1,4 +1,5 @@
 """Release metadata, opt-out, launch lifecycle and both host handoffs."""
+from contextlib import nullcontext
 from concurrent.futures import Future
 import json
 import importlib.util
@@ -396,7 +397,7 @@ class NativeUpdateTests(unittest.TestCase):
         from PIL import Image
         from native_host_fonts import FontHost
         font = FontHost()
-        with tempfile.TemporaryDirectory() as temporary, \
+        with nullcontext(self.enterContext(tempfile.TemporaryDirectory())) as temporary, \
                 patch('exp_runtime.updates.runtime_version', return_value='0.4.1'):
             root = Path(temporary)
             icon = root / 'authored-icon.png'; Image.new('RGBA', (2, 2), 'green').save(icon)
@@ -407,6 +408,7 @@ class NativeUpdateTests(unittest.TestCase):
             self.addCleanup(icon_surface.cache_clear)
             host = Host(root, backend=backend, library_root=root / 'libraries')
             self.addCleanup(host.app.close)
+            self.addCleanup(host.crash_watch.end)
             first = host.request({'operation': 'frame'})
             self.assertEqual(first['update_request']['url'], RELEASE_API)
             self.assertIsNone(host.request({'operation': 'frame'})['update_request'])

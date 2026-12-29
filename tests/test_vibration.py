@@ -1,4 +1,5 @@
 """Service 82: this fork's simulated buzz (vibration.py) and exp-runtime's device vibration (take_vibrations)."""
+from contextlib import nullcontext
 import importlib.util
 from io import BytesIO
 import math
@@ -198,7 +199,7 @@ class NativeVibrationTests(unittest.TestCase):
         from native_host_fonts import FontHost
         font = FontHost()
 
-        with tempfile.TemporaryDirectory() as temporary:
+        with nullcontext(self.enterContext(tempfile.TemporaryDirectory())) as temporary:
             root = Path(temporary)
             icon = root / 'authored-icon.png'; Image.new('RGBA', (2, 2), 'green').save(icon)
             backend = Backend(font, icon)
@@ -208,6 +209,7 @@ class NativeVibrationTests(unittest.TestCase):
             self.addCleanup(icon_surface.cache_clear)
             host = Host(root, backend=backend, library_root=root / 'libraries', check_updates=False)
             self.addCleanup(host.app.close)
+            self.addCleanup(host.crash_watch.end)
             host.request(dict(vibration_available=True))
             self.assertTrue(graphics.supports_vibration())
             graphics.vibrate(); graphics.vibrate()
