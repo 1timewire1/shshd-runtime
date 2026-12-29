@@ -286,7 +286,7 @@ class ProgressTests(unittest.TestCase):
     def state(self):
         state = MenuState.__new__(MenuState)
         state.finished, state.trophies, state.chapter_trophies = set(), set(), {}
-        state.read_lines, state.played = {}, {}
+        state.read_lines, state.played, state.favorites = {}, {}, {}
         return state
 
     def test_a_packs_marks_follow_its_stories(self):
@@ -297,6 +297,7 @@ class ProgressTests(unittest.TestCase):
         state.chapter_trophies['pack'] = {25003}
         state.read_lines['pack'] = {'25002:1', '25003:1'}
         state.played['pack'] = 50.
+        state.favorites['pack'] = 60.
         state.trophies.add('held')
         self.assertTrue(state.adopt_split([(pack, one, (25002,), 'main'), (pack, two, (25003,), 'side'),
                                            (held, two, None, None)]))
@@ -304,6 +305,7 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(state.trophies, {'pack', 'held', 'one', 'two'})
         self.assertEqual((state.read_lines['one'], state.read_lines['two']), ({'25002:1'}, {'25003:1'}))
         self.assertEqual((state.played['one'], state.played['two']), (50., 50.))
+        self.assertEqual(state.favorites, dict(pack=60., one=60., two=60.))
         self.assertFalse(state.adopt_split([(pack, one, (25002,), 'main')]))
 
 
