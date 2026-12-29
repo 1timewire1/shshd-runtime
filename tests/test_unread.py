@@ -178,12 +178,63 @@ class CountTests(unittest.TestCase):
         count = unread.count_programs({25001: program(*calls, 0x33, words=words)})
         self.assertEqual(count.lines, {line('ATTENTION! DATA ERROR! CHECK THE FORMULA!'), line('`Error!`')})
 
+    def test_a_speakers_number_isnt_taken_for_a_text(self):
+        # '07's and '08's say routine shows a stored text under its speaker's number, and the text's word can also hold a
+        # negative one: the numbers, read as addresses, counted `Art` and `t`, lines no play shows (2026-12-29)
+        words, (stray, real) = text_words('Art', 'Hello there.')
+        words += [0] * (unread.SPEAKERS - len(words))
+        words, (far,) = [*words, *text_words('Far away.')[0]], (len(words),)
+        self.assertEqual((stray, len(words) > unread.SPEAKERS), (0, True))
+        slot = len(words)
+        store = lambda value: ((0x1a, slot), (0x1a, value), 0x3e, 0x15)
+        shown = lambda second: unread.count_programs({25001: program(
+            *store(real), *store(-1), (0x40, slot), (0x1a, second), (0x1a, 0), (0x1f, 13 << 8 | 3), 0x33,
+            words=words, gap=1)}).lines
+        self.assertEqual(shown(0), {line('Hello there.')})
+        self.assertEqual(shown(1), {line('Hello there.')})
+        self.assertEqual(shown(far), {line('Hello there.'), line('Far away.')})     # (a real address still counts)
+        # (a calendar sim's merged paths leave a text there: BUILT_PACKS keep it)
+        self.assertEqual(unread.count_programs({25001: program(
+            *store(real), *store(-1), (0x40, slot), (0x1a, 0), (0x1a, 0), (0x1f, 13 << 8 | 3), 0x33,
+            words=words, gap=1)}, built=True).lines, {line('Hello there.'), line('Art')})
+        # (after a marker alone, a low address is the text it names)
+        self.assertEqual(unread.count_programs({25001: program(*host_call(13, -1, stray, 4), 0x33, words=words)}).lines,
+                         {line('Art')})
+
+    def test_code_nothing_reaches_isnt_counted(self):
+        # New Rules' first mini-game menus behind the jump to the ones that replaced them, and a menu behind `if (0)`
+        # (Guys Versus Wild's `win minigame`): 46 episodes couldn't be read whole (2026-12-29)
+        words, (old, new, never, always) = text_words('Old menu.', 'New menu.', 'Never.', 'Always.')
+        shown = lambda text: ((0x1a, text), (0x1a, 0), (0x1f, 13 << 8 | 2))
+        count = unread.count_programs({25001: program(
+            (0x28, 4), *shown(old),                         # 0-3: jumps over it, and nothing jumps back
+            *shown(new),                                    # 4-6
+            0x5a, (0x2b, 4), *shown(never),                 # 7-11: if (0)
+            0x5a, 0x13, (0x2b, 4), *shown(always),          # 12-17: if (!0)
+            0x33, words=words)})
+        self.assertEqual(count.lines, {line('New menu.'), line('Always.')})
+
+    def test_a_test_of_anything_but_a_constant_reaches_both_ways(self):
+        words, (first, second) = text_words('One way.', 'Another way.')
+        shown = lambda text: ((0x1a, text), (0x1a, 0), (0x1f, 13 << 8 | 2))
+        for tested in ((0x40, 0), (0x1a, 0)):
+            # (a constant another jump brings its own word to is no constant: 0-1 jumps to the test itself)
+            before = ((0x40, 0), (0x2c, 2), tested) if tested[0] == 0x1a else (0x34, 0x34, tested)
+            count = unread.count_programs({25001: program(*before, (0x2b, 5), *shown(first), 0x33, *shown(second), 0x33,
+                                                          words=words)})
+            self.assertEqual(count.lines, {line('One way.'), line('Another way.')}, tested)
+
+    def test_the_relationship_scores_checks_arent_counted(self):
+        words, ids = text_words('Hey!  Invalid atrribute for BETH!', 'Hey!  Watch it!')
+        calls = [part for text in ids for part in host_call(13, text, 0)]
+        self.assertEqual(unread.count_programs({25001: program(*calls, 0x33, words=words)}).lines, {line('Hey!  Watch it!')})
+
     def test_a_script_that_never_clears_its_stack_keeps_only_its_top(self):
         # A story whose code never clears the stack (2026-12-12: 2,750 words at 3,100 jump targets) ran the count past
         # 5 GB; the pass keeps the top MAX_STACK words, where calls and services read
         words, (text,) = text_words('Still found.')
         filler = [(0x1A, 7)] * (3 * unread.MAX_STACK)
-        script = unread._Script(program(*filler, (0x2A, 2), *host_call(13, text, 0), 0x33, words=words))
+        script = unread._Script(program(*filler, (0x40, 0), (0x2A, 2), *host_call(13, text, 0), 0x33, words=words))
         script.scan()
         self.assertTrue(all(len(stack) <= unread.MAX_STACK for stacks in script.entries.values() for stack in stacks))
         self.assertEqual(unread.count_programs({25001: script.program}).lines, {line('Still found.')})
@@ -284,7 +335,7 @@ class ProgressTests(unittest.TestCase):
         count = self.lines_of(*texts, built=True)
         # ('': a message panel's key; '...', the tail of '$USR...', may be a piece: left out, as any tail cut after a letter)
         self.assertEqual(count.lines, {line(t) for t in texts[9:] if t != '...'})
-        self.assertEqual(len(self.lines_of(*texts).lines), len(texts))               # (any other story: every one)
+        self.assertEqual(len(self.lines_of(*texts).lines), len(texts) - 1)           # (any other story: all but the template)
 
     def test_a_percentage_never_rounds_to_all_or_nothing(self):
         self.assertEqual([unread.percent(r, t) for r, t in ((0, 50), (1, 500), (499, 500), (250, 500), (5, 5), (0, 0))],

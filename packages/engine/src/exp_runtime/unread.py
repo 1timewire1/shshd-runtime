@@ -35,11 +35,12 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 9           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+COUNT_VERSION = 10          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
                             # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out; 7: the
                             # writers' debug lines left out; 8: more of them; 9: a survey's
-                            # failed connection left out)
+                            # failed connection left out; 10: speakers' numbers taken for texts,
+                            # templates and code nothing reaches left out)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -67,6 +68,7 @@ FORMAT_CODE = re.compile(r'%\d*[sdcu]')
 WHOLE_START = re.compile(r"[A-Z0-9(\"'$*]|\.\.\.")
 SENTENCE_END = re.compile(r'(?<!Mr\.)(?<!Ms\.)(?<!Mrs\.)(?<!Dr\.)(?<=[.!?])\s+')
 LINES = frozenset({13, 15, 37, 65, 76})
+SPEAKERS = 128              # a line call's second word under this is its speaker's number, not a text's address (line_refs)
 PANEL, MENU, OPTION = 33, 1, 3
 SCHEDULE = 10               # service 10 (script, flag): schedules the next script (ENGINE_ABI)
 START_SCRIPT = 25001        # runtime.Session's first script
@@ -134,6 +136,67 @@ def _merged(stacks, shared=None):
     return merged
 
 
+def reachable(program):
+    """The pcs of a script's instructions that some way through it can come to: past a jump, only its target; past a test,
+    both ways unless the word it tests is a constant pushed right above it. A call's return address counts as come to
+    whether 0x42 puts it there or a trampoline's push right above its jump (tools/translate's rewriter). The New Rules
+    stories keep the first form of their mini-games' menus behind the jump to the ones that replaced them, and a few
+    stories keep a test menu or a line behind `if (0)`: counted, 46 episodes couldn't be read whole (2026-12-29)."""
+    code = {i.pc: i for i in program.instructions}
+    targets = set()
+    for i in program.instructions:
+        if i.opcode in (0x28, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E):
+            targets.add(i.pc + _s16(i.operand))
+        elif i.opcode == 0x29:
+            targets.add(i.operand)
+        elif i.opcode == 0x5C:
+            targets.add(i.pc + (i.operand >> 8))
+
+    def tested(pc):
+        """The truth of the constant the test at `pc` takes, or None when it isn't one."""
+        negated = False
+        while pc not in targets:
+            pushed = code.get(pc - 1)
+            if pushed is None:
+                return None
+            if pushed.opcode == 0x1A:
+                return bool(pushed.operand) != negated
+            if pushed.opcode in (0x5A, 0x5B):
+                return (pushed.opcode == 0x5B) != negated
+            if pushed.opcode != 0x13:       # (not)
+                return None
+            negated = not negated
+            pc = pushed.pc
+        return None
+
+    reached, todo = set(), [0]
+    while todo:
+        pc = todo.pop()
+        while pc in code and pc not in reached:
+            reached.add(pc)
+            op, arg, following = code[pc].opcode, code[pc].operand, pc + 1
+            if op == 0x28:
+                following = pc + _s16(arg)
+            elif op == 0x29:
+                following = arg
+            elif op == 0x42:
+                todo.append(pc + 2)
+            elif op == 0x1A and following in code and code[following].opcode == 0x29:
+                todo.append(_s16(arg) + 1)
+            elif op in (0x33, 0x43):
+                break
+            elif op in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E):
+                target, truth = pc + _s16(arg), tested(pc) if op != 0x2E else None
+                if truth is None:
+                    todo.append(target)
+                elif truth == (op in (0x2A, 0x2C)):
+                    following = target
+            elif op == 0x5C:
+                todo.append(pc + (arg >> 8))
+            pc = following
+    return reached
+
+
 class _Script:
     """One script's pass. A value on the symbolic stack is ('c', n) a constant, ('l', k, r) word k of routine r's frame (a
     parameter when k <= -3), ('m', a) the word at data address a, ('any', {values}) one of those (paths merged), or None.
@@ -141,8 +204,10 @@ class _Script:
     KiWi rewriter's trampolines), where the frame is still the first routine's (ROADMAP 3.66: '07's say routine gets its
     text so, from routine 146 through 6886)."""
 
-    def __init__(self, program):
+    def __init__(self, program, speakers=True):
         self.program = program
+        self.speakers = SPEAKERS if speakers else 0     # (line_refs)
+        self.reached = reachable(program)
         self.entries = {}               # pc -> {stack (a tuple): None} that jumps carry there, kept across passes
         self.calls = {}                 # a routine's first pc -> [its callers' stacks, without the return address]
         self.stores = {}                # data address -> {(value, pc)}
@@ -197,6 +262,9 @@ class _Script:
         by_pc = {i.pc: i for i in self.program.instructions}
         for instruction in self.program.instructions:
             op, arg, pc = instruction.opcode, instruction.operand, instruction.pc
+            if pc not in self.reached:
+                stopped = True
+                continue
             if len(stack) > 2 * MAX_STACK:
                 del stack[:-MAX_STACK]
             if pc in self.entries:
@@ -344,7 +412,11 @@ class _Script:
             return set()
         texts = self.texts(args[0], pc, keep=lambda address: address >= 0)
         if len(args) > 1 and any(v < 0 for v in self.values(args[0], pc)):
-            texts |= self.texts(args[1], pc)
+            # Where the first word can be either, the second is a speaker's number under a text (BREW's say routines pass
+            # who speaks there: read as addresses, 0 to 8 made lines of `You`, `u` and `%s` that never show).
+            # Not in a calendar sim (`speakers`): the paths merged there leave a text's own address in that place, and
+            # its rule for whole lines (_whole) already drops such pieces.
+            texts |= self.texts(args[1], pc, keep=lambda address: not texts or address >= self.speakers)
         return texts
 
 
@@ -391,9 +463,10 @@ SURVEY_FAILED = 'Connection failed. Please try again later.'
 # Investigate this bug or explode!` (The Graduation List, in Season 2 and the Mega Pack). No route of play reaches one, so
 # counted they held the episode at 99% (Story Corrections rule 8, owner 2026-12-12; found 2026-12-13). The same kind of
 # check, found 2026-12-14: Surviving Pet Society's battle (`ERROR! RESOLVE COMBAT!`, past its five rounds) and Magic
-# School: Book 3's (`Error! SMA5, LINE 2046`, `` `ERROR!!!` Check doActionSceneDeath1``).
+# School: Book 3's (`Error! SMA5, LINE 2046`, `` `ERROR!!!` Check doActionSceneDeath1``). '08's stories
+# check who a relationship score is for (`Hey!  Invalid atrribute for BETH!`: the walks, 2026-12-29).
 DEBUG_LINE = re.compile(r'Error! Error! .*Investigate this bug or explode!|ERROR! [A-Z ]+!|Error! [A-Z0-9]+, LINE \d+'
-                        r'|`ERROR!!!` Check \w+')
+                        r'|`ERROR!!!` Check \w+|Hey! +Invalid atrribute for \w+!')
 
 
 def _promo_choice(labels, questions):
@@ -480,7 +553,7 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
     for number, program in programs.items():
         if kept is not None and number not in kept:
             continue
-        scripts[number] = script = _Script(program)
+        scripts[number] = script = _Script(program, speakers=not built)
         script.scan()
     if kept is None:
         for number in unscheduled(scripts):
@@ -504,7 +577,8 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
     answers = {answer for answer in answers if answer and '$' not in answer}
     lines -= _cut_tails(lines, any_case=built)
     lines -= {SURVEY_THANKS, SURVEY_FAILED}
-    lines = {text for text in lines if not DEBUG_LINE.fullmatch(text)}
+    # (A template, `You scored %d out of %d`, shows filled in, so never as written.)
+    lines = {text for text in lines if not DEBUG_LINE.fullmatch(text) and not FORMAT_CODE.search(text)}
     if bracketed:
         twins = {text for text in lines if text[:1] == '(' and text[-1:] == ')' and text[1:-1] in lines}
         lines -= twins | ({text[1:-1] for text in twins} if bracketed == 'either' else set())
