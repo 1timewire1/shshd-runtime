@@ -217,6 +217,15 @@ class CountTests(unittest.TestCase):
             0x33, words=words)})
         self.assertEqual(count.lines, {line('New menu.'), line('Always.')})
 
+    def test_a_test_of_a_word_just_set_goes_one_way(self):
+        # `if (answer = 1)`, a slip for `==` in four of the originals: the other way never plays
+        words, (one, other) = text_words('One way.', 'Another way.')
+        def shown(ref): return [(0x1A, 7), (0x1A, ref), (0x1B, -1), (0x1F, 13 << 8 | 3)]
+        for setting, expected in (([0x5B], 'One way.'), ([0x5A], 'Another way.'), ([0x5B, 0x13], 'Another way.')):
+            instructions = [0x5F, *setting, 0x3E, (0x2B, 6), *shown(one), 0x33, *shown(other), 0x33]
+            count = unread.count_programs({25001: program(*instructions, words=words)})
+            self.assertEqual(count.lines, {line(expected)}, setting)
+
     def test_the_translated_games_own_mini_games_count_as_there(self):
         # 70(200) asks whether the player has the arena: the rhymes a story shows without it can't be picked with it
         words, (rhyme, after) = text_words('Rhyme...', 'What a battle!')

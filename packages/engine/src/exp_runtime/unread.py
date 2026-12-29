@@ -159,7 +159,9 @@ def reachable(program):
     both ways unless the word it tests is a constant pushed right above it. A call's return address counts as come to
     whether 0x42 puts it there or a trampoline's push of the site that jumped to it (tools/translate's rewriter). The New Rules
     stories keep the first form of their mini-games' menus behind the jump to the ones that replaced them, and a few
-    stories keep a test menu or a line behind `if (0)`: counted, 53 episodes couldn't be read whole (2026-12-29).
+    stories keep a test menu or a line behind `if (0)`: counted, 53 episodes couldn't be read whole (2026-12-29). Four of
+    the originals have `if (answer = 1)` for `==`, whose other way never plays: The Reluctant Matchmaker, Holiday
+    Interlude, Far From Home 2 and Volume 10.
     The add-on games' own mini-games (MINIGAME_QUERIES) count as there, as they are unless Per-Game Settings has them off: the
     choices that stand in for them, King of Diss's and Dancing Queen's 121 rhymes to pick, say, don't count. Neither does what only High School Story's own switches add."""
     code = {i.pc: i for i in program.instructions}
@@ -199,9 +201,9 @@ def reachable(program):
                 return truth != negated
             if pushed.opcode in (0x5A, 0x5B):
                 return (pushed.opcode == 0x5B) != negated
-            if pushed.opcode != 0x13:       # (not)
+            if pushed.opcode not in (0x13, 0x3E):       # (not; a store, which leaves the word it wrote)
                 return None
-            negated = not negated
+            negated = negated != (pushed.opcode == 0x13)
             pc = pushed.pc
         return None
 
