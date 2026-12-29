@@ -10,10 +10,12 @@ the last choice or so, else the autosave, else the one Save Progress kept."""
 import gzip
 import json
 import logging
+from pathlib import Path
 import re
 
 MOST = 400_000                          # bytes of one, packed; a larger one stays out (they are 20 to 45 KB)
 NOW, UNDO, AUTOSAVE, KEPT = 'as it was', 'before the last stop (Undo)', 'the last autosave', 'the kept save'
+UNDO_LAST = 'the last stop (Undo)'
 WORDS = 'data', 'stack', 'linked_data'  # the machine's memory in a save: signed 16-bit words, None where never written
 
 
@@ -125,6 +127,30 @@ def _candidates(game, state):
         path = state.save_path(record, automatic=automatic)
         if path.is_file():
             yield which, lambda path=path: json.loads(path.read_text(encoding='utf-8'))
+
+
+def last_save(directory, record_id, defaults=()):
+    """(which save, its bytes) of an episode that isn't open: the newer of its autosave and Undo's latest, else the kept one, for
+    a report about a run that ended (crash_watch.py). (None, None) without one."""
+    from .undo import UndoChain, directory as undo_folder
+    saves, found = Path(directory) / 'saves', []
+    try:
+        chain = UndoChain(undo_folder(directory, record_id))
+        numbers = chain.numbers()
+        if numbers:
+            path = chain._path(numbers[-1])
+            found.append((1, path.stat().st_mtime, UNDO_LAST, lambda: chain._read(numbers[-1])['save']))
+        for which, name, rank in ((AUTOSAVE, '.shs-auto.json', 1), (KEPT, '.shs-save.json', 0)):
+            path = saves / (record_id + name)
+            if path.is_file():
+                found.append((rank, path.stat().st_mtime, which, lambda path=path: json.loads(path.read_text(encoding='utf-8'))))
+        for _rank, _time, which, read in sorted(found, key=lambda entry: entry[:2], reverse=True):
+            data = packed(cleaned(read(), defaults))
+            if len(data) <= MOST:
+                return which, data
+    except Exception as error:
+        logging.warning('A report goes without the last save: %s', error)
+    return None, None
 
 
 def story_save(app, defaults=()):

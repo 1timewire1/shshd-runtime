@@ -27,13 +27,14 @@ import sys
 import tempfile
 from threading import Thread
 import time
+from types import SimpleNamespace
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import uuid
 import zipfile
 
 from .app_info import runtime_version
-from .report_save import story_save
+from .report_save import last_save, story_save
 from .safety import LOG_NAME
 
 # The relay's address, or None while there is none: the page then offers Save a Copy in Send's place.
@@ -294,6 +295,40 @@ def build(app, folder, comment='', picture=None, files=(), include=False):
     if save and len(report['save']) + len(report.get('picture', '')) > PACKED_MOST:
         del report['save'], story['save']               # (the relay refuses a report past its size, picture, words and all)
     return report
+
+
+def build_stopped(app, folder, stopped, comment=''):
+    """The report about the run before this one, which crashed or stood still (`stopped`: crash_watch.CrashWatch.stopped): where the
+    player was, the crash record at the head of the log, and the story's last save."""
+    from .crash_watch import facts
+    report = build(app, folder, comment)
+    place = stopped.get('place') if isinstance(stopped.get('place'), dict) else {}
+    library, record = place.get('library'), place.get('record')
+    defaults = _tried('default names', lambda: default_names(SimpleNamespace(game_id=place.get('game_id'))), set())
+    names = _tried('names', lambda: typed_names(kept_names_of(library), defaults), {}) if library else {}
+    now = {key: value for key, value in report['story'].items() if key in ('memory', 'free_mb')}
+    report['story'] = dict(_tried('last place', lambda: facts(stopped), dict(error='The app ended')), **now)
+    report['game'], report['screen'] = place.get('game') or '', 'the start after'
+    dump = scrubbed(str(stopped.get('dump') or ''))
+    head = f'--- the crash record of the run before ---\n{dump}\n--- the log ---\n' if dump else ''
+    report['log'] = head + without_names(report['log'], names)[-(LOG_MOST - len(head)):]
+    report.pop('save', None)
+    if library and record:
+        which, save = last_save(library, record, defaults)
+        if save:
+            report['story']['save'], report['save'] = which, base64.b64encode(save).decode('ascii')
+    return report
+
+
+def kept_names_of(directory):
+    """The names' tables in a library's player.json, as typed_names reads them."""
+    try:
+        data = json.loads((Path(directory) / 'player.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        data = {}
+    tables = data.get('name_sets') if isinstance(data.get('name_sets'), dict) else {}
+    return SimpleNamespace(names=data.get('names') if isinstance(data.get('names'), dict) else {},
+                           name_sets={key: table for key, table in tables.items() if isinstance(table, dict)})
 
 
 def as_text(report):

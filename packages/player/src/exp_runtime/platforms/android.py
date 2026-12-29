@@ -150,6 +150,8 @@ class Host:
             'APP_WILLENTERBACKGROUND', 'APP_DIDENTERBACKGROUND', 'APP_WILLENTERFOREGROUND', 'APP_DIDENTERFOREGROUND',
             'APP_LOWMEMORY', 'APP_TERMINATING') if hasattr(pygame, name))
         Host.TOUCH = frozenset((pygame.FINGERDOWN, pygame.FINGERMOTION, pygame.FINGERUP))
+        from ..crash_watch import CrashWatch, android_exit
+        self.crash_watch = CrashWatch(self.root, why=android_exit)      # (how the app closed last time)
         self.results = Queue()
         self.copier = ThreadPoolExecutor(max_workers=1)
         self.pending = False
@@ -161,6 +163,7 @@ class Host:
         self.app = Application(file_picker=self.pick, library_root=self.root / 'libraries',
                                settings_path=self.root / 'settings.json', url_opener=self.open_url,
                                can_quit=False, update_page=True)
+        self.app.crash_watch = self.crash_watch
         self.app.fixed_window = True    # the window is the screen: the side panels never widen it
         self.app.finger_input = self.finger     # (the test channel's scripted pinch: test_channel.py `pinch`)
         activity.bind(on_activity_result=self.on_result)
@@ -531,6 +534,8 @@ class Host:
 
     def active(self, active):
         import pygame
+        if getattr(self, 'crash_watch', None) is not None:
+            (self.crash_watch.back if active else self.crash_watch.away)()      # (first: the system may close it any time now)
         was_backgrounded = getattr(self, 'backgrounded', False)
         self.backgrounded = not active
         if self.app.active != active:
@@ -615,4 +620,10 @@ def main():
     logging.basicConfig(level=logging.INFO)             # (logcat)
     safety.install_log(user_data_directory())
     safety.install_hooks()
-    Host().run()
+    host = Host()
+    try:
+        host.run()
+    except Exception as error:
+        host.crash_watch.failed(error)
+        raise
+    host.crash_watch.end()

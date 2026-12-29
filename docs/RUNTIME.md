@@ -581,6 +581,19 @@ the next start: at most 5, for 30 days. `REPORT_ADDRESS` is the relay's address 
 saves a copy (a zip beside the backups) instead. The app never holds a key. Tests and scripted runs set settings.json's hidden
 `report_address` to a stand-in, or `""` to send nowhere. On iOS Swift sends it (`report_request`, `report_result`).
 
+**After a crash or a freeze** (`crash_watch.py`, 2026-12-28) the next start offers a report: "SHSHD Runtime stopped responding last
+time, in ...", **Not Now** or **Report It**.
+
+- `last-run.json` in the data folder says a run is going, and where the player is; a usual close takes it away. On a phone or an
+  iPad it says "away" while another app is in front, so the system closing the app there is never asked about.
+- `last-crash.txt` is `faulthandler`'s: every thread's place as the process died, or once no frame came for 10 seconds. A C thread
+  writes the second, so it works with the whole of Python stuck. An app that goes on afterwards only logs it.
+- Nothing is asked after a restart, a new sign-in (Windows) or an update of the app, nor when Android says the player closed it
+  (`ApplicationExitInfo`, Android 11 on), unless the app stood still first.
+- The report has the last place, the crash record at the head of the log and the newer of Undo's latest save and the autosave, no
+  picture. `stopped.json` keeps the question until it is answered, two weeks at most; "Not Now" keeps it quiet for a day.
+- To try it: the test channel's `poke crash` and `poke freeze`.
+
 **The episode's file** (ROADMAP 3.88, owner 2026-12-28). In a story the project doesn't have, Send leads to a question first:
 **Include Episode** or **Send Without**, with the size.
 
@@ -669,7 +682,7 @@ best-score trophies, a bundle's earned chapters, Show Trophies and Bonus Scenes,
 chapters, whether a bonus the setting opened plays and the script's bonus tests; `picker` rows carry `trophy` and
 `read` (the percentage read the row draws), `state` a chapter menu's `marks`, and at a choice with Show Unseen Counts on,
 `unseen`: each picked answer's unseen lines), `poke stop` (the story
-breaks at its next step), `poke number KEY [VALUE [CHARACTER]]` / `poke word ADDRESS [VALUE]` (read or set a story's
+breaks at its next step), `poke crash` / `poke freeze [SECONDS]` (the app dies, or stands still), `poke number KEY [VALUE [CHARACTER]]` / `poke word ADDRESS [VALUE]` (read or set a story's
 number, SHS/CoD's score being key 2000, or a script data word, '07/'08's counters: a score's ending without playing for
 it), `delete ID|TITLE` and `delete-addon NAME|ID` (Data
 Management's own Delete for one episode, with its saves, screenshots, previews and Decision Tree, or one add-on; an id

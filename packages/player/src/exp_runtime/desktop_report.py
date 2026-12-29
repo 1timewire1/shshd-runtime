@@ -33,6 +33,12 @@ SENT = 'Sent. Thank you!'
 REPORTED, WAITING = 'Report Sent', 'Report Waiting to Send'      # (a stopped story's button, after one)
 LATER = ("The report couldn't be sent just now, so the app is keeping it. It goes out by itself the next time the app starts with "
          'an internet connection.')
+STOPPED = '{app} {how} last time{where}. A report would help us find out why. Nothing you saved is lost.'
+HOW = dict(froze='stopped responding')                          # (else:)
+CLOSED = 'closed unexpectedly'
+STOPPED_HINT = 'What were you doing when it happened? You can also leave this empty.'
+STOPPED_GOES = ("Sent with it: where the app was when it happened, its version and log, your device's model, your settings and a copy "
+                'of your last save. Not your email, nor names you typed.')
 ASK = ('"{title}" is an episode we don\'t have, so its file would help us find the problem. Include it ({size})? It goes only to the '
        'project\'s private reports.')
 ASK_ADDONS = ' {names} would go with it ({size}).'
@@ -45,6 +51,7 @@ UNKEPT = "The report couldn't be kept on this device. You can save a copy of it 
 
 FIELD, SEND, BACK, SHOT, COPY, OK, KEY = 'field', 'send', 'back', 'shot', 'copy', 'ok', 'key'
 INCLUDE, WITHOUT = 'include', 'without'
+START, LATER_ON = 'start', 'later'              # the offer's buttons
 LEFT = 31                               # the body's inset from the panel's sides
 TEXT_PX, NOTE_PX, PITCH = 28, 24, 1.22
 SHOT_BOX = 190, 270                     # the picture's room, in points
@@ -142,16 +149,24 @@ def question(files):
     return text + (ASK_LEFT[len(left) > 1].format(names=listed(left)) if left else '')
 
 
-class ReportPage:
-    """The open page. `stage`: 'write', 'ask' where the story's file could go along, then 'sending', and 'done' with `text`."""
+def stopped_text(stopped):
+    """What the offer says of a run that ended (crash_watch.CrashWatch.stopped)."""
+    from .launcher import APP_NAME
+    place = stopped.get('place') if isinstance(stopped.get('place'), dict) else {}
+    where = f', in "{place["episode"]}"' if place.get('episode') else ''
+    return STOPPED.format(app=APP_NAME, how=HOW.get(stopped.get('ended'), CLOSED), where=where)
 
-    def __init__(self, app, outbox, folder, *, pad=False):
-        self.app, self.outbox, self.folder = app, outbox, Path(folder)
+
+class ReportPage:
+    """The open page. `stage`: 'offer' first where it is about a run that crashed or stood still (`stopped`), 'write', 'ask' where the story's file could go along, then 'sending', and 'done' with `text`."""
+
+    def __init__(self, app, outbox, folder, *, pad=False, stopped=None):
+        self.app, self.outbox, self.folder, self.stopped = app, outbox, Path(folder), stopped
         self.card = AppCard()
         self.stage, self.text, self.report = 'write', '', None
         self.draft = getattr(app, 'report_draft', '')
         self.files, self.include, self.following = None, False, False      # (the story's; whether they go; on their way)
-        self.picture = screen_picture(app)
+        self.picture = screen_picture(app) if stopped is None else None
         self.with_picture = self.picture is not None
         # A computer's keyboard types from the start; a phone's covers half the page, so it waits for a tap.
         self.typing = not (pygame.touch_screen or pad)
@@ -160,6 +175,8 @@ class ReportPage:
         self.text_input = False
         self.buttons, self.kept = [], None          # (what the page was drawn from, its canvas, its buttons)
         self.age = SLIDE_MS if ui_motion.reduced() else 0
+        if stopped is not None:
+            self.stage, self.text, self.typing, self.focus = 'offer', stopped_text(stopped), False, (START,) if pad else None
 
     # -- what it does -------------------------------------------------------------------------------------------------
 
@@ -183,6 +200,14 @@ class ReportPage:
         elif kind in (INCLUDE, WITHOUT):
             self.include = kind == INCLUDE
             self.send_report()
+        elif kind == START:
+            self.stage = 'write'
+            self.typing, self.focus = not (pygame.touch_screen or self.app.from_pad), (SEND,) if self.app.from_pad else None
+        elif kind == LATER_ON:
+            self.app.crash_watch.answered(declined=True)
+            self.close()
+        elif kind == BACK and self.stopped is not None and self.stage == 'write':
+            self.finish('offer', stopped_text(self.stopped))
         elif kind in (BACK, OK):
             self.close()
 
@@ -195,7 +220,9 @@ class ReportPage:
         self.app.cancel_pointer()
 
     def made(self):
-        if self.report is None:
+        if self.report is None and self.stopped is not None:
+            self.report = problem_report.build_stopped(self.app, self.folder, self.stopped, self.draft)
+        elif self.report is None:
             picture = None
             if self.with_picture and self.picture is not None:
                 try:
@@ -207,7 +234,7 @@ class ReportPage:
 
     def story_files(self):
         if self.files is None:
-            self.files = problem_report.story_files(self.app)
+            self.files = problem_report.story_files(self.app) if self.stopped is None else []
         return self.files
 
     def contents(self):
@@ -241,6 +268,12 @@ class ReportPage:
         except OSError as error:
             logging.warning('The report could not be kept: %s', error)
             self.finish('done', UNKEPT, copy=True)
+            return
+        self.told()                             # (kept, so it goes sooner or later)
+
+    def told(self):
+        if self.stopped is not None and self.app.crash_watch is not None:
+            self.app.crash_watch.answered()
 
     def save_copy(self):
         try:
@@ -249,6 +282,7 @@ class ReportPage:
             logging.warning('The report could not be saved: %s', error)
             self.finish('done', "The copy couldn't be saved.")
             return
+        self.told()
         self.finish('done', f'Saved as "{path.name}" in {self.app.folder_text(path.parent)}.')
 
     def finish(self, stage, text, *, copy=False):
@@ -359,6 +393,10 @@ class ReportPage:
                 self.stop_typing((FIELD,))          # (the drawn keys first, then the page)
             elif self.stage == 'ask':
                 self.finish('write', '')
+            elif self.stage == 'offer':
+                self.command((LATER_ON,))
+            elif self.stage == 'write':
+                self.command((BACK,))
             else:
                 self.close()
         elif self.keyboard is not None and key in steps:
@@ -447,7 +485,7 @@ class ReportPage:
                 size = w * k, h * k
                 room = width - size[0] - 22
             told = dict(picture=PICTURE, shown=SHOWN) if self.with_picture else dict(picture='', shown='')
-            notes = card.wrapped(GOES.format(**told), note_px, room)
+            notes = card.wrapped(GOES.format(**told) if self.stopped is None else STOPPED_GOES, note_px, room)
             if self.with_picture:
                 notes += [''] + card.wrapped(LEAVE_OUT, note_px, room)
             below = max(size[1] if size else 0, len(notes) * note_pitch)
@@ -483,7 +521,7 @@ class ReportPage:
             card.rect(layer, (255, 214, 102), box.inflate(8, 8), 12)
         card.rows_field(layer, box)
         font, pitch, room = card.font(px), px * PITCH, box.width - 32
-        lines = field_lines(self.draft or HINT, lambda text: font.size(text)[0] / S, room)
+        lines = field_lines(self.draft or (HINT if self.stopped is None else STOPPED_HINT), lambda text: font.size(text)[0] / S, room)
         fit = max(1, int((box.height - 20) / pitch))
         shown = lines[-fit:] if self.draft else lines[:fit]
         for index, line in enumerate(shown):
@@ -529,10 +567,10 @@ class ReportPage:
         for index, line in enumerate(lines):
             card.text(layer, line, 384, body + 35 + index * px * 1.25, px, card.TEXT_COLOR, center=True)
         foot = top + height - 71
-        if self.stage == 'ask':
-            for x, width, label, command in ((PANEL_X + 14, 262, 'Send Without', WITHOUT),
-                                             (PANEL_X + PANEL_W - 14 - 290, 290, 'Include Episode', INCLUDE)):
-                buttons.append((card.button(layer, pygame.Rect(x, foot, width, 58), label, orange=command == INCLUDE,
+        if self.stage in ('ask', 'offer'):
+            two = (('Send Without', WITHOUT), ('Include Episode', INCLUDE)) if self.stage == 'ask' else (('Not Now', LATER_ON), ('Report It', START))
+            for x, width, (label, command) in ((PANEL_X + 14, 262, two[0]), (PANEL_X + PANEL_W - 14 - 290, 290, two[1])):
+                buttons.append((card.button(layer, pygame.Rect(x, foot, width, 58), label, orange=command in (INCLUDE, START),
                                             lit=self.lit(command)), (command,)))
             return
         if self.copy:

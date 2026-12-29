@@ -328,6 +328,7 @@ class Application:
     report = None           # Report a Problem's page (desktop_report.ReportPage) while it is open, over whatever was
     report_draft = ''       # a comment typed there and not sent
     report_transport = None # a host's own way to send one (iOS: a call as problem_report.post's), else that
+    crash_watch = None      # how the last run ended, and this one's mark (crash_watch.CrashWatch), where the host keeps one
     reports_due = False     # whether the reports kept from another time are still to go out (tick)
     data_folder = None      # the app's data folder where a host has its own, else launcher.user_data_directory's
     from_pad = False        # whether the last press was a controller's
@@ -516,6 +517,17 @@ class Application:
         page = ReportPage(self, self.outbox, self.report_folder(), pad=self.from_pad)
         self.cancel_pointer()
         self.report = page
+
+    def offer_stopped_report(self):
+        """After a crash or a freeze, its report is offered once the app is open and nothing else asks (crash_watch.py)."""
+        stopped = self.crash_watch.stopped
+        if (stopped is None or self.report is not None or not self.active or self.busy or self.message
+                or self.update_prompt is not None or self.screen not in ('games', 'setup', 'bulk', 'main')
+                or vars(self).get('split_offer_pending') or not self.shell_idle()):
+            return
+        from .desktop_report import ReportPage
+        self.cancel_pointer()
+        self.report = ReportPage(self, self.outbox, self.report_folder(), pad=self.from_pad, stopped=stopped)
 
     def render_report(self):
         if self.app_screens is None:
@@ -5572,6 +5584,9 @@ class Application:
     @frame_work
     def tick(self, elapsed):
         Application.sync_motion(self)       # (the class's, so stand-in shells in the tests run it too)
+        if getattr(self, 'crash_watch', None) is not None:
+            self.crash_watch.beat(self)
+            Application.offer_stopped_report(self)
         if getattr(self, 'warp_notice_due', False):
             self.show_warp_notice()
         if getattr(self, 'sync', None) is not None:
@@ -6396,9 +6411,20 @@ def main(argv=None):
     except single_copy.AlreadyOpen:
         single_copy.tell()
         return
+    from .crash_watch import CrashWatch
+    watch = CrashWatch(user_data_directory())
     try:
-        Application(args.library, audio=not args.no_audio, game_key=args.game,
-                    game_libraries=dict(args.game_library)).run()
+        app = Application(args.library, audio=not args.no_audio, game_key=args.game, game_libraries=dict(args.game_library))
+        app.crash_watch = watch
+        app.run()
+    except Exception as error:
+        watch.failed(error)
+        raise
+    except BaseException:                       # (Ctrl+C, an exit asked for)
+        watch.end()
+        raise
+    else:
+        watch.end()
     finally:
         if lock is not None:
             lock.close()

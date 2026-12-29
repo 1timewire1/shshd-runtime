@@ -127,6 +127,7 @@ it's done, so real clocks (fades, timers) run as in play.
                                 percentage read a list row draws, ROADMAP 3.65; null for none) and `state`
                                 a bundle's chapter menu's `marks`
     poke tutorials              the story's mini-game tutorials as unseen (the word grid's, '11's Memory and Reflex)
+    poke crash | poke freeze [SECONDS]    the app dies, or stands still: its next start offers a report (crash_watch.py)
     poke stop                             the open story breaks at its next step ("Playback paused")
     poke number KEY [VALUE [CHARACTER]] | poke word ADDRESS [VALUE]   read or set a story's number (SHS/CoD's score is
                                 key 2000) or script data word ('07/'08's story counters), to reach a score's ending
@@ -134,7 +135,7 @@ it's done, so real clocks (fades, timers) run as in play.
                                 previews and Decision Tree too); an id prefix (6+) or a title only one matches
     delete-addon NAME|ID        Delete for one add-on, as Data Management's Add-Ons page does
     report                      Report a Problem's page opened over the screen; `report type TEXT` into its field, `report
-                                send|include|without|picture|copy|ok|back` its buttons (it sends for real, unless settings.json's hidden
+                                send|include|without|picture|copy|ok|back|start|later` its buttons (it sends for real, unless settings.json's hidden
                                 `report_address` says where: "" nowhere); its look shows as `state`'s `report`
     memory                      the app process's memory in MB: resident now and its peak (iOS: Jetsam's footprint)
     controllers                 what SDL sees (each joystick, whether a game controller) and the app's controllers:
@@ -2450,10 +2451,38 @@ class Commands:
                                 gates=sorted((gates_for(table_name(record), session.scene) or {}).items()))
         return out
 
+    def _end_badly(self, words):
+        """`poke crash`: the process dies as on a bug in a library. `poke freeze [SECONDS]`: the app stands still, Python and all,
+        for good or that long. Both a moment later, so the answer gets out. For the report its next start offers (crash_watch.py)."""
+        import ctypes
+        seconds = float(words[1]) if len(words) > 1 else 24 * 3600
+
+        def crash(_elapsed):
+            import faulthandler
+            faulthandler._sigsegv()             # (on Windows a bad read through ctypes is only an OSError)
+
+        def freeze(_elapsed):
+            self.app.tick = tick
+            # (a call that keeps Python's lock, as one stuck in a library does)
+            if hasattr(ctypes, 'WinDLL'):
+                ctypes.PyDLL('kernel32').Sleep(int(seconds * 1000))
+            else:
+                ctypes.PyDLL(None).usleep(int(min(seconds, 2000) * 1_000_000))
+        tick, started = self.app.tick, time.monotonic()
+
+        def soon(elapsed):
+            tick(elapsed)
+            if time.monotonic() - started > 0.5:
+                (crash if words[0] == 'crash' else freeze)(elapsed)
+        self.app.tick = soon
+        return dict(ok=True)
+
     def do_poke(self, rest):
         """`poke number KEY VALUE [CHARACTER]` sets a story's number (service 44's store: SHS/CoD's score is key 2000,
         a fifth of the points), `poke word ADDRESS VALUE` a script data word ('07/'08's story counters); `poke number
         KEY` / `poke word ADDRESS` read one. For testing a score's ending without playing for it."""
+        if rest.split()[:1] in (['crash'], ['freeze']):
+            return self._end_badly(rest.split())
         game = self.game
         if game is None:
             return dict(ok=False, error='no story is open')

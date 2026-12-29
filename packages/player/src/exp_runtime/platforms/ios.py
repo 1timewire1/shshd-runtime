@@ -85,6 +85,8 @@ class Host:
         # (the Files app shows the Documents as the app's own folder; a notice named the container's id, iPad 2026-12-03)
         Application.USER_FOLDER_SHOWN = f'On My {device_name()} / {APP_NAME}'
         install_log(self.directory)
+        from ..crash_watch import CrashWatch
+        self.crash_watch = CrashWatch(self.directory)       # (how the app closed last time)
         self.update_future = None
         self.update_request = None
         self.report_future = self.report_request = None
@@ -93,6 +95,7 @@ class Host:
         self.app = Application(file_picker=self.pick, library_root=library_root, url_opener=self.open_url,
                                can_quit=False, settings_path=settings, update_fetcher=self.fetch_release,
                                check_updates=check_updates)
+        self.app.crash_watch = self.crash_watch
         self.app.data_folder, self.app.report_transport = self.directory, self.post_report
         self.encoder = FrameEncoder()
         self.picker = None
@@ -371,6 +374,7 @@ class Host:
         if value == self.last_active:
             return
         self.last_active = value
+        (self.crash_watch.back if value else self.crash_watch.away)()       # (first: iOS may close it any time now)
         b = self.backend
         self.app.handle_event(SimpleNamespace(type=b.WINDOWFOCUSGAINED if value else b.WINDOWFOCUSLOST))
         if not value:
@@ -477,6 +481,7 @@ class Host:
             self.active(bool(message['active']))
         elif operation == 'close':
             self.app.close()
+            self.crash_watch.end()
             return {'status': 'closed'}
         elif operation != 'frame':
             raise ValueError(f'Unsupported iOS operation: {operation}')
