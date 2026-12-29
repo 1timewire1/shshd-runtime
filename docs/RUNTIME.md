@@ -556,8 +556,9 @@ the story is what broke. It takes every event while it is open; what is under it
 `problem_report.build` makes the report; a part that can't be read is left out. What goes, only on Send:
 
 - the comment and a picture of the screen (a tap leaves the picture out);
-- the app's version, the device's model and system, the game, the options changed and the add-ons;
-- the story, scene and step, its error, and the last 8 lines shown;
+- the app's version, the device's model and system, the game, the options changed and the add-ons, each with its file's id;
+- the story, its version, its file's id (the first 16 characters of its SHA-256, which names the exact build), whether the
+  project has that file, the scene and step, its error, and the last 8 lines shown;
 - the end of the log (40,000 characters).
 
 Folders with an account's name, network addresses and emails are taken out, and names the player typed become their keys

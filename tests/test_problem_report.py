@@ -69,7 +69,8 @@ class ContentsTests(unittest.TestCase):
 
     def test_the_report_tells_where_the_story_is_without_the_names(self):
         session = SimpleNamespace(
-            resources=SimpleNamespace(record=dict(titles=['An Episode'], id='ab' * 32, pack_id=5, episode_id=2)), scene=7,
+            resources=SimpleNamespace(record=dict(titles=['An Episode'], id='ab' * 32, sha256='ab' * 32, pack_id=5, episode_id=2,
+                                                  revision=4, name='An_Episode.exp', split=dict(sha256='cd' * 32))), scene=7,
             pending=SimpleNamespace(name='choice', request=SimpleNamespace(yield_id=12, pc=345)),
             history=[['line', 'Pat', 'Hello, Zoe'], ['answer', '', 'Go home', [0, 'x', 1, 2]]])
         state = SimpleNamespace(names={'$USR': 'Pat'}, name_sets={}, dark_mode=True)
@@ -79,10 +80,17 @@ class ContentsTests(unittest.TestCase):
         self.assertEqual(report['comment'], 'It froze')
         self.assertEqual((report['story']['episode'], report['story']['scene'], report['story']['pc'], report['story']['error']),
                          ('An Episode', 7, 345, 'Broke'))
+        self.assertEqual([report['story'][key] for key in ('id', 'version', 'name', 'ours', 'pack_file')],
+                         ['ab' * 8, 4, 'An_Episode.exp', False, 'cd' * 8])
         self.assertEqual(report['story']['history'], ['$USR: Hello, Zoe', '> Go home'])
         self.assertEqual(report['options'], {'dark_mode': True})
         self.assertNotIn('Pat', json.dumps(report))
         self.assertNotIn('picture', report)
+
+    def test_each_addon_is_told_by_its_file_too(self):
+        library = SimpleNamespace(listed_addons=[dict(title='Some Art', revision=3, sha256='ef' * 32)], game_id=None)
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(build(stand_in(library=library), folder)['addons'], [f'Some Art r3 {"ef" * 8}'])
 
     def test_a_report_is_made_when_everything_is_broken(self):
         class Broken:

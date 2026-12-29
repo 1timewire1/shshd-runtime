@@ -144,11 +144,16 @@ def changed_options(app):
 
 
 def story_place(game, names):
-    """Where the open story is: its record, scene, script position, pending screen, last lines and error."""
+    """Where the open story is: its record, scene, script position, pending screen, last lines and error. `id` is its file's own
+    (tools/known_files.py finds the build by it: most builds of an episode share a version, or have none), `ours` whether that
+    file is on the project's list, `pack_file` the pack an episode was split from."""
+    from .known_files import known
     session = game.session
     record = getattr(session.resources, 'record', None) or {}
     out = dict(episode=(record.get('titles') or [''])[0], id=str(record.get('id', ''))[:16],
-               pack=record.get('pack_id'), number=record.get('episode_id'), version=record.get('version'),
+               pack=record.get('pack_id'), number=record.get('episode_id'), version=record.get('revision'),
+               name=record.get('name'), ours=_tried('known file', lambda: known(record), None) if record else None,
+               pack_file=str((record.get('split') or {}).get('sha256', ''))[:16],
                scene=getattr(session, 'scene', None))
     action = getattr(session, 'pending', None)
     if action is not None:
@@ -196,7 +201,7 @@ def build(app, folder, comment='', picture=None, files=(), include=False):
                   comment=comment.strip()[:COMMENT_MOST], app=runtime_version(), device=device(), platform=system(),
                   game=str(getattr(app, 'game_title', '') or ''), screen=str(getattr(app, 'screen', '')), story=story,
                   options=_tried('options', lambda: changed_options(app), {}), window=window,
-                  addons=_tried('add-ons', lambda: [f'{addon["title"]} r{addon["revision"]}'
+                  addons=_tried('add-ons', lambda: [f'{addon["title"][:60]} r{addon["revision"]} {addon["sha256"][:16]}'
                                                     for addon in getattr(library, 'listed_addons', None) or ()], []),
                   log=without_names(_tried('log', lambda: log_end(folder), ''), names))
     if files:
