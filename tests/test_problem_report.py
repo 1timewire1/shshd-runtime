@@ -601,6 +601,17 @@ class RelayTests(unittest.TestCase):
         self.assertEqual(self.send(self.report()), 201)
         self.assertIn('picture could not be kept', self.issues()[0]['body'])
 
+    def test_a_save_is_kept_beside_the_picture_and_only_a_gzip_is_one(self):
+        import gzip
+        self.start()
+        packed = gzip.compress(b'{"format": "shs-runtime-save"}')
+        self.assertEqual(self.send(self.report(save=base64.b64encode(packed).decode())), 201)
+        self.assertEqual((self.folder / 'save.json.gz').read_bytes(), packed)
+        self.assertIn('.json.gz?raw=true) (typed names taken out)', self.issues()[0]['body'])
+        (self.folder / 'save.json.gz').unlink()
+        self.assertEqual(self.send(self.report(save=base64.b64encode(b'not one').decode())), 201)
+        self.assertFalse((self.folder / 'save.json.gz').exists())
+
     def sent_with(self, data, **more):
         import hashlib
         sha = hashlib.sha256(data).hexdigest()

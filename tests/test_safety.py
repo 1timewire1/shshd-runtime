@@ -193,6 +193,33 @@ class NetTests(unittest.TestCase):
         self.assertEqual(len(left), 1)
         self.assertNotIn(('save',), [command for _, command in game.buttons])
 
+    def test_a_stopped_story_offers_a_report_until_one_is_made(self):
+        from exp_runtime.desktop_report import REPORTED, ReportPage
+        from exp_runtime.problem_report import SENT
+        pygame = self.pygame
+        game, session = self.story()
+        opened = []
+        game.on_report = lambda: opened.append(1)
+        game.render()
+        self.assertNotIn(('report',), [command for _, command in game.buttons])     # (a story that goes on)
+        game.stop(broken=True)
+        game.render()
+        self.assertEqual([command for _, command in game.buttons].count(('report',)), 1)
+        game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode=''))
+        self.assertEqual(opened, [1])
+        ReportPage.noted(SimpleNamespace(app=SimpleNamespace(game=game)), SENT)
+        self.assertEqual(game.reported, (safety.STORY_STOPPED, REPORTED))
+        game.render()
+        self.assertNotIn(('report',), [command for _, command in game.buttons])
+        game.error = None
+        pending, session.pending = session.pending, SimpleNamespace(
+            name='unhandled_yield', details={}, request=SimpleNamespace(yield_id=999, pc=5))
+        game.render()                                   # (a step this build can't play: the story can't go on either)
+        self.assertLessEqual({('report',), ('main_menu',), ('save',)}, {command for _, command in game.buttons})
+        session.pending, game.error = pending, 'Another'
+        game.render()
+        self.assertIn(('report',), [command for _, command in game.buttons])
+
     def test_the_menu_over_a_stopped_story_takes_taps(self):
         pygame = self.pygame
         game, session = self.story()

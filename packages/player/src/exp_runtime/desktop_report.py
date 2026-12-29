@@ -23,13 +23,14 @@ from .pointer import step_focus
 
 TITLE = 'Report a Problem'
 HINT = 'What went wrong, and what were you doing? You can also leave this empty.'
-GOES = ('Sent with it: {picture}the app\'s version and log, your device\'s model, your settings and where you are in the story. '
+GOES = ('Sent with it: {picture}the app\'s version and log, your device\'s model, your settings and a copy of your place in the story. '
         'Not your email, nor names you typed{shown}.')
 SHOWN = ' unless the picture shows them'
 PICTURE, LEFT_OUT = 'this picture, ', 'Tap to add the picture'
 LEAVE_OUT = 'Tap the picture to leave it out.'
 SENDING = 'Sending your report...'
 SENT = 'Sent. Thank you!'
+REPORTED, WAITING = 'Report Sent', 'Report Waiting to Send'      # (a stopped story's button, after one)
 LATER = ("The report couldn't be sent just now, so the app is keeping it. It goes out by itself the next time the app starts with "
          'an internet connection.')
 ASK = ('"{title}" is an episode we don\'t have, so its file would help us find the problem. Include it ({size})? It goes only to the '
@@ -255,6 +256,12 @@ class ReportPage:
         self.typing, self.keyboard, self.focus, self.pressed = False, None, None, None
         self.sync_text()
 
+    def noted(self, result):
+        """The page of a story that can't go on (Desktop.stuck) says a report about it is made."""
+        game = getattr(self.app, 'game', None)
+        if game is not None and result in (problem_report.SENT, problem_report.LATER) and getattr(game, 'stuck', None) is not None:
+            game.reported = game.stuck, REPORTED if result == problem_report.SENT else WAITING
+
     copy = False                                    # whether the last page offers Save a Copy
 
     def tick(self, elapsed):
@@ -264,6 +271,7 @@ class ReportPage:
             if result is not None:
                 self.finish('done', {problem_report.SENT: SENT, problem_report.LATER: LATER}.get(result, REFUSED),
                             copy=result != problem_report.SENT)
+                self.noted(result)
                 self.following = result == problem_report.SENT and self.outbox.sending_file(self.report['id'])
                 if self.following:
                     self.text = FOLLOWING

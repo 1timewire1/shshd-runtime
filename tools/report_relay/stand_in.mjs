@@ -40,10 +40,10 @@ const api = await listen(async (request, response) => {
     releases.set(body.tag_name, releases.size + 1)
     return answer(201, { id: releases.size })
   }
-  const picture = request.url.match(/\/contents\/(pictures\/.*)$/)
+  const picture = request.url.match(/\/contents\/((?:pictures|saves)\/.*)$/)
   if (picture) {
     if (mode === 'no-pictures') return answer(409, {})
-    writeFileSync(join(folder, 'picture.jpg'), Buffer.from(body.content, 'base64'))
+    writeFileSync(join(folder, picture[1].startsWith('saves/') ? 'save.json.gz' : 'picture.jpg'), Buffer.from(body.content, 'base64'))
     return answer(201, { content: { html_url: `https://github.com/${request.url.split('/').slice(2, 4).join('/')}/blob/main/${picture[1]}` } })
   }
   issues += 1

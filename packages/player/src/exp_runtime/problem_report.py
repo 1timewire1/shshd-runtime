@@ -2,7 +2,8 @@
 
 The player presses Send on the page (desktop_report.py); nothing here leaves the device otherwise. A report is a picture of the
 screen, the player's comment, the app's version, the device's model and system, the story, where it is and what it shows, how the app is
-doing (memory, free space), the options changed from their defaults and the end of the app's log. An episode the project
+doing (memory, free space), the options changed from their defaults, the end of the app's log and a save of the story
+(report_save.py). An episode the project
 doesn't have goes along where the player says so on a page of its own (known_files.py). Never in it: an email address, the names the player typed (without_names; the
 picture can show one, and the page can leave it out), the folders' paths past the app's own, or a network address (scrubbed).
 
@@ -32,6 +33,7 @@ import uuid
 import zipfile
 
 from .app_info import runtime_version
+from .report_save import story_save
 from .safety import LOG_NAME
 
 # The relay's address, or None while there is none: the page then offers Save a Copy in Send's place.
@@ -283,6 +285,9 @@ def build(app, folder, comment='', picture=None, files=(), include=False):
     if files:
         report['files'] = [dict(kind=file['kind'], name=file['name'][:120], sha256=file['sha256'], size=file['size'],
                                 sent=TOO_LARGE if not file['goes'] else INCLUDED if include else KEPT_BACK) for file in files]
+    which, save = _tried('save', lambda: story_save(app, default_names(library)), (None, None)) if game is not None else (None, None)
+    if save:
+        story['save'], report['save'] = which, base64.b64encode(save).decode('ascii')
     if picture:
         report['picture'] = base64.b64encode(picture).decode('ascii')
     return report
@@ -308,7 +313,7 @@ def as_text(report):
 
 
 def save_copy(report, folder, files=()):
-    """The report as a zip in `folder` (its words, its picture, and `files`: (sha256, bytes) pairs), for sending by hand. Returns
+    """The report as a zip in `folder` (its words, its picture, its save, and `files`: (sha256, bytes) pairs), for sending by hand. Returns
     its path."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -318,6 +323,8 @@ def save_copy(report, folder, files=()):
         archive.writestr('report.txt', as_text(report))
         if report.get('picture'):
             archive.writestr('screen.jpg', base64.b64decode(report['picture']))
+        if report.get('save'):
+            archive.writestr('save.json.gz', base64.b64decode(report['save']))
         for sha, data in files:
             archive.writestr(f'{sha}.exp', data)
     return path

@@ -20,6 +20,7 @@ LOG_LIMIT = 2 * 1024 * 1024
 UNEXPECTED = "Something went wrong, and that didn't finish. You can tell us with Report a Problem."
 RESCUED = "Something went wrong with that screen, so the app came back here. You can tell us with Report a Problem, in Options."
 STORY_STOPPED = "Something went wrong, and the story can't go on from here."
+REPORT_IT = 'A report would help us find out why.'
 STORY_KEPT = 'Nothing you saved is lost: from the Main Menu, Continue goes back to your last save.'
 
 # A frame's call that fails this many times in a row gives up the screen (Application.rescue), then the app: a window

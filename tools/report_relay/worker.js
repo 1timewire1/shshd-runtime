@@ -13,6 +13,7 @@ const MOST_BYTES = 1_500_000            // a whole report, its picture included
 const PER_HOUR = 6                      // from one network address
 const PER_DAY = 100                     // from everyone
 const DAY = 86400
+const SAVE_LETTERS = 560_000             // a story's save, gzipped, as base64 (report_save.py's MOST)
 const FILE_BYTES = 50_000_000           // an episode; the add-ons of a report have as much again together (known_files.py)
 const FILES = 5                         // with one report
 const FILES_PER_DAY = 40                // from everyone
@@ -41,14 +42,16 @@ export default {
     if (mine >= PER_HOUR || all >= PER_DAY) return reply(429, 'too many')
     await Promise.all([count(env, hour, mine, 2 * 3600), count(env, whole, all, 2 * DAY)])
 
-    const picture = await keepPicture(env, report, day)
+    // (one after the other: two changes to a repository at once turn one away)
+    const picture = await keep(env, report, day, 'pictures', 'jpg', report.picture)
+    const save = await keep(env, report, day, 'saves', 'json.gz', report.save)
     report.release = `files-${day.slice(0, 7)}`
     // Only what a report named, at the size it named, is taken afterwards.
     try {
       await Promise.all(report.files.filter(file => file.sent === 'included').map(file =>
         env.LIMITS.put(`f:${report.id}:${file.sha256}`, `${file.size} ${report.release}`, { expirationTtl: 31 * DAY })))
     } catch (error) { console.log('files', String(error)) }
-    if (!await makeIssue(env, report, picture)) return reply(502, 'not kept')
+    if (!await makeIssue(env, report, picture, save)) return reply(502, 'not kept')
     await count(env, 'r:' + report.id, 0, 30 * DAY)
     return reply(201, 'thank you')
   },
@@ -82,7 +85,7 @@ function checked(data) {
     id: data.id, time: words(data.time, 30), comment: words(data.comment, 1000), app: words(data.app, 40),
     device: words(data.device, 120), platform: words(data.platform, 20), game: words(data.game, 60), screen: words(data.screen, 30),
     story: flat(place, 400), history: list(history, 10, 600), options: flat(data.options, 100), addons: list(data.addons, 60, 100),
-    files: files(data.files), log: words(data.log, 45_000), picture: jpeg(data.picture),
+    files: files(data.files), log: words(data.log, 45_000), picture: jpeg(data.picture), save: gzipped(data.save),
   }
 }
 
@@ -104,6 +107,11 @@ function files(list) {
 }
 
 // A JPEG's base64, or null.
+function gzipped(value) {
+  return typeof value === 'string' && value.length <= SAVE_LETTERS && value.startsWith('H4sI') && /^[A-Za-z0-9+/]+={0,2}$/.test(value)
+    ? value : null
+}
+
 function jpeg(value) {
   return typeof value === 'string' && value.startsWith('/9j/') && /^[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : null
 }
@@ -118,7 +126,7 @@ function block(text) {
 const table = pairs => block(Object.entries(pairs).map(([key, value]) => `${key}: ${value}`).join('\n'))
 const folded = (title, body) => `<details><summary>${title}</summary>\n\n${body}\n\n</details>`
 
-function issue(report, picture, repo) {
+function issue(report, picture, save, repo) {
   const line = text => text.replace(/[\s@#`<>[\]]+/g, ' ').trim()
   const first = line(report.comment).slice(0, 70) || line(report.story.error || '').slice(0, 70) || 'no comment'
   const place = line(report.story.episode || '').slice(0, 60)
@@ -127,6 +135,8 @@ function issue(report, picture, repo) {
     picture ? `![The screen](${picture}?raw=true)` : report.picture ? '(Its picture could not be kept.)' : '(No picture.)',
     table({ time: report.time, app: report.app, device: report.device, game: report.game, screen: report.screen, ...report.story }),
   ]
+  if (save) parts.push(`[The story's save](${save}?raw=true) (typed names taken out)`)
+  else if (report.save) parts.push('(Its save could not be kept.)')
   if (report.files.length) {
     const told = report.files.map(file => `${file.kind}: ${file.name} (${file.size} bytes, ${file.sent})\n${file.sha256}`)
     const links = report.files.filter(file => file.sent === 'included').map(file =>
@@ -161,20 +171,20 @@ function github(env, method, path, body) {
   })
 }
 
-// The picture's page in the repository, or null: the report is worth keeping without it.
-async function keepPicture(env, report, day) {
-  if (!report.picture) return null
+// The page in the repository of a report's picture or save, or null: the report is worth keeping without it.
+async function keep(env, report, day, folder, kind, content) {
+  if (!content) return null
   try {
-    const answer = await github(env, 'PUT', `contents/pictures/${day.slice(0, 7)}/${report.id}.jpg`,
-      { message: `Picture of report ${report.id}`, content: report.picture })
+    const answer = await github(env, 'PUT', `contents/${folder}/${day.slice(0, 7)}/${report.id}.${kind}`,
+      { message: `${folder === 'saves' ? 'Save' : 'Picture'} of report ${report.id}`, content })
     if (answer.ok) return (await answer.json()).content.html_url
-    console.log('picture', answer.status)
-  } catch (error) { console.log('picture', String(error)) }
+    console.log(folder, answer.status)
+  } catch (error) { console.log(folder, String(error)) }
   return null
 }
 
-async function makeIssue(env, report, picture) {
-  const made = issue(report, picture, env.REPO || REPO)
+async function makeIssue(env, report, picture, save) {
+  const made = issue(report, picture, save, env.REPO || REPO)
   try {
     let answer = await github(env, 'POST', 'issues', made)
     if (answer.status === 422) answer = await github(env, 'POST', 'issues', { title: made.title, body: made.body })

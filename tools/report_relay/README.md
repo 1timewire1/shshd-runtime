@@ -1,7 +1,7 @@
 # Report a Problem's relay
 
 The app's Report a Problem (`packages/player/src/exp_runtime/problem_report.py`) sends its report to this Cloudflare Worker, which
-makes an issue of it in a **private** repository, with the picture kept as a file there. The app holds only the Worker's
+makes an issue of it in a **private** repository, with the picture and the story's save kept as files there. The app holds only the Worker's
 address; the GitHub key is the Worker's secret.
 
 An episode or add-on the project doesn't have can follow its report (`PUT /files/SHA256?report=ID`). The Worker streams it into
@@ -26,8 +26,8 @@ as written: it can't mention anyone or add markup.
 
 ## Trying it
 
-`node stand_in.mjs FOLDER PORT` runs the Worker on this computer with a stand-in GitHub that writes the issues and the picture to
-FOLDER. An app whose `settings.json` has `"report_address": "http://127.0.0.1:PORT"` sends there (`""` sends nowhere).
+`node stand_in.mjs FOLDER PORT` runs the Worker on this computer with a stand-in GitHub that writes the issues, the picture and the
+save to FOLDER. An app whose `settings.json` has `"report_address": "http://127.0.0.1:PORT"` sends there (`""` sends nowhere).
 `tests/test_problem_report.py` does the same.
 
 `tools/known_files.py find INDEX ID` says which of the maintainer's files a report's episode is.

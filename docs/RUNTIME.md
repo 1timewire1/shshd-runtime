@@ -562,7 +562,16 @@ the story is what broke. It takes every event while it is open; what is under it
 - what the story shows: the character, expression, background, music and mini-game by their numbers, and which of its names
   are its own and which were typed (how long a typed one is, never the name);
 - the memory the app uses, the free space, and how long the app has been open;
-- the end of the log (40,000 characters).
+- the end of the log (40,000 characters);
+- a save of the story (`report_save.py`), 20 to 45 KB gzipped, in the app's own format.
+
+The save is the story as it stands. One that stopped halfway through a step can't be saved, so Undo's latest save goes, else the
+autosave, else the one Save Progress kept; the report says which. Each name the player typed becomes a stand-in of the same length
+("Pat" is "Aaa") in every text and in the machine's memory, so the save still loads: gunzip it and give it to `Session.load`
+with the same build of the episode.
+
+"Playback paused", and the page of a step the build can't play, offer **Report This Problem** themselves (`Desktop.stuck`), also
+with Enter or a controller's confirm. Once a report about it is on its way, the button says so instead.
 
 Folders with an account's name, network addresses and emails are taken out, and names the player typed become their keys
 (`$USR`). The comment goes as written, and a picture can show a typed name.

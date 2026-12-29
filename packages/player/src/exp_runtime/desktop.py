@@ -89,7 +89,7 @@ from .runtime import SaveError, Session, serial_of
 from .skip_ahead import can_skip, skip_ahead
 from .replays import ReplayKeeper
 from .undo import chain_for, is_stop
-from .safety import STORY_KEPT, STORY_STOPPED
+from .safety import REPORT_IT, STORY_KEPT, STORY_STOPPED
 from . import quest_journal
 from .minigames import MINIGAMES
 from .choice_hints import (ARENA_RESULTS, arena_outcomes, arena_skip_options, brew_catch_outcomes,  # noqa: F401 (options: re-exported)
@@ -1624,6 +1624,31 @@ class Desktop:
 
     link_target = None              # ROADMAP 3.67 (Application.linked_game): (link, episode name) -> what it opens here
     on_report = None                # Report a Problem's page (Application.open_report), where the host has one
+    reported = None                 # (what it was made about, the button's words since): stuck's, once a report is on its way
+
+    @property
+    def stuck(self):
+        """What keeps the story from going on, or None: an error, or a step this build can't play."""
+        action = self.session.pending
+        if self.error:
+            return self.error
+        return ('unhandled_yield', self.session.scene, action.request.pc) if action and action.name == 'unhandled_yield' else None
+
+    def _offers_report(self):
+        """Whether the page of a story that can't go on offers a report about it (owner, 2026-12-28): not once one is made."""
+        return self.on_report is not None and self.stuck is not None and (self.reported or (None,))[0] != self.stuck
+
+    def _draw_report_offer(self):
+        rect = pygame.Rect(24, 586, 432, 46)
+        if self._offers_report():
+            pygame.draw.rect(self.canvas, ACCENT, rect, border_radius=8)
+            self.buttons.append((rect, ('report',)))
+            words, color = 'Report This Problem', PANEL
+        else:
+            pygame.draw.rect(self.canvas, (102, 115, 135), rect, 1, border_radius=8)
+            words, color = self.reported[1], MUTED
+        text = self.font.render(words, True, color)
+        self.canvas.blit(text, text.get_rect(center=rect.center))
     on_open_game = None             # ...and Application.open_linked_game, which opens it
 
     def _game_link(self, link):
@@ -3257,7 +3282,7 @@ class Desktop:
         self.canvas.set_clip(pygame.Rect(12, 0, 456, 38))
         self._text(title, 14, 10, 900, font=self.small)
         self.canvas.set_clip(None)
-        panel_top = 420 if action and action.name == 'dialogue' else 320
+        panel_top = 300 if self.stuck is not None else 420 if action and action.name == 'dialogue' else 320
         if action and action.name in ('dialogue', 'choice') and not self.error:
             character = details.get('character_id', -1)
             expression = details.get('expression', self.session.engine.character_expressions.get(character, 0))
@@ -3266,7 +3291,9 @@ class Desktop:
         overlay.fill((*PANEL, 245))
         self.canvas.blit(overlay, (0, panel_top))
         pygame.draw.line(self.canvas, ACCENT, (0, panel_top), (480, panel_top), 2)
-        clip = pygame.Rect(0, panel_top + 2, 480, 638 - panel_top)
+        offer = self.on_report is not None and self.stuck is not None
+        foot = 580 if offer else 638                        # (the text's end: the offer of a report is below it)
+        clip = pygame.Rect(0, panel_top + 2, 480, foot - panel_top)
         self.canvas.set_clip(clip)
         y = panel_top + 18 - self.scroll
         if self.error:
@@ -3275,6 +3302,8 @@ class Desktop:
             y = self._text(STORY_STOPPED, 24, y + 16, 432)
             if self.on_main_menu is not None and getattr(self.session, 'arcade', None) is None and broken:
                 y = self._text(STORY_KEPT, 24, y + 12, 432)
+            if self._offers_report():
+                y = self._text(REPORT_IT, 24, y + 12, 432)
             if self.error != STORY_STOPPED:         # (an error with words of its own: a missing add-on, a script's)
                 y = self._text(self.error, 24, y + 16, 432, font=self.small, color=MUTED)
         elif action is None:
@@ -3304,10 +3333,12 @@ class Desktop:
                            24, y + 16, 432, font=self.small, color=MUTED)
             if details.get('reason'):
                 y = self._text(details['reason'], 24, y + 10, 432, font=self.small, color=MUTED)
-        self.max_scroll = max(0, y + self.scroll - 630)
+        self.max_scroll = max(0, y + self.scroll - (foot - 8))
         self.scroll = min(self.scroll, self.max_scroll)
         self.canvas.set_clip(None)
         pygame.draw.rect(self.canvas, PANEL, (0, 640, 480, 80))
+        if offer:
+            self._draw_report_offer()
         if action and action.name in ('dialogue', 'presentation') and not self.error:
             self._button('Continue  ›', pygame.Rect(310, 650, 148, 44), ('continue',), small=True)
         if self.error and self.on_main_menu is not None:
@@ -3315,12 +3346,12 @@ class Desktop:
             # opens took no taps). A stopped story can't be saved, so Save goes; Load is there when a game was kept.
             if self.save_kept():
                 self._button('Load Progress', pygame.Rect(22, 650, 148, 44), ('load',), small=True)
-            if self.on_report is not None:
-                self._button('Report', pygame.Rect(178, 650, 124, 44), ('report',), small=True)
             self._button('Main Menu', pygame.Rect(310, 650, 148, 44), ('main_menu',), small=True)
         else:
             self._button('Save', pygame.Rect(22, 650, 83, 44), ('save',), small=True)
             self._button('Load', pygame.Rect(115, 650, 83, 44), ('load',), small=True)
+            if self.stuck is not None and self.on_main_menu is not None:
+                self._button('Main Menu', pygame.Rect(310, 650, 148, 44), ('main_menu',), small=True)
         message = (self.message if pygame.time.get_ticks() < self.message_until
                   else '' if pygame.input_kind() == 'touch'
                   else 'Esc menu' if self.error else 'F5 save · F9 load · Esc menu · Tab panels')
@@ -6252,6 +6283,8 @@ class Desktop:
                 # Nothing highlighted on a choice: Enter (a controller's confirm) shows where the first one is, as the
                 # pause menu and windows do (ROADMAP 3.74, 2026-12-17: it did nothing until the D-pad moved)
                 self._move_choice_focus(rows, 1)
+            elif event.key == pygame.K_RETURN and self._offers_report() and not self.menu_open:
+                self.command(('report',))           # (a controller's confirm too)
             elif event.key == pygame.K_RETURN or (event.key == pygame.K_SPACE and action and action.name != 'text_input'):
                 self.command(('continue',))
             elif action and action.name == 'character_picker' and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
