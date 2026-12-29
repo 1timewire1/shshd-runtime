@@ -60,6 +60,10 @@ OPENER_DOTS = 64
 BRACKET_PACKS = frozenset({31000, 31100, 31200})
 # Claire Hart's cases tell a hidden-object round played with the real rounds off as one line (claire_hart.py's round_line).
 # With them on, as they start, it never shows, so it isn't counted: every case stopped at 99% (the walks, 2026-12-29).
+# Service 70's selectors that ask whether the player has a translated game's own mini-games (all follow the one switch,
+# Session.nr_arena), and the opcodes from the answer to the test where X360's scripts keep it in a word first.
+MINIGAME_QUERIES = frozenset({200, 201, 202, 203, 204, 205})
+X360_ASKS = [0x21, 0x03, 0x1A, 0x07, 0x3E, 0x15, 0x29, 0x40, 0x1A, 0x0A]
 ROUND_LINE_PACKS = frozenset({31500, 31900})
 ROUND_LINE = re.compile(r'I searched (?:(?:the )?[A-Z0-9][^,!?]*?|the [a-z]{8,}|(?:my|our) [^,.!?]{1,40}?)(?: and found the [^!?]+)?\.')
 EITHER_BRACKET_PACKS = frozenset({31700})
@@ -153,7 +157,9 @@ def reachable(program):
     both ways unless the word it tests is a constant pushed right above it. A call's return address counts as come to
     whether 0x42 puts it there or a trampoline's push of the site that jumped to it (tools/translate's rewriter). The New Rules
     stories keep the first form of their mini-games' menus behind the jump to the ones that replaced them, and a few
-    stories keep a test menu or a line behind `if (0)`: counted, 53 episodes couldn't be read whole (2026-12-29)."""
+    stories keep a test menu or a line behind `if (0)`: counted, 53 episodes couldn't be read whole (2026-12-29).
+    The add-on games' own mini-games (MINIGAME_QUERIES) count as there, as they are unless Per-Game Settings has them off: the
+    choices that stand in for them, King of Diss's and Dancing Queen's 121 rhymes to pick, say, don't count."""
     code = {i.pc: i for i in program.instructions}
     targets = set()
     for i in program.instructions:
@@ -164,6 +170,11 @@ def reachable(program):
         elif i.opcode == 0x5C:
             targets.add(i.pc + (i.operand >> 8))
 
+    def asks_for_games(pc):
+        asked, call = code.get(pc), code.get(pc + 1)
+        return bool(asked and call and asked.opcode == 0x1A and asked.operand in MINIGAME_QUERIES
+                    and (call.opcode, call.operand) == (0x1F, 70 << 8 | 1))
+
     def tested(pc):
         """The truth of the constant the test at `pc` takes, or None when it isn't one."""
         negated = False
@@ -173,6 +184,10 @@ def reachable(program):
                 return None
             if pushed.opcode == 0x1A:
                 return bool(pushed.operand) != negated
+            if pushed.opcode == 0x21:       # a service's answer
+                return not negated if asks_for_games(pc - 3) and not targets & {pc - 2, pc - 1} else None
+            if pushed.opcode == 0x0A and [code[at].opcode if at in code else None for at in range(pc - 10, pc)] == X360_ASKS:
+                return not negated if asks_for_games(pc - 12) else None
             if pushed.opcode in (0x5A, 0x5B):
                 return (pushed.opcode == 0x5B) != negated
             if pushed.opcode != 0x13:       # (not)

@@ -217,6 +217,14 @@ class CountTests(unittest.TestCase):
             0x33, words=words)})
         self.assertEqual(count.lines, {line('New menu.'), line('Always.')})
 
+    def test_the_translated_games_own_mini_games_count_as_there(self):
+        # 70(200) asks whether the player has the arena: the rhymes a story shows without it can't be picked with it
+        words, (rhyme, after) = text_words('Rhyme...', 'What a battle!')
+        def shown(ref): return [(0x1A, 7), (0x1A, ref), (0x1B, -1), (0x1F, 13 << 8 | 3)]
+        for selector, lines in ((200, {line('What a battle!')}), (210, {line("What a battle!"), line("Rhyme...")})):
+            instructions = [(0x1A, selector), (0x1F, 70 << 8 | 1), (0x21, 0), (0x2B, 2), (0x28, 5), *shown(rhyme), *shown(after), 0x33]
+            self.assertEqual(unread.count_programs({25001: program(*instructions, words=words)}).lines, lines)
+
     def test_a_test_of_anything_but_a_constant_reaches_both_ways(self):
         words, (first, second) = text_words('One way.', 'Another way.')
         shown = lambda text: ((0x1a, text), (0x1a, 0), (0x1f, 13 << 8 | 2))
