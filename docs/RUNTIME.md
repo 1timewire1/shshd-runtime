@@ -559,6 +559,9 @@ the story is what broke. It takes every event while it is open; what is under it
 - the app's version, the device's model and system, the game, the options changed and the add-ons, each with its file's id;
 - the story, its version, its file's id (the first 16 characters of its SHA-256, which names the exact build), whether the
   project has that file, the scene and step, its error, and the last 8 lines shown;
+- what the story shows: the character, expression, background, music and mini-game by their numbers, and which of its names
+  are its own and which were typed (how long a typed one is, never the name);
+- the memory the app uses, the free space, and how long the app has been open;
 - the end of the log (40,000 characters).
 
 Folders with an account's name, network addresses and emails are taken out, and names the player typed become their keys

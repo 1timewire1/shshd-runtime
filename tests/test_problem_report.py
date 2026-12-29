@@ -87,6 +87,37 @@ class ContentsTests(unittest.TestCase):
         self.assertNotIn('Pat', json.dumps(report))
         self.assertNotIn('picture', report)
 
+    def test_names_are_told_by_how_they_stand_never_as_they_are(self):
+        table = {'$USR': 'Pat', '$ZOE': 'Zoe', '$Emily': 'Zoë Ann', '$Pronoun': 'she', '$BREW_x': 'Kim', '$PIN': '4711', '$Q': 'Q', '$N': ''}
+        names = problem_report.typed_names(SimpleNamespace(names=table, name_sets={}), ())
+        told = problem_report.names_told(table, names)
+        self.assertEqual(told, ['$Emily typed, characters: 7, not only plain letters', '$N empty', '$PIN typed, characters: 4',
+                                '$Pronoun she', '$Q typed, characters: 1', '$USR typed, characters: 3', '$ZOE default'])
+
+    def test_long_facts_fit_the_relays_fields(self):
+        fields = problem_report.in_fields('names', [f'$NAME{n} default' for n in range(400)])
+        self.assertEqual(list(fields), ['names', 'names 2', 'names 3', 'names 4'])
+        self.assertTrue(all(len(value) <= 400 for value in fields.values()))
+        self.assertTrue(fields['names 4'].endswith(' more'))
+        self.assertEqual(problem_report.in_fields('names', []), {})
+        self.assertEqual(problem_report.in_fields('names', ['a', 'b']), {'names': 'a; b'})
+
+    def test_what_the_screen_shows_is_told_in_numbers(self):
+        session = SimpleNamespace(
+            resources=SimpleNamespace(record={}), scene=7,
+            pending=SimpleNamespace(name='dialogue', details=dict(text='Hi Pat', speaker='Pat', character_id=13, expression=2, box_wobble=False)),
+            engine=SimpleNamespace(panel=SimpleNamespace(background_id=5010), strings={'$USR': 'Pat'}, store={3: 1, 9: 40}))
+        app = stand_in(screen='game', game=SimpleNamespace(session=session, music_stream=SimpleNamespace(current=dict(id=812))),
+                       state=SimpleNamespace(names=session.engine.strings, name_sets={}), caught=2)
+        with tempfile.TemporaryDirectory() as folder:
+            story = build(app, folder)['story']
+        self.assertEqual({key: story[key] for key in ('shown', 'background', 'music', 'names', 'store', 'errors_caught')},
+                         dict(shown='character_id 13; expression 2; box_wobble False', background=5010, music=812,
+                              names='$USR typed, characters: 3', store='3=1; 9=40', errors_caught=2))
+        self.assertIn('mb', story['memory'])
+        self.assertGreater(story['free_mb'], 0)
+        self.assertNotIn('Pat', json.dumps(story))
+
     def test_each_addon_is_told_by_its_file_too(self):
         library = SimpleNamespace(listed_addons=[dict(title='Some Art', revision=3, sha256='ef' * 32)], game_id=None)
         with tempfile.TemporaryDirectory() as folder:
@@ -98,7 +129,8 @@ class ContentsTests(unittest.TestCase):
                 raise RuntimeError(name)
         with tempfile.TemporaryDirectory() as folder:
             report = build(SimpleNamespace(game=Broken(), library=None, state=None), folder, 'x')
-        self.assertEqual((report['comment'], report['story'], report['log']), ('x', {}, ''))
+        self.assertEqual((report['comment'], report['log'], report['story']['open_minutes'] >= 0), ('x', '', True))
+        self.assertNotIn('episode', report['story'])
 
     def test_only_the_logs_end_goes_from_a_whole_line(self):
         with tempfile.TemporaryDirectory() as folder:

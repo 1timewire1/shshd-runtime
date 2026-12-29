@@ -1,9 +1,9 @@
 """shshd-runtime: Report a Problem's report (ROADMAP 3.82; owner, 2026-12-28): what goes in one, and how it is sent.
 
 The player presses Send on the page (desktop_report.py); nothing here leaves the device otherwise. A report is a picture of the
-screen, the player's comment, the app's version, the device's model and system, the story and where it is, the options changed
-from their defaults and the end of the app's log. An episode the project doesn't have goes along where the player
-says so on a page of its own (known_files.py). Never in it: an email address, the names the player typed (without_names; the
+screen, the player's comment, the app's version, the device's model and system, the story, where it is and what it shows, how the app is
+doing (memory, free space), the options changed from their defaults and the end of the app's log. An episode the project
+doesn't have goes along where the player says so on a page of its own (known_files.py). Never in it: an email address, the names the player typed (without_names; the
 picture can show one, and the page can leave it out), the folders' paths past the app's own, or a network address (scrubbed).
 
 It goes to REPORT_ADDRESS, a small web service of the project's (tools/report_relay), which makes an issue of it in a private
@@ -20,6 +20,7 @@ import logging
 from pathlib import Path
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -44,6 +45,8 @@ LOG_MOST = 40_000                       # characters of the log's end
 PICTURE_WIDTH = 540                     # pixels
 KEPT_MOST = 5                           # reports waiting to go out; an older one makes room
 KEPT_DAYS = 30
+FIELD_MOST = 380                        # characters of one of the story's facts (the relay takes 400)
+OPENED = time.monotonic()               # (imported as the app starts)
 HISTORY_LINES = 8                       # the story's last lines and answers
 
 SENT, LATER, REFUSED = 'sent', 'later', 'refused'
@@ -85,6 +88,43 @@ def default_names(library):
     from .games import GAMES
     listed = getattr(GAMES.get(getattr(library, 'game_id', None)), 'PLAYER_NAMES', {})
     return {(key, default) for names in listed.values() for key, default, _label in names}
+
+
+def names_told(table, names):
+    """How each key of a story's names' table stands, never a name: a default's word, the stories' own words as they are, and of
+    anything the player may have typed (`names`: typed_names') only its length and whether it has more than plain letters."""
+    told = []
+    for key, value in sorted((table or {}).items()):
+        value = value.strip() if isinstance(value, str) else ''
+        if value in names:
+            plain = value.isascii() and value.isalpha()
+            told.append(f'{key} typed, characters: {len(value)}{"" if plain else ", not only plain letters"}')
+        elif value.lower() in STORY_WORDS:
+            told.append(f'{key} {value}')
+        elif key.startswith(STORY_KEYS):
+            continue                                    # (their bookkeeping)
+        elif len(value) > 1 and any(char.isalpha() for char in value):
+            told.append(f'{key} default')
+        else:
+            told.append(f'{key} {f"typed, characters: {len(value)}" if value else "empty"}')
+    return told
+
+
+def in_fields(name, items, most=FIELD_MOST, fields=4):
+    """`items` joined into fields the relay takes whole: {name: ..., "name 2": ...}; what doesn't fit is counted."""
+    out, line = [], ''
+    for at, item in enumerate(items):
+        item = item[:most]
+        if line and len(line) + 2 + len(item) > most:
+            out.append(line)
+            line = ''
+            if len(out) == fields:
+                out[-1] = f'{out[-1][:most - 20]}... {len(items) - at} more'
+                break
+        line = f'{line}; {item}' if line else item
+    if line:
+        out.append(line)
+    return {name if at == 0 else f'{name} {at + 1}': line for at, line in enumerate(out)}
 
 
 def without_names(text, names):
@@ -163,11 +203,44 @@ def story_place(game, names):
             out['service'], out['pc'] = getattr(request, 'yield_id', None), getattr(request, 'pc', None)
     if getattr(game, 'error', None):
         out['error'] = scrubbed(str(game.error))
+    engine = getattr(session, 'engine', None)
+    if engine is not None:
+        out.update(_tried('screen', lambda: on_screen(session), {}))
+        out.update(_tried('names told', lambda: in_fields('names', names_told(engine.strings, names)), {}))
+        out.update(_tried('store', lambda: in_fields('store', [f'{key}={value}' for key, value in sorted(engine.store.items())]), {}))
     lines = []
     for entry in (getattr(session, 'history', None) or ())[-HISTORY_LINES:]:
         kind, speaker, text = entry[:3]
         lines.append(without_names(f'> {text}' if kind == 'answer' else f'{speaker}: {text}' if speaker else text, names))
     out['history'] = lines
+    return {key: value for key, value in out.items() if value not in (None, '')}
+
+
+def on_screen(session):
+    """What a wrong picture, sound or score is found by: the pending screen's numbers, the background, music and mini-game."""
+    from .minigame_report import describe
+    engine, action, out = session.engine, getattr(session, 'pending', None), {}
+    details = getattr(action, 'details', None) or {}
+    numbers = [f'{key} {value}' for key, value in details.items() if type(value) in (int, bool)]
+    out.update(in_fields('shown', numbers, fields=1))
+    out['background'] = getattr(getattr(engine, 'panel', None), 'background_id', None)
+    game = _tried('mini-game', lambda: describe(session), None)
+    if game:
+        out['minigame'] = json.dumps({key: value for key, value in game.items() if type(value) in (int, float, bool) or key == 'kind'})
+    return out
+
+
+def app_state(app, folder):
+    """How the app itself is doing: memory, room on its drive, how long it has been open, errors its safety net caught."""
+    from .process_memory import process_memory
+    out = _tried('memory', lambda: {'memory': ', '.join(f'{key} {value}' for key, value in process_memory().items())}, {})
+    out.update(_tried('free space', lambda: {'free_mb': shutil.disk_usage(folder).free // 2**20}, {}))
+    out['open_minutes'] = round((time.monotonic() - OPENED) / 60)
+    music = _tried('music', lambda: getattr(getattr(getattr(app, 'game', None), 'music_stream', None), 'current', None), None)
+    if isinstance(music, dict):
+        out['music'] = music.get('id')
+    if getattr(app, 'caught', 0):
+        out['errors_caught'] = app.caught
     return {key: value for key, value in out.items() if value not in (None, '')}
 
 
@@ -196,6 +269,7 @@ def build(app, folder, comment='', picture=None, files=(), include=False):
     game, library = getattr(app, 'game', None), getattr(app, 'library', None)
     names = _tried('names', lambda: typed_names(getattr(app, 'state', None), default_names(library)), {})
     story = _tried('place in the story', lambda: story_place(game, names), {}) if game is not None else {}
+    story.update(_tried('app state', lambda: app_state(app, folder), {}))
     window = _tried('window size', lambda: list(app.window.get_size()), None)
     report = dict(v=1, id=uuid.uuid4().hex, time=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                   comment=comment.strip()[:COMMENT_MOST], app=runtime_version(), device=device(), platform=system(),
