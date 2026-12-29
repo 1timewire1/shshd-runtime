@@ -19,7 +19,7 @@ const FILES = 5                         // with one report
 const FILES_PER_DAY = 40                // from everyone
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, context) {
     const missing = ['LIMITS', 'GITHUB_TOKEN'].filter(name => !env[name])
     if (request.method === 'GET') {
       return reply(200, 'SHSHD Runtime problem reports' + (missing.length ? ` (not ready: no ${missing.join(', no ')})` : ''))
@@ -33,28 +33,35 @@ export default {
     let report
     try { report = checked(JSON.parse(text)) } catch { return reply(400, 'not a report') }
 
-    // The same report again (its first reply was lost): already an issue.
-    if (await env.LIMITS.get('r:' + report.id)) return reply(200, 'known')
-    const now = new Date(), day = now.toISOString().slice(0, 10)
-    const sender = await digest(day + (request.headers.get('cf-connecting-ip') || ''))      // (never the address itself)
-    const hour = `a:${sender}:${now.getUTCHours()}`, whole = `d:${day}`
-    const [mine, all] = (await Promise.all([env.LIMITS.get(hour), env.LIMITS.get(whole)])).map(Number)
-    if (mine >= PER_HOUR || all >= PER_DAY) return reply(429, 'too many')
-    await Promise.all([count(env, hour, mine, 2 * 3600), count(env, whole, all, 2 * DAY)])
-
-    // (one after the other: two changes to a repository at once turn one away)
-    const picture = await keep(env, report, day, 'pictures', 'jpg', report.picture)
-    const save = await keep(env, report, day, 'saves', 'json.gz', report.save)
-    report.release = `files-${day.slice(0, 7)}`
-    // Only what a report named, at the size it named, is taken afterwards.
-    try {
-      await Promise.all(report.files.filter(file => file.sent === 'included').map(file =>
-        env.LIMITS.put(`f:${report.id}:${file.sha256}`, `${file.size} ${report.release}`, { expirationTtl: 31 * DAY })))
-    } catch (error) { console.log('files', String(error)) }
-    if (!await makeIssue(env, report, picture, save)) return reply(502, 'not kept')
-    await count(env, 'r:' + report.id, 0, 30 * DAY)
-    return reply(201, 'thank you')
+    // (finished even if the app closes or loses its connection meanwhile: else the picture was kept and no issue made)
+    const work = take(request, env, report)
+    context?.waitUntil(work.catch(() => {}))
+    return work
   },
+}
+
+async function take(request, env, report) {
+  // The same report again (its first reply was lost): already an issue.
+  if (await env.LIMITS.get('r:' + report.id)) return reply(200, 'known')
+  const now = new Date(), day = now.toISOString().slice(0, 10)
+  const sender = await digest(day + (request.headers.get('cf-connecting-ip') || ''))      // (never the address itself)
+  const hour = `a:${sender}:${now.getUTCHours()}`, whole = `d:${day}`
+  const [mine, all] = (await Promise.all([env.LIMITS.get(hour), env.LIMITS.get(whole)])).map(Number)
+  if (mine >= PER_HOUR || all >= PER_DAY) return reply(429, 'too many')
+  await Promise.all([count(env, hour, mine, 2 * 3600), count(env, whole, all, 2 * DAY)])
+
+  // (one after the other: two changes to a repository at once turn one away)
+  const picture = await keep(env, report, day, 'pictures', 'jpg', report.picture)
+  const save = await keep(env, report, day, 'saves', 'json.gz', report.save)
+  report.release = `files-${day.slice(0, 7)}`
+  // Only what a report named, at the size it named, is taken afterwards.
+  try {
+    await Promise.all(report.files.filter(file => file.sent === 'included').map(file =>
+      env.LIMITS.put(`f:${report.id}:${file.sha256}`, `${file.size} ${report.release}`, { expirationTtl: 31 * DAY })))
+  } catch (error) { console.log('files', String(error)) }
+  if (!await makeIssue(env, report, picture, save)) return reply(502, 'not kept')
+  await count(env, 'r:' + report.id, 0, 30 * DAY)
+  return reply(201, 'thank you')
 }
 
 const reply = (status, text) => new Response(text, { status, headers: { 'content-type': 'text/plain' } })
@@ -175,10 +182,15 @@ function github(env, method, path, body) {
 // The page in the repository of a report's picture or save, or null: the report is worth keeping without it.
 async function keep(env, report, day, folder, kind, content) {
   if (!content) return null
+  const path = `contents/${folder}/${day.slice(0, 7)}/${report.id}.${kind}`
   try {
-    const answer = await github(env, 'PUT', `contents/${folder}/${day.slice(0, 7)}/${report.id}.${kind}`,
+    const answer = await github(env, 'PUT', path,
       { message: `${folder === 'saves' ? 'Save' : 'Picture'} of report ${report.id}`, content })
     if (answer.ok) return (await answer.json()).content.html_url
+    // The same report sent again: its first try kept this, and only the rest is missing.
+    if (answer.status === 422 && (await github(env, 'HEAD', path)).ok) {
+      return `https://github.com/${env.REPO || REPO}/blob/HEAD/${path.slice('contents/'.length)}`
+    }
     console.log(folder, answer.status)
   } catch (error) { console.log(folder, String(error)) }
   return null

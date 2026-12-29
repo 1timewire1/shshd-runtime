@@ -612,6 +612,16 @@ class RelayTests(unittest.TestCase):
         self.assertEqual(self.send(self.report(save=base64.b64encode(b'not one').decode())), 201)
         self.assertFalse((self.folder / 'save.json.gz').exists())
 
+    def test_a_report_sent_again_links_what_its_first_try_kept(self):
+        import gzip
+        self.start('issue-lost')
+        report = self.report(save=base64.b64encode(gzip.compress(b'{}')).decode())
+        self.assertEqual([self.send(report), self.send(report)], [502, 201])
+        issue, = self.issues()
+        for kind in ('jpg', 'json.gz'):
+            self.assertIn(f'/{report["id"]}.{kind}?raw=true', issue['body'])
+        self.assertNotIn('could not be kept', issue['body'])
+
     def sent_with(self, data, **more):
         import hashlib
         sha = hashlib.sha256(data).hexdigest()

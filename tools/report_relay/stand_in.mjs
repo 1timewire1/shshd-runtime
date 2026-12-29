@@ -1,5 +1,5 @@
 // The relay (worker.js) run on this computer, with a stand-in GitHub that keeps what it is sent in a folder: for the tests and for
-// trying the app's Send without the real service.   node stand_in.mjs FOLDER [PORT] [closed|no-key|github-down|no-pictures|cut-short]
+// trying the app's Send without the real service.   node stand_in.mjs FOLDER [PORT] [closed|no-key|github-down|no-pictures|cut-short|issue-lost]
 import { createServer } from 'node:http'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -10,7 +10,8 @@ mkdirSync(folder, { recursive: true })
 const kept = new Map(), limits = { get: async key => kept.get(key) ?? null, put: async (key, value) => { kept.set(key, value) } }
 let issues = 0
 const releases = new Map(), assets = []
-let cut = false
+let cut = false, lost = false
+const files = new Set()
 
 const read = async request => { const parts = []; for await (const part of request) parts.push(part); return Buffer.concat(parts) }
 const listen = (handle, at) => new Promise(done => { const server = createServer(handle).listen(at, '127.0.0.1', () => done(server.address().port)) })
@@ -35,6 +36,7 @@ const api = await listen(async (request, response) => {
     assets.splice(assets.findIndex(asset => url.pathname.endsWith(`/${asset.id}`)), 1)
     response.writeHead(204); return response.end()
   }
+  if (request.method === 'HEAD') { response.writeHead(files.has(url.pathname) ? 200 : 404); return response.end() }
   const body = JSON.parse(raw)
   if (url.pathname.endsWith('/releases')) {
     releases.set(body.tag_name, releases.size + 1)
@@ -43,9 +45,12 @@ const api = await listen(async (request, response) => {
   const picture = request.url.match(/\/contents\/((?:pictures|saves)\/.*)$/)
   if (picture) {
     if (mode === 'no-pictures') return answer(409, {})
+    if (files.has(url.pathname)) return answer(422, {})
+    files.add(url.pathname)
     writeFileSync(join(folder, picture[1].startsWith('saves/') ? 'save.json.gz' : 'picture.jpg'), Buffer.from(body.content, 'base64'))
     return answer(201, { content: { html_url: `https://github.com/${request.url.split('/').slice(2, 4).join('/')}/blob/main/${picture[1]}` } })
   }
+  if (mode === 'issue-lost' && !lost) { lost = true; return answer(502, {}) }
   issues += 1
   writeFileSync(join(folder, `issue${issues}.json`), JSON.stringify(body))
   answer(201, { number: issues })
