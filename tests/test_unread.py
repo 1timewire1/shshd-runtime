@@ -170,13 +170,16 @@ class CountTests(unittest.TestCase):
 
     def test_the_battle_and_line_number_checks_arent_counted_either(self):
         # Surviving Pet Society's battle past its five rounds and Magic School: Book 3's line checks (2026-12-14); a
-        # shouted ERROR in the story itself stays
+        # shouted ERROR in the story itself stays. More the walks never reached (2026-12-29): Secret Files' kiosk, Greene
+        # Zone's and Volumes 2's and 4's checks, and the game over ten Cause of Death chapters never show
         texts = ('ERROR! RESOLVE COMBAT!', 'Error! SMA5, LINE 2046', '`ERROR!!!` Check doActionSceneDeath1',
-                 'ATTENTION! DATA ERROR! CHECK THE FORMULA!', '`Error!`')
+                 'ATTENTION! DATA ERROR! CHECK THE FORMULA!', '`Error!`', 'Error! Error! Error!',
+                 'Coding Error. This path should not be seen.', unread.GAME_OVER,
+                 'Warning: This text should not be displayed. Error in a nested function.')
         words, ids = text_words(*texts)
         calls = [part for text in ids for part in host_call(13, text, 0)]
         count = unread.count_programs({25001: program(*calls, 0x33, words=words)})
-        self.assertEqual(count.lines, {line('ATTENTION! DATA ERROR! CHECK THE FORMULA!'), line('`Error!`')})
+        self.assertEqual(count.lines, {line('ATTENTION! DATA ERROR! CHECK THE FORMULA!')})
 
     def test_a_speakers_number_isnt_taken_for_a_text(self):
         # '07's and '08's say routine shows a stored text under its speaker's number, and the text's word can also hold a

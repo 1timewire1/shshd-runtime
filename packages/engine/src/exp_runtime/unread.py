@@ -473,7 +473,12 @@ SURVEY_FAILED = 'Connection failed. Please try again later.'
 # School: Book 3's (`Error! SMA5, LINE 2046`, `` `ERROR!!!` Check doActionSceneDeath1``). '08's stories
 # check who a relationship score is for (`Hey!  Invalid atrribute for BETH!`: the walks, 2026-12-29).
 DEBUG_LINE = re.compile(r'Error! Error! .*Investigate this bug or explode!|ERROR! [A-Z ]+!|Error! [A-Z0-9]+, LINE \d+'
-                        r'|`ERROR!!!` Check \w+|Hey! +Invalid (atrribute|attribute|likons) for \w+!')
+                        r'|`ERROR!!!` Check \w+|Hey! +Invalid (atrribute|attribute|likons) for \w+!'
+                        r'|`?Error!`?|Error! Error! Error!|Coding Error\. This path should not be seen\.'
+                        r'|Warning: This text should not be displayed\..*')
+# Cause of Death's game over shows this or `You have died.`: ten chapters only ever call it for a death, so counted, it held
+# them at 99% (the walks, 2026-12-29). Where it does show, reading it just doesn't count.
+GAME_OVER = 'You have failed.'
 
 
 def _promo_choice(labels, questions):
@@ -584,7 +589,7 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
                     answers.update(label.replace('`', '').strip() for label in labels)
     answers = {answer for answer in answers if answer and '$' not in answer}
     lines -= _cut_tails(lines, any_case=built)
-    lines -= {SURVEY_THANKS, SURVEY_FAILED}
+    lines -= {SURVEY_THANKS, SURVEY_FAILED, GAME_OVER}
     # (A template, `You scored %d out of %d`, shows filled in, so never as written.)
     lines = {text for text in lines if not DEBUG_LINE.fullmatch(text) and not FORMAT_CODE.search(text)}
     if rounds:
