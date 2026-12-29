@@ -3377,12 +3377,12 @@ class Application:
         """What an import, an update or Split Packs cut short left undone in the open library (moves.py), with no job at work
         in it. Whether anything still waits."""
         library, state = getattr(self, 'library', None), getattr(self, 'state', None)
-        if isinstance(library, ContentLibrary) and isinstance(state, MenuState) and not self.busy:
+        if isinstance(library, ContentLibrary) and isinstance(state, MenuState) and not getattr(self, 'busy', False):
             try:
                 self.saves_waiting = moves.finish(library, state)
             except ERRORS as error:
                 logging.warning('Unfinished moves: %s', error)
-        return bool(self.saves_waiting)
+        return bool(getattr(self, 'saves_waiting', ()))
 
     def refresh_saves(self, only=None):
         """Which episodes have a save to resume. With `only` (an episode id), just that one is looked at again, the
