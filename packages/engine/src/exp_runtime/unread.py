@@ -35,10 +35,11 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 8           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+COUNT_VERSION = 9           # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
                             # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out; 7: the
-                            # writers' debug lines left out; 8: more of them)
+                            # writers' debug lines left out; 8: more of them; 9: a survey's
+                            # failed connection left out)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -383,6 +384,9 @@ def split_long(text):
 
 # A survey's thank-you (shs.survey.SURVEY_TEXT), shown only to a player who takes it: left out with the offer's answers.
 SURVEY_THANKS = 'Thanks for taking the survey!'
+# What the script says instead when the answers couldn't be sent (shs.survey.CONNECTION_ERROR): this player shows its own
+# thank-you there, so the line never shows. Counted, it held 232 episodes at 99% (the walks, 2026-12-29).
+SURVEY_FAILED = 'Connection failed. Please try again later.'
 # The writers' own error checks: a script that finds itself scheduled wrongly, or a variable unset, shows `Error! Error! ...
 # Investigate this bug or explode!` (The Graduation List, in Season 2 and the Mega Pack). No route of play reaches one, so
 # counted they held the episode at 99% (Story Corrections rule 8, owner 2026-12-12; found 2026-12-13). The same kind of
@@ -499,7 +503,7 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
                     answers.update(label.replace('`', '').strip() for label in labels)
     answers = {answer for answer in answers if answer and '$' not in answer}
     lines -= _cut_tails(lines, any_case=built)
-    lines.discard(SURVEY_THANKS)
+    lines -= {SURVEY_THANKS, SURVEY_FAILED}
     lines = {text for text in lines if not DEBUG_LINE.fullmatch(text)}
     if bracketed:
         twins = {text for text in lines if text[:1] == '(' and text[-1:] == ')' and text[1:-1] in lines}

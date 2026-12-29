@@ -159,6 +159,15 @@ class CountTests(unittest.TestCase):
             *host_call(13, story, 0), *host_call(65, 3, debug, 0), *host_call(13, robot, 0), 0x33, words=words)})
         self.assertEqual(count.lines, {line('The story.'), line('Error! Error! Initiating self-destruct!')})
 
+    def test_a_surveys_own_answers_arent_counted(self):
+        # Neither its thank-you nor its `Connection failed.`, which this player never shows: 232 episodes stopped at 99%
+        # (the walks, 2026-12-29)
+        from exp_runtime.shs import survey
+        self.assertEqual((unread.SURVEY_THANKS, unread.SURVEY_FAILED), (survey.SURVEY_TEXT, survey.CONNECTION_ERROR))
+        words, (story, *notices) = text_words('The story.', survey.SURVEY_TEXT, survey.CONNECTION_ERROR)
+        calls = [part for text in (story, *notices) for part in host_call(65, 3, text, 0)]
+        self.assertEqual(unread.count_programs({25001: program(*calls, 0x33, words=words)}).lines, {line('The story.')})
+
     def test_the_battle_and_line_number_checks_arent_counted_either(self):
         # Surviving Pet Society's battle past its five rounds and Magic School: Book 3's line checks (2026-12-14); a
         # shouted ERROR in the story itself stays

@@ -634,12 +634,14 @@ class EngineState:
 
     def raw_forms(self, text: str) -> set:
         """Every way `shown_raw` can have shown `text` (a save keeps it as shown; the switch and the language can
-        change before it's loaded)."""
+        change before it's loaded), an add-on story's input words in every input's form (a catch game's Instructions page
+        could not be loaded at all, `$[Tap]` shown as Click: the walks, 2026-12-29)."""
+        from .addon_help import story_forms
         forms = {text, self.translated_raw(text)}
         if self.correction_table:
             from .story_corrections import correct
             forms.add(correct(self.correction_table, text))
-        return forms
+        return {shown for form in forms for shown in story_forms(form)}
 
     def translated_raw(self, text: str) -> str:
         """shshd-runtime: a script's raw text in the language picked, its tokens kept (a quiz's word lists, which its
@@ -649,16 +651,19 @@ class EngineState:
 
     def shown_forms(self, text: str) -> set:
         """shshd-runtime: every way `text` can have been shown: as the game shows it, natively, and in each language the
-        DSiWare add-on has (a save keeps the line as shown, and the language can change before it's loaded)."""
+        DSiWare add-on has (a save keeps the line as shown, and the language can change before it's loaded), with an
+        add-on story's input words in every input's form (a save made with the mouse and loaded on a phone)."""
+        from .addon_help import story_forms
         from .dsi import LANGUAGE_OFF, LANGUAGES
-        forms = {self.substitute(text, display=False), self.substitute(text)}
+        forms = {self.substitute(text, display=False), self.substitute(text, inputs=False)}
         # (Story Corrections: a save made with it on loads with it off, and back; it also names a $KEY no episode stored)
         if self.correction_table or '$' in text:
-            forms.add(self.substitute(text, corrected=not self.corrections_on))
+            forms.add(self.substitute(text, corrected=not self.corrections_on, inputs=False))
         if self.translation_source is not None:
             languages = getattr(self.translation_source, 'languages', LANGUAGES)
-            forms |= {self.substitute(text, language=language, remember=False) for language in (LANGUAGE_OFF, *languages)}
-        return forms
+            forms |= {self.substitute(text, language=language, remember=False, inputs=False)
+                      for language in (LANGUAGE_OFF, *languages)}
+        return {shown for form in forms for shown in story_forms(form)}
 
     # shshd-runtime: {key a story uses: key the shared names table keeps it under} (presentation `name_keys`; the BREW '07
     # stories' `$USR` as `$USR_M` / `$USR_F`, owner 2026-11-18). Set by the session for its episode; not part of a save.
@@ -687,14 +692,15 @@ class EngineState:
             self.strings[other] = self.strings[key]
         return other
 
-    def substitute(self, text: str, *, display=True, language=None, remember=True, corrected=None) -> str:
+    def substitute(self, text: str, *, display=True, language=None, remember=True, corrected=None,
+                   inputs=True) -> str:
         """FUN_00096c9c; retain cycle checks for unsupported replacement loops. Everything shown on screen passes
         through here (scripts compare and store raw text through `read_text`), so a game's DISPLAY_CHARACTERS apply
         last, and only to what is shown (`display=False` gives the native result). shshd-runtime: what's shown is first
         put in the language picked for the DSiWare add-on's stories (`translation`), its tokens kept; a default name
         token takes that language's name. Story Corrections' fixes for the episode apply first, to a shown line in English
         (`corrected`: whether they do, else as the switch says). An add-on story's input token, `$[Tap|Click|Press A]`, is
-        filled for the input in use (addon_help.story) in what's shown only."""
+        filled for the input in use (addon_help.story) in what's shown only (`inputs=False` keeps it, for shown_forms)."""
         translation = self.translation(language) if display else None
         fixing = (translation is None and display and (self.corrections_on if corrected is None else corrected)
                   and bool(self.correction_table))
@@ -743,7 +749,7 @@ class EngineState:
                         for key, name in getattr(GAMES[self.game_key], 'NAME_DEFAULTS', {}).items():
                             if key in text:
                                 text = re.sub(re.escape(key) + r'(?![A-Za-z0-9_])', name, text)
-                    if '$[' in text:                # (an add-on story's input words, addon_help.story; ROADMAP 3.72)
+                    if inputs and '$[' in text:     # (an add-on story's input words, addon_help.story; ROADMAP 3.72)
                         from .addon_help import story
                         text = story(text)
                     for character, shown in getattr(GAMES[self.game_key], 'DISPLAY_CHARACTERS', {}).items():

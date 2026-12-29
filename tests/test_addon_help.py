@@ -115,6 +115,35 @@ class StoryTokenTests(unittest.TestCase):
             self.assertEqual(engine.shown_raw('$[Pick] the right name'), 'Pick the right name')
             self.assertEqual(engine.substitute('$[Tap] to continue.', display=False), '$[Tap] to continue.')
 
+    def test_a_save_at_an_instruction_loads_with_any_input(self):
+        """A catch game's Instructions page and a line, both with `$[Tap]`: saved with one input, loaded with another
+        (none of these pages' saves could be loaded: the walks, 2026-12-29)."""
+        from exp_runtime.runtime import Session
+        from test_runtime import Resources, host_call, text_words
+        from test_vm import program
+        words, refs = text_words('Instructions', '$[Tap] to change direction.', 'Coach', '$[Tap] now, or $[wait|hold on|Press A]!')
+        pages = {'message_panel': host_call(33, refs[0], refs[1], 0), 'dialogue': host_call(15, refs[2], refs[3])}
+        ways = [(TOUCH, 'A'), (MOUSE, 'A'), *((CONTROLLER, label) for label in addon_help.CONFIRM_LABELS)]
+        for name, call in pages.items():
+            resources = Resources(program(*call, 0x21, (0x1f, 0xfe02), 0x33, words=words))
+            for kind, label in ways:
+                with patch.object(addon_help, 'input_source', lambda: kind), \
+                        patch.object(addon_help, 'confirm_source', lambda: label):
+                    session = Session(resources)
+                    self.assertEqual(session.advance().name, name)
+                    saved = session.snapshot()
+                self.assertNotIn('$[', session.engine.message_panel.text if name == 'message_panel'
+                                 else session.pending.details['text'])
+                for other, mark in ways:
+                    with self.subTest(name=name, saved=(kind, label), loaded=(other, mark)), \
+                            patch.object(addon_help, 'input_source', lambda: other), \
+                            patch.object(addon_help, 'confirm_source', lambda: mark):
+                        self.assertEqual(Session.from_snapshot(resources, saved).snapshot(), saved)
+
+    def test_the_confirm_buttons_marks_are_the_gamepads(self):
+        from exp_runtime.gamepad import LABELS
+        self.assertEqual({mark for marks in LABELS.values() for mark in marks.values()}, set(addon_help.CONFIRM_LABELS))
+
     def test_the_x360_arena_knows_its_start_bubble_in_every_input(self):
         from exp_runtime.desktop_nr_arena_x360 import START_PROMPTS
         for kind in addon_help.INPUTS:

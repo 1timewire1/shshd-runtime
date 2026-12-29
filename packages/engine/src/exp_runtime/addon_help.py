@@ -84,11 +84,22 @@ def current_input():
         return MOUSE
 
 
-def story(text, kind=None):
+def story(text, kind=None, confirm=None):
     """A story line with its `$[...]` tokens filled for input `kind` (by default the one in use), as `fill` fills braces."""
     if not text or '$[' not in text:
         return text
-    return _STORY_TOKEN.sub(lambda match: fill('{' + match.group(1) + '}', kind or current_input()), text)
+    return _STORY_TOKEN.sub(lambda match: fill('{' + match.group(1) + '}', kind or current_input(), confirm), text)
+
+
+CONFIRM_LABELS = ('A', 'B', 'Cross', 'Circle')              # (what a controller's confirm button is marked: gamepad.LABELS)
+
+
+def story_forms(text):
+    """Every way `story` can have shown `text`, by input and by the controller's confirm button: a save keeps a line as
+    shown, and is loaded with another input (made with the mouse, synced to a phone)."""
+    if not text or '$[' not in text:
+        return {text}
+    return {story(text, TOUCH), story(text, MOUSE), *(story(text, CONTROLLER, label) for label in CONFIRM_LABELS)}
 
 
 # New Rules' minigame library names the phone's keys in lines that a story's own copy has reworded (newrules.INPUT_EDITS).
@@ -117,9 +128,10 @@ class HelpError(ValueError):
     """A Help record that can't be used: it's skipped with a warning."""
 
 
-def fill(text, kind=MOUSE):
+def fill(text, kind=MOUSE, confirm=None):
     """`text` with each `{...}` replaced by its form for `kind` (TOUCH, MOUSE or CONTROLLER). A brace pair that is neither
-    a named phrase nor three forms is left as written."""
+    a named phrase nor three forms is left as written. `confirm`: the controller's confirm button (by default the one in
+    use's)."""
     if not text or '{' not in text:
         return text
     index = INPUTS.index(kind) if kind in INPUTS else 1
@@ -129,8 +141,9 @@ def fill(text, kind=MOUSE):
         parts = WORDS.get(inner) or inner.split('|')
         if len(parts) != 3:
             return match.group(0)
-        if kind == CONTROLLER and confirm_source is not None:
-            return _PRESS_A.sub(lambda press: f'{press.group(1)} {confirm_source()}', parts[index])
+        if kind == CONTROLLER and (confirm is not None or confirm_source is not None):
+            label = confirm if confirm is not None else confirm_source()
+            return _PRESS_A.sub(lambda press: f'{press.group(1)} {label}', parts[index])
         return parts[index]
     return _TOKEN.sub(form, text)
 
