@@ -40,6 +40,7 @@ from .x360_games import SLOTS
 from .shadows_rounds import ShadowsRound
 from .text_input import input_fonts, validate_name
 from .randomness import NativeRandom, RAND48_INITIAL, RAND48_MASK
+from .reading import read_patiently
 from .vm import BudgetExceeded, KiwiVM, StopKind, VMError, VMStop, linked_layout, signed16
 from .episode_split import split_record, table_name
 
@@ -93,6 +94,11 @@ class SaveError(ValueError):
 class NewerSaveError(SaveError):
     """shshd-runtime: a save in a format this build does not read but a newer one does (a later version). It is not
     corrupt: the player keeps it where it is (v1.1.1 check, 2026-11-22)."""
+
+
+class FileInUse(SaveError, OSError):
+    """shshd-runtime: one of the player's files is there and can't be read just now (reading.py). It isn't damaged: nothing may
+    be written over it, nor set aside."""
 
 
 def transition_class(resources):
@@ -545,9 +551,12 @@ class Session:
     def _load_dt_view(self) -> None:
         path = self.dt_view_path
         try:
-            self.engine.dt_view = DTView.from_dict(json.loads(path.read_text(encoding='utf-8')))
-        except OSError:
-            return                          # (none yet)
+            self.engine.dt_view = DTView.from_dict(json.loads(read_patiently(path).decode('utf-8')))
+        except OSError as error:
+            if self.ephemeral or isinstance(error, (FileNotFoundError, NotADirectoryError)):
+                return                      # (none yet)
+            # (It went on with an empty tree, and the next scene wrote that over the real one: audit WIP-3.)
+            raise FileInUse(f"The story's Decision Tree could not be read just now ({error.strerror or error}).") from error
         except (KeyError, TypeError, AttributeError, ValueError, RecursionError) as error:
             # A damaged or foreign file: the story plays on with an empty tree, whose next scene writes a new file. The old
             # one is kept beside it, as a save that can't be loaded is. (A wrong key's ValueError went on, and the episode's
@@ -3500,10 +3509,12 @@ class Session:
             path = Path(path)
             if path.stat().st_size > 8 * 1024 * 1024:
                 raise SaveError('Save exceeds supported size')
-            return cls.from_snapshot(resources, json.loads(path.read_text(encoding='utf-8')))
+            return cls.from_snapshot(resources, json.loads(read_patiently(path).decode('utf-8')))
         except (OSError, ValueError) as error:
             if isinstance(error, SaveError):
                 raise
+            if isinstance(error, OSError) and not isinstance(error, FileNotFoundError):
+                raise FileInUse(f'The saved game could not be read just now ({error.strerror or error}).') from error
             raise SaveError(f'Cannot load save: {error}') from error
 
 

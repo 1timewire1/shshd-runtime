@@ -14,6 +14,7 @@ import tempfile
 
 from .frame_shape import CHOICES as ASPECT_RATIOS, default as default_aspect
 from .launcher import user_data_directory
+from .reading import read_patiently
 
 # General's Start In: the game an episode was last played in (the default: the game chooser until there is one; owner,
 # 2026-10-29), the game chooser, or one game. And (owner, 2026-11-28; game_chooser.py) an add-on game, `shs/nr`, which
@@ -29,6 +30,8 @@ def valid_start(choice):
 # Data Management's folders a player may choose on a computer (owner, 2026-10-30): where Back Up Progress and Export
 # Episodes write. None is the default, a folder of this app's in Downloads.
 FOLDERS = ('backup_folder', 'export_folder')
+UNREADABLE = ("The app's settings can't be read right now, so this time they start at their defaults, and changes to them won't be kept. "
+              'Close the app and open it again in a moment.')
 REPORT_NAME_MOST = 40                   # characters of the name a problem report can carry
 
 
@@ -61,8 +64,9 @@ class AppSettings:
         self.report_name = ''           # the name Report a Problem last went out with, where the player gave one (this device's alone)
         # The chooser's All Episodes list's sort (ROADMAP 3.68; episode_sorting.ALL_EPISODES_SORTS), None for By Game (0462cfc4)
         self.all_episodes_sort = None
+        self.unreadable = False         # the file is there and couldn't be read: nothing is written over it (_write)
         try:
-            data = json.loads(self.path.read_text(encoding='utf-8'))
+            data = json.loads(read_patiently(self.path).decode('utf-8'))
             version = data.get('version') if isinstance(data, dict) else None
             if type(version) is not int or version < 1:
                 raise ValueError('Invalid application settings')
@@ -73,6 +77,11 @@ class AppSettings:
             # networking the player may have disabled.
             self.check_for_updates = False
             logging.warning('Could not read application settings: %s', error)
+            if isinstance(error, OSError):
+                # (Not damaged: the next change wrote the defaults over it; audit WIP-4.)
+                self.unreadable = True
+                self.warning = UNREADABLE
+                return
             # (Until 2026-12-28 nothing was said, and the next change wrote the defaults over the only copy; audit SAVE-6.)
             self.warning = "The app's settings were damaged and are back to their defaults. Check for Updates is off."
             self._keep_copy('.corrupt')
@@ -245,6 +254,10 @@ class AppSettings:
             values['all_episodes_sort'] = self.all_episodes_sort
         values.update(changes)
         named = values.pop('report_name', '')
+        if self.unreadable:
+            for key, value in dict(values, report_name=named).items():
+                setattr(self, key, value)                   # (in force until the app closes, and the file stays as it is)
+            return
         if named:
             values['report_name'] = named                   # (none: no key)
         self.path.parent.mkdir(parents=True, exist_ok=True)

@@ -19,12 +19,16 @@ from .games import GAMES, game_id
 from .launcher import default_library, remember_library
 from .dialogue_animation import TEXT_ANIMATIONS
 from .text_size import SIZES as TEXT_SIZES
-from .runtime import SaveError, Session
+from .reading import read_patiently
+from .runtime import FileInUse, SaveError, Session
 from .process import RuntimeProcess
 from .menu_assets import MenuFont, MenuStrings
 from .ui_assets import Rect
 
 
+# player.json is there and can't be read (MenuState)
+IN_USE = ("This game's names, trophies and finished marks can't be read right now, so it wasn't opened and nothing was changed. "
+          "Another program may be using the file, or its drive or cloud folder may be offline. Try again in a moment.\n{file}")
 EPISODE_HEADER_HEIGHT = 24
 EPISODE_ROW_HEIGHT = 42
 # resume_path's answers kept between launches (MenuState.remember_ended), in the library's folder beside player.json:
@@ -415,9 +419,17 @@ class MenuState:
         # {set key, '' for the library's own: {key: value}}. Shared by the game's sessions (Session.share_store).
         self.stores = {}
         self.warning = ''
-        if self.path.exists():
+        try:
+            raw = read_patiently(self.path)
+        except FileNotFoundError:
+            raw = None
+        except OSError as error:
+            # Not opened at all: it opened as new, and the next save wrote that over every name, mark and trophy (audit WIP-1).
+            logging.warning('Could not read %s: %s', self.path, error)
+            raise FileInUse(IN_USE.format(file=self.path)) from error
+        if raw is not None:
             try:
-                data = json.loads(self.path.read_text(encoding='utf-8'))
+                data = json.loads(raw.decode('utf-8'))
                 version = data.get('version') if isinstance(data, dict) else None
                 if type(version) is not int or version < 1:
                     raise ValueError('Invalid player preferences')
@@ -575,7 +587,7 @@ class MenuState:
                     self.warning = (f'{left_out} damaged entr{"ies" if left_out != 1 else "y"} in the saved names and options '
                                     f'{"were" if left_out != 1 else "was"} left out.')
                     self._keep_copy('.corrupt')
-            except (ValueError, OSError, RecursionError) as error:
+            except (ValueError, RecursionError) as error:
                 self.warning = f'Could not read preferences: {error}'
                 self._keep_copy('.corrupt')     # (the names, trophies and lines read in it: the next save writes over it)
         try:

@@ -47,7 +47,7 @@ from .menu import (EPISODE_HEADER_HEIGHT, EPISODE_ROW_HEIGHT, MenuState, kept_na
                    SHARED_PREFERENCES, accepted_preferences, default_library, group_episodes, preference_defaults,
                    remember_library, shared_preference)
 from .minigames import MINIGAMES
-from .runtime import NewerSaveError, SaveError, Session
+from .runtime import FileInUse, NewerSaveError, SaveError, Session
 from .settings import AppSettings
 from . import frame_shape
 from . import dark_mode
@@ -74,6 +74,8 @@ def copy_fonts(library, fonts):
 
 
 ERRORS = (ContentError, SaveError, VMError, OSError, ValueError, pygame.error)
+STORY_IN_USE = ("This story's save can't be read right now, so nothing was opened or changed. Another program may be using the file, or "
+                'its drive or cloud folder may be offline. Try again in a moment.')
 AUTOSAVE_MS = 60000     # SHSEngine::onTick saves the game every 60 s of play
 # ...but not while a minigame plays (owner, 2026-11-16): a save is a stalled frame (109 ms on the g54 in the X360 Diss
 # Battle), so one that falls due mid-game waits until the game is over, when the story has the screen again.
@@ -463,6 +465,9 @@ class Application:
                     self.set_game_view(boot_view)
                 self.use_game_preferences()
                 self.mark_played()
+            except FileInUse as error:
+                self.show_game_chooser()
+                self.message = str(error)
             except ERRORS as error:
                 self.message = str(error)
         elif self.screen != 'games':
@@ -2847,6 +2852,9 @@ class Application:
                 self.use_game_preferences()
                 if played:
                     self.mark_played()
+        except FileInUse:
+            self.show_game_chooser()                    # (the setup page would ask for the game's files)
+            raise
         finally:
             if self.library is None:
                 set_window_icon()
@@ -4780,6 +4788,11 @@ class Application:
                     # that build, and said so; New Game is still there.
                     self.message = ('This saved game was made by a newer version of SHSHD Runtime. Update to continue '
                                     'it; the save is kept.')
+                    return
+                except FileInUse as error:
+                    # Not damaged (it was set aside as corrupt, and Continue was gone; audit WIP-2).
+                    logging.warning('%s', error)
+                    self.message = STORY_IN_USE
                     return
                 except SaveError:
                     if path is None:

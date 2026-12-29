@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 from .games import GAMES
+from .reading import read_patiently
 
 APP_NAME = 'SHSHD Runtime'
 
@@ -87,7 +88,7 @@ def library_locations():
     locations = {}
     for directory in (root,):
         try:
-            data = json.loads((directory / 'launcher.json').read_text(encoding='utf-8'))
+            data = json.loads(read_patiently(directory / 'launcher.json').decode('utf-8'))
             if not isinstance(data, dict):
                 continue
             if data.get('version') == 1:
