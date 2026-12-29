@@ -61,6 +61,7 @@ LEFT = 31                               # the body's inset from the panel's side
 TEXT_PX, NOTE_PX, PITCH = 28, 24, 1.22
 SHOT_BOX = 190, 270                     # the picture's room, in points
 KEYS_GAP = 14
+ASK_WAIT_MS = 400                       # before the question about a story's file takes a press (a second tap on Send isn't one)
 
 
 class CommentKeyboard(Keyboard):
@@ -177,7 +178,9 @@ class ReportPage:
         # A computer's keyboard types from the start; a phone's covers half the page, so it waits for a tap.
         self.typing = not (pygame.touch_screen or pad)
         self.keyboard = None                        # the drawn keys, while a controller types
-        self.focus, self.pressed = (SEND,) if pad else None, None
+        # (a controller starts on the comment, never on Send: a press too many would send a report nobody has read. Audit REP-7)
+        self.focus, self.pressed = (FIELD,) if pad else None, None
+        self.wait = 0                               # ms before a button takes a press
         self.text_input = False
         self.buttons, self.kept = [], None          # (what the page was drawn from, its canvas, its buttons)
         self.age = SLIDE_MS if ui_motion.reduced() else 0
@@ -208,7 +211,7 @@ class ReportPage:
             self.send_report()
         elif kind == START:
             self.stage, self.field = 'write', FIELD
-            self.typing, self.focus = not (pygame.touch_screen or self.app.from_pad), (SEND,) if self.app.from_pad else None
+            self.typing, self.focus = not (pygame.touch_screen or self.app.from_pad), (FIELD,) if self.app.from_pad else None
         elif kind == LATER_ON:
             self.app.crash_watch.answered(declined=True)
             self.close()
@@ -273,6 +276,7 @@ class ReportPage:
         files = self.story_files()
         if files and files[0]['goes']:
             self.finish('ask', question(files))
+            self.wait = ASK_WAIT_MS
             return
         self.send_report()
 
@@ -316,6 +320,7 @@ class ReportPage:
 
     def tick(self, elapsed):
         self.age = min(SLIDE_MS, self.age + max(0, elapsed))
+        self.wait = max(0, self.wait - max(0, elapsed))
         if self.stage == 'sending':
             result = self.outbox.outcomes.pop(self.report['id'], None)
             if result is not None:
@@ -405,7 +410,7 @@ class ReportPage:
         point = self.app.picker_point(event.pos)
         hit = next((command for rect, command in reversed(self.buttons) if rect.collidepoint(point)), None)
         if event.type == pygame.MOUSEBUTTONDOWN:
-            self.focus, self.pressed = None, hit
+            self.focus, self.pressed = None, None if self.wait else hit
             return
         pressed, self.pressed = self.pressed, None
         if hit is None and pressed is None and self.typing and pygame.touch_screen and self.keyboard is None:
@@ -446,6 +451,8 @@ class ReportPage:
                 self.typing = self.focus in FIELDS
                 self.field = self.focus[0] if self.typing else self.field
         elif confirm or key == pygame.K_SPACE:
+            if self.wait or self.age < SLIDE_MS and self.focus is not None:
+                return                              # (still sliding in, as for a pointer)
             if self.focus in FIELDS and pad:
                 self.typing, self.field = True, self.focus[0]
                 self.keyboard = CommentKeyboard(self.value, self.most())

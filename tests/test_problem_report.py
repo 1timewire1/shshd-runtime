@@ -368,7 +368,10 @@ class PageTests(unittest.TestCase):
         page = self.page(**more)
         self.tap(page, (SEND,))
         self.assertEqual(page.stage, 'ask')
+        self.tap(page, ('include',))                                # (a quick second tap is no answer)
+        self.assertEqual(page.stage, 'ask')
         self.transport.assert_not_called()
+        page.tick(desktop_report.ASK_WAIT_MS)
         return page
 
     def test_an_episode_nobody_has_is_asked_about_and_goes_with_its_addons(self):
@@ -489,8 +492,8 @@ class PageTests(unittest.TestCase):
         page.draw()
         self.assertEqual([command for _, command in page.buttons], [(NAME,), (BACK,), (SEND,)])       # (over the keyboard)
         page = self.page(touch=True, pad=True)
-        while page.focus != (NAME,):
-            page.event(key_event(pygame.K_UP, 1))
+        page.event(key_event(pygame.K_DOWN, 1))
+        self.assertEqual(page.focus, (NAME,))
         page.event(key_event(pygame.K_RETURN, 0))
         page.event(key_event(pygame.K_RETURN, 0))
         self.assertEqual((page.name, page.draft, page.keyboard.shift), ('Q', '', False))
@@ -539,9 +542,7 @@ class PageTests(unittest.TestCase):
 
     def test_a_controller_types_on_the_drawn_keys(self):
         page = self.page(touch=True, pad=True)
-        self.assertEqual(page.focus, (SEND,))
-        while page.focus != (FIELD,):
-            page.event(key_event(pygame.K_UP, 1))
+        self.assertEqual(page.focus, (FIELD,))
         page.event(key_event(pygame.K_RETURN, 0))
         page.draw()
         self.assertTrue(any(command[0] == KEY for _, command in page.buttons))
@@ -553,6 +554,18 @@ class PageTests(unittest.TestCase):
         self.assertIs(self.app.report, page)
         page.event(key_event(pygame.K_ESCAPE, 1))
         self.assertIsNone(self.app.report)
+
+    def test_a_controllers_quick_presses_never_send(self):
+        page = self.page(pad=True)
+        page.age = 0                                                # (as it slides in)
+        for elapsed in (0, 100, 200):
+            page.tick(elapsed)
+            page.event(key_event(pygame.K_RETURN, 0))
+        self.assertEqual((page.stage, page.keyboard), ('write', None))
+        page.tick(200)
+        for _ in range(3):
+            page.event(key_event(pygame.K_RETURN, 0))               # (the comment's keys, then letters)
+        self.assertEqual((page.stage, page.draft), ('write', 'Qq'))
 
     def test_a_story_that_cannot_be_drawn_still_opens_the_page(self):
         game = SimpleNamespace(snapshot=mock.Mock(side_effect=RuntimeError('art')), session=None)
