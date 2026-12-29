@@ -556,6 +556,8 @@ the story is what broke. It takes every event while it is open; what is under it
 `problem_report.build` makes the report; a part that can't be read is left out. What goes, only on Send:
 
 - the comment and a picture of the screen (a tap leaves the picture out);
+- the player's name or Discord name, if they give one: typed once, kept in `settings.json` (`report_name`) and cleared by the game
+  chooser's Reset Settings. In the report it is the story's `from`;
 - the app's version, the device's model and system, the game, the options changed and the add-ons, each with its file's id;
 - the story, its version, its file's id (the first 16 characters of its SHA-256, which names the exact build), whether the
   project has that file, the scene and step, its error, and the last 8 lines shown;
@@ -593,6 +595,12 @@ time, in ...", **Not Now** or **Report It**.
 - The report has the last place, the crash record at the head of the log and the newer of Undo's latest save and the autosave, no
   picture. `stopped.json` keeps the question until it is answered, two weeks at most; "Not Now" keeps it quiet for a day.
 - To try it: the test channel's `poke crash` and `poke freeze`.
+
+**Reading them** (the maintainer's computer only): `tools/open_report.py list` puts reports of one bug together, by the function
+the app stopped in; `show NUMBER` tells one; `open NUMBER` plays it from its save, in the report's own build of the episode and
+with the player's options, on a scratch copy of a library that has its own data folder and sends nothing. The build comes from the
+library, the files sent with the report, the pack it was split from, or `tools/known_files.py`'s index; an add-on the story needs
+comes from the index too.
 
 **The episode's file** (ROADMAP 3.88, owner 2026-12-28). In a story the project doesn't have, Send leads to a question first:
 **Include Episode** or **Send Without**, with the size.

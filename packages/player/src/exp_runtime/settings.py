@@ -29,6 +29,7 @@ def valid_start(choice):
 # Data Management's folders a player may choose on a computer (owner, 2026-10-30): where Back Up Progress and Export
 # Episodes write. None is the default, a folder of this app's in Downloads.
 FOLDERS = ('backup_folder', 'export_folder')
+REPORT_NAME_MOST = 40                   # characters of the name a problem report can carry
 
 
 class AppSettings:
@@ -57,6 +58,7 @@ class AppSettings:
         self.mini_games = False
         # Hidden (2026-12-28, for tests): where Report a Problem sends, in place of problem_report.REPORT_ADDRESS; '' nowhere
         self.report_address = None
+        self.report_name = ''           # the name Report a Problem last went out with, where the player gave one (this device's alone)
         # The chooser's All Episodes list's sort (ROADMAP 3.68; episode_sorting.ALL_EPISODES_SORTS), None for By Game (0462cfc4)
         self.all_episodes_sort = None
         try:
@@ -115,6 +117,8 @@ class AppSettings:
         address = data.get('report_address')
         if isinstance(address, str) and (not address or address.startswith(('https://', 'http://127.0.0.1'))):
             self.report_address = address
+        if isinstance(data.get('report_name'), str):
+            self.report_name = data['report_name'][:REPORT_NAME_MOST]
         if data.get('hint_worker') in ('touch', 'frames'):
             self.hint_worker = data['hint_worker']
         from .episode_sorting import ALL_EPISODES_SORTS
@@ -170,6 +174,12 @@ class AppSettings:
         if not isinstance(choice, str) or not valid_start(choice):
             raise ValueError('Unknown start-up choice')
         self._write(start_in=choice)
+
+    def set_report_name(self, name):
+        """The name the next problem report starts with; '' for none."""
+        name = name.strip()[:REPORT_NAME_MOST]
+        if name != self.report_name:
+            self._write(report_name=name)
 
     def set_aspect_ratio(self, choice):
         """General's Aspect Ratio (frame_shape.CHOICES), or None for this device's default."""
@@ -227,11 +237,16 @@ class AppSettings:
             values['hint_worker'] = self.hint_worker        # (hidden: kept as it was)
         if self.mini_games:
             values['mini_games'] = True                     # (hidden: kept as it was)
+        if self.report_name:
+            values['report_name'] = self.report_name
         if self.report_address is not None:
             values['report_address'] = self.report_address  # (hidden: kept as it was)
         if self.all_episodes_sort is not None:
             values['all_episodes_sort'] = self.all_episodes_sort
         values.update(changes)
+        named = values.pop('report_name', '')
+        if named:
+            values['report_name'] = named                   # (none: no key)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temporary = None
         try:
@@ -243,7 +258,7 @@ class AppSettings:
                 stream.flush()
                 os.fsync(stream.fileno())
             temporary.replace(self.path)
-            for key, value in values.items():
+            for key, value in dict(values, report_name=named).items():
                 setattr(self, key, value)
         finally:
             if temporary is not None:

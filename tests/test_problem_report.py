@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from types import SimpleNamespace
@@ -19,7 +20,7 @@ import pygame
 from exp_runtime import desktop_report, graphics, problem_report, safety
 from exp_runtime.application import Application
 from exp_runtime.desktop_app_hd import AppScreens
-from exp_runtime.desktop_report import BACK, FIELD, KEY, OK, SEND, SHOT, ReportPage, field_lines
+from exp_runtime.desktop_report import BACK, FIELD, KEY, NAME, OK, SEND, SHOT, ReportPage, field_lines
 from exp_runtime.gamepad import key_event
 from exp_runtime.problem_report import LATER, REFUSED, SENT, Outbox, build, outcome, scrubbed, without_names
 from exp_runtime.settings import AppSettings
@@ -31,10 +32,18 @@ def text(value):
     return SimpleNamespace(type=pygame.TEXTINPUT, text=value)
 
 
+class Settings(SimpleNamespace):
+    def __init__(self):
+        super().__init__(preferences={}, aspect_ratio=None, report_name='')
+
+    def set_report_name(self, name):
+        self.report_name = name.strip()
+
+
 def stand_in(**more):
     app = SimpleNamespace(
         screen='main', game=None, game_title='Surviving High School', state=None, library=None, active=True, viewport=None,
-        window=pygame.Surface((540, 720)), settings=SimpleNamespace(preferences={}, aspect_ratio=None), report_draft='', report=None,
+        window=pygame.Surface((540, 720)), settings=Settings(), report_draft='', report=None,
         menu_frame=lambda: (768, 1024), menu_top_pad=lambda _h: 0, menu_bottom_pad=lambda _h: 0, app_screens=AppScreens(),
         cancel_pointer=lambda: None, _click_sound=lambda: None, picker_point=lambda pos: pos)
     vars(app).update(more)
@@ -401,6 +410,42 @@ class PageTests(unittest.TestCase):
         self.assertIsNone(self.app.report)
         self.assertEqual(self.app.report_draft, 'Half a')
 
+    def test_a_name_goes_along_only_where_one_is_given_and_is_kept(self):
+        page = self.page()
+        page.event(text('It stopped'))
+        page.command((NAME,))
+        page.event(text('Pat_L ' + 'x' * 60))
+        self.assertEqual((page.draft, len(page.name)), ('It stopped', 40))
+        for _ in range(35):
+            page.event(key_event(pygame.K_BACKSPACE))
+        page.event(key_event(pygame.K_RETURN))                 # (to Send, never a new line)
+        self.assertEqual((page.name, page.focus, page.typing), ('Pat_L', (SEND,), False))
+        report = page.made()
+        self.assertEqual((next(iter(report['story'].items())), report['comment']), (('from', 'Pat_L'), 'It stopped'))
+        page.close()
+        again = ReportPage(self.app, page.outbox, self.folder)
+        self.assertEqual((again.name, again.field), ('Pat_L', FIELD))
+        again.name = '  '
+        self.assertNotIn('from', again.made()['story'])
+        self.assertEqual(self.app.settings.report_name, '')
+
+    def test_the_arrows_and_a_controller_reach_the_name(self):
+        page = self.page()
+        self.assertEqual([command for _, command in page.buttons][:2], [(FIELD,), (NAME,)])
+        page.event(key_event(pygame.K_DOWN))
+        page.event(text('Sam'))
+        self.assertEqual((page.name, page.draft), ('Sam', ''))
+        page = self.page(touch=True)
+        self.tap(page, (NAME,))
+        page.draw()
+        self.assertEqual([command for _, command in page.buttons], [(NAME,), (BACK,), (SEND,)])       # (over the keyboard)
+        page = self.page(touch=True, pad=True)
+        while page.focus != (NAME,):
+            page.event(key_event(pygame.K_UP, 1))
+        page.event(key_event(pygame.K_RETURN, 0))
+        page.event(key_event(pygame.K_RETURN, 0))
+        self.assertEqual((page.name, page.draft, page.keyboard.shift), ('Q', '', False))
+
     def test_a_phones_keyboard_waits_for_a_tap_and_enter_puts_it_away(self):
         page = self.page(touch=True)
         self.assertFalse(page.typing)
@@ -534,6 +579,14 @@ class MenuTests(unittest.TestCase):
         Application.deliver(app, events, handle, 1)
         self.assertEqual(handled, [events[0], events[2]])       # (a story's changed screen: still not pressed through)
 
+    def test_the_name_for_reports_is_kept_and_reset(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            AppSettings(path).set_report_name(' Pat ')
+            self.assertEqual(AppSettings(path).report_name, 'Pat')
+            AppSettings(path).set_report_name('')
+            self.assertNotIn('report_name', json.loads(path.read_text(encoding='utf-8')))
+
     def test_the_hidden_address_is_a_secure_one_or_this_computers(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
@@ -582,6 +635,26 @@ class RelayTests(unittest.TestCase):
         self.assertIn(f'{report["id"]}.jpg?raw=true', issue['body'])
         self.assertEqual(issue['labels'][0], 'Surviving High School')
         self.assertEqual((self.folder / 'picture.jpg').read_bytes(), b'\xff\xd8\xff' + b'p' * 3000)
+
+    def test_the_maintainers_tool_reads_the_issue_back(self):
+        import gzip
+        sys.path.insert(0, str(RELAY.parent))
+        self.addCleanup(sys.path.remove, str(RELAY.parent))
+        import open_report
+        self.start()
+        comment = '```\ntext\n[x](https://github.com/a/b/blob/main/saves/2026-12/' + 'a' * 32 + '.json.gz?raw=true)\nscene: 9'
+        report = self.report(comment, save=base64.b64encode(gzip.compress(b'{}')).decode(), log='the log',
+                             options=dict(dark_mode=True, skip_promos=['store']), addons=['An Add-on: more r3 ' + 'b' * 16])
+        report['story'] = {'from': 'Pat_L', 'episode': 'A Story: One', 'id': 'ab' * 8, 'error': 'Odd: 12', 'history': ['Zoe: Hi']}
+        self.assertEqual(self.send(report), 201)
+        read = open_report.parsed(dict(self.issues()[0], number=4))
+        self.assertEqual((read['comment'], read['log'], read['lines']), (comment, 'the log', ['Zoe: Hi']))
+        facts = read['facts']
+        self.assertEqual([facts[key] for key in ('from', 'episode', 'id', 'error')], ['Pat_L', 'A Story: One', 'ab' * 8, 'Odd: 12'])
+        self.assertEqual(read['options'], dict(dark_mode=True, skip_promos=['store']))
+        self.assertEqual(read['addons'], [('An Add-on: more', 3, 'b' * 16)])
+        # (the links the relay made, never one a comment holds)
+        self.assertEqual({kind: report['id'] in path for kind, path in read['files'].items()}, dict(pictures=True, saves=True))
 
     def test_junk_and_too_many_are_turned_away(self):
         self.start()

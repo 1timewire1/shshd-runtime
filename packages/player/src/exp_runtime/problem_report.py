@@ -269,13 +269,16 @@ def story_files(app):
     return _tried('files', found, [])
 
 
-def build(app, folder, comment='', picture=None, files=(), include=False):
+def build(app, folder, comment='', picture=None, files=(), include=False, name=''):
     """The report, as it is sent. `picture`: a JPEG's bytes, or None. `folder`: the app's data folder (its log's). `files`:
-    story_files', which follow it (Outbox.submit) where the player said so (`include`)."""
+    story_files', which follow it (Outbox.submit) where the player said so (`include`). `name`: the player's own for themself, if
+    they gave one, so they can be asked about it."""
     game, library = getattr(app, 'game', None), getattr(app, 'library', None)
     names = _tried('names', lambda: typed_names(getattr(app, 'state', None), default_names(library)), {})
     story = _tried('place in the story', lambda: story_place(game, names), {}) if game is not None else {}
     story.update(_tried('app state', lambda: app_state(app, folder), {}))
+    if name:
+        story = {'from': name, **story}                 # (among the facts, which the relay shows as they are)
     window = _tried('window size', lambda: list(app.window.get_size()), None)
     report = dict(v=1, id=uuid.uuid4().hex, time=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                   comment=comment.strip()[:COMMENT_MOST], app=runtime_version(), device=device(), platform=system(),
@@ -297,17 +300,18 @@ def build(app, folder, comment='', picture=None, files=(), include=False):
     return report
 
 
-def build_stopped(app, folder, stopped, comment=''):
+def build_stopped(app, folder, stopped, comment='', name=''):
     """The report about the run before this one, which crashed or stood still (`stopped`: crash_watch.CrashWatch.stopped): where the
     player was, the crash record at the head of the log, and the story's last save."""
     from .crash_watch import facts
-    report = build(app, folder, comment)
+    report = build(app, folder, comment, name=name)
     place = stopped.get('place') if isinstance(stopped.get('place'), dict) else {}
     library, record = place.get('library'), place.get('record')
     defaults = _tried('default names', lambda: default_names(SimpleNamespace(game_id=place.get('game_id'))), set())
     names = _tried('names', lambda: typed_names(kept_names_of(library), defaults), {}) if library else {}
-    now = {key: value for key, value in report['story'].items() if key in ('memory', 'free_mb')}
-    report['story'] = dict(_tried('last place', lambda: facts(stopped), dict(error='The app ended')), **now)
+    now = {key: value for key, value in report['story'].items() if key in ('from', 'memory', 'free_mb')}
+    who = {'from': now.pop('from')} if 'from' in now else {}
+    report['story'] = dict(who, **_tried('last place', lambda: facts(stopped), dict(error='The app ended')), **now)
     report['game'], report['screen'] = place.get('game') or '', 'the start after'
     dump = scrubbed(str(stopped.get('dump') or ''))
     head = f'--- the crash record of the run before ---\n{dump}\n--- the log ---\n' if dump else ''

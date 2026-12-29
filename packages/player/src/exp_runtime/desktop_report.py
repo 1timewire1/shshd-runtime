@@ -9,6 +9,8 @@ The field: a computer types at once; a phone's keyboard comes with a tap on it, 
 alone, at the frame's top, clear of the keyboard; a controller opens the on-screen keyboard (onscreen_keyboard.py) with its
 confirm button. Tapping the picture leaves it out (it can show a name the player typed). What's sent: problem_report.py.
 
+Under it a name, or a Discord one, for a player who may be asked about it: optional, and kept for the next report.
+
 In a story the project doesn't have (known_files.py), Send leads to a question first: Include Episode or Send Without (ROADMAP
 3.88)."""
 from io import BytesIO
@@ -20,11 +22,12 @@ from .desktop_app_hd import AppCard
 from .desktop_pause_hd import BORDER, FOOT, FRAME, HEADER, PANEL_W, PANEL_X, S, SLIDE_MS, ease_in_out
 from .onscreen_keyboard import DONE, Keyboard, geometry
 from .pointer import step_focus
+from .settings import REPORT_NAME_MOST
 
 TITLE = 'Report a Problem'
 HINT = 'What went wrong, and what were you doing? You can also leave this empty.'
-GOES = ('Sent with it: {picture}the app\'s version and log, your device\'s model, your settings and a copy of your place in the story. '
-        'Not your email, nor names you typed{shown}.')
+GOES = ('Sent with it: your name if you add it, {picture}the app\'s version and log, your device\'s model, your settings and a copy of your place in the story. '
+        'Not your email, nor names typed in a story{shown}.')
 SHOWN = ' unless the picture shows them'
 PICTURE, LEFT_OUT = 'this picture, ', 'Tap to add the picture'
 LEAVE_OUT = 'Tap the picture to leave it out.'
@@ -37,8 +40,9 @@ STOPPED = '{app} {how} last time{where}. A report would help us find out why. No
 HOW = dict(froze='stopped responding')                          # (else:)
 CLOSED = 'closed unexpectedly'
 STOPPED_HINT = 'What were you doing when it happened? You can also leave this empty.'
-STOPPED_GOES = ("Sent with it: where the app was when it happened, its version and log, your device's model, your settings and a copy "
-                'of your last save. Not your email, nor names you typed.')
+STOPPED_GOES = ("Sent with it: your name if you add it, where the app was when it happened, its version and log, your device's model, your settings and a copy "
+                'of your last save. Not your email, nor names typed in a story.')
+NAME_LABEL, NAME_HINT = 'Your name or Discord:', 'optional'      # (so they can be asked about it; owner, 2026-12-28)
 ASK = ('"{title}" is an episode we don\'t have, so its file would help us find the problem. Include it ({size})? It goes only to the '
        'project\'s private reports.')
 ASK_ADDONS = ' {names} would go with it ({size}).'
@@ -49,7 +53,8 @@ FOLLOWS = 'Sent. Thank you! The episode goes out by itself the next time the app
 REFUSED = "The report couldn't be sent. You can save a copy of it instead, and send that yourself."
 UNKEPT = "The report couldn't be kept on this device. You can save a copy of it instead."
 
-FIELD, SEND, BACK, SHOT, COPY, OK, KEY = 'field', 'send', 'back', 'shot', 'copy', 'ok', 'key'
+FIELD, NAME, SEND, BACK, SHOT, COPY, OK, KEY = 'field', 'name', 'send', 'back', 'shot', 'copy', 'ok', 'key'
+FIELDS = (FIELD,), (NAME,)
 INCLUDE, WITHOUT = 'include', 'without'
 START, LATER_ON = 'start', 'later'              # the offer's buttons
 LEFT = 31                               # the body's inset from the panel's sides
@@ -59,15 +64,15 @@ KEYS_GAP = 14
 
 
 class CommentKeyboard(Keyboard):
-    """The on-screen keyboard for the comment: letters, digits and spaces, with Shift."""
+    """The on-screen keyboard for the comment, or the name (`most`): letters, digits and spaces, with Shift."""
 
-    def __init__(self, draft=''):
+    def __init__(self, draft='', most=problem_report.COMMENT_MOST):
         super().__init__({'allow_space': True}, draft)
         self.keys = geometry(True)
-        self.shift = capital(draft)
+        self.shift, self.most = capital(draft), most
 
     def typed(self, draft, char):
-        return accepted(draft, char) or None
+        return accepted(draft, char, self.most) or None
 
     def shift_useful(self, draft):
         return True
@@ -78,9 +83,9 @@ def capital(draft):
     return not draft.strip() or draft.rstrip(' ')[-1:] in '.!?\n'
 
 
-def accepted(draft, text):
-    """What of `text` the field takes after `draft`."""
-    return ''.join(c for c in text if c.isprintable())[:max(0, problem_report.COMMENT_MOST - len(draft))]
+def accepted(draft, text, most=problem_report.COMMENT_MOST):
+    """What of `text` a field takes after `draft`."""
+    return ''.join(c for c in text if c.isprintable())[:max(0, most - len(draft))]
 
 
 def field_lines(text, measure, width):
@@ -164,7 +169,8 @@ class ReportPage:
         self.app, self.outbox, self.folder, self.stopped = app, outbox, Path(folder), stopped
         self.card = AppCard()
         self.stage, self.text, self.report = 'write', '', None
-        self.draft = getattr(app, 'report_draft', '')
+        self.draft, self.name = getattr(app, 'report_draft', ''), app.settings.report_name
+        self.field = FIELD                          # the field typing goes to
         self.files, self.include, self.following = None, False, False      # (the story's; whether they go; on their way)
         self.picture = screen_picture(app) if stopped is None else None
         self.with_picture = self.picture is not None
@@ -187,8 +193,8 @@ class ReportPage:
         kind = command[0]
         if kind == KEY:
             self.press_key(command[1])
-        elif kind == FIELD:
-            self.typing, self.keyboard = True, None
+        elif kind in (FIELD, NAME):
+            self.typing, self.keyboard, self.field = True, None, kind
             if self.text_input:
                 pygame.key.start_text_input()       # (a phone's keyboard put away with Back comes again)
         elif kind == SHOT:
@@ -201,7 +207,7 @@ class ReportPage:
             self.include = kind == INCLUDE
             self.send_report()
         elif kind == START:
-            self.stage = 'write'
+            self.stage, self.field = 'write', FIELD
             self.typing, self.focus = not (pygame.touch_screen or self.app.from_pad), (SEND,) if self.app.from_pad else None
         elif kind == LATER_ON:
             self.app.crash_watch.answered(declined=True)
@@ -214,14 +220,24 @@ class ReportPage:
     def close(self):
         """Back to what was open. A comment not sent is kept for the next time the page opens."""
         self.app.report_draft = self.draft if self.stage == 'write' else ''
+        self.keep_name()
         self.typing = False
         self.sync_text()
         self.app.report = None
         self.app.cancel_pointer()
 
+    def keep_name(self):
+        """The name as the field has it, for the next report too."""
+        try:
+            self.app.settings.set_report_name(self.name)
+        except OSError as error:
+            logging.warning('The name for reports could not be kept: %s', error)
+
     def made(self):
+        self.keep_name()
+        name = self.name.strip()
         if self.report is None and self.stopped is not None:
-            self.report = problem_report.build_stopped(self.app, self.folder, self.stopped, self.draft)
+            self.report = problem_report.build_stopped(self.app, self.folder, self.stopped, self.draft, name)
         elif self.report is None:
             picture = None
             if self.with_picture and self.picture is not None:
@@ -229,7 +245,7 @@ class ReportPage:
                     picture = jpeg(self.picture)
                 except Exception as error:
                     logging.warning('The report has no picture: %s', error)
-            self.report = problem_report.build(self.app, self.folder, self.draft, picture, self.story_files(), self.include)
+            self.report = problem_report.build(self.app, self.folder, self.draft, picture, self.story_files(), self.include, name)
         return self.report
 
     def story_files(self):
@@ -330,25 +346,40 @@ class ReportPage:
             (pygame.key.start_text_input if wanted else pygame.key.stop_text_input)()
             self.text_input = wanted
 
+    @property
+    def value(self):
+        """The text of the field typing goes to."""
+        return self.draft if self.field == FIELD else self.name
+
+    @value.setter
+    def value(self, text):
+        if self.field == FIELD:
+            self.draft = text
+        else:
+            self.name = text
+
+    def most(self):
+        return problem_report.COMMENT_MOST if self.field == FIELD else REPORT_NAME_MOST
+
     def typed(self, text):
-        self.draft += accepted(self.draft, text)
+        self.value += accepted(self.value, text, self.most())
 
     def press_key(self, index):
         keys = self.keyboard
         if keys is None or not 0 <= index < len(keys.keys):
             return
         keys.focus = index
-        result = keys.press(index, self.draft)
+        result = keys.press(index, self.value)
         if result is None:
             return
         if result[0] == 'type':
             self.typed(result[1])
         elif result[0] == 'erase':
-            self.draft = self.draft[:-1]
+            self.value = self.value[:-1]
         elif result[0] == DONE:
             self.stop_typing((SEND,))
             return
-        keys.shift = capital(self.draft)
+        keys.shift = capital(self.value) if self.field == FIELD else self.value[-1:] in ('', ' ')
 
     def stop_typing(self, focus=None):
         self.typing, self.keyboard, self.focus = False, None, focus
@@ -380,7 +411,7 @@ class ReportPage:
         if hit is None and pressed is None and self.typing and pygame.touch_screen and self.keyboard is None:
             self.stop_typing()                          # (beside the small card: the whole page again)
         if hit is not None and hit == pressed:
-            if hit[0] not in (FIELD, KEY):
+            if hit[0] not in (FIELD, NAME, KEY):
                 self.app._click_sound()
             self.command(hit)
 
@@ -390,7 +421,7 @@ class ReportPage:
         steps = {pygame.K_LEFT: (-1, 0), pygame.K_RIGHT: (1, 0), pygame.K_UP: (0, -1), pygame.K_DOWN: (0, 1)}
         if key == pygame.K_ESCAPE:
             if self.keyboard is not None:
-                self.stop_typing((FIELD,))          # (the drawn keys first, then the page)
+                self.stop_typing((self.field,))     # (the drawn keys first, then the page)
             elif self.stage == 'ask':
                 self.finish('write', '')
             elif self.stage == 'offer':
@@ -405,22 +436,26 @@ class ReportPage:
             self.press_key(self.keyboard.focus)
         elif key == pygame.K_BACKSPACE:
             if self.typing:
-                self.draft = self.draft[:-1]
+                self.value = self.value[:-1]
         elif key in steps or key == pygame.K_TAB:
             targets = [command for _, command in self.buttons if command[0] != KEY]
             back = key in (pygame.K_LEFT, pygame.K_UP)
-            now = self.focus if self.focus in targets else (FIELD,) if self.typing and (FIELD,) in targets else None
+            now = self.focus if self.focus in targets else (self.field,) if self.typing and (self.field,) in targets else None
             self.focus = step_focus(targets, now, -1 if back else 1)
             if not pygame.touch_screen:
-                self.typing = self.focus == (FIELD,)
+                self.typing = self.focus in FIELDS
+                self.field = self.focus[0] if self.typing else self.field
         elif confirm or key == pygame.K_SPACE:
-            if self.focus == (FIELD,) and pad:
-                self.typing, self.keyboard = True, CommentKeyboard(self.draft)
-            elif self.focus is not None and self.focus != (FIELD,):
+            if self.focus in FIELDS and pad:
+                self.typing, self.field = True, self.focus[0]
+                self.keyboard = CommentKeyboard(self.value, self.most())
+            elif self.focus is not None and self.focus not in FIELDS:
                 self.app._click_sound()
                 self.command(self.focus)
             elif confirm and self.typing and pygame.touch_screen:
                 self.stop_typing()                  # (a phone keyboard's Enter puts it away, and the whole page shows)
+            elif confirm and self.typing and self.field == NAME:
+                self.stop_typing((SEND,))
             elif confirm and self.typing and len(self.draft) < problem_report.COMMENT_MOST:
                 self.draft += '\n'
             elif confirm and self.stage == 'done':
@@ -435,7 +470,7 @@ class ReportPage:
 
     def look(self, height, pads):
         keys = self.keyboard
-        return (self.stage, self.text, self.copy, self.draft, self.with_picture, self.typing, self.focus, self.pressed, height, pads,
+        return (self.stage, self.text, self.copy, self.draft, self.name, self.field, self.with_picture, self.typing, self.focus, self.pressed, height, pads,
                 None if keys is None else (keys.focus, keys.shift), dark_mode.on(), menu_text.scale(), pygame.touch_screen,
                 pygame.Surface)
 
@@ -472,12 +507,14 @@ class ReportPage:
         small = self.typing and (pygame.touch_screen or self.keyboard is not None)  # (over a phone's or the drawn keyboard)
 
         def laid_out():
-            """The sizes at the text's current scale: (note lines, note px, pitch, picture size, field height, body height)."""
+            """The sizes at the text's current scale: (note lines, note px, pitch, picture size, field height, name's, body height).
+            While a keyboard covers the page, the one field typed in has it alone."""
             px, note_px = menu_text.px(TEXT_PX), menu_text.px(NOTE_PX)
             pitch, note_pitch = px * PITCH, note_px * PITCH
-            field = pitch * (3 if small else 4) + 28
+            field, name = pitch * (3 if small else 4) + 28, note_pitch + 22
             if small:
-                return [], note_px, note_pitch, None, field, field + 36
+                field, name = (field, 0) if self.field == FIELD else (0, name)
+                return [], note_px, note_pitch, None, field, name, field + name + 36
             size, room = None, width
             if self.picture is not None:
                 w, h = self.picture.get_size()
@@ -489,9 +526,9 @@ class ReportPage:
             if self.with_picture:
                 notes += [''] + card.wrapped(LEAVE_OUT, note_px, room)
             below = max(size[1] if size else 0, len(notes) * note_pitch)
-            return notes, note_px, note_pitch, size, field, 18 + field + 20 + below + 20
-        with menu_text.at(menu_text.largest(lambda: HEADER + laid_out()[5] + FOOT <= high - low)):
-            notes, note_px, note_pitch, size, field, body_height = laid_out()
+            return notes, note_px, note_pitch, size, field, name, 18 + field + 14 + name + 20 + below + 20
+        with menu_text.at(menu_text.largest(lambda: HEADER + laid_out()[6] + FOOT <= high - low)):
+            notes, note_px, note_pitch, size, field, name, body_height = laid_out()
             px = menu_text.px(TEXT_PX)
         height = HEADER + body_height + FOOT
         top = low if small else max(low, (card.frame_height - height) / 2)
@@ -499,9 +536,16 @@ class ReportPage:
         inside = PANEL_X + BORDER, body, PANEL_W - 2 * BORDER, body_height
         card.rect(layer, card.PAGE_BACKGROUND, inside)
         card.rect(layer, card.SEPARATOR_COLOR, (*inside[:3], 1))
-        box = pygame.Rect(round(PANEL_X + LEFT), round(body + 18), width, round(field))
-        self.draw_field(layer, box, px)
-        buttons.append((box, (FIELD,)))
+        y = body + 18
+        if field:
+            box = pygame.Rect(round(PANEL_X + LEFT), round(y), width, round(field))
+            self.draw_field(layer, box, px)
+            buttons.append((box, (FIELD,)))
+            y = box.bottom + 14
+        if name:
+            box = pygame.Rect(round(PANEL_X + LEFT), round(y), width, round(name))
+            self.draw_name(layer, box, note_px)
+            buttons.append((box, (NAME,)))
         if not small:
             y, x = box.bottom + 20, PANEL_X + LEFT
             if size is not None:
@@ -513,13 +557,34 @@ class ReportPage:
                 card.text(layer, line, x, y + index * note_pitch, note_px, card.TEXT_COLOR)
         self.footer(layer, buttons, top + height, 'Send' if self.can_send() else 'Save')
         if self.keyboard is not None:
-            card.draw_keys(layer, buttons, top + height + KEYS_GAP, self.keyboard, self.draft, KEY)
+            card.draw_keys(layer, buttons, top + height + KEYS_GAP, self.keyboard, self.value, KEY)
+
+    def draw_box(self, layer, box, field):
+        if self.lit(field) and not self.typing:
+            self.card.rect(layer, (255, 214, 102), box.inflate(8, 8), 12)
+        self.card.rows_field(layer, box)
+
+    def draw_name(self, layer, box, px):
+        """The name's field: what it is for, then the name on the one line, its end where it is too long."""
+        card, typing = self.card, self.typing and self.field == NAME
+        self.draw_box(layer, box, NAME)
+        font, y = card.font(px), box.y + (box.height - px * 1.15) / 2
+        label = font.render(NAME_LABEL, True, card.TEXT_COLOR)
+        layer.blit(label, (round((box.x + 16) * S), round(y * S)))
+        x = box.x + 16 + label.get_width() / S + 10
+        room, name = box.right - 16 - x, self.name
+        while name and font.size(name)[0] / S > room:
+            name = name[1:]
+        surface = font.render(name or NAME_HINT, True, card.entry_ink())
+        if not name:
+            surface.set_alpha(120)
+        layer.blit(surface, (round(x * S), round(y * S)))
+        if typing:
+            card.rect(layer, card.TITLE_COLOR, (x + (surface.get_width() / S + 2 if name else -4), y, 3, px * 1.1))
 
     def draw_field(self, layer, box, px):
         card = self.card
-        if self.lit(FIELD) and not self.typing:
-            card.rect(layer, (255, 214, 102), box.inflate(8, 8), 12)
-        card.rows_field(layer, box)
+        self.draw_box(layer, box, FIELD)
         font, pitch, room = card.font(px), px * PITCH, box.width - 32
         lines = field_lines(self.draft or (HINT if self.stopped is None else STOPPED_HINT), lambda text: font.size(text)[0] / S, room)
         fit = max(1, int((box.height - 20) / pitch))
@@ -530,7 +595,7 @@ class ReportPage:
                 if not self.draft:
                     surface.set_alpha(120)
                 layer.blit(surface, (round((box.x + 16) * S), round((box.y + 12 + index * pitch) * S)))
-        if self.typing:
+        if self.typing and self.field == FIELD:
             row = len(shown) - 1 if self.draft else 0
             x = box.x + 16 + (font.size(shown[row])[0] / S + 2 if self.draft else -4)
             card.rect(layer, card.TITLE_COLOR, (x, box.y + 12 + row * pitch, 3, px * 1.1))

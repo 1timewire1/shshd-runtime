@@ -34,7 +34,7 @@
 - **Report a Problem** (a story's pause menu, a game's Help & About, the game chooser's Options, and "Playback paused"): write what
   went wrong, if you like, and press Send. A picture of the screen, the app's version and log, your device's model, your settings
   and a copy of your place in the story go with it, so there's nothing to look up. A story that can't go on offers it right there, and after a crash or a freeze the app offers one the next time it opens. Tap the picture to leave it out. Names you typed are
-  taken out of the rest, and nothing is ever sent without Send. With no connection the app keeps the report and sends it at a
+  taken out of the rest, and nothing is ever sent without Send. You can add your own name or Discord name, once, so we can ask you more. With no connection the app keeps the report and sends it at a
   later start. In an episode the project doesn't have, such as one made in the Creator, it asks whether to include the file.
 - **Edit Names** (Options › Data Management › Progress): the names you've typed that a game's other episodes use, such as
   The New Girl's or High School Story's player, listed with what each is now. Change one there instead of replaying the

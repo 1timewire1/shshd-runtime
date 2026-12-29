@@ -30,4 +30,5 @@ as written: it can't mention anyone or add markup.
 save to FOLDER. An app whose `settings.json` has `"report_address": "http://127.0.0.1:PORT"` sends there (`""` sends nowhere).
 `tests/test_problem_report.py` does the same.
 
+`tools/open_report.py list | show NUMBER | open NUMBER` reads the reports back and opens the app where the player was.
 `tools/known_files.py find INDEX ID` says which of the maintainer's files a report's episode is.

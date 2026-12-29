@@ -134,7 +134,8 @@ it's done, so real clocks (fades, timers) run as in play.
     delete ID|TITLE             Delete Episodes for one episode, as Data Management does (its saves, screenshots,
                                 previews and Decision Tree too); an id prefix (6+) or a title only one matches
     delete-addon NAME|ID        Delete for one add-on, as Data Management's Add-Ons page does
-    report                      Report a Problem's page opened over the screen; `report type TEXT` into its field, `report
+    report                      Report a Problem's page opened over the screen; `report type TEXT` into its field, `report name
+                                TEXT` into the name's, `report
                                 send|include|without|picture|copy|ok|back|start|later` its buttons (it sends for real, unless settings.json's hidden
                                 `report_address` says where: "" nowhere); its look shows as `state`'s `report`
     memory                      the app process's memory in MB: resident now and its peak (iOS: Jetsam's footprint)
@@ -1694,12 +1695,12 @@ class Commands:
 
     def _report_look(self):
         page = self.app.report
-        return dict(stage=page.stage, text=page.text or None, comment=page.draft, picture=page.with_picture, typing=page.typing,
+        return dict(stage=page.stage, text=page.text or None, comment=page.draft, name=page.name, picture=page.with_picture, typing=page.typing,
                     keys=page.keyboard is not None, buttons=[command[0] for _, command in page.buttons if command[0] != 'key'],
                     waiting=len(self.app.outbox.waiting()), files=len(self.app.outbox.waiting_files()))
 
     def do_report(self, rest):
-        """`report [type TEXT | send | include | without | picture | copy | ok | back]`: Report a Problem's page (desktop_report.py)."""
+        """`report [type TEXT | name TEXT | send | include | without | picture | copy | ok | back]`: Report a Problem's page (desktop_report.py)."""
         word, _, text = rest.strip().partition(' ')
         if self.app.report is None:
             if word:
@@ -1707,9 +1708,10 @@ class Commands:
             self.app.open_report()
             if self.app.report is None:
                 return dict(ok=False, error='the app is busy')
-        elif word == 'type':
-            if not self.app.report.typing:
-                self.app.report.command(('field',))         # (a phone's field waits for a tap)
+        elif word in ('type', 'name'):
+            field = 'field' if word == 'type' else 'name'
+            if not self.app.report.typing or self.app.report.field != field:
+                self.app.report.command((field,))           # (a phone's field waits for a tap)
             self.app.handle_event(pygame.event.Event(pygame.TEXTINPUT, text=text))
         elif word:
             command = {'picture': 'shot'}.get(word, word)
