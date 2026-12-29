@@ -668,7 +668,8 @@ saved game holds it), `addons` (name, title, revision, id), `trophies [TEXT]` (C
 best-score trophies, a bundle's earned chapters, Show Trophies and Bonus Scenes, and in a story this play's earned
 chapters, whether a bonus the setting opened plays and the script's bonus tests; `picker` rows carry `trophy` and
 `read` (the percentage read the row draws), `state` a chapter menu's `marks`, and at a choice with Show Unseen Counts on,
-`unseen`: each picked answer's unseen lines), `poke number KEY [VALUE [CHARACTER]]` / `poke word ADDRESS [VALUE]` (read or set a story's
+`unseen`: each picked answer's unseen lines), `poke stop` (the story
+breaks at its next step), `poke number KEY [VALUE [CHARACTER]]` / `poke word ADDRESS [VALUE]` (read or set a story's
 number, SHS/CoD's score being key 2000, or a script data word, '07/'08's counters: a score's ending without playing for
 it), `delete ID|TITLE` and `delete-addon NAME|ID` (Data
 Management's own Delete for one episode, with its saves, screenshots, previews and Decision Tree, or one add-on; an id

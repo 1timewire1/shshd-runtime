@@ -193,6 +193,15 @@ class NetTests(unittest.TestCase):
         self.assertEqual(len(left), 1)
         self.assertNotIn(('save',), [command for _, command in game.buttons])
 
+    def test_the_test_channel_can_stop_a_story(self):
+        from exp_runtime.test_channel import Commands
+        game, session = self.story()
+        self.assertTrue(Commands(None, self.app).do_poke('stop')['ok'])
+        with self.assertLogs(level='ERROR'):
+            self.app.guarded('tick', self.app.tick, 16)
+        self.assertEqual((game.error, session.broken), (safety.STORY_STOPPED, True))
+        self.assertNotIn('tick', vars(session))
+
     def test_a_stopped_story_offers_a_report_until_one_is_made(self):
         from exp_runtime.desktop_report import REPORTED, ReportPage
         from exp_runtime.problem_report import SENT

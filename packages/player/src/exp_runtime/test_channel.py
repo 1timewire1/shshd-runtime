@@ -127,6 +127,7 @@ it's done, so real clocks (fades, timers) run as in play.
                                 percentage read a list row draws, ROADMAP 3.65; null for none) and `state`
                                 a bundle's chapter menu's `marks`
     poke tutorials              the story's mini-game tutorials as unseen (the word grid's, '11's Memory and Reflex)
+    poke stop                             the open story breaks at its next step ("Playback paused")
     poke number KEY [VALUE [CHARACTER]] | poke word ADDRESS [VALUE]   read or set a story's number (SHS/CoD's score is
                                 key 2000) or script data word ('07/'08's story counters), to reach a score's ending
     delete ID|TITLE             Delete Episodes for one episode, as Data Management does (its saves, screenshots,
@@ -2457,6 +2458,15 @@ class Commands:
         if game is None:
             return dict(ok=False, error='no story is open')
         words = rest.split()
+        if words[:1] == ['stop']:
+            # (2026-12-28) The story's next step fails, as a bug of the app's would: for "Playback paused" and its report.
+            session = game.session
+
+            def fail(*_args, **_named):
+                del session.tick
+                raise RuntimeError('stopped for a test')
+            session.tick = fail
+            return dict(ok=True)
         if words == ['tutorials']:
             # (2026-12-10) The story's mini-game tutorials as never seen: the word grid's (shown once a session) and SHS
             # '11's Memory and Reflex, so the next one opens with its rules pages.
