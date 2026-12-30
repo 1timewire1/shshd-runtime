@@ -2,8 +2,6 @@
 decision D17; owner, 2026-12-01): service 70 selector CAST_COUPLES_QUERY, answered 1 where the Cast Couples switch is on
 for the episode (shs/profile.py TRANSLATED_CAST_COUPLES), 0 by every other player, so the stories' cast couples (Nishan
 and Sakura...) date only where the player asked them to."""
-import math
-
 CAST_COUPLES_QUERY = 210
 # The Date Salvage switch (owner, 2026-12-04; HSS_SIDE_CONTENT_PLAN.md 5a): selector DATE_SALVAGE_QUERY answers 1 where
 # it's on for the episode (shs/profile.py TRANSLATED_DATE_SALVAGE), so a failed date night may be salvaged (HSS's
@@ -45,9 +43,9 @@ def check_round(spec):
         value = spec.get(key)
         if value is not None and (type(value) not in ((int,) if kind is int else (int, float)) or value < 0):
             raise ValueError(f"A bubble round's {key} is a number")
-    for key in (*NUMBERS, *OPTIONAL):                           # (NaN passes every comparison, Infinity never ends: TOOL-9)
+    for key in (*NUMBERS, *OPTIONAL):                           # (NaN and Infinity fail this too: TOOL-9)
         value = spec.get(key)
-        if value is not None and not (math.isfinite(value) and value <= LARGEST.get(key, MOST)):
+        if value is not None and not value <= LARGEST.get(key, MOST):
             raise ValueError(f"A bubble round's {key} is out of range")
     if not 1 <= spec['num_targets'] <= MAX_TARGETS or spec['duration'] < 1 or not 1 <= spec['target_max_matches'] <= 4:
         raise ValueError("A bubble round's targets, time or matches are out of range")

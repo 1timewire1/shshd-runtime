@@ -705,10 +705,8 @@ class AppOptions:
 
     restore_choices = {}
 
-    def show_backups(self):
-        from .application import RESTORE_ROWS
-        backups, newer = self.find_backups()
-        backups, newer = backups[:RESTORE_ROWS], newer[:RESTORE_ROWS]
+    def show_backups(self, picked=None):
+        backups, newer = (self.app.newest_backups(found, picked) for found in self.find_backups())
         if not backups and not newer and self.app.file_picker is None:
             self.notice('No Backups', f'Back Up Progress makes one, in {self.app.folder_text(self.app.backup_folder())}.')
             return
@@ -1018,13 +1016,13 @@ class AllEpisodesList:
 
     def __init__(self, app, card):
         from .all_episodes import SHORT, AllEpisodesModel, Source, own_dates, own_reading
-        from .content import ContentError, ContentLibrary
+        from .content import MANIFEST_LOST, ContentError, ContentLibrary
         from .episode_picker import PickerModel
         from .episode_sorting import BY_GAME
         from .game_chooser import addon_packs, air_dates, episode_groups, game_list_rows, is_addon_episode, library_games
         from .menu import MenuState
         self.app = app
-        self.libraries, self.states, sources, unread = {}, {}, [], []
+        self.libraries, self.states, sources, unread, repaired = {}, {}, [], [], []
         try:
             for base in ('shs', 'cod'):
                 path = app.library_path(base)
@@ -1040,6 +1038,8 @@ class AllEpisodesList:
                         self.libraries.pop(base).close()
                     unread.append((GAMES[base].TITLE, error))
                     continue
+                if library.repaired:
+                    repaired.append(f'{GAMES[base].TITLE}: {library.repaired}')
                 library.ch_dialogue = getattr(getattr(app, 'state', None), 'ch_dialogue', 'auto')
                 packs = addon_packs(base)
                 own = (lambda packs: lambda record: not is_addon_episode(record, packs))(packs)
@@ -1065,7 +1065,11 @@ class AllEpisodesList:
             if not sources:
                 raise unread[0][1] if unread else OSError('No game is set up yet.')
             if unread:
-                app.message = f"{unread[0][0]} can't be opened right now, so its episodes aren't listed."
+                title, error = unread[0]
+                app.message = (f'{title}: {error}' if str(error) == MANIFEST_LOST else
+                               f"{title} can't be opened right now, so its episodes aren't listed.")
+            elif repaired:
+                app.message = ' '.join(repaired)
             self.sources = sources
             first = next(iter(self.libraries.values()))
             for source in sources:          # (an info card's Last played and Lines seen, as the game's own list binds them)

@@ -59,6 +59,23 @@ class StoryScreenTests(unittest.TestCase):
         ui.tick(16)
         self.assertEqual(ui.session.remaining_ms, remaining - 16)
 
+    def test_a_timed_choices_answers_take_a_tap_while_its_clock_waits(self):
+        # audit FXF-1: the clock's wait held the answers' quarter second too, so they were dead for 1.7 seconds.
+        ui = self.ui(timed_resources(1, timeout=2000, selection=1))
+        ui.session.engine.choice_ms, remaining = 0, ui.session.remaining_ms
+        motion.set_reduced(True)
+        self.jumped(ui)
+        for _ in range(10):
+            ui.tick(30)
+        self.assertEqual(ui.session.remaining_ms, remaining)
+        self.assertTrue(ui.session.choice_ready)
+        # With the fade there is a cover, and behind it neither runs.
+        motion.set_reduced(False)
+        ui.session.engine.choice_ms = 0
+        self.jumped(ui)
+        ui.tick(16)
+        self.assertEqual(ui.session.engine.choice_ms, 0)
+
     def test_the_wait_without_a_fade_is_as_long_as_with_one(self):
         from exp_runtime.desktop import Desktop
         self.assertLessEqual(scene_fade.coverage(6, 'in', Desktop.WARP_CLOCK_MS), 1 - Desktop.WARP_SHOWN + 1e-9)
@@ -79,6 +96,13 @@ class StoryScreenTests(unittest.TestCase):
         for event in (pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(100, 100), button=1),
                       pygame.event.Event(pygame.MOUSEBUTTONUP, pos=(100, 100), button=1)):
             self.assertTrue(ui.handle_event(event))
+        with patch.object(ui, '_grid_key') as key, patch.object(ui, '_leash_key') as other:
+            ui.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_LEFT, mod=0, unicode=''))
+        key.assert_not_called()
+        other.assert_not_called()                                   # (nor a key, nor the leash game's stick)
+        with patch.object(ui, '_leash_ready', return_value=True), patch('exp_runtime.desktop.pygame.gamepads') as pads:
+            ui._leash_stick()
+        pads.assert_not_called()
         ui.command.assert_not_called()
         self.assertIs(ui.session.pending, action)
         self.jumped(ui, ago=scene_fade.in_ms(6) + 50)

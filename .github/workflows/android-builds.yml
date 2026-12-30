@@ -123,6 +123,8 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           name: android-build
+          # (never over the checkout, whose script gets the key: what the build job left can't be code here, audit FXF-3)
+          path: ${{ runner.temp }}/android-build
       - name: Sign with the release key
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -134,7 +136,7 @@ jobs:
             echo "No release key: the debug APK goes out as it is"
             exit 0
           fi
-          if ! ls dist/android/shshd-release-unsigned-*.apk > /dev/null 2>&1; then
+          if ! ls "$RUNNER_TEMP"/android-build/dist/android/shshd-release-unsigned-*.apk > /dev/null 2>&1; then
             echo "The key is here, but the build job made no unsigned release APK"
             exit 1
           fi
@@ -144,7 +146,7 @@ jobs:
           printf 'keystore=release.jks\nalias=%s\nstore_password=%s\nkey_password=%s\n' \
             "$KEY_ALIAS" "$STORE_PASSWORD" "$KEY_PASSWORD" > "$RUNNER_TEMP/signing/signing.properties"
           python3 tools/build_android.py --signing "$RUNNER_TEMP/signing/signing.properties" \
-            --sign dist/android/shshd-release-unsigned-*.apk
+            --sign "$RUNNER_TEMP"/android-build/dist/android/shshd-release-unsigned-*.apk
       - name: Remove release key
         if: always()
         run: rm -rf "$RUNNER_TEMP/signing"
@@ -152,8 +154,8 @@ jobs:
         with:
           name: shshd-runtime-android
           path: |
-            dist/android/*.apk
-            dist/android/*.sha256
-            build/android/source/source-manifest.json
+            ${{ runner.temp }}/android-build/dist/android/*.apk
+            ${{ runner.temp }}/android-build/dist/android/*.sha256
+            ${{ runner.temp }}/android-build/build/android/source/source-manifest.json
           if-no-files-found: error
           retention-days: 30        # (as the other platforms': a release can be made again from this run)

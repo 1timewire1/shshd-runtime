@@ -307,6 +307,18 @@ class OutboxTests(unittest.TestCase):
                 self.settle(outbox)
             self.assertEqual(len(outbox.waiting_files()), left, (status, days))
 
+    def test_a_file_whose_report_waited_long_has_its_days_from_the_reports_going(self):
+        # audit FXE-9: written offline three days ago, the file was given up at the relay's first 502.
+        outbox = self.outbox(None)
+        outbox.submit(self.report(1), [('ab' * 32, b'one')])
+        self.settle(outbox)
+        for path in (*outbox.waiting(), *outbox.waiting_files()):
+            os.utime(path, (time.time() - 3 * 86400,) * 2)
+        outbox = self.outbox(201, 502)
+        outbox.start()
+        self.settle(outbox)
+        self.assertEqual((len(outbox.waiting()), len(outbox.waiting_files())), (0, 1))
+
     def test_a_taken_report_is_deleted_and_one_written_offline_goes_at_the_next_start(self):
         outbox = self.outbox(None)
         outbox.submit(self.report(1))

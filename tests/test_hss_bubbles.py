@@ -30,7 +30,7 @@ class RoundCheckTests(unittest.TestCase):
         check_round(round_spec())
         launch = round_spec()['spawn_configs'][0]
         for changes in (dict(wave_duration_initial=float('nan')), dict(wave_burst_size_initial=float('inf')),
-                        dict(wave_burst_size_initial=1e12), dict(duration=10 ** 9), dict(wave_duration_min=float('nan')),
+                        dict(wave_burst_size_initial=1e12), dict(duration=10 ** 9), dict(duration=10 ** 400), dict(wave_duration_min=float('nan')),
                         dict(bad_match_spawn_delay=float('inf')),
                         dict(spawn_configs=[dict(launch, spawn_points='here')]),
                         dict(spawn_configs=[dict(launch, target_points={'x': 1})])):

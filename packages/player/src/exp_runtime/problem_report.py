@@ -20,6 +20,7 @@ import getpass
 from http.client import HTTPException
 import json
 import logging
+import os
 from pathlib import Path
 import platform
 import re
@@ -627,6 +628,12 @@ class Outbox:
                 logging.warning("A report's file was given up (status %s)", status)
                 self._drop(path)                        # (sent whole at every start for a month: audit REP-9)
             return                                      # (this one alone: the next goes on)
+        if report and result != REFUSED:
+            for file in self.waiting_files(self._report_of(path)):          # (their FILE_DAYS begin now: audit FXE-9)
+                try:
+                    os.utime(file)
+                except OSError as error:
+                    logging.warning('A report\'s file keeps its date: %s', error)
         if result == REFUSED:
             logging.warning("A report%s was not taken (status %s)", '' if report else "'s file", status)
             if report:

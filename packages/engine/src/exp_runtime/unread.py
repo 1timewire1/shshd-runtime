@@ -454,6 +454,23 @@ class _Script:
         self.memo[key] = found = frozenset(found)
         return found
 
+    def never(self, value, pc, depth=0):
+        """Whether `value` is the constant 0 wherever it comes from. `values` leaves out what is worked out, so a word set to 0
+        once and by a comparison elsewhere looked the same (audit FXE-7)."""
+        if value is None or depth > MAX_DEPTH:
+            return False
+        if value[0] == 'c':
+            return value[1] == 0
+        if value[0] == 'any':
+            return bool(value[1]) and all(self.never(word, pc, depth + 1) for word in value[1])
+        if value[0] == 'm':
+            stores = self.stores.get(value[1], ())
+            return bool(stores) and all(self.never(stored, at, depth + 1) for stored, at in stores)
+        if value[0] == 'l' and value[1] <= -3 and value[2] is not None:
+            calls = [(stack, len(stack) + value[1] + 2) for stack in self.calls.get(value[2], ())]
+            return bool(calls) and all(0 <= at < len(stack) and self.never(stack[at], value[2], depth + 1) for stack, at in calls)
+        return False
+
     def texts(self, value, pc, keep=lambda address: True):
         return {text for address in self.values(value, pc) if keep(address)
                 for text in (self.text(address),) if text is not None}
@@ -641,7 +658,7 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
             elif service in (MENU, OPTION) and len(args) >= 2:
                 questions = (script.texts(args[2], pc) if service == MENU and len(args) > 2 and args[2] is not None
                              else ())
-                if service == OPTION and len(args) > 2 and script.values(args[2], pc) == {0}:
+                if service == OPTION and len(args) > 2 and script.never(args[2], pc):
                     # (never shown: where High School Story's timers land. Nobody can pick it, so it held 188 stories under
                     # 100%; what follows it are lines, read by waiting: the owner, 2026-12-29)
                     continue

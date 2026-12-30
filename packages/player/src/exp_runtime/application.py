@@ -196,6 +196,9 @@ def remove_stages(paths):
             logging.warning('Could not remove %s: %s', path.name, error)
 
 
+FOLDER_TAKEN = 'The folder {} has other files in it. Open the app with an empty folder, or without one.'
+
+
 def takes_import(directory):
     """Whether a game may be imported into this folder as it is: one of the app's own places, or one with nothing in it but
     what a library leaves. A folder of the player's own (the command line's) with other things in it isn't: the game's
@@ -501,6 +504,9 @@ class Application:
                 folder = staged_import_directory()
                 staged = discover_staged_import(folder)
                 archive = staged_archive(folder) if staged is None else None
+                if ((staged is not None or archive is not None) and not has_library(self.directory)
+                        and not takes_import(self.directory)):
+                    raise ContentError(FOLDER_TAKEN.format(self.directory))         # (audit FXE-2)
             except ERRORS as error:
                 self.message = str(error)
             else:
@@ -1951,7 +1957,7 @@ class Application:
                 part.unlink(missing_ok=True)
         page = self if self.library is not None else self.app_screens.options if self.app_screens is not None else None
         if asked and page is not None:
-            page.show_backups()
+            page.show_backups(target)
             if any(target == held for found in page.find_backups() for held, _manifest in found):
                 return True
             self.message = 'That backup is of another game. It\'s in Restore Progress there.'
@@ -2017,10 +2023,17 @@ class Application:
         count = len(manifest.get('saved', ()))
         return f'{when}: {count} save{"s" if count != 1 else ""}'
 
-    def show_backups(self):
+    @staticmethod
+    def newest_backups(found, picked=None):
+        """The rows Restore Progress has for `found`: the newest, and among them the one just `picked` with Choose File, whatever
+        its age (it was in the folder, not on the page, and nothing said so: audit FXE-5)."""
+        rows = found[:RESTORE_ROWS]
+        older = [item for item in found[RESTORE_ROWS:] if item[0] == picked]
+        return rows[:RESTORE_ROWS - 1] + older if older else rows
+
+    def show_backups(self, picked=None):
         """Restore Progress: a page of this game's newest backups (RESTORE_ROWS), one row each."""
-        backups, newer = self.find_backups()
-        backups, newer = backups[:RESTORE_ROWS], newer[:RESTORE_ROWS]
+        backups, newer = (self.newest_backups(found, picked) for found in self.find_backups())
         if not backups and not newer and self.file_picker is None:
             self.shell.notify('No Backups', f'Back Up Progress makes one, in {self.folder_text(self.backup_folder())}.')
             return
@@ -3428,7 +3441,7 @@ class Application:
         from .split_art import table as split_art_table
         self.art_share_pending = split_art_table(library.game_id) is not None
         self.main_exit_ms = None
-        self.message = state.warning
+        self.message = ' '.join(filter(None, (library.repaired, state.warning))) or state.warning
         pygame.display.set_caption(self.game_title)
         self.refresh_saves()
         if self.shell is not None:
@@ -5607,8 +5620,7 @@ class Application:
             if len(ipas) > 1 or len(apks) > 1 or not (ipas or apks):
                 raise ContentError('Choose one APK or IPA. An IPA can also include one APK for missing music.')
             if not takes_import(self.directory):
-                raise ContentError(f'The folder {self.directory} has other files in it. Open the app with an empty folder, '
-                                   'or without one.')
+                raise ContentError(FOLDER_TAKEN.format(self.directory))
             source = ipas[0] if ipas else apks[0]
             music_apk = apks[0] if ipas and apks else None
             episodes = [p for p in paths if p not in ipas + apks]

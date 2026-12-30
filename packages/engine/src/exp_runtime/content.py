@@ -742,6 +742,8 @@ def write_manifest(target, manifest):
 MANIFEST_COPY = 'library.json.bak'
 MANIFEST_LOST = ("This game's list of episodes is damaged, so it can't be opened. Import the game again: your saved games are "
                  'still here and will come back with it.')
+MANIFEST_REPAIRED = ('The list of episodes was damaged, so it was put back as it was before its last change. If an episode or add-on '
+                     'is missing, add its file again: your saved games are kept.')
 
 
 def put_manifest(staged, directory):
@@ -768,10 +770,10 @@ def keep_manifest(directory):
             pass
 
 
-def read_manifest(directory, repair=False):
+def read_manifest(directory, repair=False, repaired=None):
     """The library's list, or MANIFEST_COPY where it is damaged, without the episodes and add-ons whose files are gone since.
     `repair` (the player app's own opening): the damaged one is set aside and the copy put in its place; with no copy
-    either, the folder is then one the game can be imported into again (its saves stay)."""
+    either, the folder is then one the game can be imported into again (its saves stay). `repaired`: a list told of it."""
     path, copy = Path(directory) / 'library.json', Path(directory) / MANIFEST_COPY
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
@@ -798,6 +800,8 @@ def read_manifest(directory, repair=False):
             staged = Path(directory) / f'.library-{uuid.uuid4().hex}.json'
             write_manifest(staged, data)
             staged.replace(path)
+            if repaired is not None:
+                repaired.append(MANIFEST_REPAIRED)
     if not data:
         raise ContentError(MANIFEST_LOST if repair else f'Cannot open content library: {fault}') from fault
     return data
@@ -1019,10 +1023,12 @@ class ContentLibrary:
         # The other games' libraries' add-ons, read only (neighbour_addons; CROSS_GAME_SKINS_PLAN.md): the app sets them
         # on the library it opens (Application.open_library); none for any other opening.
         self.neighbours = ()
+        repaired = []
         try:
-            self.manifest = read_manifest(self.directory, repair=remember_checks)
+            self.manifest = read_manifest(self.directory, repair=remember_checks, repaired=repaired)
         except OSError as error:
             raise ContentError(f'Cannot open content library: {error}') from error
+        self.repaired = repaired[0] if repaired else None       # (what the app says of it: audit FXE-4)
         m = self.manifest
         if not isinstance(m, dict) or m.get('profile') not in PROFILES:
             raise ContentError('Unsupported content library format or game profile')

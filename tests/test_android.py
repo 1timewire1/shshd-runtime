@@ -718,6 +718,7 @@ class SigningTests(unittest.TestCase):
         self.assertNotIn('uses:', key)                                  # (nothing of anyone else's runs beside it)
         self.assertNotIn('secrets.', build)                             # (audit FXT-2)
         self.assertNotIn('secrets: inherit', workflows['desktop-builds.yml'])
+        self.assertRegex(sign, r"download-artifact@[^\n]*\n(?: .*\n)*? +path: \$\{\{ runner\.temp \}\}/")   # (not over the script: FXF-3)
         for thirds in ('pip ', 'setup-', 'cache/', '--build'):
             self.assertNotIn(thirds, sign)
         for line in (root / 'android/build-requirements.txt').read_text().splitlines():

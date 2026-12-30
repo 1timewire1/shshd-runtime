@@ -55,7 +55,7 @@
 
 ### Changed
 
-- The iPad draws Word Grid, the menus and All Episodes faster.
+- The iPad draws Word Grid faster, and a PC or an Android phone the menus and All Episodes.
 - Android keeps the screen on while it imports, copies or syncs, as the iPad does.
 - Lines read: an answer that's never shown (where a timer runs out) no longer counts, nor do a few texts no one can reach, so
   those stories can reach 100%. The app counts each story's lines again the first time.
@@ -114,9 +114,9 @@
 ### Fixed
 
 - A damaged list of episodes (`library.json`) no longer loses the library: the app opens the copy kept from before the last
-  change, and with neither, importing the game again, or getting it whole through a Sync, keeps its saved games.
+  change and says so, and with neither, importing the game again, or getting it whole through a Sync, keeps its saved games.
 - Continue opens the latest save even where the device's clock was changed.
-- A saved game on a line that Bonus Scenes or Skip Promos leaves out opens again.
+- A saved game on a line that Bonus Scenes or Skip Promos shows cut short opens again.
 - After Skip Ahead or a warp, a tap counts at once with Limited Animations on, and a mini-game waits for its picture.
 - F9 with nothing saved says so plainly, and Export Episodes leaves out only the files it can't write.
 - The Super New Girl was listed with a trophy it can't earn.

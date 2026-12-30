@@ -216,8 +216,9 @@ class Host:
 
     def write_copy(self, path, uri):
         try:
-            # (the descriptor is Python's to close)
-            place = self.activity.getContentResolver().openFileDescriptor(self.uri.parse(uri), 'w').detachFd()
+            # (the descriptor is Python's to close; "wt": since Android 10 "w" may leave the end of a longer file there, and a
+            # zip is read from its end: audit FXE-6)
+            place = self.activity.getContentResolver().openFileDescriptor(self.uri.parse(uri), 'wt').detachFd()
             with open(place, 'wb') as out, open(path, 'rb') as held:
                 shutil.copyfileobj(held, out)
             self.results.put(('copied out', None))

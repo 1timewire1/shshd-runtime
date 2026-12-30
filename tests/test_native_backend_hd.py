@@ -223,7 +223,9 @@ class DrawingTests(unittest.TestCase):
                 self.assertEqual(loaded.get_size(), (60, 80))
         exif = Image.Exif()
         exif[0x0112] = 6
-        for odd in (coded(icc_profile=b'a profile'), coded(exif=exif.tobytes())):     # (as Python reads it, not the host)
+        for odd in (coded(icc_profile=b'a profile'), coded(exif=exif.tobytes()),
+                    coded(exif=b'Exif\x00\x00junk', dpi=(72, 72))):       # (the last raised: audit FXF-2)
+            # (as Python reads it, not the host)
             sent = base64.b64decode(api.load(BytesIO(odd)).snapshot().record()['png'])
             self.assertTrue(sent.startswith(b'\x89PNG'))
         changed = api.load(BytesIO(plain))

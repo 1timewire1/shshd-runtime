@@ -405,6 +405,38 @@ class ProgressTests(unittest.TestCase):
                 (0x1f, 3 << 8 | 3), 0x33, words=words)})
             self.assertEqual(count.answers, {crc32(unread.PICKED_SALT + a.encode()) for a in answers}, shown)
 
+    def test_an_answer_whose_word_is_worked_out_somewhere_counts(self):
+        # audit FXE-7: a word set to 0 at first and by a comparison later looked like one never shown.
+        words, refs = text_words('Go', '...')
+        def store(*value): return (0x1a, 40), *value, 0x3E, 0x15
+        zero, worked_out = store((0x1a, 0)), store((0x1a, 3), (0x1a, 2), 0x0C)
+        for stores, answers in ((zero, {'Go'}), (zero + zero, {'Go'}), (zero + worked_out, {'Go', '...'}),
+                                (zero + store((0x1a, 1)), {'Go', '...'})):
+            count = unread.count_programs({25001: program(
+                *stores, (0x1a, refs[0]), (0x1a, 1), (0x1a, 1), (0x1f, 3 << 8 | 3), (0x1a, refs[1]), (0x1a, 2), (0x40, 40),
+                (0x1f, 3 << 8 | 3), 0x33, words=words)})
+            self.assertEqual(count.answers, {crc32(unread.PICKED_SALT + a.encode()) for a in answers}, stores)
+
+    def test_a_storys_own_unshown_text_is_left_out_as_it_is_measured(self):
+        # audit FXE-8: only the table was looked at, not that a count asks it by pack and episode.
+        from unittest import mock
+        asked = []
+
+        def counted(*_, unshown=frozenset(), **__):
+            asked.append(unshown)
+            return unread.Count(frozenset(), frozenset())
+        library = mock.Mock(closed=False, remember_checks=False)
+        with mock.patch.object(unread, 'count_programs', counted), mock.patch.object(unread, 'counted', return_value=True), \
+                mock.patch.object(unread, '_held', return_value={}), mock.patch('exp_runtime.runtime.split_of', return_value=None):
+            for pack, episode in ((1101, 7), (31300, 12), (31100, 79), (1101, 8), (31600, 2)):
+                unread.measure(library, dict(id='a', name='A.exp', pack_id=pack, episode_id=episode))
+        self.assertEqual(asked, [unread.UNSHOWN[1101, 7], unread.UNSHOWN[31300, 12], unread.UNSHOWN[31100, 79], frozenset(),
+                                 unread.UNSHOWN[31600]])
+
+    def test_the_bubble_games_lines_count_as_it_is_on(self):
+        from exp_runtime.hss_services import HSS_BUBBLES_QUERY
+        self.assertIn(HSS_BUBBLES_QUERY, unread.MINIGAME_QUERIES)
+
     def test_a_brew_line_of_speech_and_asides_counts_as_its_parts(self):
         # brew.py's shown_parts: `"What?!" (Is she for real?)` is shown as the speech, then the aside as a thought
         count = self.lines_of('"What?!" (Is she for real?)', '(Whispers.) "Calm down."', paged=True)

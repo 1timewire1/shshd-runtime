@@ -254,6 +254,7 @@ class ImportTests(unittest.TestCase):
         self.assertFalse(copy.exists())                                 # (a tool's opening writes nothing)
         with ContentLibrary(target, remember_checks=True) as library:
             episodes = library.episodes
+            self.assertIsNone(library.repaired)
         whole = json.loads(path.read_text(encoding='utf-8'))
         self.assertEqual(json.loads(copy.read_text(encoding='utf-8')), whole)
         for damage in (b'', b'\0' * 400, b'[]', path.read_bytes()[:50]):
@@ -263,8 +264,16 @@ class ImportTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), damage)
             with self.assertLogs(level='ERROR'), ContentLibrary(target, remember_checks=True) as library:
                 self.assertEqual(library.episodes, episodes)
+                self.assertIn('damaged, so it was put back', library.repaired)         # (the app says so: audit FXE-4)
             self.assertEqual(json.loads(path.read_text(encoding='utf-8')), whole)
             self.assertEqual((target / 'library.json.corrupt').read_bytes(), damage)
+        # The copy follows: each change keeps the list from before it (audit FXE-3).
+        from exp_runtime.content import put_manifest, write_manifest
+        staged = target / '.library-next.json'
+        write_manifest(staged, dict(whole, mark=1))
+        put_manifest(staged, target)
+        self.assertEqual(json.loads(copy.read_text(encoding='utf-8')), whole)
+        self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['mark'], 1)
         gone = dict(whole, episodes=[*whole['episodes'], dict(whole['episodes'][0], id='f' * 64, sha256='f' * 64,
                                                                file='content/gone.exp')])
         copy.write_text(json.dumps(gone), encoding='utf-8')

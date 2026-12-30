@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 
@@ -35,6 +35,32 @@ class Places(unittest.TestCase):
         own.mkdir(parents=True)
         (own / 'notes.txt').touch()
         self.assertTrue(takes_import(own))                          # (the app's own place)
+
+    def test_the_app_asks_before_it_imports_into_a_folder(self):
+        # (each way in: the file browser and dropped files, and what waits in the import folder at the start: FXE-2, 3)
+        from exp_runtime.application import Application
+        from exp_runtime.content import ContentError
+        folder = self.root / 'mine'
+        folder.mkdir()
+        (folder / 'notes.txt').touch()
+        app = Application.__new__(Application)
+        app.library, app.directory, app.executor, app.job, app.import_target = None, folder, Mock(), None, None
+        app.selected_game = 'shs'
+        with patch('exp_runtime.application.pygame.key.stop_text_input'), \
+                self.assertRaisesRegex(ContentError, 'has other files in it'):
+            app.import_paths([self.root / 'game.apk'])
+        app.executor.submit.assert_not_called()
+        for staged, archive in ((SimpleNamespace(games=('shs',)), None), (None, self.root / 'all.zip')):
+            with patch('exp_runtime.application.discover_staged_import', return_value=staged), \
+                    patch('exp_runtime.application.staged_archive', return_value=archive), \
+                    patch('exp_runtime.application.staged_import_directory', return_value=self.root), \
+                    patch('exp_runtime.application.import_staged') as one, patch('exp_runtime.application.import_bulk') as other:
+                app = Application(folder, audio=False, check_updates=False, settings_path=self.root / 'settings.json')
+                self.addCleanup(app.executor.shutdown)
+            self.assertIn('has other files in it', app.message)
+            self.assertIsNone(app.job)
+            one.assert_not_called()
+            other.assert_not_called()
 
     def test_the_start_says_when_the_list_of_games_cannot_be_read(self):
         from exp_runtime import reading

@@ -617,6 +617,11 @@ class LibraryActionTests(unittest.TestCase):
         app.import_paths([copy])                        # picked as content: it is known for what it is, and not copied again
         self.assertIn('is a progress backup', app.message)
         self.assertEqual(len(list(app.backup_folder().iterdir())), 1)
+        # An older one than the page's eight is on it all the same (audit FXE-5).
+        found = [(Path(f'{n}.zip'), {}) for n in range(12)]
+        self.assertEqual([p.stem for p, _ in app.newest_backups(found)], list('01234567'))
+        self.assertEqual([p.stem for p, _ in app.newest_backups(found, Path('9.zip'))], [*'0123456', '9'])
+        self.assertEqual([p.stem for p, _ in app.newest_backups(found, Path('3.zip'))], list('01234567'))
         other = away / 'episodes.zip'
         other.write_bytes(b'PK')
         app.import_target = app.BACKUP

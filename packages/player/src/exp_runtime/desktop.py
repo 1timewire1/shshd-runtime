@@ -2619,6 +2619,10 @@ class Desktop:
         ms = pygame.time.get_ticks() - fade['since']
         return scene_fade.coverage(6, 'in', ms) > 1 - self.WARP_SHOWN
 
+    def _game_covered(self):
+        """Whether a warp's black still hides a mini-game, whose input waits as its clock does."""
+        return self._warp_covering() and self.session.pending is not None and self.session.pending.name in MINIGAMES
+
     def _draw_fade(self):
         fade = self.fade
         if fade['frozen'] is not None:
@@ -6058,7 +6062,7 @@ class Desktop:
             self._claire_key_up(event)
         if self._panels_beside_event(event):
             return True
-        covered = self._warp_covering() and self.session.pending is not None and self.session.pending.name in MINIGAMES
+        covered = self._game_covered()
         if event.type == pygame.KEYDOWN and not covered and (self._claire_key(event) or self._bubbles_key(event) or self._arena_key(event) or self._slot_key(event) or self._memory_key(event) or self._leash_key(event) or self._puzzle_key(event) or self._football_key(event) or self._grid_key(event)):
             return True
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
@@ -6938,7 +6942,7 @@ class Desktop:
         """The leash game, each frame: a controller's sticks, read as the prototype reads its one. The prototype reads the
         right stick only (MS4 `FUN_82141778`, input/aim* bound to sThumbRX/RY; 2026-11-17); the left one shakes too, as it
         did here before, a convenience. One shake counts a frame (LeashGame.shake), as natively."""
-        if not self._leash_ready():
+        if not self._leash_ready() or self._game_covered():
             self.leash_anchor = None
             return
         pads = pygame.gamepads()
@@ -7902,6 +7906,11 @@ class Desktop:
                 # in (owner, 2026-11-27: it ran down behind the black); the rest of the frame runs on. A mini-game's too (audit
                 # SCR-5).
                 self._attempt(lambda: self.session.tick(0))
+                if pending.name == 'choice' and not self._warp_covering():
+                    # (Limited Animations: the answers are in sight, so they take a tap after their quarter second as
+                    # ever, while the clock waits: audit FXF-1)
+                    engine = self.session.engine
+                    engine.choice_ms = min(250, engine.choice_ms + story_ms)
             elif (pending is not None and pending.name == 'claire_round'
                   and getattr(self.claire_round_renderer, 'tutorial', None) is not None):
                 pass                            # How To Play shows: the round's clock waits (the sequel's tutorial)

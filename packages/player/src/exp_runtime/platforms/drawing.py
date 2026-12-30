@@ -1016,8 +1016,11 @@ class ImageAPI:
     def load(source, namehint=''):
         try:
             with Image.open(source) as image:
-                plain = (image.format == 'JPEG' and image.mode in ('RGB', 'L') and not image.info.get('icc_profile')
-                         and image.getexif().get(0x0112, 1) == 1)
+                plain = image.format == 'JPEG' and image.mode in ('RGB', 'L') and not image.info.get('icc_profile')
+                try:
+                    plain = plain and image.getexif().get(0x0112, 1) == 1
+                except Exception:       # noqa: BLE001 -- (a damaged EXIF block raises a SyntaxError and more: audit FXF-2)
+                    plain = False
                 result = Surface.from_pixels(image.convert('RGBA'), opaque=plain)
             if plain:
                 # The host opens a JPEG as it does a PNG: sent as the file it is, a tenth of the PNG's size and none of its
