@@ -1306,6 +1306,9 @@ class Desktop:
         for arena in (self.nr_arena_renderer, self.x360_arena_renderer):
             arena._frame_scaled = arena._layer_scaled = None
         self.pause_hd.shown = self.pause_hd.drawn = None
+        if self.cutscene_renderer is not None:
+            self.cutscene_renderer.forget()
+        self._cutscene_drawn = self._cutscene_started = None        # (its clock waits for them again: _cutscene_waiting)
         release_episode_caches()
 
     def take_pause_song(self):
@@ -2496,7 +2499,7 @@ class Desktop:
             self.choice_closing = None          # loaded, restarted or answered elsewhere
             return
         closing['ms'] += elapsed_ms
-        if closing['ms'] >= SELECT_MS + TRANSITION_MS:
+        if closing['ms'] >= SELECT_MS + (0 if ui_motion.reduced() else TRANSITION_MS):    # (Limited Animations: no fade-out)
             self.choice_closing = None
             if closing.get('prompt'):           # a host prompt (not the script's choice)
                 self.host_prompt = None
@@ -2545,6 +2548,7 @@ class Desktop:
             self.autoplay_ms = 0
             self._answer()
 
+    cutscene_renderer = None
     _cutscene_drawn = _cutscene_started = None      # the cutscene (engine.cutscene) last drawn / let run
     _snapshotting = False                           # snapshot()'s render: a saved game's picture, not the screen
 
@@ -2621,7 +2625,8 @@ class Desktop:
 
     def _game_covered(self):
         """Whether a warp's black still hides a mini-game, whose input waits as its clock does."""
-        return self._warp_covering() and self.session.pending is not None and self.session.pending.name in MINIGAMES
+        return (self._warp_covering() and self.session.pending is not None
+                and self.session.pending.name in (*MINIGAMES, *ARENA_ACTIONS))     # (the arena's too: audit SCR-7)
 
     def _draw_fade(self):
         fade = self.fade
@@ -7847,7 +7852,7 @@ class Desktop:
             self.hint_discount_ms -= discount
             elapsed_ms -= discount
         if self.active and self.notice_stack is not None and self.notice_stack.stack:
-            self.notice_ms = min(PAUSE_OPEN_MS, self.notice_ms + elapsed_ms)
+            self.notice_ms = PAUSE_OPEN_MS if ui_motion.reduced() else min(PAUSE_OPEN_MS, self.notice_ms + elapsed_ms)
         elif self.notice_stack is not None and not self.notice_stack.stack:
             self.notice_shown = None
             if self.link_answer is not None:
@@ -7863,7 +7868,9 @@ class Desktop:
                 self._sync_music()
                 elapsed_ms -= remaining             # the story runs on only from the moment the menu has gone
         elif self.active and self.menu_open:
-            self.pause_elapsed_ms = min(PAUSE_OPEN_MS, self.pause_elapsed_ms + elapsed_ms)
+            # (Limited Animations: a window is whole at once, so its buttons are too: audit SCR-8)
+            self.pause_elapsed_ms = (PAUSE_OPEN_MS if ui_motion.reduced() else
+                                     min(PAUSE_OPEN_MS, self.pause_elapsed_ms + elapsed_ms))
             self.pause_hd.advance(elapsed_ms)
         if self.fade:
             self._tick_fade(elapsed_ms)
@@ -7901,7 +7908,7 @@ class Desktop:
                 self.choice_closing = dict(action=pending, index=None, ms=SELECT_MS)
             elif (pending is not None and pending.name == 'choice' and remaining is not None
                   and self.session.choice_timer and (self._warp_covering() or pygame.time.get_ticks() < self.clock_waits_until)
-                  or pending is not None and pending.name in MINIGAMES and self._warp_covering()):
+                  or self._game_covered()):
                 # Skip Ahead / Undo landing on a timed choice: its clock waits until the screen has mostly faded back
                 # in (owner, 2026-11-27: it ran down behind the black); the rest of the frame runs on. A mini-game's too (audit
                 # SCR-5).
@@ -7926,6 +7933,9 @@ class Desktop:
                                                      or self.host_prompt is not None):
                 self.choice_renderer.age_ms += story_ms     # the HD panel's fade-in and its labels' fly-on
             self._tick_autoplay(story_ms)
+            if (self.cutscene_renderer is not None and self.session.pending is not None
+                    and self.session.pending.name != 'cutscene'):
+                self.cutscene_renderer.forget()
         self.panels_open = self.panels_wanted()
         if self.panels_overlay and not self._overlay_allowed():
             self.panels_overlay = False         # (room beside the game now, or the setting off)

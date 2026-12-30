@@ -12,7 +12,8 @@ sessions (the engine alone) leave it off unless a caller sets it.
 
 `reduced()` never changes what a script sees: the engine's script-visible clocks (timers, waits, the dialogue's input
 gates) run as before. Where a dialogue line's entrance is skipped, it is skipped the way a tap skips it
-(DialogueAnimation.reduce).
+(DialogueAnimation.reduce), and a title card's likewise. A wait that only covered an animation goes with it: menus, windows,
+notices and the HD word quiz's new words take a tap as soon as they show (audit SCR-6, 8, 9, MNU-4, 2026-12-30).
 """
 from contextlib import contextmanager
 

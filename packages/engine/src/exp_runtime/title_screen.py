@@ -1,6 +1,7 @@
 """Service 8 title cards: native wipe, input gate and external-atlas lettering."""
 from dataclasses import dataclass
 
+from . import motion
 from .atlas import AtlasFont
 from .ui_assets import LayoutBank
 from .vm import VMError
@@ -18,6 +19,8 @@ class TitleScreen:
         before = self.elapsed_ms * 30 // 1000
         self.elapsed_ms = min(4000, self.elapsed_ms + elapsed_ms)
         steps = self.elapsed_ms * 30 // 1000 - before
+        if motion.reduced():
+            self.reveal_width = 320         # (Limited Animations: drawn whole, so the first tap closes it: audit SCR-9)
         if steps:
             # The native gate tests the OLD width before adding five.
             self.ready |= self.reveal_width + 5 * (steps - 1) > 240

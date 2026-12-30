@@ -326,6 +326,28 @@ class PlayerTests(unittest.TestCase):
             self.assertGreater(canvas.get_at((10, 20))[1], 150)             # landed: 4 x 4 at the centre
             self.assertEqual(canvas.get_at((1, 1))[:3], (0, 0, 200))
 
+    def test_its_pictures_go_when_it_ends_or_the_story_waits_and_come_back(self):
+        # audit SCR-10: they stayed for the rest of the story, and at the main menu.
+        with tempfile.TemporaryDirectory() as temporary:
+            ui, session = self.desktop(temporary)
+            renderer = ui.cutscene_renderer
+            renderer.draw(session)
+            before = self.pygame.image.tobytes(renderer.canvas, 'RGB')
+            ui._cutscene_drawn = ui._cutscene_started = session.engine.cutscene
+            ui.release_pictures()
+            self.assertEqual((renderer.canvas, renderer._images), (None, {}))
+            self.assertTrue(ui._cutscene_waiting())                 # (its clock waits for them, as at first)
+            renderer.draw(session)
+            self.assertEqual(self.pygame.image.tobytes(renderer.canvas, 'RGB'), before)
+            ui.active = True
+            ui.tick(16)
+            self.assertTrue(renderer._images)                       # (kept while it plays)
+            from types import SimpleNamespace
+            session.pending = SimpleNamespace(name='dialogue', details={})
+            ui.session.tick = lambda *_, **__: None
+            ui.tick(16)
+            self.assertEqual((renderer.canvas, renderer._images), (None, {}))
+
     def test_a_click_presses_and_the_screen_has_no_buttons_of_its_own(self):
         with tempfile.TemporaryDirectory() as temporary:
             ui, session = self.desktop(temporary)

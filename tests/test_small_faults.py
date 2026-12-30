@@ -109,6 +109,37 @@ class StoryScreenTests(unittest.TestCase):
         ui.tick(16)
         self.assertLess(game.remaining_ms, before)
 
+    def test_the_arena_waits_behind_a_jumps_black_too(self):
+        # audit SCR-7: its names aren't among MINIGAMES, so its entrance played there unseen.
+        from exp_runtime.desktop import ARENA_ACTIONS
+        for name in ARENA_ACTIONS:
+            ui = self.ui(word_resources())
+            ui._host_prompt = lambda: None
+            ui.session.pending = SimpleNamespace(name=name, details={})
+            ui.session.tick, ui.handle_story = Mock(), None
+            self.jumped(ui)
+            ui.tick(16)
+            ui.session.tick.assert_called_once_with(0)
+            self.assertTrue(ui._game_covered())
+            self.jumped(ui, ago=scene_fade.in_ms(6) + 50)
+            ui.tick(16)
+            ui.session.tick.assert_called_with(16)
+
+    def test_story_corrections_from_the_main_menu_redraws_a_waiting_storys_portraits(self):
+        # audit MNU-3: the library had the new value before the story was told, so it saw no change.
+        from exp_runtime.application import Application
+        ui = self.ui(Resources(branching_program()))
+        app = Application.__new__(Application)
+        app.library, app.game, app.state = ui.session.resources.library, ui, SimpleNamespace(story_corrections=True)
+        app.apply_story_corrections()
+        ui._drop_portraits = Mock()
+        app.state.story_corrections = False
+        app.apply_story_corrections()
+        ui._drop_portraits.assert_called_once_with()
+        self.assertIs(app.library.story_corrections, False)
+        app.apply_story_corrections()
+        ui._drop_portraits.assert_called_once_with()                # (nothing changed: nothing dropped)
+
     def test_the_mouse_ends_a_held_word(self):
         game = SimpleNamespace(problem=SimpleNamespace(width=3), board=list('ABCDEFGHI'), selection=[])
         for cursor in (None, 9):

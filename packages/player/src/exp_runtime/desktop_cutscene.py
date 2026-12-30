@@ -32,6 +32,13 @@ class CutsceneRenderer:
         self._scaled = {}
         self._veil = None
 
+    def forget(self):
+        """Let go of the storyboard's pictures: it's over, or its story waits at the main menu (audit SCR-10). `spec` reads them
+        again if it's drawn again."""
+        if self._spec_id is not None:
+            self.canvas = self._spec_id = self._spec = self._veil = None
+            self._images, self._scaled = {}, {}
+
     def spec(self, spec_id):
         if self._spec_id != spec_id:
             self._spec_id, self._spec = spec_id, read_spec(self.resources.read_asset(spec_id))

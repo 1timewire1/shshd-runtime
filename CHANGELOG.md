@@ -117,7 +117,9 @@
   change and says so, and with neither, importing the game again, or getting it whole through a Sync, keeps its saved games.
 - Continue opens the latest save even where the device's clock was changed.
 - A saved game on a line that Bonus Scenes or Skip Promos shows cut short opens again.
-- After Skip Ahead or a warp, a tap counts at once with Limited Animations on, and a mini-game waits for its picture.
+- With Limited Animations on, menus, windows, title cards and a word quiz's new words take a tap as soon as they show, and so
+  does the story after Skip Ahead or a warp. A mini-game, New Rules' arena included, waits for its picture after one.
+- Story Corrections switched at the main menu also reaches the portraits of a story left for later.
 - F9 with nothing saved says so plainly, and Export Episodes leaves out only the files it can't write.
 - The Super New Girl was listed with a trophy it can't earn.
 - In another language, word games' prompts that were left in English are translated, and a scene shows its own wording where a

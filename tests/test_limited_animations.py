@@ -182,6 +182,76 @@ class ChoiceAndEmoticonTests(unittest.TestCase):
         self.assertEqual(emoticon_effects.still(99), [])
 
 
+class NothingWaitsUnseenTests(unittest.TestCase):
+    """What isn't drawn holds no tap back (audit SCR-6, 8, 9, MNU-4, 2026-12-30)."""
+
+    def test_the_word_quizs_new_words_take_a_tap_as_soon_as_they_show(self):
+        from exp_runtime.minigames import WordGame
+        from exp_runtime.randomness import Random48
+        for limited, taken in ((False, -1), (True, 0)):
+            random = Random48()
+            game = WordGame(['a', 'b'], ['c', 'd', 'e'], 20000, 0, 20000, 0, hd=True, entry_ms=0)
+            game.deal(random)
+            with motion.limited(limited):
+                game.pick(0, random)
+                for ms in (100, 300):
+                    game.tick(ms, random)
+                game.pick(1, random)
+                self.assertEqual(game.selected, -1)                      # (the old words are gone: nothing to tap yet)
+                game.tick(200, random)
+                game.pick(0, random)
+                self.assertEqual(game.selected, taken)
+                game.validate()
+                if limited:
+                    game.tick(100, random)
+                    self.assertEqual((game.selected, game.fly_off_ms, game.round), (-1, 500, 2))    # and it counts as any
+
+    def test_a_title_card_drawn_whole_closes_at_the_first_tap(self):
+        from exp_runtime.title_screen import TitleScreen
+        for limited in (False, True):
+            card = TitleScreen()
+            with motion.limited(limited):
+                card.tick(40)
+                self.assertIs(card.acknowledge(), limited)
+
+    @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+    def test_the_hd_menus_windows_and_fades(self):
+        from unittest.mock import Mock
+        from exp_runtime.application_hd import HdShell
+        from exp_runtime.desktop_pause import PAUSE_OPEN_MS
+
+        def shell(**more):
+            made = HdShell.__new__(HdShell)
+            made.stage, made.age, made.fade, made.pause_open, made.was_covered = 'main', 0.0, None, False, False
+            made.stack, made.windows = SimpleNamespace(stack=[]), SimpleNamespace(hits=['button'], up_next=None)
+            made.main = SimpleNamespace(hits=['menu'], ready=True, tick=lambda seconds: None, start=lambda **_: None)
+            made.app = SimpleNamespace(screen='main', _attempt=lambda then: then())
+            made.__dict__.update(more)
+            return made
+        for limited in (False, True):
+            with motion.limited(limited):
+                window = shell(stack=SimpleNamespace(stack=[1], current=1), window_ms=0)
+                window.tick(.016)
+                self.assertEqual(window.hits(), ['button'] if limited else [])
+                closed = shell(leaving=(None, 0.0))
+                closed.tick(.016)
+                self.assertEqual(closed.hits(), ['menu'] if limited else [])
+                # Cause of Death's way in: its first screen stays its second, then the menu, and no black between.
+                then = Mock()
+                leaving = shell(fade=('out', -1.0, then, 1.0))
+                leaving.tick(.05)
+                self.assertEqual(leaving.fade_level(), 0.0)
+                for _ in range(20):
+                    leaving.tick(.05)
+                self.assertEqual(then.call_count, int(limited))
+                arrived = shell(fade=('in', -.2, None, 1.0))
+                self.assertEqual(arrived.fade_level(), 1.0)
+                for _ in range(5):
+                    arrived.tick(.05)
+                self.assertEqual(arrived.hits(), ['menu'] if limited else [])
+        self.assertEqual(PAUSE_OPEN_MS, 400)
+
+
 class SceneAndLoadingTests(unittest.TestCase):
     def test_the_location_pan_is_at_its_goal_at_once(self):
         from exp_runtime.location_pan import LocationPan, center_x
@@ -250,6 +320,20 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(motion.reduced())
         self.assertEqual(saved, [True])
         self.assertIs(self.ui._pause_settings()['limited_animations'], True)
+
+    def test_its_menus_take_a_tap_as_soon_as_they_show(self):
+        from exp_runtime.desktop_pause import PAUSE_OPEN_MS
+        self.ui.active = True
+        for limited in (False, True):
+            with motion.limited(limited):
+                self.ui.open_pause(sound=False)
+                self.ui.tick(16)
+                self.assertEqual(self.ui.pause_elapsed_ms, PAUSE_OPEN_MS if limited else 16)
+                self.ui.menu_open = False
+                self.ui.notice_stack, self.ui.notice_ms = SimpleNamespace(stack=[1], current=1), 0
+                self.ui.tick(16)
+                self.assertEqual(self.ui.notice_ms, PAUSE_OPEN_MS if limited else 16)
+                self.ui.notice_stack = None
 
     def test_the_continue_pill_is_expanded_at_once(self):
         renderer = self.ui.dialogue_renderer

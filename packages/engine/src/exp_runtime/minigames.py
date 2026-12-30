@@ -1,6 +1,8 @@
 """Shared timed word-game rules; see docs/MINIGAMES.md."""
 from dataclasses import dataclass, field
 
+from . import motion
+
 
 MINIGAMES = frozenset(('word_game', 'word_grid', 'football', 'x360_slot', 'x360_leash', 'x360_puzzle', 'x360_diss', 'x360_battle', 'shs11_memory', 'shs11_reflex', 'brew_catch', 'claire_round', 'hss_bubbles'))
 
@@ -94,8 +96,10 @@ class WordGame:
             raise ValueError(f'Choose a word by its zero-based index (0–{len(self.options) - 1})')
         if self.hd:
             # SHSMenu ignores taps while a selection is pending; handleMenuSelection while labels fly.
-            if self.selected >= 0 or self.fly_off_ms or self.fly_on_ms:
+            # (Limited Animations: they stand there from the start, so a tap on them counts: audit SCR-6)
+            if self.selected >= 0 or self.fly_off_ms or (self.fly_on_ms and not motion.reduced()):
                 return False
+            self.fly_on_ms = 0
             self.selected, self.select_ms = index, self.HD_SELECT_MS
             return False
         if self.entry_ms:

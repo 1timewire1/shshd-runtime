@@ -138,8 +138,8 @@ it does not reproduce every Android application reconstruction branch.
 
 **Limited Animations** (this fork's Display switch, off by default; `motion.reduced()`) draws the card as its
 entrance ends: full background, whole title, subtitle at scale 1 (`TitleScreen.settled()` in the SD renderer, 4 s
-into the HD one). Only the drawing changes: the session's clocks, the 1667 ms input gate and the saved fields above
-run as before. Once the HD card's wipe and fades are over, `HdTitleRenderer` keeps the picture it last drew while it
+into the HD one). The card's wipe is complete from its first tick, as an early tap leaves it, so the first tap closes
+it instead of finishing a wipe that isn't drawn (2026-12-30); the session's clocks run as before. Once the HD card's wipe and fades are over, `HdTitleRenderer` keeps the picture it last drew while it
 waits for a tap rather than drawing it again every frame (performance pass, 2026-12-10).
 
 ## Save schema, version 11

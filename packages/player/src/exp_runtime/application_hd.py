@@ -321,7 +321,7 @@ class HdShell:
         if self.fade is not None:
             kind, age, then, time = self.fade
             age += seconds
-            if age >= time:
+            if age >= (0 if ui_motion.reduced() else time):        # (Limited Animations: a cut once its hold is over, MNU-4)
                 self.fade = None
                 if kind == 'out':
                     # May replace this shell (a game switch): nothing more to do here. A failure (a held story that
@@ -331,6 +331,10 @@ class HdShell:
             else:
                 self.fade = (kind, age, then, time)
         self.age += seconds
+        if ui_motion.reduced():             # (Limited Animations: windows open and close at once, so nothing waits: SCR-8)
+            self.pause_ms, self.leaving = PAUSE_OPEN_MS, None
+            if self.stack.stack:
+                self.window_ms = PAUSE_OPEN_MS
         if self.pause_open:
             self.pause_ms = min(PAUSE_OPEN_MS, self.pause_ms + seconds * 1000)
             self.pause.advance(seconds * 1000)          # a page sliding in or out (its buttons wait for it)
@@ -768,7 +772,7 @@ class HdShell:
         if self.fade is None:
             return 0.0
         kind, age, _, time = self.fade
-        t = 1.0 if ui_motion.reduced() else min(1.0, max(0.0, age) / time)     # (Limited Animations: a cut)
+        t = float(age >= 0) if ui_motion.reduced() else min(1.0, max(0.0, age) / time)     # (Limited Animations: a cut)
         return t if kind == 'out' else 1 - t
 
     def draw_fade(self, canvas):
@@ -1286,4 +1290,5 @@ class HdShell:
 
     def tick_window(self, seconds):
         if self.stack.stack:
-            self.window_ms = min(PAUSE_OPEN_MS, self.window_ms + min(seconds, MAX_STEP) * 1000)
+            self.window_ms = (PAUSE_OPEN_MS if ui_motion.reduced() else
+                              min(PAUSE_OPEN_MS, self.window_ms + min(seconds, MAX_STEP) * 1000))

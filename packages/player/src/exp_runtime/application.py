@@ -2744,11 +2744,12 @@ class Application:
             self.game.skip_ahead = self.state.skip_ahead
 
     def apply_story_corrections(self):
-        """Story Corrections reaches a paused episode (from its next line; its flipped portraits at once) and the library."""
-        if self.library is not None:
-            self.library.story_corrections = getattr(self.state, 'story_corrections', True)
+        """Story Corrections reaches a paused episode (from its next line; its flipped portraits at once) and the library: the
+        episode first, which drops its portraits only where the library's own value changes with it (audit MNU-3)."""
         if self.game:
             self.game.story_corrections = getattr(self.state, 'story_corrections', True)
+        if self.library is not None:
+            self.library.story_corrections = getattr(self.state, 'story_corrections', True)
 
     @library_answer
     def restore_sd_scenes_offered(self):
@@ -6023,6 +6024,13 @@ class Application:
             if self.game.session.episode_ended:
                 self.return_to_menu()
         else:
+            if ui_motion.reduced():
+                # Limited Animations: none of these is drawn, so no tap waits for one either (audit SCR-8)
+                self.main_exit_ms = self.picker_back_layer = None
+                self.transition_age, self.menu_age = self.transition_duration, self.menu_age + 3000
+                self.picker_back_ms = PAUSE_OPEN_MS
+                if self.screen == 'picker':
+                    self.picker_zoom = PAUSE_OPEN_MS
             if self.main_exit_ms is not None:
                 self.main_exit_ms += elapsed
                 if self.main_exit_ms >= 2050:
