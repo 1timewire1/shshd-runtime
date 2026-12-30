@@ -1044,8 +1044,11 @@ class CodWindowTests(unittest.TestCase):
                    (7, (8, 0xff), []),                     # Vibration: never
                    (6, (16, 0xff), []),                    # the pause "Alert" row: never
                    (5, (1, 0xff), [(BACK, 0xffff)])]       # the footer button
-        library = SimpleNamespace(android_asset=lambda rid: STRINGS if rid == 13 else None,
-                                  shs_hd_resource=lambda rid: None, hd_raw_resource=lambda rid: None, hd_ipa=None)
+
+        class Library(SimpleNamespace):
+            __hash__ = object.__hash__              # (the menus' fonts are kept by the library, as a real one can be)
+        library = Library(android_asset=lambda rid: STRINGS if rid == 13 else None,
+                          shs_hd_resource=lambda rid: None, hd_raw_resource=lambda rid: None, hd_ipa=None)
         self.frames = []
 
         def frame_scaled(pack, index, k):
