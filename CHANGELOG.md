@@ -50,6 +50,8 @@
 
 ### Changed
 
+- Less memory after looking through an episode list in several sorts: each one shown kept its rows' pictures until the
+  game was left (seven sorts and a story took 1 GB on a PC; about half that now).
 - Less memory in a long sitting, on phones and iPad above all: only the last 80 episode pictures, the last 32 MB read from
   the game's own files and the line counts in their packed form are kept. A first import copies a large add-on in as it
   reads it. iPad and iPhone: when iOS says memory is short, the app lets go of what it only keeps to be quick.

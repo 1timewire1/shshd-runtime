@@ -51,6 +51,38 @@ def window_backdrop(collage, size):
     return surface
 
 
+# Kept by the library, not by the screen that asks: an episode list is made anew for each sort, and a key holding the list
+# kept every one shown, with its rows' pictures, until the game was left (179 MB to 1 GB, audit SPD-1).
+@lru_cache(maxsize=32)
+def _font(library, points):
+    return pygame.font.Font(system_font_path('arial-rounded', library), round(points * S))
+
+
+@lru_cache(maxsize=1)
+def _strings(library):
+    return MenuStrings.parse(library.hd_raw_resource(STRINGS_ID))
+
+
+@lru_cache(maxsize=16)
+def _resource(library, resource_id):
+    data = library.hd_raw_resource(resource_id)
+    if b'CgBI' in data[:16]:
+        from .cgbi import decode
+        image = decode(data).convert('RGBA')
+        return pygame.image.frombytes(image.tobytes(), image.size, 'RGBA').convert_alpha()
+    return pygame.image.load(BytesIO(data)).convert_alpha()
+
+
+@lru_cache(maxsize=8)
+def _bundle_image(library, name):
+    data = library.hd_ipa.read(BUNDLE + name)
+    if b'CgBI' not in data[:16]:
+        return pygame.image.load(BytesIO(data)).convert_alpha()
+    from .cgbi import decode
+    image = decode(data).convert('RGBA')
+    return pygame.image.frombytes(image.tobytes(), image.size, 'RGBA').convert_alpha()
+
+
 class HdUi:
     def __init__(self, library):
         self.library = library
@@ -58,33 +90,19 @@ class HdUi:
 
     # ------------------------------------------------------------ resources
 
-    @lru_cache(maxsize=32)
     def font(self, points):
-        return pygame.font.Font(system_font_path('arial-rounded', self.library), round(points * S))
+        return _font(self.library, points)
 
-    @lru_cache(maxsize=1)
     def strings(self):
-        return MenuStrings.parse(self.library.hd_raw_resource(STRINGS_ID))
+        return _strings(self.library)
 
-    @lru_cache(maxsize=16)
     def resource(self, resource_id):
         """An HD app resource that is a plain PNG (the main menu's art, the boot screen's)."""
-        data = self.library.hd_raw_resource(resource_id)
-        if b'CgBI' in data[:16]:
-            from .cgbi import decode
-            image = decode(data).convert('RGBA')
-            return pygame.image.frombytes(image.tobytes(), image.size, 'RGBA').convert_alpha()
-        return pygame.image.load(BytesIO(data)).convert_alpha()
+        return _resource(self.library, resource_id)
 
-    @lru_cache(maxsize=8)
     def bundle_image(self, name):
         """A loose image of the app bundle (often Apple's CgBI PNG variant)."""
-        data = self.library.hd_ipa.read(BUNDLE + name)
-        if b'CgBI' not in data[:16]:
-            return pygame.image.load(BytesIO(data)).convert_alpha()
-        from .cgbi import decode
-        image = decode(data).convert('RGBA')
-        return pygame.image.frombytes(image.tobytes(), image.size, 'RGBA').convert_alpha()
+        return _bundle_image(self.library, name)
 
     def scaled(self, surface, factor):
         size = max(1, round(surface.get_width() * factor)), max(1, round(surface.get_height() * factor))

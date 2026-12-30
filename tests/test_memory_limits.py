@@ -170,6 +170,45 @@ class ProgressTests(Library):
         app.picker = app.library = None
         app.release_memory()                                             # (the game chooser: nothing open)
 
+    def test_a_list_another_takes_the_place_of_lets_its_pictures_go(self):
+        app = self.app()
+        first, second = mock.Mock(), mock.Mock()
+        app.picker = first
+        app.picker = first
+        first.release_pictures.assert_not_called()
+        app.picker = second
+        first.release_pictures.assert_called_once_with()
+        app.picker = None
+        second.release_pictures.assert_called_once_with()
+
+    def test_a_lists_kept_rows_go_with_its_pictures(self):
+        from exp_runtime.desktop_episode_list_hd import HdEpisodeList
+        shown = HdEpisodeList.__new__(HdEpisodeList)
+        shown.model = mock.Mock()
+        shown._row_store, shown._rows, shown._base = ('look', {1: 'row'}), ('key', 'rows', []), ('key', 'base')
+        shown.release_pictures()
+        self.assertEqual(sorted(shown.__dict__), ['_faces', 'model'])
+
+    def test_the_menus_fonts_are_kept_for_the_library_not_the_list(self):
+        import gc
+        import weakref
+        from exp_runtime import hd_ui
+
+        class Screen(hd_ui.HdUi):
+            def __init__(self, library):
+                self.library = library
+        library = mock.Mock()
+        with mock.patch.object(hd_ui, 'system_font_path', return_value=None), \
+                mock.patch.object(hd_ui.pygame.font, 'Font', side_effect=lambda *a: object()):
+            hd_ui._font.cache_clear()
+            self.addCleanup(hd_ui._font.cache_clear)
+            one, two = Screen(library), Screen(library)
+            self.assertIs(one.font(14), two.font(14))
+        gone = weakref.ref(one)
+        del one
+        gc.collect()
+        self.assertIsNone(gone())
+
 
 class FirstImportTests(Library):
     def test_a_large_add_on_in_a_first_import_is_streamed(self):

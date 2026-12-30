@@ -3715,6 +3715,23 @@ class Application:
             if self.picker_style == 'list':
                 self.ensure_picker('list')
 
+    _picker = None
+
+    @property
+    def picker(self):
+        """The episode list or grid a game has open or opened last, or None."""
+        return self._picker
+
+    @picker.setter
+    def picker(self, picker):
+        """One that gives way to another (a sort, the grid after a list, an episode played since) lets its pictures go at
+        once: the menus' caches may hold the list itself a while longer (audit SPD-1)."""
+        old, self._picker = self._picker, picker
+        if old is not None and old is not picker:
+            release = getattr(old, 'release_pictures', None)
+            if release is not None:
+                release()
+
     def ensure_picker(self, style='tile', sorted_list=None):
         if style == 'airing' and not self.airing_shown():
             style = 'list'

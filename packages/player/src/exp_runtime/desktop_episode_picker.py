@@ -496,10 +496,12 @@ class HdEpisodePicker(HdUi):
         return face
 
     def release_pictures(self):
-        """Let the tiles' kept pictures go (a device short of memory): each is made again when it's shown."""
+        """Let the tiles' and rows' kept pictures go (a device short of memory, or another list taking this one's place):
+        each is made again when it's shown."""
         self.model.release_previews()
         self._faces = None
-        self.__dict__.pop('_pieces', None)
+        for name in ('_pieces', '_row_store', '_rows', '_base', '_clear_base', '_held', '_shots', '_card'):
+            self.__dict__.pop(name, None)
 
     def draw_tile(self, layer, record, x, y):
         shadow = self.shadow()
