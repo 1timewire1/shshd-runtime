@@ -97,6 +97,7 @@ class Host:
                                can_quit=False, settings_path=settings, update_fetcher=self.fetch_release,
                                check_updates=check_updates)
         self.app.crash_watch = self.crash_watch
+        self.app.copy_out, self.export = self.give_copy, None
         self.app.data_folder, self.app.report_transport = self.directory, self.post_report
         self.encoder = FrameEncoder()
         self.picker = None
@@ -160,6 +161,10 @@ class Host:
 
     def pick(self, kind):
         self.picker = kind
+
+    def give_copy(self, path):
+        """Back Up Progress's Save a Copy: Swift asks where the file goes (iOS's own page: Files, iCloud Drive)."""
+        self.export = str(path)
 
     def resize(self, size):
         """The app's window at the view's pixel size (Swift sends it with each frame), as a desktop window resized
@@ -546,6 +551,7 @@ class Host:
             vibrations = 0
         picker, self.picker = self.picker, None
         url, self.url = self.url, None
+        export, self.export = self.export, None
         update_request, self.update_request = self.update_request, None
         if self.update_future is None or self.update_future.cancelled():
             update_request = None
@@ -562,6 +568,7 @@ class Host:
                 and str(verification.get('verification_check', '')).endswith('stat-increase sound')):
             verification['verify_effect_audio'] = game.sound_players[-1][1].channel
         return dict(verification, status='ok', frame=frame, audio=audio, keyboard=self.backend.keyboard, picker=picker, open_url=url,
+                    export=export,
                     vibrations=vibrations,
                     update_request=update_request, report_request=report_request,
                     generation=self.generation,

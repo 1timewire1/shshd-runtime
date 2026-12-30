@@ -4,6 +4,7 @@ drag reads `buttons`, its wheel `x`: a tester's crash)."""
 import logging
 import tempfile
 import unittest
+from unittest import mock
 from concurrent.futures import Future
 from pathlib import Path
 from types import SimpleNamespace
@@ -128,6 +129,19 @@ class IosWindowTests(unittest.TestCase):
             host.report_future = future = Future()
             host.request(dict(operation='report_result', **reply))
             self.assertEqual(future.result(timeout=0), status)
+
+    def test_a_frame_goes_through_the_safety_net(self):
+        host = self.host()                              # (audit TEST-9)
+        with mock.patch.object(host.app, 'guarded') as guarded:
+            host.request(dict(operation='frame', elapsed=16))
+        self.assertEqual([call.args[:2] for call in guarded.call_args_list],
+                         [('events', host.handle_events), ('tick', host.app.tick), ('render', host.app.render)])
+
+    def test_save_a_copy_hands_swift_the_file_once(self):
+        host = self.host()
+        host.app.copy_out(Path('a') / 'backup.zip')
+        self.assertEqual([host.request(dict(operation='frame', elapsed=16))['export'] for _ in range(2)],
+                         [str(Path('a') / 'backup.zip'), None])
 
     def test_a_memory_warning_lets_the_kept_pictures_go(self):
         """iOS's memory warning reaches the host as `memory` (EXPRuntimeApp.swift); a picture shown again is sent again."""

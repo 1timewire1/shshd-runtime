@@ -937,6 +937,7 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
                         UIApplication.shared.isIdleTimerDisabled = keepAwake
                     }
                     if let picker = result["picker"] as? String { self.pick(picker) }
+                    if let file = result["export"] as? String { self.giveCopy(URL(fileURLWithPath: file)) }
                     if let link = result["open_url"] as? String, let url = URL(string: link) {
                         UIApplication.shared.open(url)
                     }
@@ -1095,6 +1096,14 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
         let types: [UTType] = kind == "library" ? [.folder] : [.item]
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
         picker.allowsMultipleSelection = kind == "episodes" || kind == "apk"
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
+    // Back Up Progress's Save a Copy: iOS asks where the copy goes, and makes it.
+    private func giveCopy(_ file: URL) {
+        pickerKind = nil                        // (nothing comes back in: documentPicker stops there)
+        let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
         picker.delegate = self
         present(picker, animated: true)
     }

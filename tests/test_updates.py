@@ -138,10 +138,10 @@ class ApplicationUpdateTests(unittest.TestCase):
         self.future = Future()
         self.fetcher = Mock(return_value=self.future)
 
-    def app(self):
+    def app(self, **more):
         from exp_runtime.application import Application
         app = Application(audio=False, library_root=self.root / 'libraries',
-                          settings_path=self.root / 'settings.json', update_fetcher=self.fetcher)
+                          settings_path=self.root / 'settings.json', update_fetcher=self.fetcher, **more)
         self.addCleanup(app.close)
         return app
 
@@ -349,8 +349,7 @@ class ApplicationUpdateTests(unittest.TestCase):
 
     def test_androids_offer_opens_the_page_and_leaves_the_app_open(self):
         """Audit PLAT-15 / SYNC-10: it was the iPad's, an OK and "download the new IPA ... on a computer"."""
-        app = self.app()
-        app.can_quit, app.update_page = False, True             # (as platforms/android.Host makes it)
+        app = self.app(can_quit=False, update_page=True)        # (as platforms/android.Host makes it)
         opener = app.url_opener = Mock()
         self.future.set_result(release())
         app.tick(0); app.render()

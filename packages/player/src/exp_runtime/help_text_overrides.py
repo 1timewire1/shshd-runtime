@@ -243,7 +243,7 @@ Saving
 Your place is saved every minute and whenever you leave. Save Progress, in the pause menu, keeps one more save of your own for each episode, and Load Progress goes back to it.
 
 Backups and other devices
-In the main menu, Options' Data Management page has Back Up Progress and Sync Devices, which sends your progress to another device on the same network.~names~ On a phone or tablet, removing the app removes its backups too, so keep a copy somewhere else.
+In the main menu, Options' Data Management page has Back Up Progress and Sync Devices, which sends your progress to another device on the same network.~names~ On a phone or tablet, removing the app removes its backups too, so use Save a Copy after a backup to keep one somewhere else.
 
 If something goes wrong
 Report a Problem, in the pause menu and in Help & About, sends us a picture of the screen, your place in the story and the app's settings and log. You can add a note, and nothing is sent until you press Send.""")

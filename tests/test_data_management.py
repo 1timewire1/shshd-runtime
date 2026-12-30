@@ -565,6 +565,15 @@ class LibraryActionTests(unittest.TestCase):
             with patch.object(Application, 'USER_FOLDER_ROOT', str(root)):
                 app.backed_up((path, manifest))
             self.assertEqual('Removing the app deletes this folder too' in app.shell.notify.call_args.args[1], warned)
+        # (owner, 2026-12-29: there, Save a Copy puts it somewhere that stays)
+        app.shell.confirm, app.copy_out = Mock(), Mock()
+        with patch.object(Application, 'USER_FOLDER_ROOT', str(self.root)):
+            app.backed_up((path, manifest))
+        self.assertEqual((app.shell.confirm.call_args.args[2], app.shell.confirm.call_args.kwargs), ('Save a Copy', dict(decline='OK')))
+        app.shell.confirm.call_args.args[3]()
+        app.copy_out.assert_called_once_with(path)
+        app.backed_up((path, manifest))                             # (a folder that stays: no offer)
+        self.assertEqual(app.shell.confirm.call_count, 1)
         # Newer progress: a save deleted, a name changed.
         app.delete_save('a')
         app.state.names['$USR'] = 'Max'
@@ -583,6 +592,37 @@ class LibraryActionTests(unittest.TestCase):
         labels = [app.backup_label(m) for _, m in app.backups()]
         self.assertEqual(len(labels), 2)
         self.assertTrue(labels[0].endswith('(before restore)'))              # the newer progress, kept
+
+    def test_a_copy_saved_elsewhere_comes_back_through_choose_file(self):
+        import shutil
+        from exp_runtime.content import ContentError
+        app = self.game_backup_app()
+        app.file_picker, app.message, app.job, app.import_target = Mock(), '', None, None
+        app.show_backups()                              # (a fresh install: nothing here, and the page opens all the same)
+        page = app.shell.pause.show_rows.call_args
+        self.assertEqual((page.args[2], page.kwargs['action']), ([], ('restore_file', 'Choose File')))
+        self.assertIn('no backups', page.kwargs['text'])
+        path, _manifest = app.back_up_progress(app.library, app.player_data())
+        away = self.root / 'away'
+        away.mkdir()
+        copy = Path(shutil.move(path, away / path.name))
+        with patch('pygame.key.stop_text_input'):
+            app.choose_backup()
+        app.file_picker.assert_called_once_with('backup')
+        app.import_paths([copy])
+        self.assertEqual(path.read_bytes(), copy.read_bytes())
+        self.assertEqual(len(app.shell.pause.show_rows.call_args.args[2]), 1)
+        self.assertIsNone(app.shell.pause.show_rows.call_args.kwargs['text'])
+        self.assertEqual(app.message, '')
+        app.import_paths([copy])                        # picked as content: it is known for what it is, and not copied again
+        self.assertIn('is a progress backup', app.message)
+        self.assertEqual(len(list(app.backup_folder().iterdir())), 1)
+        other = away / 'episodes.zip'
+        other.write_bytes(b'PK')
+        app.import_target = app.BACKUP
+        with self.assertRaisesRegex(ContentError, 'Choose one progress backup'):
+            app.import_paths([other])
+        self.assertIsNone(app.import_target)
 
     def game_backup_app(self):
         """episode_app with a New Rules episode `n` (a save, a name, a finished mark) and SHS's own progress."""

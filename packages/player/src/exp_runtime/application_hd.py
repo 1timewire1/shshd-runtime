@@ -1111,6 +1111,8 @@ class HdShell:
             self.app.start_back_up()
         elif kind == 'pause_action' and command[1] == 'restore':
             self.app.show_backups()
+        elif kind == 'pause_action' and command[1] == 'restore_file':
+            self.app.choose_backup()
         elif kind == 'pause_action' and command[1] == 'restore_newer':
             self.notify(*self.app.NEWER_BACKUP)
         elif kind == 'pause_action' and command[1].startswith('restore:'):

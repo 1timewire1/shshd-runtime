@@ -196,6 +196,19 @@ class NetTests(unittest.TestCase):
         self.assertEqual(len(left), 1)
         self.assertNotIn(('save',), [command for _, command in game.buttons])
 
+    def test_the_computers_loop_goes_through_the_safety_net(self):
+        # Audit TEST-9: the net had its tests, and none that the loop and the events' delivery use it.
+        called, app = [], self.app
+
+        def guarded(name, work, *args, default=None):
+            called.append((name, work))
+            return default if len(called) < 5 else False
+        with patch.object(app, 'guarded', guarded), patch('exp_runtime.gamepad.Gamepads.start', return_value=None), \
+                patch.object(self.pygame.event, 'get', return_value=[self.pygame.event.Event(self.pygame.USEREVENT)]):
+            app.run()
+        self.assertEqual(called, [('render', app.render), ('events', app.handle_event), ('tick', app.tick), ('render', app.render),
+                                  ('events', app.handle_event)])
+
     def test_the_test_channel_can_stop_a_story(self):
         from exp_runtime.test_channel import Commands
         game, session = self.story()

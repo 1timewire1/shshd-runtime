@@ -353,6 +353,8 @@ class Application:
     report_transport = None # a host's own way to send one (iOS: a call as problem_report.post's), else that
     crash_watch = None      # how the last run ended, and this one's mark (crash_watch.CrashWatch), where the host keeps one
     reports_due = False     # whether the reports kept from another time are still to go out (tick)
+    file_picker = None      # a phone's own file picker: file_picker(kind)
+    copy_out = None         # a phone's way to put a backup somewhere outside the app: copy_out(path) (owner, 2026-12-29)
     data_folder = None      # the app's data folder where a host has its own, else launcher.user_data_directory's
     from_pad = False        # whether the last press was a controller's
 
@@ -1891,9 +1893,56 @@ class Application:
         # (The Decision Trees go too, as Restore's question says: roadmap 9.11, owner 2026-11-19.)
         trees = ', the Decision Trees' if manifest.get('trees') else ''
         trees += ', the mini-game scores' if manifest.get('mini_games') else ''
-        self.shell.notify('Progress Backed Up', f'{count} saved game{"s" if count != 1 else ""} of '
-                          f'{manifest.get("title") or self.title_of(None)}{trees} and the names went to '
-                          f'{self.folder_text(path.parent)}, as "{path.stem}".{self.goes_with_the_app(path)}')
+        text = (f'{count} saved game{"s" if count != 1 else ""} of {manifest.get("title") or self.title_of(None)}{trees} and '
+                f'the names went to {self.folder_text(path.parent)}, as "{path.stem}".{self.goes_with_the_app(path)}')
+        if self.can_copy_out(path):
+            self.shell.confirm('Progress Backed Up', text, 'Save a Copy', lambda: self.copy_out(path), decline='OK')
+        else:
+            self.shell.notify('Progress Backed Up', text)
+
+    def can_copy_out(self, path):
+        """Whether Back Up Progress offers Save a Copy: the host has a way to, and the backup goes with the app (owner,
+        2026-12-29)."""
+        return self.copy_out is not None and bool(self.goes_with_the_app(path))
+
+    BACKUP = 'backup'               # import_target: a file picked with Restore Progress's Choose File
+
+    def choose_backup(self):
+        """Restore Progress's Choose File, on a phone: a copy saved outside the app comes back in."""
+        self.browse(self.BACKUP, self.BACKUP)
+
+    def take_backup(self, path, asked):
+        """A picked .zip that is a backup goes into the backups folder, where Restore Progress lists it; False for any other
+        file. `asked`: picked there (choose_backup), whose page opens again with it."""
+        import shutil
+        from .progress_bundle import BundleError, NewerBundle, read_backup
+        try:
+            read_backup(path)
+        except NewerBundle:
+            pass                                        # (listed too, greyed, with why)
+        except BundleError:
+            return False
+        folder = self.backup_folder()
+        folder.mkdir(parents=True, exist_ok=True)
+        digest, target, number = file_digest(path), folder / path.name, 2
+        while target.exists() and file_digest(target) != digest:
+            target, number = folder / f'{path.stem} ({number}).zip', number + 1
+        if not target.exists():
+            part = target.with_name(f'.{target.name}.part')
+            try:
+                shutil.copyfile(path, part)
+                part.replace(target)
+            finally:
+                part.unlink(missing_ok=True)
+        page = self if self.library is not None else self.app_screens.options if self.app_screens is not None else None
+        if asked and page is not None:
+            page.show_backups()
+            if any(target == held for found in page.find_backups() for held, _manifest in found):
+                return True
+            self.message = 'That backup is of another game. It\'s in Restore Progress there.'
+        else:
+            self.message = 'That file is a progress backup. Restore Progress lists it now, in Options\' Data Management.'
+        return True
 
     @classmethod
     def goes_with_the_app(cls, path):
@@ -1957,13 +2006,22 @@ class Application:
         """Restore Progress: a page of this game's newest backups (RESTORE_ROWS), one row each."""
         backups, newer = self.find_backups()
         backups, newer = backups[:RESTORE_ROWS], newer[:RESTORE_ROWS]
-        if not backups and not newer:
+        if not backups and not newer and self.file_picker is None:
             self.shell.notify('No Backups', f'Back Up Progress makes one, in {self.folder_text(self.backup_folder())}.')
             return
         self.backup_choices = {f'restore:{index}': path for index, (path, _) in enumerate(backups)}
         rows = [(f'restore:{index}', self.backup_label(manifest, whole_marked=True))
                 for index, (_, manifest) in enumerate(backups)] + self.newer_backup_rows(newer)
-        self.shell.pause.show_rows('data:restore', 'Restore Progress', rows, 'data:progress')
+        self.shell.pause.show_rows('data:restore', 'Restore Progress', rows, 'data:progress', **self.restore_page(rows))
+
+    CHOOSE_BACKUP = 'restore_file', 'Choose File'
+
+    def restore_page(self, rows):
+        """What Restore Progress's page has besides its rows, on a phone: Choose File, and a line where there are none."""
+        if self.file_picker is None:
+            return {}
+        return dict(action=self.CHOOSE_BACKUP, text=None if rows else 'There are no backups here yet. Choose File brings in one '
+                                                                      'you saved somewhere else.')
 
     def restore_progress(self, key):
         """A backup's row: asks, backs up the current progress, then restores the backup's."""
@@ -5488,6 +5546,11 @@ class Application:
             return
         paths = [Path(p).expanduser() for p in paths]
         target, self.import_target = self.import_target, None
+        if target == self.BACKUP or len(paths) == 1 and paths[0].suffix.lower() == '.zip':
+            if len(paths) == 1 and self.take_backup(paths[0], target == self.BACKUP):
+                return
+            if target == self.BACKUP:
+                raise ContentError('Choose one progress backup (a .zip that Back Up Progress made).')
         if self.library is None and target == self.SORT_CONTENT:
             self.sort_content(paths)
             return

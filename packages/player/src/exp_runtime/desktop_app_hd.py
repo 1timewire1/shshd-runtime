@@ -451,6 +451,8 @@ class AppOptions:
             self.addon_pages.command(command[1])
         elif kind == 'pause_action' and command[1] == 'restore':
             self.show_backups()
+        elif kind == 'pause_action' and command[1] == 'restore_file':
+            app.choose_backup()
         elif kind == 'pause_action' and command[1] == 'restore_newer':
             self.notice(*app.NEWER_BACKUP)
         elif kind == 'pause_action' and command[1].startswith('restore:'):
@@ -673,8 +675,12 @@ class AppOptions:
             return made
 
         def done(made):
-            self.notice('Progress Backed Up', f'Saved to {app.folder_text(made[0].parent)}, as '
-                        + ' and '.join(f'"{path.stem}"' for path in made) + '.')
+            text = (f'Saved to {app.folder_text(made[0].parent)}, as ' + ' and '.join(f'"{path.stem}"' for path in made) + '.'
+                    + app.goes_with_the_app(made[0]))
+            if len(made) == 1 and app.can_copy_out(made[0]):
+                self.ask = ('Progress Backed Up', text, ('OK', 'Save a Copy'), (None, lambda: app.copy_out(made[0])))
+            else:
+                self.notice('Progress Backed Up', text)
         app.start_data_job('Backing up progress', job, done)
 
     def backups(self):
@@ -703,13 +709,13 @@ class AppOptions:
         from .application import RESTORE_ROWS
         backups, newer = self.find_backups()
         backups, newer = backups[:RESTORE_ROWS], newer[:RESTORE_ROWS]
-        if not backups and not newer:
+        if not backups and not newer and self.app.file_picker is None:
             self.notice('No Backups', f'Back Up Progress makes one, in {self.app.folder_text(self.app.backup_folder())}.')
             return
         self.restore_choices = {f'restore:{index}': item for index, item in enumerate(backups)}
         rows = [(key, self.backup_label(manifest)) for key, (_, manifest) in self.restore_choices.items()]
         rows += self.app.newer_backup_rows(newer)
-        self.menu.show_rows('data:restore', 'Restore Progress', rows, 'data:progress')
+        self.menu.show_rows('data:restore', 'Restore Progress', rows, 'data:progress', **self.app.restore_page(rows))
 
     def restore_backup(self, key):
         """A backup's row: each game it holds that has a library here is backed up as it is now, then restored."""

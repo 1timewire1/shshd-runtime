@@ -96,6 +96,7 @@ def font_finder(directories):
 
 class Host:
     REQUEST = 4107
+    COPY_REQUEST = 4108             # Android's page that asks where a backup's copy goes (give_copy)
     LIFECYCLE = frozenset()     # the window and app events (pygame's), filled in once pygame is imported (__init__)
     TOUCH = frozenset()         # the finger events: they only feed the pinch, never act, so never dropped either
 
@@ -164,6 +165,7 @@ class Host:
                                settings_path=self.root / 'settings.json', url_opener=self.open_url,
                                can_quit=False, update_page=True)
         self.app.crash_watch = self.crash_watch
+        self.app.copy_out = self.give_copy
         self.app.fixed_window = True    # the window is the screen: the side panels never widen it
         self.app.finger_input = self.finger     # (the test channel's scripted pinch: test_channel.py `pinch`)
         activity.bind(on_activity_result=self.on_result)
@@ -193,11 +195,44 @@ class Host:
             self.pending = False
             self.app.message = f'Could not open Android file picker: {error}'
 
+    copying_out = None                  # the backup Android's page is asking about
+
+    def give_copy(self, path):
+        """Back Up Progress's Save a Copy: Android asks where the file goes (Downloads, a card, a cloud folder), which needs no
+        permission; the app's own folder goes with the app (owner, 2026-12-29)."""
+        if self.pending:
+            return
+        self.pending, self.copying_out = True, Path(path)
+        try:
+            intent = self.intent(self.intent.ACTION_CREATE_DOCUMENT)
+            intent.addCategory(self.intent.CATEGORY_OPENABLE)
+            intent.setType('application/zip')
+            intent.putExtra(self.intent.EXTRA_TITLE, self.copying_out.name)
+            self.activity.startActivityForResult(intent, self.COPY_REQUEST)
+        except Exception as error:                      # noqa: BLE001 -- whatever Java raises
+            logging.warning('No page to save a copy with: %s', error)
+            self.pending = False
+            self.app.message = 'This device has no way to save a copy.'
+
+    def write_copy(self, path, uri):
+        try:
+            # (the descriptor is Python's to close)
+            place = self.activity.getContentResolver().openFileDescriptor(self.uri.parse(uri), 'w').detachFd()
+            with open(place, 'wb') as out, open(path, 'rb') as held:
+                shutil.copyfileobj(held, out)
+            self.results.put(('copied out', None))
+        except Exception as error:                      # noqa: BLE001 -- Java's and Python's
+            logging.warning('The copy was not saved: %s', error)
+            self.results.put(('not copied out', None))
+
     def on_result(self, request, result, data):
-        if request != self.REQUEST or self.closed:
+        if request not in (self.REQUEST, self.COPY_REQUEST) or self.closed:
             return
         if result != -1 or data is None:
             self.results.put(('cancel', None))
+            return
+        if request == self.COPY_REQUEST:
+            self.copier.submit(self.write_copy, self.copying_out, str(data.getData().toString()))
             return
         # Read Java Intent while the callback owns it; copy on a worker.
         try:
@@ -265,9 +300,25 @@ class Host:
         self.pending = False
         if kind == 'error':
             self.app.message = f'Could not read selected files: {value}'
+        elif kind == 'copied out':
+            self.app.message = 'The copy was saved. To bring it back, use Choose File in Restore Progress.'
+        elif kind == 'not copied out':
+            self.app.message = 'The copy couldn\'t be saved there. Try another place.'
         elif kind == 'paths':
             self.imported = value
             self.app._attempt(lambda: self.app.import_paths(value))
+
+    awake = False                       # whether the screen is held on (stay_awake)
+
+    def stay_awake(self):
+        """The phone doesn't lock itself while the app copies, imports, prepares or syncs, as the iPad's host has it (owner,
+        2026-12-29): locked, it stopped the Sync. SDL holds the screen on through its own window."""
+        import pygame
+        sync = getattr(self.app, 'sync', None)
+        awake = bool(self.app.busy or (sync is not None and sync.session is not None))
+        if awake != self.awake:
+            self.awake = awake
+            pygame.display.set_allow_screensaver(not awake)
 
     def panels_orientation(self, elapsed):
         """The side panels want landscape (the screen's width holds them beside the game): turning them on in portrait
@@ -404,6 +455,10 @@ class Host:
         if event.type in (pygame.APP_WILLENTERFOREGROUND, pygame.APP_DIDENTERFOREGROUND):
             if event.type == pygame.APP_DIDENTERFOREGROUND:
                 self.active(True)
+            return True
+        if event.type == getattr(pygame, 'APP_LOWMEMORY', None):
+            logging.warning('Android memory warning: the kept pictures are let go')
+            self.app.guarded('memory', self.app.release_memory)
             return True
         if event.type in (pygame.FINGERDOWN, pygame.FINGERMOTION, pygame.FINGERUP):
             self.finger(event)
@@ -575,6 +630,7 @@ class Host:
                 if self.app.skip_elapsed:           # Application.run's: the picker's Continue, a long load
                     elapsed, self.app.skip_elapsed = 0, False
                 self.app.guarded('files', self.poll)
+                self.stay_awake()
                 self.resize()
                 was_active = self.app.active
                 token = self.app.input_token()

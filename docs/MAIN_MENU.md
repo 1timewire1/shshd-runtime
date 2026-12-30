@@ -1006,6 +1006,10 @@ game's episodes, or SHS's or CoD's own (not their add-on games'); `data_scope.ga
   older app refuses) and **Restore Progress** lists the game's backups and the library's whole ones ("whole library"),
   restoring only the game's part of either (`progress_bundle.restore_part`, `Application.restore_player_part`).
   Mini-game scores and replays go too, and with Sync, while Mini-Games is on ([MINIGAMES.md](MINIGAMES.md) 10).
+- **A copy outside the app** (owner, 2026-12-29). On a phone or tablet the Backups folder goes with the app, so the notice
+  after a backup offers **Save a Copy**, where the system asks for the place (Android's "create document" page, iOS's
+  export page), and Restore Progress has **Choose File**, which brings such a copy back into the folder. A backup picked
+  with Add Content is known for what it is and goes there too.
 - **Sync Devices:** sends the game alone (sync protocol 4, the hello's `scope`): its episodes, the add-ons they need,
   its progress and names, and with Options its own settings rather than the shared ones; the receiver replaces only
   that game's progress.

@@ -117,6 +117,37 @@ class ImportTests(unittest.TestCase):
             host.poll()
             self.assertFalse(directory.exists())
 
+    def test_a_backups_copy_goes_where_the_player_says(self):
+        import os
+        host = self.host()                              # (owner, 2026-12-29: the app's own folder goes with the app)
+        host.pending = False
+        host.intent, host.uri, host.activity = Mock(), Mock(), Mock()
+        host.copier = SimpleNamespace(submit=lambda work, *args: work(*args))
+        held, place = host.staging / 'SHS 2026.zip', host.staging / 'copy.zip'
+        held.write_bytes(b'a backup')
+        host.give_copy(held)
+        host.give_copy(held)                            # (Android's page is up: once)
+        host.activity.startActivityForResult.assert_called_once()
+        host.intent.return_value.putExtra.assert_called_once_with(host.intent.EXTRA_TITLE, 'SHS 2026.zip')
+        opened = host.activity.getContentResolver.return_value.openFileDescriptor.return_value
+        opened.detachFd.side_effect = lambda: os.open(place, os.O_WRONLY | os.O_CREAT | getattr(os, 'O_BINARY', 0))
+        host.on_result(Host.COPY_REQUEST, -1, Mock())
+        host.poll()
+        self.assertEqual((place.read_bytes(), host.pending), (b'a backup', False))
+        self.assertIn('The copy was saved', host.app.message)
+        host.app.import_paths.assert_not_called()
+        opened.detachFd.side_effect = OSError('full')
+        host.give_copy(held)
+        with self.assertLogs(level='WARNING'):
+            host.on_result(Host.COPY_REQUEST, -1, Mock())
+        host.poll()
+        self.assertIn("couldn't be saved", host.app.message)
+        host.app.message = ''
+        host.give_copy(held)
+        host.on_result(Host.COPY_REQUEST, 0, None)      # Back
+        host.poll()
+        self.assertEqual((host.pending, host.app.message), (False, ''))
+
     def test_provider_error_is_visible_and_picker_can_be_retried(self):
         host = self.host()
         host.results.put(('error', 'document unavailable'))
@@ -333,7 +364,7 @@ class PinchTests(unittest.TestCase):
         self.assertTrue(host.pinching)
 
 
-class LinkTests(unittest.TestCase):
+class StoryLinkTests(unittest.TestCase):
     def test_a_storys_link_goes_to_the_host(self):
         """A script link (a novel's "Yes, please!") and the Faceplace wall's open through the app's opener (the
         Android host's ACTION_VIEW intent): Python's webbrowser has no Android browser."""
@@ -341,6 +372,72 @@ class LinkTests(unittest.TestCase):
         opened = []
         Desktop._open_link(SimpleNamespace(url_opener=opened.append), 'https://example.com/story')
         self.assertEqual(opened, ['https://example.com/story'])
+
+
+class LoopTests(unittest.TestCase):
+    """The host's own loop (audit TEST-9, TEST-23; decision 15), a few frames of it."""
+
+    def frames(self, app, count=1):
+        import pygame
+        host = Host.__new__(Host)
+        host.app, host.closed, host.crash_watch, host.staging = app, False, Mock(), Path('no such folder')
+        host.resize, host.poll, host.panels_orientation = Mock(), Mock(), Mock()
+        host.event = Mock(return_value=True)
+        host.activity_api, host.copier, host.on_result = Mock(), Mock(), None
+        turns = iter(range(count))
+        app.deliver = Mock(side_effect=lambda *a, **k: next(turns, None) is not None)
+        with patch('exp_runtime.gamepad.Gamepads.start', return_value=None), patch.object(pygame.event, 'get', return_value=[]):
+            host.run()
+        return host
+
+    def app(self, **more):
+        called = []
+        return SimpleNamespace(**dict(
+            dict(active=True, skip_elapsed=False, test_channel=None, busy=False, sync=None, called=called, tick=Mock(), render=Mock(),
+                 sync_controller=Mock(), close=Mock(), input_token=lambda: 0, guarded=lambda name, work, *args: called.append(name),
+                 _frame_log_place=lambda: ()), **more))
+
+    def test_every_call_goes_through_the_safety_net(self):
+        app = self.app()
+        self.frames(app)
+        self.assertEqual(app.called, ['files', 'tick', 'render', 'files'])
+        app.tick.assert_not_called()
+        app.render.assert_not_called()
+
+    def test_the_screen_is_held_on_only_while_something_runs(self):
+        import pygame
+        app = self.app()
+        states = iter([(False, None), (True, None), (True, None), (False, SimpleNamespace(session=object())),
+                       (False, SimpleNamespace(session=None)), (False, None)])
+        host = Host.__new__(Host)
+        host.app = app
+        with patch.object(pygame.display, 'set_allow_screensaver') as allow:
+            for app.busy, app.sync in states:
+                host.stay_awake()
+        self.assertEqual([call.args for call in allow.call_args_list], [(False,), (True,)])
+
+    def test_the_loop_asks_it_each_frame(self):
+        with patch.object(Host, 'stay_awake') as asked:
+            self.frames(self.app(), 2)
+        self.assertEqual(asked.call_count, 3)
+
+    def test_low_memory_lets_the_kept_pictures_go(self):
+        import pygame
+        host = Host.__new__(Host)                       # (audit WID-3)
+        host.app = SimpleNamespace(guarded=lambda _name, work: work(), release_memory=Mock(), handle_event=Mock())
+        with self.assertLogs(level='WARNING'):
+            self.assertTrue(host.event(pygame.event.Event(pygame.APP_LOWMEMORY)))
+        host.app.release_memory.assert_called_once_with()
+        host.app.handle_event.assert_not_called()
+
+    def test_the_app_is_made_to_open_the_release_page(self):
+        import ast
+        import inspect
+        import textwrap
+        made = [node for node in ast.walk(ast.parse(textwrap.dedent(inspect.getsource(Host.__init__))))
+                if isinstance(node, ast.Call) and getattr(node.func, 'id', '') == 'Application']
+        given = {word.arg: getattr(word.value, 'value', None) for word in made[0].keywords}
+        self.assertEqual((given['update_page'], given['can_quit']), (True, False))
 
 
 class LifecycleTests(unittest.TestCase):
