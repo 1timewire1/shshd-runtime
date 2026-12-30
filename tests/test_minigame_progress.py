@@ -22,21 +22,21 @@ def scope(ids, key='shs/nr'):
 
 
 def setUpModule():
-    mini_games.offer(True)          # (off in the app: mini_games.py)
+    mini_games.offer(None)          # (as the app has them: mini_games.py)
 
 
 def tearDownModule():
-    mini_games.offer(False)
+    mini_games.offer(None)
 
 
 class OffTests(unittest.TestCase):
     def test_while_off_nothing_is_collected_and_what_is_kept_stays(self):
-        """v1.3.0 goes out without Mini-Games (owner, 2026-12-26): its backups are ones v1.2.2 still restores."""
+        """Its backups are then ones v1.2.2 still restores."""
         with tempfile.TemporaryDirectory() as folder:
             with patch.object(minigame_progress, 'ArcadeStore', lambda _folder: SimpleNamespace(games=dict(memory={}))):
                 self.assertEqual(minigame_progress.collect(folder)[0]['endless'], dict(memory={}))
                 mini_games.offer(False)
-                self.addCleanup(mini_games.offer, True)
+                self.addCleanup(mini_games.offer, None)
                 self.assertEqual(minigame_progress.collect(folder), (None, []))
 
 

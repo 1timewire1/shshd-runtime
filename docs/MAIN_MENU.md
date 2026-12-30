@@ -960,8 +960,8 @@ episode's title. A tap starts it, or continues its save, paused as the picker's 
 The row is `HdMenuWindows.up_next` (`Application.offer_up_next`), an action of this player's own (`MenuEngineData.add_action`,
 engine action `UP_NEXT_ACTION`). Without SHS HD there is no end-of-episode window, so no Up Next.
 
-**Mini-Games** (ROADMAP 3.81, owner 2026-12-25; `arcade.py`, `desktop_app_hd.draw_minigames`), **off** since 2026-12-26 and
-left out of v1.3.0 (owner: it needs tuning; `mini_games.py`, [MINIGAMES.md](MINIGAMES.md) 8): a button under All Episodes
+**Mini-Games** (ROADMAP 3.81, owner 2026-12-25; `arcade.py`, `desktop_app_hd.draw_minigames`; off with settings.json's hidden
+`"mini_games": false`, `mini_games.py`, [MINIGAMES.md](MINIGAMES.md) 8): a button under All Episodes
 lists the Endless mini-games ([MINIGAMES.md](MINIGAMES.md) 8), each with its best run and the round one was left on; a game
 whose add-on isn't there says what it needs (Thought Bubbles isn't listed: few have its add-on). They come from SHS's library, which opens for one without counting as SHS
 played (`choose_game(played=False)`: Last Played and the chooser's order stay). A run left partway asks New Run or
@@ -1005,7 +1005,7 @@ game's episodes, or SHS's or CoD's own (not their add-on games'); `data_scope.ga
   backup (named after it; a version 2 bundle whose manifest names the game: `progress_bundle.GAME_VERSION`, which an
   older app refuses) and **Restore Progress** lists the game's backups and the library's whole ones ("whole library"),
   restoring only the game's part of either (`progress_bundle.restore_part`, `Application.restore_player_part`).
-  Mini-game scores and replays go too, and with Sync, while Mini-Games is on ([MINIGAMES.md](MINIGAMES.md) 10).
+  Mini-game scores and replays go too, and with Sync, unless Mini-Games is off ([MINIGAMES.md](MINIGAMES.md) 10).
 - **A copy outside the app** (owner, 2026-12-29). On a phone or tablet the Backups folder goes with the app, so the notice
   after a backup offers **Save a Copy**, where the system asks for the place (Android's "create document" page, iOS's
   export page), and Restore Progress has **Choose File**, which brings such a copy back into the folder. A backup picked

@@ -670,9 +670,9 @@ class ArcadeStore:
 
     def log(self, entry):
         """Add a finished round to LOG (owner, 2026-12-28: real scores to tune the targets by; tools/round_scores.py reads and
-        clears it). Reset Scores, backups and syncs leave it alone. Off with Mini-Games itself, so no tester keeps one. A line
+        clears it). Reset Scores, backups and syncs leave it alone. Only where settings.json asks (mini_games.py). A line
         cut short by the app's death costs that line only: each starts on a new one."""
-        if not mini_games.offered():
+        if not mini_games.logging_rounds:
             return
         entry = dict(time=datetime.now().isoformat(' ', 'seconds'), **entry, **({'channel': True} if mini_games.channel else {}))
         try:

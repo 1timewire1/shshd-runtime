@@ -273,7 +273,7 @@ class MiniGameTests(Temporary):
     def setUp(self):
         super().setUp()
         mini_games.offer(True)
-        self.addCleanup(mini_games.offer, False)
+        self.addCleanup(mini_games.offer, None)
 
     def test_a_wrong_shaped_kept_game_is_dropped_and_the_restore_goes_on(self):
         source = folder(self.root / 'from', a_auto='theirs')

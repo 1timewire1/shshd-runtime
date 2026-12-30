@@ -43,11 +43,11 @@ def pick(session, option):
 
 
 def setUpModule():
-    mini_games.offer(True)          # (off in the app: mini_games.py)
+    mini_games.offer(None)          # (as the app has them: mini_games.py)
 
 
 def tearDownModule():
-    mini_games.offer(False)
+    mini_games.offer(None)
 
 
 class ReplayTests(unittest.TestCase):
@@ -103,7 +103,7 @@ class ReplayTests(unittest.TestCase):
 
     def test_nothing_is_kept_while_mini_games_is_off(self):
         mini_games.offer(False)
-        self.addCleanup(mini_games.offer, True)
+        self.addCleanup(mini_games.offer, None)
         self.assertFalse(self.keeper.look(self.story()))
         self.assertFalse((self.directory / 'replays').exists())
 

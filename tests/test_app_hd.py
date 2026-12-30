@@ -40,12 +40,12 @@ class AppScreenTests(unittest.TestCase):
         return [command for _, command in self.screens.buttons]
 
     def test_each_screen_offers_the_sd_screens_commands(self):
-        # (with the HD chooser's own All Episodes: ROADMAP 3.68)
+        # (with the HD chooser's own All Episodes: ROADMAP 3.68, and Mini-Games: 3.81)
         self.assertEqual(self.commands(app(self.root)), [('choose_game', 'shs'), ('choose_game', 'cod'),
-                                                         ('all_episodes',), ('bulk',), ('options',)])
-        mini_games.offer(True)                          # (off in the app: mini_games.py)
-        self.addCleanup(mini_games.offer, False)
-        self.assertEqual(self.commands(app(self.root))[2:], [('all_episodes',), ('mini_games',), ('bulk',), ('options',)])
+                                                         ('all_episodes',), ('mini_games',), ('bulk',), ('options',)])
+        mini_games.offer(False)                         # (settings.json's hidden switch: mini_games.py)
+        self.addCleanup(mini_games.offer, None)
+        self.assertEqual(self.commands(app(self.root))[2:], [('all_episodes',), ('bulk',), ('options',)])
         self.assertEqual(self.commands(app(self.root, screen='bulk')), [('back',), ('browse', 'bulk')])
         self.assertEqual(self.commands(app(self.root, screen='setup')), [('back',), ('browse', 'apk'),
                                                                          ('browse', 'library')])
@@ -56,12 +56,12 @@ class AppScreenTests(unittest.TestCase):
         from exp_runtime.desktop_app_hd import AppOptions
         options = object.__new__(AppOptions)
         options.app = SimpleNamespace(games_with_libraries=lambda: ['shs', 'cod'])
-        options.back_up()                               # (Mini-Games is left out of v1.3.0: v1.2.3 smoke test)
-        self.assertNotIn('mini-game', options.ask[1])
-        mini_games.offer(True)
-        self.addCleanup(mini_games.offer, False)
         options.back_up()
         self.assertIn('Decision Trees, mini-game scores and names of', options.ask[1])
+        mini_games.offer(False)
+        self.addCleanup(mini_games.offer, None)
+        options.back_up()
+        self.assertNotIn('mini-game', options.ask[1])
 
     def minigames(self, *rows, **values):
         values.setdefault('replay_rows', lambda: [])

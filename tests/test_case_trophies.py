@@ -147,7 +147,7 @@ class SessionTests(unittest.TestCase):
         from exp_runtime import mini_games, replays
         from exp_runtime.application import Application
         from exp_runtime.menu import MenuState
-        self.addCleanup(mini_games.offer, False)
+        self.addCleanup(mini_games.offer, None)
         mini_games.offer(True)
         with tempfile.TemporaryDirectory() as folder, patch('exp_runtime.runtime.claire_round_source', lambda _: source):
             resources = case()

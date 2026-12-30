@@ -148,7 +148,7 @@ class ChooserTests(unittest.TestCase):
     def test_the_choosers_pages_fit_at_every_size_with_a_gap_under_them(self):
         from exp_runtime import mini_games
         self.addCleanup(menu_text.set_size, 'normal')
-        self.addCleanup(mini_games.offer, False)
+        self.addCleanup(mini_games.offer, None)
         mini_games.offer(True)
         for screen in ('games', 'bulk', 'setup'):
             menu_text.set_size('normal')

@@ -208,7 +208,7 @@ LONGEST_WAIT_S = 3600           # `wait`, `run-until`...: an hour (`cancel` ends
 HANG_S = 15                     # the app's thread silent this long: its stacks are written (_watch)
 SLOW_MS = 100
 # `set` switches the open story keeps under another name ({settings key: story attribute}; smoke test, 2026-12-12)
-MINI_GAMES_OFF = 'Mini-Games is off: settings.json\'s "mini_games": true turns it on (mini_games.py)'
+MINI_GAMES_OFF = 'Mini-Games is off: settings.json\'s "mini_games": false (mini_games.py)'
 GAME_SWITCHES = {'side_panels': 'side_panels_enabled'}
 TEXT_KEYS = ('text', 'title', 'prompt', 'speaker', 'options', 'story_photo', 'story_photo_leaving')   # (the sequel's photo: its resource)
 

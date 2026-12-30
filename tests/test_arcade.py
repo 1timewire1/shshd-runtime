@@ -417,7 +417,7 @@ class ApartFromStoriesTests(unittest.TestCase):
 class LogTests(unittest.TestCase):
     def setUp(self):
         self.directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.addCleanup(mini_games.offer, mini_games.offered())
+        self.addCleanup(mini_games.offer, None)
         mini_games.offer(True)
         self.path = self.directory / arcade.LOG
 
@@ -452,10 +452,12 @@ class LogTests(unittest.TestCase):
         import round_scores
         self.assertEqual([one['score'] for one in round_scores.read(self.path.read_text('utf-8'))], [1, 2])
 
-    def test_nothing_is_logged_while_mini_games_are_off(self):
-        mini_games.offer(False)
-        ArcadeStore(self.directory).log(dict(score=1))
-        self.assertFalse(self.path.exists())
+    def test_nothing_is_logged_unless_settings_ask(self):
+        for value in (None, False):
+            mini_games.offer(value)
+            self.assertEqual(mini_games.offered(), value is None)
+            ArcadeStore(self.directory).log(dict(score=1))
+            self.assertFalse(self.path.exists())
 
     def test_a_round_with_the_test_channel_on_is_marked(self):
         with patch.object(mini_games, 'channel', True):

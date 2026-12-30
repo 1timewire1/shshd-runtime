@@ -573,9 +573,9 @@ native decompilations and saved games are excluded from distributable packages.
 
 ## 8. Endless mini-games (shshd-runtime)
 
-**Off by default** (owner, 2026-12-26: they need tuning, so v1.3.0 goes out without them). `mini_games.py` says whether this
-section's games, the next one's replays and their page are offered: `"mini_games": true` in settings.json, which no menu
-shows, turns them on for that work. Off, the chooser has no Mini-Games button, stories keep no games to play again, the
+**On** since 2026-12-30 (owner, for v1.3.0; off from 2026-12-26 until then, for tuning). `mini_games.py` says whether this
+section's games, the next one's replays and their page are offered: `"mini_games": false` in settings.json, which no menu
+shows, turns them off. Off, the chooser has no Mini-Games button, stories keep no games to play again, the
 test channel's `endless` and `replays` say so, and backups and syncs from the device carry no scores. What was kept
 before stays in the library, and a backup or sync that brings some is still taken in.
 
@@ -623,9 +623,9 @@ channel (`endless GAME [new]`).
   '11's Memory for Word Grid" don't apply.
 - **Kept** in the library's `arcade.json`: each game's best run (highest total) and the run left partway, which goes on from
   the start of its round. The page's Reset Scores forgets them all (`ArcadeStore.reset`).
-- **Every round's score** (owner, 2026-12-28; for the tuning, to come out when Mini-Games goes in for everyone) is added to the
-  library's `arcade-log.jsonl`: the game, round, score, target, whether it was reached, and the seed. Only while `mini_games` is
-  on. Reset Scores, backups and restores leave it alone, and a Sync of the whole library carries it; a round with the test channel on is marked.
+- **Every round's score** (owner, 2026-12-28; for the tuning) is added to the
+  library's `arcade-log.jsonl`: the game, round, score, target, whether it was reached, and the seed. Only where settings.json
+  has `"mini_games": true`, so no player's library gathers one. Reset Scores, backups and restores leave it alone, and a Sync of the whole library carries it; a round with the test channel on is marked.
   `tools/round_scores.py` tells the scores a game and round at a time, from a library or a phone (`--adb`), and clears the log
   (`--clear DIRECTORY`, a copy kept there).
 

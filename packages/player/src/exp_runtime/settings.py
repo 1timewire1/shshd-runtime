@@ -59,8 +59,8 @@ class AppSettings:
         # Hidden (2026-11-27, for timing on the g54): how Choice Hints' worker shares the frames (desktop_choice.WORKER_MODES):
         # "touch" (the default) or "frames" (frames first all the time, the worker running only between them).
         self.hint_worker = None
-        # Hidden (owner, 2026-12-26): the chooser's Mini-Games, left out of v1.3.0 (mini_games.py)
-        self.mini_games = False
+        # Hidden: the chooser's Mini-Games (mini_games.py): None is on, False off, True on with every round logged
+        self.mini_games = None
         # Hidden (2026-12-28, for tests): where Report a Problem sends, in place of problem_report.REPORT_ADDRESS; '' nowhere
         self.report_address = None
         self.report_name = ''           # the name Report a Problem last went out with, where the player gave one (this device's alone)
@@ -125,7 +125,8 @@ class AppSettings:
                 setattr(self, key, data[key])
         if type(data.get('test_channel')) is int and 1024 <= data['test_channel'] <= 65535:
             self.test_channel = data['test_channel']
-        self.mini_games = data.get('mini_games') is True
+        if type(data.get('mini_games')) is bool:
+            self.mini_games = data['mini_games']
         address = data.get('report_address')
         if isinstance(address, str) and re.fullmatch(r'(?:http://127\.0\.0\.1(?::\d{1,5})?/?)?', address):     # (this computer's: REP-14)
             self.report_address = address
@@ -246,8 +247,8 @@ class AppSettings:
             values['test_channel'] = self.test_channel      # (hidden: kept as it was)
         if self.hint_worker is not None:
             values['hint_worker'] = self.hint_worker        # (hidden: kept as it was)
-        if self.mini_games:
-            values['mini_games'] = True                     # (hidden: kept as it was)
+        if self.mini_games is not None:
+            values['mini_games'] = self.mini_games          # (hidden: kept as it was)
         if self.report_name:
             values['report_name'] = self.report_name
         if self.report_address is not None:

@@ -6,6 +6,20 @@
 
 - **In This Player**, a page in Surviving High School's and Cause of Death's Help & About: what this player adds to the original
   and where to find it.
+- **Mini-Games** (the game chooser, under All Episodes): play one mini-game on its own, endlessly. Each round asks
+  for a higher score, and the run ends when you miss one. There are eleven:
+  Word Grid; SHS '11's Memory and Reflex; the Xbox 360 prototype's Jewel Puzzle and Diss Practice; New Rules' Rhythm, DJ
+  Fever, Dance Steps and Beat Boxing; High School Story's Thought Bubbles (listed only with its add-on); and the BREW games'
+  Catch. Your best run is kept (Reset Scores forgets them all), and a run you leave picks up at the start of its round. Word
+  Grid needs nothing else, Memory needs SHS HD or the SHS '11 add-on, and the others need their game's add-on. Nothing here
+  touches a story's saves.
+- **Your stories' own mini-games, to play again** (on the Mini-Games page): word quizzes, football games, Claire Hart's
+  rounds, New Rules' rhyming games and the Xbox 360 prototype's Diss Battle, slot machine and leash, by game and episode with
+  your best score. Each is dealt afresh every time, and ends on your score instead of going on with the story. They're kept as
+  a story opens them.
+- **Mini-game scores in backups and Sync**: Back Up Progress and Restore Progress carry the Mini-Games page's scores and
+  games. Sync Devices keeps the better score of the two devices and adds the games the other lacks. A backup that holds
+  them needs this version to restore; syncing with v1.2.2 still works, without them.
 - **Dark Mode** (Options › Display, off by default): Surviving High School's and Cause of Death's own looks on dark
   cards with light text: the menus, lists, windows and game chooser, and in stories the dialogue box, choices, name
   entry, messages, look picker, Decision Tree and Faceplace. The ring round a speaker's portrait goes dark with the

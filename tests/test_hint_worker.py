@@ -106,6 +106,11 @@ class HintWorkerTests(unittest.TestCase):
             settings = AppSettings(path)                    # (the hidden Mini-Games switch, kept the same way)
             settings.set_start_in('games')
             self.assertEqual((settings.mini_games, json.loads(path.read_text(encoding='utf-8'))['mini_games']), (True, True))
+            path.write_text(json.dumps({'version': 1, 'check_for_updates': False}), encoding='utf-8')
+            settings = AppSettings(path)                    # (not there: on, with no log, and nothing is written)
+            settings.set_start_in('games')
+            self.assertIsNone(settings.mini_games)
+            self.assertNotIn('mini_games', json.loads(path.read_text(encoding='utf-8')))
             path.write_text(json.dumps({'version': 1, 'check_for_updates': False, 'hint_worker': 'fast'}), encoding='utf-8')
             self.assertIsNone(AppSettings(path).hint_worker)
 
