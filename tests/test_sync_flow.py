@@ -70,6 +70,48 @@ class SyncFlowTests(unittest.TestCase):
         self.assertEqual(MenuState(library(self.root / 'next', 'cod'), shared=again).music_volume, 20)
         self.assertEqual(state.names['$USR'], 'Sam')
 
+    def test_a_whole_library_sent_keeps_the_saves_of_one_whose_list_was_lost(self):
+        # Audit FXE-1: "Import the game again: your saved games are still here" and a Sync, the other way back, removed them.
+        def folder(name, files):
+            for path, text in files.items():
+                (self.root / name / path).parent.mkdir(parents=True, exist_ok=True)
+                (self.root / name / path).write_text(text)
+            return self.root / name
+
+        def held(place):
+            return {p.relative_to(place).as_posix(): p.read_text() for p in place.rglob('*') if p.is_file()}
+
+        sent = {'library.json': '{}', 'content/a.exp': 'A', 'saves/a.shs-auto.json': 'theirs', 'dtsaves/a/1.json': 'theirs',
+                'player.json': 'theirs', 'favorites.json': 'theirs', 'thumbs/a.png': 'theirs'}
+        host = ReceiveHost(SimpleNamespace(app=app_with(self.root / 'app')))
+        place = folder('app/shs', {'library.json.corrupt': '', 'saves/b.shs-auto.json': 'mine', 'player.json': 'mine',
+                                   'thumbs/b.png': 'mine', 'content/b.exp': 'B'})
+        self.assertIn('own saved games were kept', host.install('shs', folder('sent', sent)))
+        self.assertEqual(held(place), {'library.json': '{}', 'content/a.exp': 'A', 'saves/b.shs-auto.json': 'mine',
+                                       'player.json': 'mine', 'favorites.json': 'theirs', 'thumbs/a.png': 'theirs'})
+        # Without saves of its own, the sent ones; and a deleted library's leftovers go, as before.
+        for name, files in (('two', {'library.json.corrupt': '', 'content/b.exp': 'B'}),
+                            ('three', {'saves/b.shs-auto.json': 'left', 'dtview/b.png': 'left', 'player.json': 'left'})):
+            place = folder(name + '/shs', files)
+            host = ReceiveHost(SimpleNamespace(app=app_with(self.root / name)))
+            self.assertNotIn('kept', host.install('shs', folder(name + '-sent', sent)))
+            self.assertEqual(held(place), sent)
+
+    def test_a_whole_library_cut_short_still_keeps_them_the_next_time(self):
+        place, sent = self.root / 'app/shs', self.root / 'sent'
+        for path in (place / 'saves', sent / 'content'):
+            path.mkdir(parents=True)
+        (place / 'saves/b.shs-auto.json').write_text('mine')
+        (place / 'library.json.corrupt').write_text('')
+        (sent / 'library.json').write_text('{}')
+        host = ReceiveHost(SimpleNamespace(app=app_with(self.root / 'app')))
+        with patch('exp_runtime.sync_flow.shutil.move', side_effect=OSError('full')), self.assertRaises(OSError):
+            host.install('shs', sent)
+        self.assertFalse((place / 'library.json').exists())
+        host.install('shs', sent)
+        self.assertEqual((place / 'saves/b.shs-auto.json').read_text(), 'mine')
+        self.assertFalse((place / 'library.json.corrupt').exists())
+
     def test_a_receivers_row_pressed_again_while_connecting_does_nothing(self):
         flow = SyncFlow.__new__(SyncFlow)
         flow.devices, flow.finder, flow.session = [SimpleNamespace(name='Phone')], None, 'connecting'

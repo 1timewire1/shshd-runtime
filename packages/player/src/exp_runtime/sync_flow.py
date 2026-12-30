@@ -761,6 +761,12 @@ class SendProvider:
         return sum(file.stat().st_size for _, file in self.library_items(game))
 
 
+# What a player did in a library, in its folder: the saves with what goes by them, and the files that stand alone.
+SAVE_PARTS = ('saves', 'dtsaves', 'dtview', 'dtview_tree.json')
+OWN_PARTS = ('player.json', 'player.json.corrupt', 'player.json.newer', 'favorites.json', 'favorites.json.corrupt', 'library_id.json',
+             'arcade.json', 'arcade.json.corrupt', 'arcade-log.jsonl', 'replays')
+
+
 class ReceiveHost:
     """What the receiver does with a sync (lan_sync.ReceiveSession's host)."""
 
@@ -922,7 +928,8 @@ class ReceiveHost:
 
     def install(self, game, folder):
         """A whole library sent: its parts moved where this game's library belongs (library.json last, so one cut
-        short is never a library the app would open)."""
+        short is never a library the app would open). Where this game's own list was lost (content.read_manifest), what the
+        player did here stays, as the app said it would (audit FXE-1): their saves, or the sent ones where there are none."""
         from .application import LIBRARY_PARTS
         target = self.app.library_path(game)
         if (target / 'library.json').is_file():
@@ -930,7 +937,16 @@ class ReceiveHost:
         if not (folder / 'library.json').is_file():
             raise OSError(f'The {GAMES[game].TITLE} library sent has no library.json.')
         target.mkdir(parents=True, exist_ok=True)
-        for name in sorted(LIBRARY_PARTS, key=lambda name: name == 'library.json'):
+        lost = target / 'library.json.corrupt'
+        kept = {name for name in OWN_PARTS if (target / name).is_file()} if lost.is_file() else set()
+        saves = lost.is_file() and any((target / name).is_file() or any((target / name).glob('**/*.*')) for name in SAVE_PARTS)
+        if saves:
+            kept.update(SAVE_PARTS)                 # (all of them together: a story's tree and Undo belong to its save)
+        # (the mark of the lost list goes last of all: one cut short keeps the saves the next time too)
+        for name in sorted(LIBRARY_PARTS, key=lambda name: ('library.json', lost.name).index(name)
+                           if name in ('library.json', lost.name) else -1):
+            if name in kept:
+                continue
             source, place = folder / name, target / name
             if place.is_dir():
                 shutil.rmtree(place)            # a deleted library's leftovers (its previews would be another's)
@@ -938,4 +954,5 @@ class ReceiveHost:
                 place.unlink()
             if source.exists():
                 shutil.move(str(source), str(place))
-        return f'The whole {GAMES[game].TITLE} library was copied.'
+        return (f'The whole {GAMES[game].TITLE} library was copied.'
+                + (" This device's own saved games were kept. Sync again to add the other device's." if saves else ''))

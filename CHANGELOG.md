@@ -114,7 +114,7 @@
 ### Fixed
 
 - A damaged list of episodes (`library.json`) no longer loses the library: the app opens the copy kept from before the last
-  change, and with neither, importing the game again keeps its saved games.
+  change, and with neither, importing the game again, or getting it whole through a Sync, keeps its saved games.
 - Continue opens the latest save even where the device's clock was changed.
 - A saved game on a line that Bonus Scenes or Skip Promos leaves out opens again.
 - After Skip Ahead or a warp, a tap counts at once with Limited Animations on, and a mini-game waits for its picture.
