@@ -1,6 +1,6 @@
 {
   "card": "ch:bg_romance_int_dance_studio_neutral",
-  "revision": 1,
+  "revision": 2,
   "about": "In Step (Guests batch G2, 2026-12-05): Logan, star of Payton's hip hop class, invites you to an underground dance battle, shows you Groove Squad's warehouse home and its roof, and turns up dancing in your quad on his first day at your school (the joined recruit scene, bridged as his enrollment). The class in the dance studio, the battle in an underground club, Groove Squad's warehouse as in his dates. The store notes about his free date are cut. Placed after ch. 10 (prim_0010_fair): his first day ends with Professor Edwin, met at the Science Fair, as a teacher at your school; The Dance Battle (date_0032_dance) is placed there for the same reason.",
   "place": "prim_0010_fair",
   "scenes": {
@@ -14,11 +14,11 @@
       "bg": "ch:bg_romance_int_dance_studio_neutral", "music": "music_romance_romcom",
       "lines": {
         "8": {"bg": "city/night", "music": "music_romance_tense_electronic"},
-        "12": {"bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_electronic_dance_party"}
+        "12": {"bg": "ch:bg_ill_int_warehouse_party_shipyard_night", "music": "music_romance_electronic_dance_party"}
       }
     },
     "intro_upsell_0019_logan_2": {
-      "bg": "ch:bg_romance_int_bar_live_music_underground_moody_night", "music": "music_romance_electronic_dance_party"
+      "bg": "ch:bg_ill_int_warehouse_party_shipyard_night", "music": "music_romance_electronic_dance_party"
     },
     "outro_upsell_0019_logan_2": {
       "bg": "city/night", "music": "music_romance_indie_upbeat",

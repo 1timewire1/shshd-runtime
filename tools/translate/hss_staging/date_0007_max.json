@@ -1,6 +1,6 @@
 {
-  "card": "ch:bgz_romance_ext_frat_backyard_pool_day",
-  "revision": 1,
+  "card": "ch:bg_romance_ext_pool_zeta_house_day",
+  "revision": 2,
   "about": "The Bad Boy (Dates batch D2, 2026-12-05): Max Warren talks you into one date; a gift at Bergdorf Goodman, a bowling grudge match against your friends, Mia's pool party where he throws a freshman in the pool, his disappearance, and the flowers he went out to buy.",
   "scenes": {
     "inter_preview": {
@@ -36,7 +36,7 @@
     "intro_date_0007_max_4": {
       "bg": "mansion", "music": "music_romance_upbeat",
       "lines": {
-        "9": {"bg": "pool_outdoor"}
+        "9": {"bg": "ch:bg_romance_ext_pool_zeta_house_day"}
       }
     },
     "outro_date_0007_max_4": {

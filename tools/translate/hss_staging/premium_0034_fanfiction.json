@@ -1,6 +1,6 @@
 {
   "card": "ch:bg_fantasy_int_workshop_steampunk_neutral",
-  "revision": 1,
+  "revision": 2,
   "about": "Nishan's Fanfiction (Events batch P2, 2026-12-05): on the quad you help Nishan finish his fanfiction about the school: Agent Nishan, Baron von Max and Baroness Kara, StarSailor Payton, Captain Julian, Ice Queen Mia and SakuraBot; Sakura rewrites her chapter, the two fall out over who saves the day, make up, and read the revised finale to your friends.",
   "scenes": {
     "inter_preview": {
@@ -74,14 +74,14 @@
     "intro_premium_0034_fanfiction_6": {
       "bg": "quad", "music": "music_romance_friendly",
       "lines": {
-        "12": {"bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_romance_tense_brewing"},
+        "12": {"bg": "ch:bg_ill_int_castle_great_hall_thrones_night", "music": "music_romance_tense_brewing"},
         "13": {"bg": "quad", "music": "music_romance_comedy_mischief"}
       }
     },
     "outro_premium_0034_fanfiction_6": {
       "bg": "quad",
       "lines": {
-        "2": {"bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_romance_tense_action"},
+        "2": {"bg": "ch:bg_ill_int_castle_great_hall_thrones_night", "music": "music_romance_tense_action"},
         "43": {"bg": "quad", "music": "music_romance_drama"}
       }
     },
@@ -99,7 +99,7 @@
       "bg": "quad", "music": "music_romance_friendly",
       "narration": ["Nishan prints a few copies, and your friends gather on the quad for the reading."],
       "lines": {
-        "1": {"bg": "ch:bgz_reg_modern_int_hall_grand_neutral", "music": "music_romance_tense_action"},
+        "1": {"bg": "ch:bg_ill_int_castle_great_hall_thrones_night", "music": "music_romance_tense_action"},
         "29": {"music": "music_adventure_exciting"},
         "30": {"bg": "quad", "music": "music_romance_cheerful"}
       }

@@ -1,6 +1,6 @@
 {
   "card": "ch:bgz_romance_ext_junkyard_cars_old_day",
-  "revision": 1,
+  "revision": 2,
   "about": "Missing in Action (batch 5, 2026-12-05): no word from Koh, Mia's anger, the search from the Rebel Hangout, the junkyard and Wes walking out, the pawn shop, tailing Koh to a foreclosed house, and the truth about her grandma.",
   "scenes": {
     "intro_prim_0047_1": {
@@ -49,11 +49,11 @@
       }
     },
     "inter_prim_0047_5": {
-      "bg": "car/night", "music": "music_romance_tense_action",
+      "bg": "ch:bg_ill_int_car_sports_city_night", "music": "music_romance_tense_action",
       "after": ["A few streets later, Koh's motorcycle is right there ahead of you."]
     },
     "outro_prim_0047_5": {
-      "bg": "car/night", "music": "music_romance_tense_action",
+      "bg": "ch:bg_ill_int_car_sports_city_night", "music": "music_romance_tense_action",
       "lines": {
         "2": {"bg": "house/night", "music": "music_romance_tense_brewing"}
       }

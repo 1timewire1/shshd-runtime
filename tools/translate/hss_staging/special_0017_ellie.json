@@ -1,6 +1,6 @@
 {
-  "card": "ch:bg_ill_ext_stadium_gfu_gameday_day",
-  "revision": 1,
+  "card": "ch:bg_ill_int_arena_nationals_floor_day",
+  "revision": 2,
   "about": "Here to Cheer (Guests batch G1, 2026-12-05): you and your friends help Ellie film her audition for the regional Mascot Cheer-Off (a mascot makeover, a paint-splatter cheer, a football-team pyramid and a big finale); she makes it in and thanks you all from the stadium jumbotron.",
   "scenes": {
     "outro_special_0017_ellie_1": {
@@ -48,10 +48,10 @@
       }
     },
     "intro_special_0017_ellie_6": {
-      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_adventure_exciting"
+      "bg": "ch:bg_ill_int_arena_nationals_floor_day", "music": "music_adventure_exciting"
     },
     "outro_special_0017_ellie_6": {
-      "bg": "ch:bg_ill_ext_stadium_gfu_gameday_day", "music": "music_romance_sentimental",
+      "bg": "ch:bg_ill_int_arena_nationals_floor_day", "music": "music_romance_sentimental",
       "lines": {
         "14": {"music": "music_romance_action_fun"},
         "17": {"music": "music_romance_friendly"}

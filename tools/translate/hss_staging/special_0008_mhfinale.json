@@ -1,6 +1,6 @@
 {
   "card": "ch:bgz_horror_ext_castle_gothic_night",
-  "revision": 1,
+  "revision": 2,
   "about": "A Monster High Halloween (Guests batch G3, 2026-12-05): when Clawd breaks up with Draculaura by text, you and a search party drive to Monster High's Halloween Festival; Max steals the diary and gets scared off, the trail of heartbreak leads to Cyrus, two classmates lend Clara and Cyrus their voices, the curse lifts, and the festival runs till moonset. The closing thanks, charity note and teaser are cut.",
   "scenes": {
     "outro_special_0008_mhfinale_1": {
@@ -20,7 +20,9 @@
       "bg": "ch:bgz_horror_ext_castle_gothic_night", "music": "music_horror_mellow",
       "lines": {
         "8": {"bg": "ch:bgz_romance_int_hallway_school_campus_gothic_day"},
-        "19": {"music": "music_romance_hijinks"}
+        "19": {"music": "music_romance_hijinks"},
+        "21": {"bg": "ch:bg_ill_int_closet_storage_utility_neutral"},
+        "26": {"bg": "ch:bgz_romance_int_hallway_school_campus_gothic_day"}
       }
     },
     "intro_special_0008_mhfinale_3": {

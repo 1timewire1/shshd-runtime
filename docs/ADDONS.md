@@ -934,7 +934,7 @@ the unofficial-project notice, the runtime links and the parent game's special t
 place of a paragraph `~ours~`), and this player's version, the upstream runtime's and the licence line at the end. The pages
 themselves are the original games' text, so they're written outside the project and packed by
 `tools/translate/addon_help_pages.py` (each add-on builder includes them when they're on hand). They ride in shsbrew
-(`brew07`, `brew08`), shsnr, shs11, shsx360, shshw, shshss (`hss`, revision 41), and in Claire Hart's rounds add-ons (`chc`, `ch2`). In the Creator,
+(`brew07`, `brew08`), shsnr, shs11, shsx360, shshw, shshss (`hss`, revision 42), and in Claire Hart's rounds add-ons (`chc`, `ch2`). In the Creator,
 an add-on's **Help** page writes its own game's (under its game key: the Title Screen Look's, which the add-on window
 makes the add-on's id), with drafts to start from ([CREATOR.md](CREATOR.md#making-an-add-on)). They show only for an
 add-on game, one with a picker icon and a Title Screen Look.

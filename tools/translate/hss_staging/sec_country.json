@@ -1,13 +1,13 @@
 {
   "card": "ch:bgz_romance_ext_carnival_school_day",
-  "revision": 1,
+  "revision": 2,
   "about": "Grillin' 'n' Chillin' (Cliques batch C3, 2026-12-05): the Nerd Hangout, the drive to the county fair, the fairground, pig pens and bull ride, the grilling contest, the woods, and the river.",
   "scenes": {
     "outro_sec_country_1": {
       "bg": "computer_lab", "music": "music_romance_friendly"
     },
     "intro_sec_country_2": {
-      "bg": "car", "music": "music_romance_upbeat"
+      "bg": "ch:bg_ill_int_vehicle_truck_cruz_day", "music": "music_romance_upbeat"
     },
     "outro_sec_country_2": {
       "bg": "fair", "music": "music_romance_upbeat"

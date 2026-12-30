@@ -1,6 +1,6 @@
 {
-  "card": "ch:bgz_romance_int_restaurant_family_neutral",
-  "revision": 1,
+  "card": "ch:bg_ill_int_club_velvet_doll_house_neutral",
+  "revision": 2,
   "about": "All That Jazz (Cliques batch C4, 2026-12-05): Ezra's new trumpet prodigy slips away after rehearsals; you and Ezra tail them to the Blue Mile and find a jazz player hiding it from parents set on a classical conservatory; a jam in the Musician Hangout, the recital, the Vivaldi solo that turns into jazz, and the parents' answer to the scout.",
   "scenes": {
     "intro_sec_jazz_club_1": {
@@ -13,20 +13,20 @@
       "bg": "quad", "music": "music_romance_comedy_mischief",
       "lines": {
         "10": {"bg": "street"},
-        "13": {"bg": "ch:bgz_romance_int_restaurant_family_neutral", "music": "music_crime_chill_long"}
+        "13": {"bg": "ch:bg_ill_int_club_velvet_doll_house_neutral", "music": "music_crime_chill_long"}
       }
     },
     "intro_sec_jazz_club_2": {
-      "bg": "ch:bgz_romance_int_restaurant_family_neutral", "music": "music_crime_chill_long"
+      "bg": "ch:bg_ill_int_club_velvet_doll_house_neutral", "music": "music_crime_chill_long"
     },
     "outro_sec_jazz_club_2": {
-      "bg": "ch:bgz_romance_int_restaurant_family_neutral", "music": "music_romance_thoughtful",
+      "bg": "ch:bg_ill_int_club_velvet_doll_house_neutral", "music": "music_romance_thoughtful",
       "lines": {
         "14": {"fix": {"E.Z..": "E.Z."}}
       }
     },
     "outro_sec_jazz_club_3": {
-      "bg": "ch:bgz_romance_int_restaurant_family_neutral", "music": "music_crime_chill_long",
+      "bg": "ch:bg_ill_int_club_velvet_doll_house_neutral", "music": "music_crime_chill_long",
       "lines": {
         "10": {"bg": "street/night", "music": "music_romance_thoughtful"},
         "15": {"music": "music_romance_adventurous"}

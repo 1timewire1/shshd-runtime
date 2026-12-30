@@ -1,6 +1,6 @@
 {
   "card": "ch:bgz_romance_int_saloon_western_neutral",
-  "revision": 1,
+  "revision": 2,
   "about": "Cross My Heart (Dates batch D3, 2026-12-05): Hannah flirts over horseshoes at a tailgate, then chicken and waffles and line dancing at Stampede, BB shooting at her ranch, freeing a foal from a barbed wire fence, and Hannah's song in the bed of her truck.",
   "scenes": {
     "inter_preview": {
@@ -37,10 +37,10 @@
       }
     },
     "inter_shoot": {
-      "bg": "farm/sunset", "music": "music_romance_adventurous"
+      "bg": "ch:bg_ill_ext_ranch_harlan_yard_day", "music": "music_romance_adventurous"
     },
     "outro_date_0021_hannah_4": {
-      "bg": "farm/sunset", "music": "music_romance_adventurous",
+      "bg": "ch:bg_ill_ext_ranch_harlan_yard_day", "music": "music_romance_adventurous",
       "lines": {
         "15": {"music": "music_romance_sentimental"},
         "25": {"bg": "stable/sunset", "music": "music_romance_tense_new"}
@@ -54,11 +54,11 @@
       "lines": {
         "12": {"music": "music_romance_thoughtful"},
         "23": {"bg": "stable/night", "music": "music_romance_sentimental"},
-        "28": {"bg": "farm/night"}
+        "28": {"bg": "ch:bg_ill_ext_ranch_harlan_yard_night"}
       }
     },
     "outro_date_0021_hannah_6": {
-      "bg": "farm/night", "music": "music_romance_sentimental",
+      "bg": "ch:bg_ill_ext_ranch_harlan_yard_night", "music": "music_romance_sentimental",
       "lines": {
         "14": {"fix": {"case.... thanks": "case... thanks"}}
       }

@@ -1,6 +1,6 @@
 {
   "card": "ch:bgz_romance_ext_castle_french_day",
-  "revision": 1,
+  "revision": 2,
   "about": "Happily Ever After (Events batch P2, 2026-12-05): dozing off over a Brothers Grimm essay before the school dance, you dream a fairy tale: fairy godmother Payton, a pumpkin carriage, the highwayman Weston Hood, Nishan's beanstalk and the giants, Princess Mia and her dragon Sakura, Prince Julian's ball and a dance at midnight, then wake in the library.",
   "scenes": {
     "inter_preview": {
@@ -70,12 +70,12 @@
     "intro_premium_0087_happily_5": {
       "bg": "castle/night", "music": "music_romance_adventurous",
       "lines": {
-        "4":{"bg": "ch:bgz_historical_int_ballroom_beautiful_night", "music": "music_romance_cheerful"},
+        "4":{"bg": "ch:bg_ill_int_castle_great_hall_ball_dressed_night", "music": "music_romance_cheerful"},
         "9": {"music": "music_romance_tense_brewing"}
       }
     },
     "outro_premium_0087_happily_5": {
-      "bg": "ch:bgz_historical_int_ballroom_beautiful_night", "music": "music_romance_tense_brewing",
+      "bg": "ch:bg_ill_int_castle_great_hall_ball_dressed_night", "music": "music_romance_tense_brewing",
       "lines": {
         "28": {"music": "music_romance_cheerful"},
         "32": {"music": "music_romance_friendly"},
@@ -83,10 +83,10 @@
       }
     },
     "intro_premium_0087_happily_6": {
-      "bg": "ch:bgz_historical_int_ballroom_beautiful_night", "music": "music_romance_romcom"
+      "bg": "ch:bg_ill_int_castle_great_hall_ball_dressed_night", "music": "music_romance_romcom"
     },
     "outro_premium_0087_happily_6": {
-      "bg": "ch:bgz_historical_int_ballroom_beautiful_night", "music": "music_romance_sentimental",
+      "bg": "ch:bg_ill_int_castle_great_hall_ball_dressed_night", "music": "music_romance_sentimental",
       "lines": {
         "30": {"bg": "library", "music": "music_romance_cheerful"}
       }

@@ -386,7 +386,26 @@ ADDON_BACKGROUNDS = ('ch:bgz_romance_int_plane_charter_neutral', 'ch:bgz_romance
                      'ch:bgz_romance_ext_football_field_night',
                      'ch:bgz_romance_int_kitchen_professional_bakery_empty_neutral',
                      'ch:bg_ill_int_hallway_business_doors_fancy_neutral',
-                     'ch:bgz_romance_int_restaurant_highrise_day')
+                     'ch:bgz_romance_int_restaurant_highrise_day',
+                     # revision 42 (Choices' pictures since 2026-12-05; owner, 2026-12-30): a tabletop game (The Friend
+                     # Test), castle halls (Nishan's Fanfiction, Happily Ever After, Love Games), a pickup's cab, Hannah's
+                     # ranch house by day and night, a janitor's closet (A Monster High Halloween), a dance battle's crowd
+                     # (In Step), a jazz club (All That Jazz), a cheer arena (Here to Cheer), the Warrens' pool (The Bad
+                     # Boy), a hospital's entrance (Mia's Story), a car on a city street (Missing in Action)
+                     'ch:bg_ill_int_penthouse_game_room_night',
+                     'ch:bg_ill_int_castle_great_hall_thrones_night',
+                     'ch:bg_ill_int_castle_great_hall_ball_dressed_night',
+                     'ch:bg_ill_int_castle_corridor_stone_arched_day',
+                     'ch:bg_ill_int_vehicle_truck_cruz_day',
+                     'ch:bg_ill_ext_ranch_harlan_yard_day',
+                     'ch:bg_ill_ext_ranch_harlan_yard_night',
+                     'ch:bg_ill_int_closet_storage_utility_neutral',
+                     'ch:bg_ill_int_warehouse_party_shipyard_night',
+                     'ch:bg_ill_int_club_velvet_doll_house_neutral',
+                     'ch:bg_ill_int_arena_nationals_floor_day',
+                     'ch:bg_romance_ext_pool_zeta_house_day',
+                     'ch:bg_ill_ext_hospital_entrance_night',
+                     'ch:bg_ill_int_car_sports_city_night')
 ADDON_BG_BASE = 28000
 # The add-on's background ids: the first 400 from 28000, then (2026-12-05, the story premiums) on from 28500, past the
 # music (hss_music: 28400 on). A picture keeps its id once given, as its place in ADDON_BACKGROUNDS does.

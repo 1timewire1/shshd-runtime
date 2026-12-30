@@ -1,6 +1,6 @@
 {
-  "card": "ch:bg_romance_int_car_highway_day",
-  "revision": 1,
+  "card": "ch:bg_ill_int_vehicle_truck_cruz_day",
+  "revision": 2,
   "about": "Extra Credit 9 (Extras, 2026-12-05): Payton helps Kallie pack for the camping trip at her house and warns her about Connor; next morning Connor picks you, Kallie and Julian up at school with Sterling the dog, and you play 'Kallie words' I Spy on the drive up the mountain.",
   "scenes": {
     "script_challenge_09_intro": {
@@ -15,7 +15,7 @@
       "bg": "school_front", "music": "music_adventure_exciting",
       "lines": {
         "9": {"music": "music_romance_hijinks"},
-        "28": {"bg": "car", "music": "music_adventure_chill"},
+        "28": {"bg": "ch:bg_ill_int_vehicle_truck_cruz_day", "music": "music_adventure_chill"},
         "36": {"music": "music_romance_upbeat"},
         "64": {"music": "music_romance_thoughtful"},
         "75": {"music": "music_adventure_exciting"}

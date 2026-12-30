@@ -1,6 +1,6 @@
 {
-  "card": "ch:bg_half_modern_int_gameroom_hotel_neutral",
-  "revision": 1,
+  "card": "ch:bg_ill_int_penthouse_game_room_night",
+  "revision": 2,
   "about": "The Friend Test (Dates batch D2, 2026-12-05): you bring Max to Autumn's first Creatures and Caverns game as Cavern Master at Nishan's house; Maximus the Barbarian steals the Honor Scroll, a fight on the porch, his return to save the party, and ice cream downtown.",
   "scenes": {
     "inter_preview": {
@@ -13,7 +13,7 @@
     },
     "intro_date_0020_dungeons_2": {
       "lines": {
-        "6": {"bg": "rec_room", "music": "music_romance_friendly"}
+        "6": {"bg": "ch:bg_ill_int_penthouse_game_room_night", "music": "music_romance_friendly"}
       }
     },
     "outro_date_0020_dungeons_2": {
@@ -34,7 +34,7 @@
     "outro_date_0020_dungeons_4": {
       "bg": "house/night", "music": "music_romance_tense_sad",
       "lines": {
-        "15": {"bg": "rec_room", "music": "music_romance_wistful"}
+        "15": {"bg": "ch:bg_ill_int_penthouse_game_room_night", "music": "music_romance_wistful"}
       }
     },
     "intro_date_0020_dungeons_5": {
